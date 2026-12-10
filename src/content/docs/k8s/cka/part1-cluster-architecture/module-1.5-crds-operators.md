@@ -12,7 +12,7 @@ lab:
   environment: kubernetes
 ---
 
-> **Lesson planning rating**: `[MEDIUM]` - CKA competency "Understand CRDs, install and configure operators" (Cluster Architecture, Installation and Configuration)
+> **Complexity**: `[MEDIUM]` - CKA competency "Understand CRDs, install and configure operators" (Cluster Architecture, Installation and Configuration)
 >
 > **Time to Complete**: 45-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
 >
@@ -66,8 +66,6 @@ The `Database` object is stored and schema-validated by the API server if it mat
 Installing a CRD does not teach the scheduler how to place a database, does not create pods, and does not run backups. The API server stores custom resources and enforces the schema you provide. Behavior comes from a controller, often called an operator, that observes the custom resources and creates or updates other resources.
 
 If `kubectl apply` reports no match for a kind, the client could not map the given kind and version to a resource. If the object is rejected with a field error, the CRD schema is doing its job and the manifest does not match the declared API contract.
-
-**Lesson advice.** For an apply failure, start by identifying which layer reported the symptom. If an accepted object sits idle, check whether a controller watches that type and reconciles the object.
 
 Controllers and applications can read ConfigMaps and custom resources. Clients can watch ConfigMaps for changes to their configuration keys. A CRD defines a distinct resource type with its own API identity and schema, and can declare a status subresource.
 
@@ -189,8 +187,6 @@ Standard operations work because the custom resource is now an API resource. You
 
 The user view asks whether the object expresses the desired outcome clearly. The API view asks which group, version, scope, schema, status, and permissions control that object. It is still Kubernetes API machinery, just extended by a project-specific contract.
 
-**Lesson advice.** Read the resource through both the user view and the API view.
-
 ```bash
 # Create
 kubectl apply -f crontab.yaml
@@ -221,13 +217,11 @@ Before running the next command sequence in a practice cluster, decide which lay
 
 `kubectl api-resources` proves that the API server knows the type through discovery; it does not prove the controller is healthy. `kubectl describe` on a custom resource can show the desired spec and any observed status the operator has written.
 
-**Lesson advice.** Use missing or stale observed status as a reason to check whether the controller has processed the current generation.
-
 </details>
 
 Another practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version, and serving starts once the CRD's `Established` condition is true and the handler has observed it; the Kubernetes documentation calls watching discovery for your resource the reliable readiness check. If you install a CRD and immediately apply a custom resource from a script, an ordering issue or a stale client discovery cache can produce a confusing "no matches" message. `kubectl wait --for=condition=Established`, a fresh `kubectl api-resources`, and applying CRDs before dependent resources are simple ways to avoid that noise.
 
-**Lesson advice.** Check that the type exists before investigating controller behavior.
+**Lesson advice.** Read the resource through both the user view and the API view. For an apply failure, start by identifying which layer reported the symptom. Check that the type exists before investigating controller behavior. If an accepted object sits idle, check whether a controller watches that type and reconciles the object. Use missing or stale observed status as a reason to check whether the controller has processed the current generation.
 
 ## Operators Turn Custom Resources Into Work
 
@@ -235,11 +229,11 @@ An operator is a controller that understands a specific domain and reconciles cu
 
 CRDs define the API, and controllers implement the behavior. The cert-manager release includes Deployments, ServiceAccounts, RBAC and admission webhooks. Those supporting pieces matter because a controller with the wrong permissions can watch resources successfully while failing to create the Deployment, Secret, or StatefulSet it is supposed to manage.
 
-The Kubernetes operator guide uses backups and upgrades as examples of database automation. Certificate systems need challenge handling, renewal timing, and external issuer communication. Monitoring systems need target discovery and generated configuration. A template can produce initial YAML, but an operator can keep interpreting intent as the world changes around it.
+The Kubernetes operator guide uses backups and upgrades as examples of database automation. The operator can automate repeatable work such as taking application backups. Certificate systems need challenge handling, renewal timing, and external issuer communication. Monitoring systems need target discovery and generated configuration. A template can produce initial YAML, but an operator can keep interpreting intent as the world changes around it.
 
 A controller is another running component with logs, metrics, RBAC, upgrades, and failure modes.
 
-**Lesson advice.** If the desired behavior is one-time rendering, a chart or Kustomize overlay may be simpler. If the behavior must react to changes, repair drift, talk to external systems, and publish status, consider an operator. Keep the user-facing resource focused on intent and put the operational steps in the controller.
+**Lesson advice.** If the desired behavior is one-time rendering, a chart or Kustomize overlay may be simpler. If the behavior must react to changes, repair drift, talk to external systems, and publish status, consider an operator. Keep the user-facing resource focused on intent and put the operational steps in the controller. Keep certificate intent in the custom resource and let the controller handle the work needed to issue it.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -280,17 +274,9 @@ In this diagram, the custom resource is the order form and the generated Kuberne
 
 An owner reference can connect a managed child object to its custom resource. By default, Kubernetes uses background cascading deletion: the API server deletes the owner object immediately and the garbage collector deletes dependents in the background, and a dependent is deleted once all of its owners are verified absent. A child that lists the custom resource in `metadata.ownerReferences` is one of those dependents. That default does not apply when you choose foreground deletion, where only cached dependents whose owner reference has `blockOwnerDeletion: true` can block deletion of the owner, or when you orphan the dependents and leave them behind. Owner references cannot cross namespaces: a namespaced owner must live in the same namespace as its dependent. If a dependent names an owner in another namespace, that owner reference is treated as absent, the dependent is subject to deletion once all owners are verified absent, and the garbage collector reports a warning event with reason `OwnerRefInvalidNamespace`. A controller can also change state outside the cluster, such as through a cloud provider API.
 
-**Lesson advice.** Check the controller's documented ownership of the child object, then inspect status, events, finalizers, and logs for blocked cleanup or incomplete external work.
+A controller watches cluster state, reads the desired state, and acts to move the current state toward it. An idempotent loop can reconcile after an unexpected event or when the operator starts up. A user changes desired state, which increments the object's `metadata.generation`. The controller observes the change, takes action, and reports the current state to the API server. In this exercise, the controller sets `status.observedGeneration` to the generation it processed.
 
-The reconciliation loop is the controller's heartbeat. A controller watches cluster state, reads the desired state, and acts to move the current state toward it.
-
-**Lesson advice.** Good controllers are idempotent, which means repeating the same reconciliation should be safe.
-
-An idempotent loop can reconcile after an unexpected event or when the operator starts up.
-
-**Lesson advice.** Read reconciliation as convergence toward the declared state.
-
-A user changes desired state, which increments the object's `metadata.generation`. The controller observes the change, takes action, and reports the current state to the API server. In this exercise, the controller sets `status.observedGeneration` to the generation it processed.
+**Lesson advice.** Read reconciliation as convergence toward the declared state. Good controllers are idempotent, which means repeating the same reconciliation should be safe. Design each pass so it can safely repeat after a watch reconnects or a retry follows partial work.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -323,20 +309,16 @@ A user changes desired state, which increments the object's `metadata.generation
 
 Hypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. Which controller should reconcile this type, and can it read the object and write the target Secret?
 
-**Lesson advice.** Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets.
-
 **Pause and predict:** if the cert-manager controller pod crashed while its CRDs remained installed, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?
 
 <details>
 <summary>What still works, and what stalls</summary>
 
-You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.
+The API server stores an accepted custom resource whether or not a controller is running. You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.
 
 </details>
 
-**Lesson advice.** Use that split as the first sort, not as a claim about how often it happens. When the API accepts an object but nothing follows, inspect the controller path. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
-
-The API server stores an accepted custom resource whether or not a controller is running.
+**Lesson advice.** Use that split to decide what to inspect first. When the API accepts an object but nothing follows, inspect the controller path. Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
 
 ```bash
 # Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest
@@ -370,17 +352,11 @@ spec:
     - myapp.example.com
 ```
 
-The cert-manager operator watches this Certificate and requests a certificate, completes the ACME challenge, stores the certificate in the named Secret, and renews before expiration. The controller performs that work. Certificate status can include a Ready condition and failure message. Controller events and logs are other places to inspect that work.
-
-It names the Secret that should contain the certificate, references an issuer, and lists DNS names. It does not tell cert-manager how many retries to perform or which temporary resources to create for a challenge.
-
-**Lesson advice.** Keep certificate intent in the custom resource and let the controller handle the work needed to issue it.
+The `Certificate` resource names the Secret that should contain the certificate, references an issuer, and lists DNS names. The manifest leaves retries and temporary challenge resources to cert-manager. The cert-manager operator watches this Certificate and requests a certificate, completes the ACME challenge, stores the certificate in the named Secret, and renews before expiration. The controller performs that work. Certificate status can include a Ready condition and failure message. Controller events and logs are other places to inspect that work.
 
 The Prometheus Operator follows the same pattern with monitoring resources. A `Prometheus` custom resource declares a Prometheus instance, while `ServiceMonitor` and related resources describe scrape targets and rules. The operator watches those custom resources and manages Prometheus StatefulSets and generated configuration.
 
 Monitoring resources also show why selectors and labels matter in operator APIs. Creating a `ServiceMonitor` does not guarantee that every Prometheus instance will select it. The Prometheus custom resource may define selectors that include only certain labels or namespaces.
-
-**Lesson advice.** When scraping fails, compare the Prometheus selectors with the ServiceMonitor labels and namespace.
 
 ```bash
 # Check Prometheus Operator CRDs (names in the v0.95.2 tree cited in Sources)
@@ -412,11 +388,9 @@ spec:
       team: frontend
 ```
 
-The cert-manager release manifest installs into the `cert-manager` namespace.
+The examples use the `cert-manager.io` and `monitoring.coreos.com` API groups. The resource names include certificates, issuers, servicemonitors, and prometheusrules. The cert-manager release manifest installs into the `cert-manager` namespace. The cert-manager release includes Deployments named `cert-manager`, `cert-manager-webhook`, and `cert-manager-cainjector`.
 
-The examples use the `cert-manager.io` and `monitoring.coreos.com` API groups. The resource names include certificates, issuers, servicemonitors, and prometheusrules. The cert-manager release includes Deployments named `cert-manager`, `cert-manager-webhook`, and `cert-manager-cainjector`.
-
-**Lesson advice.** Start with CRDs to find the types, list their custom resources to find instances, and then locate the controller. Use the group, resource and Deployment names as clues and confirm them in the cluster.
+**Lesson advice.** To inspect either installation, start with CRDs to find the types, list their custom resources to find instances, and then locate the controller. Use the group, resource and Deployment names as clues and confirm them in the cluster. When scraping fails, compare the Prometheus selectors with the ServiceMonitor labels and namespace.
 
 ```bash
 # List all CRDs in cluster (add -o wide for group, kind and short names)
@@ -432,11 +406,7 @@ kubectl get pods -A | grep -E "cert-manager|prometheus"
 
 ### Installing and Configuring an Operator
 
-**Lesson advice.** Installing an operator is an ordering problem before it is anything else.
-
 The CRD must be established before the API accepts a custom resource of that type. The cert-manager controller Deployment must be running for its controller to reconcile a Certificate. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. The cert-manager release manifest bundles the CRDs, controller, and webhook shown here.
-
-**Lesson advice.** Check the controller's allowed actions when its work stalls.
 
 ```bash
 # After applying the cert-manager v1.21.3 manifest above
@@ -451,7 +421,7 @@ kubectl auth can-i create secrets -n default --as=system:serviceaccount:cert-man
 
 Configuring an operator happens in two places. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. An operator that only watches one namespace will ignore a perfectly valid custom resource in another.
 
-**Lesson advice.** Record the operator release tag and manifest you installed so you know what to look for during recovery. When the operator ignores a resource, compare its configuration with the intent in the custom resource. Check the project's releases before relying on a version in this snapshot.
+**Lesson advice.** Plan the installation order before applying the first custom resource. Record the release tag and save its manifest so you can reinstall the same CRDs and controller during recovery. When the operator ignores a resource, compare its configuration with the intent in the custom resource. If the controller's work stalls, use the `auth can-i` check above to verify its allowed actions. Check the project's releases before relying on a version in this snapshot.
 
 > **Operator tooling snapshot as of 2026-12.**
 
@@ -467,23 +437,13 @@ Configuring an operator happens in two places. The operator's own settings live 
 
 With a schema, invalid objects are rejected early and field types are documented through discovery. Because `apiextensions.k8s.io/v1` makes a structural schema mandatory, a CRD created or updated through that version must define one. A stored CRD that breaks those rules reports the violation in its `NonStructuralSchema` condition.
 
-**Lesson advice.** Your design choice is how much of the contract to put in the schema.
-
 ### Structural Schemas, Defaulting, and Pruning
 
 A structural schema gives every field a type: the root, every property of an object, and every item of an array, except nodes marked `x-kubernetes-int-or-string: true` or `x-kubernetes-preserve-unknown-fields: true`. It also keeps `allOf`, `anyOf`, `oneOf` and `not` from introducing fields or types that are not declared outside them, and it only allows restrictions on `metadata.name` and `metadata.generateName` inside `metadata`. A structural schema is required for pruning and defaulting.
 
-The example below adds required fields, a cron-like pattern, numeric bounds, and a default.
+The API server rejects a manifest that violates the schema when you apply it. Adding a required field can block updates to objects that lack it. The example below adds required fields, a cron-like pattern, numeric bounds, and a default.
 
-**Lesson advice.** Put stable input validation in the schema. Consider admission webhooks for checks that need external systems or current cluster state. Report the progress of asynchronous work through reconciliation status.
-
-**Lesson advice.** If a field is required, say so. If a number has safe bounds, enforce them. If a string has a small valid set, use an enum. If a field is optional but the controller assumes a default, declare that default in the CRD when appropriate.
-
-The API server rejects a manifest that violates the schema when you apply it.
-
-Adding a required field can block updates to objects that lack it.
-
-**Lesson advice.** For an exam scenario, focus on identifying where the rejection happens. For a real platform, review the schema with both API users and operator maintainers so the contract is useful without becoming brittle.
+**Lesson advice.** Choose how much of the contract to put in the schema. Put stable input validation in the schema so users can correct a rejected manifest at apply time, even if they cannot read controller logs. If a field is required, say so. If a number has safe bounds, enforce them. If a string has a small valid set, use an enum. If a field is optional but the controller assumes a default, declare that default in the CRD when appropriate. Keep the schema strict enough to reject bad input and flexible enough for legitimate objects and upgrades. Consider admission webhooks for checks that need external systems or current cluster state. Report the progress of asynchronous work through reconciliation status. For an exam scenario, focus on identifying where the rejection happens. For a real platform, review the schema with both API users and operator maintainers so the contract is useful without becoming brittle.
 
 ```yaml
 schema:
@@ -563,7 +523,7 @@ Validation ratcheting lets an existing object keep an unchanged invalid value fo
 
 ### Printer Columns, Field Selectors, and Subresources
 
-Once you define columns, they replace the default AGE column.
+Printer columns show selected fields in `kubectl get` output. Once you define columns, they replace the default AGE column.
 
 **Lesson advice.** Choose printer columns that answer operational questions. Add a printer column when readers repeatedly query the same field. To keep AGE, add a `date` column for `.metadata.creationTimestamp`. For a certificate list, consider readiness and expiration. For a backup list, consider schedule, last run, and phase.
 
@@ -644,7 +604,7 @@ A namespaced resource has separate instances in each namespace. A cluster-scoped
 
 Scope also changes the security model. A namespaced Role and RoleBinding can grant access to instances in one namespace. Cluster-scoped resources need ClusterRoles and cluster-wide names.
 
-**Lesson advice.** Before choosing the scope, identify who owns the resource and which namespaces it affects. Reserve cluster scope for resources whose identity is shared across namespaces. Consider namespaced scope for team resources such as Certificate, Database, and Application. Consider cluster scope for shared resources such as ClusterIssuer and StorageProfile.
+**Lesson advice.** Before choosing the scope, identify who owns the resource and which namespaces it affects. Avoid duplicating one shared policy across namespaces or centralizing resources that teams should own. Reserve cluster scope for resources whose identity is shared across namespaces. Consider namespaced scope for team resources such as Certificate, Database, and Application. Consider cluster scope for shared resources such as ClusterIssuer and StorageProfile.
 
 ```yaml
 # Namespaced: resources exist within a namespace
@@ -674,41 +634,33 @@ The CRD carries the `customresourcecleanup.apiextensions.k8s.io` finalizer, and 
 
 The custom resources whose finalizers are still set cannot finish deleting, so the CRD stays in a terminating state and waits for them; once they are gone, the type disappears with them. Child objects may remain.
 
-**Lesson advice.** Before deleting a CRD, check which custom resources and child objects would be affected. When deletion stalls, look for terminating objects, owner references, surviving Secrets and Deployments, operator logs, and events.
+**Lesson advice.** Before deleting a CRD, check which custom resources and child objects would be affected. When deletion stalls, look for terminating objects, owner references, surviving Secrets and Deployments, operator logs, and events. Check the controller's documented ownership of the child object, then inspect status, events, finalizers, and logs for blocked cleanup or incomplete external work.
 
 </details>
-
-**Lesson advice.** Uninstall needs the same care as install, because a finalizer can hold an object after the first delete, especially when a custom API represents stateful infrastructure rather than a disposable training object.
 
 - A finalizer is a domain-qualified string in `metadata.finalizers`, such as `stable.example.com/cleanup`, that blocks deletion until a controller finishes cleanup, such as removing external cloud resources or taking a final backup.
 - The first delete request only sets `metadata.deletionTimestamp`; after that, finalizers can be removed but not added, and the object disappears when the list is empty.
 - If the controller is gone and the finalizer remains, the resource stays stuck in a terminating state, and a CRD whose instances are stuck shows a `Terminating` condition with reason `InstanceDeletionInProgress` or `InstanceDeletionCheck`.
-- **Lesson advice.** Confirm the cleanup before removing its finalizer.
 
 A CRD serves one or more versions and stores exactly one.
 
 - The CRD records every version that has ever been the storage version in `status.storedVersions`.
 - A CRD can serve the old and new versions during migration.
 - With the default `None` conversion strategy only `apiVersion` changes between versions; a schema change that needs custom conversion logic calls for a conversion webhook (`strategy: Webhook`).
-- **Lesson advice.** When a custom resource manifest fails, check whether its version is served and which version the CRD stores.
-- **Lesson advice.** In production, you need a migration plan before removing a version: stop serving it, rewrite stored objects at the new storage version, and only then drop it from `spec.versions`, which the API server refuses while the version is still listed in `status.storedVersions`.
+- An older version cannot be dropped from a CRD until stored objects have migrated from it.
 - Kubernetes 1.37 makes storage version migration GA: the `storagemigration.k8s.io/v1` API is enabled by default, a `StorageVersionMigration` object rewrites every stored object of a resource, and once it succeeds the old version is removed from the CRD's `status.storedVersions`. <!-- exam-version-literal: historical 1.37 -->
 
-Backing up etcd may preserve custom resources.
+**Lesson advice.** When a custom resource manifest fails, check whether its version is served and which version the CRD stores. In production, you need a migration plan before removing a version: stop serving it, rewrite stored objects at the new storage version, and only then drop it from `spec.versions`, which the API server refuses while the version is still listed in `status.storedVersions`.
 
-**Lesson advice.** Treat CRD backups as part of cluster recovery. Include the CRD, its custom resource instances, and the operator configuration in your recovery plan. Consult the intended resource manifests in Git when deciding what to restore. Check which objects you can recover before uninstalling an operator.
+Uninstall steps may remove CRDs and therefore the custom resources they define. Backing up etcd may preserve custom resources.
 
-Uninstall steps may remove CRDs and therefore the custom resources they define.
+**Lesson advice.** Uninstall needs the same care as install, because a finalizer can hold an object after the first delete, especially when a custom API represents stateful infrastructure rather than a disposable training object. Use a domain-qualified name for a custom finalizer. Confirm the cleanup before removing its finalizer. Treat CRD backups as part of cluster recovery. Include the CRD, its custom resource instances, and the operator configuration in your recovery plan. Consult the intended resource manifests in Git when deciding what to restore. Check which objects you can recover before uninstalling an operator.
 
 ## Exam-Relevant Inspection and Troubleshooting
 
-**Lesson advice.** Start CRD troubleshooting with discovery. Check the type's group, version, scope, and short names. When a manifest fails with "no matches for kind", compare its `apiVersion` and `kind` with discovery output before checking controller logs.
+`kubectl api-resources` shows the resource name, short names, API group and version, namespaced status, and kind in one place. For the kind-mapping error, `kubectl` adds the hint `ensure CRDs are installed first` to that error.
 
-`kubectl api-resources` answers many of these questions without forcing you to read the full CRD. For the kind-mapping error, `kubectl` adds the hint `ensure CRDs are installed first` to that error.
-
-A custom resource can exist, be syntactically valid, and still represent work that has not completed. If the observed generation lags behind, the controller may not have processed the latest spec.
-
-**Lesson advice.** After discovery, separate object existence from object readiness. Read `metadata.generation` and any status field that records the observed generation if the operator provides one. When a condition's `observedGeneration` matches the object's current generation, read that condition's type, reason, and message to interpret its status.
+**Lesson advice.** Start CRD troubleshooting with discovery. Check the type's group, version, scope, and short names. When a manifest fails with "no matches for kind", compare its `apiVersion` and `kind` with discovery output before checking controller logs. Check the discovery listing for the resource name before retrying the command.
 
 ```bash
 # List all CRDs (wide adds group, kind, short names and Established)
@@ -727,15 +679,11 @@ kubectl explain certificates.spec --recursive
 
 `kubectl explain` works on custom resources because the API server publishes each CRD's structural schema as OpenAPI v3. The default `kubectl explain` path uses OpenAPI v3 and can fall back to v2. Required fields carry `-required-` in its output.
 
-Custom resource inspection comes next. `kubectl get -o yaml` prints the object's YAML. A description from `kubectl describe` can include related events.
-
-**Lesson advice.** Use `kubectl explain` to check the expected fields. Look for `status.conditions`, events, observed generation, finalizers, `deletionTimestamp`, owner references, and whether the object is in the namespace you expect.
-
-**Lesson advice.** Read status conditions before controller logs: they live on the object the user can already get.
+Custom resource inspection comes next. `kubectl get -o yaml` prints the object's YAML. A description from `kubectl describe` can include related events. A custom resource can exist, be syntactically valid, and still represent work that has not completed. If the observed generation lags behind, the controller may not have processed the latest spec.
 
 Events are useful, but they are not a durable database of everything that happened. They can expire. The controller can record observed state in status conditions on the object. `kubectl logs` prints the logs from the controller's container.
 
-**Lesson advice.** Use events for recent hints, status for the current state, and controller logs to investigate the decisions behind it.
+**Lesson advice.** After discovery, separate object existence from object readiness. Use `kubectl explain` to check the expected fields. Look for `status.conditions`, events, observed generation, finalizers, `deletionTimestamp`, owner references, and whether the object is in the namespace you expect. Read `metadata.generation` and any status field that records the observed generation if the operator provides one. When a condition's `observedGeneration` matches the object's current generation, read that condition's type, reason, and message to interpret its status. Read status conditions before controller logs: they live on the object the user can already get. Use events for recent hints, status for the current state, and controller logs to investigate the decisions behind it.
 
 ```bash
 # List custom resources
@@ -755,10 +703,6 @@ The kind may be `Certificate`, but the resource may be `certificates`; the kind 
 
 For a resource name that discovery does not list, `kubectl` can report `the server doesn't have a resource type`.
 
-**Lesson advice.** Check the discovery listing for the resource name before retrying the command.
-
-`kubectl api-resources` shows the resource name, short names, API group and version, namespaced status, and kind in one place.
-
 ```bash
 # List all resource types (including custom)
 kubectl api-resources
@@ -771,37 +715,23 @@ kubectl api-resources --namespaced=true
 kubectl api-resources --namespaced=false
 ```
 
-**Lesson advice.** Do not stop once the CRD exists. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount.
+The API server can accept a custom resource before the controller reconciles it. A controller may have permission to list custom resources but not to create a child Secret, update a status subresource, or watch resources in another namespace.
 
-The API server can accept a custom resource before the controller reconciles it.
+Admission can add another layer. Some operators install validating or mutating webhooks for their custom resources, and a cluster may also run ValidatingAdmissionPolicy (stable since Kubernetes 1.30) or MutatingAdmissionPolicy rules that match them, so an apply can fail even when the CRD schema looks permissive. The API server names the webhook that denied a request using the format `admission webhook %q denied the request`, with `%q` replaced by the quoted webhook name. The message identifies an admission rejection before the object is stored. <!-- exam-version-literal: historical 1.30 -->
+
+**Lesson advice.** Place the symptom on the request path before choosing a fix. If the API server rejects the object, read the field path in the error and compare it with the CRD schema and its `x-kubernetes-validations` rules. If the object is accepted but the operator reports `Ready=False`, read status conditions and events. If status never changes, check whether the controller has the `update` or `patch` permission on the resource's status subresource. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount. When a custom resource stays pending with no obvious schema problem, check the ServiceAccount, Roles, ClusterRoles, and bindings that belong to the operator, and test them with `kubectl auth can-i --as=system:serviceaccount:<namespace>:<name>`.
 
 Hypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never starts scraping the service.
 
 **Lesson advice.** A good diagnostic path is to verify the `servicemonitors.monitoring.coreos.com` CRD, list the `ServiceMonitor` in the right namespace, check labels against the Prometheus resource selector, inspect Prometheus Operator logs, and confirm RBAC allows the operator to read the namespace.
 
-**Lesson advice.** If the API server rejects the object, read the field path in the error and compare it with the CRD schema and its `x-kubernetes-validations` rules. If the object is accepted but the operator reports `Ready=False`, read status conditions and events. If status never changes, check whether the controller has the `update` or `patch` permission on the resource's status subresource.
-
-A controller may have permission to list custom resources but not to create a child Secret, update a status subresource, or watch resources in another namespace.
-
-**Lesson advice.** When a custom resource stays pending with no obvious schema problem, check the ServiceAccount, Roles, ClusterRoles, and bindings that belong to the operator, and test them with `kubectl auth can-i --as=system:serviceaccount:<namespace>:<name>`.
-
-Admission can add another layer. Some operators install validating or mutating webhooks for their custom resources, and a cluster may also run ValidatingAdmissionPolicy (stable since Kubernetes 1.30) or MutatingAdmissionPolicy rules that match them, so an apply can fail even when the CRD schema looks permissive. The API server names the webhook that denied a request using the format `admission webhook %q denied the request`, with `%q` replaced by the quoted webhook name. The message identifies an admission rejection before the object is stored. <!-- exam-version-literal: historical 1.30 -->
-
-**Lesson advice.** Place the symptom on the request path before choosing a fix.
-
 ## Patterns & Anti-Patterns
 
-**Lesson advice.** Good CRD design starts with a stable user-facing contract and hides unstable implementation details behind the controller. A learner should be able to read the custom resource and understand intent without knowing every generated child object.
+RBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.
 
-**Lesson advice.** Use these patterns when they make the cluster easier to operate, not merely because custom resources are available. CRDs are best when they encode reusable operational intent: certificate issuance, backup policy, database lifecycle, monitoring target discovery, or a platform-specific application abstraction.
+**Lesson advice.** Good CRD design starts with a stable user-facing contract and hides unstable implementation details behind the controller. A learner should be able to read the custom resource and understand intent without knowing every generated child object. Keep the spec focused on reusable operational intent such as certificate issuance, backup policy, database lifecycle, monitoring target discovery, or a platform-specific application abstraction. Avoid copying all the fields of a Deployment into a CRD and asking users to learn a second API for the same workload. Budget for both reconciliation and API maintenance. Work from the questions the on-call engineer needs to answer. If an on-call engineer needs to answer whether a backup is scheduled, last completed, currently failing, or blocked by credentials, those answers should appear in fields, status conditions, printer columns, or related events. Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs.
 
-The operator can automate repeatable work such as taking application backups.
-
-**Lesson advice.** Design the CRD so a reader can inspect desired state and use status to diagnose the controller’s work.
-
-**Lesson advice.** A strong pattern is to design from the runbook backward. If an on-call engineer needs to answer whether a backup is scheduled, last completed, currently failing, or blocked by credentials, those answers should appear in fields, status conditions, printer columns, or related events.
-
-The Scaling Consideration column gives design recommendations.
+The table pairs each pattern with its purpose. The Scaling Consideration column gives design recommendations.
 
 **Lesson advice.**
 
@@ -812,12 +742,6 @@ The Scaling Consideration column gives design recommendations.
 | Status conditions | Users need to diagnose asynchronous work | Conditions expose observed state without changing desired state | Use stable condition type names in dashboards and runbooks |
 | Namespaced ownership | Application teams own instances independently | RBAC and quotas can follow namespace boundaries | Provide cluster-scoped templates or issuers for shared defaults |
 | Printer columns | Operators need fast `kubectl get` triage | Important fields appear in lists without reading full YAML | Avoid exposing volatile internals that change every reconcile loop |
-
-A controller still reconciles the desired state. An older version cannot be dropped from a CRD until stored objects have migrated from it.
-
-RBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.
-
-**Lesson advice.** Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs.
 
 **Lesson advice.**
 
@@ -831,9 +755,7 @@ RBAC treats pod log access as access to the `pods/log` subresource. A reader can
 
 ## Decision Framework
 
-**Lesson advice.** Use one when the resource represents a durable concept in your platform, users need Kubernetes-native workflows, and a controller can reliably turn desired state into observed state. Avoid one when a simpler built-in resource, Helm chart value, ConfigMap, or documentation convention solves the problem without introducing a new API surface and lifecycle.
-
-**Lesson advice.** The question "could we build this as a CRD?" is less useful than "who benefits from this becoming an API?" If one team applies one manifest twice a year, a CRD may be ceremony. When several teams repeat the same operational task, consider an operator that automates the task. The stronger the operational knowledge behind the workflow, the stronger the case for an operator rather than a static template.
+**Lesson advice.** Use a CRD when the resource represents a durable concept in your platform, users need Kubernetes-native workflows, and a controller can reliably turn desired state into observed state. Prefer the built-in resource, Helm chart value, ConfigMap or documented procedure that already solves the problem if one is sufficient. Ask who benefits from the new API. If one team applies one manifest twice a year, a CRD may be ceremony. When several teams repeat the same operational task, consider an operator that automates the task. The stronger the operational knowledge behind the workflow, the stronger the case for an operator rather than a static template.
 
 Use this decision tree to choose how to expose intent.
 
@@ -861,9 +783,7 @@ Can you operate the controller, RBAC, upgrades, and status model?
 Design a CRD with schema, CEL rules, scope, status, printer columns, and versioning.
 ```
 
-**Lesson advice.** Before adopting a custom API, assign owners for API compatibility, controller health, upgrades, documentation, and on-call support. Weigh those responsibilities against the work application teams would avoid.
-
-**Lesson advice.** Use the following final test before introducing a new custom API: can you explain the desired state in one or two sentences, can you validate the safest parts at admission time, can you expose progress through status, and can you recover if the controller is unavailable? If the answer is yes, you likely have a real Kubernetes extension. If the answer is no, narrow the API or choose a simpler mechanism until ownership is clearer.
+**Lesson advice.** Before adopting a custom API, assign owners for API compatibility, controller health, upgrades, documentation, and on-call support. Weigh those responsibilities against the work application teams would avoid. Compare automating a risky procedure for ten teams with hiding two YAML fields behind a controller. Use the following final test before introducing a new custom API: can you explain the desired state in one or two sentences, can you validate the safest parts at admission time, can you expose progress through status, and can you recover if the controller is unavailable? If the answer is yes, you likely have a real Kubernetes extension. If the answer is no, narrow the API or choose a simpler mechanism until ownership is clearer.
 
 **Lesson advice.**
 
@@ -880,7 +800,6 @@ Design a CRD with schema, CEL rules, scope, status, printer columns, and version
 - A CRD can serve several versions while storing one version, which lets API authors migrate clients gradually instead of breaking every manifest at once.
 - Operator SDK, Kubebuilder, and controller-runtime all build on the same Kubernetes watch and reconcile ideas.
 - Finalizers are ordinary strings in metadata, but they can block deletion until a controller removes them after cleanup.
-- **Lesson advice.** Use a domain-qualified name for a custom finalizer.
 
 ## Common Mistakes
 
@@ -903,61 +822,49 @@ Design a CRD with schema, CEL rules, scope, status, printer columns, and version
 <details>
 <summary>1. Your team applies a <code>Database</code> custom resource and it is accepted, but no StatefulSet appears. What do you check first, and why?</summary>
 
-The accepted custom resource means the CRD exists and the API server can store the object. A CRD alone does not create a StatefulSet.
-
-**Lesson advice.** Start by confirming which layer is working. Inspect the operator Deployment, its logs, its ServiceAccount permissions, and the custom resource status or events. If status is empty, also check whether the controller has permission to update the status subresource.
+The accepted custom resource means the CRD exists and the API server can store the object. A CRD alone does not create a StatefulSet. The operator Deployment shows whether the controller is running, and its logs, the object's status and events, and the ServiceAccount's permissions give evidence about why no StatefulSet appeared. An empty status leaves open whether the controller can update the status subresource.
 
 </details>
 
 <details>
 <summary>2. A manifest fails with <code>no matches for kind "Certificate" in version "cert-manager.io/v1"</code>. How would you debug the API side before investigating cert-manager logs?</summary>
 
-Controller logs are secondary here because `kubectl` could not even map the kind to a resource, so no request reached a controller.
-
-**Lesson advice.** First run `kubectl get crd certificates.cert-manager.io -o yaml` and look for `served: true` on the expected entry in `spec.versions`. If the CRD is missing, install or repair cert-manager before applying the resource. If the group exists but the version differs, update the manifest to a served version or upgrade the CRD according to the vendor documentation.
+Controller logs are secondary here because `kubectl` could not even map the kind to a resource, so no request reached a controller. The first diagnostic command is `kubectl get crd certificates.cert-manager.io -o yaml`. A missing CRD means cert-manager's API type needs to be installed before this manifest can work. If the CRD exists, the expected entry in `spec.versions` needs `served: true`. With a version mismatch, the manifest has to name a version the CRD serves, or a supported CRD upgrade has to make the requested version available.
 
 </details>
 
 <details>
 <summary>3. A platform engineer proposes a cluster-wide <code>BackupPolicy</code> CRD but sets <code>scope: Namespaced</code>. What operational problems should you raise?</summary>
 
-A namespaced policy would have a separate instance in each namespace that uses it. It also changes RBAC and command behavior because users would need namespace-specific permissions and `kubectl` commands.
-
-**Lesson advice.** If the policy truly governs the whole cluster, `scope: Cluster` is the clearer API, with ClusterRoles and globally unique names. If teams need local overrides, use a separate namespaced resource or fields that reference a cluster-scoped policy.
+A namespaced policy would have a separate instance in each namespace that uses it. It also changes RBAC and command behavior because users would need namespace-specific permissions and `kubectl` commands. A single policy for the whole cluster fits `scope: Cluster`, with ClusterRoles and globally unique names. A design that also needs team overrides can pair that policy with a separate namespaced resource or fields that reference it.
 
 </details>
 
 <details>
 <summary>4. You delete <code>certificates.cert-manager.io</code> while many <code>Certificate</code> resources exist. What survives, what is lost, and what recovery path is realistic?</summary>
 
-Deleting the CRD removes the custom resources of that type because the API type is gone; if any of them still carries a finalizer, the CRD waits in a terminating state until those finalizers are removed. By default, cert-manager does not delete the Secret when its Certificate is removed. However, the desired certificate objects and renewal intent are gone.
-
-**Lesson advice.** To recover the API, reinstall the CRD and recreate the `Certificate` objects from a saved copy. Treat CRD deletion as API removal.
+Deleting the CRD removes the custom resources of that type because the API type is gone; if any of them still carries a finalizer, the CRD waits in a terminating state until those finalizers are removed. By default, cert-manager does not delete the Secret when its Certificate is removed. However, the desired certificate objects and renewal intent are gone. Reinstalling the CRD restores the API type. Recreating the `Certificate` objects from a saved copy restores the desired state.
 
 </details>
 
 <details>
 <summary>5. A <code>CronTab</code> custom resource is rejected because <code>spec.replicas</code> is <code>15</code>, but the team insists the operator could handle that value. Where should the fix be made?</summary>
 
-The rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved.
-
-**Lesson advice.** If replicas above `10` are truly valid, update the CRD schema through a planned API change and test stored objects and clients. If the limit is intentional, the team should correct the custom resource to fit the contract. Operators should not be expected to reconcile objects the API server refuses to store.
+The rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved. If replicas above `10` are valid, the schema change is an API change and needs tests against stored objects and clients. If the limit is intentional, the invalid value is in the manifest. The operator has no stored object to reconcile.
 
 </details>
 
 <details>
 <summary>6. Prometheus is not scraping a service after a <code>ServiceMonitor</code> is created. Which CRD and operator-specific clues help you diagnose the problem?</summary>
 
-**Lesson advice.** Confirm that the `servicemonitors.monitoring.coreos.com` CRD exists and the `ServiceMonitor` is in the namespace expected by the Prometheus resource. Then compare labels and selectors between the `ServiceMonitor` and the `Prometheus` custom resource because the operator may only select monitors with matching labels. Inspect the Prometheus Operator logs and the status of related resources for reconciliation errors.
+The `servicemonitors.monitoring.coreos.com` CRD defines the type, and creating a `ServiceMonitor` proves the API accepts that object. The operator may only select monitors with matching labels, and the `Prometheus` resource can restrict the namespaces it selects from. Comparing both selectors with the monitor's labels and namespace shows whether that `Prometheus` instance selects it. If the selectors match, the Prometheus Operator logs and the status of related resources can show errors during reconciliation.
 
 </details>
 
 <details>
 <summary>7. An operator-managed Deployment is manually scaled from two replicas to five, but later returns to two. What does this tell you about reconciliation?</summary>
 
-It shows that the operator treats the custom resource as the source of truth and repairs drift in child resources. In this scenario the operator compares the actual and desired values and restores the declared value. The Deployment controller works from the Deployment's `.spec.replicas`. In this scenario the operator restores that desired count from the custom resource.
-
-**Lesson advice.** For a lasting change, edit the custom resource field that controls replicas, if the CRD exposes one.
+The Deployment controller works from the Deployment's `.spec.replicas`. In this scenario the operator compares the Deployment's count with the custom resource's desired count, then writes two back to the Deployment. That write corrects drift in the child resource. If the CRD exposes a replica field, changing the custom resource changes the desired count the operator reads.
 
 </details>
 
@@ -974,11 +881,9 @@ In this exercise you will install a `Website` CRD with a structural schema, CEL 
 
 The kind lab proof checks selected outputs and states against the pinned Kubernetes 1.37 image. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** Record what your cluster shows and explain any difference from the expected results.
-
 A platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it.
 
-**Lesson advice.** When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path.
+**Lesson advice.** Record what your cluster shows and explain any difference from the expected results. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path.
 
 That repetition is the point of the lab.
 
@@ -999,7 +904,6 @@ Setup refuses a second run in this shell, checks the client and Docker, records 
 - It then creates the `crd-lab` namespace.
 - The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory.
 - It also defines `crdlab_wait_discovery`, which tries up to 30 times, sleeping two seconds between attempts, until fresh discovery lists exactly the resources a task expects.
-- **Lesson advice.** After a CRD becomes `Established`, check discovery before using the type.
 - It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for.
 
 </details>
@@ -1188,14 +1092,14 @@ until crdlab explain websites.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 ))
 crdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. Describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
 
 <details>
 <summary>Solution notes</summary>
 
 Before the CRD exists, `kubectl` cannot map the kind to a resource. Task 1 checks the same type in the CRD table, its wide form, discovery, and the published schema.
 
-**Lesson advice.** If the type or schema is missing, repeat the discovery or explain check. If the results disagree with the manifest after both checks succeed, inspect the installed CRD before creating instances.
+**Lesson advice.** If the discovery wait times out, describe the CRD and read its conditions before going on. If the type or schema is missing, repeat the discovery or explain check. If the results disagree with the manifest after both checks succeed, inspect the installed CRD before creating instances.
 
 </details>
 
@@ -1411,8 +1315,6 @@ crdlab get configmap shop-site -o jsonpath='{.data.replicas}{"\n"}'
 
 Expected results: the PID line prints. `configmap "shop-site" deleted from crd-lab namespace`, then the create wait returns and the two UIDs differ: the loop made a new object. The manual edit prints `configmap/shop-site patched`, and the jsonpath wait returns once the loop has put `5` back. The spec patch prints `website.stable.example.com/shop patched`; the status wait returns, the generation and observed generation are equal again, and the ConfigMap holds `3`.
 
-**Lesson advice.** If a wait times out, read `"$CRDLAB_DIR/operator.log"` for the loop's errors.
-
 Finally, delete a `Website` and let garbage collection remove its child, then stop the operator.
 
 ```bash
@@ -1440,7 +1342,7 @@ Expected results: `website.stable.example.com "blog" deleted from crd-lab namesp
 
 Each test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. Garbage collection, not the loop, deleted `blog-site`; that is the job owner references do.
 
-**Lesson advice.** If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.
+**Lesson advice.** If a wait times out, read `"$CRDLAB_DIR/operator.log"` for the loop's errors. If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.
 
 </details>
 
@@ -1536,7 +1438,9 @@ Put `source`, `destination`, and `schedule` under `spec`, and mark those three r
 <details>
 <summary>Hint 3: if apply says the kind has no match</summary>
 
-**Lesson advice.** Apply the CRD, wait for `Established`, then refresh discovery the way Task 1 does. If the Backup apply fails with `no matches for kind "Backup" in version "backup.example.com/v1"`, check whether discovery lists `backups.backup.example.com`: run the discovery wait again, then apply the Backup. `crdlab get bk` uses the short name.
+The error `no matches for kind "Backup" in version "backup.example.com/v1"` means this client's discovery information does not yet include the requested type. `crdlab get bk` uses the short name.
+
+**Lesson advice.** Apply the CRD, wait for `Established`, then refresh discovery the way Task 1 does. If the Backup apply reports that error, run the discovery wait again and apply the Backup once discovery lists `backups.backup.example.com`.
 
 </details>
 
@@ -1735,17 +1639,17 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 - If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again.
 - If kind reports `failed to update kubeconfig`, kind reported an error while removing that cluster's kubeconfig entries. It can already have deleted the cluster nodes by then. Remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 - If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
+
+If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.
+
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone. Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
+
 - If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`).
-- **Lesson advice.** Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone.
 - Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.
-- If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it.
-- Stop it first.
+- If the loop survives, stop it before running Cleanup.
 - `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open.
 - Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
-- The system can reuse the PID after the loop exits.
-- **Lesson advice.** Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
 - Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig.
-- **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
 
 </details>
 
