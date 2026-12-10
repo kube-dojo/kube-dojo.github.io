@@ -46,7 +46,7 @@ RBAC is the mechanism that turns those informal requests into precise API permis
 
 This module teaches RBAC as an operational design tool rather than a pile of YAML. You will build the same four RBAC object kinds used in real clusters, bind them to users, groups, and ServiceAccounts, test the result with impersonation and with a real ServiceAccount token, and reason about built-in roles, aggregation, and escalation controls. The goal is not to memorize every permission string; the goal is to read a Forbidden error and know exactly which scope, subject, role reference, or verb could explain it.
 
-A Role or ClusterRole is the badge tier that says which rooms may be entered, while a RoleBinding or ClusterRoleBinding is the assignment that hands that badge tier to a person, group, or workload identity. A RoleBinding can assign a reusable ClusterRole in just one namespace.
+In a building with badge access, a Role or ClusterRole is the badge tier that says which rooms may be entered, while a RoleBinding or ClusterRoleBinding is the assignment that hands that badge tier to a person, group, or workload identity. A RoleBinding can assign a reusable ClusterRole in just one namespace.
 
 **Lesson advice.** When you use the badge analogy, read the badge tier for the permissions and the assignment for the subject and scope.
 
@@ -271,7 +271,7 @@ Multiple rules let you express different permission levels for different API gro
 
 The `resourceNames` field can restrict a rule to specific existing object names, such as permitting updates only to a ConfigMap called `frontend-config`. You cannot restrict top-level `create` or `deletecollection` requests by resource name. For top-level `create`, the authorizer might not know the new object's name when it evaluates the request.
 
-**Lesson advice.** Use `resourceNames` when a grant should cover a fixed object, such as a named leader election Lease.
+**Lesson advice.** Use `resourceNames` if the update grant should cover only the `frontend-config` ConfigMap.
 
 A ClusterRole can name API server paths in `nonResourceURLs`. These permissions apply to API server paths that are not Kubernetes objects, such as `/healthz`, `/livez`, `/readyz`, or `/metrics`. Because non-resource URLs are not namespaced, a namespace Role cannot grant them, and the correct design is a ClusterRole bound with a ClusterRoleBinding to the identity that needs that endpoint.
 
@@ -508,9 +508,9 @@ A RoleBinding in `production` can bind a ServiceAccount from `cicd`, but the sub
 
 ## Built-In Roles, Aggregation, and Escalation Guards
 
-Kubernetes installs default ClusterRoles and ClusterRoleBindings. It provides roles such as `cluster-admin`, `admin`, `edit`, and `view` for administrators to bind to users, groups, or ServiceAccounts.
+Kubernetes installs default ClusterRoles and ClusterRoleBindings. It provides roles such as `cluster-admin`, `admin`, `edit`, and `view` for administrators to bind to users, groups, or ServiceAccounts. Among the defaults, a `system:` prefix indicates that the control plane manages the object directly.
 
-**Lesson advice.** Check which component owns a `system:` role before editing it.
+**Lesson advice.** Check what a `system:` role grants before editing it.
 
 | ClusterRole | Permissions |
 |-------------|-------------|
@@ -856,7 +856,7 @@ A binding's `roleRef` identifies the ClusterRole while the binding itself determ
 <details>
 <summary>2. A CI/CD ServiceAccount named <code>pipeline</code> in <code>cicd</code> needs to create Deployments in <code>production</code>, but <code>kubectl auth can-i</code> returns <code>no</code>. The Role exists in <code>production</code>. What do you inspect first?</summary>
 
-**Lesson advice.** Inspect the RoleBinding in `production` and the API group in its Role. Confirm that the test used `--as=system:serviceaccount:cicd:pipeline`.
+**Lesson advice.** Check the ServiceAccount subject namespace in the RoleBinding in `production`, then inspect the API group in its Role. Confirm that the test used `--as=system:serviceaccount:cicd:pipeline`.
 
 The subject should identify `namespace: cicd` and `name: pipeline`, while the Role rule for Deployments should use `apiGroups: ["apps"]`. If the subject namespace is omitted or set to `production`, the binding points at a different identity. If the API group is `""`, the rule does not match Deployments.
 
