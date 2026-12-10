@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: Module 1.1 (Control Plane)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson uses the Kubernetes 1.37 documentation, release notes, and source. The lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 The Daily Dojo pack `cka-module-1.2` is withdrawn, and the hub answers an old [Daily Dojo](/daily/#cka-module-1.2) link with the same notice.
 
@@ -94,7 +94,7 @@ The Node does not stay healthy. The container runtime reports its `NetworkReady`
 
 The extension architecture also protects workload portability. A Deployment that runs NGINX normally does not mention containerd, Calico, or an EBS CSI driver; it asks Kubernetes for a Pod, networking, and perhaps a volume claim. That means application manifests survive many infrastructure differences. The operational manifests do not disappear, however. Cluster add-ons, node configuration, StorageClasses, and plugin DaemonSets become part of the platform contract, and **Lesson advice.** platform engineers must version, monitor, and debug them with the same care they give the control plane.
 
-This distinction is especially important when you read exam tasks. A prompt may say that a Pod is not starting, but the correct answer could live in a node service, a missing CNI file, or a StorageClass mismatch. Kubernetes gives you a shared object model, not a guarantee that every failure is solved with another workload manifest. **Lesson advice.** When you learn to ask "which contract should have completed next," the same small set of commands becomes much more powerful. You stop wandering through resources and start proving where the lifecycle crossed from core Kubernetes into an extension implementation.
+**Lesson advice.** For a Pod that will not start, identify the last lifecycle step that succeeded. Use the node service state, the node's CNI configuration, or the StorageClass according to which step failed.
 
 Another practical consequence is that interface health is cluster health. A control plane can be reachable while the cluster is unusable for real workloads because no Pod network exists. A node can be registered while kubelet cannot create new containers because the runtime endpoint is broken. A storage driver can be installed while claims still fail because the external provider credentials are wrong. These are not edge cases; they are normal outcomes of a pluggable system. **Lesson advice.** The price of choice is that operators must understand the chosen plugins well enough to verify them after installs, upgrades, and node replacements.
 
@@ -239,7 +239,7 @@ The exact implementation differs sharply across plugins. Flannel emphasizes a si
 | **Cilium** | eBPF datapath with policy and observability | Depends on kernel features; a different debugging toolset |
 | **AWS VPC CNI** | Pods use cloud-network addresses | Tied to one provider and its per-node address limits |
 
-> **Landscape snapshot — as of 2026-11.** **Lesson advice.** This changes fast; verify against each project's documentation before relying on specifics. The Flannel README says `flanneld` does not enforce NetworkPolicy and that its Helm chart's `netpol.enabled` option deploys the Kubernetes SIGs `kube-network-policies` controller beside it. Calico's README lists eBPF, standard Linux, Windows and VPP data planes, BGP and VXLAN networking, and Kubernetes network policy support. Cilium's README describes an eBPF-based datapath that enforces network policies from L3 to L7. The AWS VPC CNI README describes Pod networking on Elastic Network Interfaces. The Weave Net repository (`weaveworks/weave`) is archived, so older guides that recommend it are out of date. kind has enforced NetworkPolicy through `kube-network-policies` inside kindnet since kind v0.24.0.
+> **Plugin capabilities.** **Lesson advice.** This changes fast; verify against each project's documentation before relying on specifics. The Flannel README says `flanneld` does not enforce NetworkPolicy and that its Helm chart's `netpol.enabled` option deploys the Kubernetes SIGs `kube-network-policies` controller beside it. Calico's README lists eBPF, standard Linux, Windows and VPP data planes, BGP and VXLAN networking, and Kubernetes network policy support. Cilium's README describes an eBPF-based datapath that enforces network policies from L3 to L7. The AWS VPC CNI README describes Pod networking on Elastic Network Interfaces. The Weave Net repository (`weaveworks/weave`) is archived, so older guides that recommend it are out of date. kind has enforced NetworkPolicy through `kube-network-policies` inside kindnet since kind v0.24.0.
 
 ### CNI Configuration on the Node
 
@@ -357,7 +357,7 @@ The Container Storage Interface moves persistent-volume implementation out of Ku
 └────────────────────────────────────────────────────────────────┘
 ```
 
-CSI has two operational personalities. The controller side is cluster-scoped and handles work such as provisioning, deleting, attaching, detaching, snapshotting, and resizing, depending on driver capability. It usually runs as a Deployment or StatefulSet in the driver's namespace, with sidecar containers maintained by the Kubernetes storage community (`external-provisioner`, `external-attacher`, `external-resizer`, and `csi-snapshotter`) that watch Kubernetes objects and translate them into CSI calls. The node side runs on each worker as a DaemonSet and handles stage, publish, unpublish, mount, and unmount; its `node-driver-registrar` sidecar registers the driver with the kubelet through the socket directory `/var/lib/kubelet/plugins_registry/`. Existing Pods with already mounted volumes may continue reading and writing for a while if the controller is down, but new PVC provisioning, attach operations, and some lifecycle changes will fail. That distinction prevents you from chasing the wrong logs during a storage incident.
+CSI has two operational personalities. The controller side is cluster-scoped and handles work such as provisioning, deleting, attaching, detaching, snapshotting, and resizing, depending on driver capability. It usually runs as a Deployment or StatefulSet in the driver's namespace, with sidecar containers maintained by the Kubernetes storage community (`external-provisioner`, `external-attacher`, `external-resizer`, and `csi-snapshotter`) that watch Kubernetes objects and translate them into CSI calls. The node side runs on each worker as a DaemonSet and handles stage, publish, unpublish, mount, and unmount; its `node-driver-registrar` sidecar registers the driver with the kubelet through the socket directory `/var/lib/kubelet/plugins_registry/`. **Lesson advice.** For a provisioning or attach failure, start with the controller logs. For a mount failure on one node, check that node's driver and kubelet logs.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -451,11 +451,11 @@ PVC troubleshooting is event-driven. A Pending PVC with a missing StorageClass i
 
 ### Snapshots, Migration, and Non-CSI Provisioners
 
-Volume snapshots are a CSI feature delivered in pieces. `VolumeSnapshot`, `VolumeSnapshotContent`, and `VolumeSnapshotClass` are CRDs in `snapshot.storage.k8s.io/v1`, not part of the core API. The documentation makes the CRDs, the snapshot controller, and its validating webhook the responsibility of the Kubernetes distribution, while each CSI driver that supports snapshots ships the `csi-snapshotter` sidecar. So `kubectl get volumesnapshots` returning "the server doesn't have a resource type" means the distribution did not install snapshot support, not that the driver is broken.
+Volume snapshots are a CSI feature delivered in pieces. `VolumeSnapshot`, `VolumeSnapshotContent`, and `VolumeSnapshotClass` are CRDs in `snapshot.storage.k8s.io/v1`, not part of the core API. The Kubernetes documentation assigns installation of the CRDs, snapshot controller, and validating webhook to the distribution. CSI drivers that support snapshots typically use the `csi-snapshotter` sidecar. **Lesson advice.** If the API does not list `VolumeSnapshot`, check whether the snapshot CRDs are installed before inspecting the driver.
 
 The migration from in-tree storage plugins to CSI is also a maintenance story, and it is now complete. In-tree plugins forced Kubernetes releases to carry provider-specific storage code, which made storage evolution depend on core release timing. Every cloud and vendor in-tree plugin has since been removed; the last one, Portworx, went in Kubernetes 1.36. Old PersistentVolumes that still use an in-tree type such as `awsElasticBlockStore` or `gcePersistentDisk` keep working only because Kubernetes redirects their operations to the matching CSI driver (`ebs.csi.aws.com`, `pd.csi.storage.gke.io`), which must be installed. CSI lets storage projects ship independently, fix bugs on their own cadence, and expose driver-specific capabilities through sidecars and CRDs. The trade-off is that cluster operators must now own those add-ons explicitly. **Lesson advice.** A storage driver is not a passive library; it is a set of workloads, RBAC, sockets, node registrations, and external API permissions that should be monitored and upgraded. <!-- exam-version-literal: historical 1.36 -->
 
-Not every dynamic provisioner is a CSI driver. An external provisioner can watch PVCs and create PersistentVolumes itself without implementing CSI. kind's default `standard` StorageClass is one such case: it names the provisioner `rancher.io/local-path`, run by local-path-provisioner in the `local-path-storage` namespace, which creates node-local volumes under `/var/local-path-provisioner`. On a kind cluster, then, `kubectl get csidrivers` lists nothing while PVCs still bind. **Lesson advice.** Read the StorageClass `provisioner` field before deciding which logs to open.
+Not every dynamic provisioner is a CSI driver. An external provisioner can watch PVCs and create PersistentVolumes itself without implementing CSI. kind's default `standard` StorageClass is one such case: it names the provisioner `rancher.io/local-path`, run by local-path-provisioner in the `local-path-storage` namespace, which creates node-local volumes under `/var/local-path-provisioner`. In this lab's default kind cluster, `kubectl get csidrivers` lists nothing while PVCs still bind. **Lesson advice.** Read the StorageClass `provisioner` field before deciding which logs to open.
 
 Storage failures are often slower to recognize than runtime or network failures because the object model has more intermediate states. A PVC may be Pending for a while before anyone notices, especially if the application Deployment was applied at the same time and is waiting for the claim. A PV can be Bound while the Pod still fails to mount it on a specific node. A volume can attach successfully but fail at filesystem mount because of node dependencies or permissions. **Lesson advice.** Reading PVC events, Pod events, and driver logs together helps you locate which storage transition failed instead of treating all storage errors as identical.
 
@@ -522,13 +522,13 @@ Which approach would you choose here and why: starting from node services, start
 | **Lesson advice.** Treat StorageClasses as platform APIs | Multi-team clusters with dynamic provisioning | App teams request capabilities without embedding provider details | Document defaults, reclaim policy, expansion, and topology behavior |
 | **Lesson advice.** Monitor controller and node plugin Pods separately | CSI and advanced CNI deployments | Controller failures and node failures produce different symptoms | Alert on DaemonSet coverage, controller availability, and registration resources |
 
-Anti-patterns usually come from assuming that Kubernetes core owns more than it actually owns. A team sees nodes go `NotReady` and restarts the API server, even though the node condition says the network plugin is not ready. Another team changes application YAML to work around a Pending PVC, even though the StorageClass points at a missing driver. These responses waste time because they fight the wrong layer. **Lesson advice.** The better alternative is to follow the contract boundary and ask which external component failed to deliver its part of the lifecycle.
+**Lesson advice.** If a node is `NotReady` with a network error, start with its CNI setup. If a PVC is Pending with a provisioning event, start with its StorageClass and the named provisioner.
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
-| Installing multiple CNIs and leaving old config files | Nodes may select stale configuration before the intended plugin | **Lesson advice.** Remove stale files and validate `/etc/cni/net.d/` during bootstrap |
+| Installing multiple CNIs and leaving old config files | With containerd's default single-config setting, an older file sorting first can be selected before the intended file. | **Lesson advice.** Remove stale files and validate `/etc/cni/net.d/` during bootstrap |
 | Using `docker` commands as the only runtime diagnostic | Current nodes may not run Docker Engine at all | **Lesson advice.** Use `kubectl get nodes -o wide` and `crictl` against the CRI endpoint |
-| Creating PVCs before installing a matching CSI driver | Claims stay Pending with provisioner errors | **Lesson advice.** Install and verify the driver, then define StorageClasses and claims |
+| Creating PVCs before installing a matching CSI driver | A claim that needs dynamic provisioning can stay Pending with an `ExternalProvisioning` event. | **Lesson advice.** Install and verify the driver, then define StorageClasses and claims |
 | Treating NetworkPolicy as always enforced | Some plugins do not implement policy enforcement | **Lesson advice.** Confirm plugin capability and test allowed and denied paths |
 | Ignoring plugin namespace health | Add-on Pods can fail while core components appear healthy | **Lesson advice.** Include CNI and CSI DaemonSets, Deployments, and logs in triage |
 
@@ -558,7 +558,7 @@ There is also a migration decision hiding in this framework. Swapping a CNI or C
 
 **Lesson advice.** Use defaults deliberately. A default StorageClass is convenient because developers can create PVCs without naming a class, but it is also a platform promise about cost, performance, topology, reclaim behavior, and expansion. A default CNI choice is convenient because every workload gets networking without thinking about the implementation, but it also defines your NetworkPolicy behavior and observability options. A default runtime reduces node variance, but it should still be documented in node build standards. Defaults are useful when they are explicit; they are dangerous when nobody remembers who chose them or how to verify them.
 
-The same framework helps you communicate during incidents. **Lesson advice.** Instead of saying "Kubernetes networking is down," say "new Pod sandboxes on node pool A fail CNI setup, while existing Pods continue passing traffic." Instead of saying "storage is down," say "new PVC provisioning through the EBS CSI controller fails with an authorization error, while already mounted volumes remain healthy." That level of precision changes the repair path and the people you involve. It also keeps application teams from changing code when the platform contract is the real failing component.
+**Lesson advice.** Name the failing step and what still works. For example, "New Pod sandboxes on node pool A fail CNI setup, while existing Pods can still communicate." Or, "The EBS CSI controller reports an authorization error for new PVCs, while already mounted volumes are healthy."
 
 ---
 
@@ -649,7 +649,7 @@ Each task states the expected result for the pinned Kubernetes 1.37 and kind v0.
 
 You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider, and node-level tasks run commands inside the kind node container with `docker exec`, never on your own machine), kind v0.33.0, a host with cgroup v2 (the 1.37 kubelet does not start on cgroup v1 by default), and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `ext-lab` namespace, and defines `extlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `ext-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, and kind refuses to create a cluster if the name is already in use. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `ext-lab` namespace, and defines `extlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `ext-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 extlab() {
@@ -733,7 +733,7 @@ Expected results:
 - `/etc/crictl.yaml` holds `runtime-endpoint: unix:///run/containerd/containerd.sock`.
 - `crictl version` prints `RuntimeName: containerd`, `RuntimeVersion: v2.3.4`, and `RuntimeApiVersion: v1`, the only CRI API version the 1.37 kubelet accepts. <!-- exam-version-literal: example 1.37 -->
 - The `crictl info` lines include `"type": "RuntimeReady"` and `"type": "NetworkReady"`, each preceded by `"status": true`.
-- `crictl pods` lists `Ready` sandboxes for the control-plane static Pods, `kube-proxy`, `kindnet`, CoreDNS, and the local-path provisioner; `crictl ps` lists their `Running` containers.
+- In the hosted run, `crictl pods` listed `Ready` sandboxes for the control-plane static Pods, `kube-proxy`, and `kindnet`. `crictl ps` listed `Running` containers for those Pods.
 - `stat` prints `cgroup2fs`. The kubelet file says `cgroupDriver: systemd`, which kind writes for Kubernetes 1.24 and later, and the journal line reads `Using cgroup driver setting received from the CRI runtime` with `cgroupDriver="systemd"`. <!-- exam-version-literal: historical 1.24 -->
 
 <details>
@@ -760,7 +760,7 @@ Expected results: the DaemonSets are `kindnet` and `kube-proxy`, each with one P
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The runtime, not the kubelet, reads this file and executes those binaries for every new sandbox. `ptp` creates the Pod's interface pair, `host-local` assigns its address from the node's Pod range, and `portmap` serves `hostPort` mappings; `loopback` gives each sandbox its `lo` interface. On a kubeadm cluster you would read the same directories over SSH. A Calico or Cilium node would show that plugin's file and binaries, and its agent may run in its own namespace instead of `kube-system`.
+The runtime, not the kubelet, reads this file and executes those binaries for each new sandbox that needs a Pod network. `ptp` creates the Pod's interface pair, `host-local` assigns its address from the node's Pod range, and `portmap` serves `hostPort` mappings; `loopback` gives each sandbox its `lo` interface. On a kubeadm cluster you would read the same directories over SSH. A Calico or Cilium node would show that plugin's file and binaries, and its agent may run in its own namespace instead of `kube-system`.
 
 </details>
 
@@ -912,7 +912,7 @@ Expected results:
 - The `ls -A` after the move prints nothing. Within about half a minute the wait prints `node/<cluster name>-control-plane condition met`.
 - The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` preceded by `"status": false`, while `RuntimeReady` stays preceded by `"status": true`.
 - The taints include `node.kubernetes.io/not-ready:NoSchedule`, which the node lifecycle controller adds from the `Ready=False` condition and which is what keeps `plain` off the node. On this one-node cluster the `not-ready` `NoExecute` taint may be absent, or appear and then go away, because the controller stops evictions when every node is NotReady. Continue once `NoSchedule` is listed. Do not wait for `NoExecute`.
-- `plain` is `Pending` with no node, and its `FailedScheduling` event names the untolerated `node.kubernetes.io/not-ready` taint.
+- `plain` is `Pending` with no node. Its `FailedScheduling` event reports an untolerated taint. The preceding node taint output identifies it as `node.kubernetes.io/not-ready:NoSchedule`.
 - `tolerant` is assigned to the node but shows `ContainerCreating`, and its `NetworkNotReady` warning reads `network is not ready: container runtime network not ready: NetworkReady=false ...`: the kubelet refuses to create a sandbox that needs the Pod network.
 - The `curl` between `test1` and `test2` still prints `<title>Welcome to nginx!</title>`.
 
@@ -929,7 +929,7 @@ extlab get pods -o wide
 extlab -n kube-system get pods
 ```
 
-Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `"status": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. If the node is still `NotReady` after two minutes, the runtime did not reload: delete the kindnet Pod with `extlab -n kube-system delete pod -l app=kindnet`. The DaemonSet replaces it, and the new kindnetd writes its configuration with a temporary file and an atomic rename, which containerd does reload. Then run the waits again.
+Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `"status": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. **Lesson advice.** If the node is still `NotReady` after two minutes, recheck its `Ready` message and the runtime's `NetworkReady` status using the evidence commands above.
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -940,7 +940,7 @@ The runtime watches `/etc/cni/net.d/`. With the file gone it cannot load any net
 
 ### Practice Drills
 
-**Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper; node-level ones need SSH or root on that node.
+**Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper. Run the node-level commands in a shell on the node with permission to read the runtime socket and configuration files.
 
 **Drill 1: Interface identification.** Match each tool or plugin to its interface before opening the answer. This looks simple, but it builds the reflex you need under exam timing: **Lesson advice.** name the contract first, then select the evidence.
 
@@ -1014,7 +1014,7 @@ Decide whether each claim holds. This practices the Diagnose outcome: connect a 
 <details>
 <summary>Check what a network-not-ready node tells you</summary>
 
-**False.** If the `Ready` message says `NetworkReady=false`, the kubelet is alive and reporting that the runtime has no usable CNI network. **Lesson advice.** Read the node condition, then check `/etc/cni/net.d/` and the CNI agent on that node; restarting control-plane components changes nothing.
+**False.** If the `Ready` message says `NetworkReady=false`, the kubelet is alive and reporting that the runtime has no usable CNI network. **Lesson advice.** Read the node condition, then check `/etc/cni/net.d/` and the CNI agent on that node.
 
 </details>
 
@@ -1032,7 +1032,7 @@ Decide whether each claim holds. This practices the Diagnose outcome: connect a 
 <details>
 <summary>Check a claim whose driver is not registered</summary>
 
-**False.** An empty `CSIDriver` list means Kubernetes has not registered that driver. The claim is waiting for a provisioner that is not installed, which is a different case from a registered driver that returns an error. **Lesson advice.** Install and verify the driver named in the event before you change the claim or the node disk.
+**False.** The claim event says provisioning is still waiting for the named provisioner. An empty `CSIDriver` list shows no driver configuration objects. `CSINode` reports which drivers kubelet has registered on each node. **Lesson advice.** Check the named provisioner's workload and logs before changing the claim or the node disk.
 
 </details>
 
@@ -1097,7 +1097,7 @@ Expected: kind prints `Deleting cluster "cka-extlab-..."`, then the `Removed kin
 
 ## Sources
 
-Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes; containerd behaviour against the v2.3.4 tag. Each entry names what it backs. <!-- exam-version-literal: historical 1.35 1.37 -->
+Sources below cover the Kubernetes 1.37 documentation, the Kubernetes v1.37.0 source and the 1.35 to 1.37 changelogs, the kind v0.33.0 source and release notes, and the containerd v2.3.4 source. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [Container Runtime Interface (CRI)](https://kubernetes.io/docs/concepts/containers/cri/) — the CRI as the gRPC protocol between kubelet and runtime; "For Kubernetes v1.26 and later, the kubelet requires that the container runtime supports the v1 CRI API". <!-- exam-version-literal: historical 1.26 -->
 - [Container Runtimes](https://kubernetes.io/docs/setup/production-environment/container-runtimes/) — the `cgroupfs` and `systemd` drivers, `systemd` recommended with cgroup v2, the kubelet detecting the driver through the `RuntimeConfig` CRI call with a fallback for containerd 1.y and older, `SystemdCgroup = true` for containerd 1.x and 2.x, containerd's default socket `/run/containerd/containerd.sock`, CRI-O's default socket `/var/run/crio/crio.sock`, and CRI-O's systemd default.
