@@ -708,11 +708,14 @@ The value is reported by the kubelet in node status, from the runtime's answer t
 
 The kind node image ships `crictl` (v1.36.0 at kind v0.33.0) with `/etc/crictl.yaml` pointing at containerd's socket. The Kubernetes `crictl` guide recommends the release matching your Kubernetes version on real nodes; **Lesson advice.** the bundled client is enough for these read-only commands. <!-- exam-version-literal: example 1.36 -->
 
+`kind create cluster` returns when the API server answers. The node can stay `NotReady` until kindnet writes `/etc/cni/net.d/10-kindnet.conflist`, so the first command below waits until the node is `Ready` before the status and file reads. Task 1 already read the runtime version without this wait.
+
 ```bash
+extlab wait --for=condition=Ready "node/${EXTLAB_NODE:?run the Setup block first}" --timeout=180s
 # Which endpoint crictl uses, and what the runtime reports over CRI.
 docker exec "${EXTLAB_NODE:?run the Setup block first}" cat /etc/crictl.yaml
 docker exec "$EXTLAB_NODE" crictl version
-docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -A1 "\"type\""'
+docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -B1 -E "\"type\": \"(RuntimeReady|NetworkReady)\""'
 
 # Pod sandboxes and containers known to the runtime.
 docker exec "$EXTLAB_NODE" crictl pods
@@ -726,9 +729,10 @@ docker exec "$EXTLAB_NODE" sh -c 'journalctl -u kubelet --no-pager | grep "cgrou
 
 Expected results:
 
+- The wait prints `condition met` for this node.
 - `/etc/crictl.yaml` holds `runtime-endpoint: unix:///run/containerd/containerd.sock`.
 - `crictl version` prints `RuntimeName: containerd`, `RuntimeVersion: v2.3.4`, and `RuntimeApiVersion: v1`, the only CRI API version the 1.37 kubelet accepts. <!-- exam-version-literal: example 1.37 -->
-- The `crictl info` lines include `"type": "RuntimeReady"` and `"type": "NetworkReady"`, each followed by `"status": true`.
+- The `crictl info` lines include `"type": "RuntimeReady"` and `"type": "NetworkReady"`, each preceded by `"status": true`.
 - `crictl pods` lists `Ready` sandboxes for the control-plane static Pods, `kube-proxy`, `kindnet`, CoreDNS, and the local-path provisioner; `crictl ps` lists their `Running` containers.
 - `stat` prints `cgroup2fs`. The kubelet file says `cgroupDriver: systemd`, which kind writes for Kubernetes 1.24 and later, and the journal line reads `Using cgroup driver setting received from the CRI runtime` with `cgroupDriver="systemd"`. <!-- exam-version-literal: historical 1.24 -->
 
@@ -873,7 +877,7 @@ Part 3, "When the Network Is Not Ready", describes what a missing CNI configurat
 ```bash
 extlab wait --for=condition=Ready=false node/"$EXTLAB_NODE" --timeout=120s
 extlab get node "$EXTLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\n"}'
-docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -A1 "\"type\""'
+docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -B1 -E "\"type\": \"(RuntimeReady|NetworkReady)\""'
 extlab get node "$EXTLAB_NODE" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}'
 
 # A plain Pod, and one that tolerates the not-ready NoSchedule taint.
@@ -906,7 +910,7 @@ extlab exec test1 -- curl -s --max-time 5 "http://$TEST2_IP" | grep -o '<title>.
 Expected results:
 
 - The `ls -A` after the move prints nothing. Within about half a minute the wait prints `node/<cluster name>-control-plane condition met`.
-- The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` followed by `"status": false`, while `RuntimeReady` stays `true`.
+- The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` preceded by `"status": false`, while `RuntimeReady` stays preceded by `"status": true`.
 - The taints include `node.kubernetes.io/not-ready:NoSchedule`, which the node lifecycle controller adds from the `Ready=False` condition and which is what keeps `plain` off the node. On this one-node cluster the `not-ready` `NoExecute` taint may be absent, or appear and then go away, because the controller stops evictions when every node is NotReady. Continue once `NoSchedule` is listed. Do not wait for `NoExecute`.
 - `plain` is `Pending` with no node, and its `FailedScheduling` event names the untolerated `node.kubernetes.io/not-ready` taint.
 - `tolerant` is assigned to the node but shows `ContainerCreating`, and its `NetworkNotReady` warning reads `network is not ready: container runtime network not ready: NetworkReady=false ...`: the kubelet refuses to create a sandbox that needs the Pod network.
@@ -919,13 +923,13 @@ Now restore the configuration and verify the recovery. **Lesson advice.** Restor
 docker exec "${EXTLAB_NODE:?run the Setup block first}" sh -c \
   'cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup && ls /etc/cni/net.d/'
 extlab wait --for=condition=Ready node/"$EXTLAB_NODE" --timeout=120s
-docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -A1 "\"type\""'
+docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -B1 -E "\"type\": \"(RuntimeReady|NetworkReady)\""'
 extlab wait --for=condition=Ready pod/plain pod/tolerant --timeout=180s
 extlab get pods -o wide
 extlab -n kube-system get pods
 ```
 
-Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` back to `"status": true`, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. If the node is still `NotReady` after two minutes, the runtime did not reload: delete the kindnet Pod with `extlab -n kube-system delete pod -l app=kindnet`. The DaemonSet replaces it, and the new kindnetd writes its configuration with a temporary file and an atomic rename, which containerd does reload. Then run the waits again.
+Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `"status": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. If the node is still `NotReady` after two minutes, the runtime did not reload: delete the kindnet Pod with `extlab -n kube-system delete pod -l app=kindnet`. The DaemonSet replaces it, and the new kindnetd writes its configuration with a temporary file and an atomic rename, which containerd does reload. Then run the waits again.
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -967,7 +971,7 @@ The runtime watches `/etc/cni/net.d/`. With the file gone it cannot load any net
 # Drill 2: Runtime identity and CRI health (node-level commands on the node).
 kubectl get nodes -o wide
 sudo crictl version
-sudo crictl info | grep -A1 '"type"'
+sudo crictl info | grep -B1 -E '"type": "(RuntimeReady|NetworkReady)"'
 ```
 
 ```bash
