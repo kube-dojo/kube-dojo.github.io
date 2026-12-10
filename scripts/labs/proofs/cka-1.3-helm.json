@@ -15,6 +15,7 @@
       "run": "required",
       "expect_output": [
         "Selected Helm archive helm-v4.3.2-linux-amd64.tar.gz",
+        "helm-v4.3.2-linux-amd64.tar.gz: OK",
         "HELMLAB_DIR=/tmp/cka-helm.",
         "HELMLAB_CLUSTER=cka-helm-",
         "HELMLAB_DOCKER_ID=",
