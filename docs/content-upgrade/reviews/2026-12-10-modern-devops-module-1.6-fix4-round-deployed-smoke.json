@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+  "page_digest": "sha256:7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.6-devsecops/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T05:09:18.253176+00:00",
+      "html_sha256": "82cd42c9c882800bcf41cfec10ed9da8ae7977868123216271582e31aa0358cd",
+      "checks": {
+        "Module 1.6: Security Practices (DevSecOps)": true,
+        "It makes up to twelve tries.": true,
+        "After a try with no match, except the twelfth, the function runs": true,
+        "A namespace that enforces baseline rejects such a Pod unless it is exempt.": true,
+        "module-0.1-cluster-setup/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "d2bd365d35a64957449f104b7583609210338919",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48472813649"
+      }
+    }
+  }
+}
