@@ -1322,7 +1322,9 @@ Expected result: after uncordon succeeds, the worker no longer shows `Scheduling
 
 ### Task 7: Predict the Host-Only Commands
 
-These commands need real hosts, so do not run them in the kind containers: `kubeadm reset` or `init` inside a kind node would break the lab cluster. Read each prompt, write your prediction, then open the answer, which comes from the cited kubeadm 1.37 behaviour. <!-- exam-version-literal: example 1.37 -->
+Read each prompt, write your prediction, then open the answer. The answers use the cited kubeadm 1.37 behavior. <!-- exam-version-literal: example 1.37 -->
+
+**Lesson advice.** Reserve `kubeadm reset` and `kubeadm init` for the real hosts described in the prompts. Keep the exercise cluster running while you predict the results.
 
 1. On a fresh host with swap enabled and default kubelet settings, you run `sudo kubeadm init`. Where does it stop?
 2. A colleague's `kubeadm-config.yaml` starts with `apiVersion: kubeadm.k8s.io/v1beta3`. What does `kubeadm init --config kubeadm-config.yaml` with kubeadm 1.37 do? <!-- exam-version-literal: example 1.37 -->
@@ -1333,17 +1335,23 @@ These commands need real hosts, so do not run them in the kind containers: `kube
 <details>
 <summary>Answers</summary>
 
-1. The `Swap` preflight check prints a warning. If the other checks pass, `init` continues through `certs`, `kubeconfig`, `etcd`, `control-plane` and `kubelet-start`. kubelet then exits because `failSwapOn` defaults to `true`. `wait-control-plane` times out at the kubelet health check, before it checks the control-plane components. Correct the host's swap state or the kubelet configuration.
+1. The `Swap` preflight check prints a warning. If the other checks pass, `init` continues through `certs`, `kubeconfig`, `etcd`, `control-plane` and `kubelet-start`. kubelet then exits because `failSwapOn` defaults to `true`. `wait-control-plane` times out at the kubelet health check, before it checks the control-plane components.
 2. It stops before changing anything, with an error that the file uses an old API spec, `kubeadm.k8s.io/v1beta3`, and that you should convert it with `kubeadm config migrate` using an older kubeadm that still reads it.
-3. Discovery fails, because the bootstrap token expired after its default 24-hour TTL, so the API server no longer accepts it. Run `kubeadm token create --print-join-command` on the control plane and use the new command.
-4. kubeadm checks the version skew and the cluster's health, backs up the etcd data and the static Pod manifests under `/etc/kubernetes/tmp`, renews the node's leaf certificates (unless you pass `--certificate-renewal=false`), and rewrites the static Pod manifests one component at a time, with kubelet restarting each one. CoreDNS and kube-proxy are upgraded too. The kubelet on every node, including this one, is still the 1.36 package until you drain the node and upgrade kubelet and kubectl. <!-- exam-version-literal: example 1.36 -->
+3. Discovery fails, because the bootstrap token expired after its default 24-hour TTL, so the API server no longer accepts it.
+4. kubeadm checks the version skew and the cluster's health, backs up the etcd data and the static Pod manifests under `/etc/kubernetes/tmp`, renews the node's leaf certificates (unless you pass `--certificate-renewal=false`), and rewrites the static Pod manifests one component at a time, with kubelet restarting each one. CoreDNS and kube-proxy are upgraded too. Every node still has the 1.36 kubelet package until its local packages are upgraded. <!-- exam-version-literal: example 1.36 -->
 5. `/etc/kubernetes/kubelet.conf` is removed. Reset stops kubelet, unmounts mounts under `/var/lib/kubelet`, and empties that directory. It clears the contents of `pki` and `manifests` under `/etc/kubernetes` and removes the kubeconfigs it wrote there. `/etc/cni/net.d`, kube-proxy's packet-filter rules, and `$HOME/.kube/config` remain unless you clean them separately. Reset prints a reminder about these leftovers.
+
+**Lesson advice.**
+
+- After a swap warning, correct the host's swap state or the kubelet configuration.
+- For an expired join token, run `kubeadm token create --print-join-command` on the control plane and use the new command.
+- After the control-plane upgrade, drain the node before upgrading kubelet and kubectl.
 
 </details>
 
 ### Practice Drills
 
-Use these timed drills after the guided tasks, in the same lab cluster and Bash session. The targets are planning estimates. Allow enough time to read the output and explain the result before you advance.
+The timed drills follow the guided tasks and use the same lab cluster and Bash session. The targets are planning estimates. A drill is complete when you can read the output and explain the result.
 
 #### Drill 1: Node Management Commands (Target: 3 minutes)
 
@@ -1386,7 +1394,9 @@ klab -n kubeadm-lab get pod cordon-test -o wide   # scheduled to the worker
 klab -n kubeadm-lab delete pod cordon-test
 ```
 
-Expected results: `cordon-test` stays `Pending` while the worker is cordoned, because the only other node is the tainted control plane; after `uncordon` it is scheduled to the worker. Delete it at the end: a bare Pod with no controller would make a later drain without `--force` stop with an error.
+Expected results: `cordon-test` stays `Pending` while the worker is cordoned, because the only other node is the tainted control plane; after `uncordon` it is scheduled to the worker. A bare Pod with no controller would make a later drain without `--force` stop with an error.
+
+**Lesson advice.** Delete `cordon-test` at the end of the drill.
 
 #### Drill 3: Drain and Recover (Target: 5 minutes)
 
@@ -1481,7 +1491,9 @@ Expected results: the same tables as Task 3, private key files readable only by 
 
 #### Drill 7: Troubleshooting - Node NotReady (Target: 5 minutes)
 
-Stop the worker's kubelet inside its kind node container, diagnose from the API, and restore it. Restart the kubelet within five minutes, before the default 300-second toleration lets the taint-eviction controller delete Pods from the worker.
+Stop the worker's kubelet inside its kind node container, diagnose from the API, and restore it. The default toleration for an unreachable node is 300 seconds. The taint-eviction controller can remove Pods after that toleration expires.
+
+**Lesson advice.** Restart the worker's kubelet within five minutes of stopping it.
 
 ```bash
 # Simulate: stop kubelet on the worker

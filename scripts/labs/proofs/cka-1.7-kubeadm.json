@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
-  "page_sha256": "cd5cfca721e6b0671dc9d9bc6563da76f0551ee35ebc3c2f4aae0595e53d8747",
+  "page_sha256": "b53b111567b5e670d6d03e0e0116aeac46fbbf703be2e8244c84855e7bb0550b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -244,7 +244,7 @@
     {
       "n": 13,
       "heading": "Practice Drills",
-      "line": 1351,
+      "line": 1359,
       "lang": "bash",
       "sha256": "0e327bf18820d0a18a4bcdf7a79cda5feb34eedc2228ac132aad558c3293be08",
       "statements": 5,
@@ -257,7 +257,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1372,
+      "line": 1380,
       "lang": "bash",
       "sha256": "0500d7dc951ea34e2ea23b7ed135976bbd3fdcc30e86123b07029af35c58cc4c",
       "statements": 8,
@@ -275,7 +275,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1394,
+      "line": 1404,
       "lang": "bash",
       "sha256": "fbecf5eaeef7b6f68abf2b95d6ac141a36149d2c1d76076f457832bc06a4e41c",
       "statements": 8,
@@ -292,7 +292,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1420,
+      "line": 1430,
       "lang": "bash",
       "sha256": "06b6674a3818b16ba6d5ef09d3a658de0f9c93c3c1088484273781ab38d60e41",
       "statements": 6,
@@ -309,7 +309,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1440,
+      "line": 1450,
       "lang": "bash",
       "sha256": "c786beff3f53ee1f7f8db7ab1115c6f55c8a4a886ce102f8e89dcea4404c64ab",
       "statements": 10,
@@ -327,7 +327,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1470,
+      "line": 1480,
       "lang": "bash",
       "sha256": "a79d2e9bc4e1d7c933772b639ec8d76a1368c57bf2846c165a9011e8d22a1006",
       "statements": 3,
@@ -342,7 +342,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1487,
+      "line": 1499,
       "lang": "bash",
       "sha256": "90d4a6c70f445c8936349dcde7c80fed4a45fe10ab7ecdabf13703bcdd9a9e99",
       "statements": 10,
@@ -361,7 +361,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1519,
+      "line": 1531,
       "lang": "bash",
       "sha256": "a5b70c44a8d77289936775462d1cdaacb347dccadbfdfd51419661c249c23f52",
       "statements": 2,
@@ -374,7 +374,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1537,
+      "line": 1549,
       "lang": "bash",
       "sha256": "c96b0b5ac62c80e86f28e2de970010972c1a2f3116892f44a2c9bb98359f009e",
       "statements": 10,
@@ -391,7 +391,7 @@
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1623,
+      "line": 1635,
       "lang": "bash",
       "sha256": "3f1f9eabfbfe2d6dd97544b4c4b82abc8bcc47e273c6a976494ef64993f2f1cc",
       "statements": 2,
