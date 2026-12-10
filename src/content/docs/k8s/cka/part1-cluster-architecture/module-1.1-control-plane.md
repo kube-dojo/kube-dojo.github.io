@@ -260,7 +260,7 @@ kubectl -n kube-system get pods -l component=etcd
 kubectl -n kube-system logs etcd-<control-plane-node>
 ```
 
-kubeadm 1.37 deploys etcd 3.7.0 by default. Older guides prefix commands with `ETCDCTL_API=3`, but `etcdctl` has used the v3 API by default since etcd 3.4. With `ETCDCTL_API=3` set, etcdctl 3.7.0 logs `unrecognized environment variable` when you run `etcdctl endpoint health`. The checks above use `etcdctl` against live endpoints. Snapshot restoration uses a separate tool, `etcdutl`, and a saved snapshot file. <!-- exam-version-literal: example 1.37 -->
+kubeadm 1.37 deploys etcd 3.7.0 by default. Older guides prefix commands with `ETCDCTL_API=3`, but `etcdctl` has used the v3 API by default since etcd 3.4. With `ETCDCTL_API=3` set, etcdctl 3.7.0 logs `unrecognized environment variable` when you run `etcdctl endpoint health`. The endpoint health and member-list checks above use `etcdctl` against live endpoints. Snapshot restoration uses a separate tool, `etcdutl`, and a saved snapshot file. <!-- exam-version-literal: example 1.37 -->
 
 Hypothetical scenario: `kubectl get pods -A` works slowly, `kubectl apply` often times out, and API server logs show repeated storage latency warnings.
 
