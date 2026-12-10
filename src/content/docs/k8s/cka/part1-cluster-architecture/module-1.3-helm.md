@@ -826,16 +826,16 @@ else
 fi
 ```
 
-Continue only when the block printed the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `lk version` shows a server version of `v1.37.0`, `lh version` prints `v4.3.2`, and the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
+Continue only when the block printed the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `lk version` shows a server version of `v1.37.0`, `lh version` prints `v4.3.2`, and the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove this run's directory with this command, and run Setup again for a new name.
 
 ```bash
-kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
+kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
 ```
 
 For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$HELMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `HELMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with this command.
 
 ```bash
-rm -f "$HELMLAB_DIR/kubeconfig"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
+rm -f "$HELMLAB_DIR/kubeconfig"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
 ```
 
 `lk` and `lh` refuse to run when `HELMLAB_DIR` or `HELMLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster or to your own Helm settings: Bash prints `HELMLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
@@ -1035,7 +1035,7 @@ Expected results:
 
 ### Predict and transfer: release identity, values precedence and upgrade values
 
-Decide whether each claim holds. This practices the Implement and Evaluate outcomes: name the release Helm will change, the value the chart will receive, and which upgrade flag keeps or drops configuration, before you run the command.
+These cards practice the Implement, Evaluate and Diagnose outcomes: name the release Helm will change, the value the chart will receive, which upgrade flag keeps or drops configuration, and what a release Secret controls, before you run the command.
 
 **Card A.** Release `web` exists in both `default` and `helm-lab`. The current namespace is `default`. Someone runs `helm rollback web` with no `-n`. What does `helm history web -n helm-lab` show afterward?
 
