@@ -7185,6 +7185,989 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
         "https://helm.sh/docs/helm/helm_install/"
       ]
+    },
+    {
+      "claim_id": "CKA13-F0500",
+      "claim_text": "Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.",
+      "line_start": 16,
+      "line_end": 16,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0501",
+      "claim_text": "Module 0.1 (working cluster), basic YAML knowledge",
+      "line_start": 18,
+      "line_end": 18,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0502",
+      "claim_text": "robust deployment workflows using the `helm upgrade --install` pattern with a pinned chart version, an explicit namespace, and a reviewed values file.",
+      "line_start": 33,
+      "line_end": 33,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0503",
+      "claim_text": "Helm exists to make that kind of multi-object rollout behave like a single versioned release.",
+      "line_start": 39,
+      "line_end": 39,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0504",
+      "claim_text": "The operational advantage is not only convenience; it is the ability to ask, \"What did we deploy, with which values, in which namespace, and how do we return to a known working revision?\"",
+      "line_start": 39,
+      "line_end": 39,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0505",
+      "claim_text": "For the CKA exam and for real Kubernetes operations, the important skill is not memorizing every chart option.",
+      "line_start": 41,
+      "line_end": 41,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0506",
+      "claim_text": "This module teaches Helm as a release-management tool first and a command-line shortcut second, because that framing is what keeps complex Kubernetes applications understandable under pressure.",
+      "line_start": 41,
+      "line_end": 41,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0507",
+      "claim_text": "Helm is often introduced as \"the package manager for Kubernetes,\" and the analogy is useful as long as you do not stop there.",
+      "line_start": 45,
+      "line_end": 45,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0508",
+      "claim_text": "That release record matters because Kubernetes itself does not know that a Deployment, Service, ConfigMap, and Ingress were meant to travel together as one application unit.",
+      "line_start": 45,
+      "line_end": 45,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0509",
+      "claim_text": "That architectural change is more than trivia: Helm now talks directly to the Kubernetes API using your kubeconfig and your RBAC permissions, so an install fails if your identity cannot create the target resources.",
+      "line_start": 67,
+      "line_end": 67,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0510",
+      "claim_text": "The snapshot in Part 2 lists the differences you are likely to meet.",
+      "line_start": 69,
+      "line_end": 69,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0511",
+      "claim_text": "The Helm project publishes two installation paths: binary releases for each platform, and an installer script.",
+      "line_start": 93,
+      "line_end": 93,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0512",
+      "claim_text": "Every command this lesson teaches outside that table behaves the same on both lines.",
+      "line_start": 132,
+      "line_end": 132,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0513",
+      "claim_text": "Public repositories make popular workloads easy to discover, while private repositories let teams distribute internal platform charts with controlled versioning.",
+      "line_start": 134,
+      "line_end": 134,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0514",
+      "claim_text": "ChartMuseum is one open-source option for hosting a private Helm repository, but OCI registries are also common because Helm can store charts in registry infrastructure many teams already operate.",
+      "line_start": 134,
+      "line_end": 134,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0515",
+      "claim_text": "Charts published to an OCI registry need no `helm repo add`: you name them with an `oci://` reference, and a digest pins the exact artifact.",
+      "line_start": 150,
+      "line_end": 150,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0516",
+      "claim_text": "If one terminal can search `podinfo/podinfo` and another cannot, the difference may be repository configuration or an out-of-date index rather than a Kubernetes cluster issue.",
+      "line_start": 152,
+      "line_end": 152,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0517",
+      "claim_text": "Helm gives you several inspection commands because a chart is both a software artifact and a configuration surface.",
+      "line_start": 156,
+      "line_end": 156,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0518",
+      "claim_text": "In an exam environment with limited web access, these commands become your local documentation, especially when you need the exact nested value for a Service type or Ingress hostname; `--jsonpath` prints just the part you need.",
+      "line_start": 156,
+      "line_end": 156,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0519",
+      "claim_text": "A clear release name also reduces mistakes during rollback; `helm rollback web` is easier to reason about than a generated name that nobody recognizes during an incident.",
+      "line_start": 175,
+      "line_end": 175,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0520",
+      "claim_text": "Those outputs are not busywork; they reveal names, labels, namespaces, resource requests, Service types, and Secrets before the API server accepts anything.",
+      "line_start": 203,
+      "line_end": 203,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0521",
+      "claim_text": "The first is manifest-focused and easy to redirect into a file, while the second follows the install path and prints release-oriented information first: the release name, namespace, a `STATUS: pending-install`, `REVISION: 1`, and `DESCRIPTION: Dry run complete`, then the hooks and the manifest.",
+      "line_start": 210,
+      "line_end": 210,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0522",
+      "claim_text": "Both include chart test hooks; only `helm template` can drop them, with `--skip-tests`.",
+      "line_start": 210,
+      "line_end": 210,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0523",
+      "claim_text": "For podinfo, `helm template` without `--skip-tests` prints three extra test Pods that `helm install` itself never creates.",
+      "line_start": 210,
+      "line_end": 210,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0524",
+      "claim_text": "Once a release exists, inspection shifts from the chart artifact to the installed release.",
+      "line_start": 214,
+      "line_end": 214,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0525",
+      "claim_text": "Values are Helm's primary customization mechanism, and their power comes from predictability.",
+      "line_start": 248,
+      "line_end": 248,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0526",
+      "claim_text": "This layered approach lets you keep stable environment configuration in version control while still making a small emergency adjustment without editing a committed file.",
+      "line_start": 248,
+      "line_end": 248,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0527",
+      "claim_text": "Values passed with `--set` are merged over the files passed with `-f`, whatever order the flags appear in on the command line.",
+      "line_start": 255,
+      "line_end": 255,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0528",
+      "claim_text": "Upgrades are where Helm starts to feel different from plain `kubectl apply`.",
+      "line_start": 344,
+      "line_end": 344,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0529",
+      "claim_text": "Helm does not merely submit a new set of manifests; it records a new release revision that includes chart metadata, values, and rendered manifests.",
+      "line_start": 344,
+      "line_end": 344,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0530",
+      "claim_text": "Helm starts again from the new chart's defaults plus only the values on this command line.",
+      "line_start": 349,
+      "line_end": 349,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0531",
+      "claim_text": "The `helm upgrade --install` pattern is valuable in CI/CD because it makes the command idempotent for a target release name.",
+      "line_start": 371,
+      "line_end": 371,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0532",
+      "claim_text": "If the release does not exist, Helm prints `Release \"web\" does not exist. Installing it now.` and installs it; if it does exist, Helm upgrades it.",
+      "line_start": 371,
+      "line_end": 371,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0533",
+      "claim_text": "A rollback creates another revision rather than erasing history.",
+      "line_start": 398,
+      "line_end": 398,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0534",
+      "claim_text": "That can surprise learners who expect revision numbers to move backward, but it is a useful audit property: the cluster records that you performed a rollback action, with the description `Rollback to <n>`, and which revision became active afterward.",
+      "line_start": 398,
+      "line_end": 398,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0535",
+      "claim_text": "When diagnosing later, `helm history` should show both the failed upgrade and the rollback that restored service.",
+      "line_start": 398,
+      "line_end": 398,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0536",
+      "claim_text": "`--keep-history` deletes the resources but keeps the release records, marked `uninstalled`, so you can still read `helm history` and `helm status`, list the release with `helm list --uninstalled`, and roll back to a kept revision.",
+      "line_start": 404,
+      "line_end": 404,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0537",
+      "claim_text": "A new `helm install` with the same name then needs `--replace`, which the CLI calls unsafe in production; running `helm uninstall` again without `--keep-history` purges the kept records.",
+      "line_start": 404,
+      "line_end": 404,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0538",
+      "claim_text": "Uninstall removes only what the release manifest lists.",
+      "line_start": 417,
+      "line_end": 417,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0539",
+      "claim_text": "The namespace that `--create-namespace` made is not part of the release, so it stays.",
+      "line_start": 417,
+      "line_end": 417,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0540",
+      "claim_text": "A resource annotated `helm.sh/resource-policy: keep` also survives uninstall, upgrade, and rollback, and from then on Helm no longer manages it.",
+      "line_start": 417,
+      "line_end": 417,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0541",
+      "claim_text": "While the CKA does not require you to become a chart author, chart anatomy helps you debug.",
+      "line_start": 421,
+      "line_end": 421,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0542",
+      "claim_text": "The `templates/` directory is where most install failures originate, because bad values can render invalid YAML, invalid Kubernetes fields, or resources that your RBAC identity cannot create.",
+      "line_start": 421,
+      "line_end": 421,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0543",
+      "claim_text": "`helm create <name>` scaffolds a chart with this layout, which is a fast way to explore it.",
+      "line_start": 421,
+      "line_end": 421,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0544",
+      "claim_text": "The live objects still carry Helm's ownership label and annotations for that name and namespace, so a new install of the same release name in the same namespace can adopt them again, but the old history is gone for good.",
+      "line_start": 445,
+      "line_end": 445,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0545",
+      "claim_text": "Templates use Go template syntax to substitute values and release metadata into Kubernetes manifests.",
+      "line_start": 451,
+      "line_end": 451,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0546",
+      "claim_text": "A broken value can therefore create a broken Deployment even when the chart's default template is valid.",
+      "line_start": 451,
+      "line_end": 451,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0547",
+      "claim_text": "The `--reuse-values` flag is a deliberate choice in that upgrade command.",
+      "line_start": 511,
+      "line_end": 511,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0548",
+      "claim_text": "This two-level check prevents a false sense of safety after a rollback command returns successfully but the workload still cannot schedule, pull images, or pass readiness probes.",
+      "line_start": 525,
+      "line_end": 525,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0549",
+      "claim_text": "Helm troubleshooting becomes much easier when you treat the system as layers rather than as one opaque command.",
+      "line_start": 540,
+      "line_end": 540,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0550",
+      "claim_text": "The first layer is local configuration: your Helm version, repository index, chart cache, current working directory, kubeconfig, and default namespace.",
+      "line_start": 540,
+      "line_end": 540,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0551",
+      "claim_text": "The third layer is the Kubernetes API, where validation, admission control, quotas, and RBAC decide whether the rendered resources are accepted.",
+      "line_start": 540,
+      "line_end": 540,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0552",
+      "claim_text": "Those facts sound basic, but they explain a large share of Helm confusion.",
+      "line_start": 544,
+      "line_end": 544,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0553",
+      "claim_text": "Those checks tell you whether to uninstall, upgrade, adopt with `--take-ownership`, or remove an orphan.",
+      "line_start": 548,
+      "line_end": 548,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0554",
+      "claim_text": "Values diagnosis often comes down to identifying the source of a surprising field.",
+      "line_start": 554,
+      "line_end": 554,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0555",
+      "claim_text": "Hooks add another layer that learners often overlook.",
+      "line_start": 566,
+      "line_end": 566,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0556",
+      "claim_text": "Secrets and sensitive values require special caution during diagnosis.",
+      "line_start": 568,
+      "line_end": 568,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0557",
+      "claim_text": "Use placeholder values in examples, limit access to namespaces containing sensitive releases, and prefer external secret patterns when production credentials must be supplied to an application.",
+      "line_start": 568,
+      "line_end": 568,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0558",
+      "claim_text": "That style of runbook is also good exam preparation because it makes verification automatic.",
+      "line_start": 570,
+      "line_end": 570,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0559",
+      "claim_text": "Manual edits may be overwritten because Helm renders from chart templates and values, not from your emergency changes.",
+      "line_start": 572,
+      "line_end": 572,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0560",
+      "claim_text": "`kubectl rollout undo` has the same problem: it rolls the Deployment back to an earlier ReplicaSet, but Helm's release record does not change, so the next upgrade reapplies the chart's values.",
+      "line_start": 572,
+      "line_end": 572,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0561",
+      "claim_text": "If the question is \"why are Pods not ready,\" Kubernetes Pod descriptions and events are evidence.",
+      "line_start": 576,
+      "line_end": 576,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0562",
+      "claim_text": "Matching the command to the question keeps troubleshooting focused.",
+      "line_start": 576,
+      "line_end": 576,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0563",
+      "claim_text": "Good cleanup is not separate from Helm proficiency, because the same release metadata that helps rollback also determines what uninstall can remove.",
+      "line_start": 594,
+      "line_end": 594,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0564",
+      "claim_text": "CI/CD jobs that should create or update the same release idempotently",
+      "line_start": 607,
+      "line_end": 607,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0565",
+      "claim_text": "Relying on many unrecorded `--set` flags in production",
+      "line_start": 620,
+      "line_end": 620,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0566",
+      "claim_text": "Git diff, `helm template`, release history, workload health",
+      "line_start": 636,
+      "line_end": 636,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0567",
+      "claim_text": "Use external secret management patterns and placeholder examples, never real credentials",
+      "line_start": 698,
+      "line_end": 698,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0568",
+      "claim_text": "Applying rendered templates manually for managed apps",
+      "line_start": 699,
+      "line_end": 699,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0569",
+      "claim_text": "Helm loses lifecycle tracking, so future upgrades and rollbacks no longer match the live objects",
+      "line_start": 699,
+      "line_end": 699,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0570",
+      "claim_text": "Run `helm show values <repo>/<chart> --version <version>` and search the output for the Service configuration, or print just that branch with `--jsonpath '{.service}'`, then use the discovered keys in the install or values file.",
+      "line_start": 708,
+      "line_end": 708,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0571",
+      "claim_text": "This works because chart values are the chart's local configuration contract; you do not need internet access once the chart metadata is available from the configured repository.",
+      "line_start": 708,
+      "line_end": 708,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0572",
+      "claim_text": "Then inspect Helm-owned release Secrets with `kubectl get secrets -n apps -l owner=helm` to see whether release metadata still exists, and read the Deployment's `meta.helm.sh/release-name` annotation to see which release created it.",
+      "line_start": 715,
+      "line_end": 715,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0573",
+      "claim_text": "If release metadata exists, use the correct namespace in future Helm commands; if it does not, the Deployment is orphaned from Helm's perspective.",
+      "line_start": 715,
+      "line_end": 715,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0574",
+      "claim_text": "Afterward, run `helm status` to confirm the active release state and Kubernetes commands such as `kubectl get pods` or rollout status to verify that the workload is actually healthy.",
+      "line_start": 722,
+      "line_end": 722,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0575",
+      "claim_text": "Helm rollback records a new revision with the description `Rollback to <revision>`, so the history shows the rollback action rather than erasing the failed upgrade.",
+      "line_start": 722,
+      "line_end": 722,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0576",
+      "claim_text": "This answer evaluates release state and recovery, not just command recall.",
+      "line_start": 722,
+      "line_end": 722,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0577",
+      "claim_text": "Render the chart locally with `helm template <release> <chart> -f <values-file>` and, if needed, retry with `helm install --debug --dry-run=client` to see Helm's rendered output and debug context.",
+      "line_start": 736,
+      "line_end": 736,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0578",
+      "claim_text": "You are separating template or values problems from Kubernetes API problems.",
+      "line_start": 736,
+      "line_end": 736,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0579",
+      "claim_text": "The repository package and the OCI artifact of the same version are separate archives, so the digest pins the OCI one.",
+      "line_start": 915,
+      "line_end": 915,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0580",
+      "claim_text": "If you change one character of the digest in `HELMLAB_CHART`, the same commands fail with a `not found` error from the registry, which is the point of pinning by digest: only that exact artifact can be used.",
+      "line_start": 935,
+      "line_end": 935,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0581",
+      "claim_text": "`--skip-tests` drops the chart's three test Pods, which only `helm test` would create.",
+      "line_start": 967,
+      "line_end": 967,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0582",
+      "claim_text": "The release name `web` became the resource prefix, and the namespace came from `lh`'s `--namespace helm-lab`.",
+      "line_start": 967,
+      "line_end": 967,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0583",
+      "claim_text": "Rendering is where you prove each override landed in the field you expected.",
+      "line_start": 967,
+      "line_end": 967,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0584",
+      "claim_text": "Restore the values from revision 1 and prove the Deployment matches them again.",
+      "line_start": 1012,
+      "line_end": 1012,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0585",
+      "claim_text": "Set three replicas without losing the `ui` values from the restored release.",
+      "line_start": 1037,
+      "line_end": 1037,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0586",
+      "claim_text": "The rollback in Task 6 did not erase revision 2; it created revision 3 from revision 1's chart and values, which is why the history keeps the whole story.",
+      "line_start": 1055,
+      "line_end": 1055,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0587",
+      "claim_text": "If this upgrade had also moved to a newer chart version, `--reset-then-reuse-values` would have kept your values and taken the new chart's defaults.",
+      "line_start": 1055,
+      "line_end": 1055,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0588",
+      "claim_text": "[Helm Version Support Policy](https://helm.sh/docs/topics/version_skew/) and its [Helm 3 version](https://helm.sh/docs/v3/topics/version_skew/) — Kubernetes 1.37 to 1.34 for Helm 4.3.x and Helm 3.22.x, and the `n-3` compatibility rule. <!-- exam-version-literal: example 1.34 1.37 -->",
+      "line_start": 1187,
+      "line_end": 1187,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99",
+        "https://helm.sh/docs/topics/version_skew/",
+        "https://helm.sh/docs/v3/topics/version_skew/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0589",
+      "claim_text": "The Helm 3 columns of the snapshot table come from the same pages for Helm 3 ([for example `helm list`](https://helm.sh/docs/v3/helm/helm_list/)) and the v3.22.1 binary's help.",
+      "line_start": 1192,
+      "line_end": 1192,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99",
+        "https://helm.sh/docs/helm/helm_install/",
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://helm.sh/docs/helm/helm_template/",
+        "https://helm.sh/docs/helm/helm_show_values/",
+        "https://helm.sh/docs/helm/helm_get_values/",
+        "https://helm.sh/docs/helm/helm_get_manifest/",
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://helm.sh/docs/topics/charts/",
+        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
+        "https://helm.sh/docs/topics/charts_hooks/",
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/docs/topics/version_skew/",
+        "https://helm.sh/docs/v3/topics/version_skew/",
+        "https://helm.sh/blog/helm-4-released/",
+        "https://helm.sh/blog/helm-v3-end-of-life",
+        "https://helm.sh/docs/intro/install/",
+        "https://github.com/helm/helm/releases/tag/v4.3.2",
+        "https://github.com/helm/helm/releases/tag/v3.22.1",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
+        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
+        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
+        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
+        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0590",
+      "claim_text": "Helm source at v4.3.2: [`pkg/storage/storage.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/storage/storage.go) (the `sh.helm.release.v1` key and history trimming) and [`pkg/storage/driver/secrets.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/storage/driver/secrets.go) (Secret type `helm.sh/release.v1`, the `owner`, `name`, `status` and `version` labels, the single `release` data key); [`pkg/action/upgrade.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/upgrade.go) (which values each upgrade uses, and the pending-release refusal, whose text is in [`pkg/action/action.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/action.go)); [`pkg/action/rollback.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/rollback.go) (a new revision described `Rollback to <n>`, the previous revision by default, no pending or uninstalled refusal); [`pkg/action/uninstall.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/uninstall.go) (`Uninstallation complete`, kept history, and purging on a second uninstall); [`pkg/action/install.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/install.go) (`Install complete`, name reuse only with `--replace`, and the namespace created outside the release); [`pkg/action/validate.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/action/validate.go) (the ownership label and annotations and the `invalid ownership metadata` error); [`pkg/strvals/parser.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/strvals/parser.go) (`--set` turning whole numbers, `true`, `false` and `null` into typed values and keeping quotes); and the command output strings in [`pkg/cmd/`](https://github.com/helm/helm/tree/v4.3.2/pkg/cmd).",
+      "line_start": 1198,
+      "line_end": 1198,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/storage/storage.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/upgrade.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/action.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/rollback.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/uninstall.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/install.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/validate.go",
+        "https://github.com/helm/helm/blob/v4.3.2/pkg/strvals/parser.go",
+        "https://github.com/helm/helm/tree/v4.3.2/pkg/cmd",
+        "https://helm.sh/docs/helm/helm_install/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/chart_template_guide/values_files/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
+        "https://helm.sh/docs/intro/install/",
+        "https://github.com/helm/helm/releases/tag/v4.3.2",
+        "https://github.com/helm/helm/releases/tag/v3.22.1",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
+        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
+        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "https://helm.sh/docs/howto/charts_tips_and_tricks/",
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://github.com/helm/helm/releases/tag/v4.3.0"
+      ]
     }
   ],
   "sources": {
