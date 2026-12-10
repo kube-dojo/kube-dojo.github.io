@@ -49,6 +49,12 @@ Each verification runs in its own subshell of the lab shell, so `set -o pipefail
 
 Before the hosted run, the three commands were executed with a stubbed `dso_kubectl`. All exit 0 when the stub prints the expected output. The PID 1 checks exit 1 when the command line differs, when the UID is 0, and when `kubectl` fails. All three exit 1 when `kubectl` prints the expected output and then exits 1. `lab_proof.py check` binds the proof to the page, and `scripts/check_site_health.py` reports 0 errors on these bytes.
 
+The hosted "Lab proofs on kind" run on the repair's first head (`2d556c5f`, [run 48463723075](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48463723075)) ran this page's proof with result PASS: 6 of 6 blocks, 15 of 15 statements, and block 4 verifications 3 and 4 (the PID 1 checks, before `pipefail` was added) exited 0 on a real kind cluster at the pinned image digest. That job failed on another page's proof (CKA 1.1, block 12), which this PR does not touch. The proof at the final head is proven by that head's own run.
+
+## Editorial
+
+GPT-6.2 Sol (OpenAI), the seat the brief sets, outside the seed author's family (Anthropic) and also the source verifier's family. [Editorial 1](2026-12-10-modern-devops-module-1.6-fix4-editorial-1.md) (task `turn-kd-42-md16fix4-ed1`, first head `2d556c5f`) passed: module 33/40, lab 21/25, 17 APPROVE, 7 NIT, 0 MATERIAL. Review round 1 then changed line 357, a material finding, so the brief's second and last editorial ran on the final page bytes: [editorial 2](2026-12-10-modern-devops-module-1.6-fix4-editorial-2.md) (task `turn-kd-42-md16fix4-ed2`, head `52a9bc77`, page SHA-256 `7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee`) passed with the same scores, every dimension at least 4, and no material finding. The [guidance editorial record](2026-12-10-modern-devops-module-1.6-fix4-guidance-editorial.json) binds that page digest and lists all 24 advice claims (NIT rows count as approved under the lead's ruling); `source_acceptance._editorial_approvals` accepts it for the seed's 24 advice IDs. The non-material nits were not applied, because any page edit would reopen claims.
+
 ## Review round 1
 
 GPT-6.2 Sol (OpenAI), task `turn-kd-42-md16fix4-rv1`, at `2d556c5f`: CHANGES_REQUESTED with three P2 findings, all accepted.
