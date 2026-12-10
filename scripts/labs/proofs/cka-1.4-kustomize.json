@@ -1,0 +1,347 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+  "page_sha256": "4ac8795e8122c8bd9f07416ed8714017f413f27901d028d408090250b6aa1de7",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 971,
+      "lang": "bash",
+      "sha256": "bab699bf70eee0f12cd4952cb59dfbd4f11caed2917634d21824e4147f2c3ee6",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "KZLAB_DIR=/tmp/cka-kustomize.",
+        "KZLAB_CLUSTER=cka-kz-",
+        "KZLAB_DOCKER_ID=",
+        "Kustomize Version: v5.8.1",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $KZLAB_CREATED == true && -f $KZLAB_DIR/kubeconfig && $(<\"$KZLAB_DIR/docker-id\") == \"$KZLAB_DOCKER_ID\" && $PWD == \"$KZLAB_DIR\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$KZLAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Step 1: Create the directory structure",
+      "line": 1021,
+      "lang": "bash",
+      "sha256": "29ba234c5ff057071060cd842043460441a72799402af873a5d23d1de4e8bc1d",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "[[ -d webapp/base && -d webapp/overlays/dev && -d webapp/overlays/prod/config ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Step 2: Create the base Deployment",
+      "line": 1030,
+      "lang": "bash",
+      "sha256": "df7334991f433cbf35a53df4bcb16cc501ee0e9848a27483f4b3797c722ada52",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/base/deployment.yaml ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Step 3: Create the base Service",
+      "line": 1068,
+      "lang": "bash",
+      "sha256": "efaeeede09ec70e75be11f23a69e00e0b0e4eb10b522387cd33d1c2289620681",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/base/service.yaml ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Step 4: Create the base kustomization",
+      "line": 1089,
+      "lang": "bash",
+      "sha256": "1a8107c500bd624f20c585a87e140c3cea4920afaf00708b9e88b7241b2d5ac1",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/base/kustomization.yaml ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Step 5: Render the base and inspect generated names",
+      "line": 1108,
+      "lang": "bash",
+      "sha256": "90333f1067d80317f86695c81cd7bc3f960a821110eb5486210edf9e2625663d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kind: ConfigMap",
+        "kind: Service",
+        "kind: Deployment",
+        "webapp-config-",
+        "FEATURE_FLAGS: local",
+        "LOG_LEVEL: debug"
+      ],
+      "verify": [
+        "out=$(kzlab kustomize webapp/base/) && [[ $out == *'name: webapp'* && $out == *'webapp-config-'* && $out == *'FEATURE_FLAGS: local'* && $out == *'LOG_LEVEL: debug'* && $out != *'namespace:'* ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Step 6: Create the development overlay",
+      "line": 1117,
+      "lang": "bash",
+      "sha256": "f0e0466234017a4e416329a372acc61039f536e89de823751e0724ad9c6bda5e",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/overlays/dev/kustomization.yaml ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Step 7: Render development and verify the transformation",
+      "line": 1143,
+      "lang": "bash",
+      "sha256": "7143d33a1f185f049ffcc8137d35763e68ca8583558600b31813e375becde4bf",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "name: dev-webapp",
+        "namespace: development",
+        "environment: dev",
+        "app.kubernetes.io/managed-by: kustomize",
+        "image: nginx:1.25",
+        "app.kubernetes.io/name: webapp"
+      ],
+      "verify": [
+        "out=$(kzlab kustomize webapp/overlays/dev/) && [[ $out == *'name: dev-webapp'* && $out == *'namespace: development'* && $out == *'image: nginx:1.25'* && $out != *'nginx:1.25-alpine'* && $out != *'replicas: 5'* ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Step 8: Create production configuration input",
+      "line": 1152,
+      "lang": "bash",
+      "sha256": "ecd91dcd130d9ce278558443e08b67c8250a1c751f8bba1643246406f0bf2563",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/overlays/prod/config/app.env ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Step 9: Create production patches",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "cc78659740baceca94fa257ad3f55ee1f5adf6809016314b3341ab5995dc8240",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/overlays/prod/patch-replicas.yaml ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Step 9: Create production patches",
+      "line": 1173,
+      "lang": "bash",
+      "sha256": "5e79cc3f00630c49ab474828992a8443520f0e5137662f438b5891a613c9913e",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/overlays/prod/patch-resources.yaml ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Step 10: Create the production overlay",
+      "line": 1208,
+      "lang": "bash",
+      "sha256": "207253f01dfa5bf7977d16b7cd079510fe57abac732871becfac20821ae181c0",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s webapp/overlays/prod/kustomization.yaml ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Step 11: Render production and verify specific fields",
+      "line": 1248,
+      "lang": "bash",
+      "sha256": "837ee71315a555b53606cbac0d6bbd9872a45cf121baf0d8fad2e8fe20b9e8ae",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "name: prod-webapp",
+        "namespace: production",
+        "replicas: 5",
+        "image: nginx:1.25-alpine",
+        "256Mi",
+        "250m",
+        "512Mi",
+        "500m",
+        "LOG_LEVEL: info",
+        "FEATURE_FLAGS: checkout-v2",
+        "REQUEST_TIMEOUT_SECONDS"
+      ],
+      "verify": [
+        "out=$(kzlab kustomize webapp/overlays/prod/) && [[ $out == *'name: prod-webapp'* && $out == *'namespace: production'* && $out == *'replicas: 5'* && $out == *'nginx:1.25-alpine'* && $out == *'LOG_LEVEL: info'* && $out == *'FEATURE_FLAGS: checkout-v2'* && $out == *'REQUEST_TIMEOUT_SECONDS'* && $out != *'LOG_LEVEL: debug'* && $out != *'FEATURE_FLAGS: local'* ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Step 12: Validate without changing the cluster, then prepare namespaces",
+      "line": 1257,
+      "lang": "bash",
+      "sha256": "eac6517edc1b1ba5cd5e846b2eb0fbe02e9b53e010307e6dd9552a6d9b8c6aab",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "created (dry run)",
+        "namespace/development created",
+        "namespace/production created",
+        "created (server dry run)",
+        "Failed as expected:",
+        "name: prod-webapp"
+      ],
+      "verify": [
+        "test \"$(kzlab get ns development -o jsonpath='{.metadata.name}')\" = development && test \"$(kzlab get ns production -o jsonpath='{.metadata.name}')\" = production",
+        "out=$(kzlab get deploy,svc,configmap -n production -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Step 13: Apply development and production",
+      "line": 1269,
+      "lang": "bash",
+      "sha256": "e1144f48058f16ba93a3f36a1f2d76b6676a05a34db5f3f4f5c5d45e34ef1091",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "service/dev-webapp created",
+        "deployment.apps/dev-webapp created",
+        "service/prod-webapp created",
+        "deployment.apps/prod-webapp created",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "test \"$(kzlab get deploy dev-webapp -n development -o jsonpath='{.status.readyReplicas}')\" = 1",
+        "test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.status.readyReplicas}')\" = 5"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Step 14: Verify cluster state",
+      "line": 1280,
+      "lang": "bash",
+      "sha256": "051099a7abc586415de16f040ba762cd7296734776d103b9a9950952844c5442",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "dev-webapp",
+        "prod-webapp",
+        "kube-root-ca.crt",
+        "nginx:1.25-alpine"
+      ],
+      "verify": [
+        "test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}')\" = 5 && test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}')\" = nginx:1.25-alpine && test \"$(kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL)\" = info"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Step 15: Meet a deprecated field without changing the cluster",
+      "line": 1295,
+      "lang": "bash",
+      "sha256": "db846e5a77e827fa7e42bd057e4eabee5933c32d00f614535a49e6ec1b838ece",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "'bases' is deprecated",
+        "'commonLabels' is deprecated",
+        "team: web",
+        "Failed as expected:",
+        "field is immutable"
+      ],
+      "verify": [
+        "[[ -s webapp/legacy-old.yaml ]] && grep -q 'team: web' webapp/legacy-old.yaml",
+        "sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\"app.kubernetes.io/name\":\"webapp\"'* ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Step 15: Meet a deprecated field without changing the cluster",
+      "line": 1326,
+      "lang": "bash",
+      "sha256": "95d8ac1fe72e24729d38526bd12991278fdfc0bbbe2219f8a204235cc0924291",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "renders identical"
+      ],
+      "verify": [
+        "cmp -s webapp/legacy-old.yaml webapp/legacy-new.yaml",
+        "sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\"app.kubernetes.io/name\":\"webapp\"'* ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Step 16: Break and repair one overlay on purpose",
+      "line": 1350,
+      "lang": "bash",
+      "sha256": "45fbcca9f030c4385076344b324f69e37d2261fcb7b1073a96e23109eaac3b79",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Failed as expected:",
+        "accumulating resources from '../base'"
+      ],
+      "verify": [
+        "! cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Step 16: Break and repair one overlay on purpose",
+      "line": 1368,
+      "lang": "bash",
+      "sha256": "497efbff61a49fd773ab2f7f7ac7aacd23a1601e5649a4ad9b8908b26776f9f6",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "diff exit status: 0"
+      ],
+      "verify": [
+        "cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Cleanup",
+      "line": 1433,
+      "lang": "bash",
+      "sha256": "bc921b4b4a3847059e1aca8118ca6f45d53ecd5fdd5951bc9279149d80cba11e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"cka-kz-",
+        "Removed kind cluster cka-kz-",
+        "/tmp/cka-kustomize."
+      ],
+      "verify": [
+        "[[ -z ${KZLAB_DIR+x} && -z ${KZLAB_CLUSTER+x} && -z ${KZLAB_CREATED+x} && -z ${KZLAB_DOCKER_ID+x} && -z ${KZLAB_HOME+x} ]] && ! declare -F kzlab >/dev/null && ! declare -F kzlab_must_fail >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-kz-' <<<\"$clusters\"",
+        "! compgen -G '/tmp/cka-kustomize.*' >/dev/null"
+      ]
+    }
+  ]
+}
