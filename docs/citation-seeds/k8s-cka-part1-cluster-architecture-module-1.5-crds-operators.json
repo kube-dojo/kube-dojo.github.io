@@ -2966,12 +2966,13 @@
     },
     {
       "claim_id": "CKA15-0250",
-      "claim_text": "the CRD stays in a terminating state and waits for them",
+      "claim_text": "the CRD stays in a terminating state and waits for them; once they are gone, the type disappears with them.",
       "line_start": 635,
       "line_end": 635,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
       ]
     },
     {
@@ -4448,13 +4449,14 @@
     },
     {
       "claim_id": "CKA15-0395",
-      "claim_text": "The operator is stopped, so nothing will process finalizers now",
+      "claim_text": "The operator is stopped, so nothing will process finalizers now; that is the situation after an operator is uninstalled too early.",
       "line_start": 1351,
       "line_end": 1351,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://79e7c915f8d694a0d4b93523338f651dd08032b8",
-        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "https://raw.githubusercontent.com/cert-manager/website/master/content/docs/installation/kubectl.md"
       ]
     },
     {
@@ -4544,7 +4546,7 @@
     },
     {
       "claim_id": "CKA15-0404",
-      "claim_text": "one stuck custom resource keeps the whole type in a terminating state.",
+      "claim_text": "A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state.",
       "line_start": 1410,
       "line_end": 1410,
       "kind": "external",
@@ -7025,7 +7027,7 @@
     },
     {
       "claim_id": "CKA15-G0041",
-      "claim_text": "Read the operator's configuration for the namespaces it watches, compare that list with the custom resource's namespace, and only then read controller logs for a watch or RBAC error.",
+      "claim_text": "Read the operator's configuration for the namespaces it watches, compare that list with the custom resource's namespace, and only then read controller logs for a watch or RBAC error. Check the watch scope and permissions to explain the missing child objects.",
       "line_start": 1538,
       "line_end": 1538,
       "kind": "external",
@@ -8089,7 +8091,7 @@
     },
     {
       "claim_id": "CKA15-G0093",
-      "claim_text": "start with CRDs to find the types, list their custom resources to find instances, and then locate the controller. Use the group, resource and Deployment names as clues and confirm them in the cluster.",
+      "claim_text": "To inspect either installation, start with CRDs to find the types, list their custom resources to find instances, and then locate the controller. Use the group, resource and Deployment names as clues and confirm them in the cluster.",
       "line_start": 393,
       "line_end": 393,
       "kind": "external",
@@ -16049,6 +16051,26 @@
         "P2": "kind of resource that it manages to make that desired state happen.",
         "P3": "clients may incrementally migrate to the new"
       }
+    },
+    {
+      "claim_id": "CKA15-0669",
+      "claim_text": "The CronTab schema earlier in the lesson declares no `status` property.",
+      "line_start": 597,
+      "line_end": 597,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://79e7c915f8d694a0d4b93523338f651dd08032b8"
+      ]
+    },
+    {
+      "claim_id": "CKA15-0670",
+      "claim_text": "Writes to the main resource ignore changes to observed status when the status subresource is enabled.",
+      "line_start": 1251,
+      "line_end": 1251,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
     }
   ],
   "sources": {
