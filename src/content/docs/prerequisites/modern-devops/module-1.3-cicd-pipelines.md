@@ -32,7 +32,7 @@ Continuous integration can finish and still leave you with a file whose name lie
 
 A tested artifact is the handoff. Continuous delivery and continuous deployment describe what happens after that handoff, and they stop in different places. You need the stopping point before you can decide whether a change is ready for an environment.
 
-Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved. The gain is that a commit which fails the check is a concrete failure, not the artifact a later system deploys.
+Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved.
 
 Continuous delivery automates deployment to an acceptance environment. Its practices include testing before deployment and a way to roll back when needed. Continuous integration comes first so that changes merge cleanly before testing and deployment. [CNCF continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)
 
@@ -61,7 +61,7 @@ Tags identify different versions of the same series of images, and digests are a
 
 An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. The content-descriptor spec says retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
-**Lesson advice.** When a manifest names an image, do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean. The digest stays fixed, so it is the identity to promote when the bytes must not change.
+**Lesson advice.** When a manifest names an image, do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean.
 
 ### One file, in words
 
@@ -87,7 +87,7 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. The scanner row in the table below is what the Trivy README lists, including IaC issues and misconfigurations.
 
-Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
+Jenkins, at tag `jenkins-2.594`, is the table row below. That row lists the uses from its README.
 
 | Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 
 ### Jobs and stages
 
-GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitHub Actions jobs have no dependencies by default and run in parallel. When a GitHub Actions job takes a dependency on another job, it waits for the dependent job to complete before running.
+The GitHub Actions row and the GitLab row state those rules. The diagram below draws the stages in order.
 
 ```mermaid
 flowchart LR
@@ -119,7 +119,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Recognize GitHub Actions by this rule: You can configure a job's dependencies with other jobs; by default, jobs have no dependencies and run in parallel. When a job takes a dependency on another job, it waits for the dependent job to complete before running. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project, a pipeline made up of stages and jobs, and stages that define the order of execution. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
+**Lesson advice.** Recognize each product by the rule in its table row. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
@@ -138,7 +138,7 @@ A pipeline can produce an artifact. The replacement strategy decides which Pods 
 
 `.spec.strategy` specifies the strategy used to replace old Pods by new ones ([Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)). `.spec.strategy.type` can be `Recreate` or `RollingUpdate`. `RollingUpdate` is the default.
 
-When `.spec.strategy.type` is `Recreate`, all existing Pods are killed before new ones are created. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. For an at-most guarantee, the Deployment page names a StatefulSet.
+When `.spec.strategy.type` is `Recreate`, on an upgrade all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. For an at-most guarantee, the Deployment page names a StatefulSet.
 
 When `.spec.strategy.type` is `RollingUpdate`, the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. With `maxUnavailable` at 30%, the old ReplicaSet scales down to 70% of desired Pods immediately, so availability stays at least at that 70%. With `maxSurge` at 30%, the new ReplicaSet scales up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
 
@@ -195,7 +195,7 @@ On the GNU userland used in this exercise, `sha256sum` defaults to text mode and
 
 **Promoting the rebuilt file because the name matched.** In Task 2, the rebuilt file's checksum is compared with the value saved in Task 1. When the values differ, the branch that copies the working file is skipped.
 
-**Leaving the image tag off.** Kubernetes assumes `latest`. That tag makes the running version harder to track and harder to roll back.
+**Leaving the image tag off.** If you omit the image tag and also omit `imagePullPolicy`, Kubernetes sets `imagePullPolicy` to `Always`.
 
 **Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. A StatefulSet is what the Deployment page names for an at-most guarantee.
 
@@ -253,7 +253,7 @@ On the upgrade, old Pods are terminated and removed before any new Pod of the ne
 
 You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature.
 
-**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
+**Lesson advice.** Do not call that checksum a Cosign signature. Cosign signs an artifact and can store and check that signature in a registry.
 
 ### Shell and tools
 
@@ -571,7 +571,7 @@ fi
 
 ### Transfer: tag or digest identity
 
-**Hypothetical scenario.** A second environment receives a container image and has no shared workspace with the file exercise. This card practises the outcome of deciding whether a tag or a digest is the identity to promote.
+**Hypothetical scenario.** This card practises the outcome of deciding whether a tag or a digest is the identity to promote. A second environment receives a container image and has no shared workspace with the file exercise.
 
 Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare?
 
