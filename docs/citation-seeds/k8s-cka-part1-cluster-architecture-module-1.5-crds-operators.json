@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators",
-  "page_sha256": "21fa51b82a6d6d9989ab12d07124ab874565dbd1e4ce4cdb00e9f2590d7a49d8",
-  "page_commit": "6f733f49ab971dfdd680c8c5b8528606bc6193e3",
-  "page_blob": "ccebd9f8624df0569cb52561989a13c9f19ae257",
+  "page_sha256": "7ccad2c91e9d2d24cd50c05d86396b0bee09b1ccbd4d615fbb8587610e8c26b9",
+  "page_commit": "b3632c01efc42787732cfbc9e963058e435c3e13",
+  "page_blob": "000c16b31889d5ea16adcbabeba8f34dd650ed24",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -299,8 +299,8 @@
     {
       "claim_id": "CKA15-0594",
       "claim_text": "A reader can have permission to get a custom resource without permission to read the controller's pod logs.",
-      "line_start": 730,
-      "line_end": 730,
+      "line_start": 732,
+      "line_end": 732,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/",
@@ -470,8 +470,8 @@
     {
       "claim_id": "CKA15-G0006",
       "claim_text": "Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs.",
-      "line_start": 732,
-      "line_end": 732,
+      "line_start": 730,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
@@ -484,7 +484,7 @@
         "P3": "Event is a report of an event somewhere in the cluster."
       },
       "advice_label": {
-        "line": 732,
+        "line": 730,
         "text": "**Lesson advice.**"
       }
     },
@@ -951,8 +951,8 @@
     {
       "claim_id": "CKA15-0046",
       "claim_text": "If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it.",
-      "line_start": 1643,
-      "line_end": 1643,
+      "line_start": 1649,
+      "line_end": 1649,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Signals.html",
@@ -4943,8 +4943,8 @@
     {
       "claim_id": "CKA15-0442",
       "claim_text": "each cluster name is `cka-crdlab-` plus its directory's suffix in lower case",
-      "line_start": 1647,
-      "line_end": 1647,
+      "line_start": 1645,
+      "line_end": 1645,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
@@ -4953,8 +4953,8 @@
     {
       "claim_id": "CKA15-0443",
       "claim_text": "take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<\"$CRDLAB_DIR/docker-id\")`",
-      "line_start": 1647,
-      "line_end": 1647,
+      "line_start": 1645,
+      "line_end": 1645,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
@@ -4995,8 +4995,8 @@
     {
       "claim_id": "CKA15-0447",
       "claim_text": "Module 1.6: RBAC",
-      "line_start": 1687,
-      "line_end": 1687,
+      "line_start": 1689,
+      "line_end": 1689,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://8d7b116a9e0d2f04a730b16947fa093bb77c88e1"
@@ -5602,8 +5602,8 @@
     {
       "claim_id": "CKA15-0510",
       "claim_text": "The system can reuse the PID after the loop exits.",
-      "line_start": 1643,
-      "line_end": 1643,
+      "line_start": 1649,
+      "line_end": 1649,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
@@ -5613,8 +5613,8 @@
     {
       "claim_id": "CKA15-0511",
       "claim_text": "The kind lab proof checks selected outputs and states on the pinned node image.",
-      "line_start": 1658,
-      "line_end": 1658,
+      "line_start": 1660,
+      "line_end": 1660,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://2121f1965f8d6e2bf03a63cc4191bbcd0b361de1",
@@ -5624,8 +5624,8 @@
     {
       "claim_id": "CKA15-0512",
       "claim_text": "custom resources as API extensions, and the operator pattern as custom resources plus custom controllers.",
-      "line_start": 1661,
-      "line_end": 1661,
+      "line_start": 1663,
+      "line_end": 1663,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"
@@ -5634,8 +5634,8 @@
     {
       "claim_id": "CKA15-0513",
       "claim_text": "the `<plural>.<group>` name, the `Established` condition and discovery as the readiness check",
-      "line_start": 1662,
-      "line_end": 1662,
+      "line_start": 1664,
+      "line_end": 1664,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -5644,8 +5644,8 @@
     {
       "claim_id": "CKA15-0514",
       "claim_text": "deletion of all instances with the CRD, the structural schema rules, pruning and `x-kubernetes-preserve-unknown-fields`",
-      "line_start": 1662,
-      "line_end": 1662,
+      "line_start": 1664,
+      "line_end": 1664,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -5654,8 +5654,8 @@
     {
       "claim_id": "CKA15-0515",
       "claim_text": "finalizers on custom objects, validation rules and their `message`, `messageExpression`, `reason`, `fieldPath` and `optionalOldSelf` fields",
-      "line_start": 1662,
-      "line_end": 1662,
+      "line_start": 1664,
+      "line_end": 1664,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -5664,8 +5664,8 @@
     {
       "claim_id": "CKA15-0516",
       "claim_text": "transition rules, validation ratcheting and its exceptions, defaulting, OpenAPI publishing for `kubectl explain`, printer columns, `selectableFields`, and the status and scale subresources.",
-      "line_start": 1662,
-      "line_end": 1662,
+      "line_start": 1664,
+      "line_end": 1664,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -5674,8 +5674,8 @@
     {
       "claim_id": "CKA15-0517",
       "claim_text": "served and storage versions, the `None` and `Webhook` conversion strategies, `status.storedVersions`, version removal, and the `storagemigration.k8s.io/v1` API enabled by default.",
-      "line_start": 1663,
-      "line_end": 1663,
+      "line_start": 1665,
+      "line_end": 1665,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/",
@@ -5685,8 +5685,8 @@
     {
       "claim_id": "CKA15-0518",
       "claim_text": "`apiextensions.k8s.io/v1beta1` no longer served as of v1.22, `v1` available since v1.16, `spec.scope` no longer defaulted, and a required structural schema.",
-      "line_start": 1664,
-      "line_end": 1664,
+      "line_start": 1666,
+      "line_end": 1666,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/deprecation-guide/",
@@ -5696,8 +5696,8 @@
     {
       "claim_id": "CKA15-0519",
       "claim_text": "`CRDValidationRatcheting` GA and locked on since 1.33",
-      "line_start": 1665,
-      "line_end": 1665,
+      "line_start": 1667,
+      "line_end": 1667,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/features/kube_features.go"
@@ -5706,8 +5706,8 @@
     {
       "claim_id": "CKA15-0520",
       "claim_text": "`CustomResourceFieldSelectors` GA and locked on since 1.32",
-      "line_start": 1665,
-      "line_end": 1665,
+      "line_start": 1667,
+      "line_end": 1667,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/features/kube_features.go"
@@ -5716,8 +5716,8 @@
     {
       "claim_id": "CKA15-0521",
       "claim_text": "the `Invalid value`, `Unsupported value` and `Required value` errors with their field paths, `fieldPath` applied to the reported path, the value omitted for rules on objects and arrays, and `reason` mapped to the field error type.",
-      "line_start": 1666,
-      "line_end": 1666,
+      "line_start": 1668,
+      "line_end": 1668,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
@@ -5729,8 +5729,8 @@
     {
       "claim_id": "CKA15-0522",
       "claim_text": "default NAME, SCOPE, VERSIONS and CREATED AT, `(storage)` on the storage version, and GROUP, KIND, SHORTNAMES and ESTABLISHED only in wide output.",
-      "line_start": 1667,
-      "line_end": 1667,
+      "line_start": 1669,
+      "line_end": 1669,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
@@ -5740,8 +5740,8 @@
     {
       "claim_id": "CKA15-0523",
       "claim_text": "the `customresourcecleanup.apiextensions.k8s.io` finalizer",
-      "line_start": 1668,
-      "line_end": 1668,
+      "line_start": 1670,
+      "line_end": 1670,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1/types.go",
@@ -5751,8 +5751,8 @@
     {
       "claim_id": "CKA15-0524",
       "claim_text": "the `Terminating` condition reasons `InstanceDeletionInProgress` and `InstanceDeletionCheck` with the one-minute wait",
-      "line_start": 1668,
-      "line_end": 1668,
+      "line_start": 1670,
+      "line_end": 1670,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go"
@@ -5761,8 +5761,8 @@
     {
       "claim_id": "CKA15-0525",
       "claim_text": "`create not allowed while custom resource definition is terminating`, updates still allowed",
-      "line_start": 1668,
-      "line_end": 1668,
+      "line_start": 1670,
+      "line_end": 1670,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go"
@@ -5771,8 +5771,8 @@
     {
       "claim_id": "CKA15-0526",
       "claim_text": "`strict decoding error: unknown field`",
-      "line_start": 1668,
-      "line_end": 1668,
+      "line_start": 1670,
+      "line_end": 1670,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go",
@@ -5783,8 +5783,8 @@
     {
       "claim_id": "CKA15-0527",
       "claim_text": "The `field label not supported` error is in [the custom resource converter](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go).",
-      "line_start": 1668,
-      "line_end": 1668,
+      "line_start": 1670,
+      "line_end": 1670,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go"
@@ -5793,8 +5793,8 @@
     {
       "claim_id": "CKA15-0528",
       "claim_text": "the new `kubectl get crd` columns, listing GROUP with SCOPE, VERSIONS and CREATED AT (#131599)",
-      "line_start": 1669,
-      "line_end": 1669,
+      "line_start": 1671,
+      "line_end": 1671,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md"
@@ -5803,8 +5803,8 @@
     {
       "claim_id": "CKA15-0529",
       "claim_text": "StorageVersionMigration promoted to GA and enabled by default with the StorageMigration/v1 API (#138560).",
-      "line_start": 1669,
-      "line_end": 1669,
+      "line_start": 1671,
+      "line_end": 1671,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md"
@@ -5813,8 +5813,8 @@
     {
       "claim_id": "CKA15-0530",
       "claim_text": "The `storagemigration.k8s.io/v1` name is the migration guide's, linked above.",
-      "line_start": 1669,
-      "line_end": 1669,
+      "line_start": 1671,
+      "line_end": 1671,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/",
@@ -5824,8 +5824,8 @@
     {
       "claim_id": "CKA15-0531",
       "claim_text": "CRD validation enforcing the ranges of numeric formats, with existing out-of-range objects kept through ratcheting (#136582).",
-      "line_start": 1670,
-      "line_end": 1670,
+      "line_start": 1672,
+      "line_end": 1672,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.0/CHANGELOG/CHANGELOG-1.36.md"
@@ -5834,8 +5834,8 @@
     {
       "claim_id": "CKA15-0532",
       "claim_text": "`--validate=strict` as the default with `warn` and `ignore`",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
@@ -5845,8 +5845,8 @@
     {
       "claim_id": "CKA15-0533",
       "claim_text": "the `The <Kind> \"<name>\" is invalid` error form",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -5855,8 +5855,8 @@
     {
       "claim_id": "CKA15-0534",
       "claim_text": "`deleted from <namespace> namespace`",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go"
@@ -5865,8 +5865,8 @@
     {
       "claim_id": "CKA15-0535",
       "claim_text": "`ensure CRDs are installed first`",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go"
@@ -5875,8 +5875,8 @@
     {
       "claim_id": "CKA15-0536",
       "claim_text": "invalidates the discovery cache unless `--cached` is set",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
@@ -5886,8 +5886,8 @@
     {
       "claim_id": "CKA15-0537",
       "claim_text": "prints `<resource>.<group>` for `-o name`",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go"
@@ -5896,8 +5896,8 @@
     {
       "claim_id": "CKA15-0538",
       "claim_text": "reports `the server doesn't have a resource type` for a name discovery does not list",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go"
@@ -5906,8 +5906,8 @@
     {
       "claim_id": "CKA15-0539",
       "claim_text": "keep the discovery and HTTP caches under `--cache-dir` (default `KUBECACHEDIR` or the `.kube/cache` directory in your home) with a 6-hour discovery cache.",
-      "line_start": 1671,
-      "line_end": 1671,
+      "line_start": 1673,
+      "line_end": 1673,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
@@ -5917,8 +5917,8 @@
     {
       "claim_id": "CKA15-0540",
       "claim_text": "CEL variables, functions and cost limits used by validation rules.",
-      "line_start": 1672,
-      "line_end": 1672,
+      "line_start": 1674,
+      "line_end": 1674,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/cel/"
@@ -5927,8 +5927,8 @@
     {
       "claim_id": "CKA15-0541",
       "claim_text": "server-side filtering with `--field-selector`.",
-      "line_start": 1673,
-      "line_end": 1673,
+      "line_start": 1675,
+      "line_end": 1675,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/"
@@ -5937,8 +5937,8 @@
     {
       "claim_id": "CKA15-0542",
       "claim_text": "`deletionTimestamp`, removal-only after deletion starts, and the warning against removing finalizers from stuck objects without understanding them.",
-      "line_start": 1674,
-      "line_end": 1674,
+      "line_start": 1676,
+      "line_end": 1676,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/",
@@ -5948,8 +5948,8 @@
     {
       "claim_id": "CKA15-0543",
       "claim_text": "`ownerReferences`, no cross-namespace owners, a cross-namespace owner reference treated as absent with an `OwnerRefInvalidNamespace` warning event, deletion of a dependent once all of its owners are verified absent",
-      "line_start": 1675,
-      "line_end": 1675,
+      "line_start": 1677,
+      "line_end": 1677,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
@@ -5958,8 +5958,8 @@
     {
       "claim_id": "CKA15-0544",
       "claim_text": "background cascading deletion as the default, foreground deletion blocked only by dependents with `blockOwnerDeletion` set to true, and orphaning.",
-      "line_start": 1675,
-      "line_end": 1675,
+      "line_start": 1677,
+      "line_end": 1677,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
@@ -5968,8 +5968,8 @@
     {
       "claim_id": "CKA15-0545",
       "claim_text": "the control loop and operators as controllers for custom resources.",
-      "line_start": 1676,
-      "line_end": 1676,
+      "line_start": 1678,
+      "line_end": 1678,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/controller/",
@@ -5979,8 +5979,8 @@
     {
       "claim_id": "CKA15-0546",
       "claim_text": "checking API access with `kubectl auth can-i`, including `--as` impersonation.",
-      "line_start": 1677,
-      "line_end": 1677,
+      "line_start": 1679,
+      "line_end": 1679,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/authorization/"
@@ -5989,8 +5989,8 @@
     {
       "claim_id": "CKA15-0547",
       "claim_text": "`failurePolicy: Fail` marked as the fail-closed default in the validating-webhook example",
-      "line_start": 1678,
-      "line_end": 1678,
+      "line_start": 1680,
+      "line_end": 1680,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/"
@@ -5999,8 +5999,8 @@
     {
       "claim_id": "CKA15-0548",
       "claim_text": "`failurePolicy: Ignore` proceeding while skipping the webhook.",
-      "line_start": 1678,
-      "line_end": 1678,
+      "line_start": 1680,
+      "line_end": 1680,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/"
@@ -6009,8 +6009,8 @@
     {
       "claim_id": "CKA15-0549",
       "claim_text": "the `kindest/node:v1.37.0` digest used by the lab",
-      "line_start": 1679,
-      "line_end": 1679,
+      "line_start": 1681,
+      "line_end": 1681,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://api.github.com/repos/kubernetes-sigs/kind/releases/tags/v0.33.0",
@@ -6021,8 +6021,8 @@
     {
       "claim_id": "CKA15-0550",
       "claim_text": "You *must* use the `@sha256` digest",
-      "line_start": 1679,
-      "line_end": 1679,
+      "line_start": 1681,
+      "line_end": 1681,
       "kind": "external",
       "candidate_source_refs": [
         "https://api.github.com/repos/kubernetes-sigs/kind/releases/tags/v0.33.0"
@@ -6031,8 +6031,8 @@
     {
       "claim_id": "CKA15-0551",
       "claim_text": "kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster.",
-      "line_start": 1680,
-      "line_end": 1680,
+      "line_start": 1682,
+      "line_end": 1682,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/releases/version-skew-policy/",
@@ -6042,8 +6042,8 @@
     {
       "claim_id": "CKA15-0552",
       "claim_text": "the pinned `cert-manager.yaml` manifest with six CRDs and the `cert-manager`, `cert-manager-cainjector` and `cert-manager-webhook` Deployments in the `cert-manager` namespace",
-      "line_start": 1681,
-      "line_end": 1681,
+      "line_start": 1683,
+      "line_end": 1683,
       "kind": "external",
       "candidate_source_refs": [
         "https://api.github.com/repos/cert-manager/cert-manager/releases/tags/v1.21.3",
@@ -6054,8 +6054,8 @@
     {
       "claim_id": "CKA15-0553",
       "claim_text": "the `monitoring.coreos.com` resources and the `Prometheus` fields used above.",
-      "line_start": 1682,
-      "line_end": 1682,
+      "line_start": 1684,
+      "line_end": 1684,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/Documentation/getting-started/introduction.md",
@@ -6066,8 +6066,8 @@
     {
       "claim_id": "CKA15-0556",
       "claim_text": "\"Understand CRDs, install and configure operators\" under Cluster Architecture, Installation and Configuration.",
-      "line_start": 1660,
-      "line_end": 1660,
+      "line_start": 1662,
+      "line_end": 1662,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf",
@@ -6266,8 +6266,8 @@
     {
       "claim_id": "CKA15-0576",
       "claim_text": "The references below include Kubernetes documentation, the v1.37.0 source, the 1.36 and 1.37 changelogs",
-      "line_start": 1658,
-      "line_end": 1658,
+      "line_start": 1660,
+      "line_end": 1660,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
@@ -6279,8 +6279,8 @@
     {
       "claim_id": "CKA15-0577",
       "claim_text": "the kind v0.33.0 release notes for the node-image pin.",
-      "line_start": 1658,
-      "line_end": 1658,
+      "line_start": 1660,
+      "line_end": 1660,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://api.github.com/repos/kubernetes-sigs/kind/releases/tags/v0.33.0",
@@ -6522,8 +6522,8 @@
     {
       "claim_id": "CKA15-G0017",
       "claim_text": "Good CRD design starts with a stable user-facing contract and hides unstable implementation details behind the controller. A learner should be able to read the custom resource and understand intent without knowing every generated child object.",
-      "line_start": 732,
-      "line_end": 732,
+      "line_start": 730,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/controller/",
@@ -6536,15 +6536,15 @@
         "P3": "enforces a separation of responsibilities"
       },
       "advice_label": {
-        "line": 732,
+        "line": 730,
         "text": "**Lesson advice.**"
       }
     },
     {
       "claim_id": "CKA15-G0018",
       "claim_text": "Keep the spec focused on reusable operational intent such as certificate issuance, backup policy, database lifecycle, monitoring target discovery, or a platform-specific application abstraction.",
-      "line_start": 732,
-      "line_end": 732,
+      "line_start": 730,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/",
@@ -6558,15 +6558,15 @@
         "P3": "state come closer to that desired state."
       },
       "advice_label": {
-        "line": 732,
+        "line": 730,
         "text": "**Lesson advice.**"
       }
     },
     {
       "claim_id": "CKA15-G0019",
       "claim_text": "Work from the questions the on-call engineer needs to answer. If an on-call engineer needs to answer whether a backup is scheduled, last completed, currently failing, or blocked by credentials, those answers should appear in fields, status conditions, printer columns, or related events.",
-      "line_start": 732,
-      "line_end": 732,
+      "line_start": 730,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
@@ -6580,7 +6580,7 @@
         "P3": "observedGeneration represents the .metadata.generation that the condition was set based upon."
       },
       "advice_label": {
-        "line": 732,
+        "line": 730,
         "text": "**Lesson advice.**"
       }
     },
@@ -7302,8 +7302,8 @@
     {
       "claim_id": "CKA15-0593",
       "claim_text": "RBAC treats pod log access as access to the `pods/log` subresource.",
-      "line_start": 730,
-      "line_end": 730,
+      "line_start": 732,
+      "line_end": 732,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
@@ -8047,8 +8047,8 @@
     {
       "claim_id": "CKA15-G0092",
       "claim_text": "Do this only for a run directory and cluster you know this exercise created.",
-      "line_start": 1645,
-      "line_end": 1645,
+      "line_start": 1654,
+      "line_end": 1654,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
@@ -8061,7 +8061,7 @@
         "P3": "clusterLabelKey, cluster"
       },
       "advice_label": {
-        "line": 1645,
+        "line": 1654,
         "text": "**Lesson advice.**"
       }
     },
@@ -11608,8 +11608,8 @@
     {
       "claim_id": "CKA15-0630",
       "claim_text": "The snapshot table uses the release tags and publication dates recorded in each project's GitHub release.",
-      "line_start": 1658,
-      "line_end": 1658,
+      "line_start": 1660,
+      "line_end": 1660,
       "kind": "external",
       "candidate_source_refs": [
         "https://api.github.com/repos/cert-manager/cert-manager/releases/tags/v1.21.3",
@@ -11972,11 +11972,11 @@
     {
       "claim_id": "CKA15-G0113",
       "claim_text": "Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone.",
-      "line_start": 1645,
-      "line_end": 1645,
+      "line_start": 1654,
+      "line_end": 1654,
       "claim_class": "author_guidance",
       "advice_label": {
-        "line": 1645,
+        "line": 1654,
         "text": "**Lesson advice.**"
       },
       "premises": {
@@ -11990,11 +11990,11 @@
     {
       "claim_id": "CKA15-G0114",
       "claim_text": "Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.",
-      "line_start": 1645,
-      "line_end": 1645,
+      "line_start": 1654,
+      "line_end": 1654,
       "claim_class": "author_guidance",
       "advice_label": {
-        "line": 1645,
+        "line": 1654,
         "text": "**Lesson advice.**"
       },
       "premises": {
@@ -12111,8 +12111,8 @@
     {
       "claim_id": "CKA15-0656",
       "claim_text": "`ls -d /tmp/cka-crdlab.*` shows run directories",
-      "line_start": 1647,
-      "line_end": 1647,
+      "line_start": 1645,
+      "line_end": 1645,
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
       ],
@@ -12189,8 +12189,8 @@
     {
       "claim_id": "CKA15-0663",
       "claim_text": "for the `Certificate` API.",
-      "line_start": 1681,
-      "line_end": 1681,
+      "line_start": 1683,
+      "line_end": 1683,
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml",
         "https://raw.githubusercontent.com/cert-manager/website/master/content/docs/usage/certificate.md",
@@ -12203,8 +12203,8 @@
     {
       "claim_id": "CKA15-0664",
       "claim_text": "the operator tooling named in the snapshot",
-      "line_start": 1683,
-      "line_end": 1683,
+      "line_start": 1685,
+      "line_end": 1685,
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kubebuilder/v4.16.0/README.md",
         "https://raw.githubusercontent.com/operator-framework/operator-sdk/v1.42.3/README.md",
@@ -16031,8 +16031,8 @@
     {
       "claim_id": "CKA15-G0125",
       "claim_text": "Avoid copying all the fields of a Deployment into a CRD and asking users to learn a second API for the same workload. Budget for both reconciliation and API maintenance.",
-      "line_start": 732,
-      "line_end": 732,
+      "line_start": 730,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/",
@@ -16041,7 +16041,7 @@
       ],
       "claim_class": "author_guidance",
       "advice_label": {
-        "line": 732,
+        "line": 730,
         "text": "**Lesson advice.**"
       },
       "premises": {
@@ -16518,8 +16518,8 @@
     {
       "claim_id": "CKA15-M1679",
       "claim_text": "(also in `docs/pins/kubernetes.yaml`)",
-      "line_start": 1679,
-      "line_end": 1679,
+      "line_start": 1681,
+      "line_end": 1681,
       "candidate_source_refs": [
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
       ],
@@ -16528,8 +16528,8 @@
     {
       "claim_id": "CKA15-M1687",
       "claim_text": "Role-Based Access Control for securing your cluster.",
-      "line_start": 1687,
-      "line_end": 1687,
+      "line_start": 1689,
+      "line_end": 1689,
       "candidate_source_refs": [
         "git-object://8d7b116a9e0d2f04a730b16947fa093bb77c88e1"
       ],
@@ -16538,8 +16538,8 @@
     {
       "claim_id": "CKA15-M1683",
       "claim_text": "release numbers from [Kubebuilder](https://github.com/kubernetes-sigs/kubebuilder/releases), [Operator SDK](https://github.com/operator-framework/operator-sdk/releases), [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime/releases) and [Prometheus Operator](https://github.com/prometheus-operator/prometheus-operator/releases) releases",
-      "line_start": 1683,
-      "line_end": 1683,
+      "line_start": 1685,
+      "line_end": 1685,
       "candidate_source_refs": [
         "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/tags/v4.16.0",
         "https://api.github.com/repos/operator-framework/operator-sdk/releases/tags/v1.42.3",
