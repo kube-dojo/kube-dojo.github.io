@@ -515,7 +515,7 @@ etcd deserves separate attention because it stores cluster state. Taking a snaps
 
 **Lesson advice.** Take and validate an etcd snapshot before disruptive control-plane maintenance. Decide how you will restore it before making the change.
 
-kubeadm 1.37 deploys etcd 3.7.0 by default, and two habits from older guides no longer apply. First, do not prefix commands with `ETCDCTL_API=3`: the v3 API has been `etcdctl`'s default since etcd 3.4, and the 3.6 and 3.7 `etcdctl` has no other API version, so it ignores the variable and only logs it as an unrecognized environment variable. Second, the tools split: since etcd 3.6, `etcdctl` keeps `snapshot save`, which talks to a live member over the network, while `snapshot status` and `snapshot restore`, which work on a file, exist only in `etcdutl`. kubeadm installs neither tool on the host, but the `registry.k8s.io/etcd` image it runs contains `etcd`, `etcdctl` and `etcdutl`. <!-- exam-version-literal: example 1.37 -->
+kubeadm 1.37 deploys etcd 3.7.0 by default. The v3 API has been `etcdctl`'s default since etcd 3.4. In etcd 3.6 and 3.7, `etcdctl` only implements the v3 API and logs `ETCDCTL_API` as an unrecognized environment variable. Since etcd 3.6, `etcdctl snapshot save` contacts a live member over the network, while `etcdutl snapshot status` and `etcdutl snapshot restore` operate on a snapshot file. A stacked kubeadm cluster runs etcd in a static Pod. Its `registry.k8s.io/etcd` image contains `etcd`, `etcdctl` and `etcdutl`. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
 # Save an etcd snapshot on a stacked-control-plane kubeadm node
@@ -531,7 +531,7 @@ sudo etcdctl \
 sudo etcdutl snapshot status /var/backups/etcd-snapshot.db --write-out=table
 ```
 
-The certificate pair matters. `--cacert` is the etcd CA, not the cluster CA, because kubeadm runs etcd under its own CA. Any client certificate that CA signed can authenticate: the `healthcheck-client` pair is a client-only certificate kubeadm creates for exactly this kind of check, and many guides use `server.crt` and `server.key` instead, which also works because kubeadm's etcd server certificate carries both server and client usages.
+The certificate pair matters. `--cacert` points to the etcd CA because kubeadm configures etcd to trust its own CA. kubeadm creates the `healthcheck-client` pair for etcd health checks. The `server.crt` and `server.key` pair can also authenticate a client to this member because kubeadm issues the etcd server certificate with both server and client usages.
 
 Restoring etcd is disruptive. In a single-node stacked etcd lab, move the API server manifest out of the watched directory and wait for its container to stop. Then move the etcd manifest out and wait for etcd to stop. Restore the snapshot to a new host directory with `etcdutl`. In the etcd manifest, set the `etcd-data` volume's `hostPath.path` to the restored directory. The container's mount path can stay unchanged, so `--data-dir` still points to that mount inside the container. Return the etcd manifest, verify etcd is available, then return the API server manifest. `etcdctl snapshot restore` is unavailable in the etcd version kubeadm 1.37 deploys. <!-- exam-version-literal: example 1.37 -->
 
@@ -1131,7 +1131,7 @@ Expected results: `check-expiration` prints a table with the columns CERTIFICATE
 
 ### Task 4: Take and Check an etcd Snapshot
 
-The kubeadm etcd image contains `etcdctl` and `etcdutl` but no shell, so run each tool directly in the etcd Pod with `kubectl exec`. The snapshot goes to `/tmp` inside the etcd container, which belongs to this lab cluster only; there is no `rm` in the image, and deleting the cluster in Cleanup removes the file. The commands use the etcd CA and kubeadm's `healthcheck-client` certificate, and no `ETCDCTL_API` variable.
+The kubeadm etcd image contains `etcdctl` and `etcdutl`. The image has no shell, so the commands use `kubectl exec` to call each tool directly in the etcd Pod. The snapshot goes to `/tmp` inside the etcd container. Deleting the lab cluster in Cleanup removes the container and the file. These commands use the etcd CA and kubeadm's `healthcheck-client` certificate. They leave `ETCDCTL_API` unset.
 
 ```bash
 klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl version
