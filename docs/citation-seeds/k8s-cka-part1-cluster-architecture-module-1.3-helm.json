@@ -598,7 +598,7 @@
     },
     {
       "claim_id": "CKA13-F0024",
-      "claim_text": "An HTTP location with an `index.yaml` of packaged charts, or an OCI registry that stores charts as artifacts",
+      "claim_text": "| **Repository** | An HTTP location with an `index.yaml` of packaged charts, or an OCI registry that stores charts as artifacts",
       "line_start": 58,
       "line_end": 58,
       "kind": "external",
@@ -1137,16 +1137,18 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_current-context/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_current-context/",
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
       ],
       "claim_class": "author_guidance",
-      "premises": {
-        "P1": "// RESTClientGetter gets the kubeconfig from EnvSettings",
-        "P2": "Display the current-context"
-      },
       "advice_label": {
         "text": "**Lesson advice.**",
         "line": 106
+      },
+      "premises": {
+        "P1": "// RESTClientGetter gets the kubeconfig from EnvSettings",
+        "P2": "Display the current-context",
+        "P3": "Capabilities.HelmVersion is the object containing the Helm Version details, it is the same output of helm version."
       }
     },
     {
@@ -1698,7 +1700,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -1707,7 +1710,8 @@
       },
       "premises": {
         "P1": "This means you can upgrade the Helm binary without rewriting your charts or redeploying your releases. CLI workflows are also largely preserved - most users should experience little to no changes required.",
-        "P2": "Architecture changes: Plugin system completely redesigned, package restructuring, CLI flag renaming, move to versioned packages, chart v3 support, content-based caching"
+        "P2": "Architecture changes: Plugin system completely redesigned, package restructuring, CLI flag renaming, move to versioned packages, chart v3 support, content-based caching",
+        "P3": "Capabilities.HelmVersion is the object containing the Helm Version details, it is the same output of helm version."
       }
     },
     {
@@ -7512,7 +7516,8 @@
       "line_end": 704,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
       ]
     },
     {
@@ -7782,6 +7787,37 @@
       }
     },
     {
+      "claim_id": "CKA13-E0021",
+      "claim_text": "Part 3 render check",
+      "line_start": 707,
+      "line_end": 707,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/helm/helm_template/",
+        "https://helm.sh/docs/helm/helm_install/"
+      ],
+      "claim_class": "author_guidance",
+      "advice_label": {
+        "text": "Suggested pattern",
+        "line": 702
+      },
+      "premises": {
+        "P1": "Render chart templates locally and display the output.",
+        "P2": "The --dry-run flag will output all generated chart manifests, including Secrets",
+        "P3": "'--dry-run=client' simulates the operation client-side only and avoids cluster connections."
+      }
+    },
+    {
+      "claim_id": "CKA13-E0025",
+      "claim_text": "Part 3 render check",
+      "line_start": 707,
+      "line_end": 707,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
+      ]
+    },
+    {
       "claim_id": "CKA13-F0221",
       "claim_text": "`helm list -A` and explicit `-n` flags prevent false \"release not found\" conclusions",
       "line_start": 708,
@@ -7830,6 +7866,25 @@
       "claim_class": "author_guidance",
       "advice_label": {
         "text": "Suggested use",
+        "line": 702
+      },
+      "premises": {
+        "P1": "This command lists all of the releases for a specified namespace (uses current namespace context if namespace not specified).",
+        "P2": "-A, --all-namespaces list releases across all namespaces"
+      }
+    },
+    {
+      "claim_id": "CKA13-E0022",
+      "claim_text": "Namespace-aware release inspection",
+      "line_start": 708,
+      "line_end": 708,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/helm/helm_list/"
+      ],
+      "claim_class": "author_guidance",
+      "advice_label": {
+        "text": "Suggested pattern",
         "line": 702
       },
       "premises": {
@@ -9175,6 +9230,16 @@
       }
     },
     {
+      "claim_id": "CKA13-E0023",
+      "claim_text": "Skipping the Part 3 render check",
+      "line_start": 791,
+      "line_end": 791,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
+      ]
+    },
+    {
       "claim_id": "CKA13-F0256",
       "claim_text": "Helm can create Kubernetes objects before Pods are scheduled, ready, or serving traffic",
       "line_start": 792,
@@ -9210,6 +9275,17 @@
         "text": "Fix",
         "line": 786
       }
+    },
+    {
+      "claim_id": "CKA13-E0024",
+      "claim_text": "Treating Helm success as workload readiness",
+      "line_start": 792,
+      "line_end": 792,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+      ]
     },
     {
       "claim_id": "CKA13-F0257",
@@ -9442,26 +9518,21 @@
       "line_end": 796,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/docs/overview/",
-        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/action.go"
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/",
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ],
       "claim_class": "author_guidance",
-      "premises": {
-        "P1": "By default, it lists all releases in any status.",
-        "P2": "By default, it lists only releases that are deployed or failed.",
-        "P3": "--atomic → --rollback-on-failure",
-        "P4": "--force → --force-replace",
-        "P5": "'--dry-run=client' simulates the operation client-side only and avoids cluster connections."
-      },
       "advice_label": {
         "text": "Fix",
         "line": 786
+      },
+      "premises": {
+        "P1": "By default, it lists all releases in any status.",
+        "P2": "Capabilities.HelmVersion is the object containing the Helm Version details, it is the same output of helm version.",
+        "P3": "--force-replace force resource updates by replacement",
+        "P4": "--rollback-on-failure if set, Helm will rollback the upgrade to previous success release upon failure",
+        "P5": "'--dry-run=client' simulates the operation client-side only and avoids cluster connections."
       }
     },
     {
@@ -10325,10 +10396,11 @@
       "claim_text": "This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only.",
       "line_start": 877,
       "line_end": 877,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/",
-        "https://helm.sh/docs/overview/"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/default.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -10359,6 +10431,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://3ba6364caf78fed114f8add8ea64feb88d24076e",
+        "https://helm.sh/docs/intro/install/",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
         "https://kind.sigs.k8s.io/"
       ]
     },
@@ -10457,7 +10531,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
-        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/hack/lib/version.sh",
+        "https://api.github.com/repos/kubernetes/kubernetes/git/ref/tags/v1.37.0"
       ]
     },
     {
@@ -10509,9 +10585,10 @@
       "claim_text": "The Setup block maps `x86_64` to `amd64` and both `aarch64` and `arm64` to `arm64`, matching the platform suffixes of the published archives.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://3ba6364caf78fed114f8add8ea64feb88d24076e"
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -10539,16 +10616,10 @@
       "claim_text": "It checks that file with `sha256sum -c`.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -10556,16 +10627,10 @@
       "claim_text": "When `sha256sum` is not installed, it checks with `shasum -a 256` and `-c`.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -10593,9 +10658,10 @@
       "claim_text": "When the checks pass, it removes the archive and leaves the binary at `bin/helm` inside the run directory.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://3ba6364caf78fed114f8add8ea64feb88d24076e"
+        "git-object://3ba6364caf78fed114f8add8ea64feb88d24076e",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4"
       ]
     },
     {
@@ -10635,7 +10701,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://3ba6364caf78fed114f8add8ea64feb88d24076e",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/"
       ]
     },
     {
@@ -10678,10 +10745,11 @@
       "claim_text": "writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed",
       "line_start": 879,
       "line_end": 879,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -11829,7 +11897,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html",
-        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go"
       ]
     },
     {
@@ -11897,13 +11966,14 @@
       "claim_text": "If it lists this run's exact name, set `HELMLAB_CREATED=true` and run Cleanup.",
       "line_start": 1002,
       "line_end": 1002,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://docs.docker.com/reference/cli/docker/system/info/"
+        "https://docs.docker.com/reference/cli/docker/system/info/",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -11986,10 +12056,11 @@
       "claim_text": "Setup writes this cluster's context to a fresh kubeconfig in the run directory.",
       "line_start": 1008,
       "line_end": 1008,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -13851,20 +13922,24 @@
       "claim_text": "If Cleanup reports that the run directory holds files it did not create, move those files out, leave the `docker-id` file in place, and run the Cleanup block again.",
       "line_start": 1313,
       "line_end": 1313,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ],
       "claim_class": "author_guidance",
-      "premises": {
-        "P1": "n, err := p.ListNodes(name)",
-        "P2": "err = p.DeleteNodes(n)",
-        "P3": "clusters, err := provider.List()"
-      },
       "advice_label": {
         "text": "**Lesson advice.**",
         "line": 1313
+      },
+      "premises": {
+        "P1": "n, err := p.ListNodes(name)",
+        "P2": "err = p.DeleteNodes(n)",
+        "P3": "clusters, err := provider.List()",
+        "P4": "return &Config{}, nil",
+        "P5": "if len(n) > 0 {"
       }
     },
     {
@@ -13875,19 +13950,26 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go"
       ],
       "claim_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 1313
+      },
       "premises": {
         "P1": "if err := lockFile(configPath); err != nil {",
         "P2": "existing, err := read(configPath)",
         "P3": "if os.IsNotExist(err) {",
         "P4": "return &Config{}, nil",
-        "P5": "if err := yaml.Unmarshal(rawExisting, cfg); err != nil {"
-      },
-      "advice_label": {
-        "text": "**Lesson advice.**",
-        "line": 1313
+        "P5": "if err := yaml.Unmarshal(rawExisting, cfg); err != nil {",
+        "P6": "logger.Errorf(\"failed to update kubeconfig: %v\", kerr)",
+        "P7": "if len(n) > 0 {",
+        "P8": "return kerr",
+        "P9": "os.OpenFile(lockName(filename), os.O_CREATE|os.O_EXCL, 0)",
+        "P10": "return filename + \".lock\""
       }
     },
     {
@@ -13913,22 +13995,23 @@
       "claim_text": "If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.",
       "line_start": 1315,
       "line_end": 1315,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ],
       "claim_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 1313
+      },
       "premises": {
         "P1": "unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,",
         "P2": "You can also set the current context using the DOCKER_CONTEXT environment variable.",
         "P3": "$ docker info --format '{{json .}}'",
         "P4": "return nil, errors.Wrap(err, \"failed to get docker info\")"
-      },
-      "advice_label": {
-        "text": "**Lesson advice.**",
-        "line": 1313
       }
     },
     {
@@ -13936,10 +14019,11 @@
       "claim_text": "it passes the run's explicit kubeconfig when deleting the cluster",
       "line_start": 1315,
       "line_end": 1315,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ]
     },
     {
@@ -14011,23 +14095,24 @@
       "claim_text": "Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `HELMLAB_CREATED=true` and the Cleanup block",
       "line_start": 1315,
       "line_end": 1315,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/"
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "git-object://d07c3999962c22c10d50792ef06967a89da18e56"
       ],
       "claim_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 1313
+      },
       "premises": {
         "P1": "clusters, err := provider.List()",
         "P2": "fmt.Fprintln(streams.Out, cluster)",
         "P3": "n, err := p.ListNodes(name)",
         "P4": "kerr := kubeconfig.Remove(name, explicitKubeconfigPath)",
         "P5": "kind get clusters"
-      },
-      "advice_label": {
-        "text": "**Lesson advice.**",
-        "line": 1313
       }
     },
     {
@@ -16539,6 +16624,46 @@
       "snapshot_digest": "sha256:4221dec388e32d8db29db78bf43bad73583528f20d4d5c951609f181fb16cbc0",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "mktemp invocation (GNU Coreutils 9.12)\n\nNext: realpath: Print the resolved file name., Previous: pathchk: Check file name validity and portability, Up: File name manipulation   [Contents][Index]\n\n18.4 mktemp: Create temporary file or directory ¶\n\nmktemp manages the creation of temporary files and\ndirectories. Synopsis:\n\nmktemp [option]... [template]\n\nSafely create a temporary file or directory based on template,\nand print its name. If given, template must include at least\nthree consecutive ‘X’s in the last component. If omitted, the template\n‘tmp.XXXXXXXXXX’ is used, and option --tmpdir is\nimplied. The final run of ‘X’s in the template will be replaced\nby alphanumeric characters; thus, on a case-sensitive file system,\nand with a template including a run of n instances of ‘X’,\nthere are ‘62**n’ potential file names.\n\nOlder scripts used to create temporary files by simply joining the\nname of the program with the process id (‘$$’) as a suffix.\nHowever, that naming scheme is easily predictable, and suffers from a\nrace condition where the attacker can create an appropriately named\nsymbolic link, such that when the script then opens a handle to what\nit thought was an unused file, it is instead modifying an existing\nfile. Using the same scheme to create a directory is slightly safer,\nsince the mkdir will fail if the target already exists, but\nit is still inferior because it allows for denial of service attacks.\nTherefore, modern scripts should use the mktemp command to\nguarantee that the generated name will be unpredictable, and that\nknowledge of the temporary file name implies that the file was created\nby the current script and cannot be modified by other users.\n\nWhen creating a file, the resulting file has read and write\npermissions for the current user, but no permissions for the group or\nothers; these permissions are reduced if the current umask is more\nrestrictive.\n\nHere are some examples (although if you try them, you\nwill most likely get different file names):\n\nCreate a temporary file in the current directory.\n\n$ mktemp file.XXXX\nfile.H47c\n\nCreate a temporary file with a known suffix.\n\n$ mktemp --suffix=.txt file-XXXX\nfile-H08W.txt\n$ mktemp file-XXXX-XXXX.txt\nfile-XXXX-eI9L.txt\n\nCreate a secure fifo relative to the user’s choice of TMPDIR,\nbut falling back to the current directory rather than /tmp.\nAlthough mktemp does not create fifos, it can create a\nsecure directory in which fifos can live. Exit the shell if the\ndirectory or fifo could not be created.\n\n$ dir=$(mktemp -p \"${TMPDIR:-.}\" -d dir-XXXX) || exit 1\n$ fifo=$dir/fifo\n$ mkfifo \"$fifo\" || { rmdir \"$dir\"; exit 1; }\n\nCreate and use a temporary file if possible, but ignore failure. The\nfile will reside in the directory named by TMPDIR, if specified,\nor else in /tmp.\n\n$ file=$(mktemp -q) && {\n> # Safe to use $file only within this block. Use quotes,\n> # since $TMPDIR, and thus $file, may contain whitespace.\n> echo ... > \"$file\"\n> rm \"$file\"\n> }\n\nAct as a semi-random character generator (it is not fully random,\nsince it is impacted by the contents of the current directory). To\navoid security holes, do not use the resulting names to create a file.\n\n$ mktemp -u XXX\nGb9\n$ mktemp -u XXX\nnzC\n\nThe program accepts the following options. Also see Common options.\n\n‘-d’ ¶\n\n‘--directory’\n\nCreate a directory rather than a file. The directory will have read,\nwrite, and search permissions for the current user, but no permissions\nfor the group or others; these permissions are reduced if the current\numask is more restrictive.\n\n‘-q’ ¶\n\n‘--quiet’\n\nSuppress diagnostics about failure to create a file or directory. The\nexit status will still reflect whether a file was created.\n\n‘-u’ ¶\n\n‘--dry-run’\n\nGenerate a temporary name that does not name an existing file, without\nchanging the file system contents. Using the output of this command\nto create a new file is inherently unsafe, as there is a window of\ntime between generating the name and using it where another process\ncan create an object by the same name.\n\n‘-p dir’ ¶\n\n‘--tmpdir[=dir]’\n\nTreat template relative to the directory dir. If\ndir is not specified (only possible with the long option\n--tmpdir) or is the empty string, use the value of\nTMPDIR if available, otherwise use ‘/tmp’. If this is\nspecified, template must not be absolute. However,\ntemplate can still contain slashes, although intermediate\ndirectories must already exist.\n\n‘--suffix=suffix’ ¶\n\nAppend suffix to the template. suffix must not\ncontain slash. If --suffix is specified, template must\nend in ‘X’; if it is not specified, then an appropriate\n--suffix is inferred by finding the last ‘X’ in\ntemplate. This option exists for use with the default\ntemplate and for the creation of a suffix that starts with\n‘X’.\n\n‘-t’ ¶\n\nTreat template as a single file relative to the value of\nTMPDIR if available, or to the directory specified by\n-p, otherwise to ‘/tmp’. template must not\ncontain slashes. This option is deprecated; the use of -p\nwithout -t offers better defaults (by favoring the command\nline over TMPDIR) and more flexibility (by allowing intermediate\ndirectories).\n\nExit status:\n\n0 if the file was created,\n1 otherwise.\n\nNext: realpath: Print the resolved file name., Previous: pathchk: Check file name validity and portability, Up: File name manipulation   [Contents][Index]",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/hack/lib/version.sh": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/hack/lib/version.sh",
+      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/hack/lib/version.sh",
+      "retrieved_at": "2026-12-10T20:56:01.893462+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:b230c4b4906613899248bde9696fedf157396baf74ea804ab3bc48810ff075a5",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "#!/usr/bin/env bash\n\n# Copyright 2014 The Kubernetes Authors.\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\n# -----------------------------------------------------------------------------\n# Version management helpers.  These functions help to set, save and load the\n# following variables:\n#\n#    KUBE_GIT_COMMIT - The git commit id corresponding to this\n#          source code.\n#    KUBE_GIT_TREE_STATE - \"clean\" indicates no changes since the git commit id\n#        \"dirty\" indicates source code changes after the git commit id\n#        \"archive\" indicates the tree was produced by 'git archive'\n#    KUBE_GIT_VERSION - \"vX.Y\" used to indicate the last release version.\n#    KUBE_GIT_MAJOR - The major part of the version\n#    KUBE_GIT_MINOR - The minor component of the version\n\n# Grovels through git to set a set of env variables.\n#\n# If KUBE_GIT_VERSION_FILE, this function will load from that file instead of\n# querying git.\nkube::version::get_version_vars() {\n  if [[ -n ${KUBE_GIT_VERSION_FILE-} ]]; then\n    kube::version::load_version_vars \"${KUBE_GIT_VERSION_FILE}\"\n    return\n  fi\n\n  # If the kubernetes source was exported through git archive, then\n  # we likely don't have a git tree, but these magic values may be filled in.\n  # shellcheck disable=SC2016,SC2050\n  # Disabled as we're not expanding these at runtime, but rather expecting\n  # that another tool may have expanded these and rewritten the source (!)\n  if [[ '$Format:%%$' == \"%\" ]]; then\n    KUBE_GIT_COMMIT='$Format:%H$'\n    KUBE_GIT_TREE_STATE=\"archive\"\n    # When a 'git archive' is exported, the '$Format:%D$' below will look\n    # something like 'HEAD -> release-1.8, tag: v1.8.3' where then 'tag: '\n    # can be extracted from it.\n    if [[ '$Format:%D$' =~ tag:\\ (v[^ ,]+) ]]; then\n     KUBE_GIT_VERSION=\"${BASH_REMATCH[1]}\"\n    fi\n  fi\n\n  local git=(git --work-tree \"${KUBE_ROOT}\")\n\n  if [[ -n ${KUBE_GIT_COMMIT-} ]] || KUBE_GIT_COMMIT=$(\"${git[@]}\" rev-parse \"HEAD^{commit}\" 2>/dev/null); then\n    if [[ -z ${KUBE_GIT_TREE_STATE-} ]]; then\n      # Check if the tree is dirty.  default to dirty\n      if git_status=$(\"${git[@]}\" status --porcelain 2>/dev/null) && [[ -z ${git_status} ]]; then\n        KUBE_GIT_TREE_STATE=\"clean\"\n      else\n        KUBE_GIT_TREE_STATE=\"dirty\"\n      fi\n    fi\n\n    # Use git describe to find the version based on tags.\n    if [[ -n ${KUBE_GIT_VERSION-} ]] || KUBE_GIT_VERSION=$(\"${git[@]}\" describe --tags --match='v*' --abbrev=14 \"${KUBE_GIT_COMMIT}^{commit}\" 2>/dev/null); then\n      # This translates the \"git describe\" to an actual semver.org\n      # compatible semantic version that looks something like this:\n      #   v1.1.0-alpha.0.6+84c76d1142ea4d\n      #\n      # TODO: We continue calling this \"git version\" because so many\n      # downstream consumers are expecting it there.\n      #\n      # These regexes are painful enough in sed...\n      # We don't want to do them in pure shell, so disable SC2001\n      # shellcheck disable=SC2001\n      DASHES_IN_VERSION=$(echo \"${KUBE_GIT_VERSION}\" | sed \"s/[^-]//g\")\n      if [[ \"${DASHES_IN_VERSION}\" == \"---\" ]] ; then\n        # shellcheck disable=SC2001\n        # We have distance to subversion (v1.1.0-subversion-1-gCommitHash)\n        KUBE_GIT_VERSION=$(echo \"${KUBE_GIT_VERSION}\" | sed \"s/-\\([0-9]\\{1,\\}\\)-g\\([0-9a-f]\\{14\\}\\)$/.\\1\\+\\2/\")\n      elif [[ \"${DASHES_IN_VERSION}\" == \"--\" ]] ; then\n        # shellcheck disable=SC2001\n        # We have distance to base tag (v1.1.0-1-gCommitHash)\n        KUBE_GIT_VERSION=$(echo \"${KUBE_GIT_VERSION}\" | sed \"s/-g\\([0-9a-f]\\{14\\}\\)$/+\\1/\")\n      fi\n      if [[ \"${KUBE_GIT_TREE_STATE}\" == \"dirty\" ]]; then\n        # git describe --dirty only considers changes to existing files, but\n        # that is problematic since new untracked .go files affect the build,\n        # so use our idea of \"dirty\" from git status instead.\n        KUBE_GIT_VERSION+=\"-dirty\"\n      fi\n\n\n      # Try to match the \"git describe\" output to a regex to try to extract\n      # the \"major\" and \"minor\" versions and whether this is the exact tagged\n      # version or whether the tree is between two tagged versions.\n      if [[ \"${KUBE_GIT_VERSION}\" =~ ^v([0-9]+)\\.([0-9]+)(\\.[0-9]+)?([-].*)?([+].*)?$ ]]; then\n        KUBE_GIT_MAJOR=${BASH_REMATCH[1]}\n        KUBE_GIT_MINOR=${BASH_REMATCH[2]}\n        if [[ -n \"${BASH_REMATCH[4]}\" ]]; then\n          KUBE_GIT_MINOR+=\"+\"\n        fi\n      fi\n\n      # If KUBE_GIT_VERSION is not a valid Semantic Version, then refuse to build.\n      if ! [[ \"${KUBE_GIT_VERSION}\" =~ ^v([0-9]+)\\.([0-9]+)(\\.[0-9]+)?(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$ ]]; then\n          kube::log::error \"KUBE_GIT_VERSION should be a valid Semantic Version. Current value: ${KUBE_GIT_VERSION}\"\n          kube::log::error \"Please see more details here: https://semver.org\"\n          exit 1\n      fi\n    fi\n  fi\n}\n\n# Saves the environment flags to $1\nkube::version::save_version_vars() {\n  local version_file=${1-}\n  [[ -n ${version_file} ]] || {\n    echo \"!!! Internal error.  No file specified in kube::version::save_version_vars\"\n    return 1\n  }\n\n  cat <<EOF >\"${version_file}\"\nKUBE_GIT_COMMIT='${KUBE_GIT_COMMIT-}'\nKUBE_GIT_TREE_STATE='${KUBE_GIT_TREE_STATE-}'\nKUBE_GIT_VERSION='${KUBE_GIT_VERSION-}'\nKUBE_GIT_MAJOR='${KUBE_GIT_MAJOR-}'\nKUBE_GIT_MINOR='${KUBE_GIT_MINOR-}'\nEOF\n}\n\n# Loads up the version variables from file $1\nkube::version::load_version_vars() {\n  local version_file=${1-}\n  [[ -n ${version_file} ]] || {\n    echo \"!!! Internal error.  No file specified in kube::version::load_version_vars\"\n    return 1\n  }\n\n  source \"${version_file}\"\n}\n\n# Prints the value that needs to be passed to the -ldflags parameter of go build\n# in order to set the Kubernetes based on the git tree status.\n# IMPORTANT: if you update any of these, also update the lists in\n# hack/print-workspace-status.sh.\nkube::version::ldflags() {\n  kube::version::get_version_vars\n\n  local -a ldflags\n  function add_ldflag() {\n    local key=${1}\n    local val=${2}\n    ldflags+=(\n      \"-X 'k8s.io/client-go/pkg/version.${key}=${val}'\"\n      \"-X 'k8s.io/component-base/version.${key}=${val}'\"\n    )\n  }\n\n  kube::util::ensure-gnu-compatible-date\n\n  add_ldflag \"buildDate\" \"$(${DATE} ${SOURCE_DATE_EPOCH:+\"--date=@${SOURCE_DATE_EPOCH}\"} -u +'%Y-%m-%dT%H:%M:%SZ')\"\n  if [[ -n ${KUBE_GIT_COMMIT-} ]]; then\n    add_ldflag \"gitCommit\" \"${KUBE_GIT_COMMIT}\"\n    add_ldflag \"gitTreeState\" \"${KUBE_GIT_TREE_STATE}\"\n  fi\n\n  if [[ -n ${KUBE_GIT_VERSION-} ]]; then\n    add_ldflag \"gitVersion\" \"${KUBE_GIT_VERSION}\"\n  fi\n\n  if [[ -n ${KUBE_GIT_MAJOR-} && -n ${KUBE_GIT_MINOR-} ]]; then\n    add_ldflag \"gitMajor\" \"${KUBE_GIT_MAJOR}\"\n    add_ldflag \"gitMinor\" \"${KUBE_GIT_MINOR}\"\n  fi\n\n  # The -ldflags parameter takes a single string, so join the output.\n  echo \"${ldflags[*]-}\"\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://api.github.com/repos/kubernetes/kubernetes/git/ref/tags/v1.37.0": {
+      "retrieval_uri": "https://api.github.com/repos/kubernetes/kubernetes/git/ref/tags/v1.37.0",
+      "final_url": "https://api.github.com/repos/kubernetes/kubernetes/git/ref/tags/v1.37.0",
+      "retrieved_at": "2026-12-10T20:56:40.788417+00:00",
+      "content_type": "application/json; charset=utf-8",
+      "snapshot_digest": "sha256:fdef16e00272cd872d7bd468c400b2c123b73cf3fcc26764303fd657b68c5ddf",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "{\n  \"ref\": \"refs/tags/v1.37.0\",\n  \"node_id\": \"MDM6UmVmMjA1ODA0OTg6cmVmcy90YWdzL3YxLjM3LjA=\",\n  \"url\": \"https://api.github.com/repos/kubernetes/kubernetes/git/refs/tags/v1.37.0\",\n  \"object\": {\n    \"sha\": \"157e582fcc3ebba3c22b16721f49d6890f784c1f\",\n    \"type\": \"tag\",\n    \"url\": \"https://api.github.com/repos/kubernetes/kubernetes/git/tags/157e582fcc3ebba3c22b16721f49d6890f784c1f\"\n  }\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/default.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/default.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/default.go",
+      "retrieved_at": "2026-12-10T20:56:10.451105+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:1adb89129b1b018d582ae93f2c80a0cedae25afa9ca3d897f44794c68ed583da",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2019 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\n// this comment makes golint ignore this file, feel free to edit the file.\n// Code generated by not-actually-generated-but-go-away-golint. DO NOT EDIT.\n// https://github.com/kubernetes/code-generator/issues/30\n\npackage config\n\nimport (\n\t\"sigs.k8s.io/kind/pkg/apis/config/defaults\"\n\t\"sigs.k8s.io/kind/pkg/cluster/constants\"\n)\n\n// SetDefaultsCluster sets uninitialized fields to their default value.\nfunc SetDefaultsCluster(obj *Cluster) {\n\t// default cluster name\n\tif obj.Name == \"\" {\n\t\tobj.Name = constants.DefaultClusterName\n\t}\n\n\t// default to a one node cluster\n\tif len(obj.Nodes) == 0 {\n\t\tobj.Nodes = []Node{\n\t\t\t{\n\t\t\t\tImage: defaults.Image,\n\t\t\t\tRole:  ControlPlaneRole,\n\t\t\t},\n\t\t}\n\t}\n\n\t// default nodes\n\tfor i := range obj.Nodes {\n\t\ta := &obj.Nodes[i]\n\t\tSetDefaultsNode(a)\n\t}\n\tif obj.Networking.IPFamily == \"\" {\n\t\tobj.Networking.IPFamily = IPv4Family\n\t}\n\n\t// default to listening on 127.0.0.1:randomPort on ipv4\n\t// and [::1]:randomPort on ipv6\n\tif obj.Networking.APIServerAddress == \"\" {\n\t\tobj.Networking.APIServerAddress = \"127.0.0.1\"\n\t\tif obj.Networking.IPFamily == IPv6Family {\n\t\t\tobj.Networking.APIServerAddress = \"::1\"\n\t\t}\n\t}\n\n\t// default the pod CIDR\n\tif obj.Networking.PodSubnet == \"\" {\n\t\tobj.Networking.PodSubnet = \"10.244.0.0/16\"\n\t\tif obj.Networking.IPFamily == IPv6Family {\n\t\t\t// node-mask cidr default is /64 so we need a larger subnet, we use /56 following best practices\n\t\t\t// xref: https://www.ripe.net/publications/docs/ripe-690#4--size-of-end-user-prefix-assignment---48---56-or-something-else-\n\t\t\tobj.Networking.PodSubnet = \"fd00:10:244::/56\"\n\t\t}\n\t\tif obj.Networking.IPFamily == DualStackFamily {\n\t\t\tobj.Networking.PodSubnet = \"10.244.0.0/16,fd00:10:244::/56\"\n\t\t}\n\t}\n\n\t// default the service CIDR using the kubeadm default\n\t// https://github.com/kubernetes/kubernetes/blob/746404f82a28e55e0b76ffa7e40306fb88eb3317/cmd/kubeadm/app/apis/kubeadm/v1beta2/defaults.go#L32\n\t// Note: kubeadm is using a /12 subnet, that may allocate a 2^20 bitmap in etcd\n\t// we allocate a /16 subnet that allows 65535 services (current Kubernetes tested limit is O(10k) services)\n\tif obj.Networking.ServiceSubnet == \"\" {\n\t\tobj.Networking.ServiceSubnet = \"10.96.0.0/16\"\n\t\tif obj.Networking.IPFamily == IPv6Family {\n\t\t\tobj.Networking.ServiceSubnet = \"fd00:10:96::/112\"\n\t\t}\n\t\tif obj.Networking.IPFamily == DualStackFamily {\n\t\t\tobj.Networking.ServiceSubnet = \"10.96.0.0/16,fd00:10:96::/112\"\n\t\t}\n\t}\n\t// default the KubeProxyMode using iptables as it's already the default\n\tif obj.Networking.KubeProxyMode == \"\" {\n\t\tobj.Networking.KubeProxyMode = IPTablesProxyMode\n\t}\n}\n\n// SetDefaultsNode sets uninitialized fields to their default value.\nfunc SetDefaultsNode(obj *Node) {\n\tif obj.Image == \"\" {\n\t\tobj.Image = defaults.Image\n\t}\n\n\tif obj.Role == \"\" {\n\t\tobj.Role = ControlPlaneRole\n\t}\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go",
+      "retrieved_at": "2026-12-10T20:58:12.853211+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:b2ec9217807d74d45db50d175c9a3f25a38580c7f4763337607e5e3a1489dce9",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2019 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage kubeconfig\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n)\n\n// these are from\n// https://github.com/kubernetes/client-go/blob/611184f7c43ae2d520727f01d49620c7ed33412d/tools/clientcmd/loader.go#L439-L440\n\nfunc lockFile(filename string) error {\n\t// Make sure the dir exists before we try to create a lock file.\n\tdir := filepath.Dir(filename)\n\tif _, err := os.Stat(dir); os.IsNotExist(err) {\n\t\tif err = os.MkdirAll(dir, 0755); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\tf, err := os.OpenFile(lockName(filename), os.O_CREATE|os.O_EXCL, 0)\n\tif err != nil {\n\t\treturn err\n\t}\n\tf.Close()\n\treturn nil\n}\n\nfunc unlockFile(filename string) error {\n\treturn os.Remove(lockName(filename))\n}\n\nfunc lockName(filename string) string {\n\treturn filename + \".lock\"\n}\n",
       "text_extraction": "full-v1"
     }
   },
