@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
   "module_key": "prerequisites/modern-devops/index",
-  "page_sha256": "e8b45d44ab4c40c811a1253c3473caa033e26286dad7bd63f54a86ebef1603d5",
-  "page_commit": "4455bfe13bae1dbcc4da7e711e59c836037240d5",
-  "page_blob": "aa53e4ed2e3883c5dcb3bd79df4af8830b7355e4",
+  "page_sha256": "f83973c8290c9ea48b4c4dbe9ec7a949c52891d2454552c45a1e54d066682443",
+  "page_commit": "4a76cac584fb86fd37455414852450f8bb9bdc39",
+  "page_blob": "4002a066dc36e6b2c39ff4af6c6dcc386acb0c83",
   "author": {
     "identity": "xai grok-4.7; turn-kd-43-mdhub",
     "family": "xai",
@@ -65,7 +65,7 @@
     },
     {
       "claim_id": "MDH005",
-      "claim_text": "If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/).",
+      "claim_text": "If the command line and Git are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/).",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
