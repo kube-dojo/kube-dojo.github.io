@@ -15,7 +15,7 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - Kustomize is built into `kubectl`
 >
-> **Time to Complete**: 40-55 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: The hands-on exercise is planned for 35 minutes.
 >
 > **Prerequisites**: Module 0.1, basic YAML knowledge, comfortable reading Deployments and Services
 >
@@ -43,7 +43,7 @@ Hypothetical scenario: A platform team inherits a Kubernetes repository with thr
 
 Kustomize solves that exact class of problem by separating what stays the same from what changes by environment. The shared application shape lives in a base. Each environment has an overlay that references the base and describes only the differences: namespace, image tag, replica count, labels, resource limits, or generated configuration. The learner still works with normal Kubernetes YAML, but the final manifest is assembled by a deterministic renderer before `kubectl` sends anything to the API server.
 
-Kustomize is built into `kubectl`. The CKA objectives include using Helm and Kustomize to install cluster components. Outside the exam, the same skills show up in GitOps repositories, promotion workflows, and multi-environment application delivery.
+Kustomize is built into `kubectl`. The CKA objectives include using Helm and Kustomize to install cluster components. Outside the exam, GitOps controllers such as Flux apply Kustomize overlays.
 
 > **The Transparent Film Analogy**
 >
@@ -100,7 +100,7 @@ That middle moment is also where Kustomize earns its place in a CKA workflow. Yo
 | **Generator** | A feature that creates ConfigMaps or Secrets from literals, files, or environment files. | **Lesson advice.** Does the generated object name change when content changes? |
 | **Rendered output** | The final YAML produced by Kustomize before it is applied to Kubernetes. | **Lesson advice.** Did you inspect this before changing the cluster? |
 
-**Pause and predict:** Before reviewing the base manifests, consider what belongs in a shared base versus an environment overlay. The opening scenario's missing readiness probe has to reach every environment, and production also needs `replicas: 5`. Where does each change belong?
+**Pause and predict:** Before reviewing the base manifests, consider what belongs in a shared base versus an environment overlay. The opening scenario's missing readiness probe has to reach every environment, and production also needs `replicas: 5`. **Lesson advice.** Where does each change belong?
 
 <details>
 <summary>Check your prediction</summary>
@@ -411,7 +411,7 @@ labels:
 
 | Transformer | What it changes | Main risk | Safer habit |
 |-------------|-----------------|-----------|-------------|
-| `namePrefix` | Resource names and known references. | Patches written against prefixed names do not match. | **Lesson advice.** Patch the base name and preview final names. |
+| `namePrefix` | Resource names and known references. | A patch can miss if it uses the name produced later by the same overlay. | **Lesson advice.** Patch the base name and preview final names. |
 | `nameSuffix` | Resource names and known references. | Long names may exceed Kubernetes name length limits. | **Lesson advice.** Keep suffixes short and environment-oriented. |
 | `namespace` | Namespaced resource metadata. | Cluster-scoped resources remain cluster-scoped. | **Lesson advice.** Preview mixed resource sets before applying. |
 | `images` | Container image references matching the original image name. | A name mismatch leaves the image unchanged. | **Lesson advice.** Preview and search rendered output for `image:`. |
@@ -643,7 +643,7 @@ generatorOptions:
 
 [The field name is `disableNameSuffixHash`, not `disableNameSuffix`.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This detail matters in troubleshooting because examples from memory or outdated notes can lead to a kustomization that does not behave as expected. **Lesson advice.** When in doubt, render output and inspect the generated names instead of assuming the option worked. [`generatorOptions` applies to every generator in the kustomization, and a generator's own `options` block can set the same fields for that generator alone: `labels`, `annotations`, `disableNameSuffixHash`, and `immutable`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/generatoroptions.go)
 
-**Lesson advice.** Hash suffixes are worth keeping unless you can name the system that truly requires stable generated object names. With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, and [ConfigMaps consumed as environment variables are not updated automatically and require a pod restart](https://kubernetes.io/docs/concepts/configuration/configmap/), so existing Pods keep the older values until something else restarts them. That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.
+**Lesson advice.** Hash suffixes are worth keeping unless you can name the system that truly requires stable generated object names. With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, and [ConfigMaps consumed as environment variables are not updated automatically and require a pod restart](https://kubernetes.io/docs/concepts/configuration/configmap/), so existing Pods keep the older values until something else restarts them. **Lesson advice.** That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.
 
 ---
 
@@ -1272,7 +1272,7 @@ kzlab rollout status deployment/dev-webapp -n development --timeout=180s
 kzlab rollout status deployment/prod-webapp -n production --timeout=180s
 ```
 
-Expected: each apply prints three `created` lines, for the overlay's ConfigMap, Service, and Deployment, and both rollouts end with `successfully rolled out`. The five production replicas request `1250m` of CPU between them (five times `250m`), on top of what the control plane components request. If the production rollout times out, check for `Pending` Pods with `kzlab get pods -n production` and look for scheduling events with `kzlab describe pod -n production <pending pod>`.
+Expected: each apply prints three `created` lines, for the overlay's ConfigMap, Service, and Deployment, and both rollouts end with `successfully rolled out`. The five production replicas request `1250m` of CPU between them (five times `250m`). If the production rollout times out, check for `Pending` Pods with `kzlab get pods -n production` and look for scheduling events with `kzlab describe pod -n production <pending pod>`.
 
 ### Step 14: Verify cluster state
 
@@ -1352,7 +1352,7 @@ sed -E 's#^([[:space:]]*-[[:space:]]*)\.\./\.\./base/?[[:space:]]*$#\1../base#' 
 kzlab_must_fail "accumulating resources from '../base'" kzlab kustomize webapp/overlays/prod/
 ```
 
-Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read that error and put the overlay back so a diff against the live objects is empty. The copy made before the edit is `prod-kustomization.good`.
+Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. **Lesson advice.** Read that error and put the overlay back so a diff against the live objects is empty. The copy made before the edit is `prod-kustomization.good`.
 
 <details>
 <summary>Hint: what the quoted path means</summary>
@@ -1466,7 +1466,7 @@ if ! kzlab_cleanup; then
 fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports [`failed to update kubeconfig`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go), check the [kubeconfig update error](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go) before running Cleanup again. [kind reads a missing kubeconfig as empty](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go), and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kustomize.*` shows run directories, and each cluster name is `cka-kz-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `KZLAB_DOCKER_ID=$(<"$KZLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KZLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. The new session does not know the directory you started Setup from, so the block returns to your home directory. Do this only for a run directory and cluster you know this exercise created.
+Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, **Lesson advice.** move the remaining files out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports [`failed to update kubeconfig`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go), **Lesson advice.** check the [kubeconfig update error](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go) before running Cleanup again. [kind reads a missing kubeconfig as empty](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go), and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, **Lesson advice.** switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, **Lesson advice.** recover in a new one with the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines Setup printed. If you no longer have them, `ls -d /tmp/cka-kustomize.*` shows run directories, and each cluster name is `cka-kz-` plus its directory's suffix in lower case. **Lesson advice.** Take the daemon ID from the run's own record with `KZLAB_DOCKER_ID=$(<"$KZLAB_DIR/docker-id")`, never from whatever daemon Docker selects now. **Lesson advice.** Leave a run directory alone if its daemon record is missing. **Lesson advice.** Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KZLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. The new session does not know the directory you started Setup from, so the block returns to your home directory. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
 
 ---
 
@@ -1576,7 +1576,7 @@ EOF
 kzlab kustomize drill-patch/overlay/
 ```
 
-Expected: no YAML, and the error `no resource matches strategic merge patch "Deployment.v1.apps/prod-api.[noNs]"`, which also says `failed to find unique target for patch`. Here `../base` is correct, because this overlay sits one level below `drill-patch/`. Repair `patch-replicas.yaml` so the target name is `api`, then render again and inspect the `prod-api` replica count.
+Expected: the render fails with `no resource matches strategic merge patch` and `failed to find unique target for patch`. Here `../base` is correct, because this overlay sits one level below `drill-patch/`. **Lesson advice.** Repair `patch-replicas.yaml` so the target name is `api`, then render again and inspect the `prod-api` replica count.
 
 ### Drill 3: Generator Hash Observation
 
@@ -1633,7 +1633,7 @@ Read each scenario and decide whether plain manifests, Kustomize, or Helm is the
 Checked on 2026-11-30 against documentation and source, and the hands-on expected results were checked with the lab proof on kind for the Kubernetes 1.37 node image that proof pins. Kubernetes behaviour was checked against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the `v1.37.0` source tag and the 1.35 to 1.37 changelogs; Kustomize behaviour against the `kustomize/v5.8.1` source tag and its release notes; kind behaviour against the kind v0.33.0 source files named below and the v0.33.0 release notes. Each entry names what it backs. <!-- exam-version-literal: example 1.35 1.37 -->
 
 - [`kubectl` `go.mod` at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod) — `sigs.k8s.io/kustomize/kustomize/v5 v5.8.1`; the same file at [`v1.36.0`](https://github.com/kubernetes/kubernetes/blob/v1.36.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.8.1` and at [`v1.35.0`](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.7.1` (the snapshot table).
-- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — "Updated kustomize dependency to `v5.8.1`" (#136892); the [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) and [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) changelogs record no Kustomize change. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
+- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — "Updated kustomize dependency to `v5.8.1`" (#136892). See also the [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) and [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) changelogs. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 - [`kubectl version` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go) — the `Client Version:` and `Kustomize Version:` lines of `kubectl version --client`.
 - [`kubectl kustomize` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go) — the command is Kustomize's own build command; [`KustomizeVisitor`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go) — `apply -k` and the other `-k` commands run Kustomize with default options (load restriction on, plugins and Helm off) and take no build flags.
 - [Kustomize v5.8.1 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.1) and [v5.8.0 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.0) — Helm v4 support beside v3 and the namespace-propagation fix; namespace propagation into `helmCharts` and `replacements` into structured data.
