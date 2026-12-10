@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
+  "page_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.3-cicd-pipelines/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T00:41:34.133248+00:00",
+      "html_sha256": "b4535185a59dba4831c0ef03411e40f604b547fb6e313d85a0f580403f033eda",
+      "checks": {
+        "Module 1.3: CI/CD Pipelines": true,
+        "Jobs and stages": true,
+        "Scanning and signing": true,
+        "How the promotion block uses the comparison": true,
+        "Restore the promoted bytes and the pointer": true,
+        "How you check the running image": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b69fe9c01da0338eb00114a610e32063e06effdf",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48430984566"
+      }
+    }
+  }
+}
