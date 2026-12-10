@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces",
   "page_sha256": "b4a9fe24361d469c4e6626a9a14a67534ee19498405ea125dbf39f35acb3f401",
-  "page_commit": "5f49826d31adc238ede87da917cdf90ecbc4b842",
+  "page_commit": "48902ae068095cec8268721011f56af8a3375a09",
   "page_blob": "80329b57940aa9a77b3ba93cbebdb29b692f8229",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -8848,6 +8848,503 @@
         "git-object://80329b57940aa9a77b3ba93cbebdb29b692f8229",
         "https://www.gnu.org/s/bash/manual/html_node/Command-Substitution.html"
       ]
+    },
+    {
+      "claim_id": "CKA12-F0467",
+      "claim_text": "`kubectl get csidrivers` lists nothing",
+      "line_start": 462,
+      "line_end": 462,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s1/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA12-F0468",
+      "claim_text": "while PVCs still bind",
+      "line_start": 462,
+      "line_end": 462,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s9/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0137",
+      "claim_text": "one node named `<cluster name>-control-plane`, `VERSION` `v1.37.0`, and a `CONTAINER-RUNTIME` value of `containerd://2.3.4`; the jsonpath prints the same `containerd://2.3.4`.",
+      "line_start": 710,
+      "line_end": 710,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0321",
+      "claim_text": "The node can still be `NotReady` after creation, until its CNI configuration is loaded",
+      "line_start": 710,
+      "line_end": 710,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s3/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0322",
+      "claim_text": "that does not hide `nodeInfo.containerRuntimeVersion`",
+      "line_start": 710,
+      "line_end": 710,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0323",
+      "claim_text": "with `/etc/crictl.yaml` pointing at containerd's socket.",
+      "line_start": 721,
+      "line_end": 721,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0243",
+      "claim_text": "- The wait prints `condition met` for this node.",
+      "line_start": 744,
+      "line_end": 744,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0141",
+      "claim_text": "`/etc/crictl.yaml` holds `runtime-endpoint: unix:///run/containerd/containerd.sock`.",
+      "line_start": 745,
+      "line_end": 745,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0142",
+      "claim_text": "`crictl version` prints `RuntimeName: containerd`, `RuntimeVersion: v2.3.4`, and `RuntimeApiVersion: v1`",
+      "line_start": 746,
+      "line_end": 746,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0143",
+      "claim_text": "The `crictl info` lines include `\"type\": \"RuntimeReady\"` and `\"type\": \"NetworkReady\"`, each preceded by `\"status\": true`.",
+      "line_start": 747,
+      "line_end": 747,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0144",
+      "claim_text": "`crictl pods` lists `Ready` sandboxes including those for the control-plane static Pods, `kube-proxy`, and `kindnet`.",
+      "line_start": 748,
+      "line_end": 748,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s5/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0326",
+      "claim_text": "`crictl ps` lists `Running` containers for those Pods.",
+      "line_start": 748,
+      "line_end": 748,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s5/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0145",
+      "claim_text": "The kubelet file says `cgroupDriver: systemd`",
+      "line_start": 749,
+      "line_end": 749,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s7/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s8/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s9/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0328",
+      "claim_text": "the journal line reads `Using cgroup driver setting received from the CRI runtime` with `cgroupDriver=\"systemd\"`.",
+      "line_start": 749,
+      "line_end": 749,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s9/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0147",
+      "claim_text": "the DaemonSets are `kindnet` and `kube-proxy`, each with one Pod ready",
+      "line_start": 770,
+      "line_end": 770,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0330",
+      "claim_text": "`/etc/cni/net.d/` holds only `10-kindnet.conflist`",
+      "line_start": 770,
+      "line_end": 770,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0332",
+      "claim_text": "`/opt/cni/bin/` holds `host-local`, `loopback`, `portmap`, and `ptp`.",
+      "line_start": 770,
+      "line_end": 770,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0334",
+      "claim_text": "The configuration declares `\"cniVersion\": \"0.3.1\"` and `\"name\": \"kindnet\"` and chains two plugins: `ptp` with `host-local` IPAM over a `10.244.0.0/24` subnet",
+      "line_start": 770,
+      "line_end": 770,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0149",
+      "claim_text": "`pod/test1 created`, `pod/test2 created`, then `condition met` for both. `get pods -o wide` shows both `Running` on the one node with different `10.244.0.x` addresses, and the request prints `<title>Welcome to nginx!</title>`.",
+      "line_start": 791,
+      "line_end": 791,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s2/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s3/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s4/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0152",
+      "claim_text": "`get csidrivers` prints `No resources found`.",
+      "line_start": 856,
+      "line_end": 856,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s1/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA12-F0335",
+      "claim_text": "`get csinodes` shows one `CSINode` named after the node with `DRIVERS` `0`.",
+      "line_start": 856,
+      "line_end": 856,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0153",
+      "claim_text": "`get storageclass` shows `standard (default)` with `PROVISIONER` `rancher.io/local-path`, `RECLAIMPOLICY` `Delete`, and `VOLUMEBINDINGMODE` `WaitForFirstConsumer`.",
+      "line_start": 857,
+      "line_end": 857,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0154",
+      "claim_text": "Before the Pod exists, `get pvc data` shows `STATUS` `Pending`, and its events say it is waiting for the first consumer to be created before binding.",
+      "line_start": 858,
+      "line_end": 858,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s5/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0155",
+      "claim_text": "After `writer` is Ready, `get pvc data` shows `Bound` to a `pvc-...` volume, and the `exec` prints `extension-interfaces`.",
+      "line_start": 859,
+      "line_end": 859,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s8/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s9/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s10/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0156",
+      "claim_text": "The PV annotation prints `rancher.io/local-path`, and the last command prints `csi driver: []`.",
+      "line_start": 860,
+      "line_end": 860,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s12/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s13/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0238",
+      "claim_text": "After the move, the CNI config directory is empty. The wait prints `node/<cluster name>-control-plane condition met`.",
+      "line_start": 928,
+      "line_end": 928,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b7s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0164",
+      "claim_text": "The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` preceded by `\"status\": false`, while `RuntimeReady` stays preceded by `\"status\": true`.",
+      "line_start": 929,
+      "line_end": 929,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s2/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0469",
+      "claim_text": "The taints include `node.kubernetes.io/not-ready:NoSchedule`",
+      "line_start": 930,
+      "line_end": 930,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0166",
+      "claim_text": "`plain` is `Pending` with no node.",
+      "line_start": 931,
+      "line_end": 931,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s8/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s9/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0336",
+      "claim_text": "Its `FailedScheduling` event reports an untolerated taint. The preceding node taint output identifies it as `node.kubernetes.io/not-ready:NoSchedule`.",
+      "line_start": 931,
+      "line_end": 931,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s8/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s9/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0167",
+      "claim_text": "`tolerant` is assigned to the node but shows `ContainerCreating`, and its `NetworkNotReady` warning reads `network is not ready: container runtime network not ready: NetworkReady=false ...`",
+      "line_start": 932,
+      "line_end": 932,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s8/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s10/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0239",
+      "claim_text": "- The `curl` between `test1` and `test2` still prints `<title>Welcome to nginx!</title>`.",
+      "line_start": 933,
+      "line_end": 933,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s11/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0170",
+      "claim_text": "`ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `\"status\": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`.",
+      "line_start": 948,
+      "line_end": 948,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s2/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s3/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s4/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s5/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0490",
+      "claim_text": "`stat` prints `cgroup2fs`.",
+      "line_start": 749,
+      "line_end": 749,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s7/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0491",
+      "claim_text": "the `kindnet-...` Pod is `Running` on the node with the node's own IP",
+      "line_start": 770,
+      "line_end": 770,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0492",
+      "claim_text": "kind prints `Deleting cluster \"cka-extlab-...\"`",
+      "line_start": 1110,
+      "line_end": 1110,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA12-F0493",
+      "claim_text": "`WaitForFirstConsumer` held the claim `Pending` until a Pod needed it",
+      "line_start": 865,
+      "line_end": 865,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s3/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s5/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s6/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s7/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s9/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0494",
+      "claim_text": "then the `Removed kind cluster ...` line.",
+      "line_start": 1110,
+      "line_end": 1110,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0583",
+      "claim_text": "the block printed the `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...` and `EXTLAB_DOCKER_ID=...` lines",
+      "line_start": 696,
+      "line_end": 696,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0586",
+      "claim_text": "kind reported the cluster ready",
+      "line_start": 696,
+      "line_end": 696,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA12-F0587",
+      "claim_text": "`namespace/ext-lab created` appeared, and `extlab version` shows a server version of `v1.37.0`",
+      "line_start": 696,
+      "line_end": 696,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA12-F0438",
+      "claim_text": "# Existing sandboxes keep their network: the Task 4 Pods still talk.",
+      "line_start": 920,
+      "line_end": 920,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s6/stdout",
+        "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s11/stdout"
+      ],
+      "lab_observation": "stdout"
     }
   ],
   "sources": {
@@ -10622,10 +11119,1239 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Command Substitution (Bash Reference Manual)\n\nNext: Arithmetic Expansion, Previous: Shell Parameter Expansion, Up: Shell Expansions   [Contents][Index]\n\n3.5.4 Command Substitution ¶\n\nCommand substitution allows the output of a command to replace\nthe command itself.\nThe standard form of command substitution occurs when a command is\nenclosed as follows:\n\n$(command)\n\nor (deprecated)\n\n`command`.\n\nBash performs command substitution by executing command in a subshell\nenvironment and replacing the command substitution with the standard\noutput of the command, with any trailing newlines deleted.\nEmbedded newlines are not deleted, but they may be removed during\nword splitting.\nThe command substitution $(cat file) can be\nreplaced by the equivalent but faster $(< file).\n\nWith the old-style backquote form of substitution,\nbackslash retains its literal meaning except when followed by\n‘$’, ‘`’, or ‘\\’. \nThe first backquote not preceded by a backslash terminates the\ncommand substitution.\nWhen using the $(command) form, all characters between\nthe parentheses make up the command; none are treated specially.\n\nThere is an alternate form of command substitution:\n\n${c command; }\n\nwhich executes command in the current execution environment\nand captures its output, again with trailing newlines removed.\n\nThe character c following the open brace must be a space, tab,\nnewline, or ‘|’, and the close brace must be in a position\nwhere a reserved word may appear (i.e., preceded by a command terminator\nsuch as semicolon).\nBash allows the close brace to be joined to the remaining characters in\nthe word without being followed by a shell metacharacter as a reserved\nword would usually require.\n\nAny side effects of command take effect immediately\nin the current execution environment and persist in the current \nenvironment after the command completes (e.g., the exit builtin\nexits the shell).\n\nThis type of command substitution superficially resembles executing an\nunnamed shell function: local variables are created as when a shell\nfunction is executing, and the return builtin forces\ncommand to complete;\nhowever, the rest of the execution environment,\nincluding the positional parameters, is shared with the caller.\n\nIf the first character following the open brace\nis a ‘|’, the construct expands to the\nvalue of the REPLY shell variable after command executes,\nwithout removing any trailing newlines,\nand the standard output of command remains the same as in the\ncalling shell.\nBash creates REPLY as an initially-unset local variable when\ncommand executes, and restores REPLY to the value it had\nbefore the command substitution after command completes,\nas with any local variable.\n\nFor example, this construct expands to ‘12345’, and leaves the\nshell variable X unchanged in the current execution environment:\n\n${ local X=12345 ; echo $X; }\n\n(not declaring X as local would modify its value in the current\nenvironment, as with normal shell function execution),\nwhile this construct does not require any output to expand to\n‘12345’:\n\n${| REPLY=12345; }\n\nand restores REPLY to the value it had before the command substitution.\n\nCommand substitutions may be nested. To nest when using the backquoted\nform, escape the inner backquotes with backslashes.\n\nIf the substitution appears within double quotes, Bash does not perform\nword splitting and filename expansion on the results.\n\nNext: Arithmetic Expansion, Previous: Shell Parameter Expansion, Up: Shell Expansions   [Contents][Index]",
       "text_extraction": "full-v1"
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s1/stderr": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s1/stderr",
+      "snapshot_digest": "sha256:741d1b72a4401bfb20f893f60c8c19dabffbf080efd261a0d98169a27ca579e7",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s1",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "# What the cluster offers for storage.\nextlab get csidrivers\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "f6a799565872ef0d922c31733f0d4186863e1d2befb7585a2919f925529b6034",
+          "text": "No resources found\n"
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s9/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s9/stdout",
+      "snapshot_digest": "sha256:99d3922cf5471e13a419981c1566b479db1b722064fcba0e4dc3214b50de3f91",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pvc data\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b1f9b2b20c67019969b7d2c2eb575bc0dcaaf1b052366b10c9084535857ef7c9",
+          "text": "NAME   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE\ndata   Bound    pvc-de62f4f2-c40e-4f14-abe6-2775f0042384   1Gi        RWO            standard       <unset>                 6s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s1/stdout",
+      "snapshot_digest": "sha256:85656c862357e2e902cbe5d79e6695ec86760e88aa25430fdca3ed23e04a29b1",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b2s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get nodes -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "72ac86fcb6ece992a601cf6000518f55605002d3fe29188e6d490478d970b05f",
+          "text": "NAME                                STATUS     ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME\ncka-extlab-i70sh9aw-control-plane   NotReady   control-plane   4s    v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b2s2/stdout",
+      "snapshot_digest": "sha256:5b2b5955a61c747a9f4c8fb97b3a2513a984ed06554e2c6694c62f24c083acbf",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b2s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get node \"${EXTLAB_NODE:?run the Setup block first}\" \\\n  -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "aedde5610c2de38ae96f4935c37af5d94fc5874e24a475ebc8fdf14db6b914ab",
+          "text": "containerd://2.3.4\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s1/stdout",
+      "snapshot_digest": "sha256:10b8b95a5aa6dbf4d2abcd40a27c5148a3edda814a8585e899c8ec3b0f06876a",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready \"node/${EXTLAB_NODE:?run the Setup block first}\" --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6b10e90173d6634da4e6b35e2bfd9fd5c58fdae1ad9c8011be573e8a089ef58f",
+          "text": "node/cka-extlab-i70sh9aw-control-plane condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s3/stdout",
+      "snapshot_digest": "sha256:67df3c7667241bb7acae9992f7dc0b8966664c0d9fb8046a28fb1a5c1f49a352",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b4s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# Inside the node: the configuration directory, the plugin binaries, and the active chain.\ndocker exec \"${EXTLAB_NODE:?run the Setup block first}\" ls /etc/cni/net.d/ /opt/cni/bin/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "1fc205d5fe3d0dbba4686e0eca51ea0641afab7b02520d12d528c013317bfca6",
+          "text": "/etc/cni/net.d/:\n10-kindnet.conflist\n\n/opt/cni/bin/:\nhost-local\nloopback\nportmap\nptp\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s2/stdout",
+      "snapshot_digest": "sha256:c98003520f607ca5b3b72dd0cf8eaa883a6b4d2a5b1c4f9594bcf31db039bfbd",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].message}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7b6b11260a9cd57d2b3318cfcceddafb4e7831196bfe59c611b3e8c2eda9e1c8",
+          "text": "container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s2/stdout",
+      "snapshot_digest": "sha256:32a1854f925f6c17d0553e7ba55b548b1e212413d77042c7e52dfec53b268b1b",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "# Which endpoint crictl uses, and what the runtime reports over CRI.\ndocker exec \"${EXTLAB_NODE:?run the Setup block first}\" cat /etc/crictl.yaml\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "231011a922c4a5aeadcc0d6a14905b73062b2e3ac84c0680252649faa42c4cdf",
+          "text": "runtime-endpoint: unix:///run/containerd/containerd.sock"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s3/stdout",
+      "snapshot_digest": "sha256:7c54d441355a904799ab1c92e1a93bbc647a0d66e0eec1e71f72f8b6c524e8ea",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" crictl version\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f1b14e8d2dab06df4f273436cafd2011e77859034b82b89af208cad1aceebb8e",
+          "text": "Version:  0.1.0\nRuntimeName:  containerd\nRuntimeVersion:  v2.3.4\nRuntimeApiVersion:  v1\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s4/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s4/stdout",
+      "snapshot_digest": "sha256:37ace9a7e5dede68d1f51aa986c50bdfbb21b1a8d1f5fac72a08635983b0b43b",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" sh -c 'crictl info | grep -B1 -E \"\\\"type\\\": \\\"(RuntimeReady|NetworkReady)\\\"\"'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "128646b128075f31d73ac5693feaedcde52455d9b31f1a11d043ee79e52f19cb",
+          "text": "        \"status\": true,\n        \"type\": \"RuntimeReady\"\n--\n        \"status\": true,\n        \"type\": \"NetworkReady\"\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s5/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s5/stdout",
+      "snapshot_digest": "sha256:f99622b4c9e38ac30b80c2537ef92827629d9f6add7119202c27f54f82ad1e0a",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# Pod sandboxes and containers known to the runtime.\ndocker exec \"$EXTLAB_NODE\" crictl pods\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "cc55a753dbfd4d82dcc782d50c0cb4b61540638bbb69ab8ad46f2b222a0acccb",
+          "text": "POD ID              CREATED             STATE               NAME                                                        NAMESPACE           ATTEMPT             RUNTIME\n435949dba5061       10 seconds ago      Ready               kube-proxy-d2798                                            kube-system         0                   (default)\n8e70056019920       10 seconds ago      Ready               kindnet-sschz                                               kube-system         0                   (default)\n460a079ca6df7       21 seconds ago      Ready               kube-apiserver-cka-extlab-i70sh9aw-control-plane            kube-system         0                   (default)\nd47a02c54cb4f       21 seconds ago      Ready               etcd-cka-extlab-i70sh9aw-control-plane                      kube-system         0                   (default)\n1b02f36128496       21 seconds ago      Ready               kube-scheduler-cka-extlab-i70sh9aw-control-plane            kube-system         0                   (default)\n9c75bcd7b9ef8       21 seconds ago      Ready               kube-controller-manager-cka-extlab-i70sh9aw-control-plane   kube-system         0                   (default)\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s6/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s6/stdout",
+      "snapshot_digest": "sha256:98e7ce9d8888e6309a13280e8d25dfcdf0702463a0df24aa53acb4a87a81b266",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" crictl ps\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "3f1b59240457b943f0e1573092f942ff47b1adb5e757fdc5c0bbb30d825f31cd",
+          "text": "CONTAINER           IMAGE               CREATED             STATE               NAME                      ATTEMPT             POD ID              POD                                                         NAMESPACE\na41e935cb7490       4626fe10df5b9       10 seconds ago      Running             kindnet-cni               0                   8e70056019920       kindnet-sschz                                               kube-system\n9920f01baf74b       d6a28daf3e6b0       10 seconds ago      Running             kube-proxy                0                   435949dba5061       kube-proxy-d2798                                            kube-system\n0809f84d87201       270fbeb697171       21 seconds ago      Running             etcd                      0                   d47a02c54cb4f       etcd-cka-extlab-i70sh9aw-control-plane                      kube-system\na4e6e1bbfbef7       bec5f0e1e2eeb       21 seconds ago      Running             kube-apiserver            0                   460a079ca6df7       kube-apiserver-cka-extlab-i70sh9aw-control-plane            kube-system\nbdbed65136768       364b3c3d9ec19       21 seconds ago      Running             kube-controller-manager   0                   9c75bcd7b9ef8       kube-controller-manager-cka-extlab-i70sh9aw-control-plane   kube-system\n2c372e7e1f0c6       1fabf80a1273a       21 seconds ago      Running             kube-scheduler            0                   1b02f36128496       kube-scheduler-cka-extlab-i70sh9aw-control-plane            kube-system\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s7/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s7/stdout",
+      "snapshot_digest": "sha256:dc0377eb38658a567f5e7d2ce69ad115b753ff58c584953dcc2ab9089b0fc92a",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s7",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# The cgroup version, the kubelet's own setting, and the driver it adopted from the runtime.\ndocker exec \"$EXTLAB_NODE\" stat -fc %T /sys/fs/cgroup\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "3727f9bdcf8ea5e37c3b6fd37e69aaebd29e059a08fc2765daa462ea6c3c63b4",
+          "text": "cgroup2fs\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s8/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s8/stdout",
+      "snapshot_digest": "sha256:2a51e3c26e10a3a411816bd85418d410b97d7c8ba6661f9bd95e75d799485798",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s8",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" grep -E '^cgroupDriver' /var/lib/kubelet/config.yaml\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7cb59f544a5e489b05b0d1991a08b3ff33456950cabbf343535780b54617d201",
+          "text": "cgroupDriver: systemd\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s9/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b3s9/stdout",
+      "snapshot_digest": "sha256:8c75c1d50e3be333766882dff527da7c99a7ac774279b083b2eb4b5f8b5d3609",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b3s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" sh -c 'journalctl -u kubelet --no-pager | grep \"cgroup driver setting received\"'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "ed383d204cfd8f85bdd435ecf91ec13bcb33c89b05ac0faa9dd87ca85e6e79d4",
+          "text": "Dec 10 21:35:05 cka-extlab-i70sh9aw-control-plane kubelet[242]: I1210 21:35:05.176227     242 server.go:1502] \"Using cgroup driver setting received from the CRI runtime\" cgroupDriver=\"systemd\"\nDec 10 21:35:09 cka-extlab-i70sh9aw-control-plane kubelet[741]: I1210 21:35:09.427171     741 server.go:1502] \"Using cgroup driver setting received from the CRI runtime\" cgroupDriver=\"systemd\"\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s1/stdout",
+      "snapshot_digest": "sha256:1aa7991f9b004c6cc794a1aeb567bde9270591fb182a6fdb62039660b85decd6",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b4s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "# The network agent through the API.\nextlab -n kube-system get daemonsets\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "74bac1d0a2162da274c84e62cfee497a9b86892a6317ef372271819d97e9aad0",
+          "text": "NAME         DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR            AGE\nkindnet      1         1         1       1            1           kubernetes.io/os=linux   17s\nkube-proxy   1         1         1       1            1           kubernetes.io/os=linux   18s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s4/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s4/stdout",
+      "snapshot_digest": "sha256:8c205f08cbc2e4d0c9ebe4beeebf3bb39224bda766625b7fb222470d23c504a5",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b4s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" cat /etc/cni/net.d/10-kindnet.conflist\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "effdf84a35f889af9218fe827e03dd668f05c8ec3ff9e26304a5084d120371b8",
+          "text": "\n{\n\t\"cniVersion\": \"0.3.1\",\n\t\"name\": \"kindnet\",\n\t\"plugins\": [\n\t{\n\t\t\"type\": \"ptp\",\n\t\t\"ipMasq\": false,\n\t\t\"ipam\": {\n\t\t\t\"type\": \"host-local\",\n\t\t\t\"dataDir\": \"/run/cni-ipam-state\",\n\t\t\t\"routes\": [\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t{ \"dst\": \"0.0.0.0/0\" }\n\t\t\t],\n\t\t\t\"ranges\": [\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t[ { \"subnet\": \"10.244.0.0/24\" } ]\n\t\t\t]\n\t\t}\n\t\t,\n\t\t\"mtu\": 1500\n\t\t\n\t},\n\t{\n\t\t\"type\": \"portmap\",\n\t\t\"capabilities\": {\n\t\t\t\"portMappings\": true\n\t\t}\n\t}\n\t]\n}\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s1/stdout",
+      "snapshot_digest": "sha256:8215a27bd2d9ce0c74686fa011bc0b65cbbda6f23fc4f49e8c1463d4d7a277a2",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b5s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab run test1 --image=nginx:1.30\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "4d8e08e733ccfc51214eab339cb67e1036bfd4cb18280e10ec9600353acab5ff",
+          "text": "pod/test1 created\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s2/stdout",
+      "snapshot_digest": "sha256:61a11ed6284e4302f296f8b87e0105f64e67138d69a8c51bbb1d526b6edb7742",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b5s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab run test2 --image=nginx:1.30\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e403006a327c2c5a5d4b24df3c595c8844d1f9ef5737327183e69789f67ffd9e",
+          "text": "pod/test2 created\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s3/stdout",
+      "snapshot_digest": "sha256:01d6eebd5682cf667031de817b9e7ead5d47e3f083dc19b4956c24e51e014b47",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b5s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready pod/test1 pod/test2 --timeout=120s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7a8861bb35ac62942a9d4099ac9bcfdef104de315312a66158a64710dc86eebb",
+          "text": "pod/test1 condition met\npod/test2 condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s4/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s4/stdout",
+      "snapshot_digest": "sha256:bddf3e8b843fbe8832760ca9a84a688fe0d352b7aed915dfd68c0cdd8bea9662",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b5s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pods -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "c70c26add3ce44c41c799ba43c399a9591f1ec8fbeab31aaca6b3fac852fbeec",
+          "text": "NAME    READY   STATUS    RESTARTS   AGE   IP           NODE                                NOMINATED NODE   READINESS GATES\ntest1   1/1     Running   0          4s    10.244.0.5   cka-extlab-i70sh9aw-control-plane   <none>           <none>\ntest2   1/1     Running   0          3s    10.244.0.6   cka-extlab-i70sh9aw-control-plane   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s6/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b5s6/stdout",
+      "snapshot_digest": "sha256:3d314ed80a569b7b4cd8e29b8e0f118eada21ab2a3a956da60fb1d15d293acf3",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b5s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab exec test1 -- curl -s --max-time 5 \"http://$TEST2_IP\" | grep -o '<title>.*</title>'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "75af756e100ede8b57ff7bfdfcf4decede803a8f770d1a7ee0e2caa89caeb1b2",
+          "text": "<title>Welcome to nginx!</title>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s2/stdout",
+      "snapshot_digest": "sha256:a7f514a308e52cfaac9c054aca72422046248e0b1b06e1d283e3476bde47657f",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get csinodes\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "72b2eb05e4ed72d0ab43c81f569b560fda712526c31956286c9a71b482191666",
+          "text": "NAME                                DRIVERS   AGE\ncka-extlab-i70sh9aw-control-plane   0         24s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s3/stdout",
+      "snapshot_digest": "sha256:0f6f14aa1c3667df12916814a6f82266f90cb5cea6eb90f0f48ebc0744b0435c",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get storageclass\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "bf2ff73d2b306e2fd785b3120858a0b0a0abcde9bc093b5e653ce09eec9da7da",
+          "text": "NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE\nstandard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  21s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s5/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s5/stdout",
+      "snapshot_digest": "sha256:9d54c822746519f2fd5603d32ee1dcff944c8eab0342825a76b114370631c6bb",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pvc data\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "39d311aa516693d62cfd0840e122aa3e3c9a9c1b707d27a2cd06d027f42a5aec",
+          "text": "NAME   STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE\ndata   Pending                                      standard       <unset>                 0s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s6/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s6/stdout",
+      "snapshot_digest": "sha256:c8e76bb49a650c6470310a1f5cf1d3fdd64026af209dc6d712c8eecc65f9287c",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab describe pvc data | sed -n '/^Events:/,$p'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e7d555ae3d021775c0739ed23905bc75a75f66f7d637c9c5f3a0ed237e11e080",
+          "text": "Events:\n  Type    Reason                Age   From                         Message\n  ----    ------                ----  ----                         -------\n  Normal  WaitForFirstConsumer  0s    persistentvolume-controller  waiting for first consumer to be created before binding\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s8/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s8/stdout",
+      "snapshot_digest": "sha256:a9020ee2eb0d01a1cf61abf3bad238c550db9a2b0f3dc40275b14708a8f52838",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s8",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready pod/writer --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7563061582484aebbd8dbc10a0e22a90e3d8453a56017eaaf23f709a3684761a",
+          "text": "pod/writer condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s10/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s10/stdout",
+      "snapshot_digest": "sha256:04a4b83c1f2e887ab3baeaed9b42eecbc92b150fe75e9418c9107466932f8ba9",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s10",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab exec writer -- sh -c 'echo extension-interfaces > /data/proof && cat /data/proof'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9f0c51886f54654cd825bfb3e7e586d6640a8805fbdef3d72a55f5b2849b4383",
+          "text": "extension-interfaces\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s12/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s12/stdout",
+      "snapshot_digest": "sha256:51857b6b964ab498a57c61c854c2ef9eb922eec629f73f44df1826895b546c65",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s12",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pv \"$PV\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e58983b898d8c8fc0afee669400148b9bec4a1ea7a3bbf12a509221ed0393959",
+          "text": "rancher.io/local-path\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s13/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s13/stdout",
+      "snapshot_digest": "sha256:c6f87639cf4d24791cdc29a1235df0976a1676284ccfa5d4e71ff8c34c3ac9e4",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s13",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pv \"$PV\" -o jsonpath='csi driver: [{.spec.csi.driver}]{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "591dcc8d8d83621856f2e736f0a020fe524b41d42c46af148601a31b67bd88a0",
+          "text": "csi driver: []\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b7s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b7s1/stdout",
+      "snapshot_digest": "sha256:5b7cbf23406b909a00271935718d185fe35320436c6feb3ac22063160810ed8d",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b7s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "# Break: move the CNI configuration out of the directory, inside this run's node.\ndocker exec \"${EXTLAB_NODE:?run the Setup block first}\" sh -c \\\n  'mkdir -p /root/cni-backup && mv /etc/cni/net.d/10-kindnet.conflist /root/cni-backup/ && ls -A /etc/cni/net.d/'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s1/stdout",
+      "snapshot_digest": "sha256:9fb79a22467074c0714117a2be4c6335e9422d9d8cf2cbb91f791f66cf5b4c8f",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready=false node/\"$EXTLAB_NODE\" --timeout=120s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6b10e90173d6634da4e6b35e2bfd9fd5c58fdae1ad9c8011be573e8a089ef58f",
+          "text": "node/cka-extlab-i70sh9aw-control-plane condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s3/stdout",
+      "snapshot_digest": "sha256:930d351e4277a1099ddb276c641d63b03e25435a9fcf4f2153ee36f2888f472c",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" sh -c 'crictl info | grep -B1 -E \"\\\"type\\\": \\\"(RuntimeReady|NetworkReady)\\\"\"'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "22b7253196f4094e664047f1270f080aad3f0066e8989dc3aba4e418737e2a77",
+          "text": "        \"status\": true,\n        \"type\": \"RuntimeReady\"\n--\n        \"status\": false,\n        \"type\": \"NetworkReady\"\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s4/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s4/stdout",
+      "snapshot_digest": "sha256:4cecc953018f870820d600c088d786be18b590b771547228d171255e9be860b8",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get node \"$EXTLAB_NODE\" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "cc5418f49328151387d16519800c60bebea5978f4ecab925fa60841425b9ff68",
+          "text": "node.kubernetes.io/not-ready:NoSchedule\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s8/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s8/stdout",
+      "snapshot_digest": "sha256:e9da350f3c83babc238a5e6b598081be7cc991c3b09977d5f3f1ae45ea65f975",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s8",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pods plain tolerant -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "38480d1cc272ab136e214ccb8033f58e2e843aa669834ad1cbccd39b05f364f5",
+          "text": "NAME       READY   STATUS              RESTARTS   AGE   IP       NODE                                NOMINATED NODE   READINESS GATES\nplain      0/1     Pending             0          20s   <none>   <none>                              <none>           <none>\ntolerant   0/1     ContainerCreating   0          20s   <none>   cka-extlab-i70sh9aw-control-plane   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s9/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s9/stdout",
+      "snapshot_digest": "sha256:148a27faa90ea9f066e43dd21d7cc0b5c93feb7dfb706767d0c0a484d099291b",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get events --field-selector involvedObject.name=plain\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "12d1b1524101470d767631868ae77bc4c9f30794ae2f10593d1e83063e442e7b",
+          "text": "LAST SEEN   TYPE      REASON             OBJECT      MESSAGE\n20s         Warning   FailedScheduling   pod/plain   0/1 nodes are available: 1 node(s) had untolerated taint(s). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s10/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s10/stdout",
+      "snapshot_digest": "sha256:ddf782af64bdcf0069134cf7bb317de741122377525c7a5120a6e2a5ea5ecce9",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s10",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get events --field-selector involvedObject.name=tolerant\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "5f5913bb47d40986cce11d75ed901d8666abe89a6ca8f6a3b33d8e0e67b02393",
+          "text": "LAST SEEN   TYPE      REASON            OBJECT         MESSAGE\n20s         Normal    Scheduled         pod/tolerant   Successfully assigned ext-lab/tolerant to cka-extlab-i70sh9aw-control-plane\n1s          Warning   NetworkNotReady   pod/tolerant   network is not ready: container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s11/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b8s11/stdout",
+      "snapshot_digest": "sha256:853461f059f1d5e8d921e73e3a81ce7715e437433848943a48a2c01d692c5f26",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b8s11",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# Existing sandboxes keep their network: the Task 4 Pods still talk.\nextlab exec test1 -- curl -s --max-time 5 \"http://$TEST2_IP\" | grep -o '<title>.*</title>'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "75af756e100ede8b57ff7bfdfcf4decede803a8f770d1a7ee0e2caa89caeb1b2",
+          "text": "<title>Welcome to nginx!</title>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s1/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s1/stdout",
+      "snapshot_digest": "sha256:df96ca7d20c10edf726e4ccc586b6cbe493c4f104746405d8d7ff7583e5373af",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "# Restore: write the configuration back, then remove the backup copy.\ndocker exec \"${EXTLAB_NODE:?run the Setup block first}\" sh -c \\\n  'cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup && ls /etc/cni/net.d/'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "1b0390e11d67cfbd947fa296111a2c93bd11a87da2dabf962372c741f42d3305",
+          "text": "10-kindnet.conflist\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s2/stdout",
+      "snapshot_digest": "sha256:2723d4f199fa99c61ae3792e0808ea5747ab48377655a1c387ee3c92e7d8347b",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready node/\"$EXTLAB_NODE\" --timeout=120s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6b10e90173d6634da4e6b35e2bfd9fd5c58fdae1ad9c8011be573e8a089ef58f",
+          "text": "node/cka-extlab-i70sh9aw-control-plane condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s3/stdout",
+      "snapshot_digest": "sha256:37ace9a7e5dede68d1f51aa986c50bdfbb21b1a8d1f5fac72a08635983b0b43b",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "docker exec \"$EXTLAB_NODE\" sh -c 'crictl info | grep -B1 -E \"\\\"type\\\": \\\"(RuntimeReady|NetworkReady)\\\"\"'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "128646b128075f31d73ac5693feaedcde52455d9b31f1a11d043ee79e52f19cb",
+          "text": "        \"status\": true,\n        \"type\": \"RuntimeReady\"\n--\n        \"status\": true,\n        \"type\": \"NetworkReady\"\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s4/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s4/stdout",
+      "snapshot_digest": "sha256:c2e480ac2295c96dfd158b544ab6d1b95a69f384e174cd0edebd8825ee2a1356",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab wait --for=condition=Ready pod/plain pod/tolerant --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "1714a11efe41ca9e1c506ff91136258905fb350b11c81e4b2074708eed85b9bd",
+          "text": "pod/plain condition met\npod/tolerant condition met\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s5/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s5/stdout",
+      "snapshot_digest": "sha256:dd3dab43041a7554b85b31722a507aee40ee155b685064e81858100e20e863a1",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab get pods -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7a6f4957a2a7c32e2811c0087ae6ae024594828a0f361b2dbea55091a2fb36e4",
+          "text": "NAME       READY   STATUS    RESTARTS   AGE   IP            NODE                                NOMINATED NODE   READINESS GATES\nplain      1/1     Running   0          31s   10.244.0.10   cka-extlab-i70sh9aw-control-plane   <none>           <none>\ntest1      1/1     Running   0          44s   10.244.0.5    cka-extlab-i70sh9aw-control-plane   <none>           <none>\ntest2      1/1     Running   0          43s   10.244.0.6    cka-extlab-i70sh9aw-control-plane   <none>           <none>\ntolerant   1/1     Running   0          31s   10.244.0.9    cka-extlab-i70sh9aw-control-plane   <none>           <none>\nwriter     1/1     Running   0          39s   10.244.0.8    cka-extlab-i70sh9aw-control-plane   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s6/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b9s6/stdout",
+      "snapshot_digest": "sha256:82019a8c8fea003539d5b3b424b01f70fa82c77bc7ac7f875d5c1c8d94e17e70",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b9s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab -n kube-system get pods\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9b8e25172b6816844e759c29d7926959087030a8e52f379e8a4c4514c009c80f",
+          "text": "NAME                                                        READY   STATUS    RESTARTS   AGE\ncoredns-559f6c778d-dkm67                                    1/1     Running   0          55s\ncoredns-559f6c778d-flc8g                                    1/1     Running   0          55s\netcd-cka-extlab-i70sh9aw-control-plane                      1/1     Running   0          63s\nkindnet-sschz                                               1/1     Running   0          55s\nkube-apiserver-cka-extlab-i70sh9aw-control-plane            1/1     Running   0          63s\nkube-controller-manager-cka-extlab-i70sh9aw-control-plane   1/1     Running   0          62s\nkube-proxy-d2798                                            1/1     Running   0          55s\nkube-scheduler-cka-extlab-i70sh9aw-control-plane            1/1     Running   0          63s\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b4s2/stdout",
+      "snapshot_digest": "sha256:dd62d5096c46596e3cf51adf7a7a27ca7575566e17e1b508b911b83916b9e942",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b4s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "extlab -n kube-system get pods -l app=kindnet -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "c58e8d4a0e625db98a89d03577d08ed86e337456c0a56d1a69c4be6db8d9b2d5",
+          "text": "NAME            READY   STATUS    RESTARTS   AGE   IP           NODE                                NOMINATED NODE   READINESS GATES\nkindnet-sschz   1/1     Running   0          11s   172.18.0.2   cka-extlab-i70sh9aw-control-plane   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stderr": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stderr",
+      "snapshot_digest": "sha256:bdaf6546ff26d33ad82d406dfec7aee69fb105a26c70b6a1115960ed26579ae6",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b15s2",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "if ! extlab_cleanup; then\n  echo \"extlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "49767e1d26717fe871921e0bec699d73b9357d1ce496e51c3bd724785cc35909",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-extlab-i70sh9aw\" ...\nDeleted nodes: [\"cka-extlab-i70sh9aw-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "e42ce3ede1af93579a53f09dd6e797d9f72984ecbb778e673f689c313e0968f8",
+          "text": "Removed kind cluster cka-extlab-i70sh9aw and /tmp/cka-extlab.i70Sh9Aw.\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s7/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b6s7/stdout",
+      "snapshot_digest": "sha256:f40f3bb2650811ecc14b1025c23f024039081e706c9579bce85e0796382b5126",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b6s7",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\nextlab apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: writer\nspec:\n  containers:\n  - name: app\n    image: nginx:1.30\n    volumeMounts:\n    - name: data\n      mountPath: /data\n  volumes:\n  - name: data\n    persistentVolumeClaim:\n      claimName: data\nEOF\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "4d32e63fda7d00aa7ff3f909dead2eac9baf3286dc3bd515d2caca7704b777a1",
+          "text": "pod/writer created\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b15s2/stdout",
+      "snapshot_digest": "sha256:bdaf6546ff26d33ad82d406dfec7aee69fb105a26c70b6a1115960ed26579ae6",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b15s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "if ! extlab_cleanup; then\n  echo \"extlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "49767e1d26717fe871921e0bec699d73b9357d1ce496e51c3bd724785cc35909",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-extlab-i70sh9aw\" ...\nDeleted nodes: [\"cka-extlab-i70sh9aw-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "e42ce3ede1af93579a53f09dd6e797d9f72984ecbb778e673f689c313e0968f8",
+          "text": "Removed kind cluster cka-extlab-i70sh9aw and /tmp/cka-extlab.i70Sh9Aw.\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stdout": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stdout",
+      "snapshot_digest": "sha256:0417fd4f00baad4be8b71a9f6ac9155e6c442162abdc8b4e1892a0d1f39f2a81",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b1s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "if [[ -n ${EXTLAB_CREATED:-} || -n ${EXTLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${EXTLAB_CLUSTER:-unknown}'; run extlab_cleanup first.\" >&2; false\nelif [[ -z $extlab_minor || $extlab_minor -lt 36 || $extlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${extlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif ! EXTLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $EXTLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset EXTLAB_DOCKER_ID; false\nelse\n  EXTLAB_DIR=$(mktemp -d /tmp/cka-extlab.XXXXXXXX) &&\n    EXTLAB_CLUSTER=cka-extlab-$(printf %s \"${EXTLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    printf '%s\\n' \"$EXTLAB_DOCKER_ID\" > \"$EXTLAB_DIR/docker-id\" &&\n    printf 'EXTLAB_DIR=%s\\nEXTLAB_CLUSTER=%s\\n%s\\n' \"$EXTLAB_DIR\" \"$EXTLAB_CLUSTER\" 'EXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")' &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$EXTLAB_CLUSTER\" --kubeconfig \"$EXTLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    EXTLAB_CREATED=true &&\n    EXTLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name \"$EXTLAB_CLUSTER\") &&\n    [[ $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]] &&\n    kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" \\\n      --context \"kind-$EXTLAB_CLUSTER\" create namespace ext-lab &&\n    extlab version\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "94335819b4953d3ca55b0349e0aba86d6debf4f94aded39c082ca5c6658002b9",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nCreating cluster \"cka-extlab-i70sh9aw\" ...\n • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...\n ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️\n • Preparing nodes 📦   ...\n ✓ Preparing nodes 📦 \n • Writing configuration 📜  ...\n ✓ Writing configuration 📜\n • Starting control-plane 🕹️  ...\n ✓ Starting control-plane 🕹️\n • Installing CNI 🔌  ...\n ✓ Installing CNI 🔌\n • Installing StorageClass 💾  ...\n ✓ Installing StorageClass 💾\nSet kubectl context to \"kind-cka-extlab-i70sh9aw\"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-cka-extlab-i70sh9aw --kubeconfig /tmp/cka-extlab.i70Sh9Aw/kubeconfig\n\nThanks for using kind! 😊\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\n"
+        },
+        "stdout": {
+          "sha256": "be3fb7cef8be5ca979ea9497bcc6145bab4f935296a6b78bf4803bfdcb6aeae0",
+          "text": "EXTLAB_DIR=/tmp/cka-extlab.i70Sh9Aw\nEXTLAB_CLUSTER=cka-extlab-i70sh9aw\nEXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")\nnamespace/ext-lab created\nClient Version: v1.37.3\nKustomize Version: v5.8.1\nServer Version: v1.37.0\n"
+        }
+      }
+    },
+    "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stderr": {
+      "retrieval_uri": "lab-run://16462085128/scripts/labs/proofs/cka-1.2-extension-interfaces.json/b1s3/stderr",
+      "snapshot_digest": "sha256:0417fd4f00baad4be8b71a9f6ac9155e6c442162abdc8b4e1892a0d1f39f2a81",
+      "lab_run": {
+        "artifact_id": 16462085128,
+        "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+        "statement": "b1s3",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "if [[ -n ${EXTLAB_CREATED:-} || -n ${EXTLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${EXTLAB_CLUSTER:-unknown}'; run extlab_cleanup first.\" >&2; false\nelif [[ -z $extlab_minor || $extlab_minor -lt 36 || $extlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${extlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif ! EXTLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $EXTLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset EXTLAB_DOCKER_ID; false\nelse\n  EXTLAB_DIR=$(mktemp -d /tmp/cka-extlab.XXXXXXXX) &&\n    EXTLAB_CLUSTER=cka-extlab-$(printf %s \"${EXTLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    printf '%s\\n' \"$EXTLAB_DOCKER_ID\" > \"$EXTLAB_DIR/docker-id\" &&\n    printf 'EXTLAB_DIR=%s\\nEXTLAB_CLUSTER=%s\\n%s\\n' \"$EXTLAB_DIR\" \"$EXTLAB_CLUSTER\" 'EXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")' &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$EXTLAB_CLUSTER\" --kubeconfig \"$EXTLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    EXTLAB_CREATED=true &&\n    EXTLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name \"$EXTLAB_CLUSTER\") &&\n    [[ $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]] &&\n    kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" \\\n      --context \"kind-$EXTLAB_CLUSTER\" create namespace ext-lab &&\n    extlab version\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "94335819b4953d3ca55b0349e0aba86d6debf4f94aded39c082ca5c6658002b9",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nCreating cluster \"cka-extlab-i70sh9aw\" ...\n • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...\n ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️\n • Preparing nodes 📦   ...\n ✓ Preparing nodes 📦 \n • Writing configuration 📜  ...\n ✓ Writing configuration 📜\n • Starting control-plane 🕹️  ...\n ✓ Starting control-plane 🕹️\n • Installing CNI 🔌  ...\n ✓ Installing CNI 🔌\n • Installing StorageClass 💾  ...\n ✓ Installing StorageClass 💾\nSet kubectl context to \"kind-cka-extlab-i70sh9aw\"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-cka-extlab-i70sh9aw --kubeconfig /tmp/cka-extlab.i70Sh9Aw/kubeconfig\n\nThanks for using kind! 😊\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\n"
+        },
+        "stdout": {
+          "sha256": "be3fb7cef8be5ca979ea9497bcc6145bab4f935296a6b78bf4803bfdcb6aeae0",
+          "text": "EXTLAB_DIR=/tmp/cka-extlab.i70Sh9Aw\nEXTLAB_CLUSTER=cka-extlab-i70sh9aw\nEXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")\nnamespace/ext-lab created\nClient Version: v1.37.3\nKustomize Version: v5.8.1\nServer Version: v1.37.0\n"
+        }
+      }
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
+  "lab_runs": {
+    "16462085128": {
+      "manifest": "a914f30df5d834f611c160b35fbc747a7fd852512091cacf5d2b45b3614316ae  cka-1.1-control-plane/index.json\nb3c8d311edbf309faedf74141a7c9f2264a815f384fa722fabdd86a65ff068fb  cka-1.2-extension-interfaces/index.json\n97f13a6c3ed4bab0b9690b2195020ade928d992fac07d45c00889d44665f0b21  cka-1.3-helm/index.json\n4d950a8e3e9f9913785e48c64291fb24b757df3dd7d6852dec1281511cfa260a  cka-1.4-kustomize/index.json\n4b830d470b148994dc0fe2cd17d58ad269dda37acb4efd11219f0d3df59b1208  cka-1.6-rbac/index.json\na4f7572070b7bd89b7281944c99af7e5ddc191994e22f8f5d7aa8f6b86834c9d  cka-2.1-pods/index.json\n915f5104685b356694a92dcb1ee61e67ea2379f418bb922a043f3aa7fb341e33  cka-2.2-deployments/index.json\nbeace5d6b30ef38a7fea7ffde55ffba4ded27836f8ed68cafb899d62d0d85121  cn101-1.1-what-are-containers/index.json\n30e688002ea80cfb156deb13b93778f88ceddc036c679f7c33fab3b78e07cf2b  cn101-1.2-docker-fundamentals/index.json\nbd8703ffb40ad956c5dbff214c185da9e31ce30b690d47562abf32b6311e07ed  cn101-1.3-what-is-kubernetes/index.json\nf75be2786454f51b2b33ebde054ad4f30f4ac517cd5a7b6323b4fe6b2b20c59d  cn101-1.4-cloud-native-ecosystem/index.json\n29456464be45620e624102ffabcdf0e261095753590089e466520c22873a6925  gdd-10-gitops-bridge/index.json\nec18d3e5019f64dd9543650da993e5715f9462b4673f6d81ad90adf74b1db6d8  gdd-2-advanced-merging/index.json\n4cd26884a569d0128c50368753154da6a40f39eefca30f882f0668d873b55437  gdd-3-interactive-rebasing/index.json\n3833539298c8f0ebbdcb9fd66f38b326d17270a71bfe2960852ee1a2e003cb06  gdd-4-undo-recovery/index.json\n5ecbaa32f8207e878d7bb1e740df16eee39b12fb8b26dc531722220b09a268b1  gdd-5-worktrees-stashing/index.json\n2b3c1978fe73a3c096def65bd70a4a88c08cd23b7c89ae0614ac6aff16d6f41f  gdd-6-troubleshooting/index.json\n1a47fbd59ff731ef6021ace26b2d34cce031bbe0ce08189b839d9166e0c875f9  gdd-7-remotes-prs/index.json\n91b90b791f53a45ce3500fd63b461636e860fa31e48a49d040a408351ba569ac  gdd-8-scale/index.json\n835648e9d5179425442d5a61541c01258d55127c4f4f715a9ec6d53bf5c3a2f3  gdd-9-hooks-rerere/index.json\n9ea39a5d220f98f41e152956e189f738563cd16d59c8c3d1a1a5ad6eb0e8bdec  kb-1.1-first-cluster/index.json\nceceac9c06248c1c6eb72c04a0c04b1e8c58e6690f20f0f3f02c507f77b9a8c2  kb-1.2-kubectl-basics/index.json\n7811ee0dd6670abf5fcfeddaa23ceff9c5180eaa836d8f3f681a342c6cf83a1c  kb-1.3-pods/index.json\n6beb932fc46b81a2663f256a0b5bdbae3925fd92d33f12f6c2e512b73de121bc  kb-1.4-deployments/index.json\n2c8004a11e5f9ac75baf0876d4268e14fc8247706099bfbe03aad4ea3fd5c4a0  kb-1.5-services/index.json\nad8e65175bba37b21432409b2a730132f5cdf6b7d45358c0fa0a6ebcc3f13534  kb-1.6-configmaps-secrets/index.json\nf0fbe16bf1031a025f866dcd3e4be123f4a8b0813d25446fa44695676ddb6660  kb-1.7-namespaces-labels/index.json\n45a66b85f705f32f1dfbd7a916bdc72a3f82972adf285360f077eed37e3f85a0  kb-1.8-yaml-kubernetes/index.json\nde98fae0a6e3ae6b2cbeaadebf728da5725600e90f73c0a483ab0b97268a1f8f  md-1.1-infrastructure-as-code/index.json\n3c5579bd108c729af3daf4a415a0c466bd98bc7739140e652ae1856cd15540f7  md-1.2-gitops/index.json\n58a595bcdadcda4f9e37e8369c9c533666bde71e1e7801046a6b32692e6ad6f3  md-1.3-cicd-pipelines/index.json\n9ec7956f5aab14c2dbe335bb97f51657ecb789f81455dd97c00e8e5a56dcbb30  md-1.4-observability/index.json\nde363839214c4693f044a515b34484ca4583d2af34e0d9c26617804c4f65fc8e  md-1.6-devsecops/index.json\n9b17171805c4eb988730f6d4f495190efdb7363ff26e16e4db899cab7c7f0cdc  pd-1.2-declarative-vs-imperative/index.json\nc51b32e52e7192ed6587351013ed717f532d4d9460af7f902912b588a8073da0  ztt-0.10-what-is-the-cloud/index.json\n1e8e47db878c2d2fa97c151db9de23a04fc2e904081933e883630bf20a853ab5  ztt-0.11-your-first-server/index.json\nb34ab40566c1024e1dcdacb0e9d7d5e686afb9cfcec2bfdfc5722de6b620f52d  ztt-0.2-what-is-a-terminal/index.json\n3c36c4172cfaccad26552e2670f55dd22de5a57446dfb833c29796fc62cd267a  ztt-0.3-first-commands/index.json\n1bad2f4e161fa1d5a482b6d98a4091adcd37a2bc7b3f673186b11e34a614cf98  ztt-0.4-files-and-directories/index.json\nc659dd0e7f10596e551883820867d8e38b58c8d2653637405ae03a9e3ccb094a  ztt-0.5-editing-files/index.json\nf3c9a734e0bb2dfc665c5838eab59fb01c997cac9ec22010e86aae96830e9026  ztt-0.6-git-basics/index.json\n823c555f83a3ba3ca74425274dd29a7bf296b658840a0e690aa4f32ac82c6299  ztt-0.7-what-is-networking/index.json\n0a1cc2743783592d1cf587c222694181f9488564a5a75f2bc852a7296547d64b  ztt-0.8-servers-and-ssh/index.json\n5e76158b945a3e1b912fa6d408568382807c2282504698fd8a6a6b6d8634b90d  ztt-0.9-software-and-packages/index.json\n",
+      "archive_digest": "sha256:ec255fd3b041432a6ed0976b2c9b34a2d8a115e2bee3799c0630bc4b26fb7f89",
+      "proofs": {
+        "scripts/labs/proofs/cka-1.2-extension-interfaces.json": {
+          "blocks": {
+            "1": "PASS",
+            "10": "SKIPPED",
+            "11": "SKIPPED",
+            "12": "SKIPPED",
+            "13": "SKIPPED",
+            "14": "SKIPPED",
+            "15": "PASS",
+            "2": "PASS",
+            "3": "PASS",
+            "4": "PASS",
+            "5": "PASS",
+            "6": "PASS",
+            "7": "PASS",
+            "8": "PASS",
+            "9": "PASS"
+          },
+          "checkout": "48902ae068095cec8268721011f56af8a3375a09",
+          "event": "push",
+          "job_id": 149529890148,
+          "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
+          "page_sha256": "b4a9fe24361d469c4e6626a9a14a67534ee19498405ea125dbf39f35acb3f401",
+          "proof": "scripts/labs/proofs/cka-1.2-extension-interfaces.json",
+          "proof_sha256": "254567627831ac3e7e498629ffc8e5c6df88ccddc0255d7898291f51237d122e",
+          "ref": "refs/heads/main",
+          "repository": "kube-dojo/kube-dojo.github.io",
+          "run_attempt": 1,
+          "run_id": 48652077080,
+          "schema": "kubedojo.lab_run.v1",
+          "statements": {
+            "b15s1": "017ed9f32f026d99de569346f7051beccb8e2937d24704d9434ad9e2ee28f4b8",
+            "b15s2": "bdaf6546ff26d33ad82d406dfec7aee69fb105a26c70b6a1115960ed26579ae6",
+            "b1s1": "ba584a18eb997ad1c0c0303269078b3e60b2e85792e5e83638bfbcd96d237a7f",
+            "b1s2": "095076de903c5516b378fb1f1b6955266dadae6191d9f074d13bd680151076d9",
+            "b1s3": "0417fd4f00baad4be8b71a9f6ac9155e6c442162abdc8b4e1892a0d1f39f2a81",
+            "b1v1": "c9ee2a4a21410c4b2fc2df3719295e0ee3f3108c7f267395802ad42456f66989",
+            "b1v2": "2bdb6076e8b529cb8134043955d306d910de6c4e2c66310c87b572eae178f84c",
+            "b1v3": "0862b038e26cbd098cb65a843080478fb24585273aa176261dd35df09703db98",
+            "b2s1": "85656c862357e2e902cbe5d79e6695ec86760e88aa25430fdca3ed23e04a29b1",
+            "b2s2": "5b2b5955a61c747a9f4c8fb97b3a2513a984ed06554e2c6694c62f24c083acbf",
+            "b3s1": "10b8b95a5aa6dbf4d2abcd40a27c5148a3edda814a8585e899c8ec3b0f06876a",
+            "b3s2": "32a1854f925f6c17d0553e7ba55b548b1e212413d77042c7e52dfec53b268b1b",
+            "b3s3": "7c54d441355a904799ab1c92e1a93bbc647a0d66e0eec1e71f72f8b6c524e8ea",
+            "b3s4": "37ace9a7e5dede68d1f51aa986c50bdfbb21b1a8d1f5fac72a08635983b0b43b",
+            "b3s5": "f99622b4c9e38ac30b80c2537ef92827629d9f6add7119202c27f54f82ad1e0a",
+            "b3s6": "98e7ce9d8888e6309a13280e8d25dfcdf0702463a0df24aa53acb4a87a81b266",
+            "b3s7": "dc0377eb38658a567f5e7d2ce69ad115b753ff58c584953dcc2ab9089b0fc92a",
+            "b3s8": "2a51e3c26e10a3a411816bd85418d410b97d7c8ba6661f9bd95e75d799485798",
+            "b3s9": "8c75c1d50e3be333766882dff527da7c99a7ac774279b083b2eb4b5f8b5d3609",
+            "b3v1": "89e34e8ab634e1b70d3f6fac4a1b98e4a11a5f5ad938f3d4dc945a825ef0a798",
+            "b3v2": "b524dad16634521d4ec776a3d2f55d2b2aef3915360c79e7c69bb872de53fc55",
+            "b4s1": "1aa7991f9b004c6cc794a1aeb567bde9270591fb182a6fdb62039660b85decd6",
+            "b4s2": "dd62d5096c46596e3cf51adf7a7a27ca7575566e17e1b508b911b83916b9e942",
+            "b4s3": "67df3c7667241bb7acae9992f7dc0b8966664c0d9fb8046a28fb1a5c1f49a352",
+            "b4s4": "8c205f08cbc2e4d0c9ebe4beeebf3bb39224bda766625b7fb222470d23c504a5",
+            "b5s1": "8215a27bd2d9ce0c74686fa011bc0b65cbbda6f23fc4f49e8c1463d4d7a277a2",
+            "b5s2": "61a11ed6284e4302f296f8b87e0105f64e67138d69a8c51bbb1d526b6edb7742",
+            "b5s3": "01d6eebd5682cf667031de817b9e7ead5d47e3f083dc19b4956c24e51e014b47",
+            "b5s4": "bddf3e8b843fbe8832760ca9a84a688fe0d352b7aed915dfd68c0cdd8bea9662",
+            "b5s5": "7d929e65ce7f885e24bf01370209438529cf15d3cb8e06bfb4eeec1deda55925",
+            "b5s6": "3d314ed80a569b7b4cd8e29b8e0f118eada21ab2a3a956da60fb1d15d293acf3",
+            "b5v1": "710dfeacc3e40dca771666fc3a7751a4c7805b308770a6efde483f856d2f97c5",
+            "b6s1": "741d1b72a4401bfb20f893f60c8c19dabffbf080efd261a0d98169a27ca579e7",
+            "b6s10": "04a4b83c1f2e887ab3baeaed9b42eecbc92b150fe75e9418c9107466932f8ba9",
+            "b6s11": "b01eb98fd7800ec75887b05bd019e4e2f4266259ec5382738ce622b0844cc6ad",
+            "b6s12": "51857b6b964ab498a57c61c854c2ef9eb922eec629f73f44df1826895b546c65",
+            "b6s13": "c6f87639cf4d24791cdc29a1235df0976a1676284ccfa5d4e71ff8c34c3ac9e4",
+            "b6s2": "a7f514a308e52cfaac9c054aca72422046248e0b1b06e1d283e3476bde47657f",
+            "b6s3": "0f6f14aa1c3667df12916814a6f82266f90cb5cea6eb90f0f48ebc0744b0435c",
+            "b6s4": "9858c5d5118a79db2b10a46f3ef6356eebb0bc771a912f6623ba0adcacfe9f77",
+            "b6s5": "9d54c822746519f2fd5603d32ee1dcff944c8eab0342825a76b114370631c6bb",
+            "b6s6": "c8e76bb49a650c6470310a1f5cf1d3fdd64026af209dc6d712c8eecc65f9287c",
+            "b6s7": "f40f3bb2650811ecc14b1025c23f024039081e706c9579bce85e0796382b5126",
+            "b6s8": "a9020ee2eb0d01a1cf61abf3bad238c550db9a2b0f3dc40275b14708a8f52838",
+            "b6s9": "99d3922cf5471e13a419981c1566b479db1b722064fcba0e4dc3214b50de3f91",
+            "b6v1": "dfb7e95b9f6dba9a3020aac099cdea549e3ad0e7ed7896ef2e45c03b22fce52e",
+            "b6v2": "83a11921f484cf6b826f9e19183babdd90c826ee2adf684ec597e6d210e45f54",
+            "b6v3": "0a4b076aabe26870c0bfeff12017000d59e71e6884937953dfdc46d462788ca7",
+            "b6v4": "0f8dee8afeae9737597eeac21ca742a588ce8489e1b03f6d0f0c2b511708700f",
+            "b6v5": "144e2208d69982e309f4a2da95ea7155f753e524660fbf7f2fa074532a11cfaf",
+            "b7s1": "5b7cbf23406b909a00271935718d185fe35320436c6feb3ac22063160810ed8d",
+            "b7v1": "244cd3b5da37e69c82a1b8b176dc1f3c236c9755e3897b3ae01bb82f8eaa2063",
+            "b8s1": "9fb79a22467074c0714117a2be4c6335e9422d9d8cf2cbb91f791f66cf5b4c8f",
+            "b8s10": "ddf782af64bdcf0069134cf7bb317de741122377525c7a5120a6e2a5ea5ecce9",
+            "b8s11": "853461f059f1d5e8d921e73e3a81ce7715e437433848943a48a2c01d692c5f26",
+            "b8s2": "c98003520f607ca5b3b72dd0cf8eaa883a6b4d2a5b1c4f9594bcf31db039bfbd",
+            "b8s3": "930d351e4277a1099ddb276c641d63b03e25435a9fcf4f2153ee36f2888f472c",
+            "b8s4": "4cecc953018f870820d600c088d786be18b590b771547228d171255e9be860b8",
+            "b8s5": "060959eeaa9eda5b3c07d72556f34ec21386c1e56e02a09cfb19689e1ea38385",
+            "b8s6": "6338e62e865628bdb4e38b11248015a65679b56b17354ea4db2161d346d22b2b",
+            "b8s7": "445400cf0f773255191517aa3a17faee279bcb1e113dd57ab6849e10a3bcdbfb",
+            "b8s8": "e9da350f3c83babc238a5e6b598081be7cc991c3b09977d5f3f1ae45ea65f975",
+            "b8s9": "148a27faa90ea9f066e43dd21d7cc0b5c93feb7dfb706767d0c0a484d099291b",
+            "b8v1": "a722cb95572bc187f58dc3f49da5ccd949bfdcc71455269447781b8253ac25b0",
+            "b8v2": "1f1ab1e14b1d962bd6bd149581be7b0fc7b278ba943be800f734e06ce6c9b1cb",
+            "b9s1": "df96ca7d20c10edf726e4ccc586b6cbe493c4f104746405d8d7ff7583e5373af",
+            "b9s2": "2723d4f199fa99c61ae3792e0808ea5747ab48377655a1c387ee3c92e7d8347b",
+            "b9s3": "37ace9a7e5dede68d1f51aa986c50bdfbb21b1a8d1f5fac72a08635983b0b43b",
+            "b9s4": "c2e480ac2295c96dfd158b544ab6d1b95a69f384e174cd0edebd8825ee2a1356",
+            "b9s5": "dd3dab43041a7554b85b31722a507aee40ee155b685064e81858100e20e863a1",
+            "b9s6": "82019a8c8fea003539d5b3b424b01f70fa82c77bc7ac7f875d5c1c8d94e17e70",
+            "b9v1": "224947bd89d874d0c6997c754eb1866bbb74a6d7e92c07ac285f97c72e458eba",
+            "b9v2": "b24bee3d23d28f220c0c8beecf6a2ca7f22b625918d02346863472260f596c46",
+            "b9v3": "c0ae0db8d6369d72ededff03dd16dcd460a0aa078f75523d0bd68773f4660f2c",
+            "b9v4": "f3fcf2fc37667c33de7f0e6954bf2ac167dbae20381e49d5358d3a15a95b06d9"
+          },
+          "tools": {
+            "bash": "5.2.21(1)-release",
+            "buildx": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "compose": "2.38.2",
+            "curl": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+            "docker": "28.0.4 / 28.0.4",
+            "git": "git version 2.56.1",
+            "image": "ubuntu24 20261129.29.1",
+            "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+            "kubectl": "v1.37.3"
+          },
+          "workflow_path": ".github/workflows/lab-pilot.yml",
+          "workflow_revision": "48902ae068095cec8268721011f56af8a3375a09"
+        }
+      }
+    }
+  },
   "coverage_waivers": [
     {
       "claim_id": "CKA12-F0008",
@@ -10656,6 +12382,21 @@
       "kind": "link",
       "literal": "https://killercoda.com/kubedojo/scenario/cka-1.2-extension-interfaces",
       "reason": "The cited host is not on the citation allowlist, so the seed cannot capture it. The page frontmatter in the repository candidate names the same scenario."
+    },
+    {
+      "claim_id": "CKA12-F0467",
+      "literal": "kubectl get",
+      "reason": "The sealed statement calls the lesson's extlab wrapper for get csidrivers. The wrapper invokes kubectl against the lab context. The same statement records No resources found on stderr."
+    },
+    {
+      "claim_id": "CKA12-F0587",
+      "literal": "kubectl version",
+      "reason": "The sealed Setup statement calls the lesson's extlab wrapper for version. The wrapper invokes kubectl against the lab context. The same statement records namespace creation and the server version on stdout."
     }
-  ]
+  ],
+  "parent": {
+    "seed_digest": "sha256:a057e6b824890a3ac11b204ff0b40a966f68c58df3f36bc5464ea9840459777d",
+    "page_digest": "sha256:c4252bc107661c1d8ce0deba4c948a20007c3db7fd75b054eb6790b6f5894df9"
+  },
+  "parent_guidance_policy": "author-guidance-v1"
 }
