@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "45004c11a2d4d688c825e1bb5ac4dbb91d944ebfa9e47b28b21a9abbb1c48cfd",
+  "page_sha256": "3294dd3e9428b2d91cf2aaa68911847ad7e47e0ff6c9f5837d2cc207954a88eb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 903,
+      "line": 899,
       "lang": "bash",
       "sha256": "56270fe90281c3254d8c205e41a4de855d998fce8847f6f5eff22c3cb7b66c8b",
       "statements": 5,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1: Prove the Type Is Missing, Then Install the Website CRD",
-      "line": 978,
+      "line": 974,
       "lang": "bash",
       "sha256": "9173a0d3a8be0bf3faa3d579015f6f0e93a1402673782b60b99b6800c22c485a",
       "statements": 2,
@@ -43,7 +43,7 @@
     {
       "n": 3,
       "heading": "Task 1: Prove the Type Is Missing, Then Install the Website CRD",
-      "line": 992,
+      "line": 988,
       "lang": "bash",
       "sha256": "bfe745ddf08bec3ee30ab2f3cf02cc6584b9f330a4bc9ae69ecd1658a01d6d24",
       "statements": 7,
@@ -68,7 +68,7 @@
     {
       "n": 4,
       "heading": "Task 2: Create Websites, Read Defaults, and Trigger Schema Rejections",
-      "line": 1098,
+      "line": 1094,
       "lang": "bash",
       "sha256": "a5d037ea46d516e693da1b7330cbb2ca8b57dab6c2d8076f64c8b7e7400f80cf",
       "statements": 3,
@@ -86,7 +86,7 @@
     {
       "n": 5,
       "heading": "Task 2: Create Websites, Read Defaults, and Trigger Schema Rejections",
-      "line": 1122,
+      "line": 1118,
       "lang": "bash",
       "sha256": "f09c3b39c750197795caab974b347946a8890cc8585a686e69108192e6da1305",
       "statements": 5,
@@ -105,7 +105,7 @@
     {
       "n": 6,
       "heading": "Task 3: Exercise the CEL Rules, Then Tighten the Schema Safely",
-      "line": 1174,
+      "line": 1170,
       "lang": "bash",
       "sha256": "c0b3ae3ea078e6382bb15673c81692d2bcb96170a7dad94248d522dc8fb73c9e",
       "statements": 2,
@@ -119,7 +119,7 @@
     {
       "n": 7,
       "heading": "Task 3: Exercise the CEL Rules, Then Tighten the Schema Safely",
-      "line": 1189,
+      "line": 1185,
       "lang": "bash",
       "sha256": "5f93d54a27778857e713428202dfa779c728f44d94e6f4dac0c4392a12f636ad",
       "statements": 2,
@@ -136,7 +136,7 @@
     {
       "n": 8,
       "heading": "Task 3: Exercise the CEL Rules, Then Tighten the Schema Safely",
-      "line": 1197,
+      "line": 1193,
       "lang": "bash",
       "sha256": "9f4d8d36c1f1245448547e664de2c53a36c537b4a7f885e32c79966dc75ff1c6",
       "statements": 3,
@@ -152,7 +152,7 @@
     {
       "n": 9,
       "heading": "Task 4: Prove which writes bump generation",
-      "line": 1219,
+      "line": 1215,
       "lang": "bash",
       "sha256": "311783064107dcc08a9ea39e34871e6126671cda7c880e808b6fd1bcd954c4ea",
       "statements": 8,
@@ -172,7 +172,7 @@
     {
       "n": 10,
       "heading": "Task 5: Run an Educational Operator",
-      "line": 1245,
+      "line": 1241,
       "lang": "bash",
       "sha256": "19a819d73f4129d390a93a2d4843acf0d4fbccac9179a6e38d254af9f8d61bf6",
       "statements": 6,
@@ -193,7 +193,7 @@
     {
       "n": 11,
       "heading": "Task 5: Run an Educational Operator",
-      "line": 1283,
+      "line": 1279,
       "lang": "bash",
       "sha256": "d311bffd73d3f8eedc8e578f8ba69c9f929812144190a843ca6d3c07f0163c44",
       "statements": 13,
@@ -214,7 +214,7 @@
     {
       "n": 12,
       "heading": "Task 5: Run an Educational Operator",
-      "line": 1306,
+      "line": 1302,
       "lang": "bash",
       "sha256": "b463c02b64cee2c9378eecfa18e75c328ecb1eb8498120f1d3e986ef5319b28d",
       "statements": 6,
@@ -231,7 +231,7 @@
     {
       "n": 13,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1337,
+      "line": 1333,
       "lang": "bash",
       "sha256": "aae474eb8a857e778ae8b4f993a6d9653e1f7026e42406730506d29b2154e2ac",
       "statements": 4,
@@ -249,7 +249,7 @@
     {
       "n": 14,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1346,
+      "line": 1342,
       "lang": "bash",
       "sha256": "f2c676a4462b4adeb3f4980301423d1e010e3933cb27ea22928811145e59bb73",
       "statements": 3,
@@ -266,7 +266,7 @@
     {
       "n": 15,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1356,
+      "line": 1352,
       "lang": "bash",
       "sha256": "1e5a18cd4640f4d32e0d394ea4e17d182df6802018b70829479d556070b6b72b",
       "statements": 5,
@@ -285,7 +285,7 @@
     {
       "n": 16,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1382,
+      "line": 1378,
       "lang": "bash",
       "sha256": "c353d47b0e5ef0bd06fe571978a12da96ba50106cced7284657879e27b921c08",
       "statements": 4,
@@ -302,7 +302,7 @@
     {
       "n": 17,
       "heading": "Task 7: Design a Backup CRD",
-      "line": 1402,
+      "line": 1398,
       "lang": "bash",
       "sha256": "6c6d3a206a151f172e6fc7c320b06d6719e3f1323736db8e573f4e2d231cb682",
       "run": "skip",
@@ -311,7 +311,7 @@
     {
       "n": 18,
       "heading": "Task 7: Design a Backup CRD",
-      "line": 1430,
+      "line": 1426,
       "lang": "bash",
       "sha256": "2e61ebb3b92202439a592c32d54522b591b6b2fee9f230d8d771913f864f6853",
       "statements": 7,
@@ -331,7 +331,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1574,
+      "line": 1570,
       "lang": "bash",
       "sha256": "fe12477e444a1adb6c180531f2ab11ebf354ea960ad20e4e6fb326927fe2005b",
       "statements": 2,
