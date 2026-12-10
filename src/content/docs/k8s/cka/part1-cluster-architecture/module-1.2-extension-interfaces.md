@@ -867,7 +867,7 @@ Collect evidence for why the Node, a plain Pod, and a Pod that tolerates the `no
 <details>
 <summary>Hint: where the lesson names these symptoms</summary>
 
-configuration file (default /etc/cni/net.d).
+See Part 3. configuration file (default /etc/cni/net.d).
 
 </details>
 
