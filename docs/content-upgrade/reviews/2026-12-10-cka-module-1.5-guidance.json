@@ -1,0 +1,17 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:45004c11a2d4d688c825e1bb5ac4dbb91d944ebfa9e47b28b21a9abbb1c48cfd",
+  "reviewer": {
+    "identity": "turn-kd-43-cka15prep-ed4",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.5-editorial-4.md"
+  },
+  "approved_claim_ids": [
+    "CKA15-G0001",
+    "CKA15-G0002",
+    "CKA15-G0003",
+    "CKA15-G0004",
+    "CKA15-G0005",
+    "CKA15-G0006"
+  ]
+}
