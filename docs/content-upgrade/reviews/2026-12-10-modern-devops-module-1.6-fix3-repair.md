@@ -11,7 +11,7 @@ Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) wrote this repair in dispatch tas
 - Previous seed: `docs/citation-seeds/prerequisites-modern-devops-module-1.6-devsecops.json` at `5315fc25`, SHA-256 `5609aea2985dc90fbcdeba17c6d0aca23d838428551825ea88ee2a60bd7ea86d`, 170 claims and 66 sources.
 - Previous page: Git blob `ef673bdaa5281c7d2152bdb3256da0880ea7637d`, SHA-256 `c2e0cc5ded06de6a2d51f2e948d3a6518944eaa3ccbec396064928d8dbfd9287`, 935 lines.
 - Claim proposals: the fix-2 repair's final claim proposals. Each capture path was remapped to the retained capture of fix round 2, so every existing upstream source keeps its snapshot digest. No existing source was recaptured. A field-by-field comparison of the new seed with the previous seed shows changes only in the claims named below, plus `MD16-C004`, whose internal candidates (the sibling Modern DevOps pages) now resolve to the blobs on `main` after the Modern DevOps 1.3 and 1.4 repairs landed.
-- New seed: no `parent`, page commit `02c602c0a0050eb86af9de80e81659f4451d491e`, SHA-256 `b03efec6198315436a0609c4d5f45afdd7a793c1c8c46ab70f57a15c65800214`, 170 claims and 77 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
+- New seed: no `parent`, page commit `29d44b59cc3e06b33ad353f9d0accd234571b32f`, SHA-256 `8744f13e8d8978cde07e8cd824ac05271ae4e0c64846fa204543b38ac708105c`, 170 claims and 79 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
 
 ## Classes and dispositions
 
@@ -28,7 +28,7 @@ Line numbers are those of the final page. "Census" lists the other page statemen
 
 ## New sources
 
-Eleven sources were captured with main's builder; each is a candidate of the claims named above.
+Thirteen sources were captured with main's builder; each is a candidate of the claims named above or in the review sections below.
 
 | Source | Snapshot digest |
 | --- | --- |
@@ -43,6 +43,8 @@ Eleven sources were captured with main's builder; each is a candidate of the cla
 | [client-go watch until, v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/client-go/tools/watch/until.go) | `sha256:d333a359d361b03864cd36476e3d291d887346b906085ec133176ea0bd3e9ef1` |
 | [apimachinery wait errors, v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/apimachinery/pkg/util/wait/error.go) | `sha256:c6b5000d2ec74c5b3b8f519bb20065c1f9e5b46826d00407271642f201707c9a` |
 | [kubectl command helpers, v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go) | `sha256:db1c65a6b68c5d01b8274cf64b14389a5e745aaa87d875952d7b37fef974c935` |
+| [sleep(1) manual](https://man7.org/linux/man-pages/man1/sleep.1.html) (review round 4) | `sha256:a60601eb80ec224f50435393e6d7dfb2414c2365ef2684d14d44bf5636e158b3` |
+| [cat(1) manual](https://man7.org/linux/man-pages/man1/cat.1.html) (review round 4) | `sha256:0c39536ae26301ca148e735cdde371c8933348cfa1923cc75e2dfbf4d31a8d27` |
 
 The seed's one redacted source, the Docker `system info` reference, was re-derived with the pinned TruffleHog 3.99.0, checked against the Fleet workflow's archive digest.
 
@@ -113,6 +115,23 @@ The census was rerun case-insensitively over every external claim (apply, applie
 | `MD16-G001` (29), `MD16-G018` (434) | set the namespace's enforce label | `kubectl label` |
 
 The remaining hits name concepts: admission scope ("applied at the namespace level", "applied to workload resources", "apply to requests", "Enforce does not apply to the Deployment object", "which objects enforce applies to": `MD16-C037`, `MD16-C039`, `MD16-C144`, `MD16-C073`, `MD16-C095`); Secret data at rest or a Secrets store ("stored unencrypted", "external store", "safe to store", "Secrets Store CSI Driver": `MD16-C006`, `MD16-C010`, `MD16-C042`, `MD16-C044`, `MD16-C045`, `MD16-C066`, `MD16-C075`, `MD16-C084`, `MD16-G011`, `MD16-G014`); what a reference or manifest holds ("A Deployment stores `nginx:1.30.8-alpine`", "the reference also stores a digest", "A Secret manifest stores a long base64 string": `MD16-C022`, `MD16-C023`, `MD16-C070`, `MD16-C071`, `MD16-C074`); reading a manifest, README or the lesson (`MD16-C026`, `MD16-C030`, `MD16-C046`, `MD16-C047`, `MD16-C060`–`MD16-C065`, `MD16-C090`, `MD16-C129`–`MD16-C136`, `MD16-G013`, `MD16-G018`'s "readable"); names that contain the letters (`readOnlyRootFilesystem` in `MD16-C033`, the `pod-reader` Role in `MD16-C049`, the `dso-reader` ServiceAccount in `MD16-C104`); runtime events such as syscalls (`MD16-G001`, `MD16-G023`, `MD16-C111`); the "Enforce label" policy node of the tool diagram (`MD16-G012`); and Cleanup's own error text (`MD16-C112`). The Setup and Cleanup claims already list their kind, Docker and coreutils references. Every added candidate was already captured; no claim text, premise or class changed. The rebuilt seed differs from the seed reviewed in round 3 only in these fifteen claims' candidates and its page commit, and main's builder built its packet with exit 0 and no gap.
+
+## Review round 4
+
+GPT-6.2 Sol reviewed head `29d44b59` (task `turn-kd-41-md16fix3b-rv4`): the fifteen additions matched the round-3 table; CHANGES_REQUESTED with F3 contested again, `SECURITY_VERDICT: PASS`. Task 2's `sleep 5` had no captured reference (`MD16-C097`, `MD16-C098`), and its `grep -E` match was described without the grep manual in `MD16-C096` and `MD16-C113`.
+
+The step-word census was replaced by a program census: every fenced code line and inline code span of every external claim was split into commands (the shell lexer, the separators `;`, `&`, `|`, `(`, `)` and `$(`, here-document bodies skipped, assignments and shell keywords skipped, the `dso_kubectl` wrapper read as `kubectl`), and each program was mapped to its reference: Bash builtins to the Bash manual; `grep`, `tr`, `mktemp`, `rm`, `rmdir`, `sleep` and `cat` to their manuals; each `docker`, `kind` and `kubectl` subcommand to its reference. The prose step words of round 3 were matched as well, plus "sleep", "seconds apart", "match" and "manifest write". Two programs had no capture, so two manuals were captured: `sleep` and `cat` (the tasks write each manifest with `cat > file <<'EOF'`). Every claim now lists the reference of each program it runs or names:
+
+| Claim | Program | Added candidate |
+| --- | --- | --- |
+| `MD16-C097` (596–650), `MD16-C098` (653) | Task 2's `sleep 5` between tries, and its `cat` manifest write | `sleep`, `cat` manuals |
+| `MD16-C092` (532–568), `MD16-C102` (678–722) | the Task 1 and Task 3 code: `cat` manifest write, and the container command `sleep 3600` | `sleep`, `cat` manuals |
+| `MD16-C034` (131–151), `MD16-C083` (440), `MD16-C089` (515), `MD16-C099` (661), `MD16-C101` (671) | the container command `sleep` with `3600` | `sleep` manual |
+| `MD16-C087` (448), `MD16-C103` (725), `MD16-C107` (750–816), `MD16-C108` (819) | "writes its manifests", "the manifest write", Task 4's `cat` writes | `cat` manual |
+| `MD16-C096` (589), `MD16-C113` (897) | the ReplicaSet name-and-hash match | grep manual |
+| `MD16-G019` (511) | Setup's refusal comes from `docker context inspect` | the `docker context inspect` reference |
+
+The other hits are not programs: field and object names in inline code (`allowPrivilegeEscalation`, `policyTypes`, `cluster-admin`, `dso-baseline`), the word "unset" for a field, "a shell" the running process starts, Bash `[[ ]]` comparisons described as "matched" (`MD16-C108`) or "matches" (`MD16-G024`), the concept words listed under round 3, and `kubectl auth can-i`, which `MD16-C104` names and already cites. A separate pass found no claim that states shell behaviour (`return 1`, functions, variables, `echo`, `printf`) without the Bash manual. No claim text, premise or class changed. The rebuilt seed differs from the seed reviewed in round 4 only in these sixteen claims' candidates, the two new sources and its page commit, and main's builder built its packet with exit 0 and no gap.
 
 ## Lab proof
 
