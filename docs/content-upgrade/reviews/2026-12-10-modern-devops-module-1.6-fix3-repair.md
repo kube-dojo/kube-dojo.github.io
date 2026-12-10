@@ -11,7 +11,7 @@ Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) wrote this repair in dispatch tas
 - Previous seed: `docs/citation-seeds/prerequisites-modern-devops-module-1.6-devsecops.json` at `5315fc25`, SHA-256 `5609aea2985dc90fbcdeba17c6d0aca23d838428551825ea88ee2a60bd7ea86d`, 170 claims and 66 sources.
 - Previous page: Git blob `ef673bdaa5281c7d2152bdb3256da0880ea7637d`, SHA-256 `c2e0cc5ded06de6a2d51f2e948d3a6518944eaa3ccbec396064928d8dbfd9287`, 935 lines.
 - Claim proposals: the fix-2 repair's final claim proposals. Each capture path was remapped to the retained capture of fix round 2, so every existing upstream source keeps its snapshot digest. No existing source was recaptured. A field-by-field comparison of the new seed with the previous seed shows changes only in the claims named below, plus `MD16-C004`, whose internal candidates (the sibling Modern DevOps pages) now resolve to the blobs on `main` after the Modern DevOps 1.3 and 1.4 repairs landed.
-- New seed: no `parent`, page commit `0d4389bc94582ddb1bb97ed72191d14db9953439`, SHA-256 `3a9f96398c68dfbe02040a95dc3abfc69d0133816bb03b4965ef740108dee02c`, 170 claims and 77 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
+- New seed: no `parent`, page commit `46ea20f8a427bf391bd087cb1a26a2b1e6db1e81`, SHA-256 `7d035dbac74a6127513293d8fef280605f810c5c3082409fdb1036b60d1cea3d`, 170 claims and 77 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
 
 ## Classes and dispositions
 
@@ -71,6 +71,26 @@ GPT-6.2 Sol (OpenAI), the resolver's pick, reviewed head `0d4389bc` (task `turn-
 | F2 The record said `MD16-C113` already had the `kubectl get` reference and gained the Pod Security Standards page; the reverse is true | Fixed: `MD16-C113` gains the `kubectl get` reference, and the class 1 and class 2 rows now say which candidates it had and which it gained. |
 
 Both findings are one class: a claim names a command or tool whose reference is not among its own candidates. A census matched each claim's text against the references of the commands it names (`grep`, `kind`, `rmdir`, `mktemp`, `rm`, Bash, `kubectl get`, `apply`, `label` and `rollout status`, `docker info`, `ps` and `context`, `tr`, JSONPath). Besides F1 and F2 it found `MD16-C093` (line 571) and `MD16-C103` (line 725), which describe the label command without the `kubectl label` reference; each gains that capture. The other hits only use the word "unset" for a field or name Bash as a lab tool (`MD16-C032`, `MD16-C072`, `MD16-C073`, `MD16-C086`). The rebuilt seed differs from the seed reviewed in round 1 only in these four claims' candidates and its page commit, and main's builder built its packet with exit 0 and no gap.
+
+## Review round 2
+
+GPT-6.2 Sol reviewed head `46ea20f8` (task `turn-kd-41-md16fix3b-rv2`): F1 and F2 resolved, CHANGES_REQUESTED with one P2 finding, `SECURITY_VERDICT: PASS`.
+
+| Finding | Disposition |
+| --- | --- |
+| F3 `MD16-C098` (line 653), `MD16-C103` (line 725) and `MD16-C108` (line 819) describe the apply step without the `kubectl apply` reference | Fixed: each gains the already captured `kubectl apply` reference. |
+
+F3 is a member of round 1's class. The round-1 census matched literal command names (`kubectl apply`), but the explanations name steps in prose ("the apply", "the namespace read", "the Pod lookup", "the label command", "the rollout watch"). The census was rerun over every external claim with those step words as well: apply, dry run, read, lookup, stored, events, label, rollout, delete, `grep`, the cluster list, workspace removal, `mktemp`, namespace creation, JSONPath, the Docker daemon and the node identity. In the exercise (lines 438–902) it found, besides F3:
+
+| Claim | Step it describes | Added candidate |
+| --- | --- | --- |
+| `MD16-C085` (444) | the NetworkPolicy manifest "is applied in the lab namespace" | `kubectl apply` |
+| `MD16-C089` (515), `MD16-C099` (661) | the Task 1 and Task 3 instructions set the enforce label, apply, and ask whether a Pod is stored | `kubectl label`, `kubectl get` |
+| `MD16-C094` (579), `MD16-C106` (743) | the Task 2 instruction and Task 4 hint name the object to read and the stored values read | `kubectl get` |
+| `MD16-G020` (573), `MD16-G021` (655), `MD16-G022` (727) | advice to read, or not read, a Pod, the events and the ReplicaSet | `kubectl get`, API concepts |
+| `MD16-C113` (901) | the private workspace has been removed | the `rm` manual |
+
+Outside the exercise, the hits use the words for concepts, not commands: admission "applies" to Pods, Secrets are "stored" in etcd, a manifest is "read" by people. Two advice claims there tell the learner to read objects after an apply, `MD16-G008` (188) and `MD16-G015` (372); each gains `kubectl get` and API concepts, as `MD16-G010` and `MD16-G025` did. The remaining hits are not command steps: `MD16-C083` (the scenario asks which objects will be stored), `MD16-C095` and `MD16-C105` (hints about what enforce or a default applies to), `MD16-C111` (events such as syscalls) and `MD16-C112` (Cleanup's error text "could not be read"). Every added candidate was already captured; no claim text, premise or class changed. The rebuilt seed differs from the seed reviewed in round 2 only in these fourteen claims' candidates and its page commit, and main's builder built its packet with exit 0 and no gap.
 
 ## Lab proof
 
