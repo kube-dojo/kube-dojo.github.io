@@ -42,7 +42,7 @@ Continuous deployment automates the release of finished software into production
 commit --> CI checks --> tested artifact --> a CD system can consume it
 ```
 
-Continuous integration ends with a tested artifact ready for a CD system. In the file exercise below, Task 2 adds a comparison before copying a candidate file.
+The diagram above is the path from a commit through CI checks to a tested artifact a CD system can consume. In the file exercise below, Task 2 adds a comparison before copying a candidate file.
 
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
@@ -85,15 +85,9 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 **Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer.
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is a Kubernetes extension. Infrastructure as code (IaC) is the Module 1.1 practice Trivy uses for misconfigurations. SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
 
-A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as.
-
-Infrastructure as Code (IaC) is the name of Module 1.1; Trivy uses IaC for misconfigurations among the things a scanner can find.
-
-SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
-
-Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
+Jenkins, at tag `jenkins-2.594`, is the row that lists uses rather than the shape of a run ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)).
 
 | Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
@@ -105,7 +99,7 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 
 ### Jobs and stages
 
-GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. The GitHub Actions row in the table above is the other arrangement: those jobs run in parallel until one is given a dependency, and then that job waits. The diagram below draws each wait as an arrow.
+The GitLab CI row in the table above is stage order, and the GitHub Actions row is a job that waits on a dependency. The diagram below draws each of those waits as an arrow.
 
 ```mermaid
 flowchart LR
@@ -125,7 +119,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Recognize GitHub Actions by the dependency row in the table above: jobs run in parallel unless one is set to wait for another. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project, a pipeline made up of stages and jobs, and stages that define the order of execution. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
+**Lesson advice.** Recognize GitHub Actions, GitLab CI, Tekton, and Argo Workflows by their rows in the table above. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
@@ -140,17 +134,17 @@ For OCI content, compare the digest computed from retrieved bytes with the descr
 
 ## How a Deployment replaces Pods
 
-A pipeline can produce an artifact. The replacement strategy decides which Pods run during an update. Software agents automatically pull the desired state declarations from the source.
+A pipeline can produce an artifact. The replacement strategy decides which Pods run during an update.
 
 `.spec.strategy` specifies the strategy used to replace old Pods by new ones ([Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)). `.spec.strategy.type` can be `Recreate` or `RollingUpdate`. `RollingUpdate` is the default.
 
-When `.spec.strategy.type` is `Recreate`, all existing Pods are killed before new ones are created. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. The Deployment documentation names a StatefulSet for an "at most" guarantee for Pods.
+When `.spec.strategy.type` is `Recreate`, an upgrade terminates every old Pod and waits until that removal finishes before it creates any new Pod, so the workload has a gap. A hand delete is the exception: the ReplicaSet creates the replacement immediately, even while the deleted Pod is still Terminating, and the Deployment documentation names a StatefulSet when you need at most one Pod.
 
-**Lesson advice.** Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap the Recreate paragraph describes. A hand delete is the exception in that paragraph, not a second copy of the upgrade.
+**Lesson advice.** Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap while no Pod of the workload is running. A hand delete is a different case: the replacement can be created while the deleted Pod is still terminating.
 
 When `.spec.strategy.type` is `RollingUpdate`, the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. With `maxUnavailable` at 30%, the old ReplicaSet scales down to 70% of desired Pods immediately, so availability stays at least at that 70%. With `maxSurge` at 30%, the new ReplicaSet scales up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
 
-Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be unavailable, so the old ReplicaSet cannot shrink to make room. With `maxSurge` at 0, the new ReplicaSet cannot grow above the desired count, so it cannot start a Pod first. The `maxUnavailable` value cannot be 0 if `maxSurge` is 0, and the `maxSurge` value cannot be 0 if `maxUnavailable` is 0. A rolling update needs one of those two openings.
+Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be unavailable, so the old ReplicaSet cannot shrink to make room. With `maxSurge` at 0, the new ReplicaSet cannot grow above the desired count, so it cannot start a Pod first. A rolling update needs one of those two openings.
 
 **Lesson advice.** Choose RollingUpdate when the workload should keep serving on the old Pods while new ones start, and spend the unavailable budget or the surge budget to make the overlap possible.
 
@@ -169,7 +163,7 @@ A canary rollout to a subset of users or servers is multiple Deployments, one fo
 
 **Lesson advice.** Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
 
-The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled. Principle 3 says that software agents automatically retrieve desired-state declarations from the source. [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
+The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled. Software agents automatically pull the desired state declarations from the source. [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
 
 [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. Suppose a release job receives a manifest from someone and sends it to the cluster API. In a second setup, a software agent automatically reads the declaration from the source of truth and then applies it through the API. In the second setup the agent's read illustrates principle 3. Applying the declaration is a subsequent action.
 
@@ -177,20 +171,20 @@ The desired state of a managed system must be declarative, versioned and immutab
 
 ## Patterns
 
-**Handoff at a tested artifact.** Continuous integration ends with a tested artifact and is a prerequisite for continuous delivery. Continuous delivery automates deployment to acceptance, and continuous deployment automates release to production.
+**Handoff at a tested artifact.** Name which stopping point has finished: the checked commit, acceptance, or production.
 
 **Lesson advice.** For a team that wants a person to decide what ships, put a manual approval before production. Decide where to rehearse rollback as part of the pipeline design.
 
 **Lesson advice.** Promote an image by digest when a later environment must verify the image it receives. A tag can move to a different image, and an omitted tag selects `latest`, which is harder to track and roll back.
 
-**Lesson advice.** Choose Recreate when an upgrade must keep revisions from running together and can tolerate the gap between them. Choose RollingUpdate when old Pods should keep serving while new Pods start. Use `maxUnavailable` and `maxSurge` to control the replacement. For principle 3, ask which software agent automatically reads the desired-state declaration from its source.
+**Lesson advice.** Match the constraint to one choice: a gap with no old and new Pods together, an overlap paid for by one rollout budget, or an agent that reads the desired state from its source.
 
 ## Decision guide
 
 | Decision | What you accept |
 | --- | --- |
 | Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
-| Manual delete of one Pod | The replacement can appear while the deleted Pod is still terminating, so this row is not the upgrade gap in the Recreate paragraph. An at-most count of Pods is the StatefulSet case that paragraph names. |
+| Manual delete of one Pod | The replacement can appear while the deleted Pod is still terminating. This is not the upgrade, which removes every old Pod before creating a new one. An at-most count of one Pod is a StatefulSet, the controller the Deployment documentation names for that guarantee. |
 | RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
 | Canary across Deployments | One Deployment per release, with the canary serving a subset of users or servers. |
@@ -213,7 +207,7 @@ On the GNU userland used in this exercise, `sha256sum` defaults to text mode and
 
 **Lesson advice.** Name a digest, or a tag you mean, before the manifest ships.
 
-**Expecting Recreate's gap on a hand delete.** That gap belongs to the upgrade in the Recreate paragraph. A hand delete can leave the old Pod terminating beside its replacement. When the count you need is at most one Pod, that paragraph names a StatefulSet.
+**Expecting Recreate's gap on a hand delete.** The upgrade gap is every old Pod gone before any new Pod exists. A hand delete can leave the old Pod terminating beside its replacement. When the count you need is at most one Pod, that controller is a StatefulSet.
 
 **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
 
@@ -244,7 +238,7 @@ The gate compares the candidate file's SHA-256 with the recorded checksum and re
 <details>
 <summary>3. Old Pods should keep serving while new ones start, a second Deployment should serve a subset of users, and a colleague sets both maxUnavailable and maxSurge to 0. What applies, why does that pair fail, and why is this not principle 3?</summary>
 
-RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new one up, which is how old Pods can keep serving. A canary here is multiple Deployments, one for each release, for a subset of users or servers. `maxUnavailable` at 0 means no Pod may be unavailable, so the old set cannot shrink. `maxSurge` at 0 means no Pod may be created above the desired count, so the new set cannot grow first. Each of those values cannot be 0 when the other is 0, so the pair closes both openings a rolling update uses. Principle 3 is software agents automatically pulling desired state from the source. A strategy type does not pull.
+RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new one up, which is how old Pods can keep serving. A canary here is multiple Deployments, one for each release, for a subset of users or servers. `maxUnavailable` at 0 means no Pod may be unavailable, so the old set cannot shrink. `maxSurge` at 0 means no Pod may be created above the desired count, so the new set cannot grow first. Together those zeros close both openings a rolling update uses. Principle 3 is software agents automatically pulling desired state from the source. A strategy type does not pull.
 
 </details>
 
@@ -265,7 +259,7 @@ If you do not specify a tag, Kubernetes assumes `latest`, which is harder to tra
 <details>
 <summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
 
-On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the replacement is created at once, and the deleted Pod may still be terminating. Recreate is not the at-most-one controller; the Recreate paragraph names a StatefulSet for that guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the replacement is created at once, and the deleted Pod may still be terminating. Recreate is not the at-most-one controller; a StatefulSet is the controller the Deployment documentation names for that guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
 
 </details>
 
@@ -284,7 +278,7 @@ Commands for every block below:
 - [bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html) documents `cd`, `printf`, `test`, `if`, `false`, conditional expressions, command substitution, `&&` and output redirection with `>`. `false` returns a nonzero status.
 - [mktemp(1)](https://manpages.debian.org/bookworm/coreutils/mktemp.1.en.html) on Debian bookworm, coreutils 9.1. `--directory` creates a directory. `--tmpdir=DIR` interprets the template relative to that directory.
 - [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html). `--parents` makes parent directories as needed.
-- [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default. On GNU systems there is no difference between binary mode and text mode.
+- [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default.
 - [cut(1)](https://manpages.debian.org/bookworm/coreutils/cut.1.en.html). `--delimiter` sets the field delimiter and `--fields` selects fields.
 - [cp(1)](https://manpages.debian.org/bookworm/coreutils/cp.1.en.html) copies a source to a destination.
 - [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents.
