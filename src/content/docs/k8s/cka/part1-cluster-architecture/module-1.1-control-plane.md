@@ -907,7 +907,7 @@ Expected results:
 - The running kubelet's configuration shows `"staticPodPath": "/etc/kubernetes/manifests"` and `"fileCheckFrequency": "20s"`.
 - The scheduler Pod's `kubernetes.io/config.mirror` annotation prints a hash, and its owner is `Node/<cluster>-control-plane`: the API object is a mirror of a file on that node, not something a controller created.
 - `systemctl is-active` prints `active` twice: the kubelet and containerd are systemd services, not Pods.
-- `crictl ps` lists running containers for the `kube-system` Pods above, including the four static control plane components.
+- The `crictl ps` filter selects running containers with the `kube-system` Pod namespace label.
 
 <details>
 <summary>Solution notes for Task 1</summary>
