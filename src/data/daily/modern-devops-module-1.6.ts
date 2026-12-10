@@ -84,28 +84,31 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-6-r1-pin-the-image-q2',
         variantOf: 'md-1-6-r1-pin-the-image-q1',
         prompt:
-          'On this platform the tag nginx:1.30.8-alpine moved. The canary name stores that tag and no digest, and its image content changed. The production name stores that tag and a digest, and its image content did not change. Why can the canary image change, and what does the production name use for its pull?',
+          'On this platform the tag nginx:1.30.8-alpine moved, and the canary image content changed after that move. The production name stores that tag and a digest. What does the production name use for its pull, and can the production image content change on this platform?',
         options: [
           {
             id: 'a',
-            label: 'The canary image changed because its digest moved. The production pull used the tag, so on this platform that image stays fixed.',
+            label:
+              'The production pull uses a digest that moved with the tag, so on this platform the production image can change.',
             correct: false,
             explanation:
-              'You are treating a digest as movable. A digest is fixed, and only the digest is used for the production pull.',
+              'You are treating the production digest as movable. Digests are fixed, and only that digest is used for the pull. On this platform a retag does not change that image.',
           },
           {
             id: 'b',
-            label: 'The canary image changed because the tag moved. The production pull used that tag too, so on this platform the move missed that image.',
+            label:
+              'The production pull follows the moved tag, so on this platform the production image can change too.',
             correct: false,
             explanation:
-              'You have the canary half right, because a tag can move. Only the digest is used for the production pull.',
+              'You are letting the moved tag win the production pull. Only the stored digest is used for that pull. On this platform a retag does not change that image.',
           },
           {
             id: 'c',
-            label: 'The canary image changed because tags can move to another image. The production pull uses only its digest, so on this platform retags do not change that image.',
+            label:
+              'The production pull uses only its digest, so on this platform a retag does not change the production image.',
             correct: true,
             explanation:
-              'You left the canary as a tag, so the move can point it at another image. Only the digest is used for the production pull.',
+              'You kept the production pull on its digest. Only that digest is used for the pull, so on this platform a retag does not change that image.',
           },
         ],
       },
@@ -521,7 +524,7 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The RoleBinding covers deleting billing, including billing. The ClusterRoleBinding covers the Pod in payments and all namespaces.',
+            label: 'The RoleBinding covers deleting namespace billing itself. The ClusterRoleBinding covers the Pod in payments and all namespaces.',
             correct: true,
             explanation:
               'You can match each binding kind to its scope. The RoleBinding gives full control in billing, including that namespace. The ClusterRoleBinding gives full control in all namespaces, so it covers the Pod in payments.',
@@ -535,7 +538,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'The RoleBinding covers the Pod in payments and all namespaces. The ClusterRoleBinding covers deleting billing, including billing.',
+            label: 'The RoleBinding covers the Pod in payments and all namespaces. The ClusterRoleBinding covers deleting namespace billing itself.',
             correct: false,
             explanation:
               'You swapped the binding kinds. The RoleBinding stays in billing, including that namespace. The ClusterRoleBinding covers all namespaces, including the Pod in payments.',
