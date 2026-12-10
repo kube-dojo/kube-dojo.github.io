@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.3-helm",
   "page_sha256": "65b6c4a414424b714fc55798fd909295be47cfb6ef5ab997ffd76d5f9575fba1",
-  "page_commit": "2650cb1c6d9f0806413f5538344183b252ca6996",
+  "page_commit": "dd29c73a582c872d8ee8d2d8f25dfbabb7bce03e",
   "page_blob": "f66a2ab9bb8f6d201565fbf795e54bdae22b2c4e",
   "author": {
     "identity": "grok-4.7",
