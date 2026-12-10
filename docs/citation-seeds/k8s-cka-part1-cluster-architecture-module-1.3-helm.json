@@ -666,9 +666,9 @@
       "claim_text": "Every command this lesson teaches outside that table behaves the same on both lines. ",
       "line_start": 133,
       "line_end": 133,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -686,10 +686,9 @@
       "claim_text": "# Add the podinfo demo chart repository (this lesson's running example)",
       "line_start": 138,
       "line_end": 138,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -734,7 +733,7 @@
     },
     {
       "claim_id": "CKA13-F0059",
-      "claim_text": "Repository configuration is local to your machine, which explains a frequent \"works on my laptop\" problem. If one terminal can search `podinfo/podinfo` and another cannot, the difference may be repository configuration or an out-of-date index rather than a Kubernetes cluster issue. ",
+      "claim_text": "Repository configuration is local to your machine",
       "line_start": 153,
       "line_end": 153,
       "kind": "external",
@@ -744,12 +743,22 @@
     },
     {
       "claim_id": "CKA13-F0060",
-      "claim_text": " Helm keeps that configuration, its cache, and its plugins under three directories you can move with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME`; `helm env` prints where they are, and the hands-on exercise uses them to keep its repositories out of yours.",
+      "claim_text": "you can move with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME`",
       "line_start": 153,
       "line_end": 153,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/helmpath/lazypath.go"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0060b",
+      "claim_text": "the hands-on exercise uses them to keep its repositories out of yours.",
+      "line_start": 153,
+      "line_end": 153,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -8751,6 +8760,16 @@
       "snapshot_digest": "sha256:f282f04d20781daa48e5fb96ea29a0b02a690c597d66e884a0e77302a804d7eb",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "{\n  \"title\": \"CKA 1.3: Helm\",\n  \"description\": \"Install Helm, manage repositories, install charts, and perform upgrades and rollbacks\",\n  \"difficulty\": \"Intermediate\",\n  \"time\": \"40 minutes\",\n  \"details\": {\n    \"intro\": {\n      \"text\": \"intro.md\",\n      \"background\": \"setup.sh\"\n    },\n    \"steps\": [\n      {\n        \"title\": \"Install Helm\",\n        \"text\": \"step1/text.md\",\n        \"verify\": \"step1/verify.sh\",\n        \"solution\": \"step1/solution.sh\"\n      },\n      {\n        \"title\": \"Add repos and search\",\n        \"text\": \"step2/text.md\",\n        \"verify\": \"step2/verify.sh\",\n        \"solution\": \"step2/solution.sh\"\n      },\n      {\n        \"title\": \"Install a chart\",\n        \"text\": \"step3/text.md\",\n        \"verify\": \"step3/verify.sh\",\n        \"solution\": \"step3/solution.sh\"\n      },\n      {\n        \"title\": \"Upgrade and rollback\",\n        \"text\": \"step4/text.md\",\n        \"verify\": \"step4/verify.sh\",\n        \"solution\": \"step4/solution.sh\"\n      }\n    ],\n    \"finish\": {\n      \"text\": \"finish.md\"\n    }\n  },\n  \"backend\": {\n    \"imageid\": \"kubernetes-kubeadm-1node\"\n  }\n}",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/helmpath/lazypath.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/helmpath/lazypath.go",
+      "final_url": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/helmpath/lazypath.go",
+      "retrieved_at": "2026-12-10T08:45:15.431498+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:b87a0b5a45e603dd2f631a3838fff7716da41122c369568fcc2d59e89c81819c",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "// Copyright The Helm Authors.\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n\n// http://www.apache.org/licenses/LICENSE-2.0\n\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n\npackage helmpath\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\n\t\"helm.sh/helm/v4/pkg/helmpath/xdg\"\n)\n\nconst (\n\t// CacheHomeEnvVar is the environment variable used by Helm\n\t// for the cache directory. When no value is set a default is used.\n\tCacheHomeEnvVar = \"HELM_CACHE_HOME\"\n\n\t// ConfigHomeEnvVar is the environment variable used by Helm\n\t// for the config directory. When no value is set a default is used.\n\tConfigHomeEnvVar = \"HELM_CONFIG_HOME\"\n\n\t// DataHomeEnvVar is the environment variable used by Helm\n\t// for the data directory. When no value is set a default is used.\n\tDataHomeEnvVar = \"HELM_DATA_HOME\"\n)\n\n// lazypath is a lazy-loaded path buffer for the XDG base directory specification.\ntype lazypath string\n\nfunc (l lazypath) path(helmEnvVar, xdgEnvVar string, defaultFn func() string, elem ...string) string {\n\t// There is an order to checking for a path.\n\t// 1. See if a Helm specific environment variable has been set.\n\t// 2. Check if an XDG environment variable is set\n\t// 3. Fall back to a default\n\tbase := os.Getenv(helmEnvVar)\n\tif base != \"\" {\n\t\treturn filepath.Join(base, filepath.Join(elem...))\n\t}\n\tbase = os.Getenv(xdgEnvVar)\n\tif base == \"\" {\n\t\tbase = defaultFn()\n\t}\n\treturn filepath.Join(base, string(l), filepath.Join(elem...))\n}\n\n// cachePath defines the base directory relative to which user specific non-essential data files\n// should be stored.\nfunc (l lazypath) cachePath(elem ...string) string {\n\treturn l.path(CacheHomeEnvVar, xdg.CacheHomeEnvVar, cacheHome, filepath.Join(elem...))\n}\n\n// configPath defines the base directory relative to which user specific configuration files should\n// be stored.\nfunc (l lazypath) configPath(elem ...string) string {\n\treturn l.path(ConfigHomeEnvVar, xdg.ConfigHomeEnvVar, configHome, filepath.Join(elem...))\n}\n\n// dataPath defines the base directory relative to which user specific data files should be stored.\nfunc (l lazypath) dataPath(elem ...string) string {\n\treturn l.path(DataHomeEnvVar, xdg.DataHomeEnvVar, dataHome, filepath.Join(elem...))\n}\n",
       "text_extraction": "full-v1"
     }
   },
