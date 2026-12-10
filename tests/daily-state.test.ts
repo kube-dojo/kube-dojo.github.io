@@ -448,6 +448,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/en-us/dotnet/architecture/cloud-native/leverage-containers-orchestrators',
     '/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/maintain-microservice-apis',
     '/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures',
+    '/azure/azure-monitor/fundamentals/service-level-indicators-create',
   ],
   'docs.aws.amazon.com': [
     '/AmazonS3/latest/userguide/Welcome.html',
@@ -716,6 +717,13 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/mdn/content/main/files/en-us/learn_web_development/getting_started/environment_setup/command_line/index.md',
     '/open-gitops/documents/v1.0.0/GLOSSARY.md',
     '/open-gitops/documents/v1.0.0/PRINCIPLES.md',
+    '/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md',
+    '/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md',
+    '/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md',
+    '/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md',
+    '/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md',
+    '/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md',
+    '/prometheus/prometheus/v3.16.0/docs/querying/functions.md',
     '/vim/vim/master/runtime/doc/intro.txt',
   ],
   'support.apple.com': [

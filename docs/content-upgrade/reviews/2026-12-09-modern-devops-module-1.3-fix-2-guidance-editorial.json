@@ -1,0 +1,20 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+  "reviewer": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.3-fix-2-editorial.md"
+  },
+  "approved_claim_ids": [
+    "MD13-C079",
+    "MD13-C080",
+    "MD13-G001",
+    "MD13-G002",
+    "MD13-G003",
+    "MD13-G006",
+    "MD13-G007",
+    "MD13-G008",
+    "MD13-G009"
+  ]
+}
