@@ -78249,14 +78249,15 @@
         "docs/content-upgrade/reviews/2026-12-10-modern-devops-hub-round-5-source-verdicts.json",
         "docs/content-upgrade/reviews/2026-12-10-modern-devops-hub-editorial-round-1.json",
         "docs/content-upgrade/reviews/2026-12-10-modern-devops-hub-candidate.md",
-        "https://github.com/kube-dojo/kube-dojo.github.io/pull/4655"
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/4655",
+        "docs/content-upgrade/reviews/rebind-smoke/prerequisites/modern-devops/index.md/4655.json#sha256:3f8825992dc87c98136e1ba2b83f8fd6d7dd34bfe884e631663a7acf64692e44"
       ],
       "independent_statuses": {
         "page_presence": "pass",
         "structural_checks": "pass",
         "technical_source": "pass",
         "editorial_review": "pass",
-        "deployed_smoke": "pending",
+        "deployed_smoke": "pass",
         "lab_execution": "not_applicable"
       },
       "acceptance_refs": [
