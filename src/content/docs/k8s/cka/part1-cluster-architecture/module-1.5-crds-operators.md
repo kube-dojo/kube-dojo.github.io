@@ -1074,10 +1074,12 @@ crdlab_wait_discovery stable.example.com websites.stable.example.com
 crdlab get crd websites.stable.example.com
 crdlab get crd websites.stable.example.com -o wide
 crdlab api-resources --api-group=stable.example.com
+crdlab_tries=0
+until crdlab explain websites.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done
 crdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`, usually at once. If it prints its timeout message instead, the API server has not published the type: describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. If `explain` cannot find the resource yet, the published schema is a few seconds behind the CRD: repeat the command.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`, usually at once. If it prints its timeout message instead, the API server has not published the type: describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. If `explain` cannot find the resource yet, the published schema is a few seconds behind the CRD, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
 
 <details>
 <summary>Solution notes</summary>
@@ -1184,10 +1186,12 @@ Expected results: `The Website "tiny-prod" is invalid: spec.replicas: Invalid va
 ```bash
 crdlab patch crd websites.stable.example.com --type=json \
   -p '[{"op":"replace","path":"/spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/replicas/maximum","value":6}]'
+crdlab_tries=0
+until crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done
 crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If it is accepted instead, printing `patched (server dry run)` and an `UNEXPECTED:` line, the API server has not loaded the new schema yet: wait a few seconds and repeat only the dry run until it is rejected.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If it is accepted instead, printing `patched (server dry run)` and an `UNEXPECTED:` line, the API server has not loaded the new schema yet, so the block first retries only that dry run quietly every 2 seconds, at most 15 times, and then runs it once more to print the rejection.
 
 ```bash
 crdlab label website shop owner=web-team
@@ -1465,7 +1469,8 @@ spec:
 EOF
 crdlab wait --for=condition=Established crd/backups.backup.example.com --timeout=60s
 crdlab_wait_discovery backup.example.com backups.backup.example.com
-
+crdlab_tries=0
+until crdlab explain backups.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done
 crdlab apply -f - <<'EOF'
 apiVersion: backup.example.com/v1
 kind: Backup
@@ -1483,7 +1488,7 @@ crdlab delete backup daily-db-backup
 crdlab delete crd backups.backup.example.com
 ```
 
-Expected results: the CRD is created and established, the discovery wait returns without output, `daily-db-backup` is created, and `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
+Expected results: the CRD is created and established, the discovery wait returns without output, and the published schema can be a few seconds behind that listing, so the block retries `explain backups.spec` quietly every 2 seconds, at most 15 times, before it creates `daily-db-backup` once. `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
 
 </details>
 
