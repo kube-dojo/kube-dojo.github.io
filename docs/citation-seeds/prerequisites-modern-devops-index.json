@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
   "module_key": "prerequisites/modern-devops/index",
-  "page_sha256": "625953a61e26b4caab1a74cd9e5d608d88d7d5dcbfcc83d7daee9dd438918ee3",
-  "page_commit": "f4f8edf8ae3d6ba36fc153c3e08d1dec6880d5d7",
-  "page_blob": "7e14d111de9b38cc1f9384eafee4576dd2f621a0",
+  "page_sha256": "c3e117dc30739da62d9e9d4ac8ccda631cf7a721c88a6874a208e8a355207a8b",
+  "page_commit": "6d4f887f92fdefa8f34e7e0720b3edbdefe51f02",
+  "page_blob": "bcd124fb0e82653b63c0e9e13bc1972a1b5ab26a",
   "author": {
     "identity": "xai grok-4.7; turn-kd-43-mdhub",
     "family": "xai",
@@ -210,22 +210,6 @@
         "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
         "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
         "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82"
-      ]
-    },
-    {
-      "claim_id": "MDH015",
-      "claim_text": "You can return to a later topic for reference, but review its listed prerequisites first.",
-      "line_start": 15,
-      "line_end": 15,
-      "kind": "internal",
-      "candidate_source_refs": [
-        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
-        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
-        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
-        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
-        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
-        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
-        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245"
       ]
     },
     {
