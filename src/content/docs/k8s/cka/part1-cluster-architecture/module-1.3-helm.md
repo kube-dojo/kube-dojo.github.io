@@ -699,7 +699,7 @@ Removing release history also removes the rollback targets. The same release met
 
 **Lesson advice.** Record the chart version, values, namespace, and release name together so you can trace the live objects back to the installation.
 
-| Pattern | Where it applies | Why It Works | Scaling advice |
+| Suggested pattern | Suggested use | Why It Works | Scaling advice |
 |---------|-------------|--------------|-----------------------|
 | Versioned values files | Shared environments, reviewed production changes, and repeatable lab setups | `helm upgrade -f` reads overrides from the file your team can review | Keep files small by overriding only meaningful differences from chart defaults |
 | `helm upgrade --install` | CI/CD jobs that install or upgrade the same named release | One command handles first deployment and later upgrades | Pass the same namespace, chart version, and values on each runner |
@@ -989,7 +989,7 @@ fi
 
 **Setup checkpoint.** Continue only when the block printed the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `lk version` shows a server version of `v1.37.0`, `lh version` prints `v4.3.2`, and the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`. Stop if `kind create cluster` fails.
 
-If kind reports that nodes already exist for a cluster with this name, leave those nodes alone. Remove this run's directory with the following command and run Setup again for a new name.
+**Name collision recovery.** If kind reports that nodes already exist for a cluster with this name, leave those nodes alone. Remove this run's directory with the following command and run Setup again for a new name.
 
 ```bash
 : "${HELMLAB_DIR:?run the Setup block first}"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
