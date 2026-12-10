@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators",
-  "page_sha256": "45004c11a2d4d688c825e1bb5ac4dbb91d944ebfa9e47b28b21a9abbb1c48cfd",
-  "page_commit": "1852f3ba14d68aaa99c60a1502da92c0d0c6ef9b",
-  "page_blob": "5cab3b0dd712deff834f6cb3fd8e5b3f62da21f9",
+  "page_sha256": "3294dd3e9428b2d91cf2aaa68911847ad7e47e0ff6c9f5837d2cc207954a88eb",
+  "page_commit": "c9ba61f769fcb2aed6085abf74ec8041a691220c",
+  "page_blob": "26655ebe4eed78babf3b943471f1af0b02c3debf",
   "author": {
     "identity": "grok-4.7",
     "family": "xai",
@@ -60,8 +60,8 @@
     {
       "claim_id": "CKA15-G0004",
       "claim_text": "**Lesson advice.** Read status conditions before controller logs: they live on the object the user can already get.",
-      "line_start": 677,
-      "line_end": 677,
+      "line_start": 675,
+      "line_end": 675,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -74,8 +74,8 @@
     {
       "claim_id": "CKA15-G0005",
       "claim_text": "**Lesson advice.** Do not stop once the CRD exists. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount.",
-      "line_start": 711,
-      "line_end": 711,
+      "line_start": 709,
+      "line_end": 709,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
@@ -88,8 +88,8 @@
     {
       "claim_id": "CKA15-G0006",
       "claim_text": "**Lesson advice.** Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs. That converts asynchronous work into a supportable API conversation.",
-      "line_start": 743,
-      "line_end": 743,
+      "line_start": 741,
+      "line_end": 741,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
@@ -447,8 +447,8 @@
     {
       "claim_id": "CKA15-0035",
       "claim_text": "A real controller would now finish its cleanup and remove its finalizer",
-      "line_start": 1343,
-      "line_end": 1343,
+      "line_start": 1339,
+      "line_end": 1339,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -457,8 +457,8 @@
     {
       "claim_id": "CKA15-0036",
       "claim_text": "With `failurePolicy: Fail`, a webhook that does not respond rejects the request at admission.",
-      "line_start": 1503,
-      "line_end": 1503,
+      "line_start": 1499,
+      "line_end": 1499,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/"
@@ -467,8 +467,8 @@
     {
       "claim_id": "CKA15-0037",
       "claim_text": "# List all CRDs (wide adds group, kind, short names and Established)",
-      "line_start": 659,
-      "line_end": 659,
+      "line_start": 657,
+      "line_end": 657,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
@@ -478,8 +478,8 @@
     {
       "claim_id": "CKA15-0038",
       "claim_text": "Validation ratcheting lets an update through when every invalid part of the object was left unchanged.",
-      "line_start": 867,
-      "line_end": 867,
+      "line_start": 865,
+      "line_end": 865,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
