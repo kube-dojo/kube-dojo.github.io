@@ -102,7 +102,7 @@ The default outcome is deny. Kubernetes requires at least one authorizer in the 
 
 </details>
 
-When you troubleshoot authorization, separate the request path from the policy object. A Forbidden error on `kubectl get pods -n dev` might be caused by a missing RoleBinding, an incorrect subject, a Role in the wrong namespace, or an API group mismatch. A Forbidden error from a kubelet or aggregated API server might instead involve Node or Webhook authorization, so the first diagnostic question is always which identity and which authorizer are actually in play.
+When you troubleshoot authorization, separate the request path from the policy object. A Forbidden error on `kubectl get pods -n dev` might be caused by a missing RoleBinding, an incorrect subject, a Role in the wrong namespace, or an API group mismatch. A kubelet request may be subject to Node authorization. An aggregated API server can delegate the authorization decision to the Kubernetes API server through a SubjectAccessReview. Identify which identity and authorizer are in use before changing policy.
 
 ## RBAC Objects: Scope, Rules, and API Groups
 
@@ -208,7 +208,7 @@ kubectl create clusterrole node-reader \
   --resource=nodes
 ```
 
-The ClusterRole is the correct place for Node permissions because Nodes are not namespaced. If you tried to put `nodes` in a Role, the object might be accepted, but the rule cannot authorize a cluster-scoped Node request inside a namespace. That distinction is a common source of exam mistakes because many commands look similar until you ask whether the target resource has a namespace column in `kubectl api-resources`.
+The ClusterRole is the correct place for Node permissions because Nodes are not namespaced. If you tried to put `nodes` in a Role, the object might be accepted, but the rule cannot authorize a cluster-scoped Node request inside a namespace. Check the `NAMESPACED` column in `kubectl api-resources` before choosing a Role or ClusterRole.
 
 **Pause and predict:** You create a Role with `verbs: ["get", "list"]` for `resources: ["pods"]` in namespace `dev`. Before executing any commands or testing permissions with impersonation, predict whether the bound user can view pods in `production`, list cluster-wide Nodes, or watch pod changes in `dev`.
 
@@ -745,7 +745,7 @@ Use reusable ClusterRoles with namespace RoleBindings when many namespaces need 
 
 Use dedicated ServiceAccounts per workload or automation boundary. A deployment controller, monitoring scraper, and interactive debug pod have different reasons to call the API, so they should not share the `default` ServiceAccount. Dedicated identities make Forbidden errors easier to read and make it possible to revoke one workload's permissions without breaking every pod in the namespace.
 
-Use `kubectl auth can-i` as a design test, not only as a break-glass diagnostic. After creating a role, test at least one expected allow, one expected deny, and one namespace boundary. That habit catches the common mistakes where a role grants the right resource but the binding targets the wrong subject, or where a ClusterRoleBinding accidentally turns a namespace requirement into a cluster-wide grant.
+Use `kubectl auth can-i` as a design test, not only as a break-glass diagnostic. After creating a role, test at least one expected allow, one expected deny, and one namespace boundary. These checks can reveal a binding that targets the wrong subject or a ClusterRoleBinding that turns a namespace requirement into a cluster-wide grant.
 
 Use short-lived credentials. `kubectl create token --duration` and projected pod tokens expire on their own, while a manually created token Secret lives until someone deletes it; when you must hand a token to a person or a test, mint it with a short duration and keep it out of shared files.
 
