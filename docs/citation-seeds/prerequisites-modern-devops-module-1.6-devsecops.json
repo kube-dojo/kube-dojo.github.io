@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
-  "page_sha256": "637e190262ffb70eda924cbbb8fa5c1378c801a97d394741723a32af736bbb2d",
-  "page_commit": "cc7555f4ff1f9a503c5662f183ea86fe81a456fe",
-  "page_blob": "4f41c32fdc6315c971478b12fa01f30e23742923",
+  "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+  "page_commit": "5ad1f2444856d7b58a98826aac0c2cafdb83ca24",
+  "page_blob": "925a29c18dc6228fee236db1bedd975dde0fc4b2",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1019,7 +1019,7 @@
     },
     {
       "claim_id": "MD16-G011",
-      "claim_text": "**Lesson advice.** When a review names a risk, start from the risk, not the tool. This map sends each risk named in the Evaluate outcome and the opening scenario to a check that acts on it, and adds the runtime question.\n\n```mermaid\nflowchart LR\n  Start[\"What are you checking?\"]\n  Start --> Image[\"A tag and no digest\"]\n  Start --> Pod[\"A privileged container or a HostPath volume\"]\n  Start --> Manifest[\"A base64 Secret manifest in a repository\"]\n  Start --> Etcd[\"Secret data stored in etcd\"]\n  Start --> List[\"List access to Secrets\"]\n  Start --> Admin[\"A cluster-admin binding\"]\n  Start --> Net[\"A pod open to every connection\"]\n  Start --> Run[\"What a running process does\"]\n  Image --> Pin[\"Pin a digest\"]\n  Pod --> Level[\"Baseline forbids privileged containers and HostPath volumes. Enforce rejects a non-exempt Pod.\"]\n  Manifest --> Seal[\"Base64 is not encryption. Use an external store or a SealedSecret.\"]\n  Etcd --> Rest[\"Configure encryption at rest for Secret data in etcd\"]\n  List --> Narrow[\"List access fetches contents. Narrow the Role.\"]\n  Admin --> Role[\"cluster-admin is super-user access. Name verbs and resources in a Role.\"]\n  Net --> Pol[\"A NetworkPolicy isolates a direction only when the network plugin implements it\"]\n  Run --> Falco[\"Falco observes events such as syscalls\"]",
+      "claim_text": "**Lesson advice.** When a review names a risk, start from the risk, not the tool. This map sends each risk named in the Evaluate outcome and the opening scenario to a check that acts on it, and adds the runtime question.\n\n```mermaid\nflowchart LR\n  Start[\"What are you checking?\"]\n  Start --> Image[\"A tag and no digest\"]\n  Start --> Pod[\"A privileged container or a HostPath volume\"]\n  Start --> Manifest[\"A base64 Secret manifest in a repository\"]\n  Start --> Etcd[\"Secret data stored in etcd\"]\n  Start --> List[\"List access to Secrets\"]\n  Start --> Admin[\"A cluster-admin binding\"]\n  Start --> Net[\"A pod open to every connection\"]\n  Start --> Run[\"What a running process does\"]\n  Image --> Pin[\"Pin a digest\"]\n  Pod --> Level[\"Baseline forbids privileged containers and HostPath volumes. A namespace that enforces baseline rejects such a Pod unless it is exempt.\"]\n  Manifest --> Seal[\"Base64 is not encryption. Use an external store or a SealedSecret.\"]\n  Etcd --> Rest[\"Configure encryption at rest for Secret data in etcd\"]\n  List --> Narrow[\"List access fetches contents. Narrow the Role.\"]\n  Admin --> Role[\"cluster-admin is super-user access. Name verbs and resources in a Role.\"]\n  Net --> Pol[\"A NetworkPolicy isolates a direction only when the network plugin implements it\"]\n  Run --> Falco[\"Falco observes events such as syscalls\"]",
       "line_start": 343,
       "line_end": 363,
       "kind": "external",
@@ -1462,7 +1462,7 @@
         "P2": "This command displays system wide information regarding the Docker installation.",
         "P3": "Functions are executed in the context of the calling shell; there is no new process created to interpret them",
         "P4": "Docker commands run against the active context unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT.",
-        "P5": "If no options are supplied, each name given to unset refers to a variable. unset removes a variable that is not read-only, and also removes it from the environment passed to subsequent commands."
+        "P5": "With no options, when a variable has the given name and is not read-only, unset removes that variable, and it is also removed from the environment passed to subsequent commands."
       }
     },
     {
