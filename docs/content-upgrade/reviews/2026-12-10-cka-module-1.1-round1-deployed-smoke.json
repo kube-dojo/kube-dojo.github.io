@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+  "page_digest": "sha256:f88e913b8d3eb826efa54c49155bcc1aa76d7aa6671027f47b8854d558744928",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part1-cluster-architecture/module-1.1-control-plane/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T06:12:39.224393+00:00",
+      "html_sha256": "9b5480f1922deca088e1fd652429b860406ff64a21317330eb7428952bef69c6",
+      "checks": {
+        "Module 1.1: Control Plane Deep-Dive": true,
+        "Control Plane Map and Request Path": true,
+        "Hands-On Exercise": true,
+        "Module 1.2: Extension Interfaces (CNI, CSI, CRI)": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b459d7d2e86f03a348847192db0d6b96720e65b1",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48481827188"
+      }
+    }
+  }
+}
