@@ -11,6 +11,13 @@
     "seed": "0348b1ee28e0b1f0ea51bc3bf43d6cd2729f138caca75412aab661d93f58daf4",
     "ledger_row": "bfb6d28a3311d04ae73309ad0d8d142696380674fb3f589fe218ae47bea3ad89"
   },
+  "review": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "reference": "dispatch:turn-kd-43-mdhub-recd1",
+    "verdict": "APPROVE",
+    "receipt_sha256": "7a7255c67a7648a4675b7755d309a65c7bb0b5df1908a6e63cf7e22e97c5d8af"
+  },
   "pending_deployment": {
     "pull_request": 4655,
     "lead": "KubeDojo stream driver for epic:13636",
