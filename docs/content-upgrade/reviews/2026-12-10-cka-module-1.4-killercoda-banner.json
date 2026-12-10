@@ -1,0 +1,24 @@
+{
+  "scenario_id": "cka-1.4-kustomize",
+  "canonical_url": "https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize",
+  "http_status": 200,
+  "page_title": "CKA 1.4: Kustomize | KubeDojo | Killercoda",
+  "response_body_sha256": "ee4bf994b71271a05e9aff8f94e0a6a2dc9192ba130b5d03627ff22b12f699b8",
+  "scenario_definition": "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.4-kustomize/index.json",
+  "rendered_course_banner": {
+    "page": "https://kube-dojo.github.io/k8s/cka/part1-cluster-architecture/module-1.4-kustomize/",
+    "http": 200,
+    "html_sha256": "44abe02c1d5825fac5831a918d807a78844c7d6fd0986b079fe9ba6cc4539b34",
+    "banner": {
+      "data-lab-id": "cka-1.4-kustomize",
+      "data-lab-url": "https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize"
+    },
+    "launch_href": "https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize",
+    "badges": [
+      "K8s Cluster",
+      "intermediate",
+      "35 min"
+    ],
+    "range": "5/5"
+  }
+}
