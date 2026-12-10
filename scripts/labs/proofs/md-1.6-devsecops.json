@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "c2e0cc5ded06de6a2d51f2e948d3a6518944eaa3ccbec396064928d8dbfd9287",
+  "page_sha256": "9632df817f72ae27dc7b89475a0f4101c8f62d7e924011c2eab3eab038ab2842",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
