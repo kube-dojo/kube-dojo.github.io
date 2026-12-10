@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+  "page_digest": "sha256:9632df817f72ae27dc7b89475a0f4101c8f62d7e924011c2eab3eab038ab2842",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.6-devsecops/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T02:32:30.289834+00:00",
+      "html_sha256": "835d9e80793f86e410a7383e87d2de2a2e1d3fa43f8d4390c7bcebbc2d0352bc",
+      "checks": {
+        "Module 1.6: Security Practices (DevSecOps)": true,
+        "Setup returns 1 and keeps its new workspace directory and": true,
+        "The guide also notes that a pod cannot block access to itself.": true,
+        "Under the default RBAC policies, the account also has the permissions given by API discovery roles.": true,
+        "module-0.1-cluster-setup/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "21ef5d81ee5500ae7210d2b29590f92674498f15",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48454875686"
+      }
+    }
+  }
+}
