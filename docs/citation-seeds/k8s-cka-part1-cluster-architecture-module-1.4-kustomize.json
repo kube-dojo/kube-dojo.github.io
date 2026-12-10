@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.4-kustomize",
   "page_sha256": "26e1cb84c6fa75c4bc95e8827aab32386b37cd22d40b7d54a2fd5b799f859fc6",
-  "page_commit": "1f98e0e842264ab9333525e378baed18a088de77",
+  "page_commit": "b96f52325b9acfd2cbf4657d87205768498b5793",
   "page_blob": "512b6bbcaf5ec238999d9d4c5c3679c87c50658e",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1130,9 +1130,9 @@
       "claim_text": "It may change replicas, image tags, resource limits, generated configuration, or annotations used by policy and observability tools.",
       "line_start": 260,
       "line_end": 260,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -2402,12 +2402,12 @@
     },
     {
       "claim_id": "CKA14-F0114",
-      "claim_text": "A development overlay may set a verbose log level. A production overlay may set a stricter timeout. The generator keeps that environment-owned configuration close to the environment-owned kustomization.",
+      "claim_text": "The generator keeps that environment-owned configuration close to the environment-owned kustomization.",
       "line_start": 549,
       "line_end": 549,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -2434,9 +2434,9 @@
       "claim_text": "Generators also make configuration changes visible in the same review as workload changes. If a production overlay changes a timeout file and a resource limit patch together, reviewers can reason about both effects before the manifest is applied.",
       "line_start": 551,
       "line_end": 551,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -2974,9 +2974,9 @@
       "claim_text": "When an overlay fails with a resource accumulation error,",
       "line_start": 718,
       "line_end": 718,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go"
       ]
     },
     {
@@ -3309,12 +3309,12 @@
     },
     {
       "claim_id": "CKA14-F0159",
-      "claim_text": "The comparison is not about which tool is more professional. It is about where the variation lives and who owns the source material. If you own a Deployment and need three environment variants, Kustomize lets you keep ordinary Kubernetes YAML while expressing differences without copying the whole object. If you consume a third-party application that already ships as a chart,",
+      "claim_text": "If you own a Deployment and need three environment variants, Kustomize lets you keep ordinary Kubernetes YAML while expressing differences without copying the whole object.",
       "line_start": 748,
       "line_end": 748,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -3761,12 +3761,14 @@
     },
     {
       "claim_id": "CKA14-F0185",
-      "claim_text": "That reasoning path scales beyond the example because it keeps the question narrow at each step. A broken path is repaired in the overlay recipe, not in the Deployment. A missing replica change is repaired in the patch target, not by copying the full base into production. A confusing final name is explained by the order of Kustomize transformations, not by guessing that Kubernetes renamed the object after apply.",
+      "claim_text": "A broken path is repaired in the overlay recipe, not in the Deployment. A missing replica change is repaired in the patch target, not by copying the full base into production. A confusing final name is explained by the order of Kustomize transformations, not by guessing that Kubernetes renamed the object after apply.",
       "line_start": 845,
       "line_end": 845,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
       ]
     },
     {
@@ -4147,9 +4149,9 @@
       "claim_text": "| Applying before rendering | Valid YAML can still be the wrong YAML, and apply makes mistakes live. |",
       "line_start": 870,
       "line_end": 870,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/apply.go"
       ]
     },
     {
@@ -4208,9 +4210,9 @@
       "claim_text": "| Copying base manifests into every overlay | Shared changes drift across environments, recreating the problem Kustomize is meant to solve. |",
       "line_start": 872,
       "line_end": 872,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -4819,12 +4821,13 @@
     },
     {
       "claim_id": "CKA14-F0238",
-      "claim_text": "The prefix, namespace, labels, and image tag are kustomization fields. The replica count and resources are the two patch files from Step 9. The base already generates `webapp-config`, so an overlay generator of that name has to set `behavior`. Labels that must not change selectors set `includeSelectors` to false; pod templates receive them when `includeTemplates` is true.",
+      "claim_text": "The prefix, namespace, labels, and image tag are kustomization fields.",
       "line_start": 1200,
       "line_end": 1200,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go"
       ]
     },
     {
@@ -4842,9 +4845,10 @@
       "claim_text": "the server dry run needs the namespace to exist, which is why it runs after them",
       "line_start": 1264,
       "line_end": 1264,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go",
+        "https://kubernetes.io/docs/reference/using-api/api-concepts/"
       ]
     },
     {
@@ -4873,19 +4877,20 @@
       "claim_text": "Each command this exercise expects to fail runs through `kzlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set.",
       "line_start": 1264,
       "line_end": 1264,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e",
+        "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html"
       ]
     },
     {
       "claim_id": "CKA14-F0244",
-      "claim_text": "This step writes a throwaway overlay in the style of an old repository, on top of the live development overlay, and lets the API server judge it with a server dry run, which validates the update against the live objects without storing anything.",
+      "claim_text": "lets the API server judge it with a server dry run, which validates the update against the live objects without storing anything.",
       "line_start": 1292,
       "line_end": 1292,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/reference/using-api/api-concepts/"
       ]
     },
     {
@@ -5225,9 +5230,9 @@
       "claim_text": "Create a tiny Kustomize base and prove to yourself that previewing does not change the cluster.",
       "line_start": 1479,
       "line_end": 1479,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/"
       ]
     },
     {
@@ -5310,12 +5315,13 @@
     },
     {
       "claim_id": "CKA14-F0279",
-      "claim_text": "This drill shows why generated ConfigMap names change when content changes. Render once, change a literal, and render again.",
+      "claim_text": "generated ConfigMap names change when content changes",
       "line_start": 1583,
       "line_end": 1583,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go"
       ]
     },
     {
@@ -5928,9 +5934,10 @@
       "claim_text": "Here `../base` is correct, because this overlay sits one level below `drill-patch/`.",
       "line_start": 1579,
       "line_end": 1579,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go"
       ]
     },
     {
@@ -7895,6 +7902,566 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/charts/"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0114-lesson",
+      "claim_text": "A development overlay may set a verbose log level. A production overlay may set a stricter timeout.",
+      "line_start": 549,
+      "line_end": 549,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0159-lesson",
+      "claim_text": "The comparison is not about which tool is more professional. It is about where the variation lives and who owns the source material.",
+      "line_start": 748,
+      "line_end": 748,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0185-lesson",
+      "claim_text": "That reasoning path scales beyond the example because it keeps the question narrow at each step.",
+      "line_start": 845,
+      "line_end": 845,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0238-lesson",
+      "claim_text": "The replica count and resources are the two patch files from Step 9.",
+      "line_start": 1200,
+      "line_end": 1200,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0238-behavior",
+      "claim_text": "The base already generates `webapp-config`, so an overlay generator of that name has to set `behavior`.",
+      "line_start": 1200,
+      "line_end": 1200,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0238-labels",
+      "claim_text": "Labels that must not change selectors set `includeSelectors` to false; pod templates receive them when `includeTemplates` is true.",
+      "line_start": 1200,
+      "line_end": 1200,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0244-lesson",
+      "claim_text": "This step writes a throwaway overlay in the style of an old repository, on top of the live development overlay,",
+      "line_start": 1292,
+      "line_end": 1292,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0279-lesson",
+      "claim_text": "Render once, change a literal, and render again.",
+      "line_start": 1583,
+      "line_end": 1583,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0235",
+      "claim_text": "The ConfigMap is named `webapp-config-` followed by a 10-character hash and holds `FEATURE_FLAGS: local` and `LOG_LEVEL: debug`.",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0236",
+      "claim_text": "each with `namespace: development` and with `environment: dev` and `app.kubernetes.io/managed-by: kustomize` in its `metadata.labels`.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0240",
+      "claim_text": "the Deployment is named `prod-webapp` in the `production` namespace",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0310",
+      "claim_text": "the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0311",
+      "claim_text": "`service/prod-webapp`, and `deployment.apps/prod-webapp`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0312",
+      "claim_text": "The two `create namespace` commands print `namespace/development created` and `namespace/production created`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0314",
+      "claim_text": "and prints the same three objects ending in `created (server dry run)`.",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0315",
+      "claim_text": "and is printed by `kzlab_must_fail` as `Failed as expected:`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0317",
+      "claim_text": "and its output contains `name: prod-webapp`.",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0242",
+      "claim_text": "both rollouts end with `successfully rolled out`",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0243",
+      "claim_text": "the `kube-root-ca.crt` ConfigMap",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0245",
+      "claim_text": "each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0248",
+      "claim_text": "`renders identical`",
+      "line_start": 1345,
+      "line_end": 1345,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0249",
+      "claim_text": "no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`",
+      "line_start": 1355,
+      "line_end": 1355,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0251",
+      "claim_text": "`diff exit status: 0`",
+      "line_start": 1374,
+      "line_end": 1374,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "claim_text": "Expected: kind prints `Deleting cluster \"cka-kz-...",
+      "line_start": 1469,
+      "line_end": 1469,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "claim_text": "then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.`",
+      "line_start": 1469,
+      "line_end": 1469,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0393",
+      "claim_text": "the three objects are named `dev-webapp-config-<hash>`, `dev-webapp` (Service), and `dev-webapp` (Deployment)",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0394",
+      "claim_text": "the image is `nginx:1.25`",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0395",
+      "claim_text": "The generated ConfigMap name gains the `dev-` prefix.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0396",
+      "claim_text": "The ConfigMap `prod-webapp-config-<hash>` holds exactly three keys, `LOG_LEVEL` (`info`), `FEATURE_FLAGS` (`checkout-v2`), and `REQUEST_TIMEOUT_SECONDS` (`\"10\"`, a string)",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0397",
+      "claim_text": "The Deployment's `configMapRef` names the same hashed ConfigMap.",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0398",
+      "claim_text": "The jsonpath commands print `5` and `nginx:1.25-alpine`.",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0399",
+      "claim_text": "The label query lists the five production Pods",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0400",
+      "claim_text": "`printenv` prints `info`, the production value that replaced the base's `debug`.",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0401",
+      "claim_text": "The server dry run reports the ConfigMap and Service as `configured (server dry run)`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0402",
+      "claim_text": "rejects the Deployment: `The Deployment \"dev-webapp\" is invalid`, naming `spec.selector` and `field is immutable`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0403",
+      "claim_text": "The final command shows the live selector unchanged, with only `app.kubernetes.io/component` and `app.kubernetes.io/name`",
+      "line_start": 1345,
+      "line_end": 1345,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0429",
+      "claim_text": "The `grep` prints two lines with the same hashed name: the ConfigMap's own `name:` and the Deployment's `configMapRef` name",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0431",
+      "claim_text": "and nothing from the base's `debug` and `local` values",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0432",
+      "claim_text": "for the overlay's ConfigMap, Service, and Deployment",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0433",
+      "claim_text": "each namespace lists its Deployment (`dev-webapp` at `1/1`, `prod-webapp` at `5/5`), its Service, its hashed ConfigMap",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0060",
+      "claim_text": "The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five.",
+      "line_start": 323,
+      "line_end": 323,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0343",
+      "claim_text": "Expected: three objects, a ConfigMap, a Service named `webapp`, and a Deployment named `webapp`, with no namespace on any of them.",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0345",
+      "claim_text": "The second command shows that the Service `selector` and the Deployment `matchLabels` still contain only `app.kubernetes.io/name: webapp` and `app.kubernetes.io/component: frontend`.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0346",
+      "claim_text": "with five replicas, the image `nginx:1.25-alpine`, requests of `256Mi` and `250m`, and limits of `512Mi` and `500m`.",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0347",
+      "claim_text": "The diff shows all three objects as additions",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0348",
+      "claim_text": "each apply prints three `created` lines",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0350",
+      "claim_text": "`dev-webapp` at `1/1`, `prod-webapp` at `5/5`",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0351",
+      "claim_text": "`# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0352",
+      "claim_text": "The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`.",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0383",
+      "claim_text": "The Deployment's pod template labels carry the same two pairs, because of `includeTemplates: true`",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
     }
   ],
   "sources": {
@@ -8769,6 +9336,708 @@
       "snapshot_digest": "sha256:a305493c5523afb70ca65943dd24eedfd270e532ddba1db9f81a8612aad2f74d",
       "path": "scripts/labs/proofs/cka-1.4-kustomize.json",
       "text": "{\n  \"schema\": \"kubedojo-lab-proof/1\",\n  \"page\": \"src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md\",\n  \"page_sha256\": \"26e1cb84c6fa75c4bc95e8827aab32386b37cd22d40b7d54a2fd5b799f859fc6\",\n  \"section\": \"## Hands-On Exercise\",\n  \"timeout_seconds\": 1200,\n  \"blocks\": [\n    {\n      \"n\": 1,\n      \"heading\": \"Setup\",\n      \"line\": 971,\n      \"lang\": \"bash\",\n      \"sha256\": \"bab699bf70eee0f12cd4952cb59dfbd4f11caed2917634d21824e4147f2c3ee6\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"KZLAB_DIR=/tmp/cka-kustomize.\",\n        \"KZLAB_CLUSTER=cka-kz-\",\n        \"KZLAB_DOCKER_ID=\",\n        \"Kustomize Version: v5.8.1\",\n        \"Server Version: v1.37.0\"\n      ],\n      \"verify\": [\n        \"[[ $KZLAB_CREATED == true && -f $KZLAB_DIR/kubeconfig && $(<\\\"$KZLAB_DIR/docker-id\\\") == \\\"$KZLAB_DOCKER_ID\\\" && $PWD == \\\"$KZLAB_DIR\\\" ]]\",\n        \"clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \\\"$KZLAB_CLUSTER\\\" <<<\\\"$clusters\\\"\"\n      ]\n    },\n    {\n      \"n\": 2,\n      \"heading\": \"Step 1: Create the directory structure\",\n      \"line\": 1021,\n      \"lang\": \"bash\",\n      \"sha256\": \"29ba234c5ff057071060cd842043460441a72799402af873a5d23d1de4e8bc1d\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -d webapp/base && -d webapp/overlays/dev && -d webapp/overlays/prod/config ]]\"\n      ]\n    },\n    {\n      \"n\": 3,\n      \"heading\": \"Step 2: Create the base Deployment\",\n      \"line\": 1030,\n      \"lang\": \"bash\",\n      \"sha256\": \"df7334991f433cbf35a53df4bcb16cc501ee0e9848a27483f4b3797c722ada52\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/deployment.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 4,\n      \"heading\": \"Step 3: Create the base Service\",\n      \"line\": 1068,\n      \"lang\": \"bash\",\n      \"sha256\": \"efaeeede09ec70e75be11f23a69e00e0b0e4eb10b522387cd33d1c2289620681\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/service.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 5,\n      \"heading\": \"Step 4: Create the base kustomization\",\n      \"line\": 1089,\n      \"lang\": \"bash\",\n      \"sha256\": \"1a8107c500bd624f20c585a87e140c3cea4920afaf00708b9e88b7241b2d5ac1\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 6,\n      \"heading\": \"Step 5: Render the base and inspect generated names\",\n      \"line\": 1108,\n      \"lang\": \"bash\",\n      \"sha256\": \"90333f1067d80317f86695c81cd7bc3f960a821110eb5486210edf9e2625663d\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"kind: ConfigMap\",\n        \"kind: Service\",\n        \"kind: Deployment\",\n        \"webapp-config-\",\n        \"FEATURE_FLAGS: local\",\n        \"LOG_LEVEL: debug\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/base/) && [[ $out == *'name: webapp'* && $out == *'webapp-config-'* && $out == *'FEATURE_FLAGS: local'* && $out == *'LOG_LEVEL: debug'* && $out != *'namespace:'* ]]\"\n      ]\n    },\n    {\n      \"n\": 7,\n      \"heading\": \"Step 6: Create the development overlay\",\n      \"line\": 1117,\n      \"lang\": \"bash\",\n      \"sha256\": \"f0e0466234017a4e416329a372acc61039f536e89de823751e0724ad9c6bda5e\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/dev/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 8,\n      \"heading\": \"Step 7: Render development and verify the transformation\",\n      \"line\": 1143,\n      \"lang\": \"bash\",\n      \"sha256\": \"7143d33a1f185f049ffcc8137d35763e68ca8583558600b31813e375becde4bf\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"name: dev-webapp\",\n        \"namespace: development\",\n        \"environment: dev\",\n        \"app.kubernetes.io/managed-by: kustomize\",\n        \"image: nginx:1.25\",\n        \"app.kubernetes.io/name: webapp\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/overlays/dev/) && [[ $out == *'name: dev-webapp'* && $out == *'namespace: development'* && $out == *'image: nginx:1.25'* && $out != *'nginx:1.25-alpine'* && $out != *'replicas: 5'* ]]\"\n      ]\n    },\n    {\n      \"n\": 9,\n      \"heading\": \"Step 8: Create production configuration input\",\n      \"line\": 1152,\n      \"lang\": \"bash\",\n      \"sha256\": \"ecd91dcd130d9ce278558443e08b67c8250a1c751f8bba1643246406f0bf2563\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/config/app.env ]]\"\n      ]\n    },\n    {\n      \"n\": 10,\n      \"heading\": \"Step 9: Create production patches\",\n      \"line\": 1162,\n      \"lang\": \"bash\",\n      \"sha256\": \"cc78659740baceca94fa257ad3f55ee1f5adf6809016314b3341ab5995dc8240\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/patch-replicas.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 11,\n      \"heading\": \"Step 9: Create production patches\",\n      \"line\": 1173,\n      \"lang\": \"bash\",\n      \"sha256\": \"5e79cc3f00630c49ab474828992a8443520f0e5137662f438b5891a613c9913e\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/patch-resources.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 12,\n      \"heading\": \"Step 10: Create the production overlay\",\n      \"line\": 1208,\n      \"lang\": \"bash\",\n      \"sha256\": \"207253f01dfa5bf7977d16b7cd079510fe57abac732871becfac20821ae181c0\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 13,\n      \"heading\": \"Step 11: Render production and verify specific fields\",\n      \"line\": 1248,\n      \"lang\": \"bash\",\n      \"sha256\": \"837ee71315a555b53606cbac0d6bbd9872a45cf121baf0d8fad2e8fe20b9e8ae\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"name: prod-webapp\",\n        \"namespace: production\",\n        \"replicas: 5\",\n        \"image: nginx:1.25-alpine\",\n        \"256Mi\",\n        \"250m\",\n        \"512Mi\",\n        \"500m\",\n        \"LOG_LEVEL: info\",\n        \"FEATURE_FLAGS: checkout-v2\",\n        \"REQUEST_TIMEOUT_SECONDS\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/overlays/prod/) && [[ $out == *'name: prod-webapp'* && $out == *'namespace: production'* && $out == *'replicas: 5'* && $out == *'nginx:1.25-alpine'* && $out == *'LOG_LEVEL: info'* && $out == *'FEATURE_FLAGS: checkout-v2'* && $out == *'REQUEST_TIMEOUT_SECONDS'* && $out != *'LOG_LEVEL: debug'* && $out != *'FEATURE_FLAGS: local'* ]]\"\n      ]\n    },\n    {\n      \"n\": 14,\n      \"heading\": \"Step 12: Validate without changing the cluster, then prepare namespaces\",\n      \"line\": 1257,\n      \"lang\": \"bash\",\n      \"sha256\": \"eac6517edc1b1ba5cd5e846b2eb0fbe02e9b53e010307e6dd9552a6d9b8c6aab\",\n      \"statements\": 5,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"created (dry run)\",\n        \"namespace/development created\",\n        \"namespace/production created\",\n        \"created (server dry run)\",\n        \"Failed as expected:\",\n        \"name: prod-webapp\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get ns development -o jsonpath='{.metadata.name}')\\\" = development && test \\\"$(kzlab get ns production -o jsonpath='{.metadata.name}')\\\" = production\",\n        \"out=$(kzlab get deploy,svc,configmap -n production -o name) && [[ -z $out ]]\"\n      ]\n    },\n    {\n      \"n\": 15,\n      \"heading\": \"Step 13: Apply development and production\",\n      \"line\": 1269,\n      \"lang\": \"bash\",\n      \"sha256\": \"e1144f48058f16ba93a3f36a1f2d76b6676a05a34db5f3f4f5c5d45e34ef1091\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"service/dev-webapp created\",\n        \"deployment.apps/dev-webapp created\",\n        \"service/prod-webapp created\",\n        \"deployment.apps/prod-webapp created\",\n        \"successfully rolled out\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get deploy dev-webapp -n development -o jsonpath='{.status.readyReplicas}')\\\" = 1\",\n        \"test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.status.readyReplicas}')\\\" = 5\"\n      ]\n    },\n    {\n      \"n\": 16,\n      \"heading\": \"Step 14: Verify cluster state\",\n      \"line\": 1280,\n      \"lang\": \"bash\",\n      \"sha256\": \"051099a7abc586415de16f040ba762cd7296734776d103b9a9950952844c5442\",\n      \"statements\": 6,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"dev-webapp\",\n        \"prod-webapp\",\n        \"kube-root-ca.crt\",\n        \"nginx:1.25-alpine\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}')\\\" = 5 && test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}')\\\" = nginx:1.25-alpine && test \\\"$(kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL)\\\" = info\"\n      ]\n    },\n    {\n      \"n\": 17,\n      \"heading\": \"Step 15: Meet a deprecated field without changing the cluster\",\n      \"line\": 1295,\n      \"lang\": \"bash\",\n      \"sha256\": \"db846e5a77e827fa7e42bd057e4eabee5933c32d00f614535a49e6ec1b838ece\",\n      \"statements\": 5,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"'bases' is deprecated\",\n        \"'commonLabels' is deprecated\",\n        \"team: web\",\n        \"Failed as expected:\",\n        \"field is immutable\"\n      ],\n      \"verify\": [\n        \"[[ -s webapp/legacy-old.yaml ]] && grep -q 'team: web' webapp/legacy-old.yaml\",\n        \"sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\\\"app.kubernetes.io/name\\\":\\\"webapp\\\"'* ]]\"\n      ]\n    },\n    {\n      \"n\": 18,\n      \"heading\": \"Step 15: Meet a deprecated field without changing the cluster\",\n      \"line\": 1326,\n      \"lang\": \"bash\",\n      \"sha256\": \"95d8ac1fe72e24729d38526bd12991278fdfc0bbbe2219f8a204235cc0924291\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"renders identical\"\n      ],\n      \"verify\": [\n        \"cmp -s webapp/legacy-old.yaml webapp/legacy-new.yaml\",\n        \"sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\\\"app.kubernetes.io/name\\\":\\\"webapp\\\"'* ]]\"\n      ]\n    },\n    {\n      \"n\": 19,\n      \"heading\": \"Step 16: Break and repair one overlay on purpose\",\n      \"line\": 1350,\n      \"lang\": \"bash\",\n      \"sha256\": \"45fbcca9f030c4385076344b324f69e37d2261fcb7b1073a96e23109eaac3b79\",\n      \"statements\": 3,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"Failed as expected:\",\n        \"accumulating resources from '../base'\"\n      ],\n      \"verify\": [\n        \"! cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml\"\n      ]\n    },\n    {\n      \"n\": 20,\n      \"heading\": \"Step 16: Break and repair one overlay on purpose\",\n      \"line\": 1368,\n      \"lang\": \"bash\",\n      \"sha256\": \"497efbff61a49fd773ab2f7f7ac7aacd23a1601e5649a4ad9b8908b26776f9f6\",\n      \"statements\": 3,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"diff exit status: 0\"\n      ],\n      \"verify\": [\n        \"cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml\"\n      ]\n    },\n    {\n      \"n\": 21,\n      \"heading\": \"Cleanup\",\n      \"line\": 1433,\n      \"lang\": \"bash\",\n      \"sha256\": \"bc921b4b4a3847059e1aca8118ca6f45d53ecd5fdd5951bc9279149d80cba11e\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"Deleting cluster \\\"cka-kz-\",\n        \"Removed kind cluster cka-kz-\",\n        \"/tmp/cka-kustomize.\"\n      ],\n      \"verify\": [\n        \"[[ -z ${KZLAB_DIR+x} && -z ${KZLAB_CLUSTER+x} && -z ${KZLAB_CREATED+x} && -z ${KZLAB_DOCKER_ID+x} && -z ${KZLAB_HOME+x} ]] && ! declare -F kzlab >/dev/null && ! declare -F kzlab_must_fail >/dev/null\",\n        \"clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-kz-' <<<\\\"$clusters\\\"\",\n        \"! compgen -G '/tmp/cka-kustomize.*' >/dev/null\"\n      ]\n    }\n  ]\n}\n"
+    },
+    "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go": {
+      "retrieval_uri": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go",
+      "final_url": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go",
+      "retrieved_at": "2026-12-10T18:22:14.079597+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:d69634d1b1c0089251081406020b17eb88148e91434e70f2b9a5921717af1818",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "kubernetes\nkubernetes\n\nRepository navigation\n\nCode\nIssues1.9k (1.9k)\nPull requests1.5k (1.5k)\nActions\nProjects\nSecurity and quality\nInsights\n\nMore items\n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n\n \n\nFilesExpand file tree\n\nv1.37.0\n\nBreadcrumbs\nkubernetes\n/staging\n/src\n/k8s.io\n/apiserver\n/pkg\n/admission\n/plugin\n/namespace\n/lifecycle\n/\nadmission.goCopy path\n\nBlame\nMore file actions\n\nBlame\nMore file actions\n\n \n\nLatest commit\n \n\nHistoryHistory\n\nHistory\n\n238 lines (204 loc) · 8.67 KB\n\nv1.37.0\n\nBreadcrumbs\nkubernetes\n/staging\n/src\n/k8s.io\n/apiserver\n/pkg\n/admission\n/plugin\n/namespace\n/lifecycle\n/\nadmission.goCopy pathTop\n\nFile metadata and controls\n\nCode\n\nBlame\n\n238 lines (204 loc) · 8.67 KB\n\nRaw\nCopy raw file\nDownload raw file\nOpen symbols panel\nEdit and raw actions\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137\n138\n139\n140\n141\n142\n143\n144\n145\n146\n147\n148\n149\n150\n151\n152\n153\n154\n155\n156\n157\n158\n159\n160\n161\n162\n163\n164\n165\n166\n167\n168\n169\n170\n171\n172\n173\n174\n175\n176\n177\n178\n179\n180\n\n181\n182\n183\n184\n185\n186\n187\n188\n189\n190\n191\n192\n193\n194\n195\n196\n197\n198\n199\n200\n201\n202\n203\n204\n205\n206\n207\n208\n209\n210\n211\n212\n213\n214\n215\n216\n217\n218\n219\n220\n221\n222\n223\n224\n225\n226\n227\n228\n229\n230\n231\n232\n233\n234\n235\n236\n237\n238\n\n/*\n\nCopyright 2015 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\n\nyou may not use this file except in compliance with the License.\n\nYou may obtain a copy of the License at\n\n http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\n\ndistributed under the License is distributed on an \"AS IS\" BASIS,\n\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n\nSee the License for the specific language governing permissions and\n\nlimitations under the License.\n\n*/\n\npackage lifecycle\n\nimport (\n\n \"context\"\n\n \"fmt\"\n\n \"io\"\n\n \"time\"\n\n \"k8s.io/klog/v2\"\n\n v1 \"k8s.io/api/core/v1\"\n\n \"k8s.io/apimachinery/pkg/api/errors\"\n\n metav1 \"k8s.io/apimachinery/pkg/apis/meta/v1\"\n\n \"k8s.io/apimachinery/pkg/runtime/schema\"\n\n utilcache \"k8s.io/apimachinery/pkg/util/cache\"\n\n \"k8s.io/apimachinery/pkg/util/sets\"\n\n \"k8s.io/apiserver/pkg/admission\"\n\n \"k8s.io/apiserver/pkg/admission/initializer\"\n\n \"k8s.io/client-go/informers\"\n\n \"k8s.io/client-go/kubernetes\"\n\n corelisters \"k8s.io/client-go/listers/core/v1\"\n\n \"k8s.io/utils/clock\"\n\n)\n\nconst (\n\n // PluginName indicates the name of admission plug-in\n\n PluginName = \"NamespaceLifecycle\"\n\n // how long a namespace stays in the force live lookup cache before expiration.\n\n forceLiveLookupTTL = 30 * time.Second\n\n // how long to wait for a missing namespace before re-checking the cache (and then doing a live lookup)\n\n // this accomplishes two things:\n\n // 1. It allows a watch-fed cache time to observe a namespace creation event\n\n // 2. It allows time for a namespace creation to distribute to members of a storage cluster,\n\n // so the live lookup has a better chance of succeeding even if it isn't performed against the leader.\n\n missingNamespaceWait = 50 * time.Millisecond\n\n)\n\n// Register registers a plugin\n\nfunc Register(plugins *admission.Plugins) {\n\n plugins.Register(PluginName, func(config io.Reader) (admission.Interface, error) {\n\n return NewLifecycle(sets.New[string](metav1.NamespaceDefault, metav1.NamespaceSystem, metav1.NamespacePublic))\n\n })\n\n}\n\n// Lifecycle is an implementation of admission.Interface.\n\n// It enforces life-cycle constraints around a Namespace depending on its Phase\n\ntype Lifecycle struct {\n\n *admission.Handler\n\n client kubernetes.Interface\n\n immortalNamespaces sets.Set[string]\n\n namespaceLister corelisters.NamespaceLister\n\n // forceLiveLookupCache holds a list of entries for namespaces that we have a strong reason to believe are stale in our local cache.\n\n // if a namespace is in this cache, then we will ignore our local state and always fetch latest from api server.\n\n forceLiveLookupCache *utilcache.LRUExpireCache\n\n}\n\nvar _ = initializer.WantsExternalKubeInformerFactory(&Lifecycle{})\n\nvar _ = initializer.WantsExternalKubeClientSet(&Lifecycle{})\n\n// Admit makes an admission decision based on the request attributes\n\nfunc (l *Lifecycle) Admit(ctx context.Context, a admission.Attributes, o admission.ObjectInterfaces) error {\n\n // prevent deletion of immortal namespaces\n\n if a.GetOperation() == admission.Delete && a.GetKind().GroupKind() == v1.SchemeGroupVersion.WithKind(\"Namespace\").GroupKind() && l.immortalNamespaces.Has(a.GetName()) {\n\n return errors.NewForbidden(a.GetResource().GroupResource(), a.GetName(), fmt.Errorf(\"this namespace may not be deleted\"))\n\n }\n\n // always allow non-namespaced resources\n\n if len(a.GetNamespace()) == 0 && a.GetKind().GroupKind() != v1.SchemeGroupVersion.WithKind(\"Namespace\").GroupKind() {\n\n return nil\n\n }\n\n if a.GetKind().GroupKind() == v1.SchemeGroupVersion.WithKind(\"Namespace\").GroupKind() {\n\n // if a namespace is deleted, we want to prevent all further creates into it\n\n // while it is undergoing termination. to reduce incidences where the cache\n\n // is slow to update, we add the namespace into a force live lookup list to ensure\n\n // we are not looking at stale state.\n\n if a.GetOperation() == admission.Delete {\n\n l.forceLiveLookupCache.Add(a.GetName(), true, forceLiveLookupTTL)\n\n }\n\n // allow all operations to namespaces\n\n return nil\n\n }\n\n // always allow deletion of other resources\n\n if a.GetOperation() == admission.Delete {\n\n return nil\n\n }\n\n // always allow updates to other resources\n\n if a.GetOperation() == admission.Update {\n\n return nil\n\n }\n\n // always allow access review checks. Returning status about the namespace would be leaking information\n\n if isAccessReview(a) {\n\n return nil\n\n }\n\n // we need to wait for our caches to warm\n\n if !l.WaitForReady() {\n\n return admission.NewForbidden(a, fmt.Errorf(\"not yet ready to handle request\"))\n\n }\n\n var (\n\n exists bool\n\n err error\n\n )\n\n namespace, err := l.namespaceLister.Get(a.GetNamespace())\n\n if err != nil {\n\n if !errors.IsNotFound(err) {\n\n return errors.NewInternalError(err)\n\n }\n\n } else {\n\n exists = true\n\n }\n\n if !exists && a.GetOperation() == admission.Create {\n\n // give the cache time to observe the namespace before rejecting a create.\n\n // this helps when creating a namespace and immediately creating objects within it.\n\n time.Sleep(missingNamespaceWait)\n\n namespace, err = l.namespaceLister.Get(a.GetNamespace())\n\n switch {\n\n case errors.IsNotFound(err):\n\n // no-op\n\n case err != nil:\n\n return errors.NewInternalError(err)\n\n default:\n\n exists = true\n\n }\n\n if exists {\n\n klog.V(4).InfoS(\"Namespace existed in cache after waiting\", \"namespace\", klog.KRef(\"\", a.GetNamespace()))\n\n }\n\n }\n\n // forceLiveLookup if true will skip looking at local cache state and instead always make a live call to server.\n\n forceLiveLookup := false\n\n if _, ok := l.forceLiveLookupCache.Get(a.GetNamespace()); ok {\n\n // we think the namespace was marked for deletion, but our current local cache says otherwise, we will force a live lookup.\n\n forceLiveLookup = exists && namespace.Status.Phase == v1.NamespaceActive\n\n }\n\n // refuse to operate on non-existent namespaces\n\n if !exists || forceLiveLookup {\n\n // as a last resort, make a call directly to storage\n\n namespace, err = l.client.CoreV1().Namespaces().Get(context.TODO(), a.GetNamespace(), metav1.GetOptions{})\n\n switch {\n\n case errors.IsNotFound(err):\n\n return err\n\n case err != nil:\n\n return errors.NewInternalError(err)\n\n }\n\n klog.V(4).InfoS(\"Found namespace via storage lookup\", \"namespace\", klog.KRef(\"\", a.GetNamespace()))\n\n }\n\n // ensure that we're not trying to create objects in terminating namespaces\n\n if a.GetOperation() == admission.Create {\n\n if namespace.Status.Phase != v1.NamespaceTerminating {\n\n return nil\n\n }\n\n err := admission.NewForbidden(a, fmt.Errorf(\"unable to create new content in namespace %s because it is being terminated\", a.GetNamespace()))\n\n if apierr, ok := err.(*errors.StatusError); ok {\n\n apierr.ErrStatus.Details.Causes = append(apierr.ErrStatus.Details.Causes, metav1.StatusCause{\n\n Type: v1.NamespaceTerminatingCause,\n\n Message: fmt.Sprintf(\"namespace %s is being terminated\", a.GetNamespace()),\n\n Field: \"metadata.namespace\",\n\n })\n\n }\n\n return err\n\n }\n\n return nil\n\n}\n\n// NewLifecycle creates a new namespace Lifecycle admission control handler\n\nfunc NewLifecycle(immortalNamespaces sets.Set[string]) (*Lifecycle, error) {\n\n return newLifecycleWithClock(immortalNamespaces, clock.RealClock{})\n\n}\n\nfunc newLifecycleWithClock(immortalNamespaces sets.Set[string], clock utilcache.Clock) (*Lifecycle, error) {\n\n forceLiveLookupCache := utilcache.NewLRUExpireCacheWithClock(100, clock)\n\n return &Lifecycle{\n\n Handler: admission.NewHandler(admission.Create, admission.Update, admission.Delete),\n\n immortalNamespaces: immortalNamespaces,\n\n forceLiveLookupCache: forceLiveLookupCache,\n\n }, nil\n\n}\n\n// SetExternalKubeInformerFactory implements the WantsExternalKubeInformerFactory interface.\n\nfunc (l *Lifecycle) SetExternalKubeInformerFactory(f informers.SharedInformerFactory) {\n\n namespaceInformer := f.Core().V1().Namespaces()\n\n l.namespaceLister = namespaceInformer.Lister()\n\n l.SetReadyFunc(namespaceInformer.Informer().HasSynced)\n\n}\n\n// SetExternalKubeClientSet implements the WantsExternalKubeClientSet interface.\n\nfunc (l *Lifecycle) SetExternalKubeClientSet(client kubernetes.Interface) {\n\n l.client = client\n\n}\n\n// ValidateInitialization implements the InitializationValidator interface.\n\nfunc (l *Lifecycle) ValidateInitialization() error {\n\n if l.namespaceLister == nil {\n\n return fmt.Errorf(\"missing namespaceLister\")\n\n }\n\n if l.client == nil {\n\n return fmt.Errorf(\"missing client\")\n\n }\n\n return nil\n\n}\n\n// accessReviewResources are resources which give a view into permissions in a namespace. Users must be allowed to create these\n\n// resources because returning \"not found\" errors allows someone to search for the \"people I'm going to fire in 2017\" namespace.\n\nvar accessReviewResources = map[schema.GroupResource]bool{\n\n {Group: \"authorization.k8s.io\", Resource: \"localsubjectaccessreviews\"}: true,\n\n}\n\nfunc isAccessReview(a admission.Attributes) bool {\n\n return accessReviewResources[a.GetResource().GroupResource()]\n\n}",
+      "text_extraction": "html-main-v1"
+    },
+    "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html": {
+      "retrieval_uri": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+      "final_url": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+      "retrieved_at": "2026-12-10T18:22:13.843007+00:00",
+      "content_type": "text/html",
+      "snapshot_digest": "sha256:ca70b4480745a3310417bc974ef3a4c74a1cb335156557fc114948ec006fa9aa",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "The Set Builtin (Bash Reference Manual)\n\nNext: The Shopt Builtin, Up: Modifying Shell Behavior   [Contents][Index]\n\n4.3.1 The Set Builtin ¶\n\nThis builtin is so complicated that it deserves its own section. set\nallows you to change the values of shell options and set the positional\nparameters, or to display the names and values of shell variables.\n\nset ¶\n\nset [-abefhkmnptuvxBCEHPT] [-o option-name] [--] [-] [argument ...]\nset [+abefhkmnptuvxBCEHPT] [+o option-name] [--] [-] [argument ...]\nset -o\nset +o\n\nIf no options or arguments are supplied, set displays the names\nand values of all shell variables and functions, sorted according to the\ncurrent locale, in a format that may be reused as input\nfor setting or resetting the currently-set variables.\nRead-only variables cannot be reset.\nIn POSIX mode, only shell variables are listed.\n\nWhen options are supplied, they set or unset shell attributes.\nAny arguments remaining after option processing replace the\npositional parameters.\n\nOptions, if specified, have the following meanings:\n\n-a\n\nEach variable or function that is created or modified is given the\nexport attribute and marked for export to the environment of\nsubsequent commands.\n\n-b\n\nCause the status of terminated background jobs to be reported\nimmediately, rather than before printing the next primary prompt\nor, under some circumstances, when a foreground command exits.\nThis is effective only when job control is enabled.\n\n-e\n\nExit immediately if\na pipeline (see Pipelines), which may consist of a single simple command\n(see Simple Commands),\na list (see Lists of Commands),\nor a compound command (see Compound Commands)\nreturns a non-zero status.\nThe shell does not exit if the command that fails is part of the\ncommand list immediately following a\nwhile or until reserved word,\npart of the test in an if statement,\npart of any command executed in a && or || list except\nthe command following the final && or ||,\nany command in a pipeline but the last\n(subject to the state of the pipefail shell option),\nor if the command’s return status is being inverted with !.\nIf a compound command other than a subshell\nreturns a non-zero status because a command failed\nwhile -e was being ignored, the shell does not exit.\nA trap on ERR, if set, is executed before the shell exits.\n\nThis option applies to the shell environment and each subshell environment\nseparately (see Command Execution Environment), and may cause\nsubshells to exit before executing all the commands in the subshell.\n\nIf a compound command or shell function executes in a context where\n-e is being ignored,\nnone of the commands executed within the compound command or function body\nwill be affected by the -e setting, even if -e is set\nand a command returns a failure status.\nIf a compound command or shell function sets -e while executing in\na context where -e is ignored, that setting will not have any\neffect until the compound command or the command containing the function\ncall completes.\n\n-f\n\nDisable filename expansion (globbing).\n\n-h\n\nLocate and remember (hash) commands as they are looked up for execution.\nThis option is enabled by default.\n\n-k\n\nAll arguments in the form of assignment statements are placed\nin the environment for a command, not just those that precede\nthe command name.\n\n-m\n\nJob control is enabled (see Job Control).\nAll processes run in a separate process group.\nWhen a background job completes, the shell prints a line\ncontaining its exit status.\n\n-n\n\nRead commands but do not execute them.\nThis may be used to check a script for syntax errors.\nThis option is ignored by interactive shells.\n\n-o option-name\n\nSet the option corresponding to option-name.\nIf -o is supplied with no option-name,\nset prints the current shell options settings.\nIf +o is supplied with no option-name,\nset prints a series of\nset\ncommands to recreate the current option settings\non the standard output.\nValid option names are:\n\nallexport\n\nSame as -a.\n\nbraceexpand\n\nSame as -B.\n\nemacs\n\nUse an emacs-style line editing interface (see Command Line Editing).\nThis also affects the editing interface used for read -e.\n\nerrexit\n\nSame as -e.\n\nerrtrace\n\nSame as -E.\n\nfunctrace\n\nSame as -T.\n\nhashall\n\nSame as -h.\n\nhistexpand\n\nSame as -H.\n\nhistory\n\nEnable command history, as described in Bash History Facilities.\nThis option is on by default in interactive shells.\n\nignoreeof\n\nAn interactive shell will not exit upon reading EOF.\n\nkeyword\n\nSame as -k.\n\nmonitor\n\nSame as -m.\n\nnoclobber\n\nSame as -C.\n\nnoexec\n\nSame as -n.\n\nnoglob\n\nSame as -f.\n\nnolog\n\nCurrently ignored.\n\nnotify\n\nSame as -b.\n\nnounset\n\nSame as -u.\n\nonecmd\n\nSame as -t.\n\nphysical\n\nSame as -P.\n\npipefail\n\nIf set, the return value of a pipeline is the value of the last\n(rightmost) command to exit with a non-zero status, or zero if all\ncommands in the pipeline exit successfully.\nThis option is disabled by default.\n\nposix\n\nEnable POSIX mode;\nchange the behavior of Bash where the default operation differs\nfrom the POSIX standard to match the standard\n(see Bash and POSIX).\nThis is intended to make Bash behave as a strict superset of that\nstandard.\n\nprivileged\n\nSame as -p.\n\nverbose\n\nSame as -v.\n\nvi\n\nUse a vi-style line editing interface.\nThis also affects the editing interface used for read -e.\n\nxtrace\n\nSame as -x.\n\n-p\n\nTurn on privileged mode.\nIn this mode, the $BASH_ENV and $ENV files are not\nprocessed, shell functions are not inherited from the environment,\nand the SHELLOPTS, BASHOPTS, CDPATH and GLOBIGNORE\nvariables, if they appear in the environment, are ignored.\nIf the shell is started with the effective user (group) id not equal to the\nreal user (group) id, and the -p option is not supplied, these actions\nare taken and the effective user id is set to the real user id.\nIf the -p option is supplied at startup, the effective user id is\nnot reset.\nTurning this option off causes the effective user\nand group ids to be set to the real user and group ids.\n\n-r\n\nEnable restricted shell mode (see The Restricted Shell).\nThis option cannot be unset once it has been set.\n\n-t\n\nExit after reading and executing one command.\n\n-u\n\nTreat unset variables and parameters other than the special parameters\n‘@’ or ‘*’,\nor array variables subscripted with ‘@’ or ‘*’,\nas an error when performing parameter expansion.\nAn error message will be written to the standard error, and a non-interactive\nshell will exit.\n\n-v\n\nPrint shell input lines to standard error as they are read.\n\n-x\n\nPrint a trace of simple commands, for commands, case\ncommands, select commands, and arithmetic for commands\nand their arguments or associated word lists to the standard error\nafter they are expanded and before they are executed.\nThe shell prints the expanded value of the PS4 variable before\nthe command and its expanded arguments.\n\n-B\n\nThe shell will perform brace expansion (see Brace Expansion).\nThis option is on by default.\n\n-C\n\nPrevent output redirection using ‘>’, ‘>&’, and ‘<>’\nfrom overwriting existing files.\nUsing the redirection operator ‘>|’ instead of ‘>’\nwill override this and force the creation of an output file.\n\n-E\n\nIf set, any trap on ERR is inherited by shell functions, command\nsubstitutions, and commands executed in a subshell environment.\nThe ERR trap is normally not inherited in such cases.\n\n-H\n\nEnable ‘!’ style history substitution (see History Expansion).\nThis option is on by default for interactive shells.\n\n-P\n\nIf set, Bash does not resolve symbolic links when executing commands\nsuch as cd which change the current directory.\nIt uses the physical directory structure instead.\nBy default, Bash follows\nthe logical chain of directories when performing commands\nwhich change the current directory.\n\nFor example, if /usr/sys is a symbolic link to /usr/local/sys\nthen:\n\n$ cd /usr/sys; echo $PWD\n/usr/sys\n$ cd ..; pwd\n/usr\n\nIf set -P is on, then:\n\n$ cd /usr/sys; echo $PWD\n/usr/local/sys\n$ cd ..; pwd\n/usr/local\n\n-T\n\nIf set, any traps on DEBUG and RETURN are inherited by\nshell functions, command substitutions, and commands executed\nin a subshell environment.\nThe DEBUG and RETURN traps are normally not inherited\nin such cases.\n\n--\n\nIf no arguments follow this option, unset the positional parameters.\nOtherwise, the positional parameters are set to the\narguments, even if some of them begin with a ‘-’.\n\n-\n\nSignal the end of options, and assign all remaining arguments\nto the positional parameters.\nThe -x and -v options are turned off.\nIf there are no arguments, the positional parameters remain unchanged.\n\nUsing ‘+’ rather than ‘-’ causes these options to be\nturned off.\nThe options can also be used upon invocation of the shell.\nThe current set of options may be found in $-.\n\nThe remaining N arguments are positional parameters and are\nassigned, in order, to $1, $2, … $N.\nThe special parameter # is set to N.\n\nThe return status is always zero unless an invalid option is supplied.\n\nNext: The Shopt Builtin, Up: Modifying Shell Behavior   [Contents][Index]",
+      "text_extraction": "full-v1"
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+      "snapshot_digest": "sha256:57ea46ad818922ba9cbd615d7611bec92b65f6aab34a1c0f093c9414a90b6125",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b6s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/base/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "075ef8d02c8eb27006a4c672f16395e7b92da4166ea23391fe9bb374b35666dc",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: local\n  LOG_LEVEL: debug\nkind: ConfigMap\nmetadata:\n  name: webapp-config-g98fg659m8\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/name: webapp\n  name: webapp\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n  name: webapp\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/name: webapp\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: webapp-config-g98fg659m8\n        image: nginx:1.25\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 64Mi\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout",
+      "snapshot_digest": "sha256:91b89fc46210a9c5518eb1dcc61517ad0a7a5d3a167c0a67849f7d595202b09a",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b8s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/dev/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f46b31b5479f42c3ea2610c51d8b1f7dad71c27ea9a3022e1bf06dae752cc853",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: local\n  LOG_LEVEL: debug\nkind: ConfigMap\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    environment: dev\n  name: dev-webapp-config-g98fg659m8\n  namespace: development\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: dev\n  name: dev-webapp\n  namespace: development\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: dev\n  name: dev-webapp\n  namespace: development\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/managed-by: kustomize\n        app.kubernetes.io/name: webapp\n        environment: dev\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: dev-webapp-config-g98fg659m8\n        image: nginx:1.25\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 64Mi\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+      "snapshot_digest": "sha256:0dc94f447c3d1bd69282863381a96c389b96a31860f29c69a44914fd5170c3ef",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b13s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "88d62d86009d5a37cf93af85e4614f218d0293e875bb4e7b32b4159a244de99f",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: checkout-v2\n  LOG_LEVEL: info\n  REQUEST_TIMEOUT_SECONDS: \"10\"\nkind: ConfigMap\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    environment: production\n  name: prod-webapp-config-968m44m2t9\n  namespace: production\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: production\n  name: prod-webapp\n  namespace: production\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: production\n  name: prod-webapp\n  namespace: production\nspec:\n  replicas: 5\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/managed-by: kustomize\n        app.kubernetes.io/name: webapp\n        environment: production\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: prod-webapp-config-968m44m2t9\n        image: nginx:1.25-alpine\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          limits:\n            cpu: 500m\n            memory: 512Mi\n          requests:\n            cpu: 250m\n            memory: 256Mi\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout",
+      "snapshot_digest": "sha256:7c922e0fcf06feb73e0b898ed303d5907c4424df19c2041d3dadc73661958f10",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply --dry-run=client -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "8afde4680d918adf540010ff2d78c7319becb4bb637419feaf8b34233bb438c3",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created (dry run)\nservice/prod-webapp created (dry run)\ndeployment.apps/prod-webapp created (dry run)\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout",
+      "snapshot_digest": "sha256:dd9419105d6fdf9260b1d61431fd72fc32243c444ec1d19932e3bc516b76a37d",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab create namespace development\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "8bb2a252b9999f0ed0244be137962065183edfe2cb510713caaf93d6e6222efc",
+          "text": "namespace/development created\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout",
+      "snapshot_digest": "sha256:33c2717bb7430ab705238c81519bfbb9bb294a380f86511bb052fe3911466137",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab create namespace production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "712d62e241a88dee007886ef5aa69fb77b318ebd018848c71681263b2ca9e115",
+          "text": "namespace/production created\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout",
+      "snapshot_digest": "sha256:9d60a1a41b8d37df1161c6acd64a23a16a579485da4f6c4272a04cdf87c46673",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply --dry-run=server -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "a7aec712f22bf06678d6833c74b1578a17504466c7d50d3578cbe04ea52b1f5a",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created (server dry run)\nservice/prod-webapp created (server dry run)\ndeployment.apps/prod-webapp created (server dry run)\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout",
+      "snapshot_digest": "sha256:481aec2dbb0b9fa819e0077f3f1dc292bbe3bf2881a427a7cf6a702cc401cf75",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail 'name: prod-webapp' kzlab diff -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "522130c98ca1cb749c11308445fa4aa7759bb6fcf57cf6db0c176ef93ca0678a",
+          "text": "Failed as expected: diff -u -N /tmp/LIVE-516239953/apps.v1.Deployment.production.prod-webapp /tmp/MERGED-3568262858/apps.v1.Deployment.production.prod-webapp\n--- /tmp/LIVE-516239953/apps.v1.Deployment.production.prod-webapp\t2026-12-10 19:15:41.958082706 +0000\n+++ /tmp/MERGED-3568262858/apps.v1.Deployment.production.prod-webapp\t2026-12-10 19:15:41.959082714 +0000\n@@ -0,0 +1,59 @@\n+apiVersion: apps/v1\n+kind: Deployment\n+metadata:\n+  creationTimestamp: \"2026-12-10T19:15:41Z\"\n+  generation: 1\n+  labels:\n+    app.kubernetes.io/component: frontend\n+    app.kubernetes.io/managed-by: kustomize\n+    app.kubernetes.io/name: webapp\n+    environment: production\n+  name: prod-webapp\n+  namespace: production\n+  uid: 35ebfdd0-738d-499b-9518-e92d8d9ea657\n+spec:\n+  progressDeadlineSeconds: 600\n+  replicas: 5\n+  revisionHistoryLimit: 10\n+  selector:\n+    matchLabels:\n+      app.kubernetes.io/component: frontend\n+      app.kubernetes.io/name: webapp\n+  strategy:\n+    rollingUpdate:\n+      maxSurge: 25%\n+      maxUnavailable: 25%\n+    type: RollingUpdate\n+  template:\n+    metadata:\n+      labels:\n+        app.kubernetes.io/component: frontend\n+        app.kubernetes.io/managed-by: kustomize\n+        app.kubernetes.io/name: webapp\n+        environment: production\n+    spec:\n+      containers:\n+      - envFrom:\n+        - configMapRef:\n+            name: prod-webapp-config-968m44m2t9\n+        image: nginx:1.25-alpine\n+        imagePullPolicy: IfNotPresent\n+        name: webapp\n+        ports:\n+        - containerPort: 80\n+          protocol: TCP\n+        resources:\n+          limits:\n+            cpu: 500m\n+            memory: 512Mi\n+          requests:\n+            cpu: 250m\n+            memory: 256Mi\n+        terminationMessagePath: /dev/termination-log\n+        terminationMessagePolicy: File\n+      dnsPolicy: ClusterFirst\n+      restartPolicy: Always\n+      schedulerName: default-scheduler\n+      securityContext: {}\n+      terminationGracePeriodSeconds: 30\n+status: {}\ndiff -u -N /tmp/LIVE-516239953/v1.ConfigMap.production.prod-webapp-config-968m44m2t9 /tmp/MERGED-3568262858/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\n--- /tmp/LIVE-516239953/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\t2026-12-10 19:15:41.950082640 +0000\n+++ /tmp/MERGED-3568262858/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\t2026-12-10 19:15:41.950082640 +0000\n@@ -0,0 +1,14 @@\n+apiVersion: v1\n+data:\n+  FEATURE_FLAGS: checkout-v2\n+  LOG_LEVEL: info\n+  REQUEST_TIMEOUT_SECONDS: \"10\"\n+kind: ConfigMap\n+metadata:\n+  creationTimestamp: \"2026-12-10T19:15:41Z\"\n+  labels:\n+    app.kubernetes.io/managed-by: kustomize\n+    environment: production\n+  name: prod-webapp-config-968m44m2t9\n+  namespace: production\n+  uid: b9ebfce3-6dfb-4890-a11b-690fdf753cc5\ndiff -u -N /tmp/LIVE-516239953/v1.Service.production.prod-webapp /tmp/MERGED-3568262858/v1.Service.production.prod-webapp\n--- /tmp/LIVE-516239953/v1.Service.production.prod-webapp\t2026-12-10 19:15:41.954082673 +0000\n+++ /tmp/MERGED-3568262858/v1.Service.production.prod-webapp\t2026-12-10 19:15:41.954082673 +0000\n@@ -0,0 +1,31 @@\n+apiVersion: v1\n+kind: Service\n+metadata:\n+  creationTimestamp: \"2026-12-10T19:15:41Z\"\n+  labels:\n+    app.kubernetes.io/managed-by: kustomize\n+    app.kubernetes.io/name: webapp\n+    environment: production\n+  name: prod-webapp\n+  namespace: production\n+  uid: cbb21426-3637-4393-9c2f-9f3417a0f306\n+spec:\n+  clusterIP: 10.96.0.0\n+  clusterIPs:\n+  - 10.96.0.0\n+  internalTrafficPolicy: Cluster\n+  ipFamilies:\n+  - IPv4\n+  ipFamilyPolicy: SingleStack\n+  ports:\n+  - name: http\n+    port: 80\n+    protocol: TCP\n+    targetPort: 80\n+  selector:\n+    app.kubernetes.io/component: frontend\n+    app.kubernetes.io/name: webapp\n+  sessionAffinity: None\n+  type: ClusterIP\n+status:\n+  loadBalancer: {}\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout",
+      "snapshot_digest": "sha256:e43409624b6346783461bc1f8a05fa939f2c52c3f6d1a192cebdba2f7e9a543b",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab rollout status deployment/dev-webapp -n development --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "620bd5aec43f4418a40b0b17b56dc0341f7ace3eb855ac3a94d9d47daafc3da7",
+          "text": "Waiting for deployment spec update to be observed...\nWaiting for deployment spec update to be observed...\nWaiting for deployment \"dev-webapp\" rollout to finish: 0 out of 1 new replicas have been updated...\nWaiting for deployment \"dev-webapp\" rollout to finish: 0 of 1 updated replicas are available...\ndeployment \"dev-webapp\" successfully rolled out\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout",
+      "snapshot_digest": "sha256:e72f52edc96e7ba8cad02a86162c5ada2357b8e3c92b1267b03414fec69756eb",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab rollout status deployment/prod-webapp -n production --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "aee66b2dbce0907d3eca83ee7d1ee750d9ef073c2e543a2daaefd329e882ae71",
+          "text": "Waiting for deployment \"prod-webapp\" rollout to finish: 4 of 5 updated replicas are available...\ndeployment \"prod-webapp\" successfully rolled out\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+      "snapshot_digest": "sha256:bb4c546d76d396e94d5b65b37f3599290063f171fe95d34c6b0c7b0e285f00ed",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy,svc,configmap -n development\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6a17c820c60fcd7493047a30dda59e8009b49fa03bc764327304b0827a12e642",
+          "text": "NAME                         READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/dev-webapp   1/1     1            1           19s\n\nNAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE\nservice/dev-webapp   ClusterIP   10.96.212.243   <none>        80/TCP    19s\n\nNAME                                     DATA   AGE\nconfigmap/dev-webapp-config-g98fg659m8   2      19s\nconfigmap/kube-root-ca.crt               1      15s\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout",
+      "snapshot_digest": "sha256:0999d0e51669124baa318f0fa6ac715f435c0efe6135b719807f086c0dfddc67",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy,svc,configmap -n production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "48cbf37db8574c6f171ca4406a8130b5ac7650712da718d8d45e548cef4b2695",
+          "text": "NAME                          READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/prod-webapp   5/5     5            5           19s\n\nNAME                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE\nservice/prod-webapp   ClusterIP   10.96.188.133   <none>        80/TCP    19s\n\nNAME                                      DATA   AGE\nconfigmap/kube-root-ca.crt                1      15s\nconfigmap/prod-webapp-config-968m44m2t9   3      19s\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr",
+      "snapshot_digest": "sha256:4c3eac1e69e07806672d1ec005978307f104ea879ff43dffad8702ae37186cf1",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s3",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr",
+      "snapshot_digest": "sha256:a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s4",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "cd551b1b79cc96543ba0442ae6862de7450a2c518add27cac89c6268453859e3",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n    team: web\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n      team: web\n  template:\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout",
+      "snapshot_digest": "sha256:4948990816d877727284e16655087c7c7fab02106d3c7f84b4e56288b46a498e",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "diff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b81e93b5faf135cd01540a813c42431f9e28c3ab1fd4174dbfeca25a3bf3b8d3",
+          "text": "renders identical\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout",
+      "snapshot_digest": "sha256:44a5c63c1a7b3c41f20b53bba6b9dbad1b9a43e54b10a923801999e74c9f132d",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b19s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail \"accumulating resources from '../base'\" kzlab kustomize webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6c7d33dcf8378103e05277027122a10207a91a4c27ba34efe63ace52b5fd8a14",
+          "text": "Failed as expected: error: accumulating resources: accumulation err='accumulating resources from '../base': evalsymlink failure on '/tmp/cka-kustomize.qpGuIV57/webapp/overlays/base' : lstat /tmp/cka-kustomize.qpGuIV57/webapp/overlays/base: no such file or directory': must build at directory: not a valid directory: evalsymlink failure on '/tmp/cka-kustomize.qpGuIV57/webapp/overlays/base' : lstat /tmp/cka-kustomize.qpGuIV57/webapp/overlays/base: no such file or directory\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout",
+      "snapshot_digest": "sha256:51635dbe2fe4f47cc35d1b00cbc31ecb9dbc549fc7c0032d7e9d5bb2a99ffb5f",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b20s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": " echo \"diff exit status: $?\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "32d478b033b9f5d1253037c46482a363d168e34346de67f75c4b0ea09c034925",
+          "text": "diff exit status: 0\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr",
+      "snapshot_digest": "sha256:f52509f71ea94bf4ffbf0eeb7ba3d1f0b3d7b1a0756782ebda7601733ee76031",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21s2",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "if ! kzlab_cleanup; then\n  echo \"kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "f1606f71492698000908ee0e1536496dcce90df23fd9f78a4b63d8efa8d09da1",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-kz-qpguiv57\" ...\nDeleted nodes: [\"cka-kz-qpguiv57-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "46b31ad2a20235d2af815c29543ac7192d87e831252f7619a93c693770a01895",
+          "text": "Removed kind cluster cka-kz-qpguiv57 and /tmp/cka-kustomize.qpGuIV57.\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout",
+      "snapshot_digest": "sha256:f52509f71ea94bf4ffbf0eeb7ba3d1f0b3d7b1a0756782ebda7601733ee76031",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "if ! kzlab_cleanup; then\n  echo \"kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "f1606f71492698000908ee0e1536496dcce90df23fd9f78a4b63d8efa8d09da1",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-kz-qpguiv57\" ...\nDeleted nodes: [\"cka-kz-qpguiv57-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "46b31ad2a20235d2af815c29543ac7192d87e831252f7619a93c693770a01895",
+          "text": "Removed kind cluster cka-kz-qpguiv57 and /tmp/cka-kustomize.qpGuIV57.\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout",
+      "snapshot_digest": "sha256:ff5be2509ca2c393f9f47d08a5a60554345dda3891c3a3712ec9af82e9ae1fa2",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+          "text": "5\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout",
+      "snapshot_digest": "sha256:718097f8101448c2fedfbc763fc7f6b87f03732cb14c80c0968a4bf79e051020",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "41a06583ccbe5d2efae26f73e7b67f7c13b29b622e4b546038c2e57a5bd4e591",
+          "text": "nginx:1.25-alpine\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout",
+      "snapshot_digest": "sha256:778059a67cbaf1d0e0d3b0b55d479d069fc2dfa173694b61da1f988ac4a12387",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get pods -n production -l environment=production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7441d83d5f48f86d014d30ab91b060be67ae59702db78b63d33c689c3a05bee7",
+          "text": "NAME                           READY   STATUS    RESTARTS   AGE\nprod-webapp-69946968d8-2z5m7   1/1     Running   0          15s\nprod-webapp-69946968d8-5p94c   1/1     Running   0          15s\nprod-webapp-69946968d8-lbqln   1/1     Running   0          15s\nprod-webapp-69946968d8-m9krq   1/1     Running   0          15s\nprod-webapp-69946968d8-pfd94   1/1     Running   0          15s\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout",
+      "snapshot_digest": "sha256:ca015b19984aa6c03650b7f2086f9ca5de96d08ce782085316b413d41f34217a",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "96bac4de3ce48eccdafa38eb18e0581fe70d26b8d8d5a74ca8af79c77658dcde",
+          "text": "info\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout",
+      "snapshot_digest": "sha256:274ee4cbf36c8965efe38c8ecb8eea9d69bead2638ee499f2abe5a8e4f07871c",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail 'field is immutable' kzlab apply --dry-run=server -k webapp/overlays/legacy/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "62a193c4dfd6677263b452c367371b2f61c8a495cc3d897b1cdbe766777e0cfe",
+          "text": "Failed as expected: # Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\nconfigmap/dev-webapp-config-g98fg659m8 configured (server dry run)\nservice/dev-webapp configured (server dry run)\nThe Deployment \"dev-webapp\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/component\":\"frontend\",\"app.kubernetes.io/name\":\"webapp\",\"team\":\"web\"}}: field is immutable\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout",
+      "snapshot_digest": "sha256:5d8db577c0d0771af19d0507355961121ad8a18e99a6e3e13a0fbc54df02f13c",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "670f2133e221b4e4855c7dab5089cdcf173eefe4e9c02629efde6d2921298aa2",
+          "text": "{\"app.kubernetes.io/component\":\"frontend\",\"app.kubernetes.io/name\":\"webapp\"}\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout",
+      "snapshot_digest": "sha256:22506e1e36eea0c17db58420aaa277ab321992c18cea04c26ee37ed615432ca8",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b6s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/base/ | grep 'webapp-config'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "08a9b8b609af4c1db1465165bf67947824e780b4111e3f203896559547da6ce4",
+          "text": "  name: webapp-config-g98fg659m8\n            name: webapp-config-g98fg659m8\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+      "snapshot_digest": "sha256:0de23b08aed0f82b5b347e3718536e9742ae34e6949f4bd54bea96dd8c99989a",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply -k webapp/overlays/dev/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "2944d1cf17440b68cb5621cfde41827a02a5ad02af49cb8a075882822b53d57f",
+          "text": "configmap/dev-webapp-config-g98fg659m8 created\nservice/dev-webapp created\ndeployment.apps/dev-webapp created\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout",
+      "snapshot_digest": "sha256:f57bea4d3116ca0ed75cbfcea9d4b3d7c893b4ce5e4981f9d75c1e15c53a70f4",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "10eb80ae75b7a48f4a37659ccbb8ed80dbff7ce70f42f5ac163ded21c52aa9f5",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created\nservice/prod-webapp created\ndeployment.apps/prod-webapp created\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout",
+      "snapshot_digest": "sha256:fda07da022b69b9d54f183ef8e5f4e77d27ac7233b3cad3e2bdc52d122f8f359",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b13s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/prod/ | grep -E \"name:|namespace:|replicas:|image:|memory:|cpu:|LOG_LEVEL|FEATURE_FLAGS|TIMEOUT\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b9c53c8e4e02e109cf5ee94a687d72362c804ad55318c5c7e501b7c42d9e3aad",
+          "text": "  FEATURE_FLAGS: checkout-v2\n  LOG_LEVEL: info\n  REQUEST_TIMEOUT_SECONDS: \"10\"\n  name: prod-webapp-config-968m44m2t9\n  namespace: production\n    app.kubernetes.io/name: webapp\n  name: prod-webapp\n  namespace: production\n  - name: http\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/name: webapp\n  name: prod-webapp\n  namespace: production\n  replicas: 5\n      app.kubernetes.io/name: webapp\n        app.kubernetes.io/name: webapp\n            name: prod-webapp-config-968m44m2t9\n        image: nginx:1.25-alpine\n        name: webapp\n            cpu: 500m\n            memory: 512Mi\n            cpu: 250m\n            memory: 256Mi\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout",
+      "snapshot_digest": "sha256:f41383c6b1c0069dab3cadae56a0a391a1da6cbcce63a315184ae37cee2db214",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b8s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/dev/ | grep -A 3 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "a9dd50684a45dbe0d9bcc6119ba35bf7a28ccb3b7edd6e6820ba32395300e394",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n"
+        }
+      }
+    },
+    "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout": {
+      "retrieval_uri": "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout",
+      "snapshot_digest": "sha256:a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+      "lab_run": {
+        "artifact_id": 16446062106,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "cd551b1b79cc96543ba0442ae6862de7450a2c518add27cac89c6268453859e3",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n    team: web\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n      team: web\n  template:\n"
+        }
+      }
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims. Repair after the round-1 pilot: guidance advice that mixed in a fact was narrowed to the advice clause a captured line states, and the dropped clauses are listed for the lead. Definition and command claims cite the Kubernetes kustomization task page where that page's line states them. The Daily Dojo status cites the withdrawn list and the hub source. The exam environment cites the Linux Foundation exam FAQ. The lab image pin cites docs/pins/kubernetes.yaml. Kustomize v5.8.1 cites kubectl v1.37.0 go.mod.",
@@ -9181,6 +10450,189 @@
       "kind": "link",
       "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
       "reason": "This link supplies evidence for the neighboring kubeconfig statement on the same line."
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0236",
+      "literal": "metadata.labels",
+      "reason": "The rendered YAML stores labels as the labels child of metadata, rather than a dotted key."
     }
-  ]
+  ],
+  "lab_runs": {
+    "16446062106": {
+      "manifest": "736389d5832b3581169d1d52f76eed385e24ba76a132fd95eef848da22b8e509  cka-1.1-control-plane/index.json\n9d3de5fe9e9e2cd7ccf24e58c1d14078e1e8c8cf486594afbcf3a7e6adb6ed86  cka-1.2-extension-interfaces/index.json\nf2b74c096655ebf9a5701b579813dcbed56c986cc0ce57c2f3d95e98d7c4d6eb  cka-1.3-helm/index.json\na9f1accea2421725006a1df87339a2206564b5749a05883c83af01306bd75097  cka-1.4-kustomize/index.json\nc59e19eabc3834fe9fabcf742da309028fa3711ca0a807e69d20f6c2eb80ceaa  cka-1.6-rbac/index.json\nc1badf53ea697237ff45233f9db992612e700ea525efa69e7b5e65675c81eb2c  cka-2.1-pods/index.json\ne5bf97c46c42e8b0e130f52b89ea2346f490482141c9b5abf1a6070c84ececf2  cka-2.2-deployments/index.json\n7b604433975af69fd0ce084dbe2d55c9d55ad1ebe02b18c4ff34d4f84b294b4d  cn101-1.1-what-are-containers/index.json\n9aabf1a8c9590fb56e8356220812cee8991c38b71590961f08eb51b9b8fc1c4a  cn101-1.2-docker-fundamentals/index.json\n6de4794e4fe0e84bc6b039fc257d43b9bc3eafe3c13e4972217a09168a0b832a  cn101-1.3-what-is-kubernetes/index.json\n133ff01e03b77bb5ddbdd6c1d88d6056f7fb6edfb0ca3f4b1c14cf1597572665  cn101-1.4-cloud-native-ecosystem/index.json\n089da1e51b368e7f423eaccecb76718c5aca57b29b99bc4670f3b71e61a9e58f  gdd-10-gitops-bridge/index.json\n4301eb18dac72d827e74d750c695af33ccb1374faa8437f098cc0e14af939438  gdd-2-advanced-merging/index.json\n98ecce9828af2df542085c01fa89825314b5230917efdd1edabe0caee27c5268  gdd-3-interactive-rebasing/index.json\n6310639b430034628e01a54e030ef6e03eef4e04d39a0de3a486baaa88aaf6d9  gdd-4-undo-recovery/index.json\n10cf1b64f26cb877ce22214519ee0d3575a3feb155a6c2d4e00ebe8900bb5fb3  gdd-5-worktrees-stashing/index.json\n5917b3fea5d7c94d9b63b6da4630708ab49797e54f3010dc99ee35267451f971  gdd-6-troubleshooting/index.json\n5d3d9494f8a8e408918cd4a18e0e1c0298a409bc2bcc1d56c6ef89e3cd35d672  gdd-7-remotes-prs/index.json\naae8f579d515c7d7d147688c39ee693d4be50a0c2f58c8fcdbe428e730af6015  gdd-8-scale/index.json\nda30ab6f486688cd08d81141cd1f977b1c256a122c5313cbdbc12522adbf4b33  gdd-9-hooks-rerere/index.json\na84b70fad7e170e4e5ef5dd1b3a6ba74468f9bc0f228b58eb6badb18cca2277f  kb-1.1-first-cluster/index.json\n20abea471e829edc370a7f943472523de6576136cb2c12e42cbbc45730772cc4  kb-1.2-kubectl-basics/index.json\n81ba072d2de3aaca58c12f503a9c44b89a9cb9ba037138be9ab653a73b8fb08f  kb-1.3-pods/index.json\n323f11fcb452252ad9a467de587f79f88ba2a3cca0a85c668ac3ff79472ac3d8  kb-1.4-deployments/index.json\nb56246fe4848cd711d3cc81b5835bca027cd963f0f3d13f534933acf98d9e5cd  kb-1.5-services/index.json\nda24a4db8e07c245de0fb2171bf4a4312d1f66a56d35d717605003818c027399  kb-1.6-configmaps-secrets/index.json\nc9b6f5124202a6e4b618e9ef225f912ab8f79ba397a706a3e22aa8989f862046  kb-1.7-namespaces-labels/index.json\n0837542f1a253e668333243f51f56e948022aca0b16a671fd2a2101c28d0edbd  kb-1.8-yaml-kubernetes/index.json\n4ad6ab1e0d31b52d9dea7951cf00c99291a27a12c53740e4fda4428ba104475f  md-1.1-infrastructure-as-code/index.json\nc3911304157d9e0dec359db8dc15fd6e8ac935b54f3857a92774a4e7fcc35938  md-1.2-gitops/index.json\n761e3125749b5b2f28ffbe57d249a708080a5f389d9076c9ed3155a027af7964  md-1.3-cicd-pipelines/index.json\n7676ff35bf33014676e11be2d490c8b6268436b79964f674073d18e3b02d4551  md-1.4-observability/index.json\n9c933d8b763ac693de37c1ae25508cc5941cc9f96840fca63c0e8d100e2da7e6  md-1.6-devsecops/index.json\ncdf75110cf522500dea83f9773828560b892ac4ce2c5ae234e2a2ae844a37d25  pd-1.2-declarative-vs-imperative/index.json\nfd9f2e5b29aa178b3f99e96e257c59611b0ad21d7d1e16b975a701ecbbd60de5  ztt-0.10-what-is-the-cloud/index.json\nccf5e43d8c35990e7a0e1d5f10431c37d0cc20ee2cfce004fea908795618d0c4  ztt-0.11-your-first-server/index.json\n1f7341ba8953f932d290877e111b58655cb06bc20be35dd45cfac523f6e0256e  ztt-0.2-what-is-a-terminal/index.json\nfc7ecfea86bc6e63aa6b04dc26be3886ee28f5bd4eb7165b03afa6e80c0fa9e8  ztt-0.3-first-commands/index.json\n3801f4ddfc525271aedefebddadd805a7219ae587d443bdd5734f02ce17fb2c4  ztt-0.4-files-and-directories/index.json\n4a1453d555dcc6d157c5ec167332dbbb01bbd85ae57904cd1b324da3806c2635  ztt-0.5-editing-files/index.json\nef8b23e1a03c80ab243d07eb4382026559ea05012115f0d97bdfb4f5a9dde5c2  ztt-0.6-git-basics/index.json\n53568163a83fb76b529cad08a8f67029dba1c3f94e3965465ece1a4de6d16591  ztt-0.7-what-is-networking/index.json\nc7a3169378abd6a2cd0f4577e7a2ff30bea48b8a9bc3f5769f57c5c409af6462  ztt-0.8-servers-and-ssh/index.json\nf55efa36a9ff4553cbffe2f224b2760aafddb95252d567ad778362de4b1eaf00  ztt-0.9-software-and-packages/index.json\n",
+      "archive_digest": "sha256:d5931fe19553039fc296737e787d8bcd1cb09c8b20dde509188b2cded5243058",
+      "proofs": {
+        "scripts/labs/proofs/cka-1.4-kustomize.json": {
+          "blocks": {
+            "1": "PASS",
+            "10": "PASS",
+            "11": "PASS",
+            "12": "PASS",
+            "13": "PASS",
+            "14": "PASS",
+            "15": "PASS",
+            "16": "PASS",
+            "17": "PASS",
+            "18": "PASS",
+            "19": "PASS",
+            "2": "PASS",
+            "20": "PASS",
+            "21": "PASS",
+            "3": "PASS",
+            "4": "PASS",
+            "5": "PASS",
+            "6": "PASS",
+            "7": "PASS",
+            "8": "PASS",
+            "9": "PASS"
+          },
+          "checkout": "b96f52325b9acfd2cbf4657d87205768498b5793",
+          "event": "push",
+          "job_id": 149431526780,
+          "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+          "page_sha256": "26e1cb84c6fa75c4bc95e8827aab32386b37cd22d40b7d54a2fd5b799f859fc6",
+          "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+          "proof_sha256": "a305493c5523afb70ca65943dd24eedfd270e532ddba1db9f81a8612aad2f74d",
+          "ref": "refs/heads/main",
+          "repository": "kube-dojo/kube-dojo.github.io",
+          "run_attempt": 1,
+          "run_id": 48624534217,
+          "schema": "kubedojo.lab_run.v1",
+          "statements": {
+            "b10s1": "815f6fbad985b7f6d520de07bc0627037e7b53be76536ce2b6f2d1b057a8fa97",
+            "b10v1": "e1e9400957e9c7c6198a493a5824aefa000250c1b7945debd7685c7fafef3ffb",
+            "b11s1": "ef1c5e6e30c2a3398268d45c6add0e747ce062b6cbf6a5b879854b68ce2f4754",
+            "b11v1": "6b36cbbd6192d9bb57934bf0bef7c9182f94d675a15813385e19565e505d46ca",
+            "b12s1": "1b3029eb86f14af8335da68b99cc9d6dcbfaaab399dcfda942179f54a4d032c1",
+            "b12v1": "57fe851ba1892f77d96aad78182f211cf11eac6a8ef95faa39804a1b3e8e4b5f",
+            "b13s1": "0dc94f447c3d1bd69282863381a96c389b96a31860f29c69a44914fd5170c3ef",
+            "b13s2": "fda07da022b69b9d54f183ef8e5f4e77d27ac7233b3cad3e2bdc52d122f8f359",
+            "b13v1": "8505f8472dd1eff1268e108e504152f2e6c6e9a8894baa048145549f8d946477",
+            "b14s1": "7c922e0fcf06feb73e0b898ed303d5907c4424df19c2041d3dadc73661958f10",
+            "b14s2": "dd9419105d6fdf9260b1d61431fd72fc32243c444ec1d19932e3bc516b76a37d",
+            "b14s3": "33c2717bb7430ab705238c81519bfbb9bb294a380f86511bb052fe3911466137",
+            "b14s4": "9d60a1a41b8d37df1161c6acd64a23a16a579485da4f6c4272a04cdf87c46673",
+            "b14s5": "481aec2dbb0b9fa819e0077f3f1dc292bbe3bf2881a427a7cf6a702cc401cf75",
+            "b14v1": "5a83a65b44fc8f4c75189218f482218f281b6d626bd621f3c96fa204936417b7",
+            "b14v2": "37499211eff3c579fd51be4268b5812f449add11fe6d5e3bcb2f1d7530397e93",
+            "b15s1": "0de23b08aed0f82b5b347e3718536e9742ae34e6949f4bd54bea96dd8c99989a",
+            "b15s2": "f57bea4d3116ca0ed75cbfcea9d4b3d7c893b4ce5e4981f9d75c1e15c53a70f4",
+            "b15s3": "e43409624b6346783461bc1f8a05fa939f2c52c3f6d1a192cebdba2f7e9a543b",
+            "b15s4": "e72f52edc96e7ba8cad02a86162c5ada2357b8e3c92b1267b03414fec69756eb",
+            "b15v1": "f379b460a6bb95efb637aebd2898af986a61b4844977634befcf324458aa4849",
+            "b15v2": "3deaacd26b1ceec2614030e5fef1f6022c1533b861b512c8560c322cbd8c515e",
+            "b16s1": "bb4c546d76d396e94d5b65b37f3599290063f171fe95d34c6b0c7b0e285f00ed",
+            "b16s2": "0999d0e51669124baa318f0fa6ac715f435c0efe6135b719807f086c0dfddc67",
+            "b16s3": "ff5be2509ca2c393f9f47d08a5a60554345dda3891c3a3712ec9af82e9ae1fa2",
+            "b16s4": "718097f8101448c2fedfbc763fc7f6b87f03732cb14c80c0968a4bf79e051020",
+            "b16s5": "778059a67cbaf1d0e0d3b0b55d479d069fc2dfa173694b61da1f988ac4a12387",
+            "b16s6": "ca015b19984aa6c03650b7f2086f9ca5de96d08ce782085316b413d41f34217a",
+            "b16v1": "3f04fd40540413f69ab3a128674317820a351490e9f06118545277a13e4c7bba",
+            "b17s1": "daedbfdca26e66803f3bbca7bbb1ef626fb8aee0ad7e756f19307b5f93ce562d",
+            "b17s2": "cd2dcc3d0978b3a8f38a828943e68981d03b5504a74dffb6cb2fa0f374d702b7",
+            "b17s3": "4c3eac1e69e07806672d1ec005978307f104ea879ff43dffad8702ae37186cf1",
+            "b17s4": "a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+            "b17s5": "274ee4cbf36c8965efe38c8ecb8eea9d69bead2638ee499f2abe5a8e4f07871c",
+            "b17v1": "f12b3b1de9f14f8a8cfa1b3095e3d03e841219f3bdefdbdacfa24bbb1cdcead3",
+            "b17v2": "936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+            "b18s1": "40d0c17e4e9e15cea30cba515c5b6ddfb219fc6759ee2df30c9f378d7d6c8d56",
+            "b18s2": "816208f0c75fe73cb1b5a3a291d73cb012dfb1ca5d26436cbdba3d32c9350105",
+            "b18s3": "4948990816d877727284e16655087c7c7fab02106d3c7f84b4e56288b46a498e",
+            "b18s4": "5d8db577c0d0771af19d0507355961121ad8a18e99a6e3e13a0fbc54df02f13c",
+            "b18v1": "6c98578deb63283b21e7debd0541c430c2d0a5e92a7ddabd9338ee242c5030ab",
+            "b18v2": "936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+            "b19s1": "15cb5c98e9ba0121bf07bde3e62ea6c74bb7838d064cb5977f9917acbb84b145",
+            "b19s2": "a0d8212b9cebe7771e58d3cf838933ef0ba4a3e12ae7b28459ab24006f7f4260",
+            "b19s3": "44a5c63c1a7b3c41f20b53bba6b9dbad1b9a43e54b10a923801999e74c9f132d",
+            "b19v1": "38809d4367d1971f617672c74879b963a28f5ded41dacc03ea52156311a7a267",
+            "b1s1": "c2aaa808ccfe2bcfa7cf67b723dc1590a97733261582952027e843f508ff979e",
+            "b1s2": "461a67bef43465aa837cd8348894d6c5b71865c15b46501f4808c03a90631787",
+            "b1s3": "24cafc2a95899924ca27f2ab8a245427ded7fa2fc2cfb249420b573ee88d8dd5",
+            "b1s4": "4e109b51ed3d744a21bdae3f563a5f9aa9a58e6f85d97e68db3d76463721baec",
+            "b1v1": "f04212bae1927bba8489c425a52a49557a76e932f994e4f9323e1795a75cdaa0",
+            "b1v2": "2dcf8649d1d084f8459a6974d09321be0c6a59b3e3e827b5247400f2e6d99412",
+            "b20s1": "fb6c44460d3203325d4019e9394d404d4c25c5763f0f44fa8e5d3eaa66eb3166",
+            "b20s2": "ce20e22dafe3476804818d912bb7495bfd48ae02a2c6f60ce875f553fb10aa2a",
+            "b20s3": "51635dbe2fe4f47cc35d1b00cbc31ecb9dbc549fc7c0032d7e9d5bb2a99ffb5f",
+            "b20v1": "9d70a57617ec8ff7d6529dd3f26c73ea22ba4281487f2b9d5fe723f7d1f504b8",
+            "b21s1": "455e45e91e6872129dbeffdb9cdf560f93d84c55adcefe0669e996c3995b0425",
+            "b21s2": "f52509f71ea94bf4ffbf0eeb7ba3d1f0b3d7b1a0756782ebda7601733ee76031",
+            "b21v1": "a246074f3e342b95decf05fe73e626a1cec6632a4ceda8197f5767688459f4ea",
+            "b21v2": "8b043513d6d1792699c3d0c9c33ae3a3de92634cee7d08975ffdb8379e26e3c1",
+            "b21v3": "874defcf454a43642a13882532b82de25141f7a835838c9a35f3a8ac2b07898f",
+            "b2s1": "f1a2e8f9568ccbb4d325b259a0729d76772459ddd7a063cec7929cbc6f7a8e14",
+            "b2s2": "04a11068d52e1639edf6d9640513d0b2e745e67f8ad48ba701755ac08082b2b4",
+            "b2s3": "d3f9d582347d553f61c662aa03fc45f5737f8f9221283cd1318af2135f28fa82",
+            "b2s4": "04407af3ea11278a15c67ff4ac0fd70f9d0c320d2195fa2fe1b87978474de1d6",
+            "b2v1": "757853c9b5d350fd529380cb71546809df557ecb8c777223dab040e26e47be64",
+            "b3s1": "fc359f569287eb1c0ba6ba9cd1e8a07ad2af410cda0b54efaafdb2d3f0b23a24",
+            "b3v1": "b14f8c63aa6c49fcab0dba5a60d65e9a83032fd966d6e023691187328a5fd0a8",
+            "b4s1": "f889d0f511ae52709c560240e5028c601c33be9c9eaa8be026e6f2d5dd3edc0d",
+            "b4v1": "088f8cd59e681197bb52ade970bab7fd369c51099a3189b45d25c87e4b76da84",
+            "b5s1": "548779f77d5a0d71dd391a3112756846ee5f44a1d9846f5a15744eec93e1d522",
+            "b5v1": "939b2cfb00472537abf4f3ce804421fd6c461675dfacf65de9d49b6798cbdfc3",
+            "b6s1": "57ea46ad818922ba9cbd615d7611bec92b65f6aab34a1c0f093c9414a90b6125",
+            "b6s2": "22506e1e36eea0c17db58420aaa277ab321992c18cea04c26ee37ed615432ca8",
+            "b6v1": "2ec89a5db8fdc0b01ae6230b226d41e9d57c94f1a9a150a7e6d216bfcf7c8015",
+            "b7s1": "de09f9b4c9cc5730050e7e7bb2fc38c3f601d7c6e61fbcb9910b64e87d1cbd1d",
+            "b7v1": "bac57a492ab486cdca081e78d1b04ac1a6eaeb0e15de6ef21e8cc3520fc9c279",
+            "b8s1": "91b89fc46210a9c5518eb1dcc61517ad0a7a5d3a167c0a67849f7d595202b09a",
+            "b8s2": "f41383c6b1c0069dab3cadae56a0a391a1da6cbcce63a315184ae37cee2db214",
+            "b8v1": "8c61c752eadcc9ea53a6715dd723af8b37308879e2497323fda495e4996611f9",
+            "b9s1": "e0daee67a5d42ee27f545d4c1c4de962990686c8c1825d61849a92a41482e8e4",
+            "b9v1": "247bd093efe661155f0781b339296dbf91fc806fdf5c7ba4a9012ffcfb53be4c"
+          },
+          "tools": {
+            "bash": "5.2.21(1)-release",
+            "buildx": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "compose": "2.38.2",
+            "curl": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+            "docker": "28.0.4 / 28.0.4",
+            "git": "git version 2.56.1",
+            "image": "ubuntu24 20261129.29.1",
+            "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+            "kubectl": "v1.37.3"
+          },
+          "workflow_path": ".github/workflows/lab-pilot.yml",
+          "workflow_revision": "b96f52325b9acfd2cbf4657d87205768498b5793"
+        }
+      }
+    }
+  }
 }
