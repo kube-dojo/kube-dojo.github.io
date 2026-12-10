@@ -491,7 +491,7 @@ spec:
   type: object
   x-kubernetes-validations:
     - rule: "self.tier != 'prod' || self.replicas >= 2"
-      messageExpression: "'prod websites need at least 2 replicas, got ' + string(self.replicas)"
+      messageExpression: "'prod websites need at least 2 replicas'"
       fieldPath: .replicas
   properties:
     replicas:
@@ -513,7 +513,7 @@ Four optional fields shape the error a caller sees:
 - `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.
 - `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.
 
-With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
+With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
 
 A rule that mentions `oldSelf` is a transition rule. It runs only on updates where an old value exists, so `self == oldSelf` makes a field immutable after creation without blocking the first write. The `optionalOldSelf` field changes that: the rule then also runs on create, with `oldSelf` as a CEL optional value.
 
@@ -1015,7 +1015,7 @@ spec:
                 - url
               x-kubernetes-validations:
                 - rule: "self.tier != 'prod' || self.replicas >= 2"
-                  messageExpression: "'prod websites need at least 2 replicas, got ' + string(self.replicas)"
+                  messageExpression: "'prod websites need at least 2 replicas'"
                   fieldPath: .replicas
               properties:
                 url:
@@ -1179,7 +1179,7 @@ EOF
 crdlab_must_fail 'tier is immutable' crdlab patch website shop --type=merge -p '{"spec":{"tier":"dev"}}'
 ```
 
-Expected results: `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`. The rule sits on `spec`, but `fieldPath` reports it at `spec.replicas`, and `messageExpression` filled in the defaulted value. The patch fails with `The Website "shop" is invalid: spec.tier: Invalid value: "dev": tier is immutable`, from the transition rule.
+Expected results: `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. The rule sits on `spec`, but `fieldPath` reports it at `spec.replicas`. The patch fails with `The Website "shop" is invalid: spec.tier: Invalid value: "dev": tier is immutable`, from the transition rule.
 
 ```bash
 crdlab patch crd websites.stable.example.com --type=json \
