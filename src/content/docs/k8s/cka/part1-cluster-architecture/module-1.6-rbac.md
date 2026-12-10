@@ -78,7 +78,7 @@ Structured authorization configuration has been stable since Kubernetes 1.32. Th
 
 </details>
 
-RBAC permissions are additive, which means there is no deny rule you can place in a Role to cancel a permission granted somewhere else. If Alice has one binding that grants `get` on pods and another binding that grants `delete` on pods, Alice has both powers. This additive model keeps evaluation predictable, but it also means least privilege must be designed by granting less, not by granting broadly and trying to subtract later.
+RBAC permissions are additive, which means there is no deny rule you can place in a Role to cancel a permission granted somewhere else. If Alice has one binding that grants `get` on pods and another binding that grants `delete` on pods, Alice has both powers. With additive rules, reducing access means removing or narrowing the grants that provide it.
 
 Admission control runs after a request passes authorization. A user may have RBAC permission to create pods and still have a pod rejected by Pod Security, quota, or image policy. Read the error message to identify which decision rejected the request. Both authorization and admission can return Forbidden.
 
@@ -611,7 +611,9 @@ kubectl auth whoami
 kubectl auth whoami --as=system:serviceaccount:default:myapp-sa
 ```
 
-The `kubectl auth can-i` command wraps Kubernetes authorization review APIs, including self reviews and impersonated checks. It is not a substitute for reading the Role and binding YAML, but it tells you what the API server would decide for a specific request. Use it before and after a change so you can distinguish "policy not applied" from "policy applied but still wrong." It prints `yes` and exits 0, or prints `no` (sometimes followed by a reason) and exits 1; an error such as a failed impersonation also exits 1 but prints nothing on standard output, so a script must read the output as well as the exit status.
+The `kubectl auth can-i` command wraps Kubernetes authorization review APIs, including self reviews and impersonated checks. The result reports the API server's decision for one request. It prints `yes` and exits 0, or prints `no` (sometimes followed by a reason) and exits 1; an error such as a failed impersonation also exits 1 but prints nothing on standard output, so a script must read the output as well as the exit status.
+
+**Lesson advice.** Read the Role and binding YAML alongside the result. Run the same check before and after a policy change to see whether it changed the decision.
 
 ```bash
 # Check your own permissions
