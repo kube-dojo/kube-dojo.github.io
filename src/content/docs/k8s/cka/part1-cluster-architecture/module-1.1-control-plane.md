@@ -367,7 +367,7 @@ Controllers solve a different problem. A controller is a reconciliation loop: it
 | **Node lifecycle** | Nodes, node Leases | Marks nodes `Unknown` when heartbeats stop and adds `node.kubernetes.io/unreachable` or `not-ready` taints |
 | **Taint eviction** | Nodes, Pods | Evicts Pods that do not tolerate a node's `NoExecute` taints (by default after 300 seconds for unreachable or not-ready nodes) |
 | **Job** | Jobs | Creates pods, tracks completion |
-| **EndpointSlice** | Services, Pods | Writes the EndpointSlices that list a Service's ready and serving Pods |
+| **EndpointSlice** | Services, Pods | Creates EndpointSlices that reference all Pods matching the Service selector and record serving, terminating, and ready conditions |
 | **Endpoints** | Services, Pods | Still maintains the legacy v1 Endpoints objects, an API deprecated since v1.33 <!-- exam-version-literal: historical 1.33 --> |
 | **ServiceAccount** | Namespaces | Creates default ServiceAccount |
 | **Namespace** | Namespaces | Cleans up resources when namespace deleted |
@@ -547,7 +547,7 @@ The final habit is to avoid changing multiple layers at once. If you edit a stat
 
 One useful way to practice this discipline is to narrate a failure in terms of verbs rather than nouns. Instead of saying "the scheduler is broken," say "the Pod has not been bound to a node." Instead of saying "the controller manager is broken," say "the Deployment has not produced a ReplicaSet" or "the ReplicaSet has not produced Pods." Verb-based descriptions keep you close to evidence, and they make peer handoffs clearer. Another engineer can test the same transition without inheriting your unproven conclusion.
 
-The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. For example, a Deployment may have a newer `metadata.generation` than `status.observedGeneration`, which means the controller has not yet processed the latest spec. A Pod may have a scheduled condition, a ready condition, and container state details that each belong to a different owner. Read these fields as breadcrumbs through the control loops.
+The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. For example, a Deployment may have a newer `metadata.generation` than `status.observedGeneration`, which means the controller has not yet processed the latest spec. The kubelet manages the PodScheduled condition and the Ready condition, and it updates the container statuses, so those fields are evidence of the kubelet's loop. Read these fields as breadcrumbs through the control loops.
 
 Be careful with label selectors during control plane diagnosis. A ReplicaSet controller counts Pods by selector, not by the story you have in your head. If a Pod template label does not match the selector, Kubernetes may reject the object, or a controller may ignore Pods you expected it to own. If a Service selector does not match ready Pods, the Service can exist while having no useful endpoints. These mistakes are not control plane process outages, but they look like broken automation until you verify the selector relationship.
 
@@ -587,6 +587,7 @@ The safest habit is to name the owner of the next state transition. API server o
 
 Use this framework when a cluster symptom looks broad but the exact component is unclear. Start with what still works, because negative evidence is often more useful than a long command list. If no `kubectl` command succeeds, move below the API and inspect the control plane node locally. If API reads work but writes are slow or failing, inspect API server readiness and etcd health. If objects are accepted but not acted on, follow the desired-state chain through controllers, scheduler, and kubelet.
 
+**Lesson advice.**
 ```
 Symptom observed
       |
@@ -977,7 +978,7 @@ cplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l'
 
 Expected results, either branch:
 
-- The loop finishes only when one component's container is gone and that same component's mirror Pod is gone. It does not print which file moved.
+- The loop tries at most 30 times, about 2 seconds apart, stops early when one component's container is gone and that same component's mirror Pod is gone, and otherwise ends so the block continues, and it does not print which file moved.
 - The backup command prints `1`.
 
 <details>
@@ -1222,6 +1223,7 @@ kubectl delete deployment watch-me
 
 Explore what etcd stores if you have `etcdctl` and the local certificates on a kubeadm control plane node. This reuses the client certificate the API server itself uses for etcd. Avoid listing all keys in production clusters because the output can be large and may expose sensitive object names.
 
+**Lesson advice.**
 ```bash
 # Set up an etcdctl alias (on the control plane node)
 alias etcdk='sudo etcdctl --endpoints=https://127.0.0.1:2379 \
@@ -1257,7 +1259,7 @@ for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube
 sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/
 for i in $(seq 1 60); do ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -n $ids ]] && break; sleep 2; done
 
-# 3. Verify recovery. The Ready wait runs only after the container is back.
+# 3. Verify recovery. The loop tries at most 60 times, about 2 seconds apart, then the Ready wait runs whether or not a container id is back.
 kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s
 sudo crictl ps --name kube-scheduler  # a new container ID
 kubectl run recovery-test --image=nginx:1.30
