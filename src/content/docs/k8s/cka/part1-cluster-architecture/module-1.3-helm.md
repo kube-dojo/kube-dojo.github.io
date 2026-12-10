@@ -281,7 +281,9 @@ helm get manifest web
 
 **Lesson advice.** The distinction between `helm get values` and `helm get values --all` is worth practicing.
 
-The first downloads the values file for the release, which is often what you need when diagnosing a surprising override. The second dumps all computed values, which is often what you need when reconstructing the full configuration that produced the current manifests.
+The first downloads the values file for the release. The second dumps all computed values.
+
+**Lesson advice.** Use the first to diagnose a surprising override and the second to reconstruct the full configuration behind the current manifests.
 
 ## Part 4: Customizing with Values and Understanding Precedence
 
@@ -1324,7 +1326,9 @@ Failure layer: combining `--reuse-values` with a chart version change and expect
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the release and every exercise object) and the run's private directory with its kubeconfig, values and rendered files, the Helm binary the block installed, and Helm configuration and cache. The function refuses to run unless this session created the cluster and `HELMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `HELMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's files, its `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, your own Helm settings, or your own `kubectl` cache.
+**Lesson advice.** Remove only what Setup created: this run's kind cluster (which also removes the release and every exercise object) and the run's private directory with its kubeconfig, values and rendered files, the Helm binary the block installed, and Helm configuration and cache.
+
+The function refuses to run unless this session created the cluster and `HELMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `HELMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's files, its `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, your own Helm settings, or your own `kubectl` cache.
 
 ```bash
 helmlab_cleanup() {

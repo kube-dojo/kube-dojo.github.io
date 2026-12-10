@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
-  "page_sha256": "19c94f7b0aeab36972bfbee1caefdd3918ef23f7f777b8099946429c1278d15e",
+  "page_sha256": "2686be19f5757975e1ef1af49b56c771b378ef853a9caf5e3f50cb7128119a9f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 420,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 950,
+      "line": 952,
       "lang": "bash",
       "sha256": "03f4301415011740b50b262493b8e961918af5f1016cffaa81ffdf2794ed702c",
       "statements": 5,
@@ -35,7 +35,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 1061,
+      "line": 1063,
       "lang": "bash",
       "sha256": "bd4a9a37c7f4e6f1973e7a5a5529adac0fcd825428d37e46b4246f0ec3983ceb",
       "run": "skip",
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 1067,
+      "line": 1069,
       "lang": "bash",
       "sha256": "e04f2eefd46889c735fa9f25ad191ac072ea4fee2644b5ac6b55d15f2e94d447",
       "run": "skip",
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 1: Find the Chart in a Repository",
-      "line": 1075,
+      "line": 1077,
       "lang": "bash",
       "sha256": "fda499c02e67d3ee975b0db4e6ed055b985cbcc699077d1defbb52c3b364142f",
       "statements": 5,
@@ -76,7 +76,7 @@
     {
       "n": 5,
       "heading": "Task 2: Inspect the Pinned Chart Before Installing",
-      "line": 1094,
+      "line": 1096,
       "lang": "bash",
       "sha256": "3c34db6fa4fbd7ac1bd4591b9c2e5090037fc124e2c5499e353c4b2b88e35ca3",
       "statements": 5,
@@ -104,7 +104,7 @@
     {
       "n": 6,
       "heading": "Task 3: Write a Values File and Render Before Installing",
-      "line": 1118,
+      "line": 1120,
       "lang": "bash",
       "sha256": "b71378d443e57dd0cf208f234b392497ee220568a9017aa49e75385ac97d481e",
       "statements": 7,
@@ -136,7 +136,7 @@
     {
       "n": 7,
       "heading": "Task 4: Install and Verify Both Layers",
-      "line": 1152,
+      "line": 1154,
       "lang": "bash",
       "sha256": "47b2482c6534607b328f17558cf425dec784192d14905d172f1f04cb7622d91e",
       "statements": 4,
@@ -165,7 +165,7 @@
     {
       "n": 8,
       "heading": "Task 5: The Upgrade That Drops Your Values",
-      "line": 1170,
+      "line": 1172,
       "lang": "bash",
       "sha256": "5357a0c98c62c349aa30327d9b1aa6f99508a838a4a3e465bce6f6aa35420821",
       "statements": 2,
@@ -180,7 +180,7 @@
     {
       "n": 9,
       "heading": "Task 5: The Upgrade That Drops Your Values",
-      "line": 1181,
+      "line": 1183,
       "lang": "bash",
       "sha256": "377f3adc22ec75c8ba0e3461265ee8eb4a7d17af4ec429de2f97bee381c4fb9d",
       "statements": 3,
@@ -202,7 +202,7 @@
     {
       "n": 10,
       "heading": "Task 6: Read the History and Roll Back",
-      "line": 1196,
+      "line": 1198,
       "lang": "bash",
       "sha256": "708bf0e21ff45c99e6d53835800fc68b909083e8854db7e5d2088795c834ff1c",
       "statements": 5,
@@ -227,7 +227,7 @@
     {
       "n": 11,
       "heading": "Task 7: Upgrade Narrowly Without Losing Values",
-      "line": 1221,
+      "line": 1223,
       "lang": "bash",
       "sha256": "45d590f1482f59b8bbfc321f4bcce8f74a67f14148c9dcbebb347aa884e7cd8f",
       "statements": 3,
@@ -248,7 +248,7 @@
     {
       "n": 12,
       "heading": "Task 8: Read Helm's Release Records",
-      "line": 1240,
+      "line": 1242,
       "lang": "bash",
       "sha256": "70b41a9a2e192b4bcaff5626afd2d1997becadbea220d21bddbf0c6080958e2b",
       "statements": 2,
@@ -271,7 +271,7 @@
     {
       "n": 13,
       "heading": "Task 9: Uninstall, Keeping History, Then Purge",
-      "line": 1249,
+      "line": 1251,
       "lang": "bash",
       "sha256": "611323b1571f4da9a5b7d2adca04994d6f0c7311770106223d3691281017ecea",
       "statements": 8,
@@ -291,7 +291,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 1330,
+      "line": 1334,
       "lang": "bash",
       "sha256": "b69b2569ff8571b6bfb2b90be3fbef03c849d7f720694d7eff727b8afbc58604",
       "statements": 2,
