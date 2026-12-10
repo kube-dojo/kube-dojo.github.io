@@ -56,9 +56,10 @@
       "claim_text": "  url: https://killercoda.com/kubedojo/scenario/cka-1.3-helm",
       "line_start": 9,
       "line_end": 9,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe",
+        "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.3-helm/index.json"
       ]
     },
     {
@@ -86,9 +87,10 @@
       "claim_text": "  environment: kubernetes",
       "line_start": 12,
       "line_end": 12,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe",
+        "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.3-helm/index.json"
       ]
     },
     {
@@ -137,9 +139,9 @@
       "claim_text": "After completing this module, you will be able to:",
       "line_start": 28,
       "line_end": 28,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -151,7 +153,8 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://helm.sh/docs/helm/helm_get_manifest/",
+        "https://helm.sh/docs/helm/helm_history/"
       ]
     },
     {
@@ -173,12 +176,12 @@
       "line_end": 32,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://helm.sh/docs/helm/helm_rollback/",
         "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
@@ -211,17 +214,12 @@
     },
     {
       "claim_id": "CKA13-F0017",
-      "claim_text": "Helm exists to make that kind of multi-object rollout behave like a single versioned release. Instead of treating each manifest as an isolated file, Helm packages templates, default values, dependencies, and metadata into a chart, then records each install, upgrade, rollback, and uninstall as release history stored inside the cluster. The operational advantage is not only convenience; it is the ability to ask, \"What did we deploy, with which values, in which namespace, and how do we return to a known working revision?\"",
+      "claim_text": "Helm packages templates, default values, dependencies, and metadata into a chart",
       "line_start": 39,
       "line_end": 39,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -238,28 +236,33 @@
     },
     {
       "claim_id": "CKA13-F0019",
-      "claim_text": " The skill behind those tasks is knowing how to inspect a chart, render what Helm will send to the API server, override values in a predictable order, diagnose why a release cannot be found, and choose a rollback or uninstall action that matches the situation. This module teaches Helm as a release-management tool first and a command-line shortcut second, because that framing is what keeps complex Kubernetes applications understandable under pressure.",
+      "claim_text": "override values in a predictable order",
       "line_start": 41,
       "line_end": 41,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
       "claim_id": "CKA13-F0020",
-      "claim_text": "Helm is often introduced as \"the package manager for Kubernetes,\" and the analogy is useful as long as you do not stop there. A Linux package manager installs files onto a machine and tracks the package version; Helm renders Kubernetes manifests from templates, submits them to the API server, and tracks the release revision in Kubernetes Secrets. That release record matters because Kubernetes itself does not know that a Deployment, Service, ConfigMap, and Ingress were meant to travel together as one application unit.",
+      "claim_text": "Helm renders Kubernetes manifests from templates",
       "line_start": 45,
       "line_end": 45,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/services-networking/ingress/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/topics/charts/",
+        "https://helm.sh/docs/helm/helm_get_manifest/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0020b",
+      "claim_text": "tracks the release revision in Kubernetes Secrets",
+      "line_start": 45,
+      "line_end": 45,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
       ]
     },
     {
@@ -269,22 +272,19 @@
       "line_end": 47,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/topics/charts/",
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
       "claim_id": "CKA13-F0022",
-      "claim_text": "| **Chart** | A package of Kubernetes resource templates, default values, and metadata (like a .deb or .rpm) |",
+      "claim_text": "| **Chart** | A package of Kubernetes resource templates, default values, and metadata",
       "line_start": 51,
       "line_end": 51,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -294,7 +294,9 @@
       "line_end": 52,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/helm/helm_history/"
       ]
     },
     {
@@ -304,11 +306,8 @@
       "line_end": 53,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/topics/charts/",
+        "https://helm.sh/docs/topics/registries/"
       ]
     },
     {
@@ -318,53 +317,93 @@
       "line_end": 54,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/chart_template_guide/values_files/",
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
       "claim_id": "CKA13-F0026",
-      "claim_text": " The CLI reads a chart and its values, renders ordinary Kubernetes YAML on your machine, sends that YAML to the API server using your current Kubernetes credentials, and stores a release record for future status, history, upgrade, and rollback operations. Nothing runs in the cluster on Helm's behalf; the stored release Secret is the memory that lets Helm reason about revisions.",
+      "claim_text": "renders ordinary Kubernetes YAML on your machine",
+      "line_start": 56,
+      "line_end": 56,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/helm/helm_template/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0026b",
+      "claim_text": "Nothing runs in the cluster on Helm's behalf",
+      "line_start": 56,
+      "line_end": 56,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0026c",
+      "claim_text": "stores a release record for future status, history, upgrade, and rollback operations",
       "line_start": 56,
       "line_end": 56,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
       "claim_id": "CKA13-F0027",
-      "claim_text": "Helm 3 removed Tiller, the in-cluster server component used by Helm 2. That architectural change is more than trivia: Helm now talks directly to the Kubernetes API using your kubeconfig and your RBAC permissions, so an install fails if your identity cannot create the target resources. ",
+      "claim_text": "Helm 3 removed Tiller, the in-cluster server component used by Helm 2.",
       "line_start": 67,
       "line_end": 67,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/releases/version-skew-policy/#kubectl",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
-        "https://www.cncf.io/projects/helm/",
-        "https://www.cncf.io/announcements/2020/04/30/cloud-native-computing-foundation-announces-helm-graduation/"
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
       "claim_id": "CKA13-F0028",
-      "claim_text": "Helm 4, released in November 2025, keeps that client-only model. Its largest operational change is how it sends objects: a new Helm 4 release uses Kubernetes server-side apply, so the API server merges the fields and records Helm as their field manager, while upgrades and rollbacks keep the method the release already used. A few flags were also renamed. The snapshot in Part 2 lists the differences you are likely to meet.",
+      "claim_text": "Helm 4, released in November 2025",
       "line_start": 69,
       "line_end": 69,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
+        "https://helm.sh/blog/helm-4-released/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0028b",
+      "claim_text": "a new Helm 4 release uses Kubernetes server-side apply",
+      "line_start": 69,
+      "line_end": 69,
+      "kind": "external",
+      "candidate_source_refs": [
         "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://helm.sh/docs/helm/helm_install/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0028c",
+      "claim_text": "while upgrades and rollbacks keep the method the release already used",
+      "line_start": 69,
+      "line_end": 69,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/docs/helm/helm_rollback/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0028d",
+      "claim_text": "A few flags were also renamed.",
+      "line_start": 69,
+      "line_end": 69,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -374,11 +413,8 @@
       "line_end": 72,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://github.com/helm/helm/releases/tag/v3.0.0",
+        "https://helm.sh/docs/intro/install/"
       ]
     },
     {
@@ -388,11 +424,7 @@
       "line_end": 75,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
@@ -400,12 +432,9 @@
       "claim_text": "**Pause and predict:** if two engineers install the same `podinfo/podinfo` chart as releases named `web` and `admin` in the same namespace, do they share one release history or get two independent histories?",
       "line_start": 79,
       "line_end": 79,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -413,9 +442,9 @@
       "claim_text": "<details>\n<summary>Check your prediction</summary>",
       "line_start": 81,
       "line_end": 82,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -427,9 +456,9 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/helm/helm_get_values/"
       ]
     },
     {
@@ -439,17 +468,8 @@
       "line_end": 92,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
         "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
@@ -459,19 +479,7 @@
       "line_end": 94,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/intro/install/"
       ]
     },
     {
@@ -482,13 +490,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -498,7 +500,7 @@
       "line_end": 98,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://github.com/helm/helm/releases"
       ]
     },
     {
@@ -509,13 +511,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -525,11 +521,8 @@
       "line_end": 105,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://helm.sh/docs/intro/install/",
+        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4"
       ]
     },
     {
@@ -539,14 +532,7 @@
       "line_end": 110,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://helm.sh/docs/intro/install/"
       ]
     },
     {
@@ -554,27 +540,50 @@
       "claim_text": "# Verify the client and the cluster it will talk to",
       "line_start": 113,
       "line_end": 113,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
       "claim_id": "CKA13-F0042",
-      "claim_text": "> **Helm snapshot — as of 2026-11. Helm ships a new minor about every four months; verify against the Helm releases page and version skew policy before relying on specifics.** Helm 4.3.2, released 2026-11-13, is the current release, and Helm's version skew table lists Kubernetes 1.37 to 1.34 for Helm 4.3.x (and for Helm 3.22.x). Helm 3.22, released in September 2026, is the last Helm 3 minor: the Helm maintainers ended Helm 3 bug fixes with it and end security fixes on 10 February 2027. The Linux Foundation's CKA exam pages state the Kubernetes version but not a Helm version (checked 2026-11-30), ",
+      "claim_text": "Helm's version skew table lists Kubernetes 1.37 to 1.34 for Helm 4.3.x (and for Helm 3.22.x).",
       "line_start": 120,
       "line_end": 120,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
         "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/v3/topics/version_skew/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0042b",
+      "claim_text": "Helm 4.3.2, released 2026-11-13",
+      "line_start": 120,
+      "line_end": 120,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0042c",
+      "claim_text": "end security fixes on 10 February 2027",
+      "line_start": 120,
+      "line_end": 120,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/blog/helm-v3-end-of-life"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0042d",
+      "claim_text": "The Linux Foundation's CKA exam pages state the Kubernetes version but not a Helm version",
+      "line_start": 120,
+      "line_end": 120,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
       ]
     },
     {
@@ -582,33 +591,21 @@
       "claim_text": " Many older tutorials install Bitnami charts such as `bitnami/nginx`; Bitnami stopped publishing updated charts and most versioned free images to its public catalog in 2025 and warns that those charts no longer deploy out of the box without image overrides, so this lesson uses the podinfo chart instead. <!-- exam-version-literal: example 1.34 1.37 -->",
       "line_start": 120,
       "line_end": 120,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://github.com/bitnami/charts/issues/35164",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe",
+        "https://github.com/bitnami/charts/issues/35164"
       ]
     },
     {
       "claim_id": "CKA13-F0044",
-      "claim_text": "| `helm list` with no status flag | Shows deployed and failed releases only; add `-a`/`--all` for every status | Shows releases in every status; there is no `--all` flag (`Error: unknown flag: --all`) |",
+      "claim_text": "| `helm list` with no status flag | Shows deployed and failed releases only; add `-a`/`--all` for every status | Shows releases in every status",
       "line_start": 124,
       "line_end": 124,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/"
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://helm.sh/docs/helm/helm_list/"
       ]
     },
     {
@@ -618,9 +615,9 @@
       "line_end": 125,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/blog/helm-v3-end-of-life",
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -630,8 +627,9 @@
       "line_end": 126,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/blog/helm-v3-end-of-life",
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -641,8 +639,10 @@
       "line_end": 127,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/docs/helm/helm_install/",
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
@@ -652,16 +652,7 @@
       "line_end": 128,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -684,7 +675,8 @@
       "line_end": 130,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
     {
@@ -694,8 +686,7 @@
       "line_end": 131,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/registries/",
-        "https://github.com/stefanprodan/podinfo/releases/tag/6.17.0"
+        "https://helm.sh/docs/topics/registries/"
       ]
     },
     {
@@ -715,12 +706,7 @@
       "line_end": 135,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/topics/charts/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -730,12 +716,8 @@
       "line_end": 138,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
       ]
     },
     {
@@ -755,8 +737,7 @@
       "line_end": 144,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -766,7 +747,7 @@
       "line_end": 147,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -807,7 +788,6 @@
       "line_end": 153,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
@@ -835,8 +815,7 @@
       "line_end": 160,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -846,7 +825,7 @@
       "line_end": 163,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -876,13 +855,8 @@
       "line_end": 172,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://helm.sh/docs/helm/helm_show_values/"
       ]
     },
     {
@@ -892,7 +866,7 @@
       "line_end": 176,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -920,7 +894,7 @@
       "line_end": 179,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -930,7 +904,7 @@
       "line_end": 182,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -940,7 +914,7 @@
       "line_end": 185,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -950,7 +924,7 @@
       "line_end": 188,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -960,9 +934,7 @@
       "line_end": 191,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -972,7 +944,7 @@
       "line_end": 194,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -982,7 +954,7 @@
       "line_end": 197,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -992,7 +964,6 @@
       "line_end": 200,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
         "https://helm.sh/docs/helm/helm_template/"
       ]
     },
@@ -1019,17 +990,9 @@
       "claim_text": "Before running this, what output do you expect from `helm template web podinfo/podinfo` compared with `helm install web podinfo/podinfo --dry-run=client`?",
       "line_start": 206,
       "line_end": 206,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1037,9 +1000,9 @@
       "claim_text": "<details>\n<summary>Compare template output with a client dry run</summary>",
       "line_start": 208,
       "line_end": 209,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1087,12 +1050,8 @@
       "line_end": 218,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/helm/helm_list/"
       ]
     },
     {
@@ -1102,7 +1061,7 @@
       "line_end": 221,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_list/"
       ]
     },
     {
@@ -1126,7 +1085,7 @@
       "line_end": 229,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -1136,7 +1095,7 @@
       "line_end": 232,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_get_values/"
       ]
     },
     {
@@ -1146,7 +1105,7 @@
       "line_end": 235,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_get_values/"
       ]
     },
     {
@@ -1156,7 +1115,8 @@
       "line_end": 238,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_get_values/",
+        "https://helm.sh/docs/helm/helm_get_manifest/"
       ]
     },
     {
@@ -1166,7 +1126,7 @@
       "line_end": 241,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_get_manifest/"
       ]
     },
     {
@@ -1176,9 +1136,7 @@
       "line_end": 245,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
@@ -1188,9 +1146,8 @@
       "line_end": 249,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
         "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1198,16 +1155,9 @@
       "claim_text": "**Pause and predict:** You run `helm install my-app podinfo/podinfo --set replicaCount=3 -f values.yaml` where `values.yaml` contains `replicaCount: 5`. How many replicas will you get?",
       "line_start": 251,
       "line_end": 251,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1215,9 +1165,9 @@
       "claim_text": "<details>\n<summary>Check your prediction</summary>",
       "line_start": 253,
       "line_end": 254,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1227,9 +1177,7 @@
       "line_end": 256,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
@@ -1303,7 +1251,7 @@
       "line_end": 279,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1355,9 +1303,7 @@
       "line_end": 320,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1377,7 +1323,7 @@
       "line_end": 327,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -1395,13 +1341,9 @@
       "claim_text": "Which approach would you choose here and why: one long `helm upgrade` command with ten `--set` flags, or a reviewed `production-values.yaml` file plus one temporary `--set image.tag=...` override during a rollback rehearsal?",
       "line_start": 334,
       "line_end": 334,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1409,11 +1351,9 @@
       "claim_text": "<details>\n<summary>Compare a long --set command with a values file</summary>",
       "line_start": 336,
       "line_end": 337,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1516,9 +1456,7 @@
       "line_end": 359,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -1528,7 +1466,7 @@
       "line_end": 362,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -1538,7 +1476,7 @@
       "line_end": 365,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -1548,7 +1486,7 @@
       "line_end": 368,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -1571,7 +1509,7 @@
       "line_end": 375,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_history/"
       ]
     },
     {
@@ -1579,11 +1517,9 @@
       "claim_text": "# Output shape (times are examples):",
       "line_start": 378,
       "line_end": 378,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1593,7 +1529,7 @@
       "line_end": 379,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_history/"
       ]
     },
     {
@@ -1664,8 +1600,7 @@
       "line_end": 392,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://helm.sh/docs/helm/helm_rollback/"
       ]
     },
     {
@@ -1675,8 +1610,7 @@
       "line_end": 395,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://helm.sh/docs/helm/helm_rollback/"
       ]
     },
     {
@@ -1754,7 +1688,7 @@
       "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_uninstall/"
       ]
     },
     {
@@ -1764,7 +1698,8 @@
       "line_end": 411,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -1774,7 +1709,7 @@
       "line_end": 414,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_uninstall/"
       ]
     },
     {
@@ -1811,10 +1746,8 @@
       "line_end": 420,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1838,7 +1771,7 @@
       "line_end": 426,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1848,7 +1781,7 @@
       "line_end": 427,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1858,7 +1791,7 @@
       "line_end": 428,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1868,7 +1801,7 @@
       "line_end": 429,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1878,9 +1811,7 @@
       "line_end": 430,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1900,7 +1831,7 @@
       "line_end": 435,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
     {
@@ -1910,7 +1841,7 @@
       "line_end": 436,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1932,7 +1863,7 @@
       "line_end": 438,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1940,14 +1871,9 @@
       "claim_text": "**Pause and predict:** You delete the Kubernetes Secrets that store a Helm release's metadata, the ones labeled `owner=helm`. Can you still run `helm upgrade` or `helm rollback` on that release?",
       "line_start": 441,
       "line_end": 441,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1955,9 +1881,9 @@
       "claim_text": "<details>\n<summary>Check your prediction</summary>",
       "line_start": 443,
       "line_end": 444,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1995,9 +1921,9 @@
       "claim_text": "# templates/deployment.yaml (simplified)",
       "line_start": 455,
       "line_end": 455,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2022,7 +1948,7 @@
       "line_end": 472,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_template/"
       ]
     },
     {
@@ -2113,9 +2039,7 @@
       "line_end": 499,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -2135,8 +2059,7 @@
       "line_end": 512,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -2181,7 +2104,8 @@
       "line_end": 529,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/",
+        "https://helm.sh/docs/helm/helm_template/"
       ]
     },
     {
@@ -9165,6 +9089,16 @@
       "snapshot_digest": "sha256:dc9eeda1dd4a3c6197482e7fc4af5d6d14e719312257e1c59531affd7dec674a",
       "path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
       "text": "---\ncitations_verified: true\ntitle: \"Module 1.4: Kustomize - Template-Free Configuration\"\nslug: k8s/cka/part1-cluster-architecture/module-1.4-kustomize\nrevision_pending: false\nsidebar:\n  order: 5\nlab:\n  id: cka-1.4-kustomize\n  url: https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize\n  duration: \"35 min\"\n  difficulty: intermediate\n  environment: kubernetes\n---\n\n> **Complexity**: `[MEDIUM]` - Essential CKA skill; Kustomize is built into `kubectl`\n>\n> **Time to Complete**: 40-55 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.\n>\n> **Prerequisites**: Module 0.1 (working cluster), basic YAML knowledge, comfortable reading Deployments and Services\n>\n> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked on 2026-11-30 against the Kubernetes 1.37 documentation and source and against Kustomize v5.8.1, the version built into `kubectl` v1.37.0; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: example 1.37 -->\n\n**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.4) (7 units, browser-only progress, no analytics).\n\n---\n\n## Learning Outcomes\n\nAfter this module, you will be able to:\n\n- **Design** a base-and-overlay directory structure that keeps shared Kubernetes manifests reusable while allowing environment-specific changes.\n- **Apply** Kustomize transformations for namespaces, names, labels, images, ConfigMaps, Secrets, and patches without editing the base resources.\n- **Debug** rendered Kustomize output before applying it to a cluster, using `kubectl kustomize`, `kubectl diff -k`, and dry-run validation.\n- **Evaluate** when Kustomize is the right tool compared with Helm, plain `kubectl apply`, or a GitOps controller.\n- **Repair** common overlay failures such as bad relative paths, patch target mismatches, selector label damage, generator hash surprises, and the deprecated fields that current Kustomize warns about.\n\n---\n\n## Why This Module Matters\n\nHypothetical scenario: A platform team inherits a Kubernetes repository with three nearly identical folders named `dev`, `staging`, and `prod`. Each folder contains a Deployment, Service, ConfigMap, and Ingress for the same application. During an incident, the team patches a missing readiness probe in production, then forgets to apply the same fix to staging. Two weeks later, staging passes a release candidate that production would have rejected. The outage was not caused by Kubernetes being unpredictable; it was caused by configuration drift that the repository design made easy.\n\nKustomize solves that exact class of problem by separating what stays the same from what changes by environment. The shared application shape lives in a base. Each environment has an overlay that references the base and describes only the differences: namespace, image tag, replica count, labels, resource limits, or generated configuration. The learner still works with normal Kubernetes YAML, but the final manifest is assembled by a deterministic renderer before `kubectl` sends anything to the API server.\n\nFor the CKA, Kustomize matters because it is built into `kubectl` and appears in practical tasks where speed and correctness both matter. You may be asked to apply a provided overlay, fix a broken `kustomization.yaml`, preview rendered output, or patch a Deployment without modifying the base. Outside the exam, the same skills show up in GitOps repositories, promotion workflows, and multi-environment application delivery.\n\n> **The Transparent Film Analogy**\n>\n> Think of Kustomize like transparent film overlays on a projector. The base slide contains the stable application: Deployment, Service, labels, probes, and container ports. The production film adds five replicas and stronger resource limits. The development film adds a different namespace and a cheaper image tag. Each film changes what the audience sees, but the original slide remains intact and reusable.\n\n---\n\n## Part 1: The Mental Model\n\nKustomize is not a package manager and it is not a template engine. [It is a manifest renderer that reads Kubernetes resources, runs generators, applies patches and transformations, and prints the final YAML.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) That distinction matters because Kustomize does not install release history, manage chart dependencies, or remember a previous deployment. It produces manifests; `kubectl apply -k` then applies those manifests.\n\nThe first habit to build is previewing the rendered output before you apply it. The command `kubectl kustomize <directory>` prints the YAML that Kustomize would generate. The command `kubectl apply -k <directory>` renders and applies that same output. In the exam and in real clusters, previewing first catches broken paths, incorrect names, unwanted selector changes, and surprising generated names before they become API objects.\n\nThe mental model becomes easier if you separate three moments in time. First, you have source files in Git, which may include a base, one or more overlays, patches, and generator inputs. Second, Kustomize renders those files into a single stream of ordinary Kubernetes YAML. Third, `kubectl apply` compares that rendered YAML with cluster state and submits create or update requests to the API server. Most confusing Kustomize bugs happen because a learner skips the middle moment and assumes the files on disk are the same thing as the objects Kubernetes will receive.\n\nThat middle moment is also where Kustomize earns its place in a CKA workflow. You do not need a cluster to answer many questions about a broken overlay, because the renderer can prove whether paths, names, patches, and generated references line up. When a task is under time pressure, this matters more than it first appears. A failed apply can leave you reading server errors, admission messages, and partial object state, while a failed render usually points back to a specific local directory or file that you can repair directly.\n\n```text\n┌────────────────────────────────────────────────────────────────┐\n│                     Kustomize Rendering Flow                    │\n│                                                                │\n│   base/                              overlays/prod/             │\n│   ┌──────────────────────┐          ┌────────────────────────┐  │\n│   │ deployment.yaml       │          │ kustomization.yaml      │  │\n│   │ service.yaml          │          │ patch-replicas.yaml     │  │\n│   │ kustomization.yaml    │          │ patch-resources.yaml    │  │\n│   └──────────┬───────────┘          └───────────┬────────────┘  │\n│              │                                  │               │\n│              └──────────────┬───────────────────┘               │\n│                             ▼                                   │\n│                    ┌─────────────────┐                          │\n│                    │ Kustomize build │                          │\n│                    │ render only     │                          │\n│                    └────────┬────────┘                          │\n│                             ▼                                   │\n│                  final Kubernetes YAML                          │\n│                             │                                   │\n│                 kubectl apply sends this                        │\n│                             ▼                                   │\n│                    Kubernetes API server                        │\n└────────────────────────────────────────────────────────────────┘\n```\n\nThe base should be boring. It should define the objects that every environment needs, with safe defaults and names that make sense before environment-specific prefixes are added. The overlay should be small and opinionated. It says, \"for this environment, use this namespace, this image tag, these resource limits, and these generated configuration values.\"\n\nA useful review question is whether a future teammate could read the base without knowing which environment will use it. If the answer is yes, the base is probably doing its job. If the base mentions production-only replica counts, development-only debug flags, or a staging-only namespace, then the repository is starting to hide environment decisions in the shared layer. Kustomize does not stop you from making that design mistake, so the discipline has to come from how you divide the files.\n\n| Term | What it means | Practical test |\n|------|---------------|----------------|\n| **Base** | A directory containing reusable Kubernetes resources and a `kustomization.yaml` that lists them. | Could another environment reuse this without copying files? |\n| **Overlay** | A directory with its own `kustomization.yaml` that references a base and adds environment-specific changes. | Does this contain only what differs for one environment? |\n| **Patch** | A partial YAML document or JSON patch that modifies a matching resource in the rendered set. | Does the target match the resource kind and its name as it arrives from the base? |\n| **Transformer** | A Kustomize feature that changes many resources, such as names, namespaces, labels, annotations, or images. | Would it apply consistently across all included resources? |\n| **Generator** | A feature that creates ConfigMaps or Secrets from literals, files, or environment files. | Does the generated object name change when content changes? |\n| **Rendered output** | The final YAML produced by Kustomize before it is applied to Kubernetes. | Did you inspect this before changing the cluster? |\n\n**Pause and predict:** Before reviewing the base manifests, consider what belongs in a shared base versus an environment overlay for a web application. Should a large scale setting like `replicas: 10` be defined in the base or in an overlay?\n\n<details>\n<summary>Check your prediction</summary>\n\nA production replica count such as `replicas: 10` belongs in an environment overlay rather than the shared base. The base should define only generic workload structures that all targets share safely, leaving environment-specific scale, resource boundaries, and capacity tuning to individual overlays.\n\n</details>\n\nEvaluating which fields belong in shared foundations versus environment customizations is a fundamental architectural discipline when constructing reproducible multi-cluster delivery pipelines.\n\n---\n\n## Part 2: Build a Clean Base\n\nA base directory starts with normal Kubernetes manifests. There is no special syntax inside the Deployment or Service just because Kustomize will render them. This is one reason Kustomize works well for teams that already know Kubernetes YAML: the base remains readable by standard Kubernetes tooling, code review, and documentation.\n\nThe base also needs a kustomization file. This file is the local build recipe. It tells Kustomize which resources belong in this unit and which transformations or generators should run. [The directory you pass to `kubectl kustomize` or `kubectl apply -k` must contain one.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) Kustomize accepts exactly one of three names, `kustomization.yaml`, `kustomization.yml`, or `Kustomization`: with none it fails with an error that says `unable to find one of` and lists those names, and with two it refuses to guess (`Found multiple kustomization files`).\n\nA common convention in interactive shells is to shorten `kubectl`, but that habit is risky in training material and copied scripts because aliases often do not expand in non-interactive execution. The CKA environment may also start from a clean shell, so this module uses the full `kubectl` command everywhere. Before you begin a timed task, a safer readiness check is to confirm that the real binary is available and that its client version prints as expected.\n\n```bash\nkubectl version --client\n```\n\nOn a `kubectl` `v1.37.0` client this prints two lines, `Client Version: v1.37.0` and `Kustomize Version: v5.8.1`. The second line matters more than it looks. `kubectl kustomize` and `kubectl apply -k` run the Kustomize library compiled into your client, not anything installed on the cluster, so the client decides which Kustomize fields, warnings, and flags you get. Part 7 keeps a dated snapshot of which client carries which Kustomize.\n\nThe following base defines a small web application. It deliberately keeps the namespace out of the base because namespaces usually differ by environment. It also uses stable labels for selectors and pod matching. Later sections will explain why changing selector labels casually is one of the easiest ways to break an otherwise valid overlay.\n\n```bash\nmkdir -p webapp/base\n```\n\n```yaml\n# webapp/base/deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\n  labels:\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/component: frontend\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: webapp\n      app.kubernetes.io/component: frontend\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/name: webapp\n        app.kubernetes.io/component: frontend\n    spec:\n      containers:\n        - name: webapp\n          image: nginx:1.25\n          ports:\n            - containerPort: 80\n          resources:\n            requests:\n              memory: \"64Mi\"\n              cpu: \"100m\"\n```\n\n```yaml\n# webapp/base/service.yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: webapp\n  labels:\n    app.kubernetes.io/name: webapp\nspec:\n  selector:\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/component: frontend\n  ports:\n    - name: http\n      port: 80\n      targetPort: 80\n```\n\n```yaml\n# webapp/base/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - deployment.yaml\n  - service.yaml\n```\n\nPreview the base before creating overlays. This step teaches you to treat Kustomize as a renderer first and an apply mechanism second. If the rendered base is invalid, every overlay that references it inherits the problem.\n\n```bash\nkubectl kustomize webapp/base/\n```\n\nYou should see a Deployment and a Service. Nothing has been applied to the cluster yet. The command is safe because it only prints YAML. If you want Kubernetes client-side validation without changing the cluster, pipe the rendered output to a dry-run apply.\n\n```bash\nkubectl kustomize webapp/base/ | kubectl apply --dry-run=client -f -\n```\n\nThe base is intentionally minimal, but it is not a stub. It contains the API resources that define the workload shape. The overlay will decide the environment, image version, replica count, and operational policy. That separation is what prevents environment drift from becoming a maintenance habit.\n\nNotice that the base Deployment and Service use the same stable label pair for the selector relationship. This is deliberate because selector labels are part of the contract between objects, not merely decorative metadata. A Service that selects pods by `app.kubernetes.io/name` and `app.kubernetes.io/component` must continue to find pods after the overlay renders. When you later add environment labels, prefixes, and image changes, you should verify that those changes do not accidentally change the meaning of the selector contract.\n\nThere is also a practical exam reason to keep the base small and conventional. If the base is valid Kubernetes YAML, you can reason about it with the same habits you already use for Deployments and Services. You can inspect `spec.selector.matchLabels`, compare it with the pod template labels, and check the container image without learning a second syntax. Kustomize adds composition around those objects; it does not replace the need to understand the objects themselves.\n\n---\n\n## Part 3: Add Overlays Without Copying the Base\n\nAn overlay references the base by relative path. If the overlay is in `webapp/overlays/dev/`, then `../../base` means \"go up from `dev` to `overlays`, go up from `overlays` to `webapp`, then enter `base`.\" Most beginner Kustomize failures are not YAML syntax failures; they are path failures caused by counting directory levels incorrectly.\n\nThe development overlay below adds a namespace, a name prefix, and an environment label. The prefix prevents name collisions when multiple rendered variants share a cluster. The namespace keeps objects in the correct administrative boundary. The label makes it easy to query, filter, and operate on all resources for the development environment.\n\n```bash\nmkdir -p webapp/overlays/dev webapp/overlays/prod\n```\n\n```yaml\n# webapp/overlays/dev/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: dev-\nnamespace: development\n\nlabels:\n  - pairs:\n      environment: dev\n      app.kubernetes.io/managed-by: kustomize\n    includeSelectors: false\n    includeTemplates: true\n```\n\nThe `labels` field is safer here than a selector-changing label strategy, and its two switches decide exactly where the labels land. [With neither switch set, Kustomize adds the pairs only to each object's own `metadata.labels`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) `includeTemplates: true` also adds them to pod templates such as a Deployment's `spec.template.metadata.labels`, so the running Pods carry `environment: dev` and `kubectl get pods -l environment=dev` finds them, while selectors stay untouched. `includeSelectors: true` adds them to selectors as well as templates, which narrows what Services and Deployments select. For a new workload that may work. For an existing workload it changes the Deployment selector, which the API server rejects.\n\nThe important phrase in that paragraph is \"for an existing workload.\" Kubernetes allows many fields to change over time, but [in `apps/v1` a Deployment's `.spec.selector` is immutable after creation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/): the selector is identity, not decoration. If a label transformer changes selectors after the Deployment already exists, the API server rejects the update because the controller would no longer own the same pod set. Even if an object is new and the apply succeeds, selector changes can still surprise operators because the Service and Deployment may stop agreeing about which pods are part of the application.\n\n**Pause and predict:** When Kustomize renders an overlay configured with `namePrefix: dev-` targeting a base with a Service named `webapp`, will the resulting Service be named `webapp`, `dev-webapp`, or `webapp-dev`?\n\n<details>\n<summary>Check your prediction</summary>\n\nThe rendered Service will be named `dev-webapp`. The transformer prepends prefix strings directly to `metadata.name` across all managed resources in the compilation unit.\n\n</details>\n\nExamining rendered resource identifiers prior to applying an overlay ensures that internal network routing, service discovery endpoints, and ingress definitions align predictably across deployment environments.\n\n```bash\nkubectl kustomize webapp/overlays/dev/\n```\n\nA production overlay usually needs stronger differences. It may change replicas, image tags, resource limits, generated configuration, or annotations used by policy and observability tools. The key is that the overlay still avoids copying the entire Deployment. It expresses only the production-specific decisions.\n\nProduction is the environment where overlay discipline pays off most clearly. You want production to be different where operations require it, but you do not want production to become a fork of the application definition. Five replicas, stronger resource limits, a production namespace, and a hardened image tag are legitimate production decisions. Copying the whole Deployment just to express those decisions creates a second source of truth, and that second source will eventually miss a shared fix unless review culture is unusually strict.\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: prod-\nnamespace: production\n\nlabels:\n  - pairs:\n      environment: production\n      app.kubernetes.io/managed-by: kustomize\n    includeSelectors: false\n    includeTemplates: true\n\nimages:\n  - name: nginx\n    newTag: \"1.25-alpine\"\n\npatches:\n  - path: patch-replicas.yaml\n  - path: patch-resources.yaml\n```\n\n```yaml\n# webapp/overlays/prod/patch-replicas.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  replicas: 5\n```\n\n```yaml\n# webapp/overlays/prod/patch-resources.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  template:\n    spec:\n      containers:\n        - name: webapp\n          resources:\n            requests:\n              memory: \"256Mi\"\n              cpu: \"250m\"\n            limits:\n              memory: \"512Mi\"\n              cpu: \"500m\"\n```\n\nNotice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, do not copy the overlay's `namespace: production` into a patch's `metadata`: at patch time the resource has no namespace yet, so the patch would match nothing.\n\nPreview production and inspect the output carefully. The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five. If any of those are missing, fix the render before applying to a cluster.\n\n```bash\nkubectl kustomize webapp/overlays/prod/\n```\n\n---\n\n## Part 4: Transformers as Controlled Bulk Edits\n\nTransformers are powerful because they apply a consistent change across many resources. They are also risky because a broad transformation can affect more fields than a beginner expects. The right way to use them is to understand which fields they touch, preview output, and keep environment overlays narrow enough that review stays meaningful.\n\nThink of a transformer as a controlled bulk edit with Kubernetes awareness. A text editor search-and-replace can change names in places where they are comments, examples, or unrelated strings. Kustomize transformers operate on structured resource fields and, for known reference relationships, update related fields together. That structure is useful, but it does not remove judgment. You still need to decide whether a bulk edit is the clearest expression of intent or whether a targeted patch would be safer for a single object.\n\nThe name transformers are straightforward. `namePrefix` prepends text to resource names, while `nameSuffix` appends text. Kustomize also updates internal references when it understands the relationship, such as a Deployment referring to a generated ConfigMap. This is one reason Kustomize is better than simple search-and-replace.\n\n```yaml\n# Example name transformation\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: prod-\nnameSuffix: -blue\n```\n\n```text\n┌──────────────────────────┐\n│ Base name                │\n│ webapp                   │\n└─────────────┬────────────┘\n              │ namePrefix: prod-\n              │ nameSuffix: -blue\n              ▼\n┌──────────────────────────┐\n│ Rendered name            │\n│ prod-webapp-blue         │\n└──────────────────────────┘\n```\n\nThe namespace transformer sets `metadata.namespace` on namespaced resources. [It does not make cluster-scoped resources namespaced.](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) A Namespace object, ClusterRole, ClusterRoleBinding, CustomResourceDefinition, and StorageClass are cluster-scoped, so the namespace transformer cannot turn them into namespaced objects. This is important when an overlay includes both application resources and cluster-level resources.\n\n```yaml\n# Example namespace transformation\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamespace: production\n```\n\nThe image transformer is the preferred way to change image tags when the image name already exists in the base. It avoids writing a patch against the nested container list, and it is easier to scan during review. [Each entry matches containers by the original image `name` and can set a new name or registry (`newName`), a new tag (`newTag`), or a pinned `digest`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/image.go)\n\n```yaml\n# Example image transformation\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nimages:\n  - name: nginx\n    newName: registry.example.com/platform/nginx\n    newTag: \"1.25-alpine\"\n```\n\nLabels deserve special care. Older examples use `commonLabels`, which always adds its labels to selectors as well as to object metadata and pod templates. That can be acceptable when creating a brand-new workload, but it is dangerous when updating a live Deployment because selector fields are immutable. [Current Kustomize deprecates `commonLabels` in favour of `labels`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go): it still renders the old field but prints a warning, and Part 5 shows how to migrate it. Use `labels` and decide explicitly whether templates and selectors are included.\n\n```yaml\n# Safer label transformation for environment metadata\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nlabels:\n  - pairs:\n      environment: production\n      team: platform\n    includeSelectors: false   # leave selectors alone\n    includeTemplates: true    # also label the Pods\n```\n\n| Transformer | What it changes | Main risk | Safer habit |\n|-------------|-----------------|-----------|-------------|\n| `namePrefix` | Resource names and known references. | Patches written against prefixed names do not match. | Patch the base name and preview final names. |\n| `nameSuffix` | Resource names and known references. | Long names may exceed Kubernetes name length limits. | Keep suffixes short and environment-oriented. |\n| `namespace` | Namespaced resource metadata. | Cluster-scoped resources remain cluster-scoped. | Preview mixed resource sets before applying. |\n| `images` | Container image references matching the original image name. | A name mismatch leaves the image unchanged. | Preview and search rendered output for `image:`. |\n| `labels` | Object metadata only by default; also pod templates with `includeTemplates: true`; also selectors with `includeSelectors: true`. | Selector changes can break or be rejected. | Leave `includeSelectors` false for operational labels; add `includeTemplates: true` when Pods need the label. |\n| `commonAnnotations` | Object annotations, and the pod template annotations of workloads. | Changing a value changes every pod template, so every workload rolls; sensitive values become visible metadata. | Keep secrets in Secret data, and change shared annotations deliberately. |\n\nA senior-level Kustomize review asks whether the transformer expresses intent better than a patch. If you are changing every resource in the overlay, a transformer is clearer. If you are changing one field on one object, a patch is often clearer. If you are changing behavior that Kubernetes treats as immutable, you need to plan a migration instead of assuming the renderer can force it through.\n\nThe review should also ask whether the rendered output will be understandable to someone debugging the cluster later. A namespace transformer is easy to explain because every namespaced object lands in the environment namespace. An image transformer is easy to explain because the base image name maps to a specific tag or registry in that overlay. A broad label rule with selector inclusion is harder to explain because it can affect metadata, pod templates, and controller selectors at once. When the effect is broad, the preview step becomes part of the design, not just a final check.\n\n---\n\n## Part 5: Patches and Why Names Matter\n\nPatches are how overlays make targeted changes to resources from the base. The two practical patch styles you will see most often are strategic merge patches and JSON 6902 patches. Strategic merge patches look like partial Kubernetes objects. [JSON patches look like a list of operations against JSON paths.](https://www.rfc-editor.org/rfc/rfc6902) Both go in the same `patches` field, and Kustomize tells them apart by their content. Both are useful, but they solve different problems.\n\nThe strongest reason to use a patch is that the change belongs to one object, not to the whole overlay. A replica count, readiness probe, resource limit, or pod security setting may be production-specific, but it does not necessarily need a transformer that touches every resource. Patches let you keep the base readable while expressing the operational difference near the environment that owns it. The trade-off is that patch identity must be exact: the kind, name, API version, and list merge keys have to match what Kustomize is rendering.\n\nStrategic merge is usually easier for Kubernetes-native objects such as Deployments. It understands merge keys for many Kubernetes lists. For example, containers merge by `name`, so a patch that mentions the `webapp` container modifies that container instead of replacing the entire container list. This is exactly why container names must be accurate.\n\n```yaml\n# webapp/overlays/prod/patch-probes.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  template:\n    spec:\n      containers:\n        - name: webapp\n          readinessProbe:\n            httpGet:\n              path: /\n              port: 80\n            initialDelaySeconds: 5\n            periodSeconds: 10\n```\n\n[If the base container is named `webapp` and the patch uses `app`, the strategic merge patch adds a second container instead of modifying the existing one.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) The render succeeds either way, and what happens at apply time depends on what the patch carried. A patch with only resource settings leaves the new `app` container without an image, which the API server rejects because every container needs one. A patch that also sets an image produces a valid Deployment with an unintended second container, which is worse because nothing fails. This is why previewing the full output and reading the container list matters.\n\n> **What would happen if:** Your production patch references a container named `app`, but the base Deployment's container is named `webapp`. Before running the command, decide whether you expect a render error, a new container, or a modified existing container. Then render the overlay and inspect `spec.template.spec.containers`.\n\nJSON 6902 patches are better when you need exact operations, especially against scalar fields or lists where strategic merge behavior is not what you want. They are also useful when you want the patch to fail if a path is missing, because a `replace` operation expects the target path to exist. A JSON patch has no `metadata` of its own, so it always needs a `target`; without one the build fails with `must specify a target for JSON patch`.\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml fragment\npatches:\n  - target:\n      kind: Deployment\n      name: webapp\n    patch: |-\n      - op: replace\n        path: /spec/replicas\n        value: 5\n      - op: add\n        path: /metadata/annotations/reviewed-by\n        value: platform-team\n```\n\nPatch targeting can also use kind, name, namespace, group, version, and label selectors. For exam work, target by kind and name unless the task clearly asks for label selection. For repository work, target enough identity to make accidental matches unlikely.\n\n```yaml\n# Target one Deployment by kind and base name\npatches:\n  - path: patch-resources.yaml\n    target:\n      kind: Deployment\n      name: webapp\n```\n\n```yaml\n# Target all frontend Deployments by label\npatches:\n  - path: patch-frontend-memory.yaml\n    target:\n      kind: Deployment\n      labelSelector: \"app.kubernetes.io/component=frontend\"\n```\n\nHow a patch fails to match tells you where to look. [A strategic merge patch without a `target` must match exactly one resource by its own kind, API version, name, and namespace; when it matches none, the build stops](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go) with an error such as `no resource matches strategic merge patch \"Deployment.v1.apps/prod-webapp.[noNs]\"`. A patch with a `target` selector that selects nothing is not an error at all: the render succeeds and the change is simply missing. So an error points at the patch file's own `metadata`, and a silent miss points at the `target`.\n\n| Patch style | Best use | Example decision | Failure mode to check |\n|-------------|----------|------------------|-----------------------|\n| Strategic merge | Kubernetes-native objects where partial YAML is readable. | Add resources, probes, replicas, or pod security context. | Wrong list merge key creates a new list item. |\n| JSON 6902 | Precise operations against exact paths. | Replace `/spec/replicas` or add a single annotation. | Wrong path fails or modifies an unintended path. |\n| Patch without `target` | One resource, named in the patch's own `metadata`. | Patch only `Deployment/webapp`. | A prefixed or namespaced name fails the build: `no resource matches strategic merge patch`. |\n| Patch with `target` | A resource or class of resources picked by a selector. | Patch all frontend Deployments. | A selector that matches nothing changes nothing, silently; one that matches too much changes too much. |\n\nThe senior habit is to make patch intent obvious during review. A patch file named `patch.yaml` forces reviewers to open it before they know what risk it carries. A patch named `patch-resources.yaml` or `patch-readiness-probe.yaml` tells the reviewer what behavior should change and makes accidental scope creep easier to spot.\n\nPatch files should be small enough that a reviewer can answer two questions quickly. What resource is this patch supposed to match, and what behavior is it supposed to change? If a patch changes replicas, resources, probes, labels, and annotations at the same time, it is harder to detect an accidental selector mutation or a container-name mismatch. Splitting patches by intent is not ceremony; it is a way to make rendered-output review faster and more reliable when a repository grows beyond one application.\n\n### Deprecated Fields You Will Still Meet\n\nOld repositories, blog posts, and some practice tasks still use fields from earlier Kustomize releases. [Current Kustomize still reads them and prints one warning per field on standard error](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go), for example `# Warning: 'patchesStrategicMerge' is deprecated. Please use 'patches' instead. Run 'kustomize edit fix' to update your Kustomization automatically.` The render still succeeds. Only two of the old fields are simply renamed as Kustomize loads the file: `bases` entries are added to `resources` and `imageTags` entries to `images`. [The other four keep their own code paths, and `patchesJson6902` runs at a different point in the build than `patches` does.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) So recognise these fields when you read them, write the current ones yourself, and compare renders to prove each migration. The Kubernetes documentation's Kustomize feature list still lists several of them without a deprecation note, so do not take their presence there as a recommendation.\n\n| Deprecated field | Current field | What to keep in mind when migrating |\n|------------------|---------------|-------------------------------------|\n| `bases` | `resources` | List the base directories under `resources`; nothing else changes. |\n| `commonLabels` | `labels` with `includeSelectors: true` | That is the exact equivalent, selectors and templates included. Leaving out `includeSelectors` removes the labels from selectors, which is also a selector change that a live Deployment rejects. |\n| `patchesStrategicMerge` | `patches` with `path:` (or inline `patch:`) | Each file becomes one `patches` entry. Both fields run before `namespace` and `namePrefix`, so the patch files need no change. |\n| `patchesJson6902` | `patches` with `target` plus `path` or `patch` | Not the same target. `patchesJson6902` runs after `namespace`, `namePrefix`, `nameSuffix`, `labels`, and `commonAnnotations`, while `patches` runs before them, so a target that names the prefixed or namespaced resource selects nothing after the move and the patch is silently skipped; a patch that touched labels or annotations also now runs before those transformers. Retarget each entry to the resource as it arrives from `resources`, then compare renders. |\n| `imageTags` | `images` | Same entries under the current name. |\n| `vars` | `replacements` | A different mechanism; Kustomize marks the automatic conversion experimental. |\n\n```yaml\n# Deprecated: renders, with one warning each for bases, commonLabels and patchesStrategicMerge\nbases:\n  - ../../base\ncommonLabels:\n  environment: prod\npatchesStrategicMerge:\n  - patch-replicas.yaml\n```\n\n```yaml\n# Current fields with the same rendered output\nresources:\n  - ../../base\nlabels:\n  - pairs:\n      environment: prod\n    includeSelectors: true\npatches:\n  - path: patch-replicas.yaml\n```\n\n[`kustomize edit fix` rewrites `patchesStrategicMerge`, `patchesJson6902`, and `commonLabels` in place, and `kustomize edit fix --vars` also attempts `vars`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/edit/fix/fix.go); it re-renders afterwards and warns if the output changed, but it moves `patchesJson6902` entries without retargeting them, so that warning is the one to read. That command exists only in the standalone `kustomize` binary. `kubectl` embeds the build step alone, so in the exam you migrate fields by hand and prove the result by rendering before and after: identical output means a faithful migration.\n\n---\n\n## Part 6: ConfigMap and Secret Generators\n\nGenerators create ConfigMaps and Secrets from files, literals, or environment files. They are useful because configuration content often belongs near the overlay that owns it. A development overlay may set a verbose log level. A production overlay may set a stricter timeout. The generator keeps that environment-owned configuration close to the environment-owned kustomization.\n\nGenerators also make configuration changes visible in the same review as workload changes. If a production overlay changes a timeout file and a resource limit patch together, reviewers can reason about both effects before the manifest is applied. Without a generator, teams often hand-create ConfigMaps in a separate folder or apply them manually, which weakens the link between the application version and the configuration it expects. Kustomize does not solve every configuration-management problem, but it gives you a clean way to keep ordinary ConfigMap and Secret inputs inside the overlay boundary.\n\nThe most important generator behavior is the hash suffix. [By default, Kustomize appends a 10-character hash of the generated object's name and data to its name](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go), after every prefix and suffix, as the last step of the build. When the content changes, the generated name changes. If a Deployment references that generated object through Kustomize-managed name references, the Pod template changes too, which triggers a rollout.\n\n[Where the keys come from depends on the source type.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kvpairsources.go) `literals` makes one key per `KEY=value` entry. `envs` reads a file with one `KEY=value` pair per line and makes one key per line. `files` makes one key per file, named after the file (or `key=path` to choose the name), whose value is the whole file. Match the source to how the container reads it: a container that uses `envFrom` gets one environment variable per key, so feed it `literals` or `envs`; a `files` ConfigMap belongs in a volume mount for an application that reads a configuration file.\n\n```bash\nmkdir -p webapp/overlays/prod/config\n```\n\n```bash\ncat > webapp/overlays/prod/config/app.env << 'EOF'\nLOG_LEVEL=info\nFEATURE_FLAGS=checkout-v2\nREQUEST_TIMEOUT_SECONDS=10\nEOF\n```\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml fragment\nconfigMapGenerator:\n  - name: webapp-config\n    envs:\n      - config/app.env\n```\n\nA Deployment can consume that generated ConfigMap by the logical name from the generator. [Kustomize rewrites the reference to the hashed rendered name.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This is the useful part: you write the stable logical name, and Kustomize keeps the applied name content-addressed.\n\n```yaml\n# Example base Deployment fragment\nenvFrom:\n  - configMapRef:\n      name: webapp-config\n```\n\n```text\n┌──────────────────────────────┐\n│ Generator logical name       │\n│ webapp-config                │\n└─────────────┬────────────────┘\n              │ content changes\n              ▼\n┌──────────────────────────────┐\n│ Rendered ConfigMap name      │\n│ webapp-config-<10-char hash> │\n└─────────────┬────────────────┘\n              │ Deployment reference rewritten\n              ▼\n┌──────────────────────────────┐\n│ Pod template changes         │\n│ rollout is triggered         │\n└──────────────────────────────┘\n```\n\nWhen the base already generates `webapp-config`, as the base in the hands-on exercise does, an overlay entry with the same name must say how to combine the two. [The `behavior` field decides](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go): `create`, the default, fails because the name already exists (`behavior must be merge or replace`); `merge` keeps the base's keys and lets the overlay's value win for any key both define; `replace` discards the base's data and keeps only the overlay's keys. `merge` and `replace` in turn fail when no object of that name exists yet.\n\nSecrets can be generated the same way, but generating a Secret does not make secret handling secure by itself. If you commit plaintext password files to Git, Kustomize will faithfully create Secrets from leaked material. For real environments, use sealed secrets, external secret operators, SOPS, or another secret management workflow. For the CKA, you only need to understand the Kustomize mechanics.\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml fragment\nsecretGenerator:\n  - name: webapp-db\n    literals:\n      - username=webapp\n      - password=change-me-in-real-life\n    type: Opaque\n```\n\n**Pause and predict:** If a team configures `disableNameSuffixHash: true` on a ConfigMap generator and subsequently alters the data payload, will existing Pods automatically restart when the updated manifest is applied?\n\n<details>\n<summary>Check your prediction</summary>\n\nExisting Pods will not roll automatically when applied. Because the generated ConfigMap name remains static, the Deployment pod template specification is unchanged, leaving the controller with no trigger to initiate a rolling update.\n\n</details>\n\nUnderstanding how workload controllers evaluate template mutations prevents silent divergence between runtime process state and updated configuration stored in the cluster.\n\nLegacy software stacks occasionally mandate predictable configuration object names rather than generated hashed identifiers. Disabling hash generation accommodates those naming constraints but requires deliberate operational intervention whenever configuration values must take effect immediately.\n\n```yaml\n# Disabling the generator hash suffix\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nconfigMapGenerator:\n  - name: webapp-config\n    literals:\n      - LOG_LEVEL=info\n\ngeneratorOptions:\n  disableNameSuffixHash: true\n```\n\n[The field name is `disableNameSuffixHash`, not `disableNameSuffix`.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This detail matters in troubleshooting because examples from memory or outdated notes can lead to a kustomization that does not behave as expected. When in doubt, render output and inspect the generated names instead of assuming the option worked. [`generatorOptions` applies to every generator in the kustomization, and a generator's own `options` block can set the same fields for that generator alone: `labels`, `annotations`, `disableNameSuffixHash`, and `immutable`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/generatoroptions.go)\n\nHash suffixes are worth keeping unless you can name the system that truly requires stable generated object names. With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, and [ConfigMaps consumed as environment variables are not updated automatically and require a pod restart](https://kubernetes.io/docs/concepts/configuration/configmap/), so existing Pods keep the older values until something else restarts them. That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.\n\n---\n\n## Part 7: Debugging Kustomize Like an Operator\n\nDebugging Kustomize starts before you talk to the API server. If rendering fails, Kubernetes never sees the resources. If rendering succeeds but the output is wrong, Kubernetes may accept an object that behaves differently than you intended. The safest workflow is render, inspect, validate, diff, then apply.\n\nThis order is intentionally conservative because it separates local mistakes from cluster mistakes. A bad relative path, missing kustomization file, or unmatched patch target is a local composition problem. A rejected immutable selector, missing namespace, or failed admission policy is a cluster interaction problem. If you apply before rendering, these categories blur together and you spend time asking the API server questions that the local renderer could have answered faster.\n\n```bash\nkubectl kustomize webapp/overlays/prod/\n```\n\nUse `grep` or `yq` if available to inspect a specific field quickly, but do not depend on them in the exam unless you know they exist. Plain `kubectl kustomize` output is enough for most tasks. Search the rendered YAML for `name:`, `namespace:`, `image:`, `replicas:`, and any field the task specifically asked you to change.\n\n```bash\nkubectl kustomize webapp/overlays/prod/ | grep -E \"name:|namespace:|image:|replicas:\"\n```\n\nDry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. Server dry-run is stronger because the API server runs validation and admission without persisting anything, but it needs the target namespaces to exist and, for updates, compares against the live objects.\n\n```bash\nkubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -\n```\n\n```bash\nkubectl apply --dry-run=server -k webapp/overlays/prod/\n```\n\n[Diff shows what would change compared with the current cluster.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) It exits with status 0 when there are no differences, 1 when it found differences, and more than 1 when `kubectl` or `diff` failed, so a script can tell \"nothing to do\" from \"something will change\". This is useful when a rendered overlay is valid but may update existing objects in surprising ways. In a GitOps workflow, the controller may perform the apply, but the human still benefits from rendering and diffing locally during review.\n\n```bash\nkubectl diff -k webapp/overlays/prod/\n```\n\nApply only after the render matches the task. In the CKA, create namespaces first if the overlay expects them and the task does not provide them. Kustomize setting `namespace: production` does not automatically create the Namespace object unless you include a Namespace resource.\n\n```bash\nkubectl create namespace production\nkubectl apply -k webapp/overlays/prod/\nkubectl get deploy,svc -n production\n```\n\nA good troubleshooting sequence is intentionally repetitive. First, prove the path exists. Second, prove the base renders. Third, prove the overlay renders. Fourth, prove the rendered output contains the intended change. Fifth, apply or diff. This sequence prevents you from debugging the cluster when the problem is really a relative path in a local directory.\n\n```text\n┌──────────────────────────────┐\n│ Kustomize troubleshooting    │\n└───────────────┬──────────────┘\n                ▼\n┌──────────────────────────────┐\n│ Does the overlay path exist? │\n└───────────────┬──────────────┘\n                ▼\n┌──────────────────────────────┐\n│ Does the base render alone?  │\n└───────────────┬──────────────┘\n                ▼\n┌──────────────────────────────┐\n│ Does the overlay render?     │\n└───────────────┬──────────────┘\n                ▼\n┌──────────────────────────────┐\n│ Is the intended field right? │\n└───────────────┬──────────────┘\n                ▼\n┌──────────────────────────────┐\n│ dry-run, diff, then apply    │\n└──────────────────────────────┘\n```\n\nWhen an overlay fails with a resource accumulation error, read the path in the error message literally. It usually tells you which file or directory Kustomize tried to load. When a patch fails with `no resource matches strategic merge patch`, compare the patch's kind, name, and namespace with the resource as it arrives from `resources`. When a patch appears to do nothing, check its `target` selector and the container names. When a generated ConfigMap does not roll pods, inspect whether the Deployment reference was rewritten and whether hash suffixing was disabled.\n\nFor CKA practice, build a habit of writing down the intended field before you run the command. If the task says production should have five replicas, ask where that number should appear in the rendered Deployment and then verify exactly that field. If the task says the production image should use a specific tag, search for `image:` in the rendered output and confirm that the tag changed in the container you intended. This small pause turns Kustomize debugging from \"look at a wall of YAML\" into \"prove or disprove one expectation at a time.\"\n\n### Where kubectl and the Standalone Binary Differ\n\n[`kubectl kustomize DIR` is the standalone `kustomize build DIR` command compiled into `kubectl`, with the same build flags.](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go) [`kubectl apply -k`, `diff -k`, `delete -k`, and `get -k` run the same library with fixed default options and accept none of those flags.](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go) Three differences follow from that:\n\n- **Load restrictions.** By default a kustomization may load files only from inside its own directory tree. Another kustomization directory such as `../../base` is fine, because each directory with a kustomization file is its own root, but a file reference that escapes the tree, such as `resources: [../../base/deployment.yaml]`, fails with `security; file '...' is not in or below '...'`. `kubectl kustomize --load-restrictor LoadRestrictionsNone DIR` lifts the restriction for one render; `kubectl apply -k` cannot. Prefer referencing the base directory or moving the file under the kustomization.\n- **Helm charts.** A `helmCharts` entry inflates a chart by running the `helm` binary, so it needs `kubectl kustomize --enable-helm DIR`, plus `--helm-command` when `helm` is not on your `PATH`. Without the flag, and always under `kubectl apply -k`, the build fails with `must specify --enable-helm`. To apply such an overlay, pipe the render: `kubectl kustomize --enable-helm DIR | kubectl apply -f -`.\n- **Editing commands.** The standalone binary also has `kustomize edit` (including `edit fix`), `kustomize create`, and `kustomize localize`. `kubectl` has none of them, so in the exam you write `kustomization.yaml` by hand.\n\nDeprecation warnings appear on standard error in both, so piping a render into `kubectl apply -f -` still shows them on your terminal.\n\n> **Kustomize in `kubectl`: snapshot as of 2026-11.** This changes with each `kubectl` minor release; run `kubectl version --client` before relying on it. The Kubernetes 1.36 changelog records the move to v5.8.1, and the 1.37 changelog records no Kustomize change. <!-- exam-version-literal: example 1.36 1.37 -->\n\n| `kubectl` client | Embedded Kustomize | Notable for this module |\n|------------------|--------------------|-------------------------|\n| `v1.37.0` | `v5.8.1` | The behaviour this lesson teaches. |\n| `v1.36.0` | `v5.8.1` | Same Kustomize as `v1.37.0`. |\n| `v1.35.0` | `v5.7.1` | Older Kustomize; check its release notes before relying on the Helm details below. |\n\nKustomize v5.8.0 (November 2025) made the `namespace` field propagate into `helmCharts` and let `replacements` edit values inside embedded YAML or JSON; v5.8.1 (February 2026) fixed a namespace-propagation regression in v5.8.0 and added support for Helm v4 alongside Helm v3.\n\n---\n\n## Part 8: Kustomize vs Helm vs Plain Manifests\n\nKustomize, Helm, and plain manifests can all deploy Kubernetes objects, but they optimize for different situations. Plain manifests are easiest when there is only one environment and little variation. Kustomize is strongest when you own the manifests and need environment overlays without templates. [Helm is strongest when you want packaging, values files, dependencies, and release history.](https://helm.sh/docs/topics/charts/)\n\nThe comparison is not about which tool is more professional. It is about where the variation lives and who owns the source material. If you own a Deployment and need three environment variants, Kustomize lets you keep ordinary Kubernetes YAML while expressing differences without copying the whole object. If you consume a third-party application that already ships as a chart, Helm may give you a better supported interface than editing rendered YAML directly. If you need one temporary debug Pod, plain manifests are simpler than building a directory hierarchy around it.\n\nAnother useful way to decide is to ask who should be able to review the change. Kustomize overlays are friendly to Kubernetes reviewers because the final intent remains close to standard manifests: a Deployment patch still looks like part of a Deployment, and an image transformer still names an image. Helm values can be cleaner for packaged software, but the relationship between a value and the rendered object may require chart knowledge. Plain manifests are the easiest to read for one-off work, but they provide no built-in answer when the same object needs controlled differences across environments.\n\nThe wrong decision often shows up as friction during change. If every environment folder contains copied YAML, plain manifests have exceeded their useful size. If a Kustomize repository starts simulating conditionals, loops, and reusable functions, the team may be trying to use Kustomize as a template language. If a Helm chart has only one Deployment and three values, Helm may be more machinery than the task needs.\n\n| Aspect | Plain manifests | Kustomize | Helm |\n|--------|-----------------|-----------|------|\n| Primary model | Apply YAML files directly. | Render bases plus overlays. | Render charts with templates and values. |\n| Best fit | Single environment or simple demos. | Owned manifests with controlled environment differences. | Packaged applications, dependencies, release lifecycle. |\n| Template language | None. | None. | Go templates. |\n| Built into `kubectl` | Yes, through normal apply. | Yes, through `kubectl apply -k` and `kubectl kustomize`. | No, separate Helm CLI. |\n| Release history | No. | No. | Yes, Helm releases track revisions. |\n| Drift control | Manual unless paired with GitOps. | Strong repository structure, stronger with GitOps. | Stronger release model, stronger with GitOps. |\n| Exam speed | Fast for simple resources. | Fast for overlays and patch tasks. | Useful when chart tasks are explicit. |\n\nFor the CKA, choose the tool the task asks for. If the task says apply a Kustomize configuration, use `kubectl apply -k`. If it asks you to preview a Kustomize directory, use `kubectl kustomize`. If it asks for a Helm release, use Helm. Do not convert a Kustomize task into a Helm task because you prefer Helm; the grader expects a specific cluster outcome and sometimes a specific workflow. Kustomize's `helmCharts` field (Part 7) can render a chart inside an overlay, but it does so by running `helm template` (and `helm pull` for a remote chart): it creates no Helm release and keeps no release history.\n\nIn real teams, Kustomize often pairs with GitOps controllers such as Argo CD or Flux. The repository contains bases and overlays. [The controller watches an overlay path and applies the rendered output.](https://fluxcd.io/flux/components/kustomize/kustomizations/) Rollback then comes from Git history or controller sync behavior, not from Kustomize itself. That division is healthy: Kustomize renders configuration, while GitOps manages continuous reconciliation.\n\n---\n\n## Part 9: Worked Example - Fix a Broken Production Overlay\n\nExercise scenario: A team reports that `kubectl apply -k webapp/overlays/prod/` fails after a directory cleanup. The base still exists, but the overlay cannot find it. Instead of editing randomly, debug the render path first.\n\nBroken overlay:\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../base\n\nnamePrefix: prod-\nnamespace: production\n```\n\nThe overlay lives at `webapp/overlays/prod/`. From there, `../base` means `webapp/overlays/base`, which does not exist. Kustomize first tries the entry as a file, then as a directory, and its error says so: an `accumulating resources` error that quotes `accumulating resources from '../base'`. The correct path is `../../base`, because the overlay must go up to `overlays`, then up to `webapp`, then down into `base`.\n\nCorrected overlay:\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: prod-\nnamespace: production\n```\n\nNow render before applying:\n\n```bash\nkubectl kustomize webapp/overlays/prod/\n```\n\nSuppose the render succeeds, but the production task also requires five replicas and the rendered Deployment still has one. Add a patch with the base resource name, not the prefixed final name.\n\n```yaml\n# webapp/overlays/prod/patch-replicas.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  replicas: 5\n```\n\n```yaml\n# webapp/overlays/prod/kustomization.yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: prod-\nnamespace: production\n\npatches:\n  - path: patch-replicas.yaml\n```\n\nFinally, render and check the exact field:\n\n```bash\nkubectl kustomize webapp/overlays/prod/ | grep -A 8 \"kind: Deployment\"\n```\n\nThis example is small, but it models the senior workflow. You corrected the path, verified the render, added the smallest patch that expressed the production difference, and verified the rendered field before applying. The important skill is not memorizing this exact file layout; it is following a repeatable reasoning path when Kustomize output surprises you.\n\nThat reasoning path scales beyond the example because it keeps the question narrow at each step. A broken path is repaired in the overlay recipe, not in the Deployment. A missing replica change is repaired in the patch target, not by copying the full base into production. A confusing final name is explained by the order of Kustomize transformations, not by guessing that Kubernetes renamed the object after apply. When you can name the layer that owns the symptom, Kustomize stops feeling like magic and starts behaving like a deterministic build step.\n\n---\n\n## Did You Know?\n\n- **[Kustomize has been built into `kubectl` since Kubernetes v1.14](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)**: That makes it practical in exam environments because you can use `kubectl kustomize` and `kubectl apply -k` without installing a separate binary, and `kubectl version --client` names the Kustomize version your client carries. <!-- exam-version-literal: historical 1.14 -->\n- **GitOps tools commonly understand Kustomize paths directly**: [Argo CD](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/) and Flux can watch an overlay directory, render it, and continuously reconcile the resulting resources to a cluster.\n- **Generated ConfigMap and Secret names are content-sensitive by default**: The 10-character hash covers the generated object's name and data, not its labels or annotations, so editing a value renames the object and rolls the Pods that reference it, while relabelling it does neither.\n- **[Kustomize can inflate Helm charts](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)**: `kubectl kustomize --enable-helm` renders charts listed under `helmCharts` by running your local `helm` binary and then applies the overlay's transformations to the result. This adds a second tool to every render and should be justified by a real need; `kubectl apply -k` never inflates charts.\n\n---\n\n## Common Mistakes\n\n| Mistake | Why It Happens | How to Fix It |\n|---------|--------------|---------------|\n| Referencing the base with the wrong relative path | Kustomize fails before Kubernetes sees any resource, with an `accumulating resources` error that names the path. | Count from the overlay directory and verify with `kubectl kustomize <overlay>`. |\n| Forgetting a kustomization file in the base or overlay | A directory full of YAML is not automatically a Kustomize unit; Kustomize reports `unable to find one of` the three accepted file names. | Add `apiVersion`, `kind: Kustomization`, and a `resources` list to each Kustomize directory. |\n| Writing patches against rendered prefixed names | Kustomize runs an overlay's patches before its `namePrefix`, so a patch without `target` fails with `no resource matches strategic merge patch`, and a `target` with the prefixed name silently matches nothing. | Use `metadata.name` from the base, then verify the final prefixed name in rendered output. |\n| Using broad label transformations that mutate selectors | Deployment selectors are immutable after creation, and Services may stop selecting the intended pods. | Prefer `labels` with `includeSelectors: false`, plus `includeTemplates: true` when Pods need the label. |\n| Keeping deprecated fields such as `commonLabels` or `patchesStrategicMerge` | Old examples still render, with only a warning on standard error, so the habit survives. | Write `labels` and `patches`; migrate `commonLabels` to `labels` with `includeSelectors: true` when live selectors already carry the label, retarget moved `patchesJson6902` entries to the pre-prefix name, and compare renders before and after. |\n| Feeding `envFrom` from a `files` generator | `files` makes one key per file holding the whole file, so the container gets no variable per setting. | Use `envs` or `literals` for environment variables; mount a `files` ConfigMap as a volume. |\n| Disabling generator hash suffixes without understanding the rollout impact | Pods may keep running with old configuration because the referenced object name does not change. | Keep hash suffixes enabled unless a legacy integration requires stable names, then plan restarts separately. |\n| Expecting `kubectl apply -k` to inflate `helmCharts` or load files outside the directory | `apply -k` uses fixed defaults: Helm disabled and the load restriction on. | Render with `kubectl kustomize --enable-helm` (or `--load-restrictor LoadRestrictionsNone`) and pipe the result to `kubectl apply -f -`. |\n| Applying before rendering | Valid YAML can still be the wrong YAML, and apply makes mistakes live. | Run `kubectl kustomize`, then dry-run or diff before `kubectl apply -k`. |\n| Treating Kustomize like Helm | Kustomize has no release history, rollback command, chart dependencies, or templating language. | Use Git history or GitOps for rollback, and choose Helm when package management is the requirement. |\n| Copying base manifests into every overlay | Shared changes drift across environments, recreating the problem Kustomize is meant to solve. | Keep the base as the source of shared resources and put only differences in overlays. |\n\n---\n\n## Quiz\n\nUse these questions as reasoning drills rather than recall checks. In each one, identify the layer that owns the problem before choosing a command: source files, Kustomize rendering, Kubernetes validation, or live cluster state. That habit matches how real troubleshooting works because a single failed deployment can involve more than one layer. The best answer is rarely \"rerun apply\"; it is usually \"prove which layer is wrong, repair the smallest thing, and preview again.\"\n\n1. **Your team deploys the same API to development, staging, and production. A developer copied the Deployment into all three environment folders and changed the replica count in each copy. A security context fix was later applied only to production. How would you redesign the repository with Kustomize, and why does that reduce risk?**\n\n   <details>\n   <summary>Answer</summary>\n\n   Create a shared `base/` directory containing the Deployment, Service, and any common configuration. Then create `overlays/dev/`, `overlays/staging/`, and `overlays/prod/`, each with its own `kustomization.yaml` referencing `../../base`. Put environment-specific changes such as namespace, name prefix, image tag, replica count, and resource limits in overlays. This reduces risk because the security context fix is made once in the base and inherited by every environment. The overlays still express real differences, but they no longer duplicate the whole workload definition.\n\n   </details>\n\n2. **During a CKA task, `kubectl apply -k webapp/overlays/staging/` fails with an `accumulating resources` error that quotes `../base`. The base directory is `webapp/base`, and the overlay is `webapp/overlays/staging`. What should you check and change before trying to apply again?**\n\n   <details>\n   <summary>Answer</summary>\n\n   Check the relative path from the overlay directory, not from your current shell directory. From `webapp/overlays/staging`, the path `../base` points to `webapp/overlays/base`, which is wrong. The correct path is usually `../../base`. Change the overlay's `resources` entry to `../../base`, then run `kubectl kustomize webapp/overlays/staging/` to verify rendering before applying.\n\n   </details>\n\n3. **A production overlay uses `namePrefix: prod-` and lists `patch-replicas.yaml` under `patches` with `target: {kind: Deployment, name: prod-webapp}`. The render succeeds, but the Deployment still has one replica. Why, what would have happened without the `target`, and what is the fix?**\n\n   <details>\n   <summary>Answer</summary>\n\n   An overlay's patches run before its `namePrefix`, so at patch time the Deployment is still named `webapp`. A `target` selector that matches nothing is not an error, so the render succeeds and the patch is silently skipped. Without the `target`, Kustomize would match the patch by its own `metadata.name`; if that also said `prod-webapp`, the build would fail with `no resource matches strategic merge patch`. Fix the selector to `name: webapp` (or drop the `target` and keep `metadata.name: webapp` in the patch file), render with `kubectl kustomize`, and confirm that `spec.replicas` changed in the final output.\n\n   </details>\n\n4. **A team adds `commonLabels: { environment: prod }` to an overlay for an existing Deployment. Rendering prints a warning, and the apply fails because the Deployment selector is immutable. What happened, and how should the team add environment labels more safely?**\n\n   <details>\n   <summary>Answer</summary>\n\n   `commonLabels` always adds its labels to selectors as well as metadata and pod templates, so the rendered Deployment carries a new `spec.selector`, and Kubernetes rejects selector changes on an existing `apps/v1` Deployment. The warning was Kustomize saying that `commonLabels` is deprecated in favour of `labels`. Use `labels` with `includeSelectors: false` for operational metadata, and add `includeTemplates: true` if the Pods should carry the label too. Then render the output and verify that metadata and pod template labels changed while the selectors stayed exactly as they are in the cluster.\n\n   </details>\n\n5. **Your application reads settings from a ConfigMap generated by Kustomize. After changing the config file and reapplying the overlay, you expect a rollout, but the Deployment does not restart. What two Kustomize-related details would you inspect first?**\n\n   <details>\n   <summary>Answer</summary>\n\n   First, inspect whether generator hash suffixing is enabled. If `generatorOptions.disableNameSuffixHash: true` is set, or the generator's own `options` sets it, the ConfigMap name stays stable and does not change the Pod template. Second, inspect whether the Deployment reference is managed in a way Kustomize can rewrite to the generated name. Render the overlay and compare the generated ConfigMap name with the name referenced by the Deployment. If the reference does not change, Kubernetes has no reason to roll the Pods.\n\n   </details>\n\n6. **A teammate wants to use Kustomize for a third-party monitoring stack that already has a maintained Helm chart with dependencies and release notes. They also want rollback history. How would you evaluate that choice?**\n\n   <details>\n   <summary>Answer</summary>\n\n   Kustomize is strongest when the team owns the manifests and needs environment overlays. A third-party monitoring stack with chart dependencies and expected rollback history is often a better fit for Helm. Helm provides chart packaging, values, dependencies, and release revisions. Kustomize could still customize the chart's rendered output in an advanced workflow, for example through `helmCharts` and `kubectl kustomize --enable-helm`, but that creates no Helm release and adds complexity. The recommendation should be based on the operational requirement: if package management and release history are central, Helm is likely the better primary tool.\n\n   </details>\n\n7. **You render a production overlay and notice two containers in the Deployment: `webapp` and `app`. The base originally had only `webapp`, and your patch was meant to add resource limits. What likely caused the second container, what happens if you apply it, and how do you repair it?**\n\n   <details>\n   <summary>Answer</summary>\n\n   The strategic merge patch used the wrong container name. Strategic merge uses `name` as the merge key for the container list, so a patch entry named `app` does not modify the existing `webapp` container; it adds a new container entry. Because the patch carried only resource limits, the new container has no image, and the API server rejects the Deployment when you apply it. Repair the patch by changing the container name to `webapp`, render the overlay again, and verify that there is one container with the expected resource requests and limits.\n\n   </details>\n\n8. **An overlay lists a chart under `helmCharts`. `kubectl kustomize --enable-helm overlays/prod` renders it, but `kubectl apply -k overlays/prod` fails with `must specify --enable-helm`. Why, and how do you apply the overlay?**\n\n   <details>\n   <summary>Answer</summary>\n\n   `kubectl kustomize` accepts the standalone build flags, including `--enable-helm`, but `kubectl apply -k` runs Kustomize with fixed defaults in which Helm chart inflation is disabled, and it has no flag to turn it on. Render with Helm enabled and pipe the result into apply: `kubectl kustomize --enable-helm overlays/prod | kubectl apply -f -`. Preview the render first, as always, and remember that this creates ordinary objects, not a Helm release.\n\n   </details>\n\n---\n\n## Hands-On Exercise\n\n**Task**: Build, inspect, apply, and troubleshoot a Kustomize structure for a web application with development and production overlays, then meet a deprecated field and a broken path without damaging what is running.\n\nThis exercise follows the same progression you should use in the exam: create the base, add a simple overlay, add a production overlay, render before applying, validate with dry-run and diff, apply only after the output is correct, and then clean up. It runs in a disposable kind cluster that the Setup block creates for this run only, and it never touches another cluster or your usual kubeconfig.\n\nThis exercise was NOT EXECUTED for this revision of the lesson. Each step states the expected result, derived from the Kubernetes 1.37 and Kustomize v5.8.1 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->\n\nThe exercise intentionally repeats render commands more often than a rushed operator might. That repetition is the point. You are training yourself to treat rendered YAML as the contract between the repository and the cluster, not as an optional diagnostic artifact. When the output looks wrong, stop in the repository and repair the Kustomize input. When the output looks right but the API server rejects it, move your attention to cluster constraints such as namespaces, immutable fields, admission policy, and permissions.\n\n### Setup\n\nYou need Docker with a running daemon, kind v0.33.0, network access to pull the `nginx` images, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The expected results assume the Kustomize v5.8.1 that the 1.36 and 1.37 clients embed; if `kubectl version --client` reports another Kustomize version, compare its release notes before trusting the expected output. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->\n\nThe block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->\n\n```bash\nkzlab() {\n  command kubectl --kubeconfig \"${KZLAB_DIR:?run the Setup block first}/kubeconfig\" \\\n    --cache-dir \"$KZLAB_DIR/cache\" \\\n    --context \"kind-${KZLAB_CLUSTER:?run the Setup block first}\" \"$@\"\n}\nkzlab_must_fail() {  # usage: kzlab_must_fail '<text the error must contain>' <command...>\n  local out\n  if out=$(\"${@:2}\" 2>&1); then\n    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2\n    return 1\n  elif [[ $out != *\"$1\"* ]]; then\n    printf 'UNEXPECTED: the command failed without \"%s\":\\n%s\\n' \"$1\" \"$out\" >&2\n    return 1\n  fi\n  printf 'Failed as expected: %s\\n' \"$out\"\n}\nkzlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p')\nif [[ -n ${KZLAB_CREATED:-} || -n ${KZLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${KZLAB_CLUSTER:-unknown}'; run kzlab_cleanup first.\" >&2; false\nelif [[ -z $kzlab_minor || $kzlab_minor -lt 36 || $kzlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${kzlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs a running Docker daemon; start it first.' >&2; false\nelif ! KZLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $KZLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset KZLAB_DOCKER_ID; false\nelse\n  KZLAB_HOME=$PWD &&\n    KZLAB_DIR=$(mktemp -d /tmp/cka-kustomize.XXXXXXXX) &&\n    KZLAB_CLUSTER=cka-kz-$(printf %s \"${KZLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    printf '%s\\n' \"$KZLAB_DOCKER_ID\" > \"$KZLAB_DIR/docker-id\" &&\n    printf 'KZLAB_DIR=%s\\nKZLAB_CLUSTER=%s\\nKZLAB_DOCKER_ID=%s\\n' \"$KZLAB_DIR\" \"$KZLAB_CLUSTER\" \"$KZLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$KZLAB_CLUSTER\" \\\n      --kubeconfig \"$KZLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    KZLAB_CREATED=true &&\n    kzlab version &&\n    cd -- \"$KZLAB_DIR\"\nfi\n```\n\nContinue only when the block printed the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `kzlab version` printed a `Kustomize Version` line and a server version of `v1.37.0`, and `pwd` now prints the run's directory. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<\"$KZLAB_DIR/docker-id\"); rm -f \"$KZLAB_DIR/docker-id\" && rmdir \"$KZLAB_DIR\" && unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME KZLAB_DOCKER_ID || { printf '%s\\n' \"$kept_id\" > \"$KZLAB_DIR/docker-id\"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$KZLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KZLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f \"$KZLAB_DIR/kubeconfig\"; kept_id=$(<\"$KZLAB_DIR/docker-id\"); rm -f \"$KZLAB_DIR/docker-id\" && rmdir \"$KZLAB_DIR\" && unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME KZLAB_DOCKER_ID || { printf '%s\\n' \"$kept_id\" > \"$KZLAB_DIR/docker-id\"; false; }`.\n\n`kzlab` refuses to run when `KZLAB_DIR` or `KZLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `KZLAB_DIR: run the Setup block first` and runs nothing. `kzlab kustomize` is `kubectl kustomize` with this run's kubeconfig and context; rendering never contacts the cluster, so in the exam you type `kubectl kustomize` the same way. `kzlab` sets no default namespace: `apply -k` takes each object's namespace from the rendered output, and the `get` commands name their namespace with `-n`. Stay in the run's directory: the steps use relative paths such as `webapp/overlays/prod/`, exactly as an exam task would.\n\nSteps 1 to 4, 6, and 8 to 10 only write files. Expected for each of them: no output and a zero exit status; the render step that follows each group (Steps 5, 7, and 11) shows what the files produce.\n\n### Step 1: Create the directory structure\n\n```bash\nmkdir -p webapp/base\nmkdir -p webapp/overlays/dev\nmkdir -p webapp/overlays/prod\nmkdir -p webapp/overlays/prod/config\n```\n\n### Step 2: Create the base Deployment\n\n```bash\ncat > webapp/base/deployment.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\n  labels:\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/component: frontend\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: webapp\n      app.kubernetes.io/component: frontend\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/name: webapp\n        app.kubernetes.io/component: frontend\n    spec:\n      containers:\n        - name: webapp\n          image: nginx:1.25\n          ports:\n            - containerPort: 80\n          envFrom:\n            - configMapRef:\n                name: webapp-config\n          resources:\n            requests:\n              memory: \"64Mi\"\n              cpu: \"100m\"\nEOF\n```\n\n### Step 3: Create the base Service\n\n```bash\ncat > webapp/base/service.yaml << 'EOF'\napiVersion: v1\nkind: Service\nmetadata:\n  name: webapp\n  labels:\n    app.kubernetes.io/name: webapp\nspec:\n  selector:\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/component: frontend\n  ports:\n    - name: http\n      port: 80\n      targetPort: 80\nEOF\n```\n\n### Step 4: Create the base kustomization\n\n```bash\ncat > webapp/base/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - deployment.yaml\n  - service.yaml\n\nconfigMapGenerator:\n  - name: webapp-config\n    literals:\n      - LOG_LEVEL=debug\n      - FEATURE_FLAGS=local\nEOF\n```\n\n### Step 5: Render the base and inspect generated names\n\n```bash\nkzlab kustomize webapp/base/\nkzlab kustomize webapp/base/ | grep 'webapp-config'\n```\n\nExpected: three objects, a ConfigMap, a Service named `webapp`, and a Deployment named `webapp`, with no namespace on any of them. The ConfigMap is named `webapp-config-` followed by a 10-character hash and holds `FEATURE_FLAGS: local` and `LOG_LEVEL: debug`. The `grep` prints two lines with the same hashed name: the ConfigMap's own `name:` and the Deployment's `configMapRef` name, which Kustomize rewrote. If the Deployment still references plain `webapp-config` while the generated ConfigMap has a suffix, stop and inspect the YAML before moving on.\n\n### Step 6: Create the development overlay\n\n```bash\ncat > webapp/overlays/dev/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: dev-\nnamespace: development\n\nlabels:\n  - pairs:\n      environment: dev\n      app.kubernetes.io/managed-by: kustomize\n    includeSelectors: false\n    includeTemplates: true\n\nimages:\n  - name: nginx\n    newTag: \"1.25\"\nEOF\n```\n\n### Step 7: Render development and verify the transformation\n\n```bash\nkzlab kustomize webapp/overlays/dev/\nkzlab kustomize webapp/overlays/dev/ | grep -A 3 -E 'selector:|matchLabels:'\n```\n\nExpected: the three objects are named `dev-webapp-config-<hash>`, `dev-webapp` (Service), and `dev-webapp` (Deployment), each with `namespace: development` and with `environment: dev` and `app.kubernetes.io/managed-by: kustomize` in its `metadata.labels`. The Deployment's pod template labels carry the same two pairs, because of `includeTemplates: true`, and the image is `nginx:1.25`. The second command shows that the Service `selector` and the Deployment `matchLabels` still contain only `app.kubernetes.io/name: webapp` and `app.kubernetes.io/component: frontend`. The hash differs from Step 5 because the generated name, which the hash covers, now has the `dev-` prefix.\n\n### Step 8: Create production configuration input\n\n```bash\ncat > webapp/overlays/prod/config/app.env << 'EOF'\nLOG_LEVEL=info\nFEATURE_FLAGS=checkout-v2\nREQUEST_TIMEOUT_SECONDS=10\nEOF\n```\n\n### Step 9: Create production patches\n\n```bash\ncat > webapp/overlays/prod/patch-replicas.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  replicas: 5\nEOF\n```\n\n```bash\ncat > webapp/overlays/prod/patch-resources.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\nspec:\n  template:\n    spec:\n      containers:\n        - name: webapp\n          resources:\n            requests:\n              memory: \"256Mi\"\n              cpu: \"250m\"\n            limits:\n              memory: \"512Mi\"\n              cpu: \"500m\"\nEOF\n```\n\n### Step 10: Create the production overlay\n\n```bash\ncat > webapp/overlays/prod/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../../base\n\nnamePrefix: prod-\nnamespace: production\n\nlabels:\n  - pairs:\n      environment: production\n      app.kubernetes.io/managed-by: kustomize\n    includeSelectors: false\n    includeTemplates: true\n\nimages:\n  - name: nginx\n    newTag: \"1.25-alpine\"\n\nconfigMapGenerator:\n  - name: webapp-config\n    behavior: replace\n    envs:\n      - config/app.env\n\npatches:\n  - path: patch-replicas.yaml\n  - path: patch-resources.yaml\nEOF\n```\n\n`behavior: replace` is required here because the base already generates `webapp-config`; without it the default `create` fails with `behavior must be merge or replace`. `envs` turns each line of `app.env` into its own key, which is what the Deployment's `envFrom` needs.\n\n### Step 11: Render production and verify specific fields\n\n```bash\nkzlab kustomize webapp/overlays/prod/\nkzlab kustomize webapp/overlays/prod/ | grep -E \"name:|namespace:|replicas:|image:|memory:|cpu:|LOG_LEVEL|FEATURE_FLAGS|TIMEOUT\"\n```\n\nExpected: the Deployment is named `prod-webapp` in the `production` namespace, with five replicas, the image `nginx:1.25-alpine`, requests of `256Mi` and `250m`, and limits of `512Mi` and `500m`. The ConfigMap `prod-webapp-config-<hash>` holds exactly three keys, `LOG_LEVEL` (`info`), `FEATURE_FLAGS` (`checkout-v2`), and `REQUEST_TIMEOUT_SECONDS` (`\"10\"`, a string), and nothing from the base's `debug` and `local` values, because `replace` discarded them. The Deployment's `configMapRef` names the same hashed ConfigMap.\n\n### Step 12: Validate without changing the cluster, then prepare namespaces\n\n```bash\nkzlab apply --dry-run=client -k webapp/overlays/prod/\nkzlab create namespace development\nkzlab create namespace production\nkzlab apply --dry-run=server -k webapp/overlays/prod/\nkzlab_must_fail 'name: prod-webapp' kzlab diff -k webapp/overlays/prod/\n```\n\nExpected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and is printed by `kzlab_must_fail` as `Failed as expected:` when `kubectl diff` fails and its output contains `name: prod-webapp`. Exit 0, or a failure that does not show that object, prints `UNEXPECTED:` and the helper returns non-zero. Each command this exercise expects to fail runs through `kzlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set.\n\n### Step 13: Apply development and production\n\n```bash\nkzlab apply -k webapp/overlays/dev/\nkzlab apply -k webapp/overlays/prod/\nkzlab rollout status deployment/dev-webapp -n development --timeout=180s\nkzlab rollout status deployment/prod-webapp -n production --timeout=180s\n```\n\nExpected: each apply prints three `created` lines, for the overlay's ConfigMap, Service, and Deployment, and both rollouts end with `successfully rolled out`. The five production replicas request `1250m` of CPU between them (five times `250m`), on top of what the control plane components request. If the production rollout times out, `kzlab get pods -n production` shows some Pods `Pending`, and `kzlab describe pod -n production <pending pod>` names `Insufficient cpu`: give Docker more CPUs, or treat it as an extra troubleshooting exercise.\n\n### Step 14: Verify cluster state\n\n```bash\nkzlab get deploy,svc,configmap -n development\nkzlab get deploy,svc,configmap -n production\nkzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{\"\\n\"}'\nkzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{\"\\n\"}'\nkzlab get pods -n production -l environment=production\nkzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL\n```\n\nExpected: each namespace lists its Deployment (`dev-webapp` at `1/1`, `prod-webapp` at `5/5`), its Service, its hashed ConfigMap, and the `kube-root-ca.crt` ConfigMap that Kubernetes creates in every namespace. The jsonpath commands print `5` and `nginx:1.25-alpine`. The label query lists the five production Pods, which proves `includeTemplates: true` reached the pod template, and `printenv` prints `info`, the production value that replaced the base's `debug`.\n\n### Step 15: Meet a deprecated field without changing the cluster\n\nThis step writes a throwaway overlay in the style of an old repository, on top of the live development overlay, and lets the API server judge it with a server dry run, which validates the update against the live objects without storing anything.\n\n```bash\nmkdir -p webapp/overlays/legacy\ncat > webapp/overlays/legacy/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nbases:\n  - ../dev\n\ncommonLabels:\n  team: web\nEOF\nkzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml\nkzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'\nkzlab_must_fail 'field is immutable' kzlab apply --dry-run=server -k webapp/overlays/legacy/\n```\n\nExpected: each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.` The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`. The server dry run reports the ConfigMap and Service as `configured (server dry run)` and rejects the Deployment: `The Deployment \"dev-webapp\" is invalid`, naming `spec.selector` and `field is immutable`. The ConfigMap keeps its name, because the hash covers its name and data, not its labels.\n\nNow write the same overlay with current fields and compare the renders:\n\n```bash\ncat > webapp/overlays/legacy/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../dev\n\nlabels:\n  - pairs:\n      team: web\n    includeSelectors: true\nEOF\nkzlab kustomize webapp/overlays/legacy/ > webapp/legacy-new.yaml\ndiff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'\nkzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{\"\\n\"}'\n```\n\nExpected: no warnings this time, then `renders identical`, because `labels` with `includeSelectors: true` is exactly what `commonLabels` meant; that is also why the migration alone would not make this overlay safe to apply. The final command shows the live selector unchanged, with only `app.kubernetes.io/component` and `app.kubernetes.io/name`, because a server dry run stores nothing. Apply neither version: to add a team label safely you would set `includeSelectors: false` and `includeTemplates: true`.\n\n### Step 16: Break and repair one overlay on purpose\n\n```bash\ncp webapp/overlays/prod/kustomization.yaml prod-kustomization.good\nsed 's|^  - \\.\\./\\.\\./base$|  - ../base|' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml\nkzlab_must_fail \"accumulating resources from '../base'\" kzlab kustomize webapp/overlays/prod/\n```\n\nExpected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read the error message, then restore the overlay and prove that the restored render is exactly what is running:\n\n```bash\ncp prod-kustomization.good webapp/overlays/prod/kustomization.yaml\nkzlab diff -k webapp/overlays/prod/; echo \"diff exit status: $?\"\n```\n\nExpected: no diff output and `diff exit status: 0`, which proves the restored overlay renders the objects that are already live. This deliberate failure builds the diagnostic habit you need under exam pressure.\n\n**Card A: Copying three environment folders is safer than overlays.** An engineer decides that cloning full directory trees for development, staging, and production avoids the complexity of inheritance and patch composition. They believe that having independent, completely detached manifest files in each environment eliminates the risk of unintentional shared changes reaching production unexpectedly. Over time, critical security patches, health probe adjustments, and standard label updates applied to development are never backported to production manifests because there is no shared source of truth.\n\n<details>\n<summary>Check your prediction</summary>\n\nFailure layer: mistaking duplicate file silos for configuration safety and auditability. Next action: maintain common application topology in a shared base directory, restricting environment directories to minimal overlays containing only necessary patches and transformers.\n\n</details>\n\n**Card B: `kubectl apply -k` applies the files on disk without rendering.** A junior operator assumes that pointing `kubectl apply -k` at an overlay directory sends the individual raw YAML documents directly to the Kubernetes API server in sequential order. They believe that Kustomize functions as a simple batch wrapper around standard manifest directories rather than an in-memory compilation engine. Because of this misconception, they bypass local rendering checks and fail to anticipate how transformer directives merge and mutate resource definitions before submission.\n\n<details>\n<summary>Check your prediction</summary>\n\nFailure layer: confusing client-side overlay composition with raw file application. Next action: run `kubectl kustomize <directory>` or `kubectl diff -k <directory>` to preview the fully rendered and transformed YAML stream before applying changes to the cluster.\n\n</details>\n\n**Card C: `commonLabels` is always safe on a live Deployment.** A cluster administrator adds `commonLabels` to a production kustomization file to enforce consistent environment tracking tags across all existing workloads. They expect the transformer to annotate all resources smoothly without disrupting active controller operations or workload reconciliation cycles. When the update is applied, Kustomize prints a deprecation warning and the API server rejects the modified Deployment specification because the transformer mutated the immutable selector field on an existing workload.\n\n<details>\n<summary>Check your prediction</summary>\n\nFailure layer: violating Kubernetes Deployment selector immutability rules through broad label transformation. Next action: use the current `labels` field with `includeSelectors: false`, adding `includeTemplates: true` when the Pods should carry the label, so organizational metadata reaches object metadata and pod templates without altering immutable selector fields.\n\n</details>\n\n**Card D: Overlay patches must target the already-prefixed name (`prod-webapp`).** A platform developer prepares a patch to increase replica counts for a production overlay that declares `namePrefix: prod-`. Seeing that the final workload will be named `prod-webapp` in the cluster, they write the patch's `metadata.name` as `prod-webapp` to match the anticipated object identifier. When Kustomize compiles the overlay, the build fails with `no resource matches strategic merge patch`, because the overlay's patches run before its `namePrefix` takes effect.\n\n<details>\n<summary>Check your prediction</summary>\n\nFailure layer: misunderstanding Kustomize transformation execution ordering and patch target matching. Next action: set `metadata.name` in overlay patches to match the original resource name from the base, allowing `namePrefix` transformers to apply prefixing downstream during compilation.\n\n</details>\n\n**Success Criteria**:\n\n- [ ] You can explain why the base contains shared resources but not environment-specific production settings.\n- [ ] You can render a base and an overlay before applying either one.\n- [ ] You can use `namePrefix`, `namespace`, `labels`, `images`, patches, and generators in a working overlay.\n- [ ] You can explain why production patches target `metadata.name: webapp` instead of `prod-webapp`.\n- [ ] You can verify that generated ConfigMap names and Deployment references match in rendered output.\n- [ ] You can recognise a deprecated field from its warning and write its current replacement.\n- [ ] You can diagnose and repair a broken relative path in an overlay and prove the repair with `kubectl diff -k`.\n- [ ] You can validate with dry-run before applying resources to the cluster.\n- [ ] You can clean up everything created by the exercise.\n\n### Cleanup\n\nIf you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster and `KZLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `KZLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files, the run's `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.\n\n```bash\nkzlab_cleanup() {\n  local clusters daemon recorded extra\n  [[ ${KZLAB_CREATED:-} == true && -n ${KZLAB_CLUSTER:-} && -d ${KZLAB_DIR:-} && -n ${KZLAB_DOCKER_ID:-} ]] || {\n    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;\n  }\n  if [[ ! $KZLAB_DIR =~ ^/tmp/cka-kustomize\\.[[:alnum:]]{8}$ ||\n    $KZLAB_CLUSTER != \"cka-kz-$(printf %s \"${KZLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\" ]]; then\n    echo \"$KZLAB_DIR and $KZLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed.\" >&2; return 1\n  fi\n  if ! recorded=$(<\"$KZLAB_DIR/docker-id\") || [[ -z $recorded || $recorded != \"$KZLAB_DOCKER_ID\" ]]; then\n    echo \"The daemon record $KZLAB_DIR/docker-id is missing or differs from KZLAB_DOCKER_ID; nothing removed.\" >&2; return 1\n  fi\n  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != \"$recorded\" ]]; then\n    echo \"Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run kzlab_cleanup again.\" >&2; return 1\n  fi\n  cd -- \"${KZLAB_HOME:-$HOME}\" || return\n  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$KZLAB_CLUSTER\" --kubeconfig \"$KZLAB_DIR/kubeconfig\" || return\n  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then\n    echo \"Cannot list kind clusters; kept $KZLAB_DIR until deletion of $KZLAB_CLUSTER is confirmed.\" >&2; return 1\n  fi\n  if grep -qx -- \"$KZLAB_CLUSTER\" <<<\"$clusters\"; then\n    echo \"kind still lists $KZLAB_CLUSTER; run kzlab_cleanup again.\" >&2; return 1\n  fi\n  rm -rf -- \"$KZLAB_DIR/webapp\" \"$KZLAB_DIR/drill-preview\" \"$KZLAB_DIR/drill-patch\" \"$KZLAB_DIR/drill-generator\" \\\n    \"$KZLAB_DIR/cache\" &&\n    rm -f -- \"$KZLAB_DIR/kubeconfig\" \"$KZLAB_DIR/prod-kustomization.good\" &&\n    if ! extra=$(find \"$KZLAB_DIR\" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo \"Cluster is gone, but $KZLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again.\" >&2; return 1; fi && rm -f -- \"$KZLAB_DIR/docker-id\" && rmdir -- \"$KZLAB_DIR\" || { printf '%s\\n' \"$recorded\" > \"$KZLAB_DIR/docker-id\"; false; } || return\n  echo \"Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR.\"\n  unset KZLAB_CREATED KZLAB_CLUSTER KZLAB_DIR KZLAB_DOCKER_ID KZLAB_HOME kzlab_minor\n  unset -f kzlab kzlab_must_fail\n}\nif ! kzlab_cleanup; then\n  echo \"kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n```\n\nExpected: kind prints `Deleting cluster \"cka-kz-...\"`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f \"$KZLAB_DIR/kubeconfig\" \"$KZLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kustomize.*` shows run directories, and each cluster name is `cka-kz-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `KZLAB_DOCKER_ID=$(<\"$KZLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KZLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. The new session does not know the directory you started Setup from, so the block returns to your home directory. Do this only for a run directory and cluster you know this exercise created.\n\n---\n\n## Practice Drills\n\nThese drills run in the exercise's directory with `kzlab`, before its Cleanup block; if you already cleaned up, run Setup again first and Cleanup afterwards. Cleanup removes the drill directories along with the rest of the run's files.\n\n### Drill 1: Preview Before Apply\n\nCreate a tiny Kustomize base and prove to yourself that previewing does not change the cluster. This drill trains the safest first move for any exam task involving `-k`. The kustomization sets no namespace, so the Deployment goes to the namespace the commands name, `default`.\n\n```bash\nmkdir -p drill-preview\ncat > drill-preview/deployment.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: preview-demo\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: preview-demo\n  template:\n    metadata:\n      labels:\n        app: preview-demo\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.25\nEOF\n\ncat > drill-preview/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - deployment.yaml\nEOF\n\nkzlab kustomize drill-preview/\nkzlab get deploy preview-demo -n default\nkzlab apply -k drill-preview/ -n default\nkzlab get deploy preview-demo -n default\nkzlab delete -k drill-preview/ -n default\n```\n\nExpected: the render prints the Deployment; the first `get` fails with `Error from server (NotFound)` because rendering created nothing; the apply prints `deployment.apps/preview-demo created`; the second `get` lists the Deployment; and the delete prints `deployment.apps \"preview-demo\" deleted from default namespace`.\n\n### Drill 2: Repair a Patch Name\n\nThis drill creates a patch that targets the wrong name. Your job is to render, read the error, repair the patch target, and render again.\n\n```bash\nmkdir -p drill-patch/base drill-patch/overlay\ncat > drill-patch/base/deployment.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: api\n  template:\n    metadata:\n      labels:\n        app: api\n    spec:\n      containers:\n        - name: api\n          image: nginx:1.25\nEOF\n\ncat > drill-patch/base/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - deployment.yaml\nEOF\n\ncat > drill-patch/overlay/patch-replicas.yaml << 'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: prod-api\nspec:\n  replicas: 3\nEOF\n\ncat > drill-patch/overlay/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nresources:\n  - ../base\n\nnamePrefix: prod-\n\npatches:\n  - path: patch-replicas.yaml\nEOF\n\nkzlab kustomize drill-patch/overlay/\n```\n\nExpected: no YAML, and the error `no resource matches strategic merge patch \"Deployment.v1.apps/prod-api.[noNs]\"`, which also says `failed to find unique target for patch`. Here `../base` is correct, because this overlay sits one level below `drill-patch/`. Repair `patch-replicas.yaml` so the target name is `api`, then render again and confirm that the final `prod-api` Deployment has three replicas.\n\n### Drill 3: Generator Hash Observation\n\nThis drill shows why generated ConfigMap names change when content changes. Render once, change a literal, and render again.\n\n```bash\nmkdir -p drill-generator\ncat > drill-generator/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nconfigMapGenerator:\n  - name: app-config\n    literals:\n      - LOG_LEVEL=info\nEOF\n\nkzlab kustomize drill-generator/\n\ncat > drill-generator/kustomization.yaml << 'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n\nconfigMapGenerator:\n  - name: app-config\n    literals:\n      - LOG_LEVEL=debug\nEOF\n\nkzlab kustomize drill-generator/\n```\n\nExpected: both renders produce one ConfigMap named `app-config-` plus a 10-character hash, and the two hashes differ because the data changed. Rendering the first version again would reproduce the first hash exactly.\n\n### Drill 4: Choose the Right Tool\n\nRead each scenario and decide whether plain manifests, Kustomize, or Helm is the best primary tool. Then compare your answer with the explanation.\n\n1. You have one Namespace and one debug Pod for a quick troubleshooting task.\n2. You own a web application and need dev, staging, and production variants.\n3. You need to install a third-party ingress controller with dependencies and release rollback.\n\n<details>\n<summary>Suggested reasoning</summary>\n\nPlain manifests are enough for the quick debug Pod because there is no reusable environment structure. Kustomize fits the owned web application because the base can hold the shared workload while overlays hold environment differences. Helm fits the third-party ingress controller because chart packaging, dependencies, values, and release history are part of the requirement.\n\n</details>\n\n---\n\n## Sources\n\nChecked on 2026-11-30. Kubernetes behaviour was checked against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the `v1.37.0` source tag and the 1.35 to 1.37 changelogs; Kustomize behaviour against the `kustomize/v5.8.1` source tag and its release notes; kind behaviour against the kind v0.33.0 release notes. Each entry names what it backs. <!-- exam-version-literal: example 1.35 1.37 -->\n\n- [`kubectl` `go.mod` at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod) — `sigs.k8s.io/kustomize/kustomize/v5 v5.8.1`; the same file at [`v1.36.0`](https://github.com/kubernetes/kubernetes/blob/v1.36.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.8.1` and at [`v1.35.0`](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.7.1` (the snapshot table).\n- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — \"Updated kustomize dependency to `v5.8.1`\" (#136892); the [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) and [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) changelogs record no Kustomize change. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->\n- [`kubectl version` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go) — the `Client Version:` and `Kustomize Version:` lines of `kubectl version --client`.\n- [`kubectl kustomize` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go) — the command is Kustomize's own build command; [`KustomizeVisitor`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go) — `apply -k` and the other `-k` commands run Kustomize with default options (load restriction on, plugins and Helm off) and take no build flags.\n- [Kustomize v5.8.1 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.1) and [v5.8.0 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.0) — Helm v4 support beside v3 and the namespace-propagation fix; namespace propagation into `helmCharts` and `replacements` into structured data.\n- [`api/types/kustomization.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go) — the deprecated fields (`bases`, `commonLabels`, `imageTags`, `patchesJson6902`, `patchesStrategicMerge`, `vars`), their warning texts, and the load-time rewrite of `bases` into `resources` and `imageTags` into `images` (the only two); [`api/types/labels.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go) — `includeSelectors`, `includeTemplates`, and `commonLabels` converting to `labels` with `includeSelectors: true`.\n- [`api/internal/target/kusttarget_configplugin.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) — the builtin transformer order (`patchesStrategicMerge` and `patches`, then namespace, prefix, suffix, labels, annotations, then `patchesJson6902`, replicas, images, replacements), each deprecated patch field read by its own transformer, and where `labels` lands for each switch; [`api/internal/target/kusttarget.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go) — generators before transformers, name hashes added last, deprecation warnings printed on standard error, and the missing-kustomization error.\n- [`plugin/builtin/patchtransformer/PatchTransformer.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go) — `no resource matches strategic merge patch` for an unmatched patch without `target`, `must specify a target for JSON patch`, and a `target` selector that may select nothing; [`api/resmap/reswrangler.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go) — `failed to find unique target for patch`, and generator `behavior` `create`, `merge` (overlay value wins), and `replace`.\n- [`api/hasher/hasher.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go) — the 10-character suffix over a ConfigMap's name, `data`, and `binaryData`, and over a Secret's `type`, name, `data`, and `stringData`; [`api/types/kvpairsources.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kvpairsources.go) — `literals`, `files` (`[key=]path`, value is the whole file), and `envs` (one pair per line); [`api/types/generatoroptions.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/generatoroptions.go) — `labels`, `annotations`, `disableNameSuffixHash`, `immutable`; [`api/types/image.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/image.go) — `newName`, `newTag`, `digest`.\n- [`kustomize/commands/build/flagenablehelm.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/build/flagenablehelm.go) and [`flagloadrestrictor.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/build/flagloadrestrictor.go), kustomize/v5.8.1 — `--enable-helm`, `--helm-command`, and `--load-restrictor` with its default `LoadRestrictionsRootOnly`; the [Helm generator](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/helmchartinflationgenerator/HelmChartInflationGenerator.go) — `must specify --enable-helm`, Helm v3 or v4; [`api/internal/loader/loadrestrictions.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/loader/loadrestrictions.go) — `security; file '...' is not in or below '...'`; [`kustomize/commands/edit/fix/fix.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/edit/fix/fix.go) — what `kustomize edit fix` and `--vars` rewrite.\n- [Declarative Management of Kubernetes Objects Using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) — `kubectl` support for kustomization files since 1.14, `kubectl kustomize` and `apply -k`, generators and `disableNameSuffixHash`, generated-name reference rewriting, bases and overlays, and the feature list that still shows deprecated fields. <!-- exam-version-literal: historical 1.14 -->\n- [`kubectl kustomize` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) — the DIR argument must contain a kustomization file; `--enable-helm`, `--helm-command`, and `--load-restrictor` with its default.\n- [`kubectl apply` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) and [`kubectl diff` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) — `-k`, `--dry-run=client|server`, and the diff exit statuses 0, 1, and greater than 1; [`kubectl delete` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) — the `deleted from <namespace> namespace` line that Drill 1 expects, as in Module 5.6.\n- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — selector and pod template labels must match, and `.spec.selector` is immutable after creation in `apps/v1`.\n- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) — `envFrom`, and ConfigMaps consumed as environment variables are not updated automatically and require a Pod restart.\n- [Namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) — namespaced versus cluster-scoped objects.\n- [Update API Objects in Place Using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) — strategic merge on container lists uses `name` as the merge key.\n- [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) — JSON Patch operations, and `replace` requiring an existing target location.\n- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — `kubectl` is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->\n- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`).\n- [Argo CD: Kustomize](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/) and [Flux: Kustomization](https://fluxcd.io/flux/components/kustomize/kustomizations/) — GitOps controllers render an overlay path and reconcile the result.\n- [Helm: Charts](https://helm.sh/docs/topics/charts/) — Go-template rendering, values files, and chart dependencies.\n\n## Next Module\n\n[Module 1.5: CRDs & Operators](../module-1.5-crds-operators/) - Extending Kubernetes with Custom Resource Definitions.\n"
+    },
+    "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.3-helm/index.json": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.3-helm/index.json",
+      "final_url": "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-1.3-helm/index.json",
+      "retrieved_at": "2026-12-10T07:39:22.620157+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:f282f04d20781daa48e5fb96ea29a0b02a690c597d66e884a0e77302a804d7eb",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "{\n  \"title\": \"CKA 1.3: Helm\",\n  \"description\": \"Install Helm, manage repositories, install charts, and perform upgrades and rollbacks\",\n  \"difficulty\": \"Intermediate\",\n  \"time\": \"40 minutes\",\n  \"details\": {\n    \"intro\": {\n      \"text\": \"intro.md\",\n      \"background\": \"setup.sh\"\n    },\n    \"steps\": [\n      {\n        \"title\": \"Install Helm\",\n        \"text\": \"step1/text.md\",\n        \"verify\": \"step1/verify.sh\",\n        \"solution\": \"step1/solution.sh\"\n      },\n      {\n        \"title\": \"Add repos and search\",\n        \"text\": \"step2/text.md\",\n        \"verify\": \"step2/verify.sh\",\n        \"solution\": \"step2/solution.sh\"\n      },\n      {\n        \"title\": \"Install a chart\",\n        \"text\": \"step3/text.md\",\n        \"verify\": \"step3/verify.sh\",\n        \"solution\": \"step3/solution.sh\"\n      },\n      {\n        \"title\": \"Upgrade and rollback\",\n        \"text\": \"step4/text.md\",\n        \"verify\": \"step4/verify.sh\",\n        \"solution\": \"step4/solution.sh\"\n      }\n    ],\n    \"finish\": {\n      \"text\": \"finish.md\"\n    }\n  },\n  \"backend\": {\n    \"imageid\": \"kubernetes-kubeadm-1node\"\n  }\n}",
+      "text_extraction": "full-v1"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
