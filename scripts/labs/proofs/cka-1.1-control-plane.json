@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "ce9a2841c6788e36c39fac952ca83e9d1fcd47f5f1cd11602b85a06bca0fa673",
+  "page_sha256": "473ab19af16e4e2952019d93aa2a2fa802a50ba6b05bcf1071a81566a84650e4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -131,24 +131,24 @@
       "heading": "Task 4: Remove the Scheduler and Restore It",
       "line": 884,
       "lang": "bash",
-      "sha256": "1c23f976c6c945c2b58e3c798e28cc24516f793d8f01f9aca2aa28cdb06554a5",
-      "statements": 6,
+      "sha256": "5fcde87f63cb0fa303976997b4528510112f8cdb831c8522419b84780b276d88",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "condition met",
         "Running"
       ],
       "verify": [
-        "test -n \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}')\" && holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]"
+        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}')\" && holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]"
       ]
     },
     {
       "n": 9,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 906,
+      "line": 907,
       "lang": "bash",
-      "sha256": "f8f55743d96567503dbd17e6aae9e3e3142544cc6e860d25979f4a04d7da0835",
-      "statements": 8,
+      "sha256": "fb725033497f93156dd0c3bebbeb43fb728dfd7ff10941fde06a32dbdb5b8fa6",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "No resources found in kube-system namespace.",
@@ -157,29 +157,29 @@
         "No resources found in cplab-work namespace."
       ],
       "verify": [
-        "test -z \"$(cplab -n cplab-work get replicaset -l app=drill-deploy -o name 2>/dev/null)\""
+        "test -z \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && [[ $api == *\"No resources found in kube-system namespace.\"* ]] && test -z \"$(cplab -n cplab-work get replicaset -l app=drill-deploy -o name 2>/dev/null)\""
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 921,
+      "line": 923,
       "lang": "bash",
-      "sha256": "613437300eb94b4242fefe95950b0942a2532432eba0c823c28260efedb01997",
-      "statements": 6,
+      "sha256": "0f46e1e0efd8dd9997492a757bb13994d56089fcae8b638fce7e624c58f163f0",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "condition met",
         "successfully rolled out"
       ],
       "verify": [
-        "test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}')\" = 2"
+        "test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
       "n": 11,
       "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 943,
+      "line": 946,
       "lang": "bash",
       "sha256": "f92c2cef0be380aaa300fbf5a1096631cedddb905c1e994762ae255a666fd7b0",
       "statements": 7,
@@ -196,75 +196,75 @@
     {
       "n": 12,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 966,
+      "line": 969,
       "lang": "bash",
-      "sha256": "241aeb48f558adfd8d6e94cc76bba65ef4bb8b1a66cb9a275e9a2a3e1d220040",
+      "sha256": "e7c1cbfe38a70d0aa0fba3a6b9a07076a4980011b67a694e8df55aea1c122c03",
       "statements": 7,
       "run": "required",
       "expect_output": [
         "deployment.apps/drill-mystery created"
       ],
       "verify": [
-        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; } && sched=$(cplab_node crictl ps --name kube-scheduler -q) && ctrl=$(cplab_node crictl ps --name kube-controller-manager -q) && { if test \"$files\" = kube-scheduler.yaml; then test -z \"$sched\" && test -n \"$ctrl\"; else test -n \"$sched\" && test -z \"$ctrl\"; fi; }",
+        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; } && sched=$(cplab_node crictl ps --name kube-scheduler -q) && ctrl=$(cplab_node crictl ps --name kube-controller-manager -q) && s_api=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1 || true) && c_api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && { if test \"$files\" = kube-scheduler.yaml; then test -z \"$sched\" && test -n \"$ctrl\" && [[ $s_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $c_api != *\"No resources found in kube-system namespace.\"* ]]; else test -n \"$sched\" && test -z \"$ctrl\" && [[ $c_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $s_api != *\"No resources found in kube-system namespace.\"* ]]; fi; }",
         "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && if test \"$files\" = kube-scheduler.yaml; then test -n \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name)\" && cplab -n cplab-work get pods -l app=drill-mystery -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))'; else test -z \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name 2>/dev/null)\"; fi"
       ]
     },
     {
       "n": 13,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1007,
+      "line": 1011,
       "lang": "bash",
-      "sha256": "8e2d6d2b2d1d3ef3e1946b9a795d49584998f5b4074282cd7faca237180cdd4a",
-      "statements": 6,
+      "sha256": "8e94e8c24d5fcb1014ca2618633c2468d2acbde9fb6194d3ef64fcf4adc327b3",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "condition met",
         "successfully rolled out"
       ],
       "verify": [
-        "test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2"
+        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1055,
+      "line": 1060,
       "lang": "bash",
-      "sha256": "9f78b6a8b5a99cb660a27be7a2bd722793aa49ed9c5fcb08eed24ea1f025d354",
+      "sha256": "881a59c69629fc486fda677ebe2434eddf0222fb2bf88a53f84d39d2dc70bef4",
       "run": "skip",
       "reason": "Drill 2's setup is the kubeadm form: sudo on the control plane node and the default kubectl. It is not this kind exercise, and Task 4 already moves the scheduler manifest on the lab cluster."
     },
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1088,
+      "line": 1096,
       "lang": "bash",
-      "sha256": "f3145b36bec329f4bbc1c5b4fa9880e91c552bbc959ed4b79a7be17eec950e1a",
+      "sha256": "6092bedc8234d132d7513b904384e615bada824b48d18b7b57e7adcefbb6eb29",
       "run": "skip",
       "reason": "Drill 2's solution is the kubeadm form with sudo and the default kubectl. Task 4 already restores the scheduler on the lab cluster."
     },
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1112,
+      "line": 1124,
       "lang": "bash",
-      "sha256": "d695d335b18721c6eb63a88b10afce91894d6fd3aa8e9f4a1d85ec8a3870340c",
+      "sha256": "2f6c230faad00fd03da10dd3760641db0283643470dedd16828b4ff9f7cc8b7a",
       "run": "skip",
       "reason": "Drill 3's setup is the kubeadm form with sudo and the default kubectl. Task 5 already moves the controller manager manifest on the lab cluster."
     },
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1144,
+      "line": 1159,
       "lang": "bash",
-      "sha256": "055c746e3c82974fa3fab7a21002db1f80520eb9065cb364c64793d44a61ad63",
+      "sha256": "0b9c97d5b080dd5fb1d12cd50fa147d192598b51b90a69a95e9b791d52cb6e74",
       "run": "skip",
       "reason": "Drill 3's solution is the kubeadm form. Task 5 already restores the controller manager on the lab cluster."
     },
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1164,
+      "line": 1183,
       "lang": "bash",
       "sha256": "39e670e8fb7a2e8fab7df5db56c7d09b1691080f8e16eeb0dbe81b1a72572002",
       "run": "skip",
@@ -273,7 +273,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1187,
+      "line": 1206,
       "lang": "bash",
       "sha256": "44b78b06a5143862ad94cc13b87bc3de006aeac61446d1fa998ef8994e958d55",
       "run": "skip",
@@ -282,7 +282,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1207,
+      "line": 1226,
       "lang": "bash",
       "sha256": "fcd769eb86757563d8f466616d963f253646cdb82b70c9a9101ad4c9afedd9f7",
       "run": "skip",
@@ -291,16 +291,16 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1229,
+      "line": 1248,
       "lang": "bash",
-      "sha256": "b5b4a3bb91cda223753310c8f4cbf71b8445dca9d7ce5387304caf80e223a702",
+      "sha256": "7256e39e77c1996431f661dfe26a917ed2849d39d8fd010be9194266f3009df2",
       "run": "skip",
-      "reason": "Drill 7 restarts the scheduler static Pod with sudo and the default kubectl. Tasks 4 and 7 already move that manifest on the lab cluster. The recovery stub proves the crictl-error wait and the no-matching-resources retry."
+      "reason": "Drill 7 restarts the scheduler static Pod with sudo and the default kubectl. Tasks 4 and 7 already move that manifest on the lab cluster and wait until the runtime container and the mirror Pod agree."
     },
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1308,
+      "line": 1329,
       "lang": "bash",
       "sha256": "4b963651f4be4bd81bd45c849ba2bb0ec1e056f4f0a09b4a1464e3b5f7b33877",
       "statements": 2,
