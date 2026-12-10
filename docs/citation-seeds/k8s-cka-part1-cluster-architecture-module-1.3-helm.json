@@ -95,28 +95,12 @@
     },
     {
       "claim_id": "CKA13-F0009",
-      "claim_text": "> **Complexity**: `[MEDIUM]` - Essential exam skill: the CKA curriculum asks you to use Helm to install cluster components\n>\n> **Time to Complete**: 40-50 minutes for the reading; allow about 40 minutes more for the hands-on exercise. Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.\n>\n> **Prerequisites**: Module 0.1 (working cluster), basic YAML knowledge\n>\n> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked on 2026-11-30 against Helm 4.3.2 (and Helm 3.22.1 for the differences), Helm's documentation and source, and the Kubernetes 1.37 documentation; the hands-on lab pins a Kubernetes 1.37 kind node image and the podinfo 6.17.0 chart by digest. <!-- exam-version-literal: historical 1.37 -->",
+      "claim_text": "The CKA exam environment runs Kubernetes",
       "line_start": 14,
       "line_end": 20,
-      "kind": "mixed",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe",
-        "https://helm.sh/docs/topics/registries/",
-        "https://github.com/stefanprodan/podinfo/releases/tag/6.17.0",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
       ]
     },
     {
@@ -159,14 +143,12 @@
     },
     {
       "claim_id": "CKA13-F0013",
-      "claim_text": "- **Implement** custom infrastructure configurations using Helm values files, `--set` overrides in the right precedence, and the chart's own values documentation.",
+      "claim_text": "Helm values files, `--set` overrides in the right precedence",
       "line_start": 31,
       "line_end": 31,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
@@ -186,18 +168,11 @@
     },
     {
       "claim_id": "CKA13-F0015",
-      "claim_text": "- **Design** robust deployment workflows using the `helm upgrade --install` pattern with a pinned chart version, an explicit namespace, and a reviewed values file.",
+      "claim_text": "`helm upgrade --install`",
       "line_start": 33,
       "line_end": 33,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
         "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
@@ -224,14 +199,12 @@
     },
     {
       "claim_id": "CKA13-F0018",
-      "claim_text": "For the CKA exam and for real Kubernetes operations, the important skill is not memorizing every chart option. The CKA curriculum lists \"Use Helm and Kustomize to install cluster components\" under Cluster Architecture, Installation and Configuration, so ",
+      "claim_text": "Use Helm and Kustomize to install cluster components",
       "line_start": 41,
       "line_end": 41,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
       ]
     },
     {
@@ -251,8 +224,8 @@
       "line_end": 45,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/helm/helm_get_manifest/"
+        "https://helm.sh/docs/helm/helm_template/",
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -301,13 +274,12 @@
     },
     {
       "claim_id": "CKA13-F0024",
-      "claim_text": "| **Repository** | An HTTP location with an `index.yaml` of packaged charts, or an OCI registry that stores charts as artifacts |",
+      "claim_text": "An HTTP location with an `index.yaml` of packaged charts",
       "line_start": 53,
       "line_end": 53,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/topics/registries/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -371,7 +343,7 @@
       "line_end": 69,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/blog/helm-4-released/"
+        "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
     {
@@ -381,8 +353,7 @@
       "line_end": 69,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/helm/helm_install/"
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -392,8 +363,7 @@
       "line_end": 69,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/helm/helm_rollback/"
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -474,7 +444,7 @@
     },
     {
       "claim_id": "CKA13-F0035",
-      "claim_text": "The Helm project publishes two installation paths: binary releases for each platform, and an installer script. Package managers such as Homebrew, apt, dnf, Snap, Chocolatey, and Winget carry community-maintained packages; the Helm installation page describes them as not supported by the Helm project, ",
+      "claim_text": "not supported by the Helm project",
       "line_start": 94,
       "line_end": 94,
       "kind": "external",
@@ -516,13 +486,12 @@
     },
     {
       "claim_id": "CKA13-F0039",
-      "claim_text": "# Installer script for the latest Helm 4 release",
+      "claim_text": "Installer script for the latest",
       "line_start": 105,
       "line_end": 105,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4"
+        "https://helm.sh/docs/intro/install/"
       ]
     },
     {
@@ -578,22 +547,22 @@
     },
     {
       "claim_id": "CKA13-F0042d",
-      "claim_text": "The Linux Foundation's CKA exam pages state the Kubernetes version but not a Helm version",
+      "claim_text": "The Linux Foundation's CKA exam pages state the Kubernetes version",
       "line_start": 120,
       "line_end": 120,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
+        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
       ]
     },
     {
       "claim_id": "CKA13-F0043",
-      "claim_text": " Many older tutorials install Bitnami charts such as `bitnami/nginx`; Bitnami stopped publishing updated charts and most versioned free images to its public catalog in 2025 and warns that those charts no longer deploy out of the box without image overrides, so this lesson uses the podinfo chart instead. <!-- exam-version-literal: example 1.34 1.37 -->",
+      "claim_text": "those charts no longer deploy out of the box without image overrides",
       "line_start": 120,
       "line_end": 120,
-      "kind": "mixed",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe",
         "https://github.com/bitnami/charts/issues/35164"
       ]
     },
@@ -615,39 +584,37 @@
       "line_end": 125,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://helm.sh/docs/helm/helm_install/"
+        "https://helm.sh/docs/helm/helm_install/",
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
     {
       "claim_id": "CKA13-F0046",
-      "claim_text": "| Replace resources by deleting and recreating them | `--force` | `--force-replace` (`--force` still works, with a deprecation warning) |",
+      "claim_text": "`--force` | `--force-replace` (`--force` still works, with a deprecation warning)",
       "line_start": 126,
       "line_end": 126,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://helm.sh/docs/helm/helm_install/"
+        "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
     {
       "claim_id": "CKA13-F0047",
-      "claim_text": "| How objects are sent to the API server | Client-side three-way merge | Server-side apply for new releases (`--server-side`, default `true`); upgrades and rollbacks use `--server-side=auto`, the release's previous method |",
+      "claim_text": "Server-side apply for new releases (`--server-side`, default `true`); upgrades and rollbacks use `--server-side=auto`, the release's previous method",
       "line_start": 127,
       "line_end": 127,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/overview/",
         "https://helm.sh/docs/helm/helm_install/",
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://github.com/helm/helm/releases/tag/v3.0.0"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://helm.sh/docs/helm/helm_rollback/"
       ]
     },
     {
       "claim_id": "CKA13-F0048",
-      "claim_text": "| Wait for resources to become ready | `--wait` is on or off | `--wait` alone means the `watcher` strategy; omitting it means `hookOnly`; `--wait=legacy` keeps the Helm 3 checks |",
+      "claim_text": "`--wait` alone means the `watcher` strategy; omitting it means `hookOnly`",
       "line_start": 128,
       "line_end": 128,
       "kind": "external",
@@ -677,12 +644,11 @@
     },
     {
       "claim_id": "CKA13-F0050",
-      "claim_text": "| Post-process rendered manifests | `--post-renderer` takes a path to an executable | `--post-renderer` takes the name of a post-renderer plugin |",
+      "claim_text": "`--post-renderer` takes a path to an executable | `--post-renderer` takes the name of a post-renderer plugin",
       "line_start": 130,
       "line_end": 130,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
         "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
@@ -708,7 +674,7 @@
     },
     {
       "claim_id": "CKA13-F0053",
-      "claim_text": "A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives. Public repositories make popular workloads easy to discover, while private repositories let teams distribute internal platform charts with controlled versioning. ChartMuseum is one open-source option for hosting a private Helm repository, but OCI registries are also common because Helm can store charts in registry infrastructure many teams already operate.",
+      "claim_text": "A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives.",
       "line_start": 135,
       "line_end": 135,
       "kind": "external",
@@ -759,21 +725,12 @@
     },
     {
       "claim_id": "CKA13-F0058",
-      "claim_text": "Charts published to an OCI registry need no `helm repo add`: you name them with an `oci://` reference, and a digest pins the exact artifact. `helm install web oci://ghcr.io/stefanprodan/charts/podinfo --version 6.17.0` installs by tag, while `oci://ghcr.io/stefanprodan/charts/podinfo@sha256:<digest>` installs only the artifact with that digest; a digest that does not match is refused. For a private registry, log in first with `helm registry login <host>`. The `pull`, `show`, `template`, `install`, and `upgrade` commands all accept `oci://` references.",
+      "claim_text": "a digest that does not match is refused",
       "line_start": 151,
       "line_end": 151,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/topics/registries/",
-        "https://github.com/stefanprodan/podinfo/releases/tag/6.17.0",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -800,24 +757,17 @@
     },
     {
       "claim_id": "CKA13-F0061",
-      "claim_text": "Helm gives you several inspection commands because a chart is both a software artifact and a configuration surface. `helm show chart` answers metadata questions such as chart name and version, `helm show readme` explains intended usage, and `helm show values` exposes the configurable keys that the templates expect. In an exam environment with limited web access, these commands become your local documentation, especially when you need the exact nested value for a Service type or Ingress hostname; `--jsonpath` prints just the part you need.",
+      "claim_text": "`helm show values` exposes the configurable keys",
       "line_start": 157,
       "line_end": 157,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://kubernetes.io/docs/concepts/services-networking/ingress/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
       "claim_id": "CKA13-F0062",
-      "claim_text": "# Search in Artifact Hub (online registry)",
+      "claim_text": "Search in Artifact Hub",
       "line_start": 160,
       "line_end": 160,
       "kind": "external",
@@ -966,30 +916,23 @@
     },
     {
       "claim_id": "CKA13-F0076",
-      "claim_text": "# Generate manifests only (don't install); --skip-tests drops the chart's test Pods",
+      "claim_text": "# Generate manifests only (don't install)",
       "line_start": 200,
       "line_end": 200,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/"
+        "https://helm.sh/docs/helm/helm_template/",
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
       "claim_id": "CKA13-F0077",
-      "claim_text": " A dry run asks Helm to process the chart and show the planned result, while `helm template` emits manifests without creating cluster resources. Those outputs are not busywork; they reveal names, labels, namespaces, resource requests, Service types, and Secrets before the API server accepts anything. `--dry-run=server` goes one step further and sends the rendered objects to the API server for validation without persisting them, which needs a working cluster connection.",
+      "claim_text": "A dry run asks Helm to process the chart and show the planned result",
       "line_start": 204,
       "line_end": 204,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1014,24 +957,11 @@
     },
     {
       "claim_id": "CKA13-F0080",
-      "claim_text": "The first is manifest-focused and easy to redirect into a file, while the second follows the install path and prints release-oriented information first: the release name, namespace, a `STATUS: pending-install`, `REVISION: 1`, and `DESCRIPTION: Dry run complete`, then the hooks and the manifest. Both include chart test hooks; only `helm template` can drop them, with `--skip-tests`. For podinfo, `helm template` without `--skip-tests` prints three extra test Pods that `helm install` itself never creates.",
+      "claim_text": "`STATUS: pending-install`",
       "line_start": 211,
       "line_end": 211,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
         "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
@@ -1111,7 +1041,7 @@
     },
     {
       "claim_id": "CKA13-F0087",
-      "claim_text": "# Get all values (including chart defaults)",
+      "claim_text": "# Get all values",
       "line_start": 235,
       "line_end": 235,
       "kind": "external",
@@ -1152,13 +1082,14 @@
     },
     {
       "claim_id": "CKA13-F0091",
-      "claim_text": "Values are Helm's primary customization mechanism, and their power comes from predictability. A chart author defines default values, the operator supplies one or more values files, and the command line can supply final overrides with `--set`. This layered approach lets you keep stable environment configuration in version control while still making a small emergency adjustment without editing a committed file.",
+      "claim_text": "A chart author defines default values, the operator supplies one or more values files, and the command line can supply final overrides with `--set`.",
       "line_start": 249,
       "line_end": 249,
       "kind": "external",
       "candidate_source_refs": [
+        "https://helm.sh/docs/topics/charts/",
         "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -1183,12 +1114,12 @@
     },
     {
       "claim_id": "CKA13-F0094",
-      "claim_text": "Helm renders three replicas. Values passed with `--set` are merged over the files passed with `-f`, whatever order the flags appear in on the command line. Between several `-f` files, the rightmost file wins.",
+      "claim_text": "Between several `-f` files, the rightmost file wins.",
       "line_start": 256,
       "line_end": 256,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/chart_template_guide/values_files/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -1208,11 +1139,9 @@
       "claim_text": "# Example: Multiple ways to set replicas",
       "line_start": 263,
       "line_end": 263,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1282,7 +1211,7 @@
       "line_end": 288,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1369,15 +1298,12 @@
     },
     {
       "claim_id": "CKA13-F0111",
-      "claim_text": "Upgrades are where Helm starts to feel different from plain `kubectl apply`. Helm does not merely submit a new set of manifests; it records a new release revision that includes chart metadata, values, and rendered manifests. That revision history is why you can ask Helm for a timeline and roll back to a known earlier state without manually reconstructing every object from old YAML files.",
+      "claim_text": "roll back to a known earlier state",
       "line_start": 345,
       "line_end": 345,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/releases/version-skew-policy/#kubectl",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/reference/using-api/server-side-apply/"
+        "https://helm.sh/docs/helm/helm_rollback/"
       ]
     },
     {
@@ -1432,11 +1358,7 @@
       "line_end": 352,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -1502,14 +1424,11 @@
     },
     {
       "claim_id": "CKA13-F0123",
-      "claim_text": "The `helm upgrade --install` pattern is valuable in CI/CD because it makes the command idempotent for a target release name. If the release does not exist, Helm prints `Release \"web\" does not exist. Installing it now.` and installs it; if it does exist, Helm upgrades it. That design reduces branching logic in deployment jobs, ",
+      "claim_text": "`helm upgrade --install`",
       "line_start": 372,
       "line_end": 372,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
         "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
@@ -1545,29 +1464,22 @@
     },
     {
       "claim_id": "CKA13-F0127",
-      "claim_text": "# 1         Mon Nov 30 09:00:00 2026  superseded  podinfo-6.16.0  6.16.0       Install complete",
+      "claim_text": "Install complete",
       "line_start": 380,
       "line_end": 380,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
       ]
     },
     {
       "claim_id": "CKA13-F0128",
-      "claim_text": "# 2         Mon Nov 30 09:05:00 2026  superseded  podinfo-6.17.0  6.17.0       Upgrade complete",
+      "claim_text": "Upgrade complete",
       "line_start": 381,
       "line_end": 381,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
       ]
     },
     {
@@ -1591,7 +1503,7 @@
       "line_end": 385,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_rollback/"
       ]
     },
     {
@@ -1626,38 +1538,25 @@
     },
     {
       "claim_id": "CKA13-F0134",
-      "claim_text": "A rollback creates another revision rather than erasing history. That can surprise learners who expect revision numbers to move backward, but it is a useful audit property: the cluster records that you performed a rollback action, with the description `Rollback to <n>`, and which revision became active afterward. When diagnosing later, `helm history` should show both the failed upgrade and the rollback that restored service. `helm upgrade` and `helm rollback` keep at most 10 revisions per release by default and delete the oldest beyond that; `--history-max` (or `HELM_MAX_HISTORY`) changes the limit, and `0` means no limit.",
+      "claim_text": "`helm upgrade` and `helm rollback` keep at most 10 revisions per release by default and delete the oldest beyond that; `--history-max` (or `HELM_MAX_HISTORY`) changes the limit, and `0` means no limit.",
       "line_start": 399,
       "line_end": 399,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
     {
       "claim_id": "CKA13-F0135",
-      "claim_text": "A rollback is also the way out of a stuck release. If an upgrade was interrupted, for example by a lost connection or a killed CI job, the release can stay in a `pending-upgrade` (or `pending-install`, `pending-rollback`) state, and the next `helm upgrade` fails with `another operation (install/upgrade/rollback) is in progress`. ",
+      "claim_text": "another operation (install/upgrade/rollback) is in progress",
       "line_start": 401,
       "line_end": 401,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/action.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -1675,21 +1574,13 @@
     },
     {
       "claim_id": "CKA13-F0137",
-      "claim_text": "Uninstalling a Helm release asks Helm to delete the resources it manages for that release. The normal path also removes the release history, so the name is free for a new install. `--keep-history` deletes the resources but keeps the release records, marked `uninstalled`, so you can still read `helm history` and `helm status`, list the release with `helm list --uninstalled`, and roll back to a kept revision. A new `helm install` with the same name then needs `--replace`, which the CLI calls unsafe in production; running `helm uninstall` again without `--keep-history` purges the kept records. ",
+      "claim_text": "Uninstalling a Helm release asks Helm to delete the resources it manages for that release. The normal path also removes the release history, so the name is free for a new install. `--keep-history` deletes the resources but keeps the release records, marked `uninstalled`",
       "line_start": 405,
       "line_end": 405,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
         "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
       ]
     },
     {
@@ -1704,13 +1595,12 @@
     },
     {
       "claim_id": "CKA13-F0139",
-      "claim_text": "# Uninstall but keep history (history stays readable; a kept revision can be rolled back to)",
+      "claim_text": "Uninstall but keep history",
       "line_start": 411,
       "line_end": 411,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/helm/helm_uninstall/"
       ]
     },
     {
@@ -1725,19 +1615,12 @@
     },
     {
       "claim_id": "CKA13-F0141",
-      "claim_text": "Uninstall removes only what the release manifest lists. The namespace that `--create-namespace` made is not part of the release, so it stays. CRDs that a chart ships in its `crds/` directory are installed before the templates on first install, are never upgraded by Helm, and are never deleted by Helm, so removing a CRD (and with it every custom resource of that type) is a deliberate manual step. A resource annotated `helm.sh/resource-policy: keep` also survives uninstall, upgrade, and rollback, and from then on Helm no longer manages it.",
+      "claim_text": "are never upgraded by Helm, and are never deleted by Helm",
       "line_start": 418,
       "line_end": 418,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/",
-        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1757,6 +1640,7 @@
       "line_end": 420,
       "kind": "external",
       "candidate_source_refs": [
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
         "https://helm.sh/docs/helm/helm_install/"
       ]
@@ -1832,7 +1716,7 @@
       "line_end": 431,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
@@ -1917,13 +1801,11 @@
     },
     {
       "claim_id": "CKA13-F0158",
-      "claim_text": "Templates use Go template syntax to substitute values and release metadata into Kubernetes manifests. The snippet below is intentionally small, but it shows the important pattern: `.Release.Name` comes from the chosen release, while `.Values.*` comes from the merged values hierarchy. A broken value can therefore create a broken Deployment even when the chart's default template is valid.",
+      "claim_text": "`.Release.Name` comes from the chosen release",
       "line_start": 452,
       "line_end": 452,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/",
         "https://helm.sh/docs/chart_template_guide/builtin_objects/"
       ]
     },
@@ -1969,7 +1851,7 @@
       "line_end": 475,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1999,12 +1881,9 @@
       "claim_text": "# Task: Install podinfo chart version 6.17.0 as release \"web\" in namespace \"apps\",",
       "line_start": 484,
       "line_end": 484,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2012,12 +1891,9 @@
       "claim_text": "# with 3 replicas exposed on NodePort 30080",
       "line_start": 485,
       "line_end": 485,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2065,7 +1941,7 @@
     },
     {
       "claim_id": "CKA13-F0171",
-      "claim_text": "The `--reuse-values` flag is a deliberate choice in that upgrade command. It tells Helm to begin with the last release's values, then apply the new replica override, which is useful when the previous release carried important settings not repeated on the command line. ",
+      "claim_text": "It tells Helm to begin with the last release's values",
       "line_start": 512,
       "line_end": 512,
       "kind": "external",
@@ -2124,9 +2000,9 @@
       "claim_text": "# Task: Find every release in the cluster and remove the one named \"web\" in namespace \"apps\"",
       "line_start": 534,
       "line_end": 534,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2224,29 +2100,12 @@
     },
     {
       "claim_id": "CKA13-F0183",
-      "claim_text": " First inspect whether there is a failed or pending release with `helm list -n <namespace>` (on Helm 3, add `--all`), whether release Secrets exist, and whether the live resource carries the `app.kubernetes.io/managed-by: Helm` label and the `meta.helm.sh/release-name` and `meta.helm.sh/release-namespace` annotations that tie it to a release. Those checks tell you whether to uninstall, upgrade, adopt with `--take-ownership`, or remove an orphan.",
+      "claim_text": "`meta.helm.sh/release-name` and `meta.helm.sh/release-namespace`",
       "line_start": 549,
       "line_end": 549,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
       ]
     },
     {
@@ -2274,17 +2133,12 @@
     },
     {
       "claim_id": "CKA13-F0186",
-      "claim_text": "Values diagnosis often comes down to identifying the source of a surprising field. If a rendered Deployment has five replicas, ask whether that number came from the chart default, a base values file, an environment values file, a `--set` flag, or `--reuse-values` during upgrade. ",
+      "claim_text": "`--set` flag, or `--reuse-values` during upgrade",
       "line_start": 555,
       "line_end": 555,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ]
     },
     {
@@ -2372,38 +2226,32 @@
     },
     {
       "claim_id": "CKA13-F0194",
-      "claim_text": "Hooks add another layer that learners often overlook. Some charts define pre-install, post-install, pre-upgrade, post-upgrade, pre-rollback, post-rollback, pre-delete, or post-delete hooks that create Jobs or other temporary resources, plus test hooks that only `helm test` runs. ",
+      "claim_text": "test hooks that only `helm test` runs",
       "line_start": 567,
       "line_end": 567,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/topics/charts_hooks/"
       ]
     },
     {
       "claim_id": "CKA13-F0195",
-      "claim_text": " A hook failure can affect release status even when the primary application objects look mostly correct.",
+      "claim_text": "A hook failure can affect release status",
       "line_start": 567,
       "line_end": 567,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
         "https://helm.sh/docs/topics/charts_hooks/"
       ]
     },
     {
       "claim_id": "CKA13-F0196",
-      "claim_text": "Secrets and sensitive values require special caution during diagnosis. Helm release Secrets contain the rendered manifests and the supplied values, compressed and base64-encoded, which is encoding rather than encryption, and Kubernetes stores Secrets unencrypted in etcd unless encryption at rest is configured. ",
+      "claim_text": "compressed and base64-encoded",
       "line_start": 569,
       "line_end": 569,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
       ]
     },
     {
@@ -2433,23 +2281,12 @@
     },
     {
       "claim_id": "CKA13-F0199",
-      "claim_text": " Manual edits may be overwritten because Helm renders from chart templates and values, not from your emergency changes. On a release that uses server-side apply, the default for new Helm 4 releases, the next upgrade can instead fail with a field-manager conflict on the field you edited, because the API server records which manager owns each field; `--force-conflicts` lets Helm take the field back. `kubectl rollout undo` has the same problem: it rolls the Deployment back to an earlier ReplicaSet, but Helm's release record does not change, so the next upgrade reapplies the chart's values. Sometimes a temporary `kubectl` edit is justified during an incident, but ",
+      "claim_text": "server-side apply, the default for new Helm 4 releases",
       "line_start": 573,
       "line_end": 573,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/releases/version-skew-policy/#kubectl",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -2619,12 +2456,12 @@
     },
     {
       "claim_id": "CKA13-F0213",
-      "claim_text": " if you remove history, know that rollback is no longer available. Good cleanup is not separate from Helm proficiency, because the same release metadata that helps rollback also determines what uninstall can remove.",
+      "claim_text": "if you remove history, know that rollback is no longer available.",
       "line_start": 595,
       "line_end": 595,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -2675,14 +2512,11 @@
     },
     {
       "claim_id": "CKA13-F0218",
-      "claim_text": "| `helm upgrade --install` | CI/CD jobs that should create or update the same release idempotently | One command handles first deployment and later upgrades without branchy shell logic | ",
+      "claim_text": "One command handles first deployment and later upgrades",
       "line_start": 606,
       "line_end": 606,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
         "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
@@ -2830,9 +2664,9 @@
       "claim_text": "| New application install | Do I know the chart, version, namespace, and required values? | ",
       "line_start": 627,
       "line_end": 627,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2971,9 +2805,9 @@
       "claim_text": "| Release not found | Am I in the right namespace, and does release metadata exist? | ",
       "line_start": 634,
       "line_end": 634,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -3027,63 +2861,50 @@
       "line_end": 677,
       "kind": "external",
       "candidate_source_refs": [
-        "https://www.cncf.io/projects/helm/",
-        "https://www.cncf.io/announcements/2020/04/30/cloud-native-computing-foundation-announces-helm-graduation/"
+        "https://www.cncf.io/announcements/2020/04/30/cloud-native-computing-foundation-announces-helm-graduation/",
+        "https://www.cncf.io/projects/helm/"
       ]
     },
     {
       "claim_id": "CKA13-F0249",
-      "claim_text": "- `helm upgrade` and `helm rollback` keep at most 10 revisions per release by default and delete the oldest beyond that, which keeps release Secrets from piling up in etcd; `--history-max` or `HELM_MAX_HISTORY` changes the limit, and `0` removes it.",
+      "claim_text": "`helm upgrade` and `helm rollback` keep at most 10 revisions per release by default and delete the oldest beyond that",
       "line_start": 678,
       "line_end": 678,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
       "claim_id": "CKA13-F0250",
-      "claim_text": "- Helm templates use the Go template language plus about 50 add-on functions from the Sprig library, and Helm adds its own, such as `include`, `required`, `tpl`, `toYaml`, and `lookup`.",
+      "claim_text": "Helm templates use the Go template language plus about 50 add-on functions from the Sprig library",
       "line_start": 679,
       "line_end": 679,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/"
+        "https://helm.sh/docs/topics/charts/"
       ]
     },
     {
       "claim_id": "CKA13-F0251",
-      "claim_text": "- Helm 3.0.0, released on 13 November 2019, removed the in-cluster Tiller component and made Helm a client that uses your Kubernetes RBAC directly; Helm 4.0.0 followed on 12 November 2025.",
+      "claim_text": "removed the in-cluster Tiller component",
       "line_start": 680,
       "line_end": 680,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        "https://github.com/helm/helm/releases/tag/v3.0.0"
       ]
     },
     {
       "claim_id": "CKA13-F0252",
-      "claim_text": "| Forgetting `-n namespace` | Helm releases are namespace-scoped, so the default namespace may not contain the release you want | ",
+      "claim_text": "Helm releases are namespace-scoped",
       "line_start": 686,
       "line_end": 686,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_list/"
       ]
     },
     {
@@ -3155,15 +2976,11 @@
     },
     {
       "claim_id": "CKA13-F0259",
-      "claim_text": "| Applying rendered templates manually for managed apps | Helm loses lifecycle tracking, so future upgrades and rollbacks no longer match the live objects | Use `helm install` or `helm upgrade --install` ",
+      "claim_text": "`helm upgrade --install`",
       "line_start": 693,
       "line_end": 693,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
@@ -3218,23 +3035,12 @@
     },
     {
       "claim_id": "CKA13-F0263",
-      "claim_text": "Run `helm show values <repo>/<chart> --version <version>` and search the output for the Service configuration, or print just that branch with `--jsonpath '{.service}'`, then use the discovered keys in the install or values file. This works because chart values are the chart's local configuration contract; you do not need internet access once the chart metadata is available from the configured repository. Guessing `service.type` might work for many charts, but the node port key differs between charts (podinfo uses `service.nodePort`), ",
+      "claim_text": "podinfo uses `service.nodePort`",
       "line_start": 702,
       "line_end": 702,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
       ]
     },
     {
@@ -3268,22 +3074,12 @@
     },
     {
       "claim_id": "CKA13-F0266",
-      "claim_text": "First run `helm list -A` or `helm list -n apps` because Helm releases are namespace-scoped and the current namespace may simply be wrong. Then inspect Helm-owned release Secrets with `kubectl get secrets -n apps -l owner=helm` to see whether release metadata still exists, and read the Deployment's `meta.helm.sh/release-name` annotation to see which release created it. If release metadata exists, use the correct namespace in future Helm commands; if it does not, the Deployment is orphaned from Helm's perspective. The fix depends on that diagnosis, so ",
+      "claim_text": "Helm releases are namespace-scoped",
       "line_start": 709,
       "line_end": 709,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/releases/version-skew-policy/#kubectl",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
+        "https://helm.sh/docs/helm/helm_list/"
       ]
     },
     {
@@ -3317,18 +3113,12 @@
     },
     {
       "claim_id": "CKA13-F0269",
-      "claim_text": " Afterward, run `helm status` to confirm the active release state and Kubernetes commands such as `kubectl get pods` or rollout status to verify that the workload is actually healthy. Helm rollback records a new revision with the description `Rollback to <revision>`, so the history shows the rollback action rather than erasing the failed upgrade. This answer evaluates release state and recovery, not just command recall.",
+      "claim_text": "`Rollback to <revision>`",
       "line_start": 716,
       "line_end": 716,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://kubernetes.io/releases/version-skew-policy/#kubectl",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://helm.sh/docs/helm/helm_show_values/"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -3455,13 +3245,12 @@
     },
     {
       "claim_id": "CKA13-F0278",
-      "claim_text": "Explain that those Secrets are Helm's release records, so deleting them can break status, history, upgrade, and rollback behavior even while Kubernetes workloads keep running. ",
+      "claim_text": "those Secrets are Helm's release records",
       "line_start": 744,
       "line_end": 744,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
       ]
     },
     {
@@ -3501,20 +3290,11 @@
     },
     {
       "claim_id": "CKA13-F0282",
-      "claim_text": "The terminal runs Helm 4. Confirm with `helm version`. Helm 4's `helm list` has no `--all` flag: a plain `helm list -n apps` already shows releases in every status, and a status filter such as `--failed` or `--pending` narrows it. `--atomic` still works on Helm 4 but prints a deprecation warning, because the flag is now `--rollback-on-failure`; `--force` likewise became `--force-replace`. ",
+      "claim_text": "`--atomic` still works on Helm 4 but prints a deprecation warning, because the flag is now `--rollback-on-failure`; `--force` likewise became `--force-replace`.",
       "line_start": 751,
       "line_end": 751,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
         "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
@@ -3752,31 +3532,17 @@
       "line_end": 765,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4"
       ]
     },
     {
       "claim_id": "CKA13-F0299",
-      "claim_text": "It maps `x86_64` to `amd64` and `aarch64` to `arm64`, and it uses `arm64` when `uname -m` prints `arm64`, matching `darwin-arm64` and `linux-arm64`.",
+      "claim_text": "It maps `x86_64` to `amd64` and `aarch64` to `arm64`",
       "line_start": 765,
       "line_end": 765,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4"
       ]
     },
     {
@@ -3803,14 +3569,7 @@
       "line_end": 765,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -4173,14 +3932,9 @@
       "claim_text": "# Predict first: the same render with only --set replicaCount=3 and no values file",
       "line_start": 946,
       "line_end": 946,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -4229,16 +3983,12 @@
     },
     {
       "claim_id": "CKA13-F0333",
-      "claim_text": "Nothing has touched the cluster yet; `helm template` rendered everything on your machine. `--skip-tests` drops the chart's three test Pods, which only `helm test` would create. The release name `web` became the resource prefix, and the namespace came from `lh`'s `--namespace helm-lab`. Rendering is where you prove each override landed in the field you expected.",
+      "claim_text": "`helm template` rendered everything on your machine.",
       "line_start": 961,
       "line_end": 961,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_template/",
-        "https://helm.sh/docs/helm/helm_show_values/",
-        "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://helm.sh/docs/helm/helm_template/"
       ]
     },
     {
@@ -4290,12 +4040,9 @@
       "claim_text": "Every check in Tasks 5 to 7 reads the same three fields from the Deployment: its replica count, the `PODINFO_UI_COLOR` value, and the `PODINFO_UI_MESSAGE` value in brackets, so an absent message shows as `[]`. Define the check once:",
       "line_start": 983,
       "line_end": 983,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -4314,14 +4061,9 @@
       "claim_text": "Before running the next block, predict the replica count, the color, and the message after an upgrade that passes only `--set replicaCount=3`.",
       "line_start": 994,
       "line_end": 994,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -4339,17 +4081,12 @@
     },
     {
       "claim_id": "CKA13-F0342",
-      "claim_text": "Restore the values from revision 1 and prove the Deployment matches them again. Part 5 shows how `helm history` names that revision and how `helm rollback` records the restore as a new revision.",
+      "claim_text": "how `helm rollback` records the restore as a new revision",
       "line_start": 1006,
       "line_end": 1006,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -4419,14 +4156,12 @@
     },
     {
       "claim_id": "CKA13-F0349",
-      "claim_text": "Set three replicas without losing the `ui` values from the restored release. Part 5 shows which flag keeps the previous user-supplied values when the chart version stays the same.",
+      "claim_text": "keeps the previous user-supplied values",
       "line_start": 1031,
       "line_end": 1031,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
       ]
     },
     {
@@ -4464,19 +4199,12 @@
     },
     {
       "claim_id": "CKA13-F0353",
-      "claim_text": "Tasks 5 and 7 differ by one flag. Without a reuse flag, any new value makes Helm discard the previous user-supplied values, so revision 2 was built from chart defaults plus `replicaCount=3`. With `--reuse-values`, Helm merged the new value over revision 3's values. The rollback in Task 6 did not erase revision 2; it created revision 3 from revision 1's chart and values, which is why the history keeps the whole story. If this upgrade had also moved to a newer chart version, `--reset-then-reuse-values` would have kept your values and taken the new chart's defaults.",
+      "claim_text": "Without a reuse flag, any new value makes Helm discard the previous user-supplied values",
       "line_start": 1049,
       "line_end": 1049,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
       ]
     },
     {
@@ -4712,9 +4440,9 @@
       "claim_text": "- [ ] Explained the difference between the chart name, release name, namespace, and rendered Kubernetes resource names.",
       "line_start": 1125,
       "line_end": 1125,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -4889,20 +4617,13 @@
     },
     {
       "claim_id": "CKA13-F0385",
-      "claim_text": "- [Helm Version Support Policy](https://helm.sh/docs/topics/version_skew/) and its [Helm 3 version](https://helm.sh/docs/v3/topics/version_skew/) — Kubernetes 1.37 to 1.34 for Helm 4.3.x and Helm 3.22.x, and the `n-3` compatibility rule. <!-- exam-version-literal: example 1.34 1.37 -->",
+      "claim_text": "- [Helm Version Support Policy](https://helm.sh/docs/topics/version_skew/) and its [Helm 3 version](https://helm.sh/docs/v3/topics/version_skew/) — Kubernetes 1.37 to 1.34 for Helm 4.3.x and Helm 3.22.x, and the `n-3` compatibility rule.",
       "line_start": 1181,
       "line_end": 1181,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://helm.sh/docs/v3/topics/version_skew/"
       ]
     },
     {
@@ -4912,16 +4633,7 @@
       "line_end": 1182,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
-        "https://helm.sh/docs/topics/registries/",
-        "https://github.com/stefanprodan/podinfo/releases/tag/6.17.0",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://helm.sh/docs/overview/"
       ]
     },
     {
@@ -4932,10 +4644,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/"
+        "https://helm.sh/blog/helm-v3-end-of-life"
       ]
     },
     {
@@ -4945,17 +4654,7 @@
       "line_end": 1184,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://github.com/helm/helm/releases/tag/v4.3.2",
-        "https://github.com/helm/helm/releases/tag/v3.22.1",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2",
-        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html",
-        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://helm.sh/docs/intro/install/"
       ]
     },
     {
@@ -4965,14 +4664,7 @@
       "line_end": 1185,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
-        "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/intro/using_helm/"
       ]
     },
     {
@@ -5026,10 +4718,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://helm.sh/docs/topics/charts_hooks/",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools",
-        "https://helm.sh/docs/topics/registries/"
+        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/"
       ]
     },
     {
@@ -5040,11 +4729,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/charts_hooks/",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/",
-        "https://helm.sh/docs/topics/charts/",
-        "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools",
-        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
+        "https://helm.sh/docs/howto/charts_tips_and_tricks/"
       ]
     },
     {
@@ -5055,10 +4740,7 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/chart_template_guide/builtin_objects/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/"
+        "https://helm.sh/docs/chart_template_guide/values_files/"
       ]
     },
     {
@@ -5081,8 +4763,7 @@
       "line_end": 1191,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/topics/registries/",
-        "https://github.com/stefanprodan/podinfo/releases/tag/6.17.0"
+        "https://helm.sh/docs/topics/registries/"
       ]
     },
     {
@@ -5151,15 +4832,12 @@
     },
     {
       "claim_id": "CKA13-F0398",
-      "claim_text": "- [Bitnami catalog change announcement](https://github.com/bitnami/charts/issues/35164) (2025) — no new Bitnami images or charts published to Docker Hub after 28 August 2025, and existing charts not working out of the box without image overrides; the reason this lesson no longer uses `bitnami/nginx`.",
+      "claim_text": "no new Bitnami images or charts published to Docker Hub after 28 August 2025, and existing charts not working out of the box without image overrides",
       "line_start": 1194,
       "line_end": 1194,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/bitnami/charts/issues/35164",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://github.com/bitnami/charts/issues/35164"
       ]
     },
     {
@@ -5181,8 +4859,8 @@
       "line_end": 1196,
       "kind": "external",
       "candidate_source_refs": [
-        "https://www.cncf.io/projects/helm/",
-        "https://www.cncf.io/announcements/2020/04/30/cloud-native-computing-foundation-announces-helm-graduation/"
+        "https://www.cncf.io/announcements/2020/04/30/cloud-native-computing-foundation-announces-helm-graduation/",
+        "https://www.cncf.io/projects/helm/"
       ]
     },
     {
@@ -5270,11 +4948,9 @@
       "claim_text": "- [KubeDojo lab: CKA 1.3 Helm](https://killercoda.com/kubedojo/scenario/cka-1.3-helm) — the hosted scenario linked from this module's metadata.",
       "line_start": 1202,
       "line_end": 1202,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -5453,11 +5129,7 @@
       "line_end": 94,
       "kind": "external",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
+        "https://helm.sh/docs/intro/install/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -5762,10 +5434,7 @@
       "line_end": 352,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -5866,11 +5535,7 @@
       "line_end": 405,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://helm.sh/docs/helm/helm_uninstall/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -6499,11 +6164,7 @@
       "line_end": 595,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://helm.sh/docs/overview/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://helm.sh/docs/helm/helm_uninstall/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -6822,11 +6483,7 @@
       "line_end": 630,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/strvals/parser.go"
+        "https://helm.sh/docs/helm/helm_upgrade/"
       ],
       "claim_class": "author_guidance",
       "premises": {
