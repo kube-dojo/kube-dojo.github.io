@@ -592,12 +592,14 @@ Compare readiness output and API server logs with `etcdctl endpoint health` or m
 
 If it works but reports etcd-related readiness failures, you have evidence that the API process is alive but its storage dependency is not healthy enough for normal service.
 
-etcd symptoms are often broad because every persisted state transition depends on storage. Slow etcd does not always mean etcd is fully down; it may mean disk latency, database growth, compaction issues, member communication trouble, or certificate errors between the API server and the etcd endpoint.
+etcd symptoms are often broad because every persisted state transition depends on storage. Slow disks or slow communication between members can delay etcd requests. Database growth or delayed compaction can exhaust etcd storage. An invalid etcd client certificate can prevent the API server from connecting to etcd.
 
 Leader election adds another layer in highly available clusters. The scheduler and controller manager may run multiple Pods, but only the leader actively performs work. A standby instance is not broken just because it is not making scheduling or reconciliation decisions. If no leader can be elected, the cluster may accept objects without progressing.
 
 **Lesson advice.** In production, you would also check metrics, disk capacity, and recent maintenance. In an exam lab, you focus on certificate paths, endpoints, static Pod health, and obvious disk or process failures.
-This is why checking the `kube-scheduler` and `kube-controller-manager` Leases in `kube-system` is useful when component Pods are Running but behavior is still frozen: a `renewTime` that has stopped moving indicates that the Lease is not being renewed.
+If component Pods are Running but work stalls, check the `kube-scheduler` and `kube-controller-manager` Leases in `kube-system` when the components use the default lease settings.
+
+A `renewTime` that has stopped moving indicates that the Lease is not being renewed.
 
 Running means the process exists; leadership means the process owns the active work.
 
@@ -724,7 +726,7 @@ Can kubectl reach the API server?
 
 3. **etcd uses Raft consensus and needs quorum.** A three-member etcd cluster tolerates one failed member, while a five-member cluster tolerates two. Even-sized clusters are usually avoided because they add cost without improving failure tolerance in the way many people expect.
 
-4. **Schedulers and controller managers use leader election in highly available clusters.** Multiple instances can run, but only the active leader performs the main work at a given time; the leader is whichever instance holds the component's Lease in `kube-system`. Standby instances are still valuable because they can take over when the leader stops renewing that Lease.
+4. **Schedulers and controller managers use leader election in highly available clusters.** Multiple instances can run, but only the active leader performs the main work at a given time. The active leader holds its component's Lease. With the default settings, both Leases are in `kube-system`. Standby instances are still valuable because they can take over when the leader stops renewing that Lease.
 
 ---
 
@@ -751,7 +753,7 @@ Can kubectl reach the API server?
 <details>
 <summary>Question 1: Your monitoring alert says etcd latency is high, and developers report that <code>kubectl</code> commands are slow or timing out. Why does etcd latency affect <code>kubectl</code>, and which other cluster behaviors would degrade?</summary>
 
-The API server is the only Kubernetes component that persists API objects into etcd, and every normal `kubectl` request goes through the API server. When etcd is slow, the API server can block on reads or writes, so clients experience timeouts even if the API server process is still alive. Scheduler binding decisions, controller status updates, kubelet status reports, and admission paths that require persisted state can all degrade. The key diagnostic clue is that many unrelated resource operations become slow together, which points to the shared API-to-etcd path rather than one workload controller.
+The API server is the only Kubernetes component that persists API objects into etcd, and every normal `kubectl` request goes through the API server. When etcd is slow, the API server can block on reads or writes even while the API server process is alive. Scheduler bindings, controller status updates, and kubelet status reports all write cluster state through the API server. Some admission controllers update related resources, such as quota usage. The key diagnostic clue is that many unrelated resource operations become slow together, which points to the shared API-to-etcd path rather than one workload controller.
 
 </details>
 
@@ -973,6 +975,8 @@ Expected results: the server version is `v1.37.0`. `containerd --version` names 
 
 ### Task 4: Remove the Scheduler and Restore It
 
+In Tasks 4 and 5, the loops that wait for a control plane container or mirror Pod to disappear try at most 30 times each. The command after each loop runs even if the loop reaches its limit.
+
 Move the scheduler manifest out of the watched directory, but keep it inside the node, in a backup directory outside `/etc/kubernetes/manifests/`. Predict what `kubectl` will show for the scheduler Pod and for a new Pod before you run the block.
 
 ```bash
@@ -1141,6 +1145,8 @@ Expected results: both waits print `condition met`, then `deployment "drill-myst
 </details>
 
 ### Practice Drills
+
+In Drills 2 and 3, the loops that wait for a control plane container or mirror Pod to disappear try at most 30 times each. The command after each loop runs even if the loop reaches its limit.
 
 These drills use direct commands for a kubeadm-style setup outside the lab's helpers.
 
@@ -1369,8 +1375,11 @@ etcdk get /registry/pods/default/<pod-name> --print-value-only | wc -c
 Exercise scenario: you changed nothing in a manifest but need the scheduler process restarted. Restarting the kubelet will not do it (lab Task 6), and deleting the mirror Pod will not either.
 
 **Lesson advice.** Do this only on a disposable cluster.
+Run the steps separately.
 Move the manifest back only after the container is gone and the mirror Pod is gone.
 Do not read either view on its own.
+
+The API check makes at most 30 attempts and sleeps two seconds after each miss. When you run the whole block at once, the restore command runs after the API check even if the mirror Pod is still listed.
 
 ```bash
 # 1. Note the current container (on the control plane node)
@@ -1453,7 +1462,7 @@ Admission evaluates a request before the API server persists the resource.
 - [ ] Can find and read control plane component logs through `kubectl` when the API is healthy.
 - [ ] Can switch to local kubelet, manifest, and runtime inspection when the API server is unavailable.
 - [ ] Can explain what each component does during Deployment creation.
-- [ ] Can restore a moved scheduler or controller manager static Pod manifest, and verify the restore by the next transition, not just a Running Pod.
+- [ ] Can restore a moved scheduler or controller manager static Pod manifest and verify the next scheduling or reconciliation transition.
 
 ### Cleanup
 
@@ -1500,7 +1509,7 @@ Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind
 
 ## Sources
 
-Kubernetes behaviour was checked against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes; etcd behaviour against the etcd v3.7.0 tag. Each entry names what it backs. <!-- exam-version-literal: historical 1.35 1.37 -->
+This lesson uses the Kubernetes documentation and the Kubernetes v1.37.0 source tag. The kind and etcd references include kind v0.33.0 and etcd v3.7.0. Each entry names what it backs. <!-- exam-version-literal: example 1.37 -->
 
 - [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/) — the control plane and node components, with cloud-controller-manager and kube-proxy marked optional.
 - [Communication between Nodes and the Control Plane](https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/) — the hub-and-spoke pattern: nodes and components talk to the API server.
