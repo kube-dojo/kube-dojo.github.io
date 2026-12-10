@@ -1327,7 +1327,7 @@ kubectl logs -n kube-system -l component=kube-apiserver --tail=20 | grep -i erro
 
 #### Drill 5: Watch the Reconciliation Loop
 
-Use two terminals to observe that changing desired state does not directly run containers. The controller manager reacts first, then lower-level objects and node components continue the chain.
+**Lesson advice.**
 
 ```bash
 # Terminal 1: Watch controller manager logs
@@ -1344,10 +1344,10 @@ kubectl delete deployment watch-me
 
 # Watch Terminal 1 for matching messages. Log detail depends on verbosity.
 ```
-
+The first terminal follows the controller manager logs while the second creates, scales, and deletes a Deployment. The Deployment controller reconciles ReplicaSets, and the kubelet starts containers after the scheduler assigns Pods.
 #### Drill 6: etcd Exploration
 
-Explore what etcd stores if you have `etcdctl` and the local certificates on a kubeadm control plane node. This reuses the client certificate the API server itself uses for etcd.
+This drill reads keys with `etcdctl` and local client certificates on a kubeadm control plane node. This reuses the client certificate the API server itself uses for etcd.
 
 **Lesson advice.** Avoid listing all keys in production clusters because the output can be large and can include Kubernetes object names.
 
