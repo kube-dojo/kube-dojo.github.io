@@ -762,7 +762,7 @@ The terminal runs Helm 4. Confirm with `helm version`. Helm 4's `helm list` list
 
 Exercise scenario: you are preparing a repeatable Helm workflow in a disposable cluster. The goal is not only to install a chart, but also to prove that you can inspect chart values, render manifests before applying them, recognize the upgrade that silently drops your values, recover with a rollback, upgrade narrowly without losing configuration, read Helm's release records, and uninstall with and without history. You work with the podinfo chart, a small demo web application, pinned to chart version 6.17.0 by its OCI digest, so the workflow renders the same objects on every run.
 
-Tasks 4 to 9 run on the kind cluster the Setup block creates, with Helm v4.3.2 and the pinned podinfo 6.17.0 chart on Kubernetes 1.37.
+Tasks 4 to 9 run on the kind cluster the Setup block creates, with Helm v4.3.2 and the pinned podinfo 6.17.0 chart on Kubernetes 1.37. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -1180,7 +1180,7 @@ Expected result: kind prints `Deleting cluster "cka-helm-..."`, then the final l
 
 ## Sources
 
-The entries below name the Helm v4.3.2 and v3.22.1 documentation and the Helm source at the `v4.3.2` tag that this lesson cites, and the kubernetes.io pages cited for Kubernetes behaviour. Each entry names what it backs. <!-- exam-version-literal: example 1.37 -->
+The entries below name the Helm v4.3.2 and v3.22.1 documentation and the Helm source at the `v4.3.2` tag that this lesson cites, and the kubernetes.io pages cited for Kubernetes behaviour. Each entry names what it backs.
 
 - [Helm v4.3.2 release](https://github.com/helm/helm/releases/tag/v4.3.2) and [Helm releases](https://github.com/helm/helm/releases) — v4.3.2, a patch release, listed under v4.3.3, a security release labelled Latest (06 Dec); v4.3.0, v3.22.0 and v3.22.1, and the `get.helm.sh` archives with `.sha256sum` files; [v3.0.0](https://github.com/helm/helm/releases/tag/v3.0.0) (13 Nov) and [v4.0.0](https://github.com/helm/helm/releases/tag/v4.0.0) (12 Nov) as those tag pages show the day.
 - [`config_flags.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go) and Helm's [`pkg/cli/environment.go`](https://github.com/helm/helm/blob/v4.3.2/pkg/cli/environment.go) — `kubectl` keeps discovery and HTTP caches under `--cache-dir`, defaulting to `$KUBECACHEDIR` or `~/.kube/cache`; Helm v4.3.2 (and v3.22.1) builds its Kubernetes client without a cache directory, so only `KUBECACHEDIR` moves Helm's cache. <!-- exam-version-literal: historical 1.37 -->
