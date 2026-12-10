@@ -13,7 +13,7 @@
   "claims": [
     {
       "claim_id": "CKA14-F0001",
-      "claim_text": "> **Complexity**: `[MEDIUM]` - Essential CKA skill; Kustomize is built into `kubectl`",
+      "claim_text": "`[MEDIUM]`",
       "line_start": 16,
       "line_end": 16,
       "kind": "internal",
@@ -33,7 +33,7 @@
     },
     {
       "claim_id": "CKA14-F0003",
-      "claim_text": "> **Prerequisites**: Module 0.1 (working cluster), basic YAML knowledge, comfortable reading Deployments and Services",
+      "claim_text": "basic YAML knowledge, comfortable reading Deployments and Services",
       "line_start": 20,
       "line_end": 20,
       "kind": "internal",
@@ -43,12 +43,13 @@
     },
     {
       "claim_id": "CKA14-F0004",
-      "claim_text": "> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked on 2026-11-30 against the Kubernetes 1.37 documentation and source and against Kustomize v5.8.1, the version built into `kubectl` v1.37.0; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks the exercise's expected results on that image. <!-- exam-version-literal: example 1.37 -->",
+      "claim_text": "The CKA exam environment runs Kubernetes {{exam-version cka}}.",
       "line_start": 22,
       "line_end": 22,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
       ]
     },
     {
@@ -58,7 +59,9 @@
       "line_end": 24,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "git-object://51efd246fcaf8767e0869334d8cf5212d4cdf4a3",
+        "git-object://939f537fed840d1abe02e7332bf957f042665ad5"
       ]
     },
     {
@@ -123,7 +126,7 @@
     },
     {
       "claim_id": "CKA14-F0012",
-      "claim_text": "Hypothetical scenario: A platform team inherits a Kubernetes repository with three nearly identical folders named `dev`, `staging`, and `prod`. Each folder contains a Deployment, Service, ConfigMap, and Ingress for the same application. During an incident, the team patches a missing readiness probe in production, then forgets to apply the same fix to staging. Two weeks later, staging passes a release candidate that production would have rejected. The outage was not caused by Kubernetes being unpredictable; it was caused by configuration drift that the repository design made easy.",
+      "claim_text": "Hypothetical scenario: A platform team inherits a Kubernetes repository with three nearly identical folders named `dev`, `staging`, and `prod`. Each folder contains a Deployment, Service, ConfigMap, and Ingress for the same application. During an incident, the team patches a missing readiness probe in production, then forgets to apply the same fix to staging. Two weeks later, staging passes a release candidate that production would have rejected.",
       "line_start": 42,
       "line_end": 42,
       "kind": "internal",
@@ -136,19 +139,21 @@
       "claim_text": "Kustomize solves that exact class of problem by separating what stays the same from what changes by environment. The shared application shape lives in a base. Each environment has an overlay that references the base and describes only the differences: namespace, image tag, replica count, labels, resource limits, or generated configuration. The learner still works with normal Kubernetes YAML, but the final manifest is assembled by a deterministic renderer before `kubectl` sends anything to the API server.",
       "line_start": 44,
       "line_end": 44,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
       "claim_id": "CKA14-F0014",
-      "claim_text": "For the CKA, Kustomize matters because it is built into `kubectl` and appears in practical tasks where speed and correctness both matter. You may be asked to apply a provided overlay, fix a broken `kustomization.yaml`, preview rendered output, or patch a Deployment without modifying the base. Outside the exam, the same skills show up in GitOps repositories, promotion workflows, and multi-environment application delivery.",
+      "claim_text": "it is built into `kubectl`",
       "line_start": 46,
       "line_end": 46,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -163,7 +168,7 @@
     },
     {
       "claim_id": "CKA14-F0016",
-      "claim_text": "> Think of Kustomize like transparent film overlays on a projector. The base slide contains the stable application: Deployment, Service, labels, probes, and container ports. The production film adds five replicas and stronger resource limits. The development film adds a different namespace and a cheaper image tag. Each film changes what the audience sees, but the original slide remains intact and reusable.",
+      "claim_text": "Think of Kustomize like transparent film overlays on a projector.",
       "line_start": 50,
       "line_end": 50,
       "kind": "internal",
@@ -173,7 +178,7 @@
     },
     {
       "claim_id": "CKA14-F0017",
-      "claim_text": "Kustomize is not a package manager and it is not a template engine. [It is a manifest renderer that reads Kubernetes resources, runs generators, applies patches and transformations, and prints the final YAML.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) That distinction matters because Kustomize does not install release history, manage chart dependencies, or remember a previous deployment. It produces manifests; `kubectl apply -k` then applies those manifests.",
+      "claim_text": "It is a manifest renderer that reads Kubernetes resources, runs generators, applies patches and transformations, and prints the final YAML.",
       "line_start": 56,
       "line_end": 56,
       "kind": "mixed",
@@ -187,9 +192,10 @@
       "claim_text": "The command `kubectl kustomize <directory>` prints the YAML that Kustomize would generate. The command `kubectl apply -k <directory>` renders and applies that same output.",
       "line_start": 58,
       "line_end": 58,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -215,12 +221,20 @@
       "line_end": 58,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Add labels without automatically injecting corresponding selectors",
-        "P2": "labels to add to all resources and selectors"
+        "P1": "To view resources found in a directory containing a kustomization file, run the following command:",
+        "P2": "To apply those resources, run kubectl apply with --kustomize or -k flag:",
+        "P3": "return nil, errors.WrapPrefixf(err, \"accumulating resources\")",
+        "P4": "return fmt.Errorf(\"no resource matches strategic merge patch %q: %w\", patch.OrgId(), err)",
+        "P5": "Add labels without automatically injecting corresponding selectors",
+        "P6": "labels to add to all resources and selectors",
+        "P7": "the map will have a suffix hash generated from its contents."
       }
     },
     {
@@ -228,24 +242,24 @@
       "claim_text": "The mental model becomes easier if you separate three moments in time. First, you have source files in Git, which may include a base, one or more overlays, patches, and generator inputs. Second, Kustomize renders those files into a single stream of ordinary Kubernetes YAML. Third, `kubectl apply` compares that rendered YAML with cluster state and submits create or update requests to the API server.",
       "line_start": 60,
       "line_end": 60,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
       "claim_id": "CKA14-G0003",
-      "claim_text": "**Lesson advice.** Most confusing Kustomize bugs happen because a learner skips the middle moment and assumes the files on disk are the same thing as the objects Kubernetes will receive.",
+      "claim_text": "a learner skips the middle moment and assumes the files on disk are the same thing as the objects Kubernetes will receive.",
       "line_start": 60,
       "line_end": 60,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Build a set of KRM resources using a 'kustomization.yaml' file.",
+        "P1": "To view resources found in a directory containing a kustomization file, run the following command:",
         "P2": "To apply those resources, run kubectl apply with --kustomize or -k flag:"
       }
     },
@@ -254,9 +268,10 @@
       "claim_text": "That middle moment is also where Kustomize earns its place in a CKA workflow. You do not need a cluster to answer many questions about a broken overlay, because the renderer can prove whether paths, names, patches, and generated references line up.",
       "line_start": 62,
       "line_end": 62,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -264,9 +279,10 @@
       "claim_text": "A failed apply can leave you reading server errors, admission messages, and partial object state, while a failed render usually points back to a specific local directory or file that you can repair directly.",
       "line_start": 62,
       "line_end": 62,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -290,9 +306,10 @@
       "claim_text": "It should define the objects that every environment needs, with safe defaults and names that make sense before environment-specific prefixes are added.",
       "line_start": 90,
       "line_end": 90,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -300,9 +317,10 @@
       "claim_text": "It says, \"for this environment, use this namespace, this image tag, these resource limits, and these generated configuration values.\"",
       "line_start": 90,
       "line_end": 90,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -337,12 +355,13 @@
     },
     {
       "claim_id": "CKA14-F0024",
-      "claim_text": "If the answer is yes, the base is probably doing its job. If the base mentions production-only replica counts, development-only debug flags, or a staging-only namespace, then the repository is starting to hide environment decisions in the shared layer. Kustomize does not stop you from making that design mistake,",
+      "claim_text": "If the answer is yes, the base is probably doing its job. If the base mentions production-only replica counts, development-only debug flags, or a staging-only namespace, then the repository is starting to hide environment decisions in the shared layer.",
       "line_start": 92,
       "line_end": 92,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -362,7 +381,7 @@
     },
     {
       "claim_id": "CKA14-G0008",
-      "claim_text": "**Lesson advice.** so the discipline has to come from how you divide the files.",
+      "claim_text": "the discipline has to come from how you divide the files.",
       "line_start": 92,
       "line_end": 92,
       "kind": "external",
@@ -390,9 +409,10 @@
       "claim_text": "| **Base** | A directory containing reusable Kubernetes resources and a `kustomization.yaml` that lists them. |",
       "line_start": 96,
       "line_end": 96,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -415,9 +435,10 @@
       "claim_text": "| **Overlay** | A directory with its own `kustomization.yaml` that references a base and adds environment-specific changes. |",
       "line_start": 97,
       "line_end": 97,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -440,14 +461,15 @@
       "claim_text": "| **Patch** | A partial YAML document or JSON patch that modifies a matching resource in the rendered set. |",
       "line_start": 98,
       "line_end": 98,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
       "claim_id": "CKA14-G0011",
-      "claim_text": "**Lesson advice.** Does the target match the resource kind and its name as it arrives from the base? |",
+      "claim_text": "**Lesson advice.** Does the target match the resource kind and its name",
       "line_start": 98,
       "line_end": 98,
       "kind": "external",
@@ -456,8 +478,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "selects resources by group, version, kind, name, namespace, labelSelector and annotationSelector."
       }
     },
     {
@@ -465,9 +486,10 @@
       "claim_text": "| **Transformer** | A Kustomize feature that changes many resources, such as names, namespaces, labels, annotations, or images. |",
       "line_start": 99,
       "line_end": 99,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -490,9 +512,10 @@
       "claim_text": "| **Generator** | A feature that creates ConfigMaps or Secrets from literals, files, or environment files. |",
       "line_start": 100,
       "line_end": 100,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -515,9 +538,10 @@
       "claim_text": "| **Rendered output** | The final YAML produced by Kustomize before it is applied to Kubernetes. |",
       "line_start": 101,
       "line_end": 101,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -538,7 +562,7 @@
     },
     {
       "claim_id": "CKA14-F0032",
-      "claim_text": "**Pause and predict:** Before reviewing the base manifests, consider what belongs in a shared base versus an environment overlay. The opening scenario's missing readiness probe has to reach every environment, and production also needs `replicas: 10`. Where does each change belong?",
+      "claim_text": "Before reviewing the base manifests, consider what belongs in a shared base versus an environment overlay.",
       "line_start": 103,
       "line_end": 103,
       "kind": "internal",
@@ -548,12 +572,13 @@
     },
     {
       "claim_id": "CKA14-F0033",
-      "claim_text": "A production replica count such as `replicas: 10` belongs in an environment overlay rather than the shared base.",
+      "claim_text": "belongs in an environment overlay rather than the shared base.",
       "line_start": 108,
       "line_end": 108,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -688,9 +713,10 @@
       "claim_text": "`kubectl kustomize` and `kubectl apply -k` run the Kustomize library compiled into your client, not anything installed on the cluster, so the client decides which Kustomize fields, warnings, and flags you get. Part 7 keeps a dated snapshot of which client carries which Kustomize.",
       "line_start": 126,
       "line_end": 126,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -1209,9 +1235,10 @@
       "claim_text": "The name transformers are straightforward. `namePrefix` prepends text to resource names, while `nameSuffix` appends text. Kustomize also updates internal references when it understands the relationship, such as a Deployment referring to a generated ConfigMap.",
       "line_start": 337,
       "line_end": 337,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -1374,12 +1401,13 @@
     },
     {
       "claim_id": "CKA14-F0073",
-      "claim_text": "| `namePrefix` | Resource names and known references. | Patches written against prefixed names do not match. |",
+      "claim_text": "`namePrefix` | Resource names and known references.",
       "line_start": 414,
       "line_end": 414,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -1399,12 +1427,13 @@
     },
     {
       "claim_id": "CKA14-F0074",
-      "claim_text": "| `nameSuffix` | Resource names and known references. | Long names may exceed Kubernetes name length limits. |",
+      "claim_text": "`nameSuffix` | Resource names and known references.",
       "line_start": 415,
       "line_end": 415,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -1926,13 +1955,12 @@
     },
     {
       "claim_id": "CKA14-F0100",
-      "claim_text": "Old repositories, blog posts, and some practice tasks still use fields from earlier Kustomize releases. [Current Kustomize still reads them and prints one warning per field on standard error](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go), for example `# Warning: 'patchesStrategicMerge' is deprecated. Please use 'patches' instead. Run 'kustomize edit fix' to update your Kustomization automatically.` The render still succeeds. Only two of the old fields are simply renamed as Kustomize loads the file: `bases` entries are added to `resources` and `imageTags` entries to `images`. [The other four keep their own code paths, and `patchesJson6902` runs at a different point in the build than `patches` does.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go)",
+      "claim_text": "# Warning: 'patchesStrategicMerge' is deprecated. Please use 'patches' instead. Run 'kustomize edit fix' to update your Kustomization automatically.",
       "line_start": 510,
       "line_end": 510,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
-        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go"
       ]
     },
     {
@@ -2018,9 +2046,10 @@
       "claim_text": "| `patchesStrategicMerge` | `patches` with `path:` (or inline `patch:`) | Each file becomes one `patches` entry. Both fields run before `namespace` and `namePrefix`, so the patch files need no change. `edit fix` appends the moved entries after any existing `patches`, so their order relative to those patches can change;",
       "line_start": 516,
       "line_end": 516,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
       ]
     },
     {
@@ -2044,9 +2073,10 @@
       "claim_text": "| `patchesJson6902` | `patches` with `target` plus `path` or `patch` | Not the same target. `patchesJson6902` runs after `namespace`, `namePrefix`, `nameSuffix`, `labels`, and `commonAnnotations`, while `patches` runs before them, so a target that names the prefixed or namespaced resource selects nothing after the move and the patch is silently skipped; a patch that touched labels or annotations also now runs before those transformers.",
       "line_start": 517,
       "line_end": 517,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
       ]
     },
     {
@@ -2459,7 +2489,7 @@
     },
     {
       "claim_id": "CKA14-F0133",
-      "claim_text": "With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, and [ConfigMaps consumed as environment variables are not updated automatically and require a pod restart](https://kubernetes.io/docs/concepts/configuration/configmap/), so existing Pods keep the older values until something else restarts them. That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.",
+      "claim_text": "ConfigMaps consumed as environment variables are not updated automatically and require a pod restart",
       "line_start": 646,
       "line_end": 646,
       "kind": "external",
@@ -3178,9 +3208,10 @@
       "claim_text": "| Built into `kubectl` | Yes, through normal apply. | Yes, through `kubectl apply -k` and `kubectl kustomize`. | No, separate Helm CLI. |",
       "line_start": 759,
       "line_end": 759,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -3630,9 +3661,10 @@
       "claim_text": "| Writing patches against rendered prefixed names | Kustomize runs an overlay's patches before its `namePrefix`, so a patch without `target` fails with `no resource matches strategic merge patch`, and a `target` with the prefixed name silently matches nothing. |",
       "line_start": 864,
       "line_end": 864,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
       ]
     },
     {
@@ -3988,9 +4020,10 @@
       "claim_text": "An overlay's patches run before its `namePrefix`, so at patch time the Deployment is still named `webapp`. A `target` selector that matches nothing is not an error, so the render succeeds and the patch is silently skipped. Without the `target`, Kustomize would match the patch by its own `metadata.name`; if that also said `prod-webapp`, the build would fail with `no resource matches strategic merge patch`.",
       "line_start": 903,
       "line_end": 903,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
       ]
     },
     {
@@ -5425,6 +5458,523 @@
         "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
         "git-object://ab152cf08bd2d424d89b2a9e2d5977f61c66c960"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0323",
+      "claim_text": "Kustomize is built into `kubectl`",
+      "line_start": 16,
+      "line_end": 16,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0324",
+      "claim_text": "Module 0.1",
+      "line_start": 20,
+      "line_end": 20,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "git-object://b73214a4091b0564ba9c7b354b8d97cf57cb07ac"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0325",
+      "claim_text": "Kustomize v5.8.1, the version built into `kubectl` v1.37.0",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0326",
+      "claim_text": "the hands-on lab pins a Kubernetes 1.37 kind node image",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0327",
+      "claim_text": "the lab proof checks the exercise's expected results on that image",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "git-object://a594415cfa08802378d11475257e0df2bf4c4403"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0328",
+      "claim_text": "Each film changes what the audience sees, but the original slide remains intact and reusable.",
+      "line_start": 50,
+      "line_end": 50,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0329",
+      "claim_text": "citations_verified: true",
+      "line_start": 2,
+      "line_end": 2,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0330",
+      "claim_text": "title: \"Module 1.4: Kustomize - Template-Free Configuration\"",
+      "line_start": 3,
+      "line_end": 3,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0331",
+      "claim_text": "slug: k8s/cka/part1-cluster-architecture/module-1.4-kustomize",
+      "line_start": 4,
+      "line_end": 4,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0332",
+      "claim_text": "revision_pending: false",
+      "line_start": 5,
+      "line_end": 5,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0333",
+      "claim_text": "sidebar:",
+      "line_start": 6,
+      "line_end": 6,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0334",
+      "claim_text": "  order: 5",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0335",
+      "claim_text": "lab:",
+      "line_start": 8,
+      "line_end": 8,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0336",
+      "claim_text": "  id: cka-1.4-kustomize",
+      "line_start": 9,
+      "line_end": 9,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0337",
+      "claim_text": "  url: https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize",
+      "line_start": 10,
+      "line_end": 10,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0338",
+      "claim_text": "  duration: \"35 min\"",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0339",
+      "claim_text": "  difficulty: intermediate",
+      "line_start": 12,
+      "line_end": 12,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0340",
+      "claim_text": "  environment: kubernetes",
+      "line_start": 13,
+      "line_end": 13,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0341",
+      "claim_text": "`Client Version: v1.37.0`",
+      "line_start": 126,
+      "line_end": 126,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711",
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0342",
+      "claim_text": "Helm disabled and the load restriction on",
+      "line_start": 869,
+      "line_end": 869,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/helmchartinflationgenerator/HelmChartInflationGenerator.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/krusty/options.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0343",
+      "claim_text": "Expected: three objects, a ConfigMap, a Service named `webapp`, and a Deployment named `webapp`, with no namespace on any of them.",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0344",
+      "claim_text": "The `grep` prints two lines with the same hashed name",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0345",
+      "claim_text": "The second command shows that the Service `selector` and the Deployment `matchLabels` still contain only `app.kubernetes.io/name: webapp` and `app.kubernetes.io/component: frontend`.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0346",
+      "claim_text": "with five replicas, the image `nginx:1.25-alpine`, requests of `256Mi` and `250m`, and limits of `512Mi` and `500m`.",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0347",
+      "claim_text": "The diff shows all three objects as additions",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0348",
+      "claim_text": "each apply prints three `created` lines",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0349",
+      "claim_text": "The five production replicas request `1250m` of CPU between them",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0350",
+      "claim_text": "`dev-webapp` at `1/1`, `prod-webapp` at `5/5`",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0351",
+      "claim_text": "`# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0352",
+      "claim_text": "The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`.",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0353",
+      "claim_text": "no warnings this time",
+      "line_start": 1345,
+      "line_end": 1345,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0354",
+      "claim_text": "no YAML",
+      "line_start": 1355,
+      "line_end": 1355,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0355",
+      "claim_text": "no diff output",
+      "line_start": 1374,
+      "line_end": 1374,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0356",
+      "claim_text": "There is no automatic EXIT cleanup",
+      "line_start": 1469,
+      "line_end": 1469,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0357",
+      "claim_text": "Here `../base` is correct, because this overlay sits one level below `drill-patch/`.",
+      "line_start": 1579,
+      "line_end": 1579,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0358",
+      "claim_text": "changelogs record no Kustomize change",
+      "line_start": 1636,
+      "line_end": 1636,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0359",
+      "claim_text": "# webapp/base/deployment.yaml",
+      "line_start": 135,
+      "line_end": 135,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0360",
+      "claim_text": "# webapp/base/service.yaml",
+      "line_start": 167,
+      "line_end": 167,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0361",
+      "claim_text": "# webapp/base/kustomization.yaml",
+      "line_start": 185,
+      "line_end": 185,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0362",
+      "claim_text": "# webapp/overlays/dev/kustomization.yaml",
+      "line_start": 225,
+      "line_end": 225,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0363",
+      "claim_text": "# webapp/overlays/prod/kustomization.yaml",
+      "line_start": 265,
+      "line_end": 265,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0364",
+      "claim_text": "# webapp/overlays/prod/patch-replicas.yaml",
+      "line_start": 292,
+      "line_end": 292,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0365",
+      "claim_text": "# webapp/overlays/prod/patch-resources.yaml",
+      "line_start": 302,
+      "line_end": 302,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0366",
+      "claim_text": "# webapp/overlays/prod/patch-probes.yaml",
+      "line_start": 436,
+      "line_end": 436,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0367",
+      "claim_text": "# webapp/overlays/prod/kustomization.yaml",
+      "line_start": 777,
+      "line_end": 777,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0368",
+      "claim_text": "# webapp/overlays/prod/kustomization.yaml",
+      "line_start": 793,
+      "line_end": 793,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0369",
+      "claim_text": "# webapp/overlays/prod/patch-replicas.yaml",
+      "line_start": 813,
+      "line_end": 813,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0370",
+      "claim_text": "# webapp/overlays/prod/kustomization.yaml",
+      "line_start": 823,
+      "line_end": 823,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a3ed28aa88f0b3be1361528919e630d163dd711"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0371",
+      "line_start": 510,
+      "line_end": 510,
+      "kind": "external",
+      "claim_text": "`bases` entries are added to `resources` and `imageTags` entries to `images`",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0372",
+      "line_start": 510,
+      "line_end": 510,
+      "kind": "external",
+      "claim_text": "`patchesJson6902` runs at a different point in the build than `patches` does.",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
+      ]
+    },
+    {
+      "claim_id": "CKA14-F0373",
+      "line_start": 646,
+      "line_end": 646,
+      "kind": "external",
+      "claim_text": "a ConfigMap content change becomes a name change",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go"
+      ]
     }
   ],
   "sources": {
@@ -6459,9 +7009,15 @@
           "text": "Removed kind cluster cka-kz-cfcudwo9 and /tmp/cka-kustomize.cfCudWo9.\n"
         }
       }
+    },
+    "git-object://a594415cfa08802378d11475257e0df2bf4c4403": {
+      "retrieval_uri": "git-object://a594415cfa08802378d11475257e0df2bf4c4403",
+      "snapshot_digest": "sha256:3e7b523314a9b689ea1f23c852c1ecce055b21fd5558034456dc2fcbebc61d09",
+      "path": "scripts/labs/proofs/cka-1.4-kustomize.json",
+      "text": "{\n  \"schema\": \"kubedojo-lab-proof/1\",\n  \"page\": \"src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md\",\n  \"page_sha256\": \"4ac8795e8122c8bd9f07416ed8714017f413f27901d028d408090250b6aa1de7\",\n  \"section\": \"## Hands-On Exercise\",\n  \"timeout_seconds\": 1200,\n  \"blocks\": [\n    {\n      \"n\": 1,\n      \"heading\": \"Setup\",\n      \"line\": 971,\n      \"lang\": \"bash\",\n      \"sha256\": \"bab699bf70eee0f12cd4952cb59dfbd4f11caed2917634d21824e4147f2c3ee6\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"KZLAB_DIR=/tmp/cka-kustomize.\",\n        \"KZLAB_CLUSTER=cka-kz-\",\n        \"KZLAB_DOCKER_ID=\",\n        \"Kustomize Version: v5.8.1\",\n        \"Server Version: v1.37.0\"\n      ],\n      \"verify\": [\n        \"[[ $KZLAB_CREATED == true && -f $KZLAB_DIR/kubeconfig && $(<\\\"$KZLAB_DIR/docker-id\\\") == \\\"$KZLAB_DOCKER_ID\\\" && $PWD == \\\"$KZLAB_DIR\\\" ]]\",\n        \"clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \\\"$KZLAB_CLUSTER\\\" <<<\\\"$clusters\\\"\"\n      ]\n    },\n    {\n      \"n\": 2,\n      \"heading\": \"Step 1: Create the directory structure\",\n      \"line\": 1021,\n      \"lang\": \"bash\",\n      \"sha256\": \"29ba234c5ff057071060cd842043460441a72799402af873a5d23d1de4e8bc1d\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -d webapp/base && -d webapp/overlays/dev && -d webapp/overlays/prod/config ]]\"\n      ]\n    },\n    {\n      \"n\": 3,\n      \"heading\": \"Step 2: Create the base Deployment\",\n      \"line\": 1030,\n      \"lang\": \"bash\",\n      \"sha256\": \"df7334991f433cbf35a53df4bcb16cc501ee0e9848a27483f4b3797c722ada52\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/deployment.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 4,\n      \"heading\": \"Step 3: Create the base Service\",\n      \"line\": 1068,\n      \"lang\": \"bash\",\n      \"sha256\": \"efaeeede09ec70e75be11f23a69e00e0b0e4eb10b522387cd33d1c2289620681\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/service.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 5,\n      \"heading\": \"Step 4: Create the base kustomization\",\n      \"line\": 1089,\n      \"lang\": \"bash\",\n      \"sha256\": \"1a8107c500bd624f20c585a87e140c3cea4920afaf00708b9e88b7241b2d5ac1\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/base/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 6,\n      \"heading\": \"Step 5: Render the base and inspect generated names\",\n      \"line\": 1108,\n      \"lang\": \"bash\",\n      \"sha256\": \"90333f1067d80317f86695c81cd7bc3f960a821110eb5486210edf9e2625663d\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"kind: ConfigMap\",\n        \"kind: Service\",\n        \"kind: Deployment\",\n        \"webapp-config-\",\n        \"FEATURE_FLAGS: local\",\n        \"LOG_LEVEL: debug\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/base/) && [[ $out == *'name: webapp'* && $out == *'webapp-config-'* && $out == *'FEATURE_FLAGS: local'* && $out == *'LOG_LEVEL: debug'* && $out != *'namespace:'* ]]\"\n      ]\n    },\n    {\n      \"n\": 7,\n      \"heading\": \"Step 6: Create the development overlay\",\n      \"line\": 1117,\n      \"lang\": \"bash\",\n      \"sha256\": \"f0e0466234017a4e416329a372acc61039f536e89de823751e0724ad9c6bda5e\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/dev/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 8,\n      \"heading\": \"Step 7: Render development and verify the transformation\",\n      \"line\": 1143,\n      \"lang\": \"bash\",\n      \"sha256\": \"7143d33a1f185f049ffcc8137d35763e68ca8583558600b31813e375becde4bf\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"name: dev-webapp\",\n        \"namespace: development\",\n        \"environment: dev\",\n        \"app.kubernetes.io/managed-by: kustomize\",\n        \"image: nginx:1.25\",\n        \"app.kubernetes.io/name: webapp\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/overlays/dev/) && [[ $out == *'name: dev-webapp'* && $out == *'namespace: development'* && $out == *'image: nginx:1.25'* && $out != *'nginx:1.25-alpine'* && $out != *'replicas: 5'* ]]\"\n      ]\n    },\n    {\n      \"n\": 9,\n      \"heading\": \"Step 8: Create production configuration input\",\n      \"line\": 1152,\n      \"lang\": \"bash\",\n      \"sha256\": \"ecd91dcd130d9ce278558443e08b67c8250a1c751f8bba1643246406f0bf2563\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/config/app.env ]]\"\n      ]\n    },\n    {\n      \"n\": 10,\n      \"heading\": \"Step 9: Create production patches\",\n      \"line\": 1162,\n      \"lang\": \"bash\",\n      \"sha256\": \"cc78659740baceca94fa257ad3f55ee1f5adf6809016314b3341ab5995dc8240\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/patch-replicas.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 11,\n      \"heading\": \"Step 9: Create production patches\",\n      \"line\": 1173,\n      \"lang\": \"bash\",\n      \"sha256\": \"5e79cc3f00630c49ab474828992a8443520f0e5137662f438b5891a613c9913e\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/patch-resources.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 12,\n      \"heading\": \"Step 10: Create the production overlay\",\n      \"line\": 1208,\n      \"lang\": \"bash\",\n      \"sha256\": \"207253f01dfa5bf7977d16b7cd079510fe57abac732871becfac20821ae181c0\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"verify\": [\n        \"[[ -s webapp/overlays/prod/kustomization.yaml ]]\"\n      ]\n    },\n    {\n      \"n\": 13,\n      \"heading\": \"Step 11: Render production and verify specific fields\",\n      \"line\": 1248,\n      \"lang\": \"bash\",\n      \"sha256\": \"837ee71315a555b53606cbac0d6bbd9872a45cf121baf0d8fad2e8fe20b9e8ae\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"name: prod-webapp\",\n        \"namespace: production\",\n        \"replicas: 5\",\n        \"image: nginx:1.25-alpine\",\n        \"256Mi\",\n        \"250m\",\n        \"512Mi\",\n        \"500m\",\n        \"LOG_LEVEL: info\",\n        \"FEATURE_FLAGS: checkout-v2\",\n        \"REQUEST_TIMEOUT_SECONDS\"\n      ],\n      \"verify\": [\n        \"out=$(kzlab kustomize webapp/overlays/prod/) && [[ $out == *'name: prod-webapp'* && $out == *'namespace: production'* && $out == *'replicas: 5'* && $out == *'nginx:1.25-alpine'* && $out == *'LOG_LEVEL: info'* && $out == *'FEATURE_FLAGS: checkout-v2'* && $out == *'REQUEST_TIMEOUT_SECONDS'* && $out != *'LOG_LEVEL: debug'* && $out != *'FEATURE_FLAGS: local'* ]]\"\n      ]\n    },\n    {\n      \"n\": 14,\n      \"heading\": \"Step 12: Validate without changing the cluster, then prepare namespaces\",\n      \"line\": 1257,\n      \"lang\": \"bash\",\n      \"sha256\": \"eac6517edc1b1ba5cd5e846b2eb0fbe02e9b53e010307e6dd9552a6d9b8c6aab\",\n      \"statements\": 5,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"created (dry run)\",\n        \"namespace/development created\",\n        \"namespace/production created\",\n        \"created (server dry run)\",\n        \"Failed as expected:\",\n        \"name: prod-webapp\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get ns development -o jsonpath='{.metadata.name}')\\\" = development && test \\\"$(kzlab get ns production -o jsonpath='{.metadata.name}')\\\" = production\",\n        \"out=$(kzlab get deploy,svc,configmap -n production -o name) && [[ -z $out ]]\"\n      ]\n    },\n    {\n      \"n\": 15,\n      \"heading\": \"Step 13: Apply development and production\",\n      \"line\": 1269,\n      \"lang\": \"bash\",\n      \"sha256\": \"e1144f48058f16ba93a3f36a1f2d76b6676a05a34db5f3f4f5c5d45e34ef1091\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"service/dev-webapp created\",\n        \"deployment.apps/dev-webapp created\",\n        \"service/prod-webapp created\",\n        \"deployment.apps/prod-webapp created\",\n        \"successfully rolled out\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get deploy dev-webapp -n development -o jsonpath='{.status.readyReplicas}')\\\" = 1\",\n        \"test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.status.readyReplicas}')\\\" = 5\"\n      ]\n    },\n    {\n      \"n\": 16,\n      \"heading\": \"Step 14: Verify cluster state\",\n      \"line\": 1280,\n      \"lang\": \"bash\",\n      \"sha256\": \"051099a7abc586415de16f040ba762cd7296734776d103b9a9950952844c5442\",\n      \"statements\": 6,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"dev-webapp\",\n        \"prod-webapp\",\n        \"kube-root-ca.crt\",\n        \"nginx:1.25-alpine\"\n      ],\n      \"verify\": [\n        \"test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}')\\\" = 5 && test \\\"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}')\\\" = nginx:1.25-alpine && test \\\"$(kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL)\\\" = info\"\n      ]\n    },\n    {\n      \"n\": 17,\n      \"heading\": \"Step 15: Meet a deprecated field without changing the cluster\",\n      \"line\": 1295,\n      \"lang\": \"bash\",\n      \"sha256\": \"db846e5a77e827fa7e42bd057e4eabee5933c32d00f614535a49e6ec1b838ece\",\n      \"statements\": 5,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"'bases' is deprecated\",\n        \"'commonLabels' is deprecated\",\n        \"team: web\",\n        \"Failed as expected:\",\n        \"field is immutable\"\n      ],\n      \"verify\": [\n        \"[[ -s webapp/legacy-old.yaml ]] && grep -q 'team: web' webapp/legacy-old.yaml\",\n        \"sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\\\"app.kubernetes.io/name\\\":\\\"webapp\\\"'* ]]\"\n      ]\n    },\n    {\n      \"n\": 18,\n      \"heading\": \"Step 15: Meet a deprecated field without changing the cluster\",\n      \"line\": 1326,\n      \"lang\": \"bash\",\n      \"sha256\": \"95d8ac1fe72e24729d38526bd12991278fdfc0bbbe2219f8a204235cc0924291\",\n      \"statements\": 4,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"renders identical\"\n      ],\n      \"verify\": [\n        \"cmp -s webapp/legacy-old.yaml webapp/legacy-new.yaml\",\n        \"sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\\\"app.kubernetes.io/name\\\":\\\"webapp\\\"'* ]]\"\n      ]\n    },\n    {\n      \"n\": 19,\n      \"heading\": \"Step 16: Break and repair one overlay on purpose\",\n      \"line\": 1350,\n      \"lang\": \"bash\",\n      \"sha256\": \"45fbcca9f030c4385076344b324f69e37d2261fcb7b1073a96e23109eaac3b79\",\n      \"statements\": 3,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"Failed as expected:\",\n        \"accumulating resources from '../base'\"\n      ],\n      \"verify\": [\n        \"! cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml\"\n      ]\n    },\n    {\n      \"n\": 20,\n      \"heading\": \"Step 16: Break and repair one overlay on purpose\",\n      \"line\": 1368,\n      \"lang\": \"bash\",\n      \"sha256\": \"497efbff61a49fd773ab2f7f7ac7aacd23a1601e5649a4ad9b8908b26776f9f6\",\n      \"statements\": 3,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"diff exit status: 0\"\n      ],\n      \"verify\": [\n        \"cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml\"\n      ]\n    },\n    {\n      \"n\": 21,\n      \"heading\": \"Cleanup\",\n      \"line\": 1433,\n      \"lang\": \"bash\",\n      \"sha256\": \"bc921b4b4a3847059e1aca8118ca6f45d53ecd5fdd5951bc9279149d80cba11e\",\n      \"statements\": 2,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"Deleting cluster \\\"cka-kz-\",\n        \"Removed kind cluster cka-kz-\",\n        \"/tmp/cka-kustomize.\"\n      ],\n      \"verify\": [\n        \"[[ -z ${KZLAB_DIR+x} && -z ${KZLAB_CLUSTER+x} && -z ${KZLAB_CREATED+x} && -z ${KZLAB_DOCKER_ID+x} && -z ${KZLAB_HOME+x} ]] && ! declare -F kzlab >/dev/null && ! declare -F kzlab_must_fail >/dev/null\",\n        \"clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-kz-' <<<\\\"$clusters\\\"\",\n        \"! compgen -G '/tmp/cka-kustomize.*' >/dev/null\"\n      ]\n    }\n  ]\n}\n"
     }
   },
-  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims. Cross-topic captures were removed where the claim does not discuss that source: Flux, Argo CD, Helm, RFC 6902, the namespaces page, the Deployment page, and the ConfigMap page. Base and overlay definitions cite the Kubernetes kustomize task page, Bases and Overlays. CKA14-F0169 no longer includes the Helm revisions cell; the captured Helm charts page does not state it. The changelog captures on CKA14-F0288 are HTML shells and do not contain the changelog sentence. Lesson-authored instructions cite the page. CKA14-F0010 is the lesson objective and cites the page. CKA14-G0071 cites the kustomize task page for the content-hash suffix and for the generated Deployment referring to the hashed ConfigMap name, generatoroptions.go for the default hash suffix, and kustomization.go for the ConfigMap and Secret suffix hash. The ConfigMap concept-page link on that line belongs to CKA14-F0133. CKA14-G0087 and CKA14-G0088 are advice with empty premises; the Helm charts link on the line belongs to CKA14-F0158. CKA14-F0201 cites apply.go for kubectl apply -k, helpers.go for the -k flag that processes a kustomization directory, builder.go FilenameParam for appending a KustomizeVisitor when that option is set, kustomizevisitor.go for Visit calling MakeDefaultOptions, options.go for the default LoadRestrictionsRootOnly, loadrestrictions.go for refusing a file outside the root, and HelmChartInflationGenerator.go for returning must specify --enable-helm when HelmConfig.Enabled is false. CKA14-F0236 cites the page for the expected render and labels.go for IncludeTemplates including spec/template/metadata.",
+  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims. Repair after the round-1 pilot: guidance advice that mixed in a fact was narrowed to the advice clause a captured line states, and the dropped clauses are listed for the lead. Definition and command claims cite the Kubernetes kustomization task page where that page's line states them. The Daily Dojo status cites the withdrawn list and the hub source. The exam pin cites docs/pins/kubernetes.yaml. Kustomize v5.8.1 cites kubectl v1.37.0 go.mod.",
   "guidance_policy": "author-guidance-v1",
   "coverage_waivers": [
     {
@@ -6541,6 +7097,72 @@
       "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
       "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
       "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0337",
+      "literal": "https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize",
+      "reason": "The frontmatter records this lesson's own lab URL. The scenario site is not an upstream source for a Kustomize fact.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0356",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go",
+      "reason": "The kind links on this line belong to the kubeconfig-failure clauses beside this sentence. This sentence says the exercise has no automatic EXIT cleanup.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0356",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
+      "reason": "The kind links on this line belong to the kubeconfig-failure clauses beside this sentence. This sentence says the exercise has no automatic EXIT cleanup.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0356",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+      "reason": "The kind links on this line belong to the kubeconfig-failure clauses beside this sentence. This sentence says the exercise has no automatic EXIT cleanup.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0358",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md",
+      "reason": "The master changelog links are retained shells. The sentence is the lesson's source note that those changelogs record no Kustomize change. The v1.36 statement is the separate claim that cites the v1.37.0 tree copy.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0358",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md",
+      "reason": "The master changelog links are retained shells. The sentence is the lesson's source note that those changelogs record no Kustomize change. The v1.36 statement is the separate claim that cites the v1.37.0 tree copy.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0358",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md",
+      "reason": "The master changelog links are retained shells. The sentence is the lesson's source note that those changelogs record no Kustomize change. The v1.36 statement is the separate claim that cites the v1.37.0 tree copy.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0100",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+      "reason": "The plugin link on this line belongs to the separate claim that the JSON 6902 transformer runs at a different point. This claim is the deprecation warning, which kustomization.go states."
+    },
+    {
+      "claim_id": "CKA14-F0371",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+      "reason": "The plugin link on this line belongs to the separate claim that the JSON 6902 transformer runs at a different point. This claim is the bases and imageTags rename, which kustomization.go states."
+    },
+    {
+      "claim_id": "CKA14-F0372",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
+      "reason": "The kustomization.go link on this line belongs to the deprecation-warning and rename claims. This claim is the transformer order, which the builtin transformer slice states."
+    },
+    {
+      "claim_id": "CKA14-F0373",
+      "kind": "link",
+      "literal": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+      "reason": "The ConfigMap doc link on this line belongs to the separate claim that environment-variable ConfigMaps need a Pod restart. This claim is the generator hash renaming the object, which kustomization.go states."
     }
   ],
   "lab_runs": {
