@@ -421,7 +421,7 @@ kubectl get pv -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.csi.dr
 <details>
 <summary>Check your prediction</summary>
 
-Existing mounted volumes keep functioning because the filesystem mounts already exist on the worker nodes. However, provisioning new PersistentVolumeClaims, attaching volumes to new nodes, resizing, snapshotting, and deleting unneeded volumes will fail until the controller recovers.
+The node plugin mounts volumes on each node. A controller outage can interrupt operations that need the controller, such as provisioning, attaching, resizing, or taking snapshots.
 
 </details>
 
@@ -453,7 +453,7 @@ PVC troubleshooting is event-driven. A Pending PVC with a missing StorageClass i
 
 Volume snapshots are a CSI feature delivered in pieces. `VolumeSnapshot`, `VolumeSnapshotContent`, and `VolumeSnapshotClass` are CRDs in `snapshot.storage.k8s.io/v1`, not part of the core API. The Kubernetes documentation assigns installation of the CRDs, snapshot controller, and validating webhook to the distribution. CSI drivers that support snapshots typically use the `csi-snapshotter` sidecar. **Lesson advice.** If the API does not list `VolumeSnapshot`, check whether the snapshot CRDs are installed before inspecting the driver.
 
-The migration from in-tree storage plugins to CSI is also a maintenance story, and it is now complete. In-tree plugins forced Kubernetes releases to carry provider-specific storage code, which made storage evolution depend on core release timing. Every cloud and vendor in-tree plugin has since been removed; the last one, Portworx, went in Kubernetes 1.36. Old PersistentVolumes that still use an in-tree type such as `awsElasticBlockStore` or `gcePersistentDisk` keep working only because Kubernetes redirects their operations to the matching CSI driver (`ebs.csi.aws.com`, `pd.csi.storage.gke.io`), which must be installed. CSI lets storage projects ship independently, fix bugs on their own cadence, and expose driver-specific capabilities through sidecars and CRDs. The trade-off is that cluster operators must now own those add-ons explicitly. **Lesson advice.** A storage driver is not a passive library; it is a set of workloads, RBAC, sockets, node registrations, and external API permissions that should be monitored and upgraded. <!-- exam-version-literal: historical 1.36 -->
+The migration from in-tree storage plugins to CSI is also a maintenance story. In-tree plugins forced Kubernetes releases to carry provider-specific storage code, which made storage evolution depend on core release timing. Kubernetes removed the in-tree Portworx plugin in 1.36. Old PersistentVolumes that still use an in-tree type such as `awsElasticBlockStore` or `gcePersistentDisk` keep working only because Kubernetes redirects their operations to the matching CSI driver (`ebs.csi.aws.com`, `pd.csi.storage.gke.io`), which must be installed. CSI lets storage projects ship independently, fix bugs on their own cadence, and expose driver-specific capabilities through sidecars and CRDs. The trade-off is that cluster operators must now own those add-ons explicitly. **Lesson advice.** A storage driver is not a passive library; it is a set of workloads, RBAC, sockets, node registrations, and external API permissions that should be monitored and upgraded. <!-- exam-version-literal: historical 1.36 -->
 
 Not every dynamic provisioner is a CSI driver. An external provisioner can watch PVCs and create PersistentVolumes itself without implementing CSI. kind's default `standard` StorageClass is one such case: it names the provisioner `rancher.io/local-path`, run by local-path-provisioner in the `local-path-storage` namespace, which creates node-local volumes under `/var/local-path-provisioner`. In this lab's default kind cluster, `kubectl get csidrivers` lists nothing while PVCs still bind. **Lesson advice.** Read the StorageClass `provisioner` field before deciding which logs to open.
 
@@ -909,7 +909,7 @@ extlab exec test1 -- curl -s --max-time 5 "http://$TEST2_IP" | grep -o '<title>.
 
 Expected results:
 
-- The `ls -A` after the move prints nothing. Within about half a minute the wait prints `node/<cluster name>-control-plane condition met`.
+- After the move, the CNI config directory is empty. The wait prints `node/<cluster name>-control-plane condition met`.
 - The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` preceded by `"status": false`, while `RuntimeReady` stays preceded by `"status": true`.
 - The taints include `node.kubernetes.io/not-ready:NoSchedule`, which the node lifecycle controller adds from the `Ready=False` condition and which is what keeps `plain` off the node. On this one-node cluster the `not-ready` `NoExecute` taint may be absent, or appear and then go away, because the controller stops evictions when every node is NotReady. Continue once `NoSchedule` is listed. Do not wait for `NoExecute`.
 - `plain` is `Pending` with no node. Its `FailedScheduling` event reports an untolerated taint. The preceding node taint output identifies it as `node.kubernetes.io/not-ready:NoSchedule`.
