@@ -39,9 +39,9 @@ After this module, you will be able to:
 
 Hypothetical scenario: you are on call for a practice cluster shortly before a CKA-style maintenance window, and developers report that new workloads no longer start. Existing applications still respond, `kubectl get nodes` sometimes works, a Deployment says it wants more replicas, and every new Pod sits in `Pending`. Those symptoms sound similar when you are under pressure, but they point to different parts of the system. If the API server is unhealthy, nearly every command becomes unreliable. If etcd is slow or unavailable, state changes stall. If the scheduler is missing, Pods can be created but never assigned. If the controller manager is stopped, higher-level objects can be accepted but never reconciled.
 
-The control plane is the part of Kubernetes that decides what the cluster should be and records those decisions. Worker nodes make containers run, but they do not decide which Deployment should own a ReplicaSet, which node should receive a Pod, or whether a request is allowed. For the CKA exam and for real operational work, this distinction matters because it changes where you investigate first.
+The control plane is the part of Kubernetes that decides what the cluster should be and records those decisions. Worker nodes make containers run, but they do not decide which Deployment should own a ReplicaSet, which node should receive a Pod, or whether a request is allowed.
 
-**Lesson advice.** Check the scheduler before deleting any `kube-system` Pod. For an etcd certificate issue, check etcd's TLS configuration before reading application logs.
+**Lesson advice.** Choose the first check based on the transition that failed. Check the scheduler before deleting any `kube-system` Pod. For an etcd certificate issue, check etcd's TLS configuration before reading application logs.
 
 This module builds a mental map you can use when the cluster is partially broken. It walks through the component diagrams, command probes, troubleshooting drills, and static-pod recovery examples as one diagnostic story, and the hands-on exercise lets you break and restore the scheduler and controller manager in a throwaway kind cluster. By the end, you should be able to look at a symptom, predict which control loop is stuck, and choose the next command with intent rather than cycling through random checks.
 
@@ -51,9 +51,9 @@ Think of Kubernetes operations like a busy airport control room. The API server 
 
 ## Control Plane Map and Request Path
 
-A common early mistake is picturing the control plane as one large process. Kubernetes is deliberately split into specialized components so each responsibility can fail, scale, and recover independently. The API server handles the front door and validation path, etcd holds persisted cluster state, the scheduler chooses nodes for unscheduled Pods, and the controller manager runs reconciliation loops that keep desired and observed state moving toward each other. Worker-side components then make those decisions real by starting containers, reporting status, and programming network rules.
+The control plane has multiple components. Kubernetes is deliberately split into specialized components so each responsibility can fail, scale, and recover independently. The API server handles the front door and validation path, etcd holds persisted cluster state, the scheduler chooses nodes for unscheduled Pods, and the controller manager runs reconciliation loops that keep desired and observed state moving toward each other. Worker-side components then make those decisions real by starting containers, reporting status, and programming network rules.
 
-The following architecture diagram is the starting map. In this kubeadm cluster, the control plane components run as static Pods on the control plane node, while node components run on every node to keep Pods running and provide the container runtime. Kubernetes also uses Leases to ensure only one instance of a component is running at any given time. The control plane components also communicate with the API server over the secure port. By default, the API server stores plain-text representations of resources into etcd.
+The following architecture diagram is the starting map. In this kubeadm cluster, the control plane components run as static Pods on the control plane node, while node components run on every node to keep Pods running and provide the container runtime. The scheduler and controller manager use Leases to elect an active leader when several replicas run. The control plane components also communicate with the API server over the secure port. The API server stores resources in etcd. Encryption at rest requires configuration.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -95,12 +95,12 @@ The split between control plane and worker node components is not trivia. It tel
 | etcd | Control plane | Cluster state storage |
 | kube-scheduler | Control plane | Pod placement decisions |
 | kube-controller-manager | Control plane | Reconciliation loops |
-| cloud-controller-manager | Control plane, optional | Cloud-specific controllers (nodes, routes, load balancers); absent on kubeadm and kind clusters without a cloud provider |
+| cloud-controller-manager | Control plane, optional | Cloud-specific controllers for nodes, routes, and load balancers |
 | kubelet | Every node | Container lifecycle |
 | kube-proxy | Every node, optional | Service network rules; some network plugins replace it |
 | Container runtime | Every node | Actually runs containers |
 
-The Kubernetes components overview marks two of these as optional. cloud-controller-manager exists only when a cloud provider integration is installed, so a CKA-style kubeadm cluster usually has none. kube-proxy is the default Service implementation, and kubeadm and kind both deploy it as a DaemonSet, but a network plugin can take over Service handling instead. These options change which Pods you expect to find in `kube-system`.
+The Kubernetes components overview marks two of these as optional. The cloud-controller-manager integrates with the cloud provider in clusters that run it. kube-proxy is the default Service implementation, and kubeadm and kind both deploy it as a DaemonSet, but a network plugin can take over Service handling instead. These options change which Pods you expect to find in `kube-system`.
 
 **Lesson advice.** Use the same diagnostic method with the components your cluster runs.
 
@@ -119,7 +119,7 @@ When you run a command such as `kubectl create deployment nginx --image=nginx:1.
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The API server being the only Kubernetes component that directly stores API objects in etcd is a protective design choice. It centralizes authentication, authorization, validation, admission, version conversion, and audit behavior instead of allowing every component to write raw state. If `kubectl` cannot reach the API server, normal cluster introspection is unavailable.
+The API server is the only Kubernetes component that directly stores API objects in etcd. It centralizes authentication, authorization, validation, admission, version conversion, and audit behavior. If `kubectl` cannot reach the API server, normal cluster introspection is unavailable.
 
 **Lesson advice.** When API checks are unavailable, inspect the control plane node with `journalctl`, `crictl`, or the static Pod manifests.
 
@@ -135,7 +135,7 @@ The API server being the only Kubernetes component that directly stores API obje
 
 At this point the Pod may exist only as desired state. Nothing in the sequence above guarantees that a container is already running. The scheduler still has to bind the Pod to a node, the kubelet on that node still has to observe the assignment, and the container runtime still has to pull the image and create the container. This gap between "accepted by the API" and "running on a node" is where many control plane troubleshooting scenarios live.
 
-> **Pause and predict:** If the API server is unavailable but a worker node already has healthy containers running, decide which activities can continue locally and which activities must wait for the control plane path to recover. Make your prediction before reading the answer, because this boundary is the fastest way to separate an application process failure from a cluster coordination failure.
+> **Pause and predict:** If the API server is unavailable but a worker node already has healthy containers running, decide which activities can continue locally and which activities must wait for the control plane path to recover. Make your prediction before reading the answer. Use your prediction to distinguish an application process failure from a cluster coordination failure.
 
 <details>
 <summary>Check your prediction</summary>
@@ -148,7 +148,7 @@ At this point the Pod may exist only as desired state. Nothing in the sequence a
 
 This boundary matters during partial outages because a calm application response does not prove the control plane can still accept, schedule, or reconcile new work.
 
-Kubernetes {{exam-version cka}}, the version the CKA exam runs, still follows this separation of concerns. Component flags, health endpoints, and exact manifest details evolve across releases, but the model remains stable enough for diagnostic reasoning. On a CKA-style kubeadm cluster, the API server, scheduler, controller manager, and local etcd are defined as files under `/etc/kubernetes/manifests/`. The kubelet reads that directory (the `staticPodPath` setting in its configuration file), watches it for file changes on Linux and also re-reads it every 20 seconds by default (`fileCheckFrequency`), and keeps the corresponding static Pods alive. The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too.
+Kubernetes {{exam-version cka}}, the version the CKA exam runs, still follows this separation of concerns. Component flags, health endpoints, and manifest details vary by Kubernetes version. On a CKA-style kubeadm cluster, the API server, scheduler, controller manager, and local etcd are defined as files under `/etc/kubernetes/manifests/`. The kubelet reads that directory (the `staticPodPath` setting in its configuration file), watches it for file changes on Linux and also re-reads it every 20 seconds by default (`fileCheckFrequency`), and keeps the corresponding static Pods alive. The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too.
 
 **Lesson advice.** Keep backups somewhere else. For control plane repair, start with the manifest file before deleting a mirror Pod with `kubectl`.
 
@@ -177,11 +177,11 @@ kubectl get --raw='/healthz'      # deprecated since v1.16
 kubectl get componentstatuses     # v1 ComponentStatus, deprecated since v1.19
 ```
 
-The `livez` and `readyz` endpoints are more useful than the old signals because they expose the API server's individual health checks. Liveness tells you whether the process should be restarted, while readiness tells you whether it is ready to accept traffic; a readiness failure can mean the server is still initializing or temporarily unable to serve, for example while it waits for etcd or for its watch caches to sync. The verbose output lists one line per check, such as `[+]ping ok`, `[+]etcd ok` and `[+]poststarthook/... ok`, and ends with `readyz check passed` (or `livez check passed`). A failing check prints as `[-]<name> failed: reason withheld` and the response is HTTP 500 ending `readyz check failed`, which `kubectl get --raw` reports as an error. Machines such as load balancers and probes should rely on the HTTP status code; the verbose text is for human operators.
+The `livez` and `readyz` endpoints expose the API server's individual checks when you request verbose output. Liveness tells you whether the process should be restarted, while readiness tells you whether it is ready to accept traffic; a readiness failure can mean the server is still initializing or temporarily unable to serve, for example while it waits for etcd or for its watch caches to sync. The verbose output lists one line per check, such as `[+]ping ok`, `[+]etcd ok` and `[+]poststarthook/... ok`, and ends with `readyz check passed` (or `livez check passed`). A failing check prints as `[-]<name> failed: reason withheld` and the response is HTTP 500 ending `readyz check failed`, which `kubectl get --raw` reports as an error. The Kubernetes health-check documentation directs automated probes and load balancers to use the HTTP status code and describes verbose output for human operators.
 
 **Lesson advice.** Record the failing check name in your notes to identify which check failed.
 
-The legacy signals still answer in Kubernetes 1.37, which is why old guides keep using them. `/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`. `kubectl get componentstatuses` reads the v1 ComponentStatus API, deprecated since v1.19, so `kubectl` prints `Warning: v1 ComponentStatus is deprecated in v1.19+`. In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257) and etcd through the API server's own storage configuration. It can report a healthy component as unhealthy if the component uses another address or port, including on a managed cluster with that layout.
+The legacy signals still answer in Kubernetes 1.37. `/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`. `kubectl get componentstatuses` reads the v1 ComponentStatus API, deprecated since v1.19, so `kubectl` prints `Warning: v1 ComponentStatus is deprecated in v1.19+`. In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257) and etcd through the API server's own storage configuration. It can report a healthy component as unhealthy if the component uses another address or port, including on a managed cluster with that layout.
 
 **Lesson advice.** Treat a ComponentStatus result as a hint and confirm the component's health with a direct check. <!-- exam-version-literal: historical 1.16 1.19 1.37 -->
 
@@ -206,7 +206,7 @@ sudo crictl logs <container-id>
 
 In the kubeadm 1.37 manifests the API server is probed on `/livez` and `/readyz` over HTTPS on its bind port (6443 by default), the scheduler on `/livez` and `/readyz` (port 10259), the controller manager on `/healthz` (port 10257), and local etcd on `/livez` and `/readyz` through its plain-HTTP metrics listener on `127.0.0.1:2381`. <!-- exam-version-literal: example 1.37 -->
 
-etcd is the durable memory behind that front door. Kubernetes stores API objects under keys that reflect resource type, namespace, and object name, though you normally interact through the Kubernetes API rather than through raw etcd reads. Losing etcd data is not like losing a cache; it means losing the cluster record. That is why backups, disk monitoring, quorum awareness, and certificate health are operational topics, not optional extras for large teams only.
+etcd is the durable memory behind that front door. Kubernetes stores API objects under keys that reflect resource type, namespace, and object name, though you normally interact through the Kubernetes API rather than through raw etcd reads. Losing etcd data is not like losing a cache; it means losing the cluster record.
 
 ```
 Key format: /registry/<resource-prefix>/<namespace>/<name>
@@ -240,7 +240,7 @@ In a single-control-plane training cluster, etcd may be a single static Pod. In 
 
 Checking etcd health often requires local certificates because the etcd client API is protected by mutual TLS. The following commands run on a kubeadm control plane node with an `etcdctl` installed (kubeadm does not install one) and use kubeadm's default certificate paths, including the `healthcheck-client` certificate kubeadm creates for exactly this kind of check.
 
-**Lesson advice.** If the commands fail, distinguish between transport problems, certificate problems, member health problems, and command configuration mistakes.
+**Lesson advice.** For etcd operations, plan backups, monitor disk latency, and check quorum and certificate validity during failures. If the commands fail, distinguish between transport problems, certificate problems, member health problems, and command configuration mistakes.
 
 A wrong certificate path can look like an etcd outage if you read only the last line of the error.
 
@@ -337,7 +337,7 @@ Filtering is about hard constraints. If no node passes filtering, the Pod remain
 # Pod stuck in Pending
 kubectl describe pod <pod-name>
 
-# Look for a FailedScheduling event, for example:
+# Example FailedScheduling event:
 # "0/3 nodes are available: 1 node(s) had untolerated taint(s),
 #  2 node(s) didn't match Pod's node affinity/selector. preemption: ..."
 ```
@@ -355,7 +355,7 @@ The message counts nodes per rejection reason, and in the Kubernetes 1.37 schedu
 
 </details>
 
-This prediction is useful because it keeps you focused on schedulability evidence instead of spending exam time restarting a component that is already behaving correctly.
+**Lesson advice.** Check Pod Events for scheduling constraints before deciding whether the scheduler needs a restart.
 
 ```bash
 # Scheduler pod
@@ -406,9 +406,9 @@ A controller is a reconciliation loop: it watches desired state and observed sta
 | **ServiceAccount** | Namespaces | Creates default ServiceAccount |
 | **Namespace** | Namespaces | A Namespace deletion kicks off a sequence of operations that remove objects in that namespace |
 
-Two rows changed shape in recent releases. Node failure handling is split across two controllers: the node lifecycle controller notices missed heartbeats and taints the node, and the separate taint-eviction-controller, whose feature gate has been GA since v1.34, deletes Pods that do not tolerate those taints. Module 5.4 walks through that timing on a live node. And Service endpoints now come from EndpointSlices: kube-proxy reads EndpointSlices, while `kubectl get endpoints` still works but prints a deprecation warning. <!-- exam-version-literal: historical 1.34 -->
+Node failure handling is split across two controllers: the node lifecycle controller notices missed heartbeats and taints the node, and the separate taint-eviction-controller, whose feature gate has been GA since v1.34, deletes Pods that do not tolerate those taints. Module 5.4 walks through that timing on a live node. And Service endpoints now come from EndpointSlices: kube-proxy reads EndpointSlices, while `kubectl get endpoints` still works but prints a deprecation warning. <!-- exam-version-literal: historical 1.34 -->
 
-The ReplicaSet example is the cleanest way to understand reconciliation. You create a desired replica count, and the ReplicaSet controller observes that zero matching Pods exist. It then creates Pods through the API server. If a Pod later disappears, the controller does not mourn the specific object; it sees that the count is below desired state and creates another matching Pod. This is why labels and selectors are central to Kubernetes behavior.
+The ReplicaSet example shows how reconciliation uses selectors. You create a desired replica count, and the ReplicaSet controller observes that zero matching Pods exist. It then creates Pods through the API server. If a Pod later disappears, the controller does not mourn the specific object; it sees that the count is below desired state and creates another matching Pod. The selector determines which existing Pods the ReplicaSet can acquire.
 
 ```yaml
 # You create this:
@@ -459,7 +459,7 @@ You can still create a bare Pod because the API server can accept it and the sch
 kubectl get pods -n kube-system | grep controller-manager
 kubectl logs -n kube-system kube-controller-manager-<control-plane-node>
 
-# Check for specific controller issues in logs
+# Show log lines containing error or failed, regardless of case
 kubectl logs -n kube-system kube-controller-manager-<node> | grep -i "error\|failed"
 ```
 
@@ -542,7 +542,7 @@ kubectl create deployment nginx --image=nginx:1.30 --replicas=3
 │ 505ms  kubelets → API: "Pods are Running"                       │
 │ 510ms  API Server → etcd: Update Pod status                     │
 │                                                                  │
-│ Done!  kubectl get pods shows 3/3 Running                       │
+│ Done!  kubectl get pods lists three Running Pods                │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -557,7 +557,7 @@ Hypothetical scenario: a learner accidentally moves `/etc/kubernetes/manifests/k
 
 **Lesson advice.** Treat the scheduler as gone only when both of those views agree, and the root cause remains because the kubelet no longer has a manifest to run. The right repair is to restore `kube-scheduler.yaml`, watch kubelet recreate the static Pod, then verify that Pending Pods receive node assignments.
 
-This failure suits CKA-style tasks because it tests component ownership rather than command memorization.
+In this CKA-style exercise, the manifest, runtime container, and mirror Pod give you three views of the failed component.
 
 The same reasoning applies to local logs.
 
@@ -585,25 +585,25 @@ Each answer identifies the transition to test next.
 
 The same method works in reverse when existing workloads keep running during control plane trouble. If containers are still serving traffic, kubelet and the runtime have already done enough local work to keep them alive. If the API server is down, those containers do not instantly die because Kubernetes is not a remote process supervisor that must constantly stream permission to every container. However, status reporting, new scheduling, scaling, rollout, and many self-healing actions will be impaired. A partial outage can leave existing applications serving while new scheduling and reconciliation stall.
 
-There is also a difference between "not happening yet" and "cannot happen." Controllers and schedulers watch the API and work asynchronously, so a small delay after creating an object can be normal. A persistent delay with clear Events is different. If Events say no nodes match an affinity rule, waiting longer does not create a matching node. If controller logs show failed leader election, waiting might resolve after lease changes, but you still need to understand why leadership is unstable. Your job is to separate normal eventual consistency from a blocked precondition.
+There is also a difference between "not happening yet" and "cannot happen." Controllers and schedulers watch the API and work asynchronously, so a small delay after creating an object can be normal. A persistent delay with clear Events is different. If no node meets a Pod's required affinity, the Pod remains unassigned while that constraint is unsatisfied. If a component loses leadership, another candidate can take over when it acquires the Lease.
 
 Worked example: suppose you run `kubectl create deployment api --image=nginx:1.30 --replicas=3`, and the command returns success. One minute later, `kubectl get deployment api` shows the Deployment, but `kubectl get rs` shows no ReplicaSet. The scheduler has not had a chance to matter because there are no Pods to schedule. The kubelet has not had a chance to matter because there are no assigned Pods. The component responsible for creating the next object is the Deployment controller inside the controller manager, so that is where you look next.
 
 In this rollout, the Deployment controller created the ReplicaSet and the ReplicaSet controller created the three Pods. If all three Pods are `Pending` and unassigned, the next transition is scheduling. An unavailable scheduler can leave them unassigned. A working scheduler also leaves a Pod unassigned when no node meets its requirements. A Pod with a required node selector can be placed once a node matches those labels and meets the other scheduling requirements.
 
-**Lesson advice.** Inspect Pod Events and scheduler logs. If a node selector blocks placement, check for a mismatch in the intended node labels or Pod spec, or check whether a matching node still needs to join.
+**Lesson advice.** Inspect Pod Events and scheduler logs. When logs show failed leader election, check the Lease for changes in holder identity and renewal time. If a node selector blocks placement, check for a mismatch in the intended node labels or Pod spec, or check whether a matching node still needs to join.
 
 **Lesson advice.** If a Pod stays in `ContainerCreating` with `.spec.nodeName` already set, whether by scheduling or by setting the field directly to bypass scheduling, look at kubelet Events, image pull status, volume attachment, CNI setup, and runtime logs on the assigned node.
 
-A missing image pull secret, a broken container runtime socket, or a CNI configuration error can all appear after scheduling succeeds.
+After scheduling, a missing image pull secret can block a container start. A bad runtime socket can stop the kubelet from reaching containerd. A CNI error can block Pod network setup.
 
 **Lesson advice.** The control plane still records status, but the next useful evidence is often node-local. Time is easily lost here if they keep reading scheduler logs after the Pod is already bound.
 
-API server symptoms require a different entry point because the API server is your normal window into the cluster.
+Cluster requests normally reach the Kubernetes API server.
 
-**Lesson advice.** If `kubectl get --raw='/readyz?verbose'` works, use it because it gives structured readiness checks. If it fails with connection refused or TLS errors, move to the control plane node and inspect kubelet plus the API server manifest.
+**Lesson advice.** If `kubectl get --raw='/readyz?verbose'` works, use it because it gives structured readiness checks. If it fails with connection refused or TLS errors, move to the control plane node and inspect kubelet plus the API server manifest. If readiness reports an etcd failure, check the etcd endpoint and the API server's connection settings, certificates, and network path.
 
-If it works but reports etcd-related readiness failures, you have evidence that the API process is alive but its storage dependency is not healthy enough for normal service. That distinction changes whether you inspect API flags, certs, network reachability, or etcd itself.
+If it works but reports etcd-related readiness failures, you have evidence that the API process is alive but its storage dependency is not healthy enough for normal service.
 
 etcd symptoms are often broad because every persisted state transition depends on storage. Slow etcd does not always mean etcd is fully down; it may mean disk latency, database growth, compaction issues, member communication trouble, or certificate errors between the API server and the etcd endpoint. Readiness output, API server logs, and `etcdctl endpoint health` or member commands can triangulate the cause.
 
@@ -615,7 +615,7 @@ Leader election adds another layer in highly available clusters. The scheduler a
 
 Running means the process exists; leadership means the process owns the active work.
 
-Static Pod recovery also deserves careful sequencing.
+Static Pod recovery follows three layers: the manifest, the runtime container, and the mirror Pod.
 
 **Lesson advice.** First identify whether the manifest exists and whether kubelet is reading it. Then inspect whether the container was created and why it exited, and read the mirror Pod only together with that runtime view. If the manifest is missing, restore it before spending time on API-level deletes. If the manifest exists but contains a bad flag, compare it against a known-good backup or another control plane node. If the container runs but fails readiness, read the component logs and dependency checks.
 
@@ -623,11 +623,11 @@ Each step tests a different layer of the local static Pod stack.
 
 **Lesson advice.** When you practice, write down the proof each command gives you.
 
-`kubectl get deployment` proves the API can read a Deployment object, not that the controller is healthy. `kubectl get pods -n kube-system | grep scheduler` proves a scheduler mirror Pod is visible, not that every Pod is schedulable. `journalctl -u kubelet` proves what the local kubelet is doing, not what etcd has stored. These distinctions seem fussy at first, but they are what make an incident timeline accurate.
+`kubectl get deployment` proves the API can read a Deployment object, not that the controller is healthy. `kubectl get pods -n kube-system | grep scheduler` proves a scheduler mirror Pod is visible, not that every Pod is schedulable. `journalctl -u kubelet` proves what the local kubelet is doing, not what etcd has stored.
 
-**Lesson advice.** The final habit is to avoid changing multiple layers at once.
+**Lesson advice.** The final habit is to avoid changing multiple layers at once. Check the effect of each action before making another change.
 
-If you edit a static manifest, restart kubelet, drain a node, and delete workloads in one burst, you cannot tell which action fixed or worsened the symptom.
+Example of several simultaneous changes: edit a static manifest, restart kubelet, drain a node, and delete workloads.
 
 **Lesson advice.** Make one scoped change, watch the expected next transition, then continue. Kubernetes is built from reconciliation loops, so good troubleshooting uses the same patience: observe desired state, observe current state, change one input, and verify the next loop response.
 
@@ -672,7 +672,7 @@ If the Deployment's ReplicaSet appears, the Deployment controller has completed 
 | Treat static manifests as source for static Pods | A control plane Pod keeps disappearing or cannot restart | kubelet reconciles files in `/etc/kubernetes/manifests/` | Back up manifests and compare against a healthy control plane node |
 | Separate desired state from execution state | A Deployment, ReplicaSet, Pod, or container disagrees | Kubernetes progresses through controllers, scheduler, kubelet, and runtime | Use object owner references and status fields to follow the chain |
 
-Anti-patterns usually come from treating Kubernetes as one box. A team sees Pods in `Pending` and restarts kubelet on every node, even though the Events section says the Pods request too much memory. Another team deletes a static Pod mirror and expects it to stay deleted, even though kubelet immediately recreates it from the manifest. These actions are understandable because the surface area is large, but they waste time because they ignore ownership boundaries.
+Hypothetical examples: one team restarts kubelet on every node while Pods are Pending for insufficient memory. Another team deletes a static Pod's mirror object, and the kubelet recreates the mirror from the manifest.
 
 **Lesson advice.**
 
@@ -738,7 +738,7 @@ Can kubectl reach the API server?
 | Pod assigned but containers absent | kubelet or runtime | `journalctl -u kubelet` and `crictl ps` | Node-local execution starts after scheduling |
 | Pod Running but Service traffic fails | kube-proxy or Service endpoints | Service, EndpointSlice, kube-proxy logs, node rules | Scheduling is complete, so networking owns the next hop |
 
-This decision framework is not a replacement for documentation or deeper debugging. It is a guardrail for the first ten minutes of an incident or exam task. In those minutes, the goal is to avoid confusing the component that records desired state with the component that executes it. Once you identify the stuck transition, detailed component documentation and logs become far easier to interpret.
+**Lesson advice.** For the first ten minutes of an incident or exam task, use the framework to identify the component that owns the stalled transition. Then inspect that component's documentation and logs.
 
 ---
 
@@ -746,7 +746,7 @@ This decision framework is not a replacement for documentation or deeper debuggi
 
 1. **Static Pods are managed by kubelet, not by the API server.** In kubeadm clusters, core control plane components commonly live as manifests under `/etc/kubernetes/manifests/`, and the Pods shown in `kube-system` are mirror objects. This is why restoring a deleted manifest repairs the component while deleting the mirror Pod does not.
 
-2. **The API server is designed to be stateless.** Durable Kubernetes state lives in etcd, so restarting an API server should not erase objects. That statelessness is what lets highly available clusters run multiple API server instances behind a load balancer.
+2. **The API server is designed to be stateless.** Durable Kubernetes state lives in etcd, so restarting an API server should not erase objects. A highly available cluster can run several API server instances behind a load balancer.
 
 3. **etcd uses Raft consensus and needs quorum.** A three-member etcd cluster tolerates one failed member, while a five-member cluster tolerates two. Even-sized clusters are usually avoided because they add cost without improving failure tolerance in the way many people expect.
 
@@ -760,7 +760,7 @@ This decision framework is not a replacement for documentation or deeper debuggi
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Thinking kubelet runs in a Pod | Most other Kubernetes components are visible as Pods, so learners assume kubelet is too | Check kubelet with `systemctl status kubelet` and `journalctl -u kubelet` on the node |
+| Thinking kubelet runs in a Pod | The API lists mirror Pods for some core components. On systemd-based nodes the kubelet runs as a service. | Check kubelet with `systemctl status kubelet` and `journalctl -u kubelet` on the node |
 | Ignoring etcd health when the API is slow | The symptom appears in `kubectl`, so the storage path is easy to overlook | Check API server readiness and etcd member health, disk space, certificates, and latency |
 | Not checking component logs | The resource state shows the effect, not always the cause | Read the relevant `kube-system` logs when the API works, and local node logs when it does not |
 | Confusing control plane with worker responsibilities | Kubernetes presents one API even though many components own different transitions | Map the stuck transition to API server, etcd, controller manager, scheduler, kubelet, kube-proxy, or runtime |
@@ -786,7 +786,7 @@ The API server is the only Kubernetes component that persists API objects into e
 
 A Running scheduler does not guarantee that any node is eligible for the Pods.
 
-**Lesson advice.** Start with `kubectl describe pod <pod-name>` and read the Events section because it will usually mention insufficient CPU or memory, untolerated taints, node selector mismatches, affinity failures, or unbound PersistentVolumeClaims. Then compare those messages against node labels, taints, allocatable resources, and storage state. Restarting the scheduler would be premature unless Events or scheduler logs show the scheduler itself is unhealthy.
+**Lesson advice.** Start with `kubectl describe pod <pod-name>` and read the Events section for reasons such as insufficient CPU or memory, untolerated taints, node selector mismatches, affinity failures, or unbound PersistentVolumeClaims. Then compare those messages against node labels, taints, allocatable resources, and storage state. Restarting the scheduler would be premature unless Events or scheduler logs show the scheduler itself is unhealthy.
 
 </details>
 
@@ -829,9 +829,9 @@ Because the Pods are Running and Ready, the control plane has already accepted, 
 
 When the API server is down, `kubectl logs` depends on the failed path, so it is the wrong tool for the next step.
 
-**Lesson advice.** SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed.
+**Lesson advice.** SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed. Use those records to check whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
 
-This works because kubelet and the runtime are local processes that can still expose evidence even when the Kubernetes API is unavailable. The goal is to find whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
+This works because kubelet and the runtime are local processes that can still expose evidence even when the Kubernetes API is unavailable.
 
 </details>
 
@@ -851,7 +851,7 @@ This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/)
 
 **Lesson advice.** Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID that Docker returns in a `docker-id` file before creating the cluster. Cleanup compares it with the current daemon's ID and stops on a mismatch. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives the cluster name by lowercasing that directory's random suffix. If the generated name already exists, kind refuses to create the cluster. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 cplab() {
@@ -888,7 +888,7 @@ else
 fi
 ```
 
-Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and `cplab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
+**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
 
 ```bash
 kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
@@ -991,7 +991,7 @@ Expected results: the server version is `v1.37.0`. `containerd --version` names 
 <details>
 <summary>Solution notes for Task 3</summary>
 
-On an exam or production cluster the same commands answer "which runtime and which etcd am I really on" before you pick a procedure. A guide written for another etcd release can name tools or flags your node does not have, and the image tag in the etcd manifest settles the question in seconds.
+**Lesson advice.** On an exam or production cluster, read the runtime version and etcd image tag before picking a procedure. Match the guide's tools and flags to the release you find.
 
 </details>
 
@@ -1032,7 +1032,7 @@ Expected results: `crictl ps --name kube-scheduler` has a container ID again and
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The diagnostic fingerprint of a missing scheduler is a Pending Pod with no `nodeName` and no scheduling events at all, while API writes keep working. A Pod rejected by a healthy scheduler looks different: it has a `FailedScheduling` event naming the reasons. The fix was a file move on the node, and the proof of the fix was the next transition, the Pod receiving a node, not just a Running scheduler Pod.
+**Lesson advice.** When API writes work but a new Pod has no `nodeName` and no scheduling events, check whether the scheduler is running. When the scheduler finds no suitable node, read the `FailedScheduling` event for the reasons. After restoring the manifest, check that the Pod receives a node assignment.
 
 </details>
 
@@ -1091,7 +1091,7 @@ cplab_node journalctl -u kubelet --no-pager -n 5
 
 Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. The journal shows the kubelet starting again.
 
-**Lesson advice.** If your IDs differ, record that instead and compare the container start times with `cplab_node crictl ps -a --name kube-apiserver`.
+**Lesson advice.** If your IDs differ, record that instead and compare the entries in the CREATED column with `cplab_node crictl ps -a --name kube-apiserver`.
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -1170,7 +1170,7 @@ These drills use direct commands for a kubeadm-style setup outside the lab's hel
 
 #### Drill 1: Component Identification Race
 
-Without looking at notes, identify which component handles each scenario. The target is two minutes, but accuracy matters more than speed because each row maps to an exam troubleshooting path.
+**Lesson advice.** Without looking at notes, identify the component for each scenario. Aim for two minutes and explain the diagnostic role for any match you are unsure about.
 
 | Scenario | Component |
 |----------|-----------|
@@ -1197,7 +1197,7 @@ Without looking at notes, identify which component handles each scenario. The ta
 
 #### Drill 2: Troubleshooting Missing Scheduler
 
-Exercise scenario: Pods are stuck in Pending forever because the scheduler manifest has been moved out of the watched manifest directory. Lab Task 4 runs this in kind; this is the kubeadm form.
+Exercise scenario: New Pods stay Pending while the scheduler's manifest is outside the watched directory. Lab Task 4 runs this in kind; this is the kubeadm form.
 
 ```bash
 # Setup: Break the scheduler (on the control plane node)
@@ -1261,7 +1261,7 @@ The Events section is empty while the scheduler is gone: no component has tried 
 
 #### Drill 3: Troubleshooting Controller Manager Down
 
-Exercise scenario: Deployments are accepted by the API server, but ReplicaSets and Pods are never created because the controller manager manifest has been moved away. Lab Task 5 runs this in kind.
+Exercise scenario: The API server accepts the Deployment. Its ReplicaSet and Pods remain absent while the controller manager's manifest is outside the watched directory. Lab Task 5 runs this in kind.
 
 ```bash
 # Setup (on the control plane node)
@@ -1320,7 +1320,7 @@ kubectl delete deployment drill-deploy
 
 #### Drill 4: API Server Health Deep Dive
 
-Check API server health using multiple methods and compare what each method proves. The direct curl method is useful from the control plane node, while the `kubectl get --raw` methods verify the authenticated API path.
+**Lesson advice.** Compare an API server health request sent directly from the control plane node with one sent by kubectl using your kubeconfig.
 
 ```bash
 # Method 1: Basic connectivity
@@ -1358,7 +1358,7 @@ kubectl rollout status deployment watch-me
 
 kubectl delete deployment watch-me
 
-# Observe logs in Terminal 1 - see the controller react to each change
+# Watch Terminal 1 for matching messages. Log detail depends on verbosity.
 ```
 
 #### Drill 6: etcd Exploration
@@ -1463,9 +1463,9 @@ The kubelet loads every file in `/etc/kubernetes/manifests/` whose name does not
 
 Every list and watch being slow points at the API server and etcd. Kubernetes 1.37 serves most-recent reads from the watch cache, so a fast get, list, or watch leaves the etcd write path untested. A create call returns once the object is stored, and the scheduler binds a new Pod only after that, so the scheduler cannot make the create call time out. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** Time a write of another kind, such as a configmap create, before you treat a slow Pod creation as storage latency.
+**Lesson advice.** Time a write of another kind, such as a configmap create, before you treat a slow Pod creation as storage latency. If the ConfigMap write is fast while Pod creation remains slow, inspect Pod admission rules, quotas, and image policy.
 
-A slow Pod creation beside a fast configmap write points at admission, quota, or image policy.
+Admission evaluates a request before the API server persists the resource.
 
 </details>
 
@@ -1481,7 +1481,7 @@ A slow Pod creation beside a fast configmap write points at admission, quota, or
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CPLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CPLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Cleanup removes this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CPLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CPLAB_DIR`. This checks the name against the directory suffix. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and can report success when that daemon has no such cluster and the kubeconfig update succeeds. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. The delete command uses the selected cluster name and the run's explicit kubeconfig. The cache cleanup targets the cache inside the run directory.
 
 ```bash
 cplab_cleanup() {
@@ -1516,9 +1516,9 @@ if ! cplab_cleanup; then
 fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CPLAB_DIR/kubeconfig" "$CPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig.
+Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup. If `kind get clusters` fails, the function keeps the run's directory and variables. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, resolve the run's kubeconfig error and rerun Cleanup to check and remove the remaining files. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.
 
 ---
 
