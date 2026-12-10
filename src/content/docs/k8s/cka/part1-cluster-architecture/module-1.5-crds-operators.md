@@ -292,11 +292,13 @@ If the desired behavior is one-time rendering, a chart or Kustomize overlay may 
 └────────────────────────────────────────────────────────────────┘
 ```
 
-In this diagram, the custom resource is the order form and the generated Kubernetes objects are the work product. The operator is not a one-time installer like a Helm chart; it keeps watching after the first apply. If a managed Deployment is deleted, the operator may recreate it. If a desired replica count changes, the operator may update the child object. If an external certificate authority rejects a request, the operator may write that failure into status conditions.
+In this diagram, the custom resource is the order form and the generated Kubernetes objects are the work product. The operator keeps watching after the first apply. If a managed Deployment is deleted, the operator may recreate it. If a desired replica count changes, the operator may update the child object. If an external certificate authority rejects a request, the operator may write that failure into status conditions.
 
 Owner references often connect managed child objects back to the custom resource. By default, Kubernetes uses background cascading deletion: the API server deletes the owner object immediately and the garbage collector deletes dependents in the background, and a dependent is deleted once all of its owners are verified absent. A child that lists the custom resource in `metadata.ownerReferences` is one of those dependents, which is how a well-behaved operator avoids leaving orphans. That default does not apply when you choose foreground deletion, where only cached dependents whose owner reference has `blockOwnerDeletion: true` can block deletion of the owner, or when you orphan the dependents and leave them behind. Owner references cannot cross namespaces: a namespaced owner must live in the same namespace as its dependent. If a dependent names an owner in another namespace, that owner reference is treated as absent, the dependent is subject to deletion once all owners are verified absent, and the garbage collector reports a warning event with reason `OwnerRefInvalidNamespace`. They are therefore not the whole story. Operators may manage objects in other namespaces or resources in external systems such as DNS providers and cloud APIs, which garbage collection cannot see. That is why status, events, finalizers, and logs remain important. You need to know whether the operator intended to own the child object, whether cleanup is blocked, and whether external work completed.
 
-The reconciliation loop is the controller's heartbeat. It starts with a watch event, reads desired and current state, calculates the difference, acts, and then waits for the next event or retry. Good controllers are idempotent, which means repeating the same reconciliation should be safe. That property is essential because watches can reconnect, retries can happen after partial work, and several resource changes can arrive while earlier work is still settling.
+The reconciliation loop is the controller's heartbeat. It starts with a watch event, reads desired and current state, calculates the difference, acts, and then waits for the next event or retry.
+
+**Lesson advice.** Good controllers are idempotent, which means repeating the same reconciliation should be safe. An idempotent loop can reconcile after an unexpected event or when the operator starts up.
 
 Reconciliation is easier to understand if you stop thinking in terms of commands and start thinking in terms of convergence. A user changes desired state, which increments the object's `metadata.generation`. The controller notices eventually. The controller makes one or more changes. The cluster or an external system reports new observed state. The controller records that observation in status, commonly with `status.observedGeneration` set to the generation it acted on, and decides whether more work remains. This loop may finish in seconds, or it may stay pending while waiting for storage, DNS, certificates, or human approval.
 
@@ -786,7 +788,7 @@ kubectl edit certificate my-cert
 kubectl delete certificate my-cert
 ```
 
-API discovery also helps you avoid guessing plural names. The kind may be `Certificate`, but the resource may be `certificates`; the kind may be `PrometheusRule`, but the resource name may be `prometheusrules`. The API group identifies the owning extension project, which helps you find the right documentation, controller Deployment, and RBAC rules when behavior is missing.
+API discovery also helps you avoid guessing plural names. The kind may be `Certificate`, but the resource may be `certificates`; the kind may be `PrometheusRule`, but the resource name may be `prometheusrules`. The `--api-group` option limits the `kubectl api-resources` listing to one API group.
 
 For a resource name that discovery does not list, `kubectl` can report `the server doesn't have a resource type`.
 
@@ -960,7 +962,7 @@ Controller logs are secondary here because `kubectl` could not even map the kind
 
 **Lesson advice.**
 
-First run `kubectl get crd | grep cert-manager` and `kubectl api-resources --api-group=cert-manager.io` to confirm the CRD is installed and serving the expected version. If the CRD is missing, install or repair cert-manager before applying the resource. If the group exists but the version differs, update the manifest to a served version or upgrade the CRD according to the vendor documentation.
+First run `kubectl get crd certificates.cert-manager.io -o yaml` and look for `served: true` on the expected entry in `spec.versions`. If the CRD is missing, install or repair cert-manager before applying the resource. If the group exists but the version differs, update the manifest to a served version or upgrade the CRD according to the vendor documentation.
 
 </details>
 
@@ -1032,7 +1034,9 @@ In this exercise you will install a `Website` CRD with a structural schema, CEL 
 
 The expected results below are what the lab proof on kind checks for the Kubernetes 1.37 version that proof pins: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
-A platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path. That repetition is the point of the lab.
+A platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it.
+
+**Lesson advice.** When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path. That repetition is the point of the lab.
 
 ### Setup
 
@@ -1800,7 +1804,7 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes. The snapshot table's release cells were re-checked on 2026-12-10 against each project's GitHub releases page, and the versions and dates were unchanged. The hands-on expected results are checked by the lab proof on the kind node image this lesson pins. <!-- exam-version-literal: historical 1.35 1.37 -->
+Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes. The snapshot table uses the release tags and publication dates recorded in each project's GitHub release. The hands-on expected results are checked by the lab proof on the kind node image this lesson pins. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand CRDs, install and configure operators" under Cluster Architecture, Installation and Configuration. <!-- exam-version-literal: example 1.37 -->
 - [Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) — custom resources as API extensions, and the operator pattern as custom resources plus custom controllers.
