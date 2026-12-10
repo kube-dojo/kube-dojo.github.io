@@ -43,7 +43,7 @@ Kubernetes is not a single monolithic program that knows how to run every contai
 
 This module teaches the extension interfaces as operational contracts rather than vocabulary terms. You will learn what kubelet expects from the Container Runtime Interface, what the Container Network Interface must provide before a Pod can communicate, and how the Container Storage Interface separates volume lifecycle from application scheduling. More importantly, you will practice reading the evidence trail: node runtime columns, node conditions, CNI configuration directories, DaemonSet logs, `CSIDriver` and `CSINode` resources, PVC events, kubelet logs, and node socket paths. **Lesson advice.** The goal is not to memorize every plugin name; it is to know which layer owns the symptom you are seeing.
 
-The CRI is a plugin interface which enables the kubelet to use a wide variety of container runtimes, without having a need to recompile the cluster components. The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime.
+The easiest analogy is a laptop full of standard ports. The operating system does not need custom code for every keyboard, storage device, or network adapter ever made; it needs those devices to obey the port and protocol contract. Kubernetes extension interfaces play the same role. CRI, CNI, and CSI define where the core stops and where specialized software begins. That boundary lets vendors and open source projects innovate without forcing Kubernetes itself to release a new version every time a storage array, eBPF datapath, or runtime shim changes.
 
 ---
 
@@ -191,7 +191,7 @@ ls -la /run/containerd/containerd.sock
 sudo grep -h containerRuntimeEndpoint /var/lib/kubelet/config.yaml /var/lib/kubelet/instance-config.yaml
 ```
 
-The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime. **Lesson advice.** If the node is `NotReady` and its `Ready` condition message mentions the container runtime, inspect the runtime service first. **Lesson advice.** If Pods are stuck waiting for images, check image pull events, registry reachability, and runtime logs. If kubelet cannot connect to a socket, the service may be stopped, the endpoint path may be wrong, or a distribution-specific configuration may have changed. **Lesson advice.** You do not need to debug kernel namespaces first; you need to prove kubelet can reach a healthy CRI service and that the service can perform the requested image and container lifecycle operations.
+CRI troubleshooting starts with the symptom. **Lesson advice.** If the node is `NotReady` and its `Ready` condition message mentions the container runtime, inspect the runtime service first. **Lesson advice.** If Pods are stuck waiting for images, check image pull events, registry reachability, and runtime logs. If kubelet cannot connect to a socket, the service may be stopped, the endpoint path may be wrong, or a distribution-specific configuration may have changed. **Lesson advice.** You do not need to debug kernel namespaces first; you need to prove kubelet can reach a healthy CRI service and that the service can perform the requested image and container lifecycle operations.
 
 A useful habit is to read the node as a pipeline. The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. The sandbox can exist while CNI has not configured networking. The container can be created while image pulling or startup fails. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
 
@@ -465,7 +465,7 @@ Topology is another reason CSI diagnosis requires more than checking whether a d
 
 ## Part 5: Reading Extension Evidence End to End
 
-The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime. **Lesson advice.** Start with the observed object and ask which contract must have succeeded immediately before the object could advance. A Pod that is unscheduled has not reached kubelet, so **Lesson advice.** extension debugging is premature unless the `FailedScheduling` reason names a node taint such as `node.kubernetes.io/not-ready`, which points back at the node's runtime or network readiness, or a volume the scheduler cannot place: it cannot bind the requested volumes, a zone requirement fails, a CSI volume limit fails, or the node has no CSI driver. Those volume reasons point at the claim and its driver. A Pod assigned to a node but waiting on sandbox creation points toward runtime or network setup. A Pod held in `ContainerCreating` with `FailedMount` events points toward volume attach or publication, because the kubelet starts no container until every volume the Pod needs is attached and mounted. A Pending PVC that has never bound points toward StorageClass, provisioner, permissions, or controller behavior rather than application code.
+The fastest way to debug extension interfaces is to avoid treating CRI, CNI, and CSI as disconnected acronyms. **Lesson advice.** Start with the observed object and ask which contract must have succeeded immediately before the object could advance. A Pod that is unscheduled has not reached kubelet, so **Lesson advice.** extension debugging is premature unless the `FailedScheduling` reason names a node taint such as `node.kubernetes.io/not-ready`, which points back at the node's runtime or network readiness, or a volume the scheduler cannot place: it cannot bind the requested volumes, a zone requirement fails, a CSI volume limit fails, or the node has no CSI driver. Those volume reasons point at the claim and its driver. A Pod assigned to a node but waiting on sandbox creation points toward runtime or network setup. A Pod held in `ContainerCreating` with `FailedMount` events points toward volume attach or publication, because the kubelet starts no container until every volume the Pod needs is attached and mounted. A Pending PVC that has never bound points toward StorageClass, provisioner, permissions, or controller behavior rather than application code.
 
 | Interface | Kubernetes Talks To | Plugin Provides | Where to Look |
 |-----------|--------------------|--------------------|-----------------|
@@ -558,7 +558,7 @@ These command-line parameters were removed in Kubernetes 1.24. CSIDriver capture
 
 **Lesson advice.** Use defaults deliberately. A default StorageClass is convenient because developers can create PVCs without naming a class, but it is also a platform promise about cost, performance, topology, reclaim behavior, and expansion. A default CNI choice is convenient because every workload gets networking without thinking about the implementation, but it also defines your NetworkPolicy behavior and observability options. A default runtime reduces node variance, but it should still be documented in node build standards. Defaults are useful when they are explicit; they are dangerous when nobody remembers who chose them or how to verify them.
 
-The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime. **Lesson advice.** Instead of saying "Kubernetes networking is down," say "new Pod sandboxes on node pool A fail CNI setup, while existing Pods continue passing traffic." Instead of saying "storage is down," say "new PVC provisioning through the EBS CSI controller fails with an authorization error, while already mounted volumes remain healthy." That level of precision changes the repair path and the people you involve. It also keeps application teams from changing code when the platform contract is the real failing component.
+The same framework helps you communicate during incidents. **Lesson advice.** Instead of saying "Kubernetes networking is down," say "new Pod sandboxes on node pool A fail CNI setup, while existing Pods continue passing traffic." Instead of saying "storage is down," say "new PVC provisioning through the EBS CSI controller fails with an authorization error, while already mounted volumes remain healthy." That level of precision changes the repair path and the people you involve. It also keeps application teams from changing code when the platform contract is the real failing component.
 
 ---
 
@@ -681,7 +681,7 @@ else
 fi
 ```
 
-This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0. If unset this defaults to: # one node hosting a control plane. - role: control-plane. In case of errors nodes are deleted (except if retain is explicitly set). node(s) already exist for a cluster with the name.
+This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0. If unset this defaults to: # one node hosting a control plane. - role: control-plane. In case of errors nodes are deleted (except if retain is explicitly set). node(s) already exist for a cluster with the name. Stop if kind create cluster fails. If kind reports that node(s) already exist for a cluster with the name, do not delete that cluster; run Setup again. Continue only when extlab version shows a server version. If this run's name is listed after a failed create, run the Cleanup block.
 
 `extlab` refuses to run when `EXTLAB_DIR` or `EXTLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `EXTLAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on an `extlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster. Every `docker exec` below names `$EXTLAB_NODE`, this run's node container.
 
@@ -867,7 +867,7 @@ Collect evidence for why the Node, a plain Pod, and a Pod that tolerates the `no
 <details>
 <summary>Hint: where the lesson names these symptoms</summary>
 
-See Part 3. configuration file (default /etc/cni/net.d).
+Part 3, "When the Network Is Not Ready", describes what a missing CNI configuration does to the node and to a new Pod.
 
 </details>
 
@@ -1007,7 +1007,7 @@ kubectl get csidrivers && kubectl get sc      # CSI: drivers and provisioners
 
 ### Prediction and transfer cards: extension-layer misconceptions
 
-The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime.
+Decide whether each claim holds. This practices the Diagnose outcome: connect a Node, Pod, or PVC symptom to the interface that owns it before you change anything.
 
 **Card A.** Nodes going NotReady after a plugin change means the control plane is down.
 
@@ -1047,10 +1047,10 @@ The Container Runtime Interface (CRI) is the main protocol for the communication
 
 **Success Criteria**: **Lesson advice.** You are done when you can support each claim with command output rather than memory or plugin-name guessing.
 
-- [ ] containerRuntimeVersion: ContainerRuntime Version reported by the node through runtime remote API (e.g. `containerd://1.4.2`).
+- [ ] Identified the container runtime and its CRI API version from node status and `crictl`.
 - [ ] Showed which cgroup driver the kubelet adopted from the runtime, and why the runtime's setting decides.
 - [ ] Identified the CNI plugin and matched its agent Pod to the node's configuration file and binaries.
-- [ ] configuration file (default /etc/cni/net.d). bin dir (default /opt/cni/bin).
+- [ ] Proved Pod-to-Pod connectivity by Pod IP and explained which path that proves.
 - [ ] Explained why kind binds PVCs with no CSI driver, and what `CSINode` shows without drivers.
 - [ ] Broke the CNI configuration, explained the `NotReady` node, the `Pending` Pod and the `ContainerCreating` Pod, and verified the restore.
 
