@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
-  "page_sha256": "0e6f8e89bb108ddcd46fba5ba5f9ac3744bf1a99573f261a133a224639553892",
+  "page_sha256": "f0dfe8e0fd6fa4afb337a9d1c9c793b30758060c0217c8d674b149b2ffb0f177",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

@@ -1409,7 +1409,7 @@ A JSON patch has no metadata of its own, so it needs a `target`. Without one the
 <details>
 <summary>Which patch runs first after edit fix</summary>
 
-Before `edit fix`, the builtin order ran the `patchesStrategicMerge` transformer ahead of the `patches` transformer. `edit fix` appends each moved `patchesStrategicMerge` entry after the `patches` entries that were already there, and it does not rewrite the patch file. `patch-resources.yaml` still runs first. `patch-replicas.yaml` runs after it. **Lesson advice.** Compare the two renders, because that order relative to patches that were already listed can differ from the order the old field had.
+Before `edit fix`, the builtin order ran the `patchesStrategicMerge` transformer ahead of the `patches` transformer. `edit fix` appends each moved `patchesStrategicMerge` entry after the `patches` entries that were already there, and it does not rewrite the patch file. `patch-resources.yaml` now runs first. `patch-replicas.yaml` runs after it. **Lesson advice.** Compare the two renders, because that order relative to patches that were already listed can differ from the order the old field had.
 
 </details>
 
