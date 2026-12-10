@@ -38,7 +38,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: your platform team wants application teams to request TLS certificates, monitoring targets, and small databases without opening tickets for every supporting object. The teams do not want to learn every Secret, Service, StatefulSet, and certificate challenge detail, but the cluster still needs validation, auditability, RBAC, and repeatable operations. A Custom Resource Definition gives the API server a new resource type, and an operator gives that resource type behavior.
 
-This is the extension model behind cert-manager, the Prometheus Operator, Argo CD, Istio, and the Postgres Operator. Those tools do not ask the Kubernetes project to add a built-in `Certificate`, `ServiceMonitor`, or `PostgreSQL` kind. They register those kinds through CRDs, then run controllers that watch the new resources and reconcile ordinary Kubernetes objects until the cluster matches the desired state.
+This is the extension model behind cert-manager, the Prometheus Operator, Argo CD, Istio, and the Postgres Operator. `Certificate`, `ServiceMonitor`, and `postgresql` are three custom kinds from those projects. The projects register custom kinds through CRDs and run controllers that watch the new resources and reconcile Kubernetes objects toward the desired state.
 
 For the CKA, the point is not to become an operator author in one lesson. The point is to recognize what happens when the API grows beyond Pods and Deployments, know how to inspect the new types, install and configure an operator in the right order, and separate storage from behavior. A CRD by itself stores and validates data; an operator watches that data and acts on it.
 
