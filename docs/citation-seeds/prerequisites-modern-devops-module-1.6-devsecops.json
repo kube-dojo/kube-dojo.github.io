@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
   "page_sha256": "9632df817f72ae27dc7b89475a0f4101c8f62d7e924011c2eab3eab038ab2842",
-  "page_commit": "29d44b59cc3e06b33ad353f9d0accd234571b32f",
+  "page_commit": "de68325d66c002a49a807aa1548e658cd2a9f16f",
   "page_blob": "b3f17e4b91380eb68b1ceb2f87cc439fde6ae242",
   "author": {
     "identity": "claude-opus-5-5",
@@ -1478,7 +1478,8 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://man7.org/linux/man-pages/man1/sleep.1.html"
+        "https://man7.org/linux/man-pages/man1/sleep.1.html",
+        "https://man7.org/linux/man-pages/man1/cat.1.html"
       ]
     },
     {
@@ -1539,7 +1540,8 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go",
         "https://kubernetes.io/docs/reference/using-api/api-concepts/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
+        "https://man7.org/linux/man-pages/man1/cat.1.html"
       ]
     },
     {

@@ -11,7 +11,7 @@ Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) wrote this repair in dispatch tas
 - Previous seed: `docs/citation-seeds/prerequisites-modern-devops-module-1.6-devsecops.json` at `5315fc25`, SHA-256 `5609aea2985dc90fbcdeba17c6d0aca23d838428551825ea88ee2a60bd7ea86d`, 170 claims and 66 sources.
 - Previous page: Git blob `ef673bdaa5281c7d2152bdb3256da0880ea7637d`, SHA-256 `c2e0cc5ded06de6a2d51f2e948d3a6518944eaa3ccbec396064928d8dbfd9287`, 935 lines.
 - Claim proposals: the fix-2 repair's final claim proposals. Each capture path was remapped to the retained capture of fix round 2, so every existing upstream source keeps its snapshot digest. No existing source was recaptured. A field-by-field comparison of the new seed with the previous seed shows changes only in the claims named below, plus `MD16-C004`, whose internal candidates (the sibling Modern DevOps pages) now resolve to the blobs on `main` after the Modern DevOps 1.3 and 1.4 repairs landed.
-- New seed: no `parent`, page commit `29d44b59cc3e06b33ad353f9d0accd234571b32f`, SHA-256 `8744f13e8d8978cde07e8cd824ac05271ae4e0c64846fa204543b38ac708105c`, 170 claims and 79 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
+- New seed: no `parent`, page commit `de68325d66c002a49a807aa1548e658cd2a9f16f`, SHA-256 `4082e82036c9969c7fa0ea560ee6a52f13b4a6d98f4a599553ff5f28b50dd5e6`, 170 claims and 79 sources. Main's builder built the scratch packet from it with exit 0 and no coverage gap: 170 claims in 15 batches (fourteen of 12 claims and one of 2).
 
 ## Classes and dispositions
 
@@ -132,6 +132,12 @@ The step-word census was replaced by a program census: every fenced code line an
 | `MD16-G019` (511) | Setup's refusal comes from `docker context inspect` | the `docker context inspect` reference |
 
 The other hits are not programs: field and object names in inline code (`allowPrivilegeEscalation`, `policyTypes`, `cluster-admin`, `dso-baseline`), the word "unset" for a field, "a shell" the running process starts, Bash `[[ ]]` comparisons described as "matched" (`MD16-C108`) or "matches" (`MD16-G024`), the concept words listed under round 3, and `kubectl auth can-i`, which `MD16-C104` names and already cites. A separate pass found no claim that states shell behaviour (`return 1`, functions, variables, `echo`, `printf`) without the Bash manual. No claim text, premise or class changed. The rebuilt seed differs from the seed reviewed in round 4 only in these sixteen claims' candidates, the two new sources and its page commit, and main's builder built its packet with exit 0 and no gap.
+
+## Review round 5
+
+GPT-6.2 Sol reviewed head `de68325d` (task `turn-kd-41-md16fix3b-rv5`, the last funded round): the four round-4 gaps fixed; CHANGES_REQUESTED with F3 contested once more, `SECURITY_VERDICT: PASS`. `MD16-C093` (571) says "the manifest must be written", but only the Task 1 code claim had the `cat` manual; the round-4 prose pattern matched "manifest write" and "writes its manifests", not "must be written".
+
+A sweep of every external claim for "write", "written", "wrote" and "file" found one more write step without the `cat` manual: the Task 1 instruction `MD16-C089` (515, "Write a Pod named `dso-insecure`"), whose solution writes the manifest with `cat`. Both gain the already captured `cat` manual. The other hits are not write steps: `MD16-G009` ("Write a Role", authoring advice) and `MD16-C109` ("the file would have the same pod selector"). The rebuilt seed differs from the seed reviewed in round 5 only in these two claims' candidates and its page commit, and main's builder built its packet with exit 0 and no gap.
 
 ## Lab proof
 
