@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane",
   "page_sha256": "1c4d03cf89263f2f3e2222230e4aefd4a4458c2af6132535cb46cb37bcd50eaf",
-  "page_commit": "f133464ba67a669d6f5855218f3e1842137ce3bd",
+  "page_commit": "7617a4da639099a0eedf35e4208b64541b595264",
   "page_blob": "872a5a4248d6c8dccff6e0bdc697114734c68125",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -13238,6 +13238,139 @@
       "candidate_source_refs": [
         "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
       ]
+    },
+    {
+      "claim_id": "CKA11-1263",
+      "claim_text": "kubectl create deployment nginx --image=nginx:1.30 --replicas=3",
+      "line_start": 103,
+      "line_end": 103,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1264",
+      "claim_text": "kubectl get componentstatuses",
+      "line_start": 170,
+      "line_end": 170,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1265",
+      "claim_text": "kubectl describe pod",
+      "line_start": 317,
+      "line_end": 317,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1266",
+      "claim_text": "kubectl create deployment api --image=nginx:1.30 --replicas=3",
+      "line_start": 532,
+      "line_end": 532,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1267",
+      "claim_text": "kubectl get deployment api",
+      "line_start": 532,
+      "line_end": 532,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1268",
+      "claim_text": "kubectl get rs",
+      "line_start": 532,
+      "line_end": 532,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1269",
+      "claim_text": "kind get clusters",
+      "line_start": 777,
+      "line_end": 777,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1270",
+      "claim_text": "apiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.30",
+      "line_start": 383,
+      "line_end": 399,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1271",
+      "claim_text": "running containers, including the static control plane Pods",
+      "line_start": 456,
+      "line_end": 456,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
+        "https://kubernetes.io/docs/concepts/overview/components/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1272",
+      "claim_text": "Restore controller manager (on the control plane node)",
+      "line_start": 1176,
+      "line_end": 1176,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://872a5a4248d6c8dccff6e0bdc697114734c68125"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1273",
+      "claim_text": "Observe logs in Terminal 1 - see the controller react to each change",
+      "line_start": 1229,
+      "line_end": 1229,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1274",
+      "claim_text": "Kubernetes exposes many views of the same event, so decide which transition you are testing before collecting them.",
+      "line_start": 524,
+      "line_end": 524,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/"
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "P1": "kubectl describe pods ${POD_NAME}",
+        "P2": "status for a Pod object consists of a set of Pod conditions.",
+        "P3": "Fetching logs for pods."
+      }
     }
   ],
   "sources": {
