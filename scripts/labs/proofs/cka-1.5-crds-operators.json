@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "a7a13f1b70be838665ac0de78582ec967893a0ef07947890a2ef5edb4401e370",
+  "page_sha256": "dce9cab595e794cab8ad91abb19c4d76426a4ae1f6fb05f2e61c7c0aaaf23d1c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

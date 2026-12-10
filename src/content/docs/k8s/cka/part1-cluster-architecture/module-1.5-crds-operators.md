@@ -158,7 +158,7 @@ kubectl get crontabs
 
 The API server builds the `kubectl get crd` table itself. Since Kubernetes 1.37 that table shows SCOPE and the served VERSIONS, with `(storage)` marking the storage version, beside NAME and CREATED AT; `kubectl get crd -o wide` adds GROUP, KIND, SHORTNAMES and ESTABLISHED. The 1.37 release note lists GROUP among the default columns, but the v1.37.0 source prints it only in wide output. The v1.36 API server prints only NAME and CREATED AT for this table. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: historical 1.37 -->
 
-CRDs are stored in etcd like built-in resources, but the API server is still stricter than a plain key-value store. It validates objects against the schema, exposes the type through discovery, enforces RBAC on verbs such as `get` and `update`, and lets clients watch for changes. As with built-in objects, deleting a namespace deletes the custom resources in it.
+CRDs are stored in etcd like built-in resources. The API server validates objects against the schema, exposes the type through discovery, enforces RBAC on verbs such as `get` and `update`, and lets clients watch for changes. As with built-in objects, deleting a namespace deletes the custom resources in it.
 
 A broken CRD can block application installs, and a removed CRD deletes the custom resources that depended on it.
 
@@ -526,7 +526,7 @@ Fields that the schema does not declare are pruned, which means the API server d
 
 ### CEL Validation Rules and Ratcheting
 
-OpenAPI keywords handle constraints such as types, required properties and numeric bounds. Rules that relate fields, such as "production websites need at least two replicas", use the `x-kubernetes-validations` extension, which holds Common Expression Language (CEL) rules and has been stable since Kubernetes 1.29. Each rule is scoped to the place in the schema where it appears, and `self` is bound to the value at that place. Rules see only the current object: no cross-object lookups and no cluster state. The API server compiles and type-checks every rule, and estimates its cost, when the CRD is written, so a broken expression fails the CRD update rather than every later request. <!-- exam-version-literal: historical 1.29 -->
+OpenAPI keywords handle constraints such as types, required properties and numeric bounds. Rules that relate fields, such as "production websites need at least two replicas", use the `x-kubernetes-validations` extension, which holds Common Expression Language (CEL) rules and has been stable since Kubernetes 1.29. Each rule is scoped to the place in the schema where it appears, and `self` is bound to the value at that place. Rules see only the current object: no cross-object lookups and no cluster state. The API server compiles and type-checks every rule, and estimates its cost, when the CRD is written, so a broken expression fails the CRD update. <!-- exam-version-literal: historical 1.29 -->
 
 ```yaml
 spec:
@@ -1501,7 +1501,7 @@ Expected results: `website.stable.example.com/held patched` (updates are still a
 <details>
 <summary>Solution notes</summary>
 
-A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait matters because `kubectl` caches discovery: run `crdlab get websites` straight after the CRD wait and it can still map `websites` from the cache the earlier tasks filled, send the list request, and fail with an `Error from server (NotFound)` that contains `the server could not find the requested resource`. `kubectl api-resources` refreshes the cache unless you pass `--cached`.
+A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait checks the API list after the CRD deletion wait. `kubectl` caches discovery, and `kubectl api-resources` refreshes the cache unless you pass `--cached`.
 
 </details>
 
@@ -1745,7 +1745,7 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
 ## Sources
 
-Each entry names what it backs. The references below include Kubernetes documentation, the v1.37.0 source, the 1.35 to 1.37 changelogs, and the kind v0.33.0 release notes for the node-image pin. The snapshot table uses the release tags and publication dates recorded in each project's GitHub release. The kind lab proof checks selected outputs and states on the pinned node image. <!-- exam-version-literal: historical 1.35 1.37 -->
+Each entry names what it backs. The references below include Kubernetes documentation, the v1.37.0 source, the 1.36 and 1.37 changelogs, and the kind v0.33.0 release notes for the node-image pin. The snapshot table uses the release tags and publication dates recorded in each project's GitHub release. The kind lab proof checks selected outputs and states on the pinned node image. <!-- exam-version-literal: historical 1.36 1.37 -->
 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand CRDs, install and configure operators" under Cluster Architecture, Installation and Configuration. <!-- exam-version-literal: example 1.37 -->
 - [Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) — custom resources as API extensions, and the operator pattern as custom resources plus custom controllers.
