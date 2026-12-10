@@ -760,9 +760,9 @@ Tasks 4 to 9 run on the kind cluster the Setup block creates, with Helm v4.3.2 a
 
 ### Setup
 
-This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The block installs Helm v4.3.2 from `get.helm.sh` into the run directory after the published checksum matches, and `lh` uses that binary, so a Helm already on `PATH` is neither required nor changed. You also need network access to `get.helm.sh` (the Helm archive), `stefanprodan.github.io` (the chart repository) and `ghcr.io` (the chart and its image). Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The block installs Helm v4.3.2 from `get.helm.sh` into the run directory after the published checksum matches, and `lh` uses that binary, so a Helm already on `PATH` is neither required nor changed. The archive is the v4.3.2 file for Linux or macOS on x86_64 or arm64. Any other operating system or processor type is refused by name before a directory is created. You also need network access to `get.helm.sh` (the Helm archive), `stefanprodan.github.io` (the chart repository) and `ghcr.io` (the chart and its image). Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside that range. It also stops if the shell exports any `HELM_` variable, because variables such as `HELM_DRIVER`, `HELM_KUBETOKEN`, or `HELM_REPOSITORY_CONFIG` would change where Helm stores releases, which identity it uses, or which repositories it reads. It checks that Docker answers and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, downloads `helm-v4.3.2-linux-amd64.tar.gz` and its `.sha256sum` file, and stops if the download fails, the checksum does not match, the archive cannot be unpacked, or the unpacked binary does not report `v4.3.2`. It then removes the archive and leaves the binary at `bin/helm` inside the run directory. It derives a per-run cluster name from that directory's random suffix, and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It defines two helpers. `lk` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `helm-lab` namespace, and a `kubectl` cache directory inside the run directory on every call. `lh` runs the run directory's `bin/helm` with the same kubeconfig, `--kube-context`, and `--namespace helm-lab`, with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME` pointing inside the run's directory, so the lab's repositories, cache, and registry settings never touch yours, and with `KUBECACHEDIR` set to the same run-local cache directory: Helm has no cache-directory flag of its own, and without the variable its Kubernetes client writes discovery and HTTP caches to `~/.kube/cache`, as `kubectl` does without `--cache-dir`.
+The block refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside that range. It also stops if the shell exports any `HELM_` variable, because variables such as `HELM_DRIVER`, `HELM_KUBETOKEN`, or `HELM_REPOSITORY_CONFIG` would change where Helm stores releases, which identity it uses, or which repositories it reads. It checks that Docker answers and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It reads `uname -s` and `uname -m`. It accepts Linux and Darwin, maps `x86_64` to `amd64`, and maps `aarch64` and `arm64` to `arm64`. It downloads one of `helm-v4.3.2-linux-amd64.tar.gz`, `helm-v4.3.2-linux-arm64.tar.gz`, `helm-v4.3.2-darwin-amd64.tar.gz`, or `helm-v4.3.2-darwin-arm64.tar.gz`. Those four names are the Linux and macOS x86_64 and arm64 archives from the Helm v4.3.2 release. Any other reported operating system or processor type is refused before `mktemp`, and the message prints both reported values. It prints the archive name it selected, makes a private directory with `mktemp -d`, and downloads that archive and its `.sha256sum` file from `get.helm.sh`. It checks that file with `sha256sum -c`, or with `shasum -a 256 -c` when `sha256sum` is not installed. It stops if the download fails, neither checksum command is available, the checksum does not match, the archive cannot be unpacked, or the unpacked binary does not report `v4.3.2`. On each of those stops it removes the files this attempt created and then the run directory, and unsets the run directory, cluster, chart, operating-system, processor, and archive names, so the same shell can run Setup again. If that directory cannot be removed, the daemon id is written back and those names stay set. When the checks pass, it removes the archive and leaves the binary at `bin/helm` inside the run directory. It derives a per-run cluster name from that directory's random suffix, and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It defines two helpers. `lk` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `helm-lab` namespace, and a `kubectl` cache directory inside the run directory on every call. `lh` runs the run directory's `bin/helm` with the same kubeconfig, `--kube-context`, and `--namespace helm-lab`, with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME` pointing inside the run's directory, so the lab's repositories, cache, and registry settings never touch yours, and with `KUBECACHEDIR` set to the same run-local cache directory: Helm has no cache-directory flag of its own, and without the variable its Kubernetes client writes discovery and HTTP caches to `~/.kube/cache`, as `kubectl` does without `--cache-dir`.
 
 ```bash
 lk() {
@@ -777,9 +777,30 @@ lh() {
     command "${HELMLAB_DIR:?run the Setup block first}/bin/helm" --kubeconfig "$HELMLAB_DIR/kubeconfig" \
     --kube-context "kind-${HELMLAB_CLUSTER:?run the Setup block first}" --namespace helm-lab "$@"
 }
+helmlab_drop_incomplete() {
+  case ${HELMLAB_DIR:-} in
+    /tmp/cka-helm.????????) ;;
+    *)
+      echo 'Refusing to remove a run directory whose name does not match this lab.' >&2
+      return 1 ;;
+  esac
+  kept_id=$(<"$HELMLAB_DIR/docker-id")
+  rm -rf -- "$HELMLAB_DIR/bin"
+  if [[ -n ${HELMLAB_OS:-} && -n ${HELMLAB_ARCH:-} ]]; then
+    rm -rf -- "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}"
+  fi
+  if [[ -n ${HELMLAB_HELM_ARCHIVE:-} ]]; then
+    rm -f -- "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum"
+  fi
+  rm -f -- "$HELMLAB_DIR/kubeconfig" "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_OS HELMLAB_ARCH HELMLAB_HELM_ARCHIVE && echo 'This run directory was removed, so you can run Setup again.' >&2 || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; return 1; }
+}
 helmlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${HELMLAB_CREATED:-} || -n ${HELMLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${HELMLAB_CLUSTER:-unknown}'; run helmlab_cleanup first." >&2; false
+elif [[ $(uname -s) != Linux && $(uname -s) != Darwin ]]; then
+  echo "This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m)." >&2; false
+elif [[ $(uname -m) != x86_64 && $(uname -m) != aarch64 && $(uname -m) != arm64 ]]; then
+  echo "This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m)." >&2; false
 elif [[ -z $helmlab_minor || $helmlab_minor -lt 36 || $helmlab_minor -gt 38 ]]; then
   echo "kubectl client minor '${helmlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif [[ -n $(compgen -e HELM_) ]]; then
@@ -790,31 +811,57 @@ elif ! HELMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z 
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
   unset HELMLAB_DOCKER_ID; false
 else
+  case $(uname -s) in
+    Linux) HELMLAB_OS=linux ;;
+    Darwin) HELMLAB_OS=darwin ;;
+    *) echo "This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m)." >&2; false ;;
+  esac &&
+  case $(uname -m) in
+    x86_64) HELMLAB_ARCH=amd64 ;;
+    aarch64|arm64) HELMLAB_ARCH=arm64 ;;
+    *) echo "This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m)." >&2; false ;;
+  esac &&
+  HELMLAB_HELM_ARCHIVE=helm-v4.3.2-${HELMLAB_OS}-${HELMLAB_ARCH}.tar.gz &&
+  printf 'Selected Helm archive %s\n' "$HELMLAB_HELM_ARCHIVE" &&
   HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) &&
     HELMLAB_CLUSTER=cka-helm-$(printf %s "${HELMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58 &&
     printf '%s\n' "$HELMLAB_DOCKER_ID" > "$HELMLAB_DIR/docker-id" &&
     printf 'HELMLAB_DIR=%s\nHELMLAB_CLUSTER=%s\nHELMLAB_DOCKER_ID=%s\n' "$HELMLAB_DIR" "$HELMLAB_CLUSTER" "$HELMLAB_DOCKER_ID" &&
-    { curl -fsSL -o "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz &&
-      curl -fsSL -o "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz.sha256sum" https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum || {
+    { curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE" &&
+      curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
         echo 'Could not download the Helm v4.3.2 archive from get.helm.sh; nothing installed.' >&2
-        rm -f -- "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz.sha256sum"
+        helmlab_drop_incomplete || true
         false; }; } &&
-    { ( cd "$HELMLAB_DIR" && sha256sum -c helm-v4.3.2-linux-amd64.tar.gz.sha256sum ) || {
+    { helmlab_sum_ok=0
+      if command -v sha256sum >/dev/null 2>&1; then
+        ( cd "$HELMLAB_DIR" && sha256sum -c "$HELMLAB_HELM_ARCHIVE.sha256sum" ) || helmlab_sum_ok=$?
+      elif command -v shasum >/dev/null 2>&1; then
+        ( cd "$HELMLAB_DIR" && shasum -a 256 -c "$HELMLAB_HELM_ARCHIVE.sha256sum" ) || helmlab_sum_ok=$?
+      else
+        helmlab_sum_ok=127
+      fi
+      if [[ $helmlab_sum_ok -eq 0 ]]; then
+        unset helmlab_sum_ok
+      elif [[ $helmlab_sum_ok -eq 127 ]]; then
+        echo 'Neither sha256sum nor shasum is available, so the Helm archive was not checked; nothing installed.' >&2
+        helmlab_drop_incomplete || true
+        false
+      else
         echo 'Helm archive checksum did not match the published SHA-256; nothing installed.' >&2
-        rm -f -- "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz.sha256sum"
-        false; }; } &&
-    { tar -xzf "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" -C "$HELMLAB_DIR" linux-amd64/helm &&
+        helmlab_drop_incomplete || true
+        false
+      fi; } &&
+    { tar -xzf "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" -C "$HELMLAB_DIR" "${HELMLAB_OS}-${HELMLAB_ARCH}/helm" &&
       mkdir -p "$HELMLAB_DIR/bin" &&
-      mv "$HELMLAB_DIR/linux-amd64/helm" "$HELMLAB_DIR/bin/helm" &&
-      rm -rf -- "$HELMLAB_DIR/linux-amd64" "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz.sha256sum" || {
+      mv "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}/helm" "$HELMLAB_DIR/bin/helm" &&
+      rm -rf -- "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
         echo 'Could not unpack the Helm v4.3.2 archive; nothing installed.' >&2
-        rm -rf -- "$HELMLAB_DIR/bin" "$HELMLAB_DIR/linux-amd64" \
-          "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz" "$HELMLAB_DIR/helm-v4.3.2-linux-amd64.tar.gz.sha256sum"
+        helmlab_drop_incomplete || true
         false; }; } &&
     { [[ $("$HELMLAB_DIR/bin/helm" version --template '{{.Version}}') == v4.3.2 ]] || {
-        echo 'Unpacked Helm is not v4.3.2; refusing it.' >&2
-        rm -rf -- "$HELMLAB_DIR/bin"
+        echo "Unpacked Helm did not report v4.3.2 for ${HELMLAB_OS}-${HELMLAB_ARCH}; refusing it." >&2
+        helmlab_drop_incomplete || true
         false; }; } &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$HELMLAB_CLUSTER" \
       --kubeconfig "$HELMLAB_DIR/kubeconfig" \
