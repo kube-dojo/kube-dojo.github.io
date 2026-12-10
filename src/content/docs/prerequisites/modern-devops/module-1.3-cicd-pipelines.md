@@ -59,7 +59,7 @@ Continuous integration hands a tested artifact to a CD system. In the opening sc
 
 Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. The images page says to avoid `:latest` when deploying containers in production, because that tag is harder to track and harder to roll back, and to specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
 
-An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. Retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
+An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. The content-descriptor spec says retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
 **Lesson advice.** When a manifest names an image, do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean. The digest stays fixed, so it is the identity to promote when the bytes must not change.
 
@@ -178,14 +178,14 @@ The desired state of a managed system must be declarative, versioned and immutab
 | Decision | What you accept |
 | --- | --- |
 | Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
-| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An at-most guarantee is a reason to consider a StatefulSet. |
+| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. For an at-most guarantee, the Deployment page names a StatefulSet. |
 | RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
 | Canary across Deployments | One Deployment per release, with the canary serving a subset of users or servers. |
 | OpenGitOps principle 3 | A software agent automatically pulls the desired-state declaration from its source. |
 | `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling does not create a revision. A rollback restores the Pod template. |
 | Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative is a meaningful tag or a digest. |
-| A tag that a later push moves | The name can point at different bytes. A digest stays fixed. Promote the digest when the bytes must not change. |
+| A tag that a later push moves | The name can point at different bytes. A digest stays fixed. |
 
 ## Did You Know?
 
