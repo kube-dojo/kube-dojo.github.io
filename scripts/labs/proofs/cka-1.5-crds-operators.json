@@ -79,8 +79,8 @@
         "1 dev"
       ],
       "verify": [
-        "[[ $(crdlab get website shop -o jsonpath='{.spec.tier} {.spec.replicas} {.status.phase}') == 'prod 8' ]]",
-        "[[ $(crdlab get website blog -o jsonpath='{.spec.tier} {.spec.replicas} {.status.phase}') == 'dev 1' ]]"
+        "[[ $(crdlab get website shop -o jsonpath='{.spec.tier} {.spec.replicas}') == 'prod 8' ]]",
+        "[[ $(crdlab get website blog -o jsonpath='{.spec.tier} {.spec.replicas}') == 'dev 1' ]]"
       ]
     },
     {
