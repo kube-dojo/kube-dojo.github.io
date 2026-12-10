@@ -988,7 +988,7 @@
     },
     {
       "claim_id": "CKA11-0452",
-      "claim_text": "it is a beta feature disabled by default (`CoordinatedLeaderElection` feature gate), so expect the classic Lease race on exam clusters. <!-- exam-version-literal: example 1.37 -->",
+      "claim_text": "it is a beta feature disabled by default (`CoordinatedLeaderElection` feature gate)",
       "line_start": 337,
       "line_end": 337,
       "kind": "external",
@@ -4610,7 +4610,8 @@
       "line_end": 1376,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
+        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
+        "https://kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/"
       ]
     },
     {
