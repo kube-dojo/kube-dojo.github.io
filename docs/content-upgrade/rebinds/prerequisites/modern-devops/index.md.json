@@ -1,0 +1,42 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/modern-devops/index.md",
+  "old": {
+    "page": "dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+    "seed": "b97038828487bc8d258e65f5d569569a70a8d75b18fec919f0f8f60fecddfa0d",
+    "ledger_row": "d2232028f72061c5c3c95ff766db69b33694db7f7deaad262c5a3ed39317812d"
+  },
+  "new": {
+    "page": "f83973c8290c9ea48b4c4dbe9ec7a949c52891d2454552c45a1e54d066682443",
+    "seed": "0348b1ee28e0b1f0ea51bc3bf43d6cd2729f138caca75412aab661d93f58daf4",
+    "ledger_row": "bfb6d28a3311d04ae73309ad0d8d142696380674fb3f589fe218ae47bea3ad89"
+  },
+  "pending_deployment": {
+    "pull_request": 4655,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-12T11:28:28Z",
+    "expect": [
+      "This section has six modules: Infrastructure as Code, GitOps, CI/CD Pipelines, Observability Fundamentals, Platform Engineering Concepts, and Security Practices (DevSecOps).",
+      "It is for learners who have begun working with Git and Kubernetes.",
+      "Start with basic command-line skills, <a href=\"/prerequisites/zero-to-terminal/module-0.6-git-basics/\">Git Basics</a>, and <a href=\"/prerequisites/kubernetes-basics/\">Kubernetes Basics</a>, including <a href=\"/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/\">YAML for Kubernetes</a>.",
+      "If the command line and Git are new, use <a href=\"/prerequisites/zero-to-terminal/\">Zero to Terminal</a>, especially <a href=\"/prerequisites/zero-to-terminal/module-0.6-git-basics/\">Git Basics</a>.",
+      "GitOps also lists Kubernetes Basics as preparation.",
+      "For the section’s foundation, start with <strong>1.1–1.3</strong> in order: IaC, GitOps, then CI/CD.",
+      "Explore an internal platform boundary, a golden path, and how to measure a platform."
+    ],
+    "links": [
+      "prerequisites/zero-to-terminal/module-0.6-git-basics/",
+      "prerequisites/kubernetes-basics/",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/",
+      "prerequisites/zero-to-terminal/",
+      "prerequisites/",
+      "prerequisites/git-deep-dive/",
+      "prerequisites/modern-devops/module-1.1-infrastructure-as-code/",
+      "prerequisites/modern-devops/module-1.2-gitops/",
+      "prerequisites/modern-devops/module-1.3-cicd-pipelines/",
+      "prerequisites/modern-devops/module-1.4-observability/",
+      "prerequisites/modern-devops/module-1.5-platform-engineering/",
+      "prerequisites/modern-devops/module-1.6-devsecops/"
+    ]
+  }
+}
