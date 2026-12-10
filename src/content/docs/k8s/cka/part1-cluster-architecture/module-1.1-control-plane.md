@@ -565,12 +565,13 @@ A Deployment that exists proves the client request, authentication, authorizatio
 Imagine a learner says, "My Deployment failed." That statement leaves the failed transition unspecified.
 
 **Lesson advice.** A reliable diagnosis usually begins by locating the first broken link in the object lifecycle. Kubernetes exposes many views of the same event, so decide which transition you are testing before collecting them.
-A missing ReplicaSet after that points to Deployment reconciliation. A ReplicaSet with no Pods points to ReplicaSet reconciliation. Pods with no assigned node point to scheduling or impossible constraints. Assigned Pods that fail to start point to kubelet, image pull, runtime, storage mount, or node pressure.
 Ask which object exists and which object should have appeared next. If the Deployment object is absent, investigate the API request. If the Deployment exists and has status conditions, read those conditions before moving lower. If the ReplicaSet exists but has zero desired Pods, check selectors and Deployment rollout state.
+If the ReplicaSet is missing, check Deployment reconciliation. If the ReplicaSet exists without Pods, check ReplicaSet reconciliation. For Pods with no assigned node, check scheduling and placement constraints. For assigned Pods that fail to start, check kubelet, image pulls, the runtime, storage mounts, and node pressure.
+When existing workloads keep running during control plane trouble, work backward from what still runs.
 
 Each answer identifies the transition to test next.
 
-The same method works in reverse when existing workloads keep running during control plane trouble. If containers are still serving traffic, kubelet and the runtime have already done enough local work to keep them alive. If the API server is down, those containers do not instantly die because Kubernetes is not a remote process supervisor that must constantly stream permission to every container. However, status reporting, new scheduling, scaling, rollout, and many self-healing actions will be impaired. A partial outage can leave existing applications serving while new scheduling and reconciliation stall.
+If containers are still serving traffic, kubelet and the runtime have already done enough local work to keep them alive. If the API server is down, those containers do not instantly die because Kubernetes is not a remote process supervisor that must constantly stream permission to every container. However, status reporting, new scheduling, scaling, rollout, and many self-healing actions will be impaired. A partial outage can leave existing applications serving while new scheduling and reconciliation stall.
 
 There is also a difference between "not happening yet" and "cannot happen." Controllers and schedulers watch the API and work asynchronously, so a small delay after creating an object can be normal. A `FailedScheduling` Event can name an unsatisfied placement requirement. If no node meets a Pod's required affinity, the Pod remains unassigned while that constraint is unsatisfied. If a component loses leadership, another candidate can take over when it acquires the Lease.
 
@@ -587,10 +588,11 @@ The control plane still records status, but the next useful evidence is often no
 Cluster requests normally reach the Kubernetes API server.
 
 **Lesson advice.** If `kubectl get --raw='/readyz?verbose'` works, use it because it gives structured readiness checks. If it fails with connection refused or TLS errors, move to the control plane node and inspect kubelet plus the API server manifest. If readiness reports an etcd failure, check the etcd endpoint and the API server's connection settings, certificates, and network path.
+Compare readiness output and API server logs with `etcdctl endpoint health` or member details to narrow the cause.
 
 If it works but reports etcd-related readiness failures, you have evidence that the API process is alive but its storage dependency is not healthy enough for normal service.
 
-etcd symptoms are often broad because every persisted state transition depends on storage. Slow etcd does not always mean etcd is fully down; it may mean disk latency, database growth, compaction issues, member communication trouble, or certificate errors between the API server and the etcd endpoint. Readiness output, API server logs, and `etcdctl endpoint health` or member commands can triangulate the cause.
+etcd symptoms are often broad because every persisted state transition depends on storage. Slow etcd does not always mean etcd is fully down; it may mean disk latency, database growth, compaction issues, member communication trouble, or certificate errors between the API server and the etcd endpoint.
 
 Leader election adds another layer in highly available clusters. The scheduler and controller manager may run multiple Pods, but only the leader actively performs work. A standby instance is not broken just because it is not making scheduling or reconciliation decisions. If no leader can be elected, the cluster may accept objects without progressing.
 
@@ -614,6 +616,8 @@ The final habit is to avoid changing multiple layers at once. Check the effect o
 Make one scoped change, watch the expected next transition, then continue. Kubernetes is built from reconciliation loops, so good troubleshooting uses the same patience: observe desired state, observe current state, change one input, and verify the next loop response.
 One useful way to practice this discipline is to narrate a failure in terms of verbs rather than nouns. Instead of saying "the scheduler is broken," say "the Pod has not been bound to a node." Instead of saying "the controller manager is broken," say "the Deployment has not produced a ReplicaSet" or "the ReplicaSet has not produced Pods."
 In a handoff, name the transition you observed so the next engineer can test it.
+For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?"
+You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
 
 The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. PodScheduled reports whether the Pod has been scheduled to a node. The kubelet reports the Ready condition and container statuses, which provide evidence of its loop.
 
@@ -629,9 +633,6 @@ Node conditions provide another boundary marker. If a node is `NotReady`, the sc
 Cluster-wide timeouts can point to the shared storage path.
 
 If the Deployment's ReplicaSet appears, the Deployment controller has completed that transition.
-
-**Lesson advice.** For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?"
-You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
 
 ---
 
@@ -800,9 +801,9 @@ Because the Pods are Running and Ready, the control plane has already accepted, 
 <details>
 <summary>Question 7: The API server is down, and <code>kubectl logs</code> for the API server Pod in <code>kube-system</code> cannot connect. What should you do next, and why?</summary>
 
-When the API server is down, `kubectl logs` depends on the failed path, so it is the wrong tool for the next step.
+`kubectl logs` needs a connection to the API server to fetch Pod logs.
 
-**Lesson advice.** SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed. Use those records to check whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
+**Lesson advice.** Switch to node-local checks. SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed. Use those records to check whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
 
 This works because kubelet and the runtime are local processes that can still expose evidence even when the Kubernetes API is unavailable.
 
@@ -1527,7 +1528,7 @@ Kubernetes behaviour was checked against the current kubernetes.io pages (which 
 - [etcd v3.7 runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/) — membership changes and why a majority quorum is required.
 - [Debug a Kubernetes cluster](https://kubernetes.io/docs/tasks/debug/debug-cluster/) and [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) — cluster-level debugging and `crictl ps`, `crictl logs` and `crictl images` on a node.
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest". kind v0.33.0 builds node images on `kindest/base:v20260820-69b56db7` ([`pkg/build/nodeimage/defaults.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/defaults.go)), built from a commit that includes the [base image Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile) bump to containerd `v2.3.4`. A single-node kind cluster has its control-plane taint removed ([`kubeadminit/init.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go)).
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest". kind v0.33.0 builds node images on `kindest/base:v20260820-69b56db7` ([`pkg/build/nodeimage/defaults.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/defaults.go)). The v0.33.0 [base image Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile) sets the containerd version to `v2.3.4`. A single-node kind cluster has its control-plane taint removed ([`kubeadminit/init.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go)).
 - [cncf.io: CKA](https://www.cncf.io/training/certification/cka/) — the CKA exam and its Cluster Architecture, Installation and Configuration domain.
 
 ## Next Module
