@@ -251,7 +251,9 @@
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
-        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/",
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
       ]
     },
     {
@@ -269,7 +271,8 @@
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
-        "https://github.com/cilium/cilium/blob/main/README.rst"
+        "https://github.com/cilium/cilium/blob/main/README.rst",
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
       ]
     },
     {
@@ -305,7 +308,9 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go",
         "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
-        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go"
+        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go"
       ]
     },
     {
@@ -612,9 +617,13 @@
       "line_start": 99,
       "line_end": 99,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "You must use a CNI plugin that is compatible with your"
+      }
     },
     {
       "claim_id": "CKA12-F0040",
@@ -793,7 +802,8 @@
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go",
-        "https://kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types"
+        "https://kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types",
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/"
       ]
     },
     {
@@ -1031,7 +1041,8 @@
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go",
-        "https://kubernetes.io/docs/concepts/architecture/cri/"
+        "https://kubernetes.io/docs/concepts/architecture/cri/",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/docs/cri/crictl.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1167,7 +1178,9 @@
         "https://raw.githubusercontent.com/cilium/cilium/main/README.rst",
         "https://github.com/flannel-io/flannel/blob/master/README.md",
         "https://github.com/cilium/cilium/blob/main/README.rst",
-        "https://raw.githubusercontent.com/aws/amazon-vpc-cni-k8s/master/README.md"
+        "https://raw.githubusercontent.com/aws/amazon-vpc-cni-k8s/master/README.md",
+        "https://github.com/weaveworks/weave",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1286,7 +1299,8 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go",
         "https://raw.githubusercontent.com/cilium/cilium/main/README.rst",
-        "https://github.com/cilium/cilium/blob/main/README.rst"
+        "https://github.com/cilium/cilium/blob/main/README.rst",
+        "https://raw.githubusercontent.com/projectcalico/calico/master/README.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1308,7 +1322,9 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go",
         "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
-        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go"
+        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go"
       ]
     },
     {
@@ -1359,7 +1375,9 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go",
         "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
-        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go"
+        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go"
       ]
     },
     {
@@ -1395,7 +1413,8 @@
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go",
         "https://kind.sigs.k8s.io/docs/user/configuration/",
         "https://github.com/kubernetes/kubernetes/blob/v1.35.0/CHANGELOG/CHANGELOG-1.35.md",
-        "https://github.com/aws/amazon-vpc-cni-k8s/blob/master/README.md"
+        "https://github.com/aws/amazon-vpc-cni-k8s/blob/master/README.md",
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1449,7 +1468,8 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/build/nodeimage/const_storage.go",
         "https://kubernetes.io/docs/concepts/storage/volume-snapshots/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/storage/v1/types.go"
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/storage/v1/types.go",
+        "https://raw.githubusercontent.com/ceph/ceph-csi/v3.13.1/docs/rbd/deploy.md"
       ]
     },
     {
@@ -1810,7 +1830,8 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
         "https://kubernetes.io/docs/reference/scheduling/config/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/events/event.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1888,9 +1909,13 @@
       "line_start": 478,
       "line_end": 478,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "node.kubernetes.io/not-ready: Node is not ready. This corresponds to"
+      }
     },
     {
       "claim_id": "CKA12-G0028",
@@ -2041,7 +2066,9 @@
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
-        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go"
+        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go"
       ]
     },
     {
@@ -2144,9 +2171,13 @@
       "line_start": 531,
       "line_end": 531,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/storage/storage-classes/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "This document describes the concept of a StorageClass in Kubernetes."
+      }
     },
     {
       "claim_id": "CKA12-F0100",
@@ -2164,9 +2195,13 @@
       "line_start": 532,
       "line_end": 532,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "Your cluster must use a network plugin that supports NetworkPolicy enforcement."
+      }
     },
     {
       "claim_id": "CKA12-F0101",
@@ -2256,7 +2291,8 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
         "https://kubernetes.io/docs/reference/scheduling/config/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/events/event.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -2290,9 +2326,13 @@
       "line_start": 547,
       "line_end": 547,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/containers/cri/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "The CRI is a plugin interface which enables the kubelet to use a wide variety of"
+      }
     },
     {
       "claim_id": "CKA12-F0103",
@@ -2317,9 +2357,14 @@
       "line_start": 548,
       "line_end": 548,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "networkNotReadyReason is the reason reported when network is not ready."
+      }
     },
     {
       "claim_id": "CKA12-F0104",
@@ -2498,7 +2543,9 @@
         "https://kubernetes.io/docs/concepts/containers/cri/",
         "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
-        "https://github.com/cilium/cilium/blob/main/README.rst"
+        "https://github.com/cilium/cilium/blob/main/README.rst",
+        "https://raw.githubusercontent.com/cilium/cilium/main/README.rst",
+        "https://raw.githubusercontent.com/projectcalico/calico/master/README.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -2560,7 +2607,8 @@
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
-        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"
+        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
+        "https://raw.githubusercontent.com/cilium/cilium/main/README.rst"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -2744,7 +2792,9 @@
       "line_end": 580,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/",
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/docs/cri/crictl.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -2773,7 +2823,8 @@
       "line_end": 581,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
+        "https://kubernetes.io/docs/concepts/architecture/cgroups/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -2800,9 +2851,13 @@
       "line_start": 582,
       "line_end": 582,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "volumes the phase is set to Pending"
+      }
     },
     {
       "claim_id": "CKA12-F0120",
@@ -2852,9 +2907,13 @@
       "line_start": 584,
       "line_end": 584,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "Your cluster must use a network plugin that supports NetworkPolicy enforcement."
+      }
     },
     {
       "claim_id": "CKA12-G0062",
@@ -2862,9 +2921,13 @@
       "line_start": 585,
       "line_end": 585,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/events/event.go"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "FailedMountVolume                    = \"FailedMount\""
+      }
     },
     {
       "claim_id": "CKA12-F0123",
@@ -3049,7 +3112,9 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go",
         "https://kubernetes.io/docs/concepts/containers/cri/",
-        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go"
+        "https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/status.go"
       ]
     },
     {
@@ -3177,7 +3242,8 @@
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/",
-        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+        "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.0/staging/src/k8s.io/cri-api/pkg/apis/runtime/v1/api.proto"
       ]
     },
     {
@@ -3749,7 +3815,7 @@
     },
     {
       "claim_id": "CKA12-G0069",
-      "claim_text": "**Lesson advice.** Restore by writing the file's contents back into the directory: containerd reloads its CNI configuration when a file in the directory is written, renamed, or removed, but ignores the bare create event that a `mv` back into the directory produces.",
+      "claim_text": "containerd reloads its CNI configuration when a file in the directory is written, renamed, or removed",
       "line_start": 919,
       "line_end": 919,
       "kind": "external",
@@ -3762,11 +3828,12 @@
         "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://raw.githubusercontent.com/containerd/go-cni/v1.1.13/opts.go"
+        "https://raw.githubusercontent.com/containerd/go-cni/v1.1.13/opts.go",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/internal/cri/server/cni_conf_syncer.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "the first network configuration in the sorted"
+        "P1": "Only reload config when receiving write/rename/remove"
       }
     },
     {
@@ -3827,9 +3894,13 @@
       "line_start": 943,
       "line_end": 943,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "The example above assumes SSH access is enabled for root."
+      }
     },
     {
       "claim_id": "CKA12-G0071",
@@ -3837,9 +3908,13 @@
       "line_start": 945,
       "line_end": 945,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/containers/cri/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "The CRI is a plugin interface which enables the kubelet to use a wide variety of"
+      }
     },
     {
       "claim_id": "CKA12-F0173",
@@ -3988,7 +4063,8 @@
         "https://kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/troubleshooting-cni-plugin-related-errors/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go",
         "https://kind.sigs.k8s.io/docs/user/configuration/",
-        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"
+        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
+        "https://raw.githubusercontent.com/cilium/cilium/main/README.rst"
       ]
     },
     {
@@ -4073,7 +4149,8 @@
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go",
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/"
       ]
     },
     {
@@ -4083,7 +4160,9 @@
       "line_end": 1026,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/",
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
+        "https://raw.githubusercontent.com/containerd/containerd/v2.3.4/docs/cri/crictl.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -4157,9 +4236,13 @@
       "line_start": 1048,
       "line_end": 1048,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "crictl is a command-line interface for CRI-compatible container runtimes."
+      }
     },
     {
       "claim_id": "CKA12-F0192",
@@ -4173,7 +4256,8 @@
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubelet/app/server.go",
+        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/"
       ]
     },
     {
@@ -4255,9 +4339,13 @@
       "line_start": 1094,
       "line_end": 1094,
       "kind": "external",
-      "candidate_source_refs": [],
+      "candidate_source_refs": [
+        "https://kind.sigs.k8s.io/docs/user/configuration/"
+      ],
       "claim_class": "author_guidance",
-      "premises": {}
+      "premises": {
+        "P1": "This guide covers how to configure KIND cluster creation."
+      }
     },
     {
       "claim_id": "CKA12-F0200",
@@ -5080,6 +5168,846 @@
       "candidate_source_refs": [
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go",
         "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0339",
+      "claim_text": "┌────────────────────────────────────────────────────────────────┐\n│                   The Kubernetes Philosophy                     │\n│                                                                 │\n│   \"Do one thing well, let others do the rest\"                  │\n│                                                                 │\n│   Kubernetes Core:                                             │\n│   ✓ API and resource management                                │\n│   ✓ Scheduling and orchestration                               │\n│   ✓ Controller patterns                                        │\n│   ✓ Desired state reconciliation                               │\n│                                                                 │\n│   NOT Kubernetes Core (delegated to plugins):                  │\n│   ✗ Container runtime details                                   │\n│   ✗ Network implementation                                      │\n│   ✗ Storage provisioning                                        │\n│                                                                 │\n└────────────────────────────────────────────────────────────────┘",
+      "line_start": 55,
+      "line_end": 71,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0340",
+      "claim_text": "┌────────────────────────────────────────────────────────────────┐\n│                         CRI Flow                                │\n│                                                                 │\n│   kubelet                                                       │\n│      │                                                          │\n│      │  CRI v1 (gRPC over a unix socket)                       │\n│      │  \"Run Pod sandbox\", \"Pull image X\"                      │\n│      │  \"Create container Y\", \"Stop container Z\"               │\n│      ▼                                                          │\n│   ┌─────────────────┐    or    ┌─────────────────┐             │\n│   │   containerd    │          │     CRI-O       │             │\n│   └────────┬────────┘          └────────┬────────┘             │\n│            │  OCI runtime spec          │                       │\n│            ▼                            ▼                       │\n│       ┌─────────┐                  ┌──────────────┐            │\n│       │  runc   │                  │ runc or crun │            │\n│       └─────────┘                  └──────────────┘            │\n│            │                            │                       │\n│            ▼                            ▼                       │\n│       Linux namespaces and cgroups (the kernel)                 │\n│                                                                 │\n└────────────────────────────────────────────────────────────────┘",
+      "line_start": 108,
+      "line_end": 129,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0341",
+      "claim_text": "┌────────────────────────────────────────────────────────────────┐",
+      "line_start": 215,
+      "line_end": 215,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0342",
+      "claim_text": "│                       CNI Flow                                  │",
+      "line_start": 216,
+      "line_end": 216,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0343",
+      "claim_text": "│                                                                 │",
+      "line_start": 217,
+      "line_end": 217,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0344",
+      "claim_text": "│   1. kubelet asks the runtime over CRI: RunPodSandbox          │",
+      "line_start": 218,
+      "line_end": 218,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0345",
+      "claim_text": "│   2. Runtime creates the sandbox and its network namespace     │",
+      "line_start": 219,
+      "line_end": 219,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0346",
+      "claim_text": "│   3. Runtime executes the CNI plugin chain (ADD) from the      │",
+      "line_start": 220,
+      "line_end": 220,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0347",
+      "claim_text": "│      - Creates the Pod interface (for example a veth pair)     │",
+      "line_start": 223,
+      "line_end": 223,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0348",
+      "claim_text": "│      - Assigns an IP from the node's Pod range (IPAM)          │",
+      "line_start": 224,
+      "line_end": 224,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0349",
+      "claim_text": "│      - Sets up routes                                          │",
+      "line_start": 225,
+      "line_end": 225,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0350",
+      "claim_text": "│   4. Runtime reports the Pod IP back to kubelet                │",
+      "line_start": 226,
+      "line_end": 226,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0351",
+      "claim_text": "│   5. Pod can now communicate with other Pods                   │",
+      "line_start": 227,
+      "line_end": 227,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0352",
+      "claim_text": "│                                                                 │",
+      "line_start": 228,
+      "line_end": 228,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0353",
+      "claim_text": "└────────────────────────────────────────────────────────────────┘",
+      "line_start": 229,
+      "line_end": 229,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0354",
+      "claim_text": "┌────────────────────────────────────────────────────────────────┐\n│                        CSI Flow                                 │\n│                                                                 │\n│   PersistentVolumeClaim created                                │\n│            │                                                    │\n│            ▼                                                    │\n│   StorageClass names the CSI driver as its provisioner         │\n│            │                                                    │\n│            ▼                                                    │\n│   external-provisioner sidecar (CSI controller Pod)            │\n│   calls CreateVolume: \"Provision a 10Gi volume\"                │\n│            │                                                    │\n│            ▼                                                    │\n│   Storage backend (for example a cloud API) creates the disk   │\n│            │                                                    │\n│            ▼                                                    │\n│   PersistentVolume created and bound                           │\n│            │                                                    │\n│            ▼                                                    │\n│   Pod scheduled to a node                                      │\n│            │                                                    │\n│            ▼                                                    │\n│   Attach/detach controller creates a VolumeAttachment;         │\n│   external-attacher calls ControllerPublishVolume              │\n│            │                                                    │\n│            ▼                                                    │\n│   kubelet calls the CSI node plugin: stage and publish (mount) │\n│                                                                 │\n└────────────────────────────────────────────────────────────────┘",
+      "line_start": 329,
+      "line_end": 357,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0355",
+      "claim_text": "┌────────────────────────────────────────────────────────────────┐\n│                   CSI Architecture                              │\n│                                                                 │\n│   ┌─────────────────────────────────────────────────────────┐  │\n│   │       CSI Controller (Deployment or StatefulSet)         │  │\n│   │  - Runs in the driver's namespace                       │  │\n│   │  - Driver container plus sidecars: external-provisioner,│  │\n│   │    external-attacher, external-resizer, csi-snapshotter │  │\n│   │  - Handles provisioning, attach/detach, resize, snapshot│  │\n│   └─────────────────────────────────────────────────────────┘  │\n│                                                                 │\n│   ┌─────────────────────────────────────────────────────────┐  │\n│   │              CSI Node Plugin (DaemonSet)                 │  │\n│   │  - Runs on every node that mounts the driver's volumes  │  │\n│   │  - Handles stage/publish (mount) and unmount            │  │\n│   │  - node-driver-registrar registers it with the kubelet, │  │\n│   │    which records it in the node's CSINode object        │  │\n│   └─────────────────────────────────────────────────────────┘  │\n│                                                                 │\n└────────────────────────────────────────────────────────────────┘",
+      "line_start": 363,
+      "line_end": 382,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0356",
+      "claim_text": "```bash\nextlab() {\n  command kubectl --kubeconfig \"${EXTLAB_DIR:?run the Setup block first}/kubeconfig\" \\\n    --cache-dir \"$EXTLAB_DIR/cache\" \\\n    --context \"kind-${EXTLAB_CLUSTER:?run the Setup block first}\" --namespace ext-lab \"$@\"\n}\nextlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p')\nif [[ -n ${EXTLAB_CREATED:-} || -n ${EXTLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${EXTLAB_CLUSTER:-unknown}'; run extlab_cleanup first.\" >&2; false\nelif [[ -z $extlab_minor || $extlab_minor -lt 36 || $extlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${extlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif ! EXTLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $EXTLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset EXTLAB_DOCKER_ID; false\nelse\n  EXTLAB_DIR=$(mktemp -d /tmp/cka-extlab.XXXXXXXX) &&\n    EXTLAB_CLUSTER=cka-extlab-$(printf %s \"${EXTLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    printf '%s\\n' \"$EXTLAB_DOCKER_ID\" > \"$EXTLAB_DIR/docker-id\" &&\n    printf 'EXTLAB_DIR=%s\\nEXTLAB_CLUSTER=%s\\nEXTLAB_DOCKER_ID=%s\\n' \"$EXTLAB_DIR\" \"$EXTLAB_CLUSTER\" \"$EXTLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$EXTLAB_CLUSTER\" --kubeconfig \"$EXTLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    EXTLAB_CREATED=true &&\n    EXTLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name \"$EXTLAB_CLUSTER\") &&\n    [[ $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]] &&\n    kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" \\\n      --context \"kind-$EXTLAB_CLUSTER\" create namespace ext-lab &&\n    extlab version\nfi\n```",
+      "line_start": 654,
+      "line_end": 682,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0357",
+      "claim_text": "\n---\n\n## Quiz\n\n<details>\n<summary>1. Your team migrated a lab cluster from Flannel to Cilium. A developer asks whether every Deployment manifest must be rewritten because the network plugin changed. What do you answer?</summary>\n\nNo application manifest rewrite is normally required just because the CNI implementation changed. Kubernetes asks the selected plugin to provide Pod networking through the CNI contract, so Pods still receive IP addresses, Services still target Pods, and DNS still resolves names through the same Kubernetes abstractions. The operational behavior can change, especially around NetworkPolicy, observability, routing, and kernel requirements, so you validate connectivity and policy behavior after the migration. **Lesson advice.** The correct action is to test the platform layer, not to edit every workload spec.\n\n</details>\n\n<details>\n<summary>2. After a node reboot, new Pods on that node stay in <code>ContainerCreating</code> with <code>FailedCreatePodSandBox</code> events. The node contains both <code>10-calico.conflist</code> and <code>05-flannel.conflist</code> under <code>/etc/cni/net.d/</code>. What is the likely problem and fix?</summary>\n\nThe likely problem is stale CNI configuration selection. The runtime uses the first file in lexical order, and `05-flannel.conflist` sorts before `10-calico.conflist`, so sandbox network setup runs a Flannel plugin chain that does not match the installed Calico agents. The fix is to remove the stale configuration, confirm only the intended CNI config remains, and recreate the affected Pods once the runtime invokes the correct plugin. **Lesson advice.** You should also check node bootstrap or image-building steps so the same stale file does not return on replacement nodes.\n\n</details>\n\n<details>\n<summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>\n\nStart with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors. Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. The fact that `CSIDriver` exists proves registration, not successful volume creation.\n\n</details>\n\n<details>\n<summary>4. A colleague upgrades from Kubernetes 1.23 to a newer release and panics because <code>docker ps</code> no longer works on nodes, even though Pods are still Running. What do you tell them? <!-- exam-version-literal: historical 1.23 --></summary>\n\nTell them that losing the Docker CLI path does not mean containers or images disappeared. Kubernetes removed dockershim in 1.24, so kubelet no longer talks to Docker Engine as its runtime. Current nodes commonly use containerd or CRI-O through CRI, and `crictl ps` is the right node-side inspection tool. Docker-built images still work when they are OCI-compatible, because the image artifact and the kubelet runtime interface are separate concerns. <!-- exam-version-literal: historical 1.24 -->\n\n</details>\n\n<details>\n<summary>5. A Pod is Running, but traffic to a Pod on another node times out while traffic to a same-node Pod succeeds. Which interface owns the first investigation path?</summary>\n\nThis points first toward CNI data-path behavior, not CRI, because the containers are already running and same-node communication narrows the failure to network routing or policy between nodes. Check Pod IPs, routes, the CNI DaemonSet logs, NetworkPolicy objects, node firewalls, cloud security groups, and plugin-specific status. The exact next command depends on the plugin, but the reasoning is stable: cross-node communication requires the network implementation to route, encapsulate, or program the datapath correctly. CRI would be more likely if containers failed to start at all.\n\n</details>\n\n<details>\n<summary>6. A Pod using a bound PVC fails with a mount error on only one worker node. The PVC and PV look healthy. Which CSI component should you inspect first?</summary>\n\nInspect the CSI node plugin on the worker where the Pod was scheduled, along with the Pod events and that node's `CSINode` object. A bound PVC and PV show that provisioning succeeded, so the controller side has likely done its job. Mounting and publishing the volume into the Pod are node-side responsibilities, and a single-node failure usually points to node plugin health, host mount dependencies, device attachment, permissions, or a driver missing from that node's `CSINode` registration. **Lesson advice.** Controller logs and the `VolumeAttachment` can still help later, but they are not the first place for a node-local mount failure.\n\n</details>\n\n<details>\n<summary>7. A new worker joins a {{exam-version cka}} cluster. Its kubelet configuration says <code>cgroupDriver: cgroupfs</code>, but the runtime is containerd 2.x configured with <code>SystemdCgroup = true</code>. Which driver does the kubelet use, and how do you prove it?</summary>\n",
+      "line_start": 586,
+      "line_end": 635,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0358",
+      "claim_text": "| Tool/Plugin | Interface (CRI/CNI/CSI) |\n|-------------|-------------------------|\n| containerd | ___ |\n| Calico | ___ |\n| AWS EBS driver | ___ |\n| CRI-O | ___ |\n| Cilium | ___ |\n| Ceph CSI (as deployed by Rook) | ___ |\n| kindnet | ___ |\n\n<details>\n<summary>Answers</summary>\n\n1. CRI - Container Runtime Interface\n2. CNI - Container Network Interface\n3. CSI - Container Storage Interface\n4. CRI - Container Runtime Interface\n5. CNI - Container Network Interface\n6. CSI - Container Storage Interface",
+      "line_start": 947,
+      "line_end": 965,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0359",
+      "claim_text": "kubectl get nodes -o wide                     # CRI: CONTAINER-RUNTIME",
+      "line_start": 1003,
+      "line_end": 1003,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0360",
+      "claim_text": "kubectl get csidrivers && kubectl get sc      # CSI: drivers and provisioners",
+      "line_start": 1005,
+      "line_end": 1005,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0361",
+      "claim_text": "\n**Card A.** Nodes going NotReady after a plugin change means the control plane is down.\n\n<details>\n<summary>Check what a network-not-ready node tells you</summary>\n",
+      "line_start": 1011,
+      "line_end": 1016,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0362",
+      "claim_text": "\n</details>\n\n**Card B.** `docker ps` lists containers, but the node runtime column says `containerd://`. The kubelet's containers are the ones `docker ps` just printed.\n\n<details>\n<summary>Check which tool lists the kubelet containers</summary>\n",
+      "line_start": 1018,
+      "line_end": 1025,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0363",
+      "claim_text": "\n</details>\n\n**Card C.** A PVC stays Pending. Its events say it is waiting for the external provisioner `ebs.csi.aws.com`, and `kubectl get csidrivers` prints `No resources found`. The next step is to resize the node disk.\n\n<details>\n<summary>Check a claim whose driver is not registered</summary>\n",
+      "line_start": 1027,
+      "line_end": 1034,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0364",
+      "claim_text": "\n</details>\n\n**Card D.** `kubectl get csidrivers` returning nothing means storage cannot work.\n\n<details>\n<summary>Check whether storage needs a CSIDriver</summary>\n",
+      "line_start": 1036,
+      "line_end": 1043,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0365",
+      "claim_text": "Which approach would you choose here and why: starting from node services, starting from Pod events, or starting from plugin Pods?",
+      "line_start": 502,
+      "line_end": 502,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0371",
+      "claim_text": "# What runtime does each node's kubelet report?",
+      "line_start": 149,
+      "line_end": 149,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0372",
+      "claim_text": "# Look at the CONTAINER-RUNTIME column",
+      "line_start": 151,
+      "line_end": 151,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0373",
+      "claim_text": "# The same field without the rest of the table",
+      "line_start": 153,
+      "line_end": 153,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0374",
+      "claim_text": "# On a node: is the runtime up, and which CRI API version does it speak?",
+      "line_start": 156,
+      "line_end": 156,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0375",
+      "claim_text": "# List Pod sandboxes, containers, and images known to the runtime",
+      "line_start": 161,
+      "line_end": 161,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0376",
+      "claim_text": "# Inspect a container",
+      "line_start": 166,
+      "line_end": 166,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0377",
+      "claim_text": "# Container runtime not responding",
+      "line_start": 180,
+      "line_end": 180,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0378",
+      "claim_text": "# kubelet can't talk to runtime",
+      "line_start": 184,
+      "line_end": 184,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0379",
+      "claim_text": "# Check the CRI socket",
+      "line_start": 187,
+      "line_end": 187,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0380",
+      "claim_text": "# Which endpoint does kubelet use? (kubeadm 1.37 writes it to instance-config.yaml)",
+      "line_start": 190,
+      "line_end": 190,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0384",
+      "claim_text": "# List CNI binaries",
+      "line_start": 251,
+      "line_end": 251,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0385",
+      "claim_text": "# List CNI configurations (the runtime uses the first file in lexical order)",
+      "line_start": 254,
+      "line_end": 254,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0386",
+      "claim_text": "# Read the active CNI config",
+      "line_start": 257,
+      "line_end": 257,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0387",
+      "claim_text": "# What CNI is running? Agents are usually DaemonSets, in kube-system or their own namespace",
+      "line_start": 273,
+      "line_end": 273,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0388",
+      "claim_text": "# Check CNI agent logs (use the namespace and label from the DaemonSet above)",
+      "line_start": 276,
+      "line_end": 276,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0389",
+      "claim_text": "# Verify Pod IP allocation",
+      "line_start": 279,
+      "line_end": 279,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0390",
+      "claim_text": "# Test Pod-to-Pod connectivity from a Pod that has wget",
+      "line_start": 282,
+      "line_end": 282,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0392",
+      "claim_text": "# Node NotReady: read the Ready condition message",
+      "line_start": 291,
+      "line_end": 291,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0393",
+      "claim_text": "# Look for: \"container runtime network not ready: NetworkReady=false\"",
+      "line_start": 293,
+      "line_end": 293,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0394",
+      "claim_text": "# Pods stuck in ContainerCreating",
+      "line_start": 295,
+      "line_end": 295,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0395",
+      "claim_text": "# Look for: FailedCreatePodSandBox ... \"failed to setup network for sandbox\"",
+      "line_start": 297,
+      "line_end": 297,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0396",
+      "claim_text": "# On the node: does CNI configuration exist, and are the binaries there?",
+      "line_start": 299,
+      "line_end": 299,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0397",
+      "claim_text": "# Check the CNI agent on that node (namespace and label from kubectl get daemonsets -A)",
+      "line_start": 303,
+      "line_end": 303,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0398",
+      "claim_text": "# Node network issues",
+      "line_start": 307,
+      "line_end": 307,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0401",
+      "claim_text": "# List CSI drivers in the cluster",
+      "line_start": 401,
+      "line_end": 401,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0402",
+      "claim_text": "# Which drivers are registered on each node?",
+      "line_start": 404,
+      "line_end": 404,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0403",
+      "claim_text": "# Attach records for drivers that need an attach step",
+      "line_start": 408,
+      "line_end": 408,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0404",
+      "claim_text": "# View StorageClasses and the provisioner each one names",
+      "line_start": 411,
+      "line_end": 411,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0405",
+      "claim_text": "# Check which CSI driver backs each PV (empty for PVs not provisioned by CSI)",
+      "line_start": 415,
+      "line_end": 415,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0406",
+      "claim_text": "# PVC stuck in Pending",
+      "line_start": 431,
+      "line_end": 431,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0407",
+      "claim_text": "# Look for: Events showing provisioning errors, or WaitForFirstConsumer",
+      "line_start": 433,
+      "line_end": 433,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0408",
+      "claim_text": "# Find the driver's controller and node Pods (namespace and names vary by driver)",
+      "line_start": 435,
+      "line_end": 435,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0409",
+      "claim_text": "# Check CSI controller logs: the provisioner sidecar and the driver container",
+      "line_start": 438,
+      "line_end": 438,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0410",
+      "claim_text": "# Check the node plugin on the node where the Pod runs",
+      "line_start": 443,
+      "line_end": 443,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0411",
+      "claim_text": "# Verify CSI driver registration on that node",
+      "line_start": 446,
+      "line_end": 446,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0414",
+      "claim_text": "# ===== CRI Issues =====\n# Symptom: node NotReady with a runtime message, or \"container runtime is down\"",
+      "line_start": 481,
+      "line_end": 482,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0415",
+      "claim_text": "# ===== CNI Issues =====\n# Symptom: node NotReady with \"NetworkReady=false\", or Pods in ContainerCreating\n# with FailedCreatePodSandBox events",
+      "line_start": 487,
+      "line_end": 489,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0416",
+      "claim_text": "# ===== CSI Issues =====\n# Symptom: PVC stuck in Pending, \"provisioning failed\", or FailedMount events",
+      "line_start": 494,
+      "line_end": 495,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0425",
+      "claim_text": "# Which endpoint crictl uses, and what the runtime reports over CRI.",
+      "line_start": 715,
+      "line_end": 715,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0426",
+      "claim_text": "# Pod sandboxes and containers known to the runtime.",
+      "line_start": 720,
+      "line_end": 720,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0427",
+      "claim_text": "# The cgroup version, the kubelet's own setting, and the driver it adopted from the runtime.",
+      "line_start": 724,
+      "line_end": 724,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0429",
+      "claim_text": "# The network agent through the API.",
+      "line_start": 749,
+      "line_end": 749,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0430",
+      "claim_text": "# Inside the node: the configuration directory, the plugin binaries, and the active chain.",
+      "line_start": 753,
+      "line_end": 753,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0433",
+      "claim_text": "# What the cluster offers for storage.",
+      "line_start": 791,
+      "line_end": 791,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0434",
+      "claim_text": "# A claim and a consumer.",
+      "line_start": 796,
+      "line_end": 796,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0435",
+      "claim_text": "# Who provisioned the PV, and is it a CSI volume?",
+      "line_start": 832,
+      "line_end": 832,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0437",
+      "claim_text": "# Break: move the CNI configuration out of the directory, inside this run's node.",
+      "line_start": 860,
+      "line_end": 860,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0438",
+      "claim_text": "# Existing sandboxes keep their network: the Task 4 Pods still talk.",
+      "line_start": 904,
+      "line_end": 904,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0439",
+      "claim_text": "# Restore: write the configuration back, then remove the backup copy.",
+      "line_start": 922,
+      "line_end": 922,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0441",
+      "claim_text": "# Drill 2: Runtime identity and CRI health (node-level commands on the node).",
+      "line_start": 971,
+      "line_end": 971,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0442",
+      "claim_text": "# Drill 3: crictl inspection on a node.",
+      "line_start": 978,
+      "line_end": 978,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0443",
+      "claim_text": "# Drill 4: Network readiness of every node, then the CNI agent.",
+      "line_start": 988,
+      "line_end": 988,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0444",
+      "claim_text": "# Drill 5: CSI registration and the provisioner behind each StorageClass.",
+      "line_start": 994,
+      "line_end": 994,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0445",
+      "claim_text": "# Drill 6: Challenge - name all three layers and the evidence for each.",
+      "line_start": 1002,
+      "line_end": 1002,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0446",
+      "claim_text": "│      first config file in /etc/cni/net.d/, binaries in         │",
+      "line_start": 221,
+      "line_end": 221,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0447",
+      "claim_text": "│      /opt/cni/bin/:                                            │",
+      "line_start": 222,
+      "line_end": 222,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
+      ]
+    },
+    {
+      "claim_id": "CKA12-F0448",
+      "claim_text": "ls /etc/cni/net.d/ && kubectl get ds -A       # CNI: config file and agent (on a node)",
+      "line_start": 1004,
+      "line_end": 1004,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f0cc039924b952b2f9a1805d73eaad2f9d6a01b5"
       ]
     }
   ],
