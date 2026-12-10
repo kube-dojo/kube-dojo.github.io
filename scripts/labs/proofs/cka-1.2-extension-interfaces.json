@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "b5108e4c9d985d41b48f84ff9810702bf50ac137a93262bcd1c78f42c264153d",
+  "page_sha256": "18d030affa8b84bbf9aa972a367de8174bff820573d024a461dd7ad329fe30d5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

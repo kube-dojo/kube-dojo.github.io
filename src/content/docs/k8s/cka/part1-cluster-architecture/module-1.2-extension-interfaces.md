@@ -273,7 +273,7 @@ kubeadm intentionally does not install a CNI network plugin; its documentation s
 # What CNI is running? Agents are usually DaemonSets, in kube-system or their own namespace
 kubectl get daemonsets -A
 
-# Check CNI agent logs (use the namespace and label from the DaemonSet above)
+# Check CNI agent logs (get the namespace with kubectl get daemonsets -A and the selector with -o wide).
 kubectl -n kube-system logs -l app=kindnet --tail=50   # Example for kind's kindnet
 
 # Verify Pod IP allocation
@@ -300,7 +300,7 @@ kubectl describe pod <pod-name>
 ls -la /etc/cni/net.d/
 ls -la /opt/cni/bin/
 
-# Check the CNI agent on that node (namespace and label from kubectl get daemonsets -A)
+# Get the CNI namespace from kubectl get daemonsets -A, then find the agent Pod on that node below.
 kubectl -n <cni-namespace> get pods -o wide
 kubectl -n <cni-namespace> logs <agent-pod-on-that-node>
 
@@ -605,7 +605,7 @@ The likely problem is stale CNI configuration selection. The runtime uses the fi
 <details>
 <summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
 
-Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors. Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. The fact that `CSIDriver` exists proves registration, not successful volume creation.
+Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors. Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. A `CSIDriver` object records driver configuration. The `CSINode` object lists drivers registered with that node's kubelet. Neither object confirms volume creation.
 
 </details>
 
