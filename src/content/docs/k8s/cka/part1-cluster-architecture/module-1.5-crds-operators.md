@@ -982,7 +982,7 @@ spec:
 EOF
 ```
 
-Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind "Website" in version "stable.example.com/v1"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `kubectl` or the API server accepted something it should have refused, so stop and explain it.
+Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind "Website" in version "stable.example.com/v1"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded or failed with a different message, so stop and explain it.
 
 ```bash
 crdlab apply -f - <<'EOF'
