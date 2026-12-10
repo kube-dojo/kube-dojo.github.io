@@ -20,7 +20,7 @@ lab:
 >
 > **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.2) (7 units, browser-only progress, no analytics).
+The Daily Dojo pack `cka-module-1.2` is withdrawn, and the hub answers an old [Daily Dojo](/daily/#cka-module-1.2) link with the same notice.
 
 ---
 
@@ -566,7 +566,7 @@ The same framework helps you communicate during incidents. **Lesson advice.** In
 
 - Docker images continued to work after Kubernetes 1.24 removed dockershim because the image format and the kubelet runtime adapter are different concerns; OCI-compatible images can be pulled and run by containerd or CRI-O. <!-- exam-version-literal: historical 1.24 -->
 - CNI configuration file order matters because, with default settings, containerd and CRI-O use the first file in `/etc/cni/net.d/` in lexical order; numeric prefixes such as `10-kindnet.conflist` make the selection predictable.
-- Every in-tree cloud and vendor volume plugin is gone: the last one, Portworx, was removed in Kubernetes 1.36. Old PersistentVolumes of those types still work only because Kubernetes redirects them to the matching CSI driver. <!-- exam-version-literal: historical 1.36 -->
+- The in-tree portworxVolume driver was removed in Kubernetes v1.36, Kubernetes redirects all operations for this type to the pxd.portworx.com CSI driver, glusterfs volumes no longer work, scaleIO volumes no longer work, storageos volumes no longer work, and rbd volumes no longer work, while the in-tree awsElasticBlockStore driver was removed in Kubernetes v1.27, the in-tree azureDisk driver was removed in Kubernetes v1.27, and the in-tree gcePersistentDisk driver was removed in Kubernetes v1.28. <!-- exam-version-literal: historical 1.36 -->
 - The kubelet creates a `CSINode` object for its node even when no CSI driver is installed, so an empty `DRIVERS` count of `0` is a normal answer on a lab cluster, not a broken registration.
 
 ---
