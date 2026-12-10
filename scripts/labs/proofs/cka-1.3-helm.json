@@ -296,7 +296,8 @@
       "run": "required",
       "expect_output": [
         "Deleting cluster \"cka-helm-",
-        "Removed kind cluster "
+        "Removed kind cluster cka-helm-",
+        " and /tmp/cka-helm."
       ],
       "verify": [
         "[[ -z ${HELMLAB_CREATED:-} && -z ${HELMLAB_DIR:-} && -z ${HELMLAB_CLUSTER:-} && -z ${HELMLAB_DOCKER_ID:-} && -z ${HELMLAB_CHART:-} ]]",
