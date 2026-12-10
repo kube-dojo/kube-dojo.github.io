@@ -964,7 +964,7 @@ cplab -n kube-system get pod "etcd-$CPLAB_NODE" -o jsonpath='{.spec.containers[0
 cplab_node grep -E -- '--(etcd-servers|authorization-mode|secure-port)=' /etc/kubernetes/manifests/kube-apiserver.yaml
 ```
 
-Expected results: the server version is `v1.37.0`. `containerd --version` names containerd `v2.3.4`, and `crictl version` reports `RuntimeName: containerd` with `RuntimeVersion: v2.3.4`, which is what the kind v0.33.0 base image installs. The etcd image is `registry.k8s.io/etcd:3.7.0-0`, the etcd that kubeadm 1.37 selects. The API server manifest shows `--etcd-servers=https://127.0.0.1:2379`, `--authorization-mode=Node,RBAC` and `--secure-port=6443`. The API server is the only lab component configured to reach etcd, and it uses TLS authentication. <!-- exam-version-literal: example 1.37 -->
+Expected results: the server version is `v1.37.0`. `containerd --version` names containerd `v2.3.4`, and `crictl version` reports `RuntimeName: containerd` with `RuntimeVersion: v2.3.4`, which is what the kind v0.33.0 base image installs. The etcd image is `registry.k8s.io/etcd:3.7.0-0`, the etcd that kubeadm 1.37 selects. The API server manifest shows `--etcd-servers=https://127.0.0.1:2379`, `--authorization-mode=Node,RBAC` and `--secure-port=6443`. The API server uses a client certificate to authenticate to etcd over TLS. <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -1349,7 +1349,7 @@ kubectl delete deployment watch-me
 
 Explore what etcd stores if you have `etcdctl` and the local certificates on a kubeadm control plane node. This reuses the client certificate the API server itself uses for etcd.
 
-**Lesson advice.** Avoid listing all keys in production clusters because the output can be large and may expose sensitive object names.
+**Lesson advice.** Avoid listing all keys in production clusters because the output can be large and can include Kubernetes object names.
 
 **Lesson advice.**
 ```bash
@@ -1424,7 +1424,7 @@ The node lifecycle controller marks the Ready condition `Unknown` when heartbeat
 <details>
 <summary>Feedback for Card B</summary>
 
-A `FailedScheduling` event means the scheduler already ran and refused the Pod. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`.
+The scheduler emits a `FailedScheduling` Event when a scheduling attempt fails. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`.
 
 **Lesson advice.** Use `kubectl describe node` to find the taint on the Node object. <!-- exam-version-literal: example 1.37 -->
 
