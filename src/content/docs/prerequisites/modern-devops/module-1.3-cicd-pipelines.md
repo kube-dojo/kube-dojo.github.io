@@ -253,7 +253,7 @@ On the upgrade, old Pods are terminated and removed before any new Pod of the ne
 
 You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature.
 
-**Lesson advice.** Do not call that checksum a Cosign signature. Cosign signs an artifact and can store and check that signature in a registry.
+**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
 
 ### Shell and tools
 
