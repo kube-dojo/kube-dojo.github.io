@@ -130,9 +130,9 @@ kubectl config current-context
 
 ### Which Helm You Are Running
 
-> **Helm snapshot — as of 2026-12. Helm ships a new minor about every four months.** Helm 4.3.2, released 2026-11-13, is listed under Helm v4.3.3, a security release labelled Latest, and Helm's version skew table lists Kubernetes 1.37 to 1.34 for Helm 4.3.x (and for Helm 3.22.x). Helm 3.22, released in September 2026, is the last Helm 3 minor: the Helm maintainers ended Helm 3 bug fixes with it and end security fixes on 10 February 2027. The Linux Foundation's CKA exam pages state the Kubernetes version but not a Helm version.
+> **Helm snapshot — as of 2026-12. Helm ships a new minor about every four months.** Helm 4.3.2, released 2026-11-13, is listed under Helm v4.3.3, a security release labelled Latest, and Helm's version skew table lists Kubernetes 1.37 to 1.34 for Helm 4.3.x (and for Helm 3.22.x). Helm 3.22, released in September 2026, is the last Helm 3 minor: the Helm maintainers ended Helm 3 bug fixes with it and end security fixes on 10 February 2027. The Linux Foundation's CKA exam pages state the Kubernetes version but not a Helm version. <!-- exam-version-literal: example 1.34 1.37 -->
 >
-> In 2025 Bitnami stopped publishing new Helm charts to Docker Hub in OCI format and limited free images to a subset of latest tags. Bitnami warns that those charts no longer deploy out of the box without image overrides. This lesson uses the podinfo chart. <!-- exam-version-literal: example 1.34 1.37 -->
+> In 2025 Bitnami stopped publishing new Helm charts to Docker Hub in OCI format and limited free images to a subset of latest tags. Bitnami warns that those charts no longer deploy out of the box without image overrides. This lesson uses the podinfo chart.
 
 | What you want | Helm 3.22 | Helm 4.3 |
 |---------------|-----------|----------|
