@@ -177,12 +177,12 @@ kubectl get componentstatuses     # v1 ComponentStatus, deprecated since v1.19
 
 The `livez` and `readyz` endpoints expose the API server's individual checks when you request verbose output. Liveness tells you whether the process should be restarted, while readiness tells you whether it is ready to accept traffic; a readiness failure can mean the server is still initializing or temporarily unable to serve, for example while it waits for etcd or for its watch caches to sync. The verbose output lists one line per check, such as `[+]ping ok`, `[+]etcd ok` and `[+]poststarthook/... ok`, and ends with `readyz check passed` (or `livez check passed`). A failing check prints as `[-]<name> failed: reason withheld` and the response is HTTP 500 ending `readyz check failed`, which `kubectl get --raw` reports as an error. The Kubernetes health-check documentation directs automated probes and load balancers to use the HTTP status code and describes verbose output for human operators.
 
-The legacy signals still answer in Kubernetes 1.37. `/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`. `kubectl get componentstatuses` reads the v1 ComponentStatus API, deprecated since v1.19, so `kubectl` prints `Warning: v1 ComponentStatus is deprecated in v1.19+`. In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257) and etcd through the API server's own storage configuration. A component listening on a different address or port falls outside that fixed probe's reach.
+The legacy signals still answer in Kubernetes 1.37. `/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`. `kubectl get componentstatuses` reads the v1 ComponentStatus API, deprecated since v1.19, so `kubectl` prints `Warning: v1 ComponentStatus is deprecated in v1.19+`. In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257) and etcd through the API server's own storage configuration. A component listening on a different address or port falls outside that fixed probe's reach. <!-- exam-version-literal: historical 1.16 1.19 --> <!-- exam-version-literal: example 1.37 -->
 
 API server logs may be available through `kubectl logs` when the API path is healthy enough to read the mirror Pod. In kubeadm clusters, the static Pod manifest records the image, command flags, certificates, etcd endpoints, admission configuration, and bind settings. The kubelet uses that manifest to run the API server, so a bad edit can leave the cluster without its API.
 
 **Lesson advice.** Record the failing check name in your notes to identify which check failed.
-Treat a ComponentStatus result as a hint and confirm the component's health with a direct check. <!-- exam-version-literal: historical 1.16 1.19 1.37 -->
+Treat a ComponentStatus result as a hint and confirm the component's health with a direct check.
 Use node-local tools if `kubectl logs` is unavailable. Inspect the manifest before editing it and keep a copy outside `/etc/kubernetes/manifests/`.
 
 ```bash
@@ -336,9 +336,9 @@ kubectl describe pod <pod-name>
 #  2 node(s) didn't match Pod's node affinity/selector. preemption: ..."
 ```
 
-The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`.
+The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** Use `kubectl describe node` to read the taint on the Node. If a Pod has no `nodeName` and no Event explains why, check whether the scheduler is processing it. <!-- exam-version-literal: example 1.37 -->
+**Lesson advice.** Use `kubectl describe node` to read the taint on the Node. If a Pod has no `nodeName` and no Event explains why, check whether the scheduler is processing it.
 
 > **Pause and predict:** A Pod requests 4 CPU cores and 8Gi of memory, but no single node currently has that much allocatable capacity available. Predict the Pod phase, the kind of message you expect in `kubectl describe pod`, and whether restarting the scheduler would repair the situation.
 
@@ -363,7 +363,7 @@ kubectl -n kube-system get lease kube-scheduler \
 
 Leader election state lives in Lease objects (`coordination.k8s.io/v1`). The scheduler and the controller manager each hold a Lease in `kube-system` named after the component: `holderIdentity` names the current leader and `renewTime` shows its last renewal, which the leader repeats every few seconds. Older guides read leader election from an Endpoints or ConfigMap annotation; those lock types are removed, and in Kubernetes 1.37 `--leader-elect-resource-lock` accepts only `leases`. kubeadm starts both components with `--leader-elect=true`, so even a single control plane node has these Leases. Kubernetes 1.37 also ships coordinated leader election, in which the API server picks the leader from `LeaseCandidate` objects, but it is a beta feature disabled by default (`CoordinatedLeaderElection` feature gate). <!-- exam-version-literal: example 1.37 -->
 
-A controller is a reconciliation loop: it watches desired state and observed state, compares them, and takes action when they differ. The `kube-controller-manager` runs the built-in controllers. Its `--controllers` flag chooses which run (kubeadm passes `--controllers=*,bootstrapsigner,tokencleaner` to add two that are off by default). <!-- exam-version-literal: example 1.37 -->
+A controller is a reconciliation loop: it watches desired state and observed state, compares them, and takes action when they differ. The `kube-controller-manager` runs the built-in controllers. Its `--controllers` flag chooses which run (kubeadm passes `--controllers=*,bootstrapsigner,tokencleaner` to add two that are off by default).
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -456,7 +456,7 @@ kubectl logs -n kube-system kube-controller-manager-<control-plane-node>
 kubectl logs -n kube-system kube-controller-manager-<node> | grep -i "error\|failed"
 ```
 
-Node agents complete the path from desired state to running containers. The kubelet registers the node, renews the node's Lease in `kube-node-lease` as its heartbeat. While a Pod runs, the kubelet manages containers and translates the Pod's spec. The kube-proxy component is responsible for implementing a virtual IP; its default mode is iptables. The kubelet ensures that Pods are running, including their containers. <!-- exam-version-literal: example 1.37 -->
+Node agents complete the path from desired state to running containers. The kubelet registers the node, renews the node's Lease in `kube-node-lease` as its heartbeat. While a Pod runs, the kubelet manages containers and translates the Pod's spec. The kube-proxy component is responsible for implementing a virtual IP; its default mode is iptables. The kubelet ensures that Pods are running, including their containers.
 
 ```bash
 # On the node: kubelet status, logs, and configuration
@@ -539,7 +539,7 @@ kubectl create deployment nginx --image=nginx:1.30 --replicas=3
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-This timeline is also a troubleshooting checklist.
+The timeline traces the Deployment through the ReplicaSet and Pod steps.
 
 Static Pods add one important recovery rule. In kubeadm clusters, the API server, scheduler, controller manager, and etcd are often specified as files in `/etc/kubernetes/manifests/`, and kubelet creates mirror Pods so you can see them through the API. Deleting a mirror Pod through `kubectl` neither stops nor restarts the static Pod. If a manifest file disappears, the kubelet stops that static Pod. To restart a static Pod you can temporarily remove its manifest file from /etc/kubernetes/manifests.
 
@@ -722,7 +722,7 @@ Can kubectl reach the API server?
 
 1. **Static Pods are managed by kubelet, not by the API server.** In kubeadm clusters, core control plane components commonly live as manifests under `/etc/kubernetes/manifests/`, and the Pods shown in `kube-system` are mirror objects. This is why restoring a deleted manifest repairs the component while deleting the mirror Pod does not.
 
-2. **The API server is designed to be stateless.** Durable Kubernetes state lives in etcd, so restarting an API server should not erase objects. A highly available cluster can run several API server instances behind a load balancer.
+2. **etcd stores API server data.** Restarting an API server should not erase the objects stored in etcd. A highly available cluster can run several API server instances behind a load balancer.
 
 3. **etcd uses Raft consensus and needs quorum.** A three-member etcd cluster tolerates one failed member, while a five-member cluster tolerates two. Even-sized clusters are usually avoided because they add cost without improving failure tolerance in the way many people expect.
 
@@ -817,17 +817,17 @@ This works because kubelet and the runtime are local processes that can still ex
 
 This exercise maps the control plane from two sides, the API and the node's own files and runtime, then breaks the scheduler and the controller manager one at a time and restores each. Every break is one you cause and reverse yourself, inside a kind cluster created for this run, and every task states the result to expect.
 
-The expected results below were checked with the lab proof on kind for the Kubernetes 1.37 version that proof pins.
-
-**Lesson advice.** Record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+The expected results below were checked with the lab proof on kind for the Kubernetes 1.37 version that proof pins. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
 This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need kind v0.33.0, `jq`, a `kubectl` client within one minor version of `kube-apiserver`, and a running Docker daemon (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container).
 
-**Lesson advice.** Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+**Lesson advice.** Use one Bash session for the whole exercise. Record what your cluster actually shows, and when it differs, treat the difference as the thing to explain.
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID that Docker returns in a `docker-id` file before creating the cluster. Cleanup compares it with the current daemon's ID and stops on a mismatch. Each refusal prints its reason and leaves the block with a non-zero exit status. In a Bash `&&` list, a non-zero exit status from Setup skips the next command. It makes a private, empty directory with `mktemp -d` and derives the cluster name by lowercasing that directory's random suffix. If the generated name already exists, kind refuses to create the cluster. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID that Docker returns in a `docker-id` file before creating the cluster. Cleanup stops unless `docker info --format '{{.ID}}'` returns the same ID string. Each refusal prints its reason and leaves the block with a non-zero exit status. In a Bash `&&` list, a non-zero exit status from Setup skips the next command. It makes a private, empty directory with `mktemp -d` and derives the cluster name by lowercasing that directory's random suffix. If the generated name already exists, kind refuses to create the cluster. <!-- exam-version-literal: example 1.36 1.38 -->
+
+It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container.
 
 ```bash
 cplab() {
@@ -864,7 +864,7 @@ else
 fi
 ```
 
-**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
+**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
 
 ```bash
 kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
@@ -872,15 +872,15 @@ kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLA
 
 When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` fails while listing nodes, it prints no cluster names.
 
-**Lesson advice.** For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. If the listing fails, keep the directory and variables and run it again once Docker answers. Run `CPLAB_CREATED=true` and then the Cleanup block below only if the listing includes the name and you know this Setup created that cluster. If the listing succeeds and does not show the name, remove the run's directory with this command.
+**Lesson advice.** For any other creation failure, check that `docker info --format '{{.ID}}'` prints the same ID string saved in `$CPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. If the listing fails, keep the directory and variables and run it again once Docker answers. Run `CPLAB_CREATED=true` and then the Cleanup block below only if the listing includes the name and you know this Setup created that cluster. If the listing succeeds and does not show the name, remove the run's directory with this command.
 
 ```bash
 rm -f "$CPLAB_DIR/kubeconfig"; kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
 ```
 
-**Lesson advice.** If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions.
+`cplab` and `cplab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `CPLAB_DIR: run the Setup block first` (or the same for `CPLAB_NODE`) and runs nothing.
 
-`cplab` and `cplab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `CPLAB_DIR: run the Setup block first` (or the same for `CPLAB_NODE`) and runs nothing. kind removes the control-plane taint when a cluster has only one node, so ordinary Pods in this lab schedule onto the control plane node.
+kind removes the control-plane taint when a cluster has only one node, so ordinary Pods in this lab schedule onto the control plane node.
 
 ### Task 1: Map the Control Plane from the API and from the Node
 
@@ -1424,9 +1424,9 @@ The node lifecycle controller marks the Ready condition `Unknown` when heartbeat
 <details>
 <summary>Feedback for Card B</summary>
 
-The scheduler emits a `FailedScheduling` Event when a scheduling attempt fails. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`.
+The scheduler emits a `FailedScheduling` Event when a scheduling attempt fails. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** Use `kubectl describe node` to find the taint on the Node object. <!-- exam-version-literal: example 1.37 -->
+**Lesson advice.** Use `kubectl describe node` to find the taint on the Node object.
 
 </details>
 
@@ -1466,7 +1466,7 @@ Admission evaluates a request before the API server persists the resource.
 
 ### Cleanup
 
-Cleanup removes this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CPLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CPLAB_DIR`. This checks the name against the directory suffix. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and can report success when that daemon has no such cluster and the kubeconfig update succeeds. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. The delete command uses the selected cluster name and the run's explicit kubeconfig. The cache cleanup targets the cache inside the run directory.
+Cleanup removes this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CPLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CPLAB_DIR`. This checks the name against the directory suffix. It also refuses, keeping everything, unless `docker info --format '{{.ID}}'` returns the same ID string recorded during Setup, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and can report success when that daemon has no such cluster and the kubeconfig update succeeds. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. The delete command uses the selected cluster name and the run's explicit kubeconfig. The cache cleanup targets the cache inside the run directory.
 
 ```bash
 cplab_cleanup() {
@@ -1503,7 +1503,7 @@ fi
 
 Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup. If `kind get clusters` fails, the function keeps the run's directory and variables. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, resolve the run's kubeconfig error and rerun Cleanup to check and remove the remaining files. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, resolve the run's kubeconfig error and rerun Cleanup to check and remove the remaining files. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.
 
 ---
 
@@ -1514,7 +1514,7 @@ This lesson uses the Kubernetes documentation and the Kubernetes v1.37.0 source 
 - [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/) — the control plane and node components, with cloud-controller-manager and kube-proxy marked optional.
 - [Communication between Nodes and the Control Plane](https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/) — the hub-and-spoke pattern: nodes and components talk to the API server.
 - [Kubernetes API health endpoints](https://kubernetes.io/docs/reference/using-api/health-checks/) — `/livez` and `/readyz`, `/healthz` "deprecated (since Kubernetes v1.16)", the `verbose` and `exclude` parameters, individual checks such as `/livez/etcd`, and status codes for machines versus verbose text for humans. The output format (`[+]<check> ok`, `[-]<check> failed: reason withheld`, `readyz check passed` or HTTP 500 `readyz check failed`) is in [`staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go). <!-- exam-version-literal: historical 1.16 --> <!-- exam-version-literal: example 1.37 -->
-- [ComponentStatus at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go) — probes the controller manager at `127.0.0.1` with `ports.KubeControllerManagerPort` and the scheduler at `127.0.0.1` with `DefaultKubeSchedulerPort`, both on `/healthz`, and adds an `EtcdServer` entry. `APILifecycleDeprecated` returns `1, 19` per [`staging/src/k8s.io/api/core/v1/lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go). The warning format is `is deprecated in v%d.%d+` in [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go). <!-- exam-version-literal: historical 1.19 --> <!-- exam-version-literal: example 1.37 -->
+- [ComponentStatus at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go) — probes the controller manager at `127.0.0.1` with `ports.KubeControllerManagerPort` and the scheduler at `127.0.0.1` with `DefaultKubeSchedulerPort`, both on `/healthz`, and adds an `EtcdServer` entry. `APILifecycleDeprecated` returns `1, 19` per [`staging/src/k8s.io/api/core/v1/lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go). The warning format is `is deprecated in v%d.%d+` in [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go). <!-- exam-version-literal: example 1.37 -->
 - [kube-apiserver](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/), [kube-controller-manager](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/), [kubelet](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/) and [kube-proxy](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/) references — component flags and their defaults.
 - [kube-scheduler reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/) — `--leader-elect` (default true), `--leader-elect-resource-lock` default `leases` with "Supported options are 'leases'", `--leader-elect-lease-duration` default 15s, `--secure-port` default 10259, and the feature gate list showing `CoordinatedLeaderElection` beta and off by default.
 - [kube-scheduler leader election at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go) — the scheduler's `LeaderElectionConfig` sets `ReleaseOnCancel: true` beside `Name: "kube-scheduler"`. On SIGTERM, [`cmd/kube-scheduler/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/server.go) cancels the context passed to `LeaderElector.Run`. [`leaderelection.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/leaderelection.go) then calls `release` when `ReleaseOnCancel` is set, so a cancelled leader gives up the Lease; the field comment says the lock should be released when the run context is cancelled. A process that is killed without cancelling that context does not reach `release`. <!-- exam-version-literal: example 1.37 -->
