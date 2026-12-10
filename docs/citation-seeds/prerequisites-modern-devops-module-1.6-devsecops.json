@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
   "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
-  "page_commit": "5ad1f2444856d7b58a98826aac0c2cafdb83ca24",
+  "page_commit": "8fcfbdf76d27017a7ed683c0542b1c38d8268f35",
   "page_blob": "925a29c18dc6228fee236db1bedd975dde0fc4b2",
   "author": {
     "identity": "claude-opus-5-5",
@@ -1462,7 +1462,7 @@
         "P2": "This command displays system wide information regarding the Docker installation.",
         "P3": "Functions are executed in the context of the calling shell; there is no new process created to interpret them",
         "P4": "Docker commands run against the active context unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT.",
-        "P5": "With no options, when a variable has the given name and is not read-only, unset removes that variable, and it is also removed from the environment passed to subsequent commands."
+        "P5": "When unset removes a variable, the variable is also removed from the environment passed to subsequent commands."
       }
     },
     {
