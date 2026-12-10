@@ -724,6 +724,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md',
     '/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md',
     '/prometheus/prometheus/v3.16.0/docs/querying/functions.md',
+    '/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md',
     '/vim/vim/master/runtime/doc/intro.txt',
   ],
   'support.apple.com': [
