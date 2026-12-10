@@ -4,7 +4,7 @@ sidebar:
   order: 0
 ---
 
-This section connects infrastructure, delivery, observation, platform, and security practices. It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together.
+This section connects infrastructure, delivery, observation, platform, and security practices. It is for learners who have begun working with Git and Kubernetes.
 
 ## Before You Start
 
