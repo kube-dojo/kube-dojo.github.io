@@ -79,11 +79,9 @@ kubeadm init phases, in order
  14. show-join-command   prints the kubeadm join commands
 ```
 
-**Lesson advice.** If `kubeadm init` fails in `preflight`, inspect the runtime socket, ports, swap, cgroups, and host identity. If certificates and kubeconfigs exist but `wait-control-plane` times out, inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, check whether you installed a CNI plugin and whether its pod CIDR matches the cluster configuration. Use the files and logs from the failed phase to decide where to look next.
-
 kubeadm also has deliberate non-goals, and those non-goals are exam-relevant. It does not install containerd, kubelet, kubeadm, or kubectl for you. It does not install a CNI plugin during `init`, because CNI choice depends on the networking model you want. It does not build an external load balancer for an HA control plane, because that belongs to your infrastructure layer. It can add extra control-plane nodes, but a production HA design still needs a stable endpoint in front of the API servers.
 
-**Lesson advice.** Include runtime reachability, swap, cgroups, IPv4 forwarding, host identity, and API server port access in your bootstrap plan. Check them before treating a bootstrap failure as a cluster fault.
+**Lesson advice.** If `kubeadm init` fails in `preflight`, inspect the runtime socket, ports, swap, cgroups, and host identity. If certificates and kubeconfigs exist but `wait-control-plane` times out, inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, check whether you installed a CNI plugin and whether its pod CIDR matches the cluster configuration. Use the files and logs from the failed phase to decide where to look next. Include runtime reachability, swap, cgroups, IPv4 forwarding, host identity, and API server port access in your bootstrap plan. Check them before treating a bootstrap failure as a cluster fault.
 
 **Pause and predict:** if kubelet is installed but the container runtime is stopped, which bootstrap step can still complete, and which must fail when kubelet tries to start static Pod containers?
 
@@ -163,13 +161,11 @@ sudo kubeadm init --control-plane-endpoint=k8s-api.example.internal:6443 --uploa
 sudo kubeadm init --kubernetes-version=v1.37.0
 ```
 
-**Lesson advice.** If a node joins but Pods cannot communicate, compare the Pod CIDR and CNI configuration. If a worker cannot route to the join address, check the advertise address or the control-plane endpoint. If package and image minors differ, check the version-skew rules before attributing the failure to the network.
-
 kubeadm 1.37 refuses to deploy a control plane more than one minor older than itself. Its binary version and selected `--kubernetes-version` must satisfy that check. <!-- exam-version-literal: example 1.37 -->
 
 The kubeadm configuration file can record the Kubernetes version, pod subnet, service subnet, image repository, control-plane endpoint, certificate validity, and certificate subject alternative names.
 
-**Lesson advice.** Keep a reviewed configuration file for a cluster you expect to rebuild. Ask another operator to review the intended bootstrap settings before you run the command.
+**Lesson advice.** If a node joins but Pods cannot communicate, compare the Pod CIDR and CNI configuration. If a worker cannot route to the join address, check the advertise address or the control-plane endpoint. If package and image minors differ, check the version-skew rules before attributing the failure to the network. Keep a reviewed configuration file for a cluster you expect to rebuild. Ask another operator to review the intended bootstrap settings before you run the command.
 
 kubeadm 1.37 uses the `kubeadm.k8s.io/v1beta4` configuration API for `init`. The older `v1beta3` API, deprecated since kubeadm 1.31, was removed in 1.37: a `v1beta3` file now fails with an error that names the old API and tells you to use kubeadm 1.36 to convert it with `kubeadm config migrate --old-config old.yaml --new-config new.yaml`. A `kubeadm.k8s.io/v1` API also exists in the 1.37 binary as an experimental placeholder. `kubeadm config migrate` and `kubeadm config validate` have an `--allow-experimental-api` flag for the unreleased API. In `v1beta4`, component `extraArgs` are a list of `name`/`value` pairs rather than a map, and `ClusterConfiguration` has `certificateValidityPeriod` (default one year) and `caCertificateValidityPeriod` (default ten years). <!-- exam-version-literal: historical 1.31 1.37 --> <!-- exam-version-literal: example 1.36 -->
 
@@ -228,7 +224,7 @@ export KUBECONFIG=/etc/kubernetes/admin.conf
 
 The next step is CNI installation. Without a CNI plugin, kubelet can run the static control-plane Pods, which use the host network, but ordinary Pods cannot receive Pod IPs, the node reports `NotReady` because its network plugin is not ready, and CoreDNS stays `Pending`. That distinction is important: a kubeadm cluster can look partially alive before networking is installed. The API server may answer requests, yet workloads remain unable to communicate because the networking layer has not fulfilled its part of the cluster contract.
 
-**Lesson advice.** Choose one CNI and check its documentation before you run the install. Compare the supported Kubernetes version, kernel prerequisites, kube-proxy mode, Pod CIDR, and install method with your cluster. Record the plugin version or release channel in your lab notes so you can check those requirements again while troubleshooting.
+**Lesson advice.** Choose one CNI and check its documentation before you run the install. Compare the supported Kubernetes version, kernel prerequisites, kube-proxy mode, Pod CIDR, and install method with your cluster. Record the plugin version or release channel in your lab notes so you can check those requirements again while troubleshooting. Initialize the control plane, configure `kubectl`, install one CNI that matches the Pod network, and verify the system Pods. Follow the selected provider's install instructions for the release you chose.
 
 ```bash
 # Without CNI, pods won't get IPs and CoreDNS won't start
@@ -244,8 +240,6 @@ The next step is CNI installation. Without a CNI plugin, kubelet can run the sta
 # https://docs.cilium.io/en/stable/gettingstarted/k8s-install-default/
 ```
 
-**Lesson advice.** Initialize the control plane, configure `kubectl`, install one CNI that matches the Pod network, and verify the system Pods. Follow the selected provider's install instructions for the release you chose.
-
 ```bash
 # Check nodes
 kubectl get nodes
@@ -260,11 +254,9 @@ kubectl get pods -n kube-system
 
 A control-plane node can report `Ready` while CoreDNS is still starting. A CNI DaemonSet creates Pods on nodes that meet its placement rules.
 
-**Lesson advice.** Check node readiness, CoreDNS replicas, and the CNI placement separately. If a system Pod keeps crashing or the expected CNI Pods do not appear, map that symptom back to the relevant bootstrap phase before retrying anything.
-
 Worked example: `kubeadm init --pod-network-cidr=10.244.0.0/16` succeeds, and `kubectl get nodes` works after copying the kubeconfig. CoreDNS remains pending.
 
-**Lesson advice.** Use `kubectl get pods -n kube-system -o wide` to see whether CNI Pods exist and where they are assigned. If the plugin was never installed, install the intended CNI. If its Pods keep crashing, check their logs and compare the Pod CIDR and host prerequisites with the plugin documentation before considering a reset.
+**Lesson advice.** Check node readiness, CoreDNS replicas, and the CNI placement separately. If a system Pod keeps crashing or the expected CNI Pods do not appear, map that symptom back to the relevant bootstrap phase before retrying anything. Use `kubectl get pods -n kube-system -o wide` to see whether CNI Pods exist and where they are assigned. If the plugin was never installed, install the intended CNI. If its Pods keep crashing, check their logs and compare the Pod CIDR and host prerequisites with the plugin documentation before considering a reset.
 
 kubeadm also stores cluster configuration in the cluster after initialization. The `kubeadm-config` ConfigMap in `kube-system` holds the `ClusterConfiguration` that later operations, including `join` and `upgrade`, read back. The `kubelet-config` ConfigMap holds the cluster-wide kubelet configuration.
 
@@ -334,7 +326,7 @@ kubeadm join <control-plane-ip>:6443 --token <new-token> \
 
 The hash is derived from the cluster CA public key. If the token expires, discovery cannot verify the token signature. If the configured CA hash is wrong, discovery refuses to trust that CA. kind sets `unsafeSkipCAVerification: true` in its generated join configuration, which removes the CA public-key pin.
 
-**Lesson advice.** Work through the manual flow once so you can explain what the token and the pin each establish. Keep CA verification for a real cluster. When a worker cannot join, read the exact error and separate token validity, certificate trust, and endpoint connectivity before you retry.
+**Lesson advice.** Work through the manual flow once so you can explain what the token and the pin each establish. Keep CA verification for a real cluster. When a worker cannot join, read the exact error and separate token validity, certificate trust, and endpoint connectivity before you retry. List tokens before a join. Use a TTL that covers the maintenance window, record which worker used the token without recording the token value, and delete tokens you no longer need.
 
 ```bash
 # List existing tokens
@@ -347,11 +339,9 @@ kubeadm token delete <token>
 kubeadm token create --ttl 2h
 ```
 
-**Lesson advice.** List tokens before a join. Use a TTL that covers the maintenance window, record which worker used the token without recording the token value, and delete tokens you no longer need.
+An additional control-plane node needs shared CA keys and the service-account signing key. You can copy the files yourself. With `kubeadm init --upload-certs`, or later `kubeadm init phase upload-certs --upload-certs`, kubeadm encrypts the shared certificates into the `kubeadm-certs` Secret in `kube-system` and prints a certificate key. The new node joins with `--control-plane --certificate-key <key>` alongside the token and CA hash. The uploaded Secret is deleted after two hours by default. For a later join, the upload phase can create a new Secret and key, and `kubeadm token create --print-join-command --certificate-key <key>` prints the full control-plane join command. Together they give access to the shared control-plane credentials.
 
-An additional control-plane node needs shared CA keys and the service-account signing key. You can copy the files yourself. With `kubeadm init --upload-certs`, or later `kubeadm init phase upload-certs --upload-certs`, kubeadm encrypts the shared certificates into the `kubeadm-certs` Secret in `kube-system` and prints a certificate key. The new node joins with `--control-plane --certificate-key <key>` alongside the token and CA hash. The uploaded Secret is deleted after two hours by default. For a later join, the upload phase can create a new Secret and key, and `kubeadm token create --print-join-command --certificate-key <key>` prints the full control-plane join command.
-
-**Lesson advice.** Protect the certificate key while the uploaded Secret exists. Together they give access to the shared control-plane credentials.
+**Lesson advice.** Protect the certificate key while the uploaded Secret exists.
 
 ```bash
 # On an existing control-plane node: re-upload the shared certificates (prints a new key)
@@ -710,11 +700,9 @@ journalctl -u kubelet -f
 # - cgroup v1 host (failCgroupV1 defaults to true)
 ```
 
-**Lesson advice.** Record the command, node name, node role, and time with each log excerpt. Compare the worker's kubelet logs and the control plane's container listings in the context of the task each node should be running.
-
 kubeadm 1.37 writes the node's CRI socket as `containerRuntimeEndpoint` in `/var/lib/kubelet/instance-config.yaml`. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** If kubelet will not start, check whether its service runs, whether the configured runtime socket exists, and whether the runtime can start containers. Check the journal for a missing socket, invalid flag, cgroup mismatch, or certificate error before deleting cluster objects.
+**Lesson advice.** Record the command, node name, node role, and time with each log excerpt. Compare the worker's kubelet logs and the control plane's container listings in the context of the task each node should be running. If kubelet will not start, check whether its service runs, whether the configured runtime socket exists, and whether the runtime can start containers. Check the journal for a missing socket, invalid flag, cgroup mismatch, or certificate error before deleting cluster objects.
 
 ```bash
 # Check container runtime
@@ -755,11 +743,9 @@ sudo kubeadm certs renew all
 
 An x509 error can point to an expired certificate. `kubeadm certs renew all` renews the client certificates embedded in `admin.conf` and `super-admin.conf` when those kubeconfigs are present. Some control-plane components need a restart to load renewed files.
 
-**Lesson advice.** Compare certificate expiry before and after renewal, then restart the affected static Pods and verify the clients that use those files. If you previously copied `admin.conf` to `$HOME/.kube/config`, refresh that copy. For an etcd error, identify whether the failing connection uses the API server's etcd client certificate or an etcd peer certificate before choosing what to renew.
-
 `kubeadm token create --print-join-command` creates a bootstrap token and prints the join command. `kubectl drain` evicts workloads for node maintenance. `kubeadm reset` removes local kubeadm state.
 
-**Lesson advice.** Practice selecting commands by the state you need to change. Check CNI configuration when Pods lose network access, and read the kubelet logs before deciding to rebuild a troubled node.
+**Lesson advice.** Compare certificate expiry before and after renewal, then restart the affected static Pods and verify the clients that use those files. If you previously copied `admin.conf` to `$HOME/.kube/config`, refresh that copy. For an etcd error, identify whether the failing connection uses the API server's etcd client certificate or an etcd peer certificate before choosing what to renew. Practice selecting commands by the state you need to change. Check CNI configuration when Pods lose network access, and read the kubelet logs before deciding to rebuild a troubled node.
 
 ```bash
 # Initialize cluster
@@ -824,7 +810,7 @@ A single-node lab has no second node to receive evicted Pods. In kubeadm's HA to
 
 ## Decision Framework
 
-**Lesson advice.** Start by identifying which layer you can still inspect.
+**Lesson advice.** Start by identifying which layer you can still inspect. Check node-local prerequisites on the host before retrying cluster commands. Check the API view for scheduling problems before making destructive changes on the node. If the API server is down, switch to local diagnostics while it recovers.
 
 ```text
 Symptom observed
@@ -856,8 +842,6 @@ Can kubectl reach the API server?
 | Planned node reboot | Workload controllers and disruption policy | `kubectl cordon`, `kubectl drain`, `kubectl uncordon` | Power cycling without drain |
 | Certificates near expiry | `kubeadm certs check-expiration` output | `kubeadm certs renew`, static Pod restart, recopy `admin.conf` | Assuming renewal reloads every process automatically |
 | Disruptive control-plane maintenance | Recent etcd snapshot, checked with `etcdutl`, and a restore plan | `etcdctl snapshot save`, `etcdutl snapshot status`, `kubeadm upgrade plan` | Upgrading without state protection |
-
-**Lesson advice.** Check node-local prerequisites on the host before retrying cluster commands. Check the API view for scheduling problems before making destructive changes on the node. If the API server is down, switch to local diagnostics while it recovers.
 
 ---
 
@@ -1058,15 +1042,14 @@ Expected results: `KLAB_DIR=...`, `KLAB_CLUSTER=...`, `KLAB_DOCKER_ID=...`, `KLA
 <details>
 <summary>If Setup stops before both nodes are ready</summary>
 
-**Lesson advice.** Stop if `kind create cluster` fails. If kind reports that nodes already exist for this name, leave those nodes alone. Remove this run's files with `rm -f "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`, and try Setup again for a new name.
+When provisioning or a cluster creation action fails, kind attempts to delete the nodes unless `--retain` was set. It can ignore an error from that attempt. It does not attempt cleanup when only the final kubeconfig export fails, so a cluster can survive a failed Setup. A listed name alone cannot identify its creator.
 
-When provisioning or a cluster creation action fails, kind attempts to delete the nodes unless `--retain` was set. It can ignore an error from that attempt. It does not attempt cleanup when only the final kubeconfig export fails, so a cluster can survive a failed Setup.
+**Lesson advice.**
 
-**Lesson advice.** For other creation failures, check that `docker info --format '{{.ID}}'` still prints `$KLAB_DOCKER_ID`. Then use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to look for the cluster. If the listing fails, keep the files and variables until Docker answers. A listed name alone cannot identify its creator. Set `KLAB_CREATED=true` and run Cleanup only if you have confirmed this run created the cluster. Keep the directory and stop if you cannot confirm ownership.
-
-**Lesson advice.** If the listing succeeds and the name is absent, clear this run's files before repeating Setup. Use `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`.
-
-**Lesson advice.** If kind created the cluster but the label checks failed and `KLAB_CP=` never appeared, skip the node commands and run Cleanup. If readiness fails after those checks pass, inspect the node status and the local kubelet logs, then either wait for recovery or clean up the cluster you created.
+- Stop if `kind create cluster` fails. If kind reports that nodes already exist for this name, leave those nodes alone. Remove this run's files with `rm -f "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`, and try Setup again for a new name.
+- For other creation failures, check that `docker info --format '{{.ID}}'` still prints `$KLAB_DOCKER_ID`. Then use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to look for the cluster. If the listing fails, keep the files and variables until Docker answers. Set `KLAB_CREATED=true` and run Cleanup only if you have confirmed this run created the cluster. Keep the directory and stop if you cannot confirm ownership.
+- If the listing succeeds and the name is absent, clear this run's files before repeating Setup. Use `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`.
+- If kind created the cluster but the label checks failed and `KLAB_CP=` never appeared, skip the node commands and run Cleanup. If readiness fails after those checks pass, inspect the node status and the local kubelet logs, then either wait for recovery or clean up the cluster you created.
 
 </details>
 
@@ -1652,15 +1635,14 @@ Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the fina
 <details>
 <summary>If Cleanup stops or you lose the shell</summary>
 
-**Lesson advice.** If the run's directory holds files you saved, move those files out, leave the `docker-id` file in place, and retry Cleanup.
+`failed to update kubeconfig` can occur when kind cannot read or lock the run's kubeconfig, for example after a failed export. kind treats a missing kubeconfig as empty. Before removing the run directory, Cleanup still requires a successful listing in which the cluster name is absent. The corresponding cluster name uses the directory suffix in lowercase.
 
-`failed to update kubeconfig` can occur when kind cannot read or lock the run's kubeconfig, for example after a failed export. kind treats a missing kubeconfig as empty. Before removing the run directory, Cleanup still requires a successful listing in which the cluster name is absent.
+**Lesson advice.**
 
-**Lesson advice.** For the failed kubeconfig case, remove this run's file and lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"`, then retry Cleanup.
-
-**Lesson advice.** If the daemon differs, switch your Docker context or `DOCKER_HOST` back until `docker info --format '{{.ID}}'` prints the recorded ID. Retry Cleanup then.
-
-**Lesson advice.** If you lose the Bash session, recover the `KLAB_DIR=...`, `KLAB_CLUSTER=...` and `KLAB_DOCKER_ID=...` values that Setup printed. If you lost the output, `ls -d /tmp/cka-kubeadm.*` lists possible run directories. The corresponding cluster name uses the directory suffix in lowercase. Read the original daemon ID with `KLAB_DOCKER_ID=$(<"$KLAB_DIR/docker-id")`. Leave a directory without that record alone. Check the current daemon and use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to find the cluster. Set `KLAB_CREATED=true` and retry Cleanup only for a directory and a cluster you know this run created.
+- If the run's directory holds files you saved, move those files out, leave the `docker-id` file in place, and retry Cleanup.
+- For the failed kubeconfig case, remove this run's file and lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"`, then retry Cleanup.
+- If the daemon differs, switch your Docker context or `DOCKER_HOST` back until `docker info --format '{{.ID}}'` prints the recorded ID. Retry Cleanup then.
+- If you lose the Bash session, recover the `KLAB_DIR=...`, `KLAB_CLUSTER=...` and `KLAB_DOCKER_ID=...` values that Setup printed. If you lost the output, `ls -d /tmp/cka-kubeadm.*` lists possible run directories. Read the original daemon ID with `KLAB_DOCKER_ID=$(<"$KLAB_DIR/docker-id")`. Leave a directory without that record alone. Check the current daemon and use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to find the cluster. Set `KLAB_CREATED=true` and retry Cleanup only for a directory and a cluster you know this run created.
 
 </details>
 
