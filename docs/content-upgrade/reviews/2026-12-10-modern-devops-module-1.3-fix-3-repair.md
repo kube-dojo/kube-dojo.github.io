@@ -25,7 +25,7 @@ The batch plan holds at most 12 reverified claims, in seed order. There are 12 b
 
 The [lab proof](../../../scripts/labs/proofs/md-1.3-cicd-pipelines.json) binds the new page digest. Its SHA-256 is `35c7903a7dd667df92161464a09589fd447f505f2557dadd60f0be12c189fcb3`. Its six Bash blocks are unchanged, at lines 300, 347, 394, 447, 491, and 557. The proof check bound all six. The site-health check reported 0 errors.
 
-Grok 4.7 (xAI) authored the page repair and the seed. The source verifier for the round that follows is Claude Opus 5.5 (Anthropic), outside the author family. The editorial seat is the same model and family as that verifier, and it is outside the author family. The editorial has not run on these bytes.
+Grok 4.7 (xAI) authored the page repair and the seed. The source verifier for the round that follows is Claude Opus 5.5 (Anthropic), outside the author family. The editorial seat is the same model and family as that verifier, and it is outside the author family. The second editorial has run on these bytes and returned REVISE. Its record is [editorial 2](2026-12-10-modern-devops-module-1.3-fix-3-editorial-2.md). The floors are not met.
 
 ## Class census
 
@@ -79,4 +79,8 @@ The candidate is the Deployment page, `https://kubernetes.io/docs/concepts/workl
 
 ## Editorial 1
 
-The first editorial, on the earlier page bytes `4bbeb55d311e4509b9c40a21e162c5ba08cd04ccec1b9d0aa3a685e17a8fd1f4`, returned REVISE. Its record is [editorial 1](2026-12-10-modern-devops-module-1.3-fix-3-editorial-1.md). D7 was 3 and the sum was 31/40. Prediction clauses 1 and 3 failed. The bytes in this record are the response to that class: neighbouring facts said twice, and a Transfer card that stated its answer and asked an action the reveal did not answer. A second editorial has not run on these bytes. Fix round 3 has not started. No verdict in this file is a judgment of these bytes.
+The first editorial, on the earlier page bytes `4bbeb55d311e4509b9c40a21e162c5ba08cd04ccec1b9d0aa3a685e17a8fd1f4`, returned REVISE. Its record is [editorial 1](2026-12-10-modern-devops-module-1.3-fix-3-editorial-1.md). D7 was 3 and the sum was 31/40. Prediction clauses 1 and 3 failed. The bytes in this record are the response to that class: neighbouring facts said twice, and a Transfer card that stated its answer and asked an action the reveal did not answer.
+
+## Editorial 2
+
+The second editorial, on these page bytes, returned REVISE. Its record is [editorial 2](2026-12-10-modern-devops-module-1.3-fix-3-editorial-2.md). D7 was 3 and the sum was 31/40. Prediction clause 1 failed. The floors are not met. This brief does not land these bytes and does not start the next round. No verdict in this file is a judgment of these bytes.
