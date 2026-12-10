@@ -214,7 +214,7 @@ In a single-control-plane training cluster, etcd may be a single static Pod. In 
 │   └──────────┘      └──────────┘      └──────────┘              │
 │                                                                  │
 │   Writes go to leader, replicated to followers                   │
-│   Reads can go to any node                                       │
+│   Linearized reads wait for agreement among raft nodes           │
 │   Survives loss of 1 node (quorum = 2/3)                        │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
@@ -476,7 +476,7 @@ kubectl create deployment nginx --image=nginx:1.30 --replicas=3
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ Timeline of Events                                               │
+│ Timeline of Events (illustrative timings)                        │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │ 0ms    kubectl → API Server: "Create Deployment nginx"          │
