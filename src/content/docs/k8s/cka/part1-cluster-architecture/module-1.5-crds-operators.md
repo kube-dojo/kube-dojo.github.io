@@ -44,9 +44,13 @@ For the CKA, the point is not to become an operator author in one lesson. The po
 
 Think of Kubernetes like a public building with a front desk. Built-in resources are standard request forms the staff already knows how to process: Pod, Service, Deployment, ConfigMap. A CRD adds a new form to the desk, such as Certificate or Database. An operator is the trained staff member who reads that form, orders the right materials, checks progress, and updates the requester when the work is complete.
 
-This module also matters because CRDs are often the first place where platform engineering becomes visible to application teams. A platform team can expose a small, stable API that says "I need a certificate for this DNS name" or "I need this workload monitored" while hiding the operational workflow behind the scenes. That is not merely convenience. It reduces the number of manual steps a team must remember, narrows who needs permission to touch sensitive resources, and gives the organization a consistent audit trail.
+This module also matters because CRDs are often the first place where platform engineering becomes visible to application teams. A platform team can expose a small, stable API that says "I need a certificate for this DNS name" or "I need this workload monitored" while hiding the operational workflow behind the scenes. That is not merely convenience. The operator can handle the supporting objects. Kubernetes RBAC can grant access to the custom resource separately, and the cluster's audit policy determines which API requests are logged.
 
-There is a cost to that power. Once a CRD is installed and teams begin committing custom resources to Git, the CRD becomes an API that people depend on. Renaming fields, changing defaults, altering scope, or removing versions can break deployments just as surely as changing a public REST API. Treat CRD design as contract design: start with the user problem, expose the smallest useful intent, and plan how the API can evolve without surprising every cluster that already stores those objects.
+There is a cost to that power. Once a CRD is installed and teams begin committing custom resources to Git, the CRD becomes an API that people depend on. Renaming fields, changing defaults, altering scope, or removing versions can break deployments just as surely as changing a public REST API.
+
+**Lesson advice.**
+
+Treat CRD design as contract design. Start with the user problem, expose the smallest useful intent, and plan how the API can evolve without surprising every cluster that already stores those objects.
 
 ## Custom Resources Extend the API, Not the Scheduler
 
@@ -63,9 +67,17 @@ The `Database` object is stored and schema-validated by the API server if it mat
 
 The extension is deliberately narrow. Installing a CRD does not teach the scheduler how to place a database, does not create pods, and does not run backups. The API server stores custom resources and enforces the schema you provide. Behavior comes from a controller, often called an operator, that observes the custom resources and creates or updates other resources.
 
-This split is the first diagnostic branch learners should practice, because each apply symptom maps to a different layer of the extension stack before any domain-specific workload appears. If `kubectl apply` says it has no match for a kind, discovery or CRD installation is broken. If an accepted object sits idle, keep looking for the missing behavior path instead of assuming the scheduler misunderstood a new kind. If the object is rejected with a field error, the CRD schema is doing its job and the manifest does not match the declared API contract.
+This split is the first diagnostic branch learners should practice, because each apply symptom maps to a different layer of the extension stack before any domain-specific workload appears. If `kubectl apply` reports no match for a kind, the client could not map the given kind and version to a resource. If the object is rejected with a field error, the CRD schema is doing its job and the manifest does not match the declared API contract.
 
-A useful way to reason about CRDs is to compare them with ConfigMaps. Both can store structured information, and both can be read by controllers or applications. The difference is that a CRD gets its own resource identity, discovery metadata, schema, RBAC verbs, watch stream, status model, and lifecycle behavior. If the data is just configuration consumed by one application, a ConfigMap may be enough. If the data is a platform object that many users create, inspect, secure, and automate, a CRD becomes more appropriate.
+**Lesson advice.**
+
+If an accepted object sits idle, check whether a controller watches that type and reconciles the object.
+
+Controllers and applications can read ConfigMaps and custom resources. Clients can watch ConfigMaps for changes to their configuration keys. A CRD defines a distinct resource type with its own API identity and schema, and can declare a status subresource.
+
+**Lesson advice.**
+
+If one application needs configuration, consider a ConfigMap. If several teams need a platform object they can create, inspect, secure, and automate, consider a CRD.
 
 Custom resources also fit Kubernetes' declarative style better than ad hoc scripts. A script can create several resources once, but it usually does not keep checking whether they still match the desired state. A custom resource can remain in the API as the long-lived statement of intent, while a controller repairs drift over time. That is the same mental model you already use with Deployments: you declare replicas, and a controller keeps working until the observed Pods match that declaration.
 
@@ -309,7 +321,11 @@ Reconciliation is easier to understand if you stop thinking in terms of commands
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Hypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. The first question is not "is Kubernetes broken?" It is "which controller should reconcile this type, and can that controller see the object and write the target Secret?" You would check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets.
+Hypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. Which controller should reconcile this type, and can it read the object and write the target Secret?
+
+**Lesson advice.**
+
+Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets.
 
 **Pause and predict:** if the cert-manager controller pod crashed while its CRDs remained installed, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?
 
@@ -414,7 +430,7 @@ kubectl get pods -A | grep -E "cert-manager|prometheus"
 
 **Lesson advice.** Installing an operator is an ordering problem before it is anything else.
 
-The CRDs must be established before any custom resource that uses them, and the controller Deployment must be running before anything reconciles. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. Most projects ship the CRDs, the controller, and the webhook in one manifest, a Helm chart, or both, but the dependency order inside it is the same.
+The CRD must be established before the API accepts a custom resource of that type. The cert-manager controller Deployment must be running for its controller to reconcile a Certificate. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. The cert-manager release manifest bundles the CRDs, controller, and webhook shown here.
 
 ```bash
 # After applying the cert-manager v1.21.3 manifest above
@@ -453,7 +469,11 @@ Schema validation turns a CRD from loose storage into a real API contract. Witho
 
 A structural schema gives every field a type: the root, every property of an object, and every item of an array, except nodes marked `x-kubernetes-int-or-string: true` or `x-kubernetes-preserve-unknown-fields: true`. It also keeps `allOf`, `anyOf`, `oneOf` and `not` from introducing fields or types that are not declared outside them, and it only allows restrictions on `metadata.name` and `metadata.generateName` inside `metadata`. Those rules exist so the API server can prune, default and validate every object the same way.
 
-The example below adds required fields, a cron-like pattern, numeric bounds, and a default. It is still intentionally small, but it shows the mindset: put stable validation at the API boundary, then let the controller focus on behavior. Do not put every business rule into a static schema; rules that depend on external systems, current cluster state, or asynchronous work belong in admission webhooks or reconciliation status.
+The example below adds required fields, a cron-like pattern, numeric bounds, and a default.
+
+**Lesson advice.**
+
+Put stable input validation in the schema. Consider admission webhooks for checks that need external systems or current cluster state. Report the progress of asynchronous work through reconciliation status.
 
 **Lesson advice.**
 
@@ -675,7 +695,11 @@ Treat CRD backups as part of cluster recovery. Backing up etcd may preserve cust
 
 ## Exam-Relevant Inspection and Troubleshooting
 
-The most reliable CRD troubleshooting sequence starts with discovery. Ask whether the type exists, which group and version it belongs to, whether it is namespaced, and which short names are available. `kubectl api-resources` answers many of these questions without forcing you to read the full CRD. When a manifest fails with "no matches for kind", compare its `apiVersion` and `kind` to discovery output before chasing controller logs; `kubectl` adds the hint `ensure CRDs are installed first` to that error for a reason.
+**Lesson advice.**
+
+Start CRD troubleshooting with discovery. Check the type's group, version, scope, and short names. When a manifest fails with "no matches for kind", compare its `apiVersion` and `kind` with discovery output before checking controller logs.
+
+`kubectl api-resources` answers many of these questions without forcing you to read the full CRD. For the kind-mapping error, `kubectl` adds the hint `ensure CRDs are installed first` to that error.
 
 After discovery, separate object existence from object readiness. A custom resource can exist, be syntactically valid, and still represent work that has not completed. Read `metadata.generation` and any status field that records the observed generation if the operator provides one. If the observed generation lags behind, the controller may not have processed the latest spec. If generations match but a condition is false, the operator has processed the request and is telling you why it cannot finish.
 
@@ -700,7 +724,11 @@ Custom resource inspection comes next. A successful `kubectl get` proves the obj
 
 **Lesson advice.** Read status conditions before controller logs: they live on the object the user can already get.
 
-Events are useful, but they are not a durable database of everything that happened. They can expire, and high-volume clusters can make them noisy. Status conditions tend to be more stable because they live on the object and are updated by the controller. Logs then give the controller's detailed view, especially when an external system rejects a request. Use all three sources together: events for recent hints, status for current state, and logs for controller reasoning.
+Events are useful, but they are not a durable database of everything that happened. They can expire, and high-volume clusters can make them noisy. Status conditions tend to be more stable because they live on the object and are updated by the controller. Logs then give the controller's detailed view, especially when an external system rejects a request.
+
+**Lesson advice.**
+
+Use events for recent hints, status for the current state, and controller logs to investigate the decisions behind it.
 
 ```bash
 # List custom resources
@@ -718,7 +746,13 @@ kubectl delete certificate my-cert
 
 API discovery also helps you avoid guessing plural names. The kind may be `Certificate`, but the resource may be `certificates`; the kind may be `PrometheusRule`, but the resource name may be `prometheusrules`. The API group identifies the owning extension project, which helps you find the right documentation, controller Deployment, and RBAC rules when behavior is missing.
 
-Plural names and short names can be deceptively important under time pressure. If a command fails because you guessed the wrong resource name, the error may look like a missing CRD even though the API is healthy. `kubectl api-resources` is faster and safer than guessing. It shows the resource name, short names, API group and version, namespaced status, and kind in one place, which is exactly the information you need to form the next command correctly.
+For a resource name that discovery does not list, `kubectl` can report `the server doesn't have a resource type`.
+
+**Lesson advice.**
+
+Check the discovery listing for the resource name before retrying the command.
+
+`kubectl api-resources` shows the resource name, short names, API group and version, namespaced status, and kind in one place.
 
 ```bash
 # List all resource types (including custom)
@@ -734,7 +768,7 @@ kubectl api-resources --namespaced=false
 
 **Lesson advice.** Do not stop once the CRD exists. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount.
 
-The CRD only proves the API server can store the object. A controller can fail quietly from the learner's perspective because the custom resource still appears healthy until you inspect its status or events.
+The API server can accept a custom resource before the controller reconciles it.
 
 Hypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never starts scraping the service.
 
@@ -772,7 +806,7 @@ A strong pattern is to design from the runbook backward. If an on-call engineer 
 
 Anti-patterns usually come from treating CRDs as either too magical or too trivial. They are not magic because a controller must still reconcile behavior. They are not trivial because once a CRD is widely used, changing schema, versions, and deletion behavior becomes API maintenance. A careless CRD can create long-lived operational debt because every GitOps repo, script, and user's muscle memory depends on it.
 
-Another anti-pattern is hiding all errors in controller logs. Logs are necessary for maintainers, but API users should not need cluster-admin access to learn why their object is not ready.
+RBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.
 
 **Lesson advice.** Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs. That converts asynchronous work into a supportable API conversation.
 
@@ -827,8 +861,8 @@ Use the following final test before introducing a new custom API: can you explai
 | Choice | Use It When | Avoid It When |
 |--------|-------------|---------------|
 | Built-in resource | Kubernetes already models the thing directly | Users need a domain concept that spans several resources |
-| Helm values | Installation-time templating is enough | The desired state must be watched and reconciled after install |
-| ConfigMap | Consumers only need static configuration | You need validation, status, RBAC by resource type, or watches |
+| Helm values | Installation-time templating is enough | A controller needs to watch and reconcile desired state after install |
+| ConfigMap | Consumers only need static configuration | The platform needs a distinct resource type with its own schema or status subresource |
 | CRD plus operator | The platform needs a durable API and active reconciliation | No team can own controller operations and version compatibility |
 
 ## Did You Know?
@@ -899,7 +933,11 @@ Confirm that the `servicemonitors.monitoring.coreos.com` CRD exists and the `Ser
 <details>
 <summary>7. An operator-managed Deployment is manually scaled from two replicas to five, but later returns to two. What does this tell you about reconciliation?</summary>
 
-It shows that the operator treats the custom resource as the source of truth and repairs drift in child resources. Manual changes to generated objects may appear to work briefly, but the next reconciliation loop compares actual state with desired state and updates the child object back to the declared value. The durable fix is to edit the custom resource field that controls replicas, if the CRD exposes one. This is expected behavior, not the Deployment controller fighting the user by itself.
+It shows that the operator treats the custom resource as the source of truth and repairs drift in child resources. Manual changes to generated objects may appear to work briefly, but the next reconciliation loop compares actual state with desired state and updates the child object back to the declared value. The Deployment controller works from the Deployment's `.spec.replicas`. In this scenario the operator restores that desired count from the custom resource.
+
+**Lesson advice.**
+
+For a lasting change, edit the custom resource field that controls replicas, if the CRD exposes one.
 
 </details>
 
@@ -912,7 +950,7 @@ Validation ratcheting lets an update through when every invalid part of the obje
 
 ## Hands-On Exercise
 
-In this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources, then trigger each kind of rejection, run a small educational operator, and watch finalizers hold up deletion of a custom resource and of the CRD itself. No task pulls a container image: the operator's child objects are ConfigMaps, so the only image the exercise needs is the kind node image.
+In this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources, then trigger each kind of rejection, run a small educational operator, and watch finalizers hold up deletion of a custom resource and of the CRD itself. The exercise's loop writes ConfigMaps as its child objects. Setup specifies the kind node image.
 
 The expected results below are what the lab proof on kind checks for the Kubernetes 1.37 version that proof pins: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
@@ -1123,7 +1161,7 @@ until crdlab explain websites.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 ))
 crdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`, usually at once. If it prints its timeout message instead, the API server has not published the type: describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. If `explain` cannot find the resource yet, the published schema is a few seconds behind the CRD, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. Describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
 
 <details>
 <summary>Solution notes</summary>
@@ -1235,7 +1273,7 @@ until crdlab_must_fail 'should be less than or equal to 6' crdlab patch website 
 crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If it is accepted instead, printing `patched (server dry run)` and an `UNEXPECTED:` line, the API server has not loaded the new schema yet, so the block first retries only that dry run quietly every 2 seconds, at most 15 times, and then runs it once more to print the rejection.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If accepted, the dry run prints `patched (server dry run)` and the wrapper prints an `UNEXPECTED:` line. The block first retries only that dry run quietly every 2 seconds, at most 15 times, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.
 
 ```bash
 crdlab label website shop owner=web-team
@@ -1532,7 +1570,7 @@ crdlab delete backup daily-db-backup
 crdlab delete crd backups.backup.example.com
 ```
 
-Expected results: the CRD is created and established, the discovery wait returns without output, and the published schema can be a few seconds behind that listing, so the block retries `explain backups.spec` quietly every 2 seconds, at most 15 times, before it creates `daily-db-backup` once. `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
+Expected results: the CRD is created and established, and the discovery wait returns without output. Discovery can list the resource before its OpenAPI schema is available, so the block retries `explain backups.spec` quietly every 2 seconds, at most 15 times, before it creates `daily-db-backup` once. `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
 
 </details>
 
@@ -1571,7 +1609,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 <details>
 <summary>Who still does the work</summary>
 
-**Decision:** Helm values fit the install-time need: they template objects once and do not watch the cluster afterward. A ConfigMap stores static settings for a consumer to read; it does not recreate deleted children. A CRD plus an operator fits the need that must be watched and retried, and only while that controller is running. If the controller is absent, the CRD is stored intent with no behavior.
+**Decision:** Helm values supply inputs to chart templates during install or upgrade. They fit the install-time need. A ConfigMap supplies settings a consumer can read. A CRD plus an operator fits the second need. The custom resource stores the desired state, and the running operator watches changes and recreates deleted children.
 
 **Lesson advice.**
 
