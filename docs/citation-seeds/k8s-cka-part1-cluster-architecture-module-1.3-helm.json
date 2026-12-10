@@ -8168,6 +8168,236 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://github.com/helm/helm/releases/tag/v4.3.0"
       ]
+    },
+    {
+      "claim_id": "CKA13-F0591",
+      "claim_text": "sends that YAML to the API server using your current Kubernetes credentials",
+      "line_start": 56,
+      "line_end": 56,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0592",
+      "claim_text": "Helm 3.0.0, released on 13 November 2019, removed the in-cluster Tiller component and made Helm a client that uses your Kubernetes RBAC directly; Helm 4.0.0 followed on 12 November 2025.",
+      "line_start": 685,
+      "line_end": 685,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0593",
+      "claim_text": "the API server merges the fields and records Helm as their field manager",
+      "line_start": 69,
+      "line_end": 69,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0594",
+      "claim_text": "the next upgrade can instead fail with a field-manager conflict on the field you edited, because the API server records which manager owns each field; `--force-conflicts` lets Helm take the field back.",
+      "line_start": 572,
+      "line_end": 572,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0595",
+      "claim_text": "Helm ships a new minor about every four months",
+      "line_start": 119,
+      "line_end": 119,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0596",
+      "claim_text": "the Helm maintainers ended Helm 3 bug fixes with it",
+      "line_start": 119,
+      "line_end": 119,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0597",
+      "claim_text": "Client-side three-way merge",
+      "line_start": 126,
+      "line_end": 126,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0598",
+      "claim_text": "`--wait` is on or off",
+      "line_start": 127,
+      "line_end": 127,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0599",
+      "claim_text": "`--wait` alone means the `watcher` strategy; omitting it means `hookOnly`; `--wait=legacy` keeps the Helm 3 checks",
+      "line_start": 127,
+      "line_end": 127,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0600",
+      "claim_text": "`--dry-run` or `--dry-run=client`; `helm rollback --dry-run` is a plain on/off flag",
+      "line_start": 128,
+      "line_end": 128,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0601",
+      "claim_text": "a bare `--dry-run` still means client but prints a deprecation warning",
+      "line_start": 128,
+      "line_end": 128,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0602",
+      "claim_text": "`helm install web oci://ghcr.io/stefanprodan/charts/podinfo --version 6.17.0` installs by tag, while `oci://ghcr.io/stefanprodan/charts/podinfo@sha256:<digest>` installs only the artifact with that digest",
+      "line_start": 150,
+      "line_end": 150,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0603",
+      "claim_text": "For a private registry, log in first with `helm registry login <host>`.",
+      "line_start": 150,
+      "line_end": 150,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0604",
+      "claim_text": "The `pull`, `show`, `template`, `install`, and `upgrade` commands all accept `oci://` references.",
+      "line_start": 150,
+      "line_end": 150,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0605",
+      "claim_text": "Helm keeps that configuration, its cache, and its plugins under three directories",
+      "line_start": 152,
+      "line_end": 152,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0606",
+      "claim_text": "`helm env` prints where they are",
+      "line_start": 152,
+      "line_end": 152,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0607",
+      "claim_text": "`helm show chart` answers metadata questions such as chart name and version, `helm show readme` explains intended usage",
+      "line_start": 156,
+      "line_end": 156,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0608",
+      "claim_text": "names its Deployment and Service `<release>-podinfo`",
+      "line_start": 175,
+      "line_end": 175,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0609",
+      "claim_text": "`helm template` emits manifests without creating cluster resources",
+      "line_start": 203,
+      "line_end": 203,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0610",
+      "claim_text": "the release can stay in a `pending-upgrade` (or `pending-install`, `pending-rollback`) state",
+      "line_start": 400,
+      "line_end": 400,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0611",
+      "claim_text": "CRDs that a chart ships in its `crds/` directory are installed before the templates on first install",
+      "line_start": 417,
+      "line_end": 417,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0612",
+      "claim_text": "`helm status` and `helm history` report `release: not found`, `helm rollback` has nothing to roll back to",
+      "line_start": 445,
+      "line_end": 445,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0613",
+      "claim_text": "Helm adds its own, such as `include`, `required`, `tpl`, `toYaml`, and `lookup`",
+      "line_start": 684,
+      "line_end": 684,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0155cd34263407cea1e7ee319d966db8f9658a99"
+      ]
     }
   ],
   "sources": {
