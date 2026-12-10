@@ -13,6 +13,7 @@ when a pull request or a push to `main` changes the workflow or
   - CKA 1.2, Extension Interfaces (`proofs/cka-1.2-extension-interfaces.json`)
   - CKA 1.3, Helm (`proofs/cka-1.3-helm.json`)
   - CKA 1.4, Kustomize (`proofs/cka-1.4-kustomize.json`)
+  - CKA 1.5, CRDs and Operators (`proofs/cka-1.5-crds-operators.json`)
   - CKA 1.6, RBAC (`proofs/cka-1.6-rbac.json`)
   - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
   - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
