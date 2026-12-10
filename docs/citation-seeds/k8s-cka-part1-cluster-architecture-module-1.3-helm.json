@@ -11193,9 +11193,10 @@
       "claim_text": "makes a private directory with `mktemp -d`, and downloads that archive and its `.sha256sum` file from `get.helm.sh`.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df"
+        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df",
+        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html"
       ]
     },
     {
@@ -12306,9 +12307,11 @@
       "claim_text": "kind reported the cluster ready",
       "line_start": 990,
       "line_end": 990,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df"
+        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go"
       ]
     },
     {
@@ -12316,9 +12319,11 @@
       "claim_text": "`lk version` shows a server version of `v1.37.0`",
       "line_start": 990,
       "line_end": 990,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df"
+        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go"
       ]
     },
     {
@@ -12326,9 +12331,11 @@
       "claim_text": "the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`.",
       "line_start": 990,
       "line_end": 990,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df"
+        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/env.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
     {
@@ -18678,6 +18685,16 @@
       "text": "Short Option Summary (GNU tar 1.35.90)\n\nNext: Position-Sensitive Options, Previous: tar Options, Up: All tar Options   [Contents][Index]\n\n3.4.3 Short Options Cross Reference\n\nHere is an alphabetized list of all of the short option forms, matching\nthem with the equivalent long option.\n\nShort OptionReference\n\n-A--concatenate.\n\n-B--read-full-records.\n\n-C--directory.\n\n-F--info-script.\n\n-G--incremental.\n\n-J--xz.\n\n-K--starting-file.\n\n-L--tape-length.\n\n-M--multi-volume.\n\n-N--newer.\n\n-O--to-stdout.\n\n-P--absolute-names.\n\n-R--block-number.\n\n-S--sparse.\n\n-T--files-from.\n\n-U--unlink-first.\n\n-V--label.\n\n-W--verify.\n\n-X--exclude-from.\n\n-Z--compress.\n\n-b--blocking-factor.\n\n-c--create.\n\n-d--compare.\n\n-f--file.\n\n-g--listed-incremental.\n\n-h--dereference.\n\n-i--ignore-zeros.\n\n-j--bzip2.\n\n-k--keep-old-files.\n\n-l--check-links.\n\n-m--touch.\n\n-oWhen extracting, same as --no-same-owner. When creating,\n– --old-archive.\n\nThe latter usage is deprecated. It is retained for compatibility with\nthe earlier versions of GNU tar. In future releases\n-o will be equivalent to --no-same-owner only.\n\n-p--preserve-permissions.\n\n-r--append.\n\n-s--same-order.\n\n-t--list.\n\n-u--update.\n\n-v--verbose.\n\n-w--interactive.\n\n-x--extract.\n\n-z--gzip.",
       "text_extraction": "full-v1"
     },
+    "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/env.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/env.go",
+      "final_url": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/env.go",
+      "retrieved_at": "2026-12-10T23:13:44.593908+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:ad7b9bbdf81205cba06e0f5de51539ba9ff4b2d151a9f2f149786647978aced4",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright The Helm Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage cmd\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"sort\"\n\n\t\"github.com/spf13/cobra\"\n\n\t\"helm.sh/helm/v4/pkg/cmd/require\"\n)\n\nvar envHelp = `\nEnv prints out all the environment information in use by Helm.\n`\n\nfunc newEnvCmd(out io.Writer) *cobra.Command {\n\tcmd := &cobra.Command{\n\t\tUse:   \"env\",\n\t\tShort: \"helm client environment information\",\n\t\tLong:  envHelp,\n\t\tArgs:  require.MaximumNArgs(1),\n\t\tValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {\n\t\t\tif len(args) == 0 {\n\t\t\t\tkeys := getSortedEnvVarKeys()\n\t\t\t\treturn keys, cobra.ShellCompDirectiveNoFileComp\n\t\t\t}\n\n\t\t\treturn noMoreArgsComp()\n\t\t},\n\t\tRun: func(_ *cobra.Command, args []string) {\n\t\t\tenvVars := settings.EnvVars()\n\n\t\t\tif len(args) == 0 {\n\t\t\t\t// Sort the variables by alphabetical order.\n\t\t\t\t// This allows for a constant output across calls to 'helm env'.\n\t\t\t\tkeys := getSortedEnvVarKeys()\n\n\t\t\t\tfor _, k := range keys {\n\t\t\t\t\tfmt.Fprintf(out, \"%s=\\\"%s\\\"\\n\", k, envVars[k])\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tfmt.Fprintf(out, \"%s\\n\", envVars[args[0]])\n\t\t\t}\n\t\t},\n\t}\n\treturn cmd\n}\n\nfunc getSortedEnvVarKeys() []string {\n\tenvVars := settings.EnvVars()\n\n\tvar keys []string\n\tfor k := range envVars {\n\t\tkeys = append(keys, k)\n\t}\n\tsort.Strings(keys)\n\n\treturn keys\n}\n",
+      "text_extraction": "full-v1"
+    },
     "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/flags.go": {
       "retrieval_uri": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/flags.go",
       "final_url": "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/flags.go",
@@ -18826,6 +18843,16 @@
       "snapshot_digest": "sha256:de99aeb70c198289bd758ffddece10bb84c9da4c38bdb147b5fdcdb1eb0e2279",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "/*\nCopyright The Helm Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage cmd\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"text/template\"\n\n\t\"github.com/spf13/cobra\"\n\n\t\"helm.sh/helm/v4/internal/version\"\n\t\"helm.sh/helm/v4/pkg/cmd/require\"\n)\n\nconst versionDesc = `\nShow the version for Helm.\n\nThis will print a representation of the version of Helm.\nThe output will look something like this:\n\nversion.BuildInfo{Version:\"v3.2.1\", GitCommit:\"fe51cd1e31e6a202cba7dead9552a6d418ded79a\", GitTreeState:\"clean\", GoVersion:\"go1.13.10\"}\n\n- Version is the semantic version of the release.\n- GitCommit is the SHA for the commit that this version was built from.\n- GitTreeState is \"clean\" if there are no local code changes when this binary was\n  built, and \"dirty\" if the binary was built from locally modified code.\n- GoVersion is the version of Go that was used to compile Helm.\n\nWhen using the --template flag the following properties are available to use in\nthe template:\n\n- .Version contains the semantic version of Helm\n- .GitCommit is the git commit\n- .GitTreeState is the state of the git tree when Helm was built\n- .GoVersion contains the version of Go that Helm was compiled with\n\nFor example, --template='Version: {{.Version}}' outputs 'Version: v3.2.1'.\n`\n\ntype versionOptions struct {\n\tshort    bool\n\ttemplate string\n}\n\nfunc newVersionCmd(out io.Writer) *cobra.Command {\n\to := &versionOptions{}\n\n\tcmd := &cobra.Command{\n\t\tUse:               \"version\",\n\t\tShort:             \"print the helm version information\",\n\t\tLong:              versionDesc,\n\t\tArgs:              require.NoArgs,\n\t\tValidArgsFunction: noMoreArgsCompFunc,\n\t\tRunE: func(_ *cobra.Command, _ []string) error {\n\t\t\treturn o.run(out)\n\t\t},\n\t}\n\tf := cmd.Flags()\n\tf.BoolVar(&o.short, \"short\", false, \"print the version number\")\n\tf.StringVar(&o.template, \"template\", \"\", \"template for version string format\")\n\n\treturn cmd\n}\n\nfunc (o *versionOptions) run(out io.Writer) error {\n\tif o.template != \"\" {\n\t\ttt, err := template.New(\"_\").Parse(o.template)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn tt.Execute(out, version.Get())\n\t}\n\tfmt.Fprintln(out, formatVersion(o.short))\n\treturn nil\n}\n\nfunc formatVersion(short bool) string {\n\tv := version.Get()\n\tif short {\n\t\tif len(v.GitCommit) >= 7 {\n\t\t\treturn fmt.Sprintf(\"%s+g%s\", v.Version, v.GitCommit[:7])\n\t\t}\n\t\treturn version.GetVersion()\n\t}\n\treturn fmt.Sprintf(\"%#v\", v)\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+      "retrieved_at": "2026-12-10T23:13:22.204622+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2018 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\n// Package cluster implements the `create cluster` command\npackage cluster\n\nimport (\n\t\"io\"\n\t\"time\"\n\n\t\"github.com/spf13/cobra\"\n\n\t\"sigs.k8s.io/kind/pkg/cluster\"\n\t\"sigs.k8s.io/kind/pkg/cmd\"\n\t\"sigs.k8s.io/kind/pkg/errors\"\n\t\"sigs.k8s.io/kind/pkg/log\"\n\n\t\"sigs.k8s.io/kind/pkg/internal/cli\"\n\t\"sigs.k8s.io/kind/pkg/internal/runtime\"\n)\n\ntype flagpole struct {\n\tName       string\n\tConfig     string\n\tImageName  string\n\tRetain     bool\n\tWait       time.Duration\n\tKubeconfig string\n}\n\n// NewCommand returns a new cobra.Command for cluster creation\nfunc NewCommand(logger log.Logger, streams cmd.IOStreams) *cobra.Command {\n\tflags := &flagpole{}\n\tcmd := &cobra.Command{\n\t\tArgs:  cobra.NoArgs,\n\t\tUse:   \"cluster\",\n\t\tShort: \"Creates a local Kubernetes cluster\",\n\t\tLong:  \"Creates a local Kubernetes cluster using Docker container 'nodes'\",\n\t\tRunE: func(cmd *cobra.Command, args []string) error {\n\t\t\tcli.OverrideDefaultName(cmd.Flags())\n\t\t\treturn runE(logger, streams, flags)\n\t\t},\n\t}\n\tcmd.Flags().StringVarP(\n\t\t&flags.Name,\n\t\t\"name\",\n\t\t\"n\",\n\t\t\"\",\n\t\t\"cluster name, overrides KIND_CLUSTER_NAME, config (default kind)\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Config,\n\t\t\"config\",\n\t\t\"\",\n\t\t\"path to a kind config file\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.ImageName,\n\t\t\"image\",\n\t\t\"\",\n\t\t\"node docker image to use for booting the cluster\",\n\t)\n\tcmd.Flags().BoolVar(\n\t\t&flags.Retain,\n\t\t\"retain\",\n\t\tfalse,\n\t\t\"retain nodes for debugging when cluster creation fails\",\n\t)\n\tcmd.Flags().DurationVar(\n\t\t&flags.Wait,\n\t\t\"wait\",\n\t\ttime.Duration(0),\n\t\t\"The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)\n\treturn cmd\n}\n\nfunc runE(logger log.Logger, streams cmd.IOStreams, flags *flagpole) error {\n\tprovider := cluster.NewProvider(\n\t\tcluster.ProviderWithLogger(logger),\n\t\truntime.GetDefault(logger),\n\t)\n\n\t// handle config flag, we might need to read from stdin\n\twithConfig, err := configOption(flags.Config, streams.In)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\t// create the cluster\n\tif err = provider.Create(\n\t\tflags.Name,\n\t\twithConfig,\n\t\tcluster.CreateWithNodeImage(flags.ImageName),\n\t\tcluster.CreateWithRetain(flags.Retain),\n\t\tcluster.CreateWithWaitForReady(flags.Wait),\n\t\tcluster.CreateWithKubeconfigPath(flags.Kubeconfig),\n\t\tcluster.CreateWithDisplayUsage(true),\n\t\tcluster.CreateWithDisplaySalutation(true),\n\t); err != nil {\n\t\treturn errors.Wrap(err, \"failed to create cluster\")\n\t}\n\n\treturn nil\n}\n\n// configOption converts the raw --config flag value to a cluster creation\n// option matching it. it will read from stdin if the flag value is `-`\nfunc configOption(rawConfigFlag string, stdin io.Reader) (cluster.CreateOption, error) {\n\t// if not - then we are using a real file\n\tif rawConfigFlag != \"-\" {\n\t\treturn cluster.CreateWithConfigFile(rawConfigFlag), nil\n\t}\n\t// otherwise read from stdin\n\traw, err := io.ReadAll(stdin)\n\tif err != nil {\n\t\treturn nil, errors.Wrap(err, \"error reading config from stdin\")\n\t}\n\treturn cluster.CreateWithRawConfig(raw), nil\n}\n",
       "text_extraction": "full-v1"
     },
     "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go": {
