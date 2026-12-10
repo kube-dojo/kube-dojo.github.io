@@ -788,7 +788,7 @@ kubectl uncordon <node>
 kubeadm reset
 ```
 
-Worked example: an administrator edits `/etc/kubernetes/manifests/kube-apiserver.yaml` to add an admission flag but leaves a YAML indentation error. When `kubectl get nodes` cannot reach the API server, the administrator checks `journalctl -u kubelet` on the control-plane host. A manifest decode error identifies the file. `crictl ps -a` can show previous containers, but there is no new API server container from the rejected file. The administrator repairs the YAML and waits for kubelet to recreate the static Pod, then checks API reachability again. If the YAML parses but the server rejects the flag, `crictl logs` on the failed container exposes that different error.
+Worked example: during a control-plane bootstrap that has yet to start an API server, an administrator edits `/etc/kubernetes/manifests/kube-apiserver.yaml` to add an admission flag but leaves a YAML indentation error. When `kubectl get nodes` cannot reach the API server, the administrator checks `journalctl -u kubelet` on the control-plane host. A manifest decode error identifies the file. `crictl ps -a` can show previous containers, but there is no new API server container from the rejected file. The administrator repairs the YAML and waits for kubelet to recreate the static Pod, then checks API reachability again. If the YAML parses but the server rejects the flag, `crictl logs` on the failed container exposes that different error.
 
 Another useful scenario is a worker that reports `NotReady` after a reboot even though the control plane is healthy. Start with `kubectl describe node` if the API is reachable, then move to the worker and inspect kubelet, the container runtime, CNI configuration, and recent logs. If kubelet cannot authenticate, compare `/etc/kubernetes/kubelet.conf` and the certificate it points at; if Pods cannot create sandboxes, inspect the CNI files and runtime errors. The Node object gives you the symptom, but the worker's local evidence usually gives you the cause.
 
@@ -1155,7 +1155,7 @@ Expected result: the command exits successfully and prints `Manages etcd node sn
 
 ### Task 5: Prove Who Owns a Static Pod
 
-Delete the scheduler's mirror Pod through the API and check whether its container restarted. Then remove the manifest from the watched directory, watch kubelet stop the scheduler, and restore it. Each step records a value and then compares; a command that fails stops the block before any comparison.
+Delete the scheduler's mirror Pod through the API and check whether its container restarted. Then remove the manifest from the watched directory, watch kubelet stop the scheduler, and restore it. The comparison requires a nonempty first container ID, an unchanged second ID, and a new mirror Pod UID.
 
 ```bash
 KLAB_SCHED=kube-scheduler-$KLAB_CP
@@ -1279,6 +1279,8 @@ klab_restore_apiserver() {
 }
 klab_restore_apiserver
 ```
+
+Expected result: the readiness request returns `ok`. Once the manifest comparison succeeds, the block removes the backup. The final message reads `API server ready with the original manifest.`
 
 **Lesson advice.** If the restore refuses or times out, check the manifest and backup paths and read the kubelet journal locally before you retry the restore block. Continue after the health request succeeds and the block confirms that the active manifest matches the backup.
 
