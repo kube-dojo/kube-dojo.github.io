@@ -143,7 +143,7 @@ If you SSH to a current node and `docker ps` is unavailable, that is not proof t
 
 Kubelet speaks only version `v1` of the CRI API: from Kubernetes 1.26 onward, a runtime that does not support `v1` cannot register its node. The kubelet finds the runtime through its `containerRuntimeEndpoint` setting; containerd's default socket on Linux is `unix:///run/containerd/containerd.sock`, and CRI-O's is `unix:///var/run/crio/crio.sock`. On a kubeadm 1.37 node, kubeadm writes that endpoint into `/var/lib/kubelet/instance-config.yaml` (the per-node file next to the shared `/var/lib/kubelet/config.yaml`), **Lesson advice.** so read both files, or the running kubelet's configuration, before concluding the endpoint is missing. <!-- exam-version-literal: historical 1.26 --> <!-- exam-version-literal: example 1.37 -->
 
-Before running this, what output do you expect from the `CONTAINER-RUNTIME` column on a kubeadm-style Kubernetes {{exam-version cka}} cluster? <details><summary>Check your prediction</summary>ContainerRuntime Version reported by the node through runtime remote API (e.g. containerd://1.4.2).</details>
+Before running this, what output do you expect from the `CONTAINER-RUNTIME` column on a kubeadm-style Kubernetes {{exam-version cka}} cluster? <details><summary>Check your prediction</summary>One documented `containerRuntimeVersion` example is `containerd://1.4.2`.</details>
 
 ```bash
 # What runtime does each node's kubelet report?
