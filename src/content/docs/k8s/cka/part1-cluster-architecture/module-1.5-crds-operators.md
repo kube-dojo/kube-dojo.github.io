@@ -504,15 +504,14 @@ spec:
           message: tier is immutable
 ```
 
-Four optional fields shape the error a caller sees.
+Four optional fields shape the error a caller sees:
 
-- Four optional fields shape what the caller sees.
 - `message` is a fixed error string.
 - `messageExpression` builds the string with CEL from the same variables as the rule; when both are set it wins, and the API server falls back to `message` if the expression fails, returns an empty string, or returns a line break.
 - `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.
 - `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.
-- With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`.
-- For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
+
+With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
 
 A rule that mentions `oldSelf` is a transition rule. It runs only on updates where an old value exists, so `self == oldSelf` makes a field immutable after creation without blocking the first write. The `optionalOldSelf` field changes that: the rule then also runs on create, with `oldSelf` as a CEL optional value.
 
@@ -558,7 +557,7 @@ versions:
 kubectl get websites --field-selector spec.tier=prod
 ```
 
-Subresources split responsibilities inside the same custom resource. The `status` subresource lets controllers update observed state without racing with users who edit desired state under `spec`. The `scale` subresource lets generic tooling scale a custom resource when the CRD maps the desired and observed replica paths. **Pause and predict:** before running this in a cluster, which writer should update `spec.replicas`, and which writer should update `status.replicas`?
+Subresources split responsibilities inside the same custom resource. **Pause and predict:** before running this in a cluster, which writer should update `spec.replicas`, and which writer should update `status.replicas`?
 
 <details>
 <summary>Who writes spec, and who writes status</summary>
@@ -566,6 +565,8 @@ Subresources split responsibilities inside the same custom resource. The `status
 Users write desired state under `spec`, and controllers write observed state under `status`.
 
 </details>
+
+The `status` subresource lets controllers update observed state without racing with users who edit desired state under `spec`. The `scale` subresource lets generic tooling scale a custom resource when the CRD maps the desired and observed replica paths.
 
 The spec-status split is one of the most important Kubernetes habits to preserve in custom APIs. With the status subresource enabled, writes to the main resource ignore changes to `status`, writes to `/status` ignore everything except `status`, and `metadata.generation` increases for every change except changes to `metadata` or `status`. When those responsibilities blur, field ownership becomes confusing and automation starts overwriting user intent. A clean status model lets users ask practical questions: has the controller seen my latest generation, what phase is it in, and what condition explains the current block?
 
@@ -625,9 +626,8 @@ The custom resources whose finalizers are still set cannot finish deleting, so t
 
 </details>
 
-Uninstall needs the same care as install, because a finalizer can hold an object after the first delete.
+Uninstall needs the same care as install, because a finalizer can hold an object after the first delete, especially when a custom API represents stateful infrastructure rather than a disposable training object.
 
-- This is why uninstall procedures deserve the same caution as installation procedures, especially when a custom API represents stateful infrastructure rather than a disposable training object.
 - Finalizers are another reason custom resources are more than simple YAML files.
 - A finalizer is a domain-qualified string in `metadata.finalizers`, such as `stable.example.com/cleanup`, that blocks deletion until a controller finishes cleanup, such as removing external cloud resources or taking a final backup.
 - The first delete request only sets `metadata.deletionTimestamp`; after that, finalizers can be removed but not added, and the object disappears when the list is empty.
@@ -636,8 +636,7 @@ Uninstall needs the same care as install, because a finalizer can hold an object
 
 A CRD serves one or more versions and stores exactly one.
 
-- Versioning adds one more lifecycle concern.
-- A CRD can serve multiple versions, but exactly one version is marked for storage, and the CRD records every version that has ever been the storage version in `status.storedVersions`.
+- The CRD records every version that has ever been the storage version in `status.storedVersions`.
 - Mature APIs use multiple served versions to move users gradually from one shape to another.
 - With the default `None` conversion strategy only `apiVersion` changes between versions; a schema change that needs custom conversion logic calls for a conversion webhook (`strategy: Webhook`).
 - For CKA work, you mostly need to recognize served versions and the storage version when a manifest fails.
@@ -871,7 +870,7 @@ Validation ratcheting lets an update through when every invalid part of the obje
 
 In this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources, then trigger each kind of rejection, run a small educational operator, and watch finalizers hold up deletion of a custom resource and of the CRD itself. No task pulls a container image: the operator's child objects are ConfigMaps, so the only image the exercise needs is the kind node image.
 
-The expected results below were checked with the lab proof on kind for the Kubernetes 1.37 version that proof pins: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+The expected results below are what the lab proof on kind checks for the Kubernetes 1.37 version that proof pins: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 A platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path. That repetition is the point of the lab.
 
@@ -1209,7 +1208,7 @@ The two CEL rules show the difference between a rule about the current object an
 
 ### Task 4: Prove which writes bump generation
 
-A reviewer asks you to prove, on the `shop` Website from Task 3, which writes change `metadata.generation` and which leave it alone. Decide that before you open the commands. A status write should leave the generation where it is, and a write to `spec.replicas` should move it.
+A reviewer asks you to prove, on the `shop` Website from Task 3, which writes change `metadata.generation` and which leave it alone. Decide that before you open the commands. Which of these moves it: a status write through `/status`, a status write through the main resource, and a scale? And which fields can `--field-selector` filter on?
 
 <details>
 <summary>Hint: commands that test the selector, status, and scale</summary>
@@ -1492,7 +1491,7 @@ Expected results: the CRD is created and established, the discovery wait returns
 
 ### Prediction cards: place the failure layer
 
-These cards practise the last two outcomes: choose between a CRD and a simpler configuration, and diagnose an operator failure by the layer that actually failed. The earlier prompts and the quiz stay; these four cases are different.
+These cards practise the last two outcomes: choose between a CRD and a simpler configuration, and diagnose an operator failure by the layer that actually failed.
 
 **Card A: A custom resource is rejected in the minute after the operator manifest is applied.** The CRD object is already in the cluster. The apply of a custom resource that matches it is rejected. Predict which part of the install is still unfinished, and which words in the error would tell that apart from a missing CRD.
 
@@ -1505,7 +1504,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 </details>
 
-**Card B: A valid custom resource is ignored.** The object is stored, its schema accepts it, and the operator Deployment is running, but nothing it should create ever appears. The operator's own settings name the namespaces it watches. Predict what you would compare, and what would show that this object is outside that set.
+**Card B: A valid custom resource is ignored.** The object is stored, its schema accepts it, and the operator Deployment is running, but nothing it should create ever appears. The object is in namespace `team-b`. Predict what you would read before the controller logs, and which result would explain why nothing happens.
 
 <details>
 <summary>What the operator is watching</summary>
@@ -1516,25 +1515,25 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 </details>
 
-**Card C: Helm values, a ConfigMap, or a CRD plus an operator.** A team repeats a risky sequence every week. One person wants Helm values, one wants a ConfigMap, and one wants a new CRD with a controller. Predict who still performs the sequence in each design, and which design stops the repetition only while its controller is running.
+**Card C: Helm values, a ConfigMap, or a CRD plus an operator.** One need is a set of install-time settings that never changes after the chart is applied. Another need is a desired state that must be watched and retried whenever someone deletes the child objects. Predict which design fits each need, and what in the case decides it.
 
 <details>
 <summary>Who still does the work</summary>
 
-**Failure layer:** Helm values and a ConfigMap store the settings. They do not watch the cluster and repair it later. A CRD plus an operator removes that repetition only while the controller is reconciling. If the controller is absent, the CRD is stored intent with no behavior.
+**Decision:** Helm values fit the install-time need: they template objects once and do not watch the cluster afterward. A ConfigMap stores static settings for a consumer to read; it does not recreate deleted children. A CRD plus an operator fits the need that must be watched and retried, and only while that controller is running. If the controller is absent, the CRD is stored intent with no behavior.
 
-**Next action:** Name the repeated steps, then decide whether a template, a ConfigMap, or a controller-backed API is what removes them. If you choose the CRD, name who is on call for the controller.
+**Next action:** Name which need is install-time and which must survive a deleted child, then decide. If you choose the CRD, name who is on call for the controller.
 
 </details>
 
-**Card D: A Certificate object exists, so a missing Secret means Kubernetes is broken.** A learner sees a valid `Certificate` and expects the Secret named in `spec.secretName` to appear on its own. Predict which fields on the `Certificate`, and which signals from its controller, would tell an API-storage problem apart from a problem in the operator that should create that Secret.
+**Card D: Ready is true, and the observed generation is behind.** A custom resource shows a Ready condition whose status is True, while `status.observedGeneration` is one less than `metadata.generation`. Predict what that pair says about the latest spec, and which two fields you would compare before opening controller logs.
 
 <details>
-<summary>Stored request or unfinished issuance</summary>
+<summary>Which generation Ready describes</summary>
 
-**Failure layer:** The failure is in the cert-manager reconciliation path, not in the core Kubernetes Secret API. A stored `Certificate` proves API acceptance, while the missing Secret means the controller has not completed issuance.
+**Failure layer:** Ready=True describes the generation the controller last recorded, not the generation the user just wrote. The lag means reconciliation of the new spec is unfinished or not happening. It does not mean the API server rejected the object.
 
-**Next action:** Describe the `Certificate`, read its conditions and events, confirm the referenced Issuer or ClusterIssuer, inspect cert-manager controller logs, and verify the controller can create Secrets in the target namespace.
+**Next action:** Compare `metadata.generation` with `status.observedGeneration`, then read the object's events and the controller logs for the newer generation. Do not treat Ready=True as proof that the latest spec is in effect.
 
 </details>
 
@@ -1552,7 +1551,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 This same pattern applies when a controller's child object is missing or stuck in deletion: separate the API type, the stored intent, and the reconciliation loop before you change the cluster.
 
-**Now apply this to a different problem.** A `Certificate` exists and the Secret named in `spec.secretName` never appears. Without running another command, write which fields and controller signals you would read, in order, and what each one would tell you. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource that lives in namespace `data`. The custom resource is deleted. Without running another command, write whether that claim is removed by its owner reference, and why. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
 
 ### Cleanup
 
@@ -1641,7 +1640,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 a
 - [CRD validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go), [CEL rule errors, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go) and [field error formatting, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go) — the `Invalid value`, `Unsupported value` and `Required value` errors with their field paths, `fieldPath` applied to the reported path, the value omitted for rules on objects and arrays, and `reason` mapped to the field error type. <!-- exam-version-literal: example 1.37 -->
 - [CRD table columns, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go) — default NAME, SCOPE, VERSIONS and CREATED AT, `(storage)` on the storage version, and GROUP, KIND, SHORTNAMES and ESTABLISHED only in wide output. <!-- exam-version-literal: example 1.37 -->
 - [CRD finalizer controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go) and [custom resource handler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go) — the `customresourcecleanup.apiextensions.k8s.io` finalizer, the `Terminating` condition reasons `InstanceDeletionInProgress` and `InstanceDeletionCheck` with the one-minute wait, `create not allowed while custom resource definition is terminating`, updates still allowed, and `strict decoding error: unknown field`. The `field label not supported` error is in [the custom resource converter](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go). <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the new `kubectl get crd` columns (#131599) and StorageVersionMigration promoted to GA with `storagemigration.k8s.io/v1` enabled by default (#138560). <!-- exam-version-literal: historical 1.37 -->
+- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the new `kubectl get crd` columns, listing GROUP with SCOPE, VERSIONS and CREATED AT (#131599), and StorageVersionMigration promoted to GA and enabled by default with the StorageMigration/v1 API (#138560). The `storagemigration.k8s.io/v1` name is the migration guide's, linked above. <!-- exam-version-literal: historical 1.37 -->
 - [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — CRD validation enforcing the ranges of numeric formats, with existing out-of-range objects kept through ratcheting (#136582). <!-- exam-version-literal: historical 1.36 -->
 - [kubectl validate flag, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), [kubectl delete, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) and [resource mapping, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go) — `--validate=strict` as the default with `warn` and `ignore`, the `The <Kind> "<name>" is invalid` error form, `deleted from <namespace> namespace`, and `ensure CRDs are installed first`. [kubectl api-resources, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go) invalidates the discovery cache unless `--cached` is set, and [its printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go) prints `<resource>.<group>` for `-o name`; [the resource builder, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go) reports `the server doesn't have a resource type` for a name discovery does not list; [kubectl's client flags, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go) keep the discovery and HTTP caches under `--cache-dir` (default `KUBECACHEDIR` or the `.kube/cache` directory in your home) with a 6-hour discovery cache. <!-- exam-version-literal: example 1.37 -->
 - [Common Expression Language in Kubernetes](https://kubernetes.io/docs/reference/using-api/cel/) — CEL variables, functions and cost limits used by validation rules.
