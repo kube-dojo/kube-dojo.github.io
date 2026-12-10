@@ -181,10 +181,9 @@
       "claim_text": "Hypothetical scenario: an on-call engineer is asked to publish a small web application during a maintenance window, but the application is not one Kubernetes object. It needs a Deployment, a Service, optional Ingress configuration, resource requests, labels for monitoring, and a rollback path if the new chart version behaves badly. ",
       "line_start": 37,
       "line_end": 37,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/services-networking/ingress/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -698,9 +697,9 @@
       "claim_text": "# Add another repository: Project Contour, the Ingress controller Module 3.4 installs",
       "line_start": 141,
       "line_end": 141,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -740,9 +739,7 @@
       "line_end": 153,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
     {
@@ -1229,11 +1226,9 @@
       "claim_text": "# myvalues.yaml (keys from the podinfo 6.17.0 chart)",
       "line_start": 295,
       "line_end": 295,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -1859,11 +1854,9 @@
       "claim_text": "The exam scenarios below are intentionally compact, but ",
       "line_start": 481,
       "line_end": 481,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2060,12 +2053,8 @@
       "line_end": 545,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/values.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/Chart.yaml",
-        "https://raw.githubusercontent.com/stefanprodan/podinfo/6.17.0/charts/podinfo/README.md",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://helm.sh/docs/helm/helm_list/"
       ]
     },
     {
@@ -2190,12 +2179,9 @@
       "claim_text": " In exam conditions, this habit saves time because it removes a whole category of accidental default-namespace searches.",
       "line_start": 561,
       "line_end": 561,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
-        "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2345,9 +2331,9 @@
       "claim_text": "Release naming conventions are part of reliability because a name becomes a diagnostic anchor. A release called `web` in namespace `helm-lab` tells a future operator less than `payments-api` in namespace `payments`, but both are better than a generated name nobody can connect to an application. In shared clusters, ",
       "line_start": 581,
       "line_end": 581,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2479,9 +2465,9 @@
       "claim_text": " A release name, namespace, chart version, values source, rendered manifest, and workload status form a complete story. When that story is complete, upgrades and rollbacks become controlled operations rather than guesses.",
       "line_start": 597,
       "line_end": 597,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -2654,9 +2640,9 @@
       "claim_text": " a minute spent identifying the release, namespace, values source, and desired end state can save a much longer cleanup. The goal is to choose an action that preserves traceability while moving the cluster toward the intended state.",
       "line_start": 623,
       "line_end": 623,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
@@ -3492,10 +3478,9 @@
       "claim_text": "It checks that Docker answers and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon.",
       "line_start": 765,
       "line_end": 765,
-      "kind": "external",
+      "kind": "internal",
       "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/"
+        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
       ]
     },
     {
