@@ -143,7 +143,7 @@ Kubernetes releases before v1.24 included a direct integration with Docker Engin
 
 Kubelet speaks only version `v1` of the CRI API: from Kubernetes 1.26 onward, a runtime that does not support `v1` cannot register its node. The kubelet finds the runtime through its `containerRuntimeEndpoint` setting; containerd's default socket on Linux is `unix:///run/containerd/containerd.sock`, and CRI-O's is `unix:///var/run/crio/crio.sock`. On a kubeadm 1.37 node, kubeadm writes that endpoint into `/var/lib/kubelet/instance-config.yaml` (the per-node file next to the shared `/var/lib/kubelet/config.yaml`), **Lesson advice.** so read both files, or the running kubelet's configuration, before concluding the endpoint is missing. <!-- exam-version-literal: historical 1.26 --> <!-- exam-version-literal: example 1.37 -->
 
-Before running this, what `containerRuntimeVersion` do you expect? ContainerRuntime Version reported by the node through runtime remote API (e.g. containerd://1.4.2) on a Kubernetes {{exam-version cka}} cluster.
+Before running this, what `containerRuntimeVersion` do you expect? ContainerRuntime Version reported by the node through runtime remote API (e.g. `containerd://1.4.2`) on a Kubernetes {{exam-version cka}} cluster.
 
 ```bash
 # What runtime does each node's kubelet report?
@@ -229,7 +229,7 @@ A CNI plugin is required to implement the Kubernetes network model. These comman
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Flannel is a simple and easy way to configure a layer 3 network fabric designed for Kubernetes. However, flannel does provide a CNI plugin for Kubernetes. Calico Open Source has grown to be the most widely adopted solution for container networking and security. Cilium is a networking, observability, and security solution with an eBPF-based. Networking plugin for pod networking in [Kubernetes](https://kubernetes.io/) using [Elastic Network Interfaces](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html) on AWS. For example, a m4.4xlarge node can have up to 8 ENIs, and each ENI can have up to 30 IP addresses. KIND ships with a simple networking implementation (“kindnetd”) based around standard CNI plugins.
+Flannel is a simple and easy way to configure a layer 3 network fabric designed for Kubernetes. However, flannel does provide a CNI plugin for Kubernetes. Calico Open Source has grown to be the most widely adopted solution for container networking and security. Cilium is a networking, observability, and security solution with an eBPF-based. For example, a m4.4xlarge node can have up to 8 ENIs, and each ENI can have up to 30 IP addresses. KIND ships with a simple networking implementation (“kindnetd”) based around standard CNI plugins.
 
 | Plugin | Durable idea it represents | Trade-off to weigh |
 |--------|----------------------------|--------------------|
@@ -1047,7 +1047,7 @@ The Container Runtime Interface (CRI) is the main protocol for the communication
 
 **Success Criteria**: **Lesson advice.** You are done when you can support each claim with command output rather than memory or plugin-name guessing.
 
-- [ ] containerRuntimeVersion: ContainerRuntime Version reported by the node through runtime remote API (e.g. containerd://1.4.2).
+- [ ] containerRuntimeVersion: ContainerRuntime Version reported by the node through runtime remote API (e.g. `containerd://1.4.2`).
 - [ ] Showed which cgroup driver the kubelet adopted from the runtime, and why the runtime's setting decides.
 - [ ] Identified the CNI plugin and matched its agent Pod to the node's configuration file and binaries.
 - [ ] configuration file (default /etc/cni/net.d). bin dir (default /opt/cni/bin).
