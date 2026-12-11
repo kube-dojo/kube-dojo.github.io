@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
-  "page_sha256": "ed3acdb62372620dadbeaa4bd0147717a25a77e89692d3deafacd5c4c4e38754",
+  "page_sha256": "a5364e8f73b1f33210e69b3fa89d37afdca459cecd44afce80b1d7430ca0480f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -209,7 +209,7 @@
       "heading": "Task 6: Troubleshoot a Binding That Points at the Wrong Subject",
       "line": 1256,
       "lang": "bash",
-      "sha256": "ba950dcc4f74b016fb442e0dae6cb90643a0e3d7dd107fd2103f24d3e2168486",
+      "sha256": "c8df7c02bf3e9898cdce088101a0bf95c2c285ddee3714cba0977af5b69ee911",
       "statements": 4,
       "run": "required",
       "expect_output": [

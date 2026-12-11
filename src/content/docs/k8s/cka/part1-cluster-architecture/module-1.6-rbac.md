@@ -14,7 +14,7 @@ revision_pending: false
 
 > **Complexity**: `[MEDIUM]` - CKA competency "Manage role based access control (RBAC)" (Cluster Architecture, Installation and Configuration)
 >
-> **Time to Complete**: 60-75 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
+> **Time to Complete**: The section index allocates 40-50 minutes to this module.
 >
 > **Prerequisites**: Module 1.1 (Control Plane), understanding of namespaces
 >
@@ -1257,7 +1257,7 @@ Inspect `wrong-binding` in `debug-rbac` and compare the subject's name and names
 rbaclab get rolebinding wrong-binding --namespace debug-rbac -o jsonpath='{.subjects}{"\n"}'
 # [{"kind":"ServiceAccount","name":"other-sa","namespace":"debug-rbac"}]
 
-# Subjects are mutable, but replacing the binding keeps the fix obvious in review
+# Subjects are mutable
 rbaclab delete rolebinding wrong-binding --namespace debug-rbac
 rbaclab create rolebinding secret-reader-debug-sa --role=secret-reader \
   --serviceaccount=debug-rbac:debug-sa --namespace debug-rbac
