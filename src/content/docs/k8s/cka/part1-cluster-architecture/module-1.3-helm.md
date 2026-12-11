@@ -13,7 +13,7 @@ lab:
 ---
 > **Complexity**: `[MEDIUM]` - The CKA curriculum asks you to use Helm to install cluster components.
 >
-> **Time to Complete**: 40-50 minutes for the reading; allow about 40 minutes more for the hands-on exercise. Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: The Part 1 index allocates 40–50 minutes to this module. The standalone kind exercise has no measured duration.
 >
 > **Prerequisites**: Module 0.1 (working cluster), basic YAML knowledge
 >
@@ -941,7 +941,7 @@ else
     HELMLAB_CLUSTER=cka-helm-$(printf %s "${HELMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58 &&
     printf '%s\n' "$HELMLAB_DOCKER_ID" > "$HELMLAB_DIR/docker-id" &&
-    printf 'HELMLAB_DIR=%s\nHELMLAB_CLUSTER=%s\nHELMLAB_DOCKER_ID=%s\n' "$HELMLAB_DIR" "$HELMLAB_CLUSTER" "$HELMLAB_DOCKER_ID" &&
+    printf 'HELMLAB_DIR=%s\nHELMLAB_CLUSTER=%s\n%s\n' "$HELMLAB_DIR" "$HELMLAB_CLUSTER" 'HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")' &&
     { curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE" &&
       curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
         echo 'Could not download the Helm v4.3.2 archive from get.helm.sh; nothing installed.' >&2
@@ -987,7 +987,7 @@ else
 fi
 ```
 
-**Setup checkpoint.** Continue only when the block printed the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `lk version` shows a server version of `v1.37.0`, `lh version` prints `v4.3.2`, and the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`. Stop if `kind create cluster` fails.
+**Setup checkpoint.** Continue only when the block printed the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")` lines, kind reported the cluster ready, `lk version` shows a server version of `v1.37.0`, `lh version` prints `v4.3.2`, and the three `HELM_..._HOME` lines all point under `$HELMLAB_DIR/helm`. The `HELMLAB_DOCKER_ID=` assignment reads the run's `docker-id` file after `HELMLAB_DIR` is set. Stop if `kind create cluster` fails.
 
 **Name collision recovery.** If kind reports that nodes already exist for a cluster with this name, leave those nodes alone. Remove this run's directory with the following command and run Setup again for a new name.
 
@@ -999,7 +999,7 @@ When a creation step fails, kind tries to delete the nodes unless `--retain` was
 
 Setup names the cluster `cka-helm-` plus this run's `mktemp` directory suffix in lower case.
 
-**Lesson advice.** For creation failures other than the name collision above, check that `docker info --format '{{.ID}}'` still prints `$HELMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If it lists this run's exact name, set `HELMLAB_CREATED=true` and run Cleanup. If it succeeds and the name is absent, remove the run's files with the following command. If the listing fails, keep the directory and variables and try again once Docker answers.
+**Lesson advice.** If you need to recover the run variables in a new Bash session, paste the three assignment lines Setup printed in order. For creation failures other than the name collision above, check that `docker info --format '{{.ID}}'` still prints `$HELMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If it lists this run's exact name, set `HELMLAB_CREATED=true` and run Cleanup. If it succeeds and the name is absent, remove the run's files with the following command. If the listing fails, keep the directory and variables and try again once Docker answers.
 
 ```bash
 : "${HELMLAB_DIR:?run the Setup block first}"; rm -f "$HELMLAB_DIR/kubeconfig"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
@@ -1282,7 +1282,12 @@ helmlab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run helmlab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$HELMLAB_CLUSTER" --kubeconfig "$HELMLAB_DIR/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$HELMLAB_CLUSTER" --kubeconfig "$HELMLAB_DIR/kubeconfig" || {
+    if [[ -e "$HELMLAB_DIR/kubeconfig.lock" ]]; then
+      echo "Check $HELMLAB_DIR/kubeconfig.lock before retrying Cleanup. See Lesson advice below." >&2
+    fi
+    return 1
+  }
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $HELMLAB_DIR until deletion of $HELMLAB_CLUSTER is confirmed." >&2; return 1
   fi
@@ -1311,7 +1316,7 @@ Kind can delete the nodes before returning a kubeconfig error. Cleanup leaves th
 kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 
 **Lesson advice.** If you stopped after Task 5 and are finished with this run, use Cleanup to remove its cluster. If Cleanup reports that the run directory holds files it did not create, move those files out, leave the `docker-id` file in place, and run the Cleanup block again.
-If kind reports `failed to update kubeconfig`, check whether another process is using the run's kubeconfig. If the file is invalid, move that run-local file aside after confirming no process is using it, then run Cleanup again.
+If kind reports `failed to update kubeconfig`, stop any other process that might write this run's kubeconfig before retrying. If kind also reports `failed to lock config file` and the lock remains after those processes have stopped, remove only this run's stale lock with `rm -- "${HELMLAB_DIR:?set the run directory first}/kubeconfig.lock"`, then run Cleanup again. If kind instead reports that the kubeconfig is invalid, move that run-local file aside while those processes are stopped, then run Cleanup again.
 If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-helm.*` shows run directories, and each cluster name is `cka-helm-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; if the record is missing, leave that directory alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `HELMLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it passes the run's explicit kubeconfig when deleting the cluster. Run cleanup only for a directory and cluster you know this exercise created.
 
 ## Sources
