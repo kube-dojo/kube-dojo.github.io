@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: Module 1.1 (Control Plane)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson uses the Kubernetes 1.37 documentation, release notes, and source. The lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson uses the Kubernetes 1.37 documentation, release notes, and source. The in-page Hands-On Exercise pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 The Daily Dojo pack `cka-module-1.2` is withdrawn, and the hub answers an old [Daily Dojo](/daily/#cka-module-1.2) link with the same notice.
 
@@ -55,7 +55,7 @@ Kubernetes grew around a separation of concerns that is easy to miss when you fi
 ┌────────────────────────────────────────────────────────────────┐
 │                   The Kubernetes Philosophy                     │
 │                                                                 │
-│   "Do one thing well, let others do the rest"                  │
+│   Do one thing well, let others do the rest                    │
 │                                                                 │
 │   Kubernetes Core:                                             │
 │   ✓ API and resource management                                │
@@ -79,7 +79,9 @@ That delegation is not a lack of responsibility; it is a contract model. Kuberne
 | **CNI** (Container Network Interface) | Give each Pod sandbox its network | the container runtime, by executing plugin binaries | kindnet, Calico, Cilium, Flannel |
 | **CSI** (Container Storage Interface) | Provision, attach, and mount volumes | CSI sidecars and kubelet, over gRPC to the driver | AWS EBS, GCE PD, Azure Disk, Ceph CSI |
 
-The table looks simple, but the sequencing matters. Kubelet uses CRI to create a Pod sandbox and run containers. During sandbox creation the runtime, not the kubelet, invokes CNI plugins to place the sandbox in the cluster network. Separately, when a Pod needs a persistent volume, Kubernetes controllers, CSI sidecar containers, and kubelet coordinate with the CSI driver so that a volume exists, is attached to the right node, and is mounted into the container. When one layer fails, higher layers often show only a generic waiting state, so the CKA skill is to connect the waiting state to the interface that should have advanced next.
+The table looks simple, but the sequencing matters. Kubelet uses CRI to create a Pod sandbox and run containers. During sandbox creation the runtime, not the kubelet, invokes CNI plugins to place the sandbox in the cluster network. Separately, when a Pod needs a persistent volume, Kubernetes controllers, CSI sidecar containers, and kubelet coordinate with the CSI driver so that a volume exists, is attached to the right node, and is mounted into the container. When one layer fails, higher layers often show only a generic waiting state.
+
+**Lesson advice.** The CKA skill is to connect the waiting state to the interface that should have advanced next.
 
 **Pause and predict:** if the API server and scheduler are healthy, but no CNI configuration exists on a worker node, what happens to that Node object, and where will a new Pod meant for that node get stuck?
 
@@ -174,7 +176,7 @@ If your answer is `containerd://` or `cri-o://` followed by a version, you are t
 
 </details>
 
-`crictl` reads its endpoint from `/etc/crictl.yaml` or the `--runtime-endpoint` flag. **Lesson advice.** The Kubernetes `crictl` guide recommends the `crictl` release that corresponds to your Kubernetes version. **Lesson advice.** Treat a `crictl` connection error as a question about the endpoint before treating it as a dead runtime: compare the `crictl` endpoint with the kubelet's `containerRuntimeEndpoint` first.
+For example, `crictl` can read its endpoint from `/etc/crictl.yaml` or accept it through the `--runtime-endpoint` flag. **Lesson advice.** The Kubernetes `crictl` guide recommends the `crictl` release that corresponds to your Kubernetes version. **Lesson advice.** Treat a `crictl` connection error as a question about the endpoint before treating it as a dead runtime: compare the `crictl` endpoint with the kubelet's `containerRuntimeEndpoint` first.
 
 ```bash
 # Container runtime not responding
@@ -193,7 +195,9 @@ sudo grep -h containerRuntimeEndpoint /var/lib/kubelet/config.yaml /var/lib/kube
 
 CRI troubleshooting starts with the symptom. **Lesson advice.** If the node is `NotReady` and its `Ready` condition message mentions the container runtime, inspect the runtime service first. **Lesson advice.** If Pods are stuck waiting for images, check image pull events, registry reachability, and runtime logs. If kubelet cannot connect to a socket, the service may be stopped, the endpoint path may be wrong, or a distribution-specific configuration may have changed. **Lesson advice.** You do not need to debug kernel namespaces first; you need to prove kubelet can reach a healthy CRI service and that the service can perform the requested image and container lifecycle operations.
 
-A useful habit is to read the node as a pipeline. The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. Sandbox creation can fail during CNI network setup. After sandbox setup, an image pull can fail before container creation, or the container can be created and then fail to start. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
+**Lesson advice.** A useful habit is to read the node as a pipeline.
+
+The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. Sandbox creation can fail during CNI network setup. After sandbox setup, an image pull can fail before container creation, or the container can be created and then fail to start. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
 
 ### cgroup Drivers and cgroup v2
 

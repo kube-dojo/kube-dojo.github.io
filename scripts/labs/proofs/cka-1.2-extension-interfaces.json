@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "c5e98a17bb482dbfca1afdae637518f5c7052bb0b1bd9aa73847e4680d0cc940",
+  "page_sha256": "5cde2f52de2783077f8b5cc0e06590a8584ab1b573bbba442975974a71f58bc0",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 669,
+      "line": 673,
       "lang": "bash",
       "sha256": "263b883126e82a5a554f07066a39372e18ccc358314ee7601b44b8afd0be2a1d",
       "statements": 3,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 707,
+      "line": 711,
       "lang": "bash",
       "sha256": "2b1350f790518da7b74703babe6ad09ef89db8c395744fc26cdc085fd11e0436",
       "statements": 2,
@@ -42,7 +42,7 @@
     {
       "n": 3,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 728,
+      "line": 732,
       "lang": "bash",
       "sha256": "eee292e78804ebcd93eb0a1cb4d405cd4173c763540ec5e64537ff00d16502e3",
       "statements": 9,
@@ -70,7 +70,7 @@
     {
       "n": 4,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 763,
+      "line": 767,
       "lang": "bash",
       "sha256": "b02f606b6abc729be14b942d18bffc2c8a2d0810cbf20601a8a83f7ad4cd8137",
       "statements": 4,
@@ -91,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 784,
+      "line": 788,
       "lang": "bash",
       "sha256": "bd3731793642e397ce0c6cae52dbc95406e1e4fa35f6c905285a9d172fb98ea9",
       "statements": 6,
@@ -109,7 +109,7 @@
     {
       "n": 6,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 809,
+      "line": 813,
       "lang": "bash",
       "sha256": "a27644047a42accd773280092ee4962c25266408c5f260026442d83a7f045870",
       "statements": 13,
@@ -136,7 +136,7 @@
     {
       "n": 7,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 878,
+      "line": 882,
       "lang": "bash",
       "sha256": "9fcf366a2b6d758ea87e9a7cc450650368f129d72aecd859ce3cec80fba96fe2",
       "statements": 1,
@@ -148,7 +148,7 @@
     {
       "n": 8,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 896,
+      "line": 900,
       "lang": "bash",
       "sha256": "f226c014607f8ff6c305ab0aebdebc6ff699b910a227a1d2f2b6354a99a7a97c",
       "statements": 11,
@@ -172,7 +172,7 @@
     {
       "n": 9,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 940,
+      "line": 944,
       "lang": "bash",
       "sha256": "21574ab23e8afb58a704044fc8306820273d2e5eda5d275401e674e5a36b7c6f",
       "statements": 6,
@@ -193,7 +193,7 @@
     {
       "n": 10,
       "heading": "Practice Drills",
-      "line": 991,
+      "line": 995,
       "lang": "bash",
       "sha256": "be026b4262bb03da4cf79de22f7f41b24a20f245f7c9be529d3b4f4cfd2eb1d4",
       "run": "skip",
@@ -202,7 +202,7 @@
     {
       "n": 11,
       "heading": "Practice Drills",
-      "line": 998,
+      "line": 1002,
       "lang": "bash",
       "sha256": "e6a4d8f7e48a1e5ec5e21fe9dcccceb29626330e3b724e08597f94cac0c4215b",
       "run": "skip",
@@ -211,7 +211,7 @@
     {
       "n": 12,
       "heading": "Practice Drills",
-      "line": 1008,
+      "line": 1012,
       "lang": "bash",
       "sha256": "96621111c9b552040d6049009fba22412e2f907c97b50444e83910d4b1176bcb",
       "run": "skip",
@@ -220,7 +220,7 @@
     {
       "n": 13,
       "heading": "Practice Drills",
-      "line": 1014,
+      "line": 1018,
       "lang": "bash",
       "sha256": "e6b5909857b372349a83eca1b2428ab568305e69c4549a8ffdf98300797175a5",
       "run": "skip",
@@ -229,7 +229,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1022,
+      "line": 1026,
       "lang": "bash",
       "sha256": "ab35609a25ab8489ce48d4a0e8329dbd9aa9dca5599b3d3673389735f3826b8a",
       "run": "skip",
@@ -238,7 +238,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 1082,
+      "line": 1086,
       "lang": "bash",
       "sha256": "2950e6f82b0ab59775e7c0ebf77fafdeb0ad4aedc8ec12806a698f9ffc09e637",
       "statements": 2,
