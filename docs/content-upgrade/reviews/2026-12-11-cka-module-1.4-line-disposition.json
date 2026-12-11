@@ -1,0 +1,2478 @@
+{
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+  "page_sha256": "fe9da75cbee52ceb670c900050b9a110540a4ceda3292baf928bdc83c6be9f87",
+  "counts": {
+    "fence_lines": 703,
+    "fence_covered_before": 454,
+    "fence_covered_after": 703,
+    "fence_uncovered_after": 0,
+    "page_lines_before": 1089,
+    "page_lines_after": 1088,
+    "page_covered_before": 727,
+    "page_covered_after": 1004,
+    "page_covered_with_reseed": 1004,
+    "lines_reserved_for_lab_reseed": 0,
+    "dispositions": {
+      "claim": 278,
+      "non-assertive": 84
+    },
+    "new_fence_claims": 42,
+    "new_other_claims": 29,
+    "retired_claims": [
+      "CKA14-F0329"
+    ],
+    "pending_lab_claims": 45
+  },
+  "lines": [
+    {
+      "line": 16,
+      "text": ">",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 18,
+      "text": ">",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 20,
+      "text": ">",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 27,
+      "text": "## Learning Outcomes",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 39,
+      "text": "## Why This Module Matters",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 48,
+      "text": ">",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 53,
+      "text": "## Part 1: The Mental Model",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 104,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 105,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 109,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 113,
+      "text": "## Part 2: Build a Clean Base",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E40114"
+    },
+    {
+      "line": 213,
+      "text": "## Part 3: Add Overlays Without Copying the Base",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E40214"
+    },
+    {
+      "line": 248,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 249,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 253,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 330,
+      "text": "## Part 4: Transformers as Controlled Bulk Edits",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 426,
+      "text": "## Part 5: Patches and Why Names Matter",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 507,
+      "text": "### Deprecated Fields You Will Still Meet",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E40508"
+    },
+    {
+      "line": 546,
+      "text": "## Part 6: ConfigMap and Secret Generators",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 565,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write the example environment input with a here-document.",
+      "claim_id": "CKA14-E30562"
+    },
+    {
+      "line": 621,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 622,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 626,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 650,
+      "text": "## Part 7: Debugging Kustomize Like an Operator",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 722,
+      "text": "### Where kubectl and the Standalone Binary Differ",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E40723"
+    },
+    {
+      "line": 744,
+      "text": "## Part 8: Kustomize vs Helm vs Plain Manifests",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 770,
+      "text": "## Part 9: Worked Example - Fix a Broken Production Overlay",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 849,
+      "text": "## Did You Know?",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 858,
+      "text": "## Common Mistakes",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 876,
+      "text": "## Quiz",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 882,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 883,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 887,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 891,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 892,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 896,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 900,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 901,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 905,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 909,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 910,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 914,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 918,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 919,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 923,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 927,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 928,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 932,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 936,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 937,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 941,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 945,
+      "text": "   <details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 946,
+      "text": "   <summary>Answer</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 950,
+      "text": "   </details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 954,
+      "text": "## Hands-On Exercise",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 964,
+      "text": "### Setup",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 971,
+      "text": "kzlab() {",
+      "disposition": "claim",
+      "reason": "Route lab kubectl calls through its kubeconfig, cache, and kind context.",
+      "claim_id": "CKA14-E30972"
+    },
+    {
+      "line": 972,
+      "text": "  command kubectl --kubeconfig \"${KZLAB_DIR:?run the Setup block first}/kubeconfig\" \\",
+      "disposition": "claim",
+      "reason": "Route lab kubectl calls through its kubeconfig, cache, and kind context.",
+      "claim_id": "CKA14-E30972"
+    },
+    {
+      "line": 973,
+      "text": "    --cache-dir \"$KZLAB_DIR/cache\" \\",
+      "disposition": "claim",
+      "reason": "Route lab kubectl calls through its kubeconfig, cache, and kind context.",
+      "claim_id": "CKA14-E30972"
+    },
+    {
+      "line": 975,
+      "text": "}",
+      "disposition": "claim",
+      "reason": "Route lab kubectl calls through its kubeconfig, cache, and kind context.",
+      "claim_id": "CKA14-E30972"
+    },
+    {
+      "line": 977,
+      "text": "  local out",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 978,
+      "text": "  if out=$(\"${@:2}\" 2>&1); then",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 979,
+      "text": "    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 980,
+      "text": "    return 1",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 981,
+      "text": "  elif [[ $out != *\"$1\"* ]]; then",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 982,
+      "text": "    printf 'UNEXPECTED: the command failed without \"%s\":\\n%s\\n' \"$1\" \"$out\" >&2",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 983,
+      "text": "    return 1",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 984,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 985,
+      "text": "  printf 'Failed as expected: %s\\n' \"$out\"",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 986,
+      "text": "}",
+      "disposition": "claim",
+      "reason": "Run the command arguments and require failure with the named diagnostic.",
+      "claim_id": "CKA14-E30977"
+    },
+    {
+      "line": 987,
+      "text": "kzlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p')",
+      "disposition": "claim",
+      "reason": "Parse the kubectl client minor and apply the setup version and repeat-run guards.",
+      "claim_id": "CKA14-E30988"
+    },
+    {
+      "line": 988,
+      "text": "if [[ -n ${KZLAB_CREATED:-} || -n ${KZLAB_DIR:-} ]]; then",
+      "disposition": "claim",
+      "reason": "Parse the kubectl client minor and apply the setup version and repeat-run guards.",
+      "claim_id": "CKA14-E30988"
+    },
+    {
+      "line": 989,
+      "text": "  echo \"This shell already records lab cluster '${KZLAB_CLUSTER:-unknown}'; run kzlab_cleanup first.\" >&2; false",
+      "disposition": "claim",
+      "reason": "Parse the kubectl client minor and apply the setup version and repeat-run guards.",
+      "claim_id": "CKA14-E30988"
+    },
+    {
+      "line": 990,
+      "text": "elif [[ -z $kzlab_minor || $kzlab_minor -lt 36 || $kzlab_minor -gt 38 ]]; then",
+      "disposition": "claim",
+      "reason": "Parse the kubectl client minor and apply the setup version and repeat-run guards.",
+      "claim_id": "CKA14-E30988"
+    },
+    {
+      "line": 991,
+      "text": "  echo \"kubectl client minor '${kzlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false",
+      "disposition": "claim",
+      "reason": "Parse the kubectl client minor and apply the setup version and repeat-run guards.",
+      "claim_id": "CKA14-E30988"
+    },
+    {
+      "line": 992,
+      "text": "elif ! docker info >/dev/null 2>&1; then",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 993,
+      "text": "  echo 'This lab needs a running Docker daemon; start it first.' >&2; false",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 994,
+      "text": "elif ! KZLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $KZLAB_DOCKER_ID ]]; then",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 995,
+      "text": "  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 996,
+      "text": "  unset KZLAB_DOCKER_ID; false",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 997,
+      "text": "else",
+      "disposition": "claim",
+      "reason": "Require a responding Docker daemon and a nonempty ID.",
+      "claim_id": "CKA14-E30993"
+    },
+    {
+      "line": 998,
+      "text": "  KZLAB_HOME=$PWD &&",
+      "disposition": "claim",
+      "reason": "Make and record the per-run directory and cluster name.",
+      "claim_id": "CKA14-E30999"
+    },
+    {
+      "line": 999,
+      "text": "    KZLAB_DIR=$(mktemp -d /tmp/cka-kustomize.XXXXXXXX) &&",
+      "disposition": "claim",
+      "reason": "Make and record the per-run directory and cluster name.",
+      "claim_id": "CKA14-E30999"
+    },
+    {
+      "line": 1001,
+      "text": "    printf '%s\\n' \"$KZLAB_DOCKER_ID\" > \"$KZLAB_DIR/docker-id\" &&",
+      "disposition": "claim",
+      "reason": "Make and record the per-run directory and cluster name.",
+      "claim_id": "CKA14-E30999"
+    },
+    {
+      "line": 1002,
+      "text": "    printf 'KZLAB_DIR=%s\\nKZLAB_CLUSTER=%s\\nKZLAB_DOCKER_ID=%s\\n' \"$KZLAB_DIR\" \"$KZLAB_CLUSTER\" \"$KZLAB_DOCKER_ID\" &&",
+      "disposition": "claim",
+      "reason": "Make and record the per-run directory and cluster name.",
+      "claim_id": "CKA14-E30999"
+    },
+    {
+      "line": 1004,
+      "text": "      --kubeconfig \"$KZLAB_DIR/kubeconfig\" \\",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1005,
+      "text": "      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1006,
+      "text": "    KZLAB_CREATED=true &&",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1007,
+      "text": "    kzlab version &&",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1008,
+      "text": "    cd -- \"$KZLAB_DIR\"",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1009,
+      "text": "fi",
+      "disposition": "claim",
+      "reason": "Create the named kind cluster with the pinned node image and lab kubeconfig, then report versions and enter the run directory.",
+      "claim_id": "CKA14-E31004"
+    },
+    {
+      "line": 1018,
+      "text": "### Step 1: Create the directory structure",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41019"
+    },
+    {
+      "line": 1021,
+      "text": "mkdir -p webapp/base",
+      "disposition": "claim",
+      "reason": "Create the base, both overlays, and the production config directory.",
+      "claim_id": "CKA14-E31022"
+    },
+    {
+      "line": 1022,
+      "text": "mkdir -p webapp/overlays/dev",
+      "disposition": "claim",
+      "reason": "Create the base, both overlays, and the production config directory.",
+      "claim_id": "CKA14-E31022"
+    },
+    {
+      "line": 1023,
+      "text": "mkdir -p webapp/overlays/prod",
+      "disposition": "claim",
+      "reason": "Create the base, both overlays, and the production config directory.",
+      "claim_id": "CKA14-E31022"
+    },
+    {
+      "line": 1024,
+      "text": "mkdir -p webapp/overlays/prod/config",
+      "disposition": "claim",
+      "reason": "Create the base, both overlays, and the production config directory.",
+      "claim_id": "CKA14-E31022"
+    },
+    {
+      "line": 1027,
+      "text": "### Step 2: Create the base Deployment",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41028"
+    },
+    {
+      "line": 1030,
+      "text": "cat > webapp/base/deployment.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1031,
+      "text": "apiVersion: apps/v1",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1032,
+      "text": "kind: Deployment",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1033,
+      "text": "metadata:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1034,
+      "text": "  name: webapp",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1035,
+      "text": "  labels:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1036,
+      "text": "    app.kubernetes.io/name: webapp",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1037,
+      "text": "    app.kubernetes.io/component: frontend",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1038,
+      "text": "spec:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1039,
+      "text": "  replicas: 1",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1040,
+      "text": "  selector:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1041,
+      "text": "    matchLabels:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1042,
+      "text": "      app.kubernetes.io/name: webapp",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1043,
+      "text": "      app.kubernetes.io/component: frontend",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1044,
+      "text": "  template:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1045,
+      "text": "    metadata:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1046,
+      "text": "      labels:",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1047,
+      "text": "        app.kubernetes.io/name: webapp",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1048,
+      "text": "        app.kubernetes.io/component: frontend",
+      "disposition": "claim",
+      "reason": "Write the base Deployment name, replica count, selector, and matching Pod labels.",
+      "claim_id": "CKA14-E31031"
+    },
+    {
+      "line": 1049,
+      "text": "    spec:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1050,
+      "text": "      containers:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1051,
+      "text": "        - name: webapp",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1052,
+      "text": "          image: nginx:1.25",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1053,
+      "text": "          ports:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1054,
+      "text": "            - containerPort: 80",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1055,
+      "text": "          envFrom:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1056,
+      "text": "            - configMapRef:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1057,
+      "text": "                name: webapp-config",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1058,
+      "text": "          resources:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1059,
+      "text": "            requests:",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1060,
+      "text": "              memory: \"64Mi\"",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1061,
+      "text": "              cpu: \"100m\"",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1062,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Declare the base container image, port, ConfigMap environment source, and requests.",
+      "claim_id": "CKA14-E31050"
+    },
+    {
+      "line": 1065,
+      "text": "### Step 3: Create the base Service",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41066"
+    },
+    {
+      "line": 1068,
+      "text": "cat > webapp/base/service.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1069,
+      "text": "apiVersion: v1",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1070,
+      "text": "kind: Service",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1071,
+      "text": "metadata:",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1072,
+      "text": "  name: webapp",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1073,
+      "text": "  labels:",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1074,
+      "text": "    app.kubernetes.io/name: webapp",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1075,
+      "text": "spec:",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1076,
+      "text": "  selector:",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1077,
+      "text": "    app.kubernetes.io/name: webapp",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1078,
+      "text": "    app.kubernetes.io/component: frontend",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1079,
+      "text": "  ports:",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1080,
+      "text": "    - name: http",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1081,
+      "text": "      port: 80",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1082,
+      "text": "      targetPort: 80",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1083,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write the Service with the example selector and named port mapping.",
+      "claim_id": "CKA14-E31069"
+    },
+    {
+      "line": 1086,
+      "text": "### Step 4: Create the base kustomization",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41087"
+    },
+    {
+      "line": 1089,
+      "text": "cat > webapp/base/kustomization.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1090,
+      "text": "apiVersion: kustomize.config.k8s.io/v1beta1",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1091,
+      "text": "kind: Kustomization",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1093,
+      "text": "resources:",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1094,
+      "text": "  - deployment.yaml",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1095,
+      "text": "  - service.yaml",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1097,
+      "text": "configMapGenerator:",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1098,
+      "text": "  - name: webapp-config",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1099,
+      "text": "    literals:",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1100,
+      "text": "      - LOG_LEVEL=debug",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1101,
+      "text": "      - FEATURE_FLAGS=local",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1102,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Declare the two base resources and two generator literals.",
+      "claim_id": "CKA14-E31090"
+    },
+    {
+      "line": 1105,
+      "text": "### Step 5: Render the base and inspect generated names",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41106"
+    },
+    {
+      "line": 1108,
+      "text": "kzlab kustomize webapp/base/",
+      "disposition": "claim",
+      "reason": "Render the base and filter for the example ConfigMap name.",
+      "claim_id": "CKA14-E31109"
+    },
+    {
+      "line": 1109,
+      "text": "kzlab kustomize webapp/base/ | grep 'webapp-config'",
+      "disposition": "claim",
+      "reason": "Render the base and filter for the example ConfigMap name.",
+      "claim_id": "CKA14-E31109"
+    },
+    {
+      "line": 1114,
+      "text": "### Step 6: Create the development overlay",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41115"
+    },
+    {
+      "line": 1117,
+      "text": "cat > webapp/overlays/dev/kustomization.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1118,
+      "text": "apiVersion: kustomize.config.k8s.io/v1beta1",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1119,
+      "text": "kind: Kustomization",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1121,
+      "text": "resources:",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1122,
+      "text": "  - ../../base",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1124,
+      "text": "namePrefix: dev-",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1125,
+      "text": "namespace: development",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1127,
+      "text": "labels:",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1128,
+      "text": "  - pairs:",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1129,
+      "text": "      environment: dev",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1130,
+      "text": "      app.kubernetes.io/managed-by: kustomize",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1131,
+      "text": "    includeSelectors: false",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1132,
+      "text": "    includeTemplates: true",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1134,
+      "text": "images:",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1135,
+      "text": "  - name: nginx",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1136,
+      "text": "    newTag: \"1.25\"",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1137,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Compose the development overlay with its base, naming, namespace, label, and image options.",
+      "claim_id": "CKA14-E31118"
+    },
+    {
+      "line": 1140,
+      "text": "### Step 7: Render development and verify the transformation",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41141"
+    },
+    {
+      "line": 1143,
+      "text": "kzlab kustomize webapp/overlays/dev/",
+      "disposition": "claim",
+      "reason": "Render development and display context around selector and matchLabels lines.",
+      "claim_id": "CKA14-E31144"
+    },
+    {
+      "line": 1144,
+      "text": "kzlab kustomize webapp/overlays/dev/ | grep -A 3 -E 'selector:|matchLabels:'",
+      "disposition": "claim",
+      "reason": "Render development and display context around selector and matchLabels lines.",
+      "claim_id": "CKA14-E31144"
+    },
+    {
+      "line": 1149,
+      "text": "### Step 8: Create production configuration input",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41150"
+    },
+    {
+      "line": 1152,
+      "text": "cat > webapp/overlays/prod/config/app.env << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write three production environment entries.",
+      "claim_id": "CKA14-E31153"
+    },
+    {
+      "line": 1153,
+      "text": "LOG_LEVEL=info",
+      "disposition": "claim",
+      "reason": "Write three production environment entries.",
+      "claim_id": "CKA14-E31153"
+    },
+    {
+      "line": 1154,
+      "text": "FEATURE_FLAGS=checkout-v2",
+      "disposition": "claim",
+      "reason": "Write three production environment entries.",
+      "claim_id": "CKA14-E31153"
+    },
+    {
+      "line": 1155,
+      "text": "REQUEST_TIMEOUT_SECONDS=10",
+      "disposition": "claim",
+      "reason": "Write three production environment entries.",
+      "claim_id": "CKA14-E31153"
+    },
+    {
+      "line": 1156,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write three production environment entries.",
+      "claim_id": "CKA14-E31153"
+    },
+    {
+      "line": 1159,
+      "text": "### Step 9: Create production patches",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41160"
+    },
+    {
+      "line": 1162,
+      "text": "cat > webapp/overlays/prod/patch-replicas.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1163,
+      "text": "apiVersion: apps/v1",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1164,
+      "text": "kind: Deployment",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1165,
+      "text": "metadata:",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1166,
+      "text": "  name: webapp",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1167,
+      "text": "spec:",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1168,
+      "text": "  replicas: 5",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1169,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write a replica patch with the base Deployment identity.",
+      "claim_id": "CKA14-E31163"
+    },
+    {
+      "line": 1173,
+      "text": "cat > webapp/overlays/prod/patch-resources.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1174,
+      "text": "apiVersion: apps/v1",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1175,
+      "text": "kind: Deployment",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1176,
+      "text": "metadata:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1177,
+      "text": "  name: webapp",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1178,
+      "text": "spec:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1179,
+      "text": "  template:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1180,
+      "text": "    spec:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1181,
+      "text": "      containers:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1182,
+      "text": "        - name: webapp",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1183,
+      "text": "          resources:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1184,
+      "text": "            requests:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1185,
+      "text": "              memory: \"256Mi\"",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1186,
+      "text": "              cpu: \"250m\"",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1187,
+      "text": "            limits:",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1188,
+      "text": "              memory: \"512Mi\"",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1189,
+      "text": "              cpu: \"500m\"",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1190,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write a Deployment patch with CPU and memory requests and limits.",
+      "claim_id": "CKA14-E31174"
+    },
+    {
+      "line": 1193,
+      "text": "### Step 10: Create the production overlay",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41194"
+    },
+    {
+      "line": 1197,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1198,
+      "text": "<summary>Hint: where each requirement goes</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1202,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1204,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1205,
+      "text": "<summary>Solution</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1208,
+      "text": "cat > webapp/overlays/prod/kustomization.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1209,
+      "text": "apiVersion: kustomize.config.k8s.io/v1beta1",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1210,
+      "text": "kind: Kustomization",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1212,
+      "text": "resources:",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1213,
+      "text": "  - ../../base",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1215,
+      "text": "namePrefix: prod-",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1216,
+      "text": "namespace: production",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1218,
+      "text": "labels:",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1219,
+      "text": "  - pairs:",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1220,
+      "text": "      environment: production",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1221,
+      "text": "      app.kubernetes.io/managed-by: kustomize",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1222,
+      "text": "    includeSelectors: false",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1223,
+      "text": "    includeTemplates: true",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1225,
+      "text": "images:",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1226,
+      "text": "  - name: nginx",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1227,
+      "text": "    newTag: \"1.25-alpine\"",
+      "disposition": "claim",
+      "reason": "Declare production overlay resources, naming, namespace, labels, and image tag.",
+      "claim_id": "CKA14-E31209"
+    },
+    {
+      "line": 1229,
+      "text": "configMapGenerator:",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1230,
+      "text": "  - name: webapp-config",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1231,
+      "text": "    behavior: replace",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1232,
+      "text": "    envs:",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1233,
+      "text": "      - config/app.env",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1235,
+      "text": "patches:",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1236,
+      "text": "  - path: patch-replicas.yaml",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1237,
+      "text": "  - path: patch-resources.yaml",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1238,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Declare replacement generator input and two patch file paths.",
+      "claim_id": "CKA14-E31230"
+    },
+    {
+      "line": 1243,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1245,
+      "text": "### Step 11: Render production and verify specific fields",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41246"
+    },
+    {
+      "line": 1248,
+      "text": "kzlab kustomize webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Render production and filter for the named fields and generated keys.",
+      "claim_id": "CKA14-E31249"
+    },
+    {
+      "line": 1249,
+      "text": "kzlab kustomize webapp/overlays/prod/ | grep -E \"name:|namespace:|replicas:|image:|memory:|cpu:|LOG_LEVEL|FEATURE_FLAGS|TIMEOUT\"",
+      "disposition": "claim",
+      "reason": "Render production and filter for the named fields and generated keys.",
+      "claim_id": "CKA14-E31249"
+    },
+    {
+      "line": 1254,
+      "text": "### Step 12: Validate without changing the cluster, then prepare namespaces",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41255"
+    },
+    {
+      "line": 1257,
+      "text": "kzlab apply --dry-run=client -k webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Preview with client dry run, create namespaces, perform server dry run, then check the production diff.",
+      "claim_id": "CKA14-E31258"
+    },
+    {
+      "line": 1258,
+      "text": "kzlab create namespace development",
+      "disposition": "claim",
+      "reason": "Preview with client dry run, create namespaces, perform server dry run, then check the production diff.",
+      "claim_id": "CKA14-E31258"
+    },
+    {
+      "line": 1259,
+      "text": "kzlab create namespace production",
+      "disposition": "claim",
+      "reason": "Preview with client dry run, create namespaces, perform server dry run, then check the production diff.",
+      "claim_id": "CKA14-E31258"
+    },
+    {
+      "line": 1260,
+      "text": "kzlab apply --dry-run=server -k webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Preview with client dry run, create namespaces, perform server dry run, then check the production diff.",
+      "claim_id": "CKA14-E31258"
+    },
+    {
+      "line": 1261,
+      "text": "kzlab_must_fail 'name: prod-webapp' kzlab diff -k webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Preview with client dry run, create namespaces, perform server dry run, then check the production diff.",
+      "claim_id": "CKA14-E31258"
+    },
+    {
+      "line": 1266,
+      "text": "### Step 13: Apply development and production",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41267"
+    },
+    {
+      "line": 1269,
+      "text": "kzlab apply -k webapp/overlays/dev/",
+      "disposition": "claim",
+      "reason": "Apply both overlays and watch their Deployments with a timeout.",
+      "claim_id": "CKA14-E31270"
+    },
+    {
+      "line": 1270,
+      "text": "kzlab apply -k webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Apply both overlays and watch their Deployments with a timeout.",
+      "claim_id": "CKA14-E31270"
+    },
+    {
+      "line": 1271,
+      "text": "kzlab rollout status deployment/dev-webapp -n development --timeout=180s",
+      "disposition": "claim",
+      "reason": "Apply both overlays and watch their Deployments with a timeout.",
+      "claim_id": "CKA14-E31270"
+    },
+    {
+      "line": 1272,
+      "text": "kzlab rollout status deployment/prod-webapp -n production --timeout=180s",
+      "disposition": "claim",
+      "reason": "Apply both overlays and watch their Deployments with a timeout.",
+      "claim_id": "CKA14-E31270"
+    },
+    {
+      "line": 1277,
+      "text": "### Step 14: Verify cluster state",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41278"
+    },
+    {
+      "line": 1280,
+      "text": "kzlab get deploy,svc,configmap -n development",
+      "disposition": "claim",
+      "reason": "List resources and Pods by namespace and extract the replica count and image via JSONPath.",
+      "claim_id": "CKA14-E31281"
+    },
+    {
+      "line": 1281,
+      "text": "kzlab get deploy,svc,configmap -n production",
+      "disposition": "claim",
+      "reason": "List resources and Pods by namespace and extract the replica count and image via JSONPath.",
+      "claim_id": "CKA14-E31281"
+    },
+    {
+      "line": 1282,
+      "text": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{\"\\n\"}'",
+      "disposition": "claim",
+      "reason": "List resources and Pods by namespace and extract the replica count and image via JSONPath.",
+      "claim_id": "CKA14-E31281"
+    },
+    {
+      "line": 1283,
+      "text": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{\"\\n\"}'",
+      "disposition": "claim",
+      "reason": "List resources and Pods by namespace and extract the replica count and image via JSONPath.",
+      "claim_id": "CKA14-E31281"
+    },
+    {
+      "line": 1284,
+      "text": "kzlab get pods -n production -l environment=production",
+      "disposition": "claim",
+      "reason": "List resources and Pods by namespace and extract the replica count and image via JSONPath.",
+      "claim_id": "CKA14-E31281"
+    },
+    {
+      "line": 1285,
+      "text": "kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL",
+      "disposition": "claim",
+      "reason": "Run printenv for the named variable in the production Deployment's container.",
+      "claim_id": "CKA14-E31286"
+    },
+    {
+      "line": 1290,
+      "text": "### Step 15: Meet a deprecated field without changing the cluster",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41291"
+    },
+    {
+      "line": 1295,
+      "text": "mkdir -p webapp/overlays/legacy",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1296,
+      "text": "cat > webapp/overlays/legacy/kustomization.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1297,
+      "text": "apiVersion: kustomize.config.k8s.io/v1beta1",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1298,
+      "text": "kind: Kustomization",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1300,
+      "text": "bases:",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1301,
+      "text": "  - ../dev",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1303,
+      "text": "commonLabels:",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1304,
+      "text": "  team: web",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1305,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Write the legacy overlay using bases and commonLabels.",
+      "claim_id": "CKA14-E31296"
+    },
+    {
+      "line": 1306,
+      "text": "kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml",
+      "disposition": "claim",
+      "reason": "Render the legacy overlay, inspect the selector, and expect server dry run to reject the changed selector.",
+      "claim_id": "CKA14-E31307"
+    },
+    {
+      "line": 1307,
+      "text": "kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'",
+      "disposition": "claim",
+      "reason": "Render the legacy overlay, inspect the selector, and expect server dry run to reject the changed selector.",
+      "claim_id": "CKA14-E31307"
+    },
+    {
+      "line": 1308,
+      "text": "kzlab_must_fail 'field is immutable' kzlab apply --dry-run=server -k webapp/overlays/legacy/",
+      "disposition": "claim",
+      "reason": "Render the legacy overlay, inspect the selector, and expect server dry run to reject the changed selector.",
+      "claim_id": "CKA14-E31307"
+    },
+    {
+      "line": 1315,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1316,
+      "text": "<summary>Hint: what the warnings name</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1320,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1322,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1323,
+      "text": "<summary>Solution</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1326,
+      "text": "cat > webapp/overlays/legacy/kustomization.yaml << 'EOF'",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1327,
+      "text": "apiVersion: kustomize.config.k8s.io/v1beta1",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1328,
+      "text": "kind: Kustomization",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1330,
+      "text": "resources:",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1331,
+      "text": "  - ../dev",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1333,
+      "text": "labels:",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1334,
+      "text": "  - pairs:",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1335,
+      "text": "      team: web",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1336,
+      "text": "    includeSelectors: true",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1337,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Migrate the legacy overlay to resources and labels with selectors included.",
+      "claim_id": "CKA14-E31327"
+    },
+    {
+      "line": 1338,
+      "text": "kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-new.yaml",
+      "disposition": "claim",
+      "reason": "Compare both renders and check the live selector.",
+      "claim_id": "CKA14-E31339"
+    },
+    {
+      "line": 1339,
+      "text": "diff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'",
+      "disposition": "claim",
+      "reason": "Compare both renders and check the live selector.",
+      "claim_id": "CKA14-E31339"
+    },
+    {
+      "line": 1340,
+      "text": "kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{\"\\n\"}'",
+      "disposition": "claim",
+      "reason": "Compare both renders and check the live selector.",
+      "claim_id": "CKA14-E31339"
+    },
+    {
+      "line": 1343,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1347,
+      "text": "### Step 16: Break and repair one overlay on purpose",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41348"
+    },
+    {
+      "line": 1350,
+      "text": "cp webapp/overlays/prod/kustomization.yaml prod-kustomization.good",
+      "disposition": "claim",
+      "reason": "Save the working overlay and use an extended regular expression to rewrite its base path.",
+      "claim_id": "CKA14-E31351"
+    },
+    {
+      "line": 1351,
+      "text": "sed -E 's#^([[:space:]]*-[[:space:]]*)\\.\\./\\.\\./base/?[[:space:]]*$#\\1../base#' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml",
+      "disposition": "claim",
+      "reason": "Save the working overlay and use an extended regular expression to rewrite its base path.",
+      "claim_id": "CKA14-E31351"
+    },
+    {
+      "line": 1352,
+      "text": "kzlab_must_fail \"accumulating resources from '../base'\" kzlab kustomize webapp/overlays/prod/",
+      "disposition": "claim",
+      "reason": "Save the working overlay and use an extended regular expression to rewrite its base path.",
+      "claim_id": "CKA14-E31351"
+    },
+    {
+      "line": 1357,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1358,
+      "text": "<summary>Hint: what the quoted path means</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1362,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1364,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1365,
+      "text": "<summary>Solution</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1368,
+      "text": "cp prod-kustomization.good webapp/overlays/prod/kustomization.yaml",
+      "disposition": "claim",
+      "reason": "Restore the working overlay and print the diff exit status.",
+      "claim_id": "CKA14-E31369"
+    },
+    {
+      "line": 1369,
+      "text": "kzlab diff -k webapp/overlays/prod/; echo \"diff exit status: $?\"",
+      "disposition": "claim",
+      "reason": "Restore the working overlay and print the diff exit status.",
+      "claim_id": "CKA14-E31369"
+    },
+    {
+      "line": 1372,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1376,
+      "text": "### Prediction cards: labels, generators, and patches",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41377"
+    },
+    {
+      "line": 1382,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1383,
+      "text": "<summary>What the default labels field does to a selector</summary>",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41384"
+    },
+    {
+      "line": 1387,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1391,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1392,
+      "text": "<summary>Which keys merge keeps</summary>",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41393"
+    },
+    {
+      "line": 1396,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1400,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1401,
+      "text": "<summary>What a JSON patch without a target does</summary>",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41402"
+    },
+    {
+      "line": 1405,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1409,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1410,
+      "text": "<summary>Which patch runs first after edit fix</summary>",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41411"
+    },
+    {
+      "line": 1414,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1428,
+      "text": "### Cleanup",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 1433,
+      "text": "kzlab_cleanup() {",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1434,
+      "text": "  local clusters daemon recorded extra",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1435,
+      "text": "  [[ ${KZLAB_CREATED:-} == true && -n ${KZLAB_CLUSTER:-} && -d ${KZLAB_DIR:-} && -n ${KZLAB_DOCKER_ID:-} ]] || {",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1436,
+      "text": "    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1437,
+      "text": "  }",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1440,
+      "text": "    echo \"$KZLAB_DIR and $KZLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed.\" >&2; return 1",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1441,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1444,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Refuse cleanup without the setup state, matching directory and cluster ID, and original daemon record.",
+      "claim_id": "CKA14-E31434"
+    },
+    {
+      "line": 1446,
+      "text": "    echo \"Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run kzlab_cleanup again.\" >&2; return 1",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1447,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1451,
+      "text": "    echo \"Cannot list kind clusters; kept $KZLAB_DIR until deletion of $KZLAB_CLUSTER is confirmed.\" >&2; return 1",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1452,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1454,
+      "text": "    echo \"kind still lists $KZLAB_CLUSTER; run kzlab_cleanup again.\" >&2; return 1",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1455,
+      "text": "  fi",
+      "disposition": "claim",
+      "reason": "Require the same Docker daemon, delete the named cluster, and check its absence.",
+      "claim_id": "CKA14-E31446"
+    },
+    {
+      "line": 1460,
+      "text": "  echo \"Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR.\"",
+      "disposition": "claim",
+      "reason": "Remove the known lab paths, leave extra files, and clear the lab shell state.",
+      "claim_id": "CKA14-E31457"
+    },
+    {
+      "line": 1463,
+      "text": "}",
+      "disposition": "claim",
+      "reason": "Remove the known lab paths, leave extra files, and clear the lab shell state.",
+      "claim_id": "CKA14-E31457"
+    },
+    {
+      "line": 1473,
+      "text": "## Practice Drills",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 1477,
+      "text": "### Drill 1: Preview Before Apply",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41478"
+    },
+    {
+      "line": 1501,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the Deployment manifest here-document in the preview drill.",
+      "claim_id": "CKA14-E31484"
+    },
+    {
+      "line": 1509,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the kustomization here-document in the preview drill.",
+      "claim_id": "CKA14-E31504"
+    },
+    {
+      "line": 1520,
+      "text": "### Drill 2: Repair a Patch Name",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41521"
+    },
+    {
+      "line": 1544,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the Deployment here-document in the patch drill.",
+      "claim_id": "CKA14-E31527"
+    },
+    {
+      "line": 1552,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the base configuration here-document in the patch drill.",
+      "claim_id": "CKA14-E31547"
+    },
+    {
+      "line": 1561,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the replica patch here-document in the patch drill.",
+      "claim_id": "CKA14-E31555"
+    },
+    {
+      "line": 1574,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the overlay here-document in the patch drill.",
+      "claim_id": "CKA14-E31564"
+    },
+    {
+      "line": 1581,
+      "text": "### Drill 3: Generator Hash Observation",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41582"
+    },
+    {
+      "line": 1595,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the first generator manifest here-document in the hash drill.",
+      "claim_id": "CKA14-E31588"
+    },
+    {
+      "line": 1607,
+      "text": "EOF",
+      "disposition": "claim",
+      "reason": "Finish the changed generator manifest here-document in the hash drill.",
+      "claim_id": "CKA14-E31600"
+    },
+    {
+      "line": 1614,
+      "text": "### Drill 4: Choose the Right Tool",
+      "disposition": "claim",
+      "reason": "The heading names the lesson task or prediction as written.",
+      "claim_id": "CKA14-E41615"
+    },
+    {
+      "line": 1622,
+      "text": "<details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1623,
+      "text": "<summary>Suggested reasoning</summary>",
+      "disposition": "non-assertive",
+      "reason": "Disclosure control label for nearby content."
+    },
+    {
+      "line": 1627,
+      "text": "</details>",
+      "disposition": "non-assertive",
+      "reason": "Markup delimiter with no proposition."
+    },
+    {
+      "line": 1631,
+      "text": "## Sources",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    },
+    {
+      "line": 1658,
+      "text": "## Next Module",
+      "disposition": "non-assertive",
+      "reason": "Section label has no proposition."
+    }
+  ]
+}
