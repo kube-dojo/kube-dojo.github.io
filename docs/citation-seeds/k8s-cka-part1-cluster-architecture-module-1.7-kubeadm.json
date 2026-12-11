@@ -4674,7 +4674,7 @@
     },
     {
       "claim_id": "C1213-01",
-      "claim_text": "Expected results: after the move, the mirror Pod disappears. The runtime can still list the scheduler container while it stops. When a successful listing shows no running scheduler, the block prints `Running scheduler containers: []`. After the move back, the Pod reappears, becomes `Ready` (`pod/kube-scheduler-<node> condition met`), runs in a new container, and the last line reads `Scheduler restored in new container <id>.`",
+      "claim_text": "When a successful listing shows no running scheduler, the block prints `Running scheduler containers: []`. After the move back, the Pod reappears, becomes `Ready` (`pod/kube-scheduler-<node> condition met`), runs in a new container, and the last line reads `Scheduler restored in new container <id>.`",
       "line_start": 1213,
       "line_end": 1213,
       "kind": "lab_run",
@@ -4782,18 +4782,13 @@
     },
     {
       "claim_id": "C1314-01",
-      "claim_text": "Expected results: both `drain-test` Pods run on the worker. After `cordon`, the worker's STATUS is `Ready,SchedulingDisabled`. The drain warns that it is ignoring the DaemonSet-managed `kindnet` and `kube-proxy` Pods, evicts both `drain-test` Pods and any other evictable Pod on the worker (a CoreDNS Pod on the worker can move to the control-plane node because it tolerates the control-plane taint), and ends with `node/<worker> drained`. The replacement `drain-test` Pods stay `Pending`, because the worker is cordoned and the control-plane node is tainted. After `uncordon`, the rollout completes, both Pods run on the worker again",
+      "claim_text": "Expected results: both `drain-test` Pods run on the worker. After `cordon`, the worker's STATUS is `Ready,SchedulingDisabled`.",
       "line_start": 1314,
       "line_end": 1314,
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s3/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s5/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout"
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s5/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -4973,13 +4968,13 @@
     },
     {
       "claim_id": "C1402-01",
-      "claim_text": "Expected results: `cordon-test` stays `Pending` while the worker is cordoned, because the only other node is the tainted control plane; after `uncordon` it is scheduled to the worker.",
+      "claim_text": "Expected results: `cordon-test` stays `Pending` while the worker is cordoned",
       "line_start": 1402,
       "line_end": 1402,
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s4/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout"
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -5010,15 +5005,14 @@
     },
     {
       "claim_id": "C1480-01",
-      "claim_text": "Expected results: the waits confirm the `klab-static-<control-plane node>` mirror Pod exists and becomes `Ready`. The `kubeadm-lab` namespace shows it running on the control-plane node despite that node's `NoSchedule` taint, because kubelet starts this static Pod without the scheduler. After the `rm`, the delete wait confirms that the mirror Pod is gone.",
+      "claim_text": "Expected results: the waits confirm the `klab-static-<control-plane node>` mirror Pod exists and becomes `Ready`. The `kubeadm-lab` namespace shows it running on the control-plane node",
       "line_start": 1480,
       "line_end": 1480,
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s5/stdout",
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s6/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s7/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout"
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s7/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -5672,7 +5666,7 @@
     },
     {
       "claim_id": "C1560-01",
-      "claim_text": "# 3. Verify the pods were evicted (they wait Pending: the control plane is tainted)",
+      "claim_text": "they wait Pending",
       "line_start": 1560,
       "line_end": 1560,
       "kind": "lab_run",
@@ -12137,54 +12131,24 @@
     },
     {
       "claim_id": "C1314-01-REMAINDER1",
-      "claim_text": "The drain warns that it is ignoring the DaemonSet-managed `kindnet` and `kube-proxy` Pods, evicts both `drain-test` Pods and any other evictable Pod on the worker (a CoreDNS Pod on the worker can move to the control-plane node because it tolerates the control-plane taint), and ends with `node/<worker> drained`.",
+      "claim_text": "The drain warns that it is ignoring the DaemonSet-managed `kindnet` and `kube-proxy` Pods",
       "line_start": 1314,
       "line_end": 1314,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cordon/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/printers/internalversion/printers.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_uncordon/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/drain/drain.go",
-        "https://github.com/docker-library/official-images/blob/master/library/busybox",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/build/nodeimage/const_cni.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go"
-      ]
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stderr"
+      ],
+      "lab_observation": "stderr"
     },
     {
       "claim_id": "C1314-01-REMAINDER2",
-      "claim_text": "and `klab get nodes` shows both nodes `Ready` with no `SchedulingDisabled`.",
+      "claim_text": "and `klab get nodes`",
       "line_start": 1314,
       "line_end": 1314,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cordon/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/printers/internalversion/printers.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_uncordon/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/drain/drain.go",
-        "https://github.com/docker-library/official-images/blob/master/library/busybox",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/build/nodeimage/const_cni.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go"
+        "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
       ]
     },
     {
@@ -12308,6 +12272,204 @@
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
       ]
+    },
+    {
+      "claim_id": "C1213-01-REMAINDER1",
+      "claim_text": "Expected results: after the move, the mirror Pod disappears.",
+      "line_start": 1213,
+      "line_end": 1213,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
+        "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
+      ]
+    },
+    {
+      "claim_id": "C1213-01-REMAINDER2",
+      "claim_text": "The runtime can still list the scheduler container while it stops.",
+      "line_start": 1213,
+      "line_end": 1213,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/cri-tools/v1.37.0/cmd/crictl/container.go",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+      ]
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER3",
+      "claim_text": "a CoreDNS Pod on the worker can move to the control-plane node because it tolerates the control-plane taint",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
+        "https://kubernetes.io/docs/concepts/overview/components/"
+      ]
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER4",
+      "claim_text": "because the worker is cordoned and the control-plane node is tainted.",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cordon/",
+        "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
+      ]
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER5",
+      "claim_text": "and any other evictable Pod on the worker",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/"
+      ]
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER6",
+      "claim_text": "evicts both `drain-test` Pods",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER7",
+      "claim_text": "and ends with `node/<worker> drained`.",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER8",
+      "claim_text": "The replacement `drain-test` Pods stay `Pending`",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER9",
+      "claim_text": "After `uncordon`, the rollout completes, both Pods run on the worker again",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s8/stdout",
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout",
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1314-01-REMAINDER10",
+      "claim_text": "both nodes `Ready` with no `SchedulingDisabled`.",
+      "line_start": 1314,
+      "line_end": 1314,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1402-01-REMAINDER2",
+      "claim_text": "because the only other node is the tainted control plane",
+      "line_start": 1402,
+      "line_end": 1402,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
+        "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/",
+        "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
+      ]
+    },
+    {
+      "claim_id": "C1402-01-REMAINDER3",
+      "claim_text": "after `uncordon` it is scheduled to the worker.",
+      "line_start": 1402,
+      "line_end": 1402,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout",
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1480-01-REMAINDER1",
+      "claim_text": "despite that node's `NoSchedule` taint, because kubelet starts this static Pod without the scheduler.",
+      "line_start": 1480,
+      "line_end": 1480,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go"
+      ]
+    },
+    {
+      "claim_id": "C1480-01-REMAINDER2",
+      "claim_text": "After the `rm`",
+      "line_start": 1480,
+      "line_end": 1480,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://9bf821bbadb309c6923e8c852d7664f49e55d41e"
+      ]
+    },
+    {
+      "claim_id": "C1480-01-REMAINDER3",
+      "claim_text": "the delete wait confirms that the mirror Pod is gone.",
+      "line_start": 1480,
+      "line_end": 1480,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "C1560-01-REMAINDER1",
+      "claim_text": "the control plane is tainted",
+      "line_start": 1560,
+      "line_end": 1560,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
+        "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/"
+      ]
+    },
+    {
+      "claim_id": "C1560-01-REMAINDER2",
+      "claim_text": "Verify the pods were evicted",
+      "line_start": 1560,
+      "line_end": 1560,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b21s2/stdout"
+      ],
+      "lab_observation": "stdout"
     }
   ],
   "sources": {
@@ -14181,116 +14343,6 @@
         }
       }
     },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout",
-      "snapshot_digest": "sha256:7fe61b9caf25576a6b583d01efa79b70f11b908f4f3b894a407cef86f3881308",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b11s6",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab drain \"$KLAB_WORKER\" --ignore-daemonsets --delete-emptydir-data --timeout=180s\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "d945cdcba115f53defccd7bec49988a484ab0be30a5b635a6bed16a26eff5c04",
-          "text": "Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-fwcbv, kube-system/kube-proxy-c28g8\n"
-        },
-        "stdout": {
-          "sha256": "49cbd5f318af10aa521183339dfde5f75928fda0bc4ae2784809789d1e094d8a",
-          "text": "node/cka-kubeadm-blmkpsro-worker already cordoned\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-bbc4l\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-4qmps\npod/drain-test-78dd6b5b47-4qmps evicted\npod/drain-test-78dd6b5b47-bbc4l evicted\nnode/cka-kubeadm-blmkpsro-worker drained\n"
-        }
-      }
-    },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout",
-      "snapshot_digest": "sha256:d8396db38792e6e497f4a41a84c058e313f4c7a79a180ffe164a2a4d1654de28",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b11s7",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab -n kubeadm-lab get pods -o wide\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "text": ""
-        },
-        "stdout": {
-          "sha256": "a2c9ab77ee3c091c88f03c641a7070a69ac50dde6b3215887416f93cc1a5e472",
-          "text": "NAME                          READY   STATUS    RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES\ndrain-test-78dd6b5b47-2b9hk   0/1     Pending   0          34s   <none>   <none>   <none>           <none>\ndrain-test-78dd6b5b47-c4bpq   0/1     Pending   0          34s   <none>   <none>   <none>           <none>\n"
-        }
-      }
-    },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout",
-      "snapshot_digest": "sha256:e38151194c947259a57550ee669b8a3607b9eac29054a22de4d415c9c33d2e06",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b11s9",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab -n kubeadm-lab rollout status deployment/drain-test --timeout=180s\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "text": ""
-        },
-        "stdout": {
-          "sha256": "020492a28e6ea2999ae25e1bada20dc24895736465ed9c58e0e68ba3d519e57b",
-          "text": "Waiting for deployment \"drain-test\" rollout to finish: 0 of 2 updated replicas are available...\nWaiting for deployment \"drain-test\" rollout to finish: 1 of 2 updated replicas are available...\ndeployment \"drain-test\" successfully rolled out\n"
-        }
-      }
-    },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout",
-      "snapshot_digest": "sha256:8cc4a51a089bf17049ef1d44fd03f12596a0b7d2656376b3da5eea01017c50d4",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b11s10",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab -n kubeadm-lab get pods -o wide\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "text": ""
-        },
-        "stdout": {
-          "sha256": "9fbd772c6d324d17a8c2ad625c5cd972460e4ea74a3b6f67f9dcac961cfb57a9",
-          "text": "NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES\ndrain-test-78dd6b5b47-2b9hk   1/1     Running   0          34s   10.244.1.5   cka-kubeadm-blmkpsro-worker   <none>           <none>\ndrain-test-78dd6b5b47-c4bpq   1/1     Running   0          34s   10.244.1.4   cka-kubeadm-blmkpsro-worker   <none>           <none>\n"
-        }
-      }
-    },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout",
-      "snapshot_digest": "sha256:5b4caf805b8bd61bb27f488bbd77a0951927629e068684590e139e339fe77080",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b11s11",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab get nodes\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "text": ""
-        },
-        "stdout": {
-          "sha256": "39815f07e9aabbe21238396166c4b8e6a85337b6eeb3bc1c54d2e324175701c5",
-          "text": "NAME                                 STATUS   ROLES           AGE     VERSION\ncka-kubeadm-blmkpsro-control-plane   Ready    control-plane   4m12s   v1.37.0\ncka-kubeadm-blmkpsro-worker          Ready    <none>          3m59s   v1.37.0\n"
-        }
-      }
-    },
     "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go": {
       "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go",
       "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go",
@@ -14409,25 +14461,25 @@
         }
       }
     },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout",
-      "snapshot_digest": "sha256:d7a03272b237a85be97530059f9e3e7abd38e0804bc31f2146fff9ea5358b3e5",
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s1/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s1/stdout",
+      "snapshot_digest": "sha256:4e265b8111bb4ccc8069eecaec0ebdbbd082c0853d863ac3161d5ed5efe95de9",
       "lab_run": {
         "artifact_id": 16480349404,
         "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b14s7",
+        "statement": "b14s1",
         "scope": "stdout"
       },
       "observation": {
-        "command": "klab -n kubeadm-lab get pod cordon-test -o wide   # scheduled to the worker\n",
+        "command": "# Cordon the worker (prevent new pods)\nklab cordon \"$KLAB_WORKER\"\n",
         "exit_status": 0,
         "stderr": {
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "text": ""
         },
         "stdout": {
-          "sha256": "0e1406f8db6f3b4fa889aa7557b4730b5c40d8fcdd5bc4a6f362ebfcf120dd46",
-          "text": "NAME          READY   STATUS              RESTARTS   AGE   IP       NODE                          NOMINATED NODE   READINESS GATES\ncordon-test   0/1     ContainerCreating   0          0s    <none>   cka-kubeadm-blmkpsro-worker   <none>           <none>\n"
+          "sha256": "f16b118308832f1dd161bbf48b4e6d341b694c43fbb007f9848c0ccfe00e7ae8",
+          "text": "node/cka-kubeadm-blmkpsro-worker cordoned\n"
         }
       }
     },
@@ -14604,28 +14656,6 @@
         "stdout": {
           "sha256": "98ed30ac1c22e32e9286adb503028232a0180732cb34186d48c44de0552f3588",
           "text": "NAME                                             READY   STATUS        RESTARTS   AGE   IP            NODE                                 NOMINATED NODE   READINESS GATES\ndrain-drill-7f5b5c5d5b-bxnpt                     1/1     Terminating   0          35s   10.244.1.13   cka-kubeadm-blmkpsro-worker          <none>           <none>\ndrain-drill-7f5b5c5d5b-dkfgf                     1/1     Terminating   0          35s   10.244.1.10   cka-kubeadm-blmkpsro-worker          <none>           <none>\ndrain-drill-7f5b5c5d5b-vg46q                     1/1     Terminating   0          35s   10.244.1.12   cka-kubeadm-blmkpsro-worker          <none>           <none>\ndrain-test-78dd6b5b47-2x6df                      1/1     Running       0          35s   10.244.1.11   cka-kubeadm-blmkpsro-worker          <none>           <none>\ndrain-test-78dd6b5b47-vd2jv                      1/1     Running       0          35s   10.244.1.9    cka-kubeadm-blmkpsro-worker          <none>           <none>\nklab-static-cka-kubeadm-blmkpsro-control-plane   1/1     Running       0          1s    10.244.0.5    cka-kubeadm-blmkpsro-control-plane   <none>           <none>\n"
-        }
-      }
-    },
-    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout": {
-      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout",
-      "snapshot_digest": "sha256:a450f17318ad35e2c788178bb0a658a588d1fb49be1051bc15a50f9d22981b69",
-      "lab_run": {
-        "artifact_id": 16480349404,
-        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
-        "statement": "b17s9",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "klab -n kubeadm-lab wait --for=delete \"pod/klab-static-$KLAB_CP\" --timeout=120s\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "text": ""
-        },
-        "stdout": {
-          "sha256": "5a9de834dc70471dcb41a3c2541c4e3332c0001fdeff53500e7972f8a5a69442",
-          "text": "pod/klab-static-cka-kubeadm-blmkpsro-control-plane condition met\n"
         }
       }
     },
@@ -14904,6 +14934,28 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nJSONPath Support\n\nJSONPath Support\nThe kubectl tool supports JSONPath templates as an output format.\nA JSONPath template is composed of JSONPath expressions enclosed by curly braces: { and }.\nKubectl uses JSONPath expressions to filter on specific fields in the JSON object and format the output.\nIn addition to the original JSONPath template syntax, the following functions and syntax are valid:\nUse double quotes to quote text inside JSONPath expressions.\nUse the range, end operators to iterate lists.\nUse negative slice indices to step backwards through a list.\nNegative indices do not \"wrap around\" a list and are valid as long as \\( ( - index + listLength ) \\ge 0 \\).\n\nNote:\n\nThe $ operator is optional since the expression always starts from the root object by default.\n\nThe result object is printed as its String() function.\nFunctions in Kubernetes JSONPath\nGiven the JSON input:\n{\n \"kind\": \"List\",\n \"items\":[\n {\n \"kind\":\"None\",\n \"metadata\":{\n \"name\":\"127.0.0.1\",\n \"labels\":{\n \"kubernetes.io/hostname\":\"127.0.0.1\"\n }\n },\n \"status\":{\n \"capacity\":{\"cpu\":\"4\"},\n \"addresses\":[{\"type\": \"LegacyHostIP\", \"address\":\"127.0.0.1\"}]\n }\n },\n {\n \"kind\":\"None\",\n \"metadata\":{\"name\":\"127.0.0.2\"},\n \"status\":{\n \"capacity\":{\"cpu\":\"8\"},\n \"addresses\":[\n {\"type\": \"LegacyHostIP\", \"address\":\"127.0.0.2\"},\n {\"type\": \"another\", \"address\":\"127.0.0.3\"}\n ]\n }\n }\n ],\n \"users\":[\n {\n \"name\": \"myself\",\n \"user\": {}\n },\n {\n \"name\": \"e2e\",\n \"user\": {\"username\": \"admin\", \"password\": \"secret\"}\n }\n ]\n}\nFunctions, their parameters, an example invocation, and the result\nFunctionDescriptionExampleResult\ntextthe plain textkind is {.kind}kind is List\n@the current object{@}the same as input\n. or []child operator{.kind}, {['kind']} or {['name\\.type']}List\n..recursive descent{..name}127.0.0.1 127.0.0.2 myself e2e\n*wildcard. Get all objects{.items[*].metadata.name}[127.0.0.1 127.0.0.2]\n[start:end:step]subscript operator{.users[0].name}myself\n[,]union operator{.items[*]['metadata.name', 'status.capacity']}127.0.0.1 127.0.0.2 map[cpu:4] map[cpu:8]\n?()filter{.users[?(@.name==\"e2e\")].user.password}secret\nrange, enditerate list{range .items[*]}[{.metadata.name}, {.status.capacity}] {end}[127.0.0.1, map[cpu:4]] [127.0.0.2, map[cpu:8]]\n''quote interpreted string{range .items[*]}{.metadata.name}{'\\t'}{end}127.0.0.1 127.0.0.2\n\\escape termination character{.items[0].metadata.labels.kubernetes\\.io/hostname}127.0.0.1\nUsing JSONPath expressions with kubectl\nExamples using kubectl and JSONPath expressions:\nkubectl get pods -o json\nkubectl get pods -o=jsonpath='{@}'\nkubectl get pods -o=jsonpath='{.items[0]}'\nkubectl get pods -o=jsonpath='{.items[0].metadata.name}'\nkubectl get pods -o=jsonpath=\"{.items[*]['metadata.name', 'status.capacity']}\"\nkubectl get pods -o=jsonpath='{range .items[*]}{.metadata.name}{\"\\t\"}{.status.startTime}{\"\\n\"}{end}'\nkubectl get pods -o=jsonpath='{.items[0].metadata.labels.kubernetes\\.io/hostname}'\n\nOr, with a \"my_pod\" and \"my_namespace\" (adjust these names to your environment):\nkubectl get pod/my_pod -n my_namespace -o=jsonpath='{@}'\nkubectl get pod/my_pod -n my_namespace -o=jsonpath='{.metadata.name}'\nkubectl get pod/my_pod -n my_namespace -o=jsonpath='{.status}'\n\nNote:\nOn Windows, you must double quote any JSONPath template that contains spaces (not single quote as shown above for bash). This in turn means that you must use a single quote or escaped double quote around any literals in the template. For example:\nkubectl get pods -o=jsonpath=\"{range .items[*]}{.metadata.name}{'\\t'}{.status.startTime}{'\\n'}{end}\"\nkubectl get pods -o=jsonpath=\"{range .items[*]}{.metadata.name}{\\\"\\t\\\"}{.status.startTime}{\\\"\\n\\\"}{end}\"\n\nRegular expressions in JSONPath\nJSONPath regular expressions are not supported. If you want to match using regular expressions, you can use a tool such as jq.\n# kubectl does not support regular expressions for JSONpath output\n# The following command does not work\nkubectl get pods -o jsonpath='{.items[?(@.metadata.name=~/^test$/)].metadata.name}'\n\n# The following command achieves the desired result\nkubectl get pods -o json | jq -r '.items[] | select(.metadata.name | test(\"test-\")).metadata.name'\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified April 06, 2025 at 7:02 AM PST: JSONPath example (709cdcd319)",
       "text_extraction": "html-main-v1"
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s7/stdout",
+      "snapshot_digest": "sha256:d7a03272b237a85be97530059f9e3e7abd38e0804bc31f2146fff9ea5358b3e5",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b14s7",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab -n kubeadm-lab get pod cordon-test -o wide   # scheduled to the worker\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "0e1406f8db6f3b4fa889aa7557b4730b5c40d8fcdd5bc4a6f362ebfcf120dd46",
+          "text": "NAME          READY   STATUS              RESTARTS   AGE   IP       NODE                          NOMINATED NODE   READINESS GATES\ncordon-test   0/1     ContainerCreating   0          0s    <none>   cka-kubeadm-blmkpsro-worker   <none>           <none>\n"
+        }
+      }
     },
     "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go": {
       "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
@@ -16041,25 +16093,27 @@
       "text": "Escapes (sed, a stream editor)\n\nNext: Multibyte characters and Locale Considerations, Previous: Back-references and Subexpressions, Up: Regular Expressions: selecting text   [Contents][Index]\n\n5.8 Escape Sequences - specifying special characters ¶\n\nUntil this chapter, we have only encountered escapes of the form\n‘\\^’, which tell sed not to interpret the circumflex\nas a special character, but rather to take it literally. For\nexample, ‘\\*’ matches a single asterisk rather than zero\nor more backslashes.\n\nThis chapter introduces another kind of escape6—that\nis, escapes that are applied to a character or sequence of characters\nthat ordinarily are taken literally, and that sed replaces\nwith a special character. This provides a way\nof encoding non-printable characters in patterns in a visible manner.\nThere is no restriction on the appearance of non-printing characters\nin a sed script but when a script is being prepared in the\nshell or by text editing, it is usually easier to use one of\nthe following escape sequences than the binary character it\nrepresents:\n\nThe list of these escapes is:\n\n\\a\n\nProduces or matches a BEL character, that is an “alert” (ASCII 7).\n\n\\f\n\nProduces or matches a form feed (ASCII 12).\n\n\\n\n\nProduces or matches a newline (ASCII 10).\n\n\\r\n\nProduces or matches a carriage return (ASCII 13).\n\n\\t\n\nProduces or matches a horizontal tab (ASCII 9).\n\n\\v\n\nProduces or matches a so called “vertical tab” (ASCII 11).\n\n\\cx\n\nProduces or matches CONTROL-x, where x is\nany character. The precise effect of ‘\\cx’ is as follows:\nif x is a lower case letter, it is converted to upper case.\nThen bit 6 of the character (hex 40) is inverted. Thus ‘\\cz’ becomes\nhex 1A, but ‘\\c{’ becomes hex 3B, while ‘\\c;’ becomes hex 7B.\n\n\\dxxx\n\nProduces or matches a character whose decimal ASCII value is xxx.\n\n\\oxxx\n\nProduces or matches a character whose octal ASCII value is xxx.\n\n\\xxx\n\nProduces or matches a character whose hexadecimal ASCII value is xx.\n\n‘\\b’ (backspace) was omitted because of the conflict with\nthe existing “word boundary” meaning.\n\nEscaping Precedence\n\n5.8.1 Escaping Precedence ¶\n\nGNU sed processes escape sequences before passing\nthe text onto the regular-expression matching of the s/// command\nand address matching. Thus the following two commands are equivalent\n(‘0x5e’ is the hexadecimal ASCII value of the character ‘^’):\n\n$ echo 'a^c' | sed 's/^/b/'\nba^c\n\n$ echo 'a^c' | sed 's/\\x5e/b/'\nba^c\n\nAs are the following (‘0x5b’,‘0x5d’ are the hexadecimal\nASCII values of ‘[’,‘]’, respectively):\n\n$ echo abc | sed 's/[a]/x/'\nxbc\n$ echo abc | sed 's/\\x5ba\\x5d/x/'\nxbc\n\nHowever it is recommended to avoid such special characters\ndue to unexpected edge-cases. For example, the following\nare not equivalent:\n\n$ echo 'a^c' | sed 's/\\^/b/'\nabc\n\n$ echo 'a^c' | sed 's/\\\\\\x5e/b/'\na^c\n\nFootnotes\n\n(6)\n\nAll\nthe escapes introduced here are GNU\nextensions, with the exception of \\n. In basic regular\nexpression mode, setting POSIXLY_CORRECT disables them inside\nbracket expressions.\n\nNext: Multibyte characters and Locale Considerations, Previous: Back-references and Subexpressions, Up: Regular Expressions: selecting text   [Contents][Index]",
       "text_extraction": "full-v1"
     },
-    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go": {
-      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go",
-      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go",
-      "retrieved_at": "2026-12-10T20:27:34.005218+00:00",
-      "content_type": "text/plain; charset=utf-8",
-      "snapshot_digest": "sha256:b389718aad0e65acd8c70e8b58c985fd0cd55ccc104a3d86fec21e143c67767f",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "/*\nCopyright 2017 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage proxy\n\nconst (\n\t// KubeProxyConfigMap19 is the proxy ConfigMap manifest for Kubernetes 1.9 and above\n\tKubeProxyConfigMap19 = `\nkind: ConfigMap\napiVersion: v1\nmetadata:\n  name: {{ .ProxyConfigMap }}\n  namespace: kube-system\n  labels:\n    app: kube-proxy\ndata:\n  kubeconfig.conf: |-\n    apiVersion: v1\n    kind: Config\n    clusters:\n    - cluster:\n        certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\n        server: {{ .ControlPlaneEndpoint }}\n      name: default\n    contexts:\n    - context:\n        cluster: default\n        namespace: default\n        user: default\n      name: default\n    current-context: default\n    users:\n    - name: default\n      user:\n        tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token\n  {{ .ProxyConfigMapKey }}: |-\n{{ .ProxyConfig}}\n`\n\n\t// KubeProxyDaemonSet19 is the proxy DaemonSet manifest for Kubernetes 1.9 and above\n\tKubeProxyDaemonSet19 = `\napiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  labels:\n    k8s-app: kube-proxy\n  name: kube-proxy\n  namespace: kube-system\nspec:\n  selector:\n    matchLabels:\n      k8s-app: kube-proxy\n  updateStrategy:\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        k8s-app: kube-proxy\n    spec:\n      priorityClassName: system-node-critical\n      containers:\n      - name: kube-proxy\n        image: {{ .Image }}\n        imagePullPolicy: IfNotPresent\n        command:\n        - /usr/local/bin/kube-proxy\n        - --config=/var/lib/kube-proxy/{{ .ProxyConfigMapKey }}\n        - --hostname-override=$(NODE_NAME)\n        securityContext:\n          privileged: true\n        volumeMounts:\n        - mountPath: /var/lib/kube-proxy\n          name: kube-proxy\n        - mountPath: /run/xtables.lock\n          name: xtables-lock\n          readOnly: false\n        - mountPath: /lib/modules\n          name: lib-modules\n          readOnly: true\n        env:\n          - name: NODE_NAME\n            valueFrom:\n              fieldRef:\n                fieldPath: spec.nodeName\n      hostNetwork: true\n      serviceAccountName: kube-proxy\n      volumes:\n      - name: kube-proxy\n        configMap:\n          name: {{ .ProxyConfigMap }}\n      - name: xtables-lock\n        hostPath:\n          path: /run/xtables.lock\n          type: FileOrCreate\n      - name: lib-modules\n        hostPath:\n          path: /lib/modules\n      tolerations:\n      - operator: Exists\n      nodeSelector:\n        kubernetes.io/os: linux\n`\n)\n",
-      "text_extraction": "full-v1"
-    },
-    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go": {
-      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
-      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
-      "retrieved_at": "2026-12-10T20:27:33.653266+00:00",
-      "content_type": "text/plain; charset=utf-8",
-      "snapshot_digest": "sha256:73b7e1bab00ccbc0ef1f1f85e6645b3df1e2d7a35786d9b80088f0e363a5742a",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "/*\nCopyright 2017 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage dns\n\nconst (\n\t// CoreDNSService is the CoreDNS Service manifest\n\tCoreDNSService = `\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    k8s-app: kube-dns\n    kubernetes.io/cluster-service: \"true\"\n    kubernetes.io/name: \"CoreDNS\"\n  name: kube-dns\n  namespace: kube-system\n  annotations:\n    prometheus.io/port: \"9153\"\n    prometheus.io/scrape: \"true\"\n  # Without this resourceVersion value, an update of the Service between versions will yield:\n  #   Service \"kube-dns\" is invalid: metadata.resourceVersion: Invalid value: \"\": must be specified for an update\n  resourceVersion: \"0\"\nspec:\n  clusterIP: {{ .DNSIP }}\n  ports:\n  - name: dns\n    port: 53\n    protocol: UDP\n    targetPort: 53\n  - name: dns-tcp\n    port: 53\n    protocol: TCP\n    targetPort: 53\n  - name: metrics\n    port: 9153\n    protocol: TCP\n    targetPort: 9153\n  selector:\n    k8s-app: kube-dns\n`\n\n\t// CoreDNSDeployment is the CoreDNS Deployment manifest\n\tCoreDNSDeployment = `\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {{ .DeploymentName }}\n  namespace: kube-system\n  labels:\n    k8s-app: kube-dns\nspec:\n  replicas: {{ .Replicas }}\n  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxUnavailable: 1\n  selector:\n    matchLabels:\n      k8s-app: kube-dns\n  template:\n    metadata:\n      labels:\n        k8s-app: kube-dns\n    spec:\n      priorityClassName: system-cluster-critical\n      serviceAccountName: coredns\n      affinity:\n        podAntiAffinity:\n          preferredDuringSchedulingIgnoredDuringExecution:\n          - weight: 100\n            podAffinityTerm:\n              labelSelector:\n                matchExpressions:\n                - key: k8s-app\n                  operator: In\n                  values: [\"kube-dns\"]\n              topologyKey: kubernetes.io/hostname\n      tolerations:\n      - key: CriticalAddonsOnly\n        operator: Exists\n      - key: {{ .ControlPlaneTaintKey }}\n        effect: NoSchedule\n      nodeSelector:\n        kubernetes.io/os: linux\n      containers:\n      - name: coredns\n        image: {{ .Image }}\n        imagePullPolicy: IfNotPresent\n        resources:\n          limits:\n            memory: 170Mi\n          requests:\n            cpu: 100m\n            memory: 70Mi\n        args: [ \"-conf\", \"/etc/coredns/Corefile\" ]\n        volumeMounts:\n        - name: config-volume\n          mountPath: /etc/coredns\n          readOnly: true\n        ports:\n        - containerPort: 53\n          name: dns\n          protocol: UDP\n        - containerPort: 53\n          name: dns-tcp\n          protocol: TCP\n        - containerPort: 9153\n          name: metrics\n          protocol: TCP\n        - containerPort: 8080\n          name: liveness-probe\n          protocol: TCP\n        - containerPort: 8181\n          name: readiness-probe\n          protocol: TCP\n        livenessProbe:\n          httpGet:\n            path: /health\n            port: liveness-probe\n            scheme: HTTP\n          initialDelaySeconds: 60\n          timeoutSeconds: 5\n          successThreshold: 1\n          failureThreshold: 5\n        readinessProbe:\n          httpGet:\n            path: /ready\n            port: readiness-probe\n            scheme: HTTP\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            add:\n            - NET_BIND_SERVICE\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n      dnsPolicy: Default\n      volumes:\n        - name: config-volume\n          configMap:\n            name: coredns\n            items:\n            - key: Corefile\n              path: Corefile\n`\n\n\t// CoreDNSConfigMap is the CoreDNS ConfigMap manifest\n\tCoreDNSConfigMap = `\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: coredns\n  namespace: kube-system\ndata:\n  Corefile: |\n    .:53 {\n        errors\n        health {\n           lameduck 5s\n        }\n        ready\n        kubernetes {{ .DNSDomain }} in-addr.arpa ip6.arpa {\n           pods insecure\n           fallthrough in-addr.arpa ip6.arpa\n           ttl 30\n        }\n        prometheus :9153\n        forward . /etc/resolv.conf {\n           max_concurrent 1000\n        }\n        cache 30\n        {{- if .DNSDomain }} {\n           disable success {{ .DNSDomain }}\n           disable denial {{ .DNSDomain }}\n        }\n        {{- end }}\n        loop\n        reload\n        loadbalance\n    }\n`\n\t// CoreDNSClusterRole is the CoreDNS ClusterRole manifest\n\tCoreDNSClusterRole = `\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRole\nmetadata:\n  name: system:coredns\nrules:\n- apiGroups:\n  - \"\"\n  resources:\n  - endpoints\n  - services\n  - pods\n  - namespaces\n  verbs:\n  - list\n  - watch\n- apiGroups:\n  - discovery.k8s.io\n  resources:\n  - endpointslices\n  verbs:\n  - list\n  - watch\n`\n\t// CoreDNSClusterRoleBinding is the CoreDNS Clusterrolebinding manifest\n\tCoreDNSClusterRoleBinding = `\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRoleBinding\nmetadata:\n  name: system:coredns\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: ClusterRole\n  name: system:coredns\nsubjects:\n- kind: ServiceAccount\n  name: coredns\n  namespace: kube-system\n`\n\t// CoreDNSServiceAccount is the CoreDNS ServiceAccount manifest\n\tCoreDNSServiceAccount = `\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: coredns\n  namespace: kube-system\n`\n)\n",
-      "text_extraction": "full-v1"
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stderr": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stderr",
+      "snapshot_digest": "sha256:7fe61b9caf25576a6b583d01efa79b70f11b908f4f3b894a407cef86f3881308",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s6",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "klab drain \"$KLAB_WORKER\" --ignore-daemonsets --delete-emptydir-data --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "d945cdcba115f53defccd7bec49988a484ab0be30a5b635a6bed16a26eff5c04",
+          "text": "Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-fwcbv, kube-system/kube-proxy-c28g8\n"
+        },
+        "stdout": {
+          "sha256": "49cbd5f318af10aa521183339dfde5f75928fda0bc4ae2784809789d1e094d8a",
+          "text": "node/cka-kubeadm-blmkpsro-worker already cordoned\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-bbc4l\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-4qmps\npod/drain-test-78dd6b5b47-4qmps evicted\npod/drain-test-78dd6b5b47-bbc4l evicted\nnode/cka-kubeadm-blmkpsro-worker drained\n"
+        }
+      }
     },
     "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/client-go/util/keyutil/key.go": {
       "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/client-go/util/keyutil/key.go",
@@ -16086,6 +16140,214 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "/*\nCopyright 2018 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\n// Package cluster implements the `delete` command\npackage cluster\n\nimport (\n\t\"github.com/spf13/cobra\"\n\n\t\"sigs.k8s.io/kind/pkg/cluster\"\n\t\"sigs.k8s.io/kind/pkg/cmd\"\n\t\"sigs.k8s.io/kind/pkg/errors\"\n\t\"sigs.k8s.io/kind/pkg/log\"\n\n\t\"sigs.k8s.io/kind/pkg/internal/cli\"\n\t\"sigs.k8s.io/kind/pkg/internal/runtime\"\n)\n\ntype flagpole struct {\n\tName       string\n\tKubeconfig string\n}\n\n// NewCommand returns a new cobra.Command for cluster deletion\nfunc NewCommand(logger log.Logger, streams cmd.IOStreams) *cobra.Command {\n\tflags := &flagpole{}\n\tcmd := &cobra.Command{\n\t\tArgs:  cobra.NoArgs,\n\t\tUse:   \"cluster\",\n\t\tShort: \"Deletes a cluster\",\n\t\tLong: `Deletes a Kind cluster from the system.\n\nThis is an idempotent operation, meaning it may be called multiple times without\nfailing (like \"rm -f\"). If the cluster resources exist they will be deleted, and\nif the cluster is already gone it will just return success.\n\nErrors will only occur if the cluster resources exist and are not able to be deleted.\n`,\n\t\tRunE: func(cmd *cobra.Command, args []string) error {\n\t\t\tcli.OverrideDefaultName(cmd.Flags())\n\t\t\treturn deleteCluster(logger, flags)\n\t\t},\n\t}\n\tcmd.Flags().StringVarP(\n\t\t&flags.Name,\n\t\t\"name\",\n\t\t\"n\",\n\t\tcluster.DefaultName,\n\t\t\"the cluster name\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)\n\treturn cmd\n}\n\nfunc deleteCluster(logger log.Logger, flags *flagpole) error {\n\tprovider := cluster.NewProvider(\n\t\tcluster.ProviderWithLogger(logger),\n\t\truntime.GetDefault(logger),\n\t)\n\t// Delete individual cluster\n\tlogger.V(0).Infof(\"Deleting cluster %q ...\", flags.Name)\n\tif err := provider.Delete(flags.Name, flags.Kubeconfig); err != nil {\n\t\treturn errors.Wrapf(err, \"failed to delete cluster %q\", flags.Name)\n\t}\n\treturn nil\n}\n",
       "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go",
+      "retrieved_at": "2026-12-10T20:27:33.653266+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:73b7e1bab00ccbc0ef1f1f85e6645b3df1e2d7a35786d9b80088f0e363a5742a",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2017 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage dns\n\nconst (\n\t// CoreDNSService is the CoreDNS Service manifest\n\tCoreDNSService = `\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    k8s-app: kube-dns\n    kubernetes.io/cluster-service: \"true\"\n    kubernetes.io/name: \"CoreDNS\"\n  name: kube-dns\n  namespace: kube-system\n  annotations:\n    prometheus.io/port: \"9153\"\n    prometheus.io/scrape: \"true\"\n  # Without this resourceVersion value, an update of the Service between versions will yield:\n  #   Service \"kube-dns\" is invalid: metadata.resourceVersion: Invalid value: \"\": must be specified for an update\n  resourceVersion: \"0\"\nspec:\n  clusterIP: {{ .DNSIP }}\n  ports:\n  - name: dns\n    port: 53\n    protocol: UDP\n    targetPort: 53\n  - name: dns-tcp\n    port: 53\n    protocol: TCP\n    targetPort: 53\n  - name: metrics\n    port: 9153\n    protocol: TCP\n    targetPort: 9153\n  selector:\n    k8s-app: kube-dns\n`\n\n\t// CoreDNSDeployment is the CoreDNS Deployment manifest\n\tCoreDNSDeployment = `\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {{ .DeploymentName }}\n  namespace: kube-system\n  labels:\n    k8s-app: kube-dns\nspec:\n  replicas: {{ .Replicas }}\n  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxUnavailable: 1\n  selector:\n    matchLabels:\n      k8s-app: kube-dns\n  template:\n    metadata:\n      labels:\n        k8s-app: kube-dns\n    spec:\n      priorityClassName: system-cluster-critical\n      serviceAccountName: coredns\n      affinity:\n        podAntiAffinity:\n          preferredDuringSchedulingIgnoredDuringExecution:\n          - weight: 100\n            podAffinityTerm:\n              labelSelector:\n                matchExpressions:\n                - key: k8s-app\n                  operator: In\n                  values: [\"kube-dns\"]\n              topologyKey: kubernetes.io/hostname\n      tolerations:\n      - key: CriticalAddonsOnly\n        operator: Exists\n      - key: {{ .ControlPlaneTaintKey }}\n        effect: NoSchedule\n      nodeSelector:\n        kubernetes.io/os: linux\n      containers:\n      - name: coredns\n        image: {{ .Image }}\n        imagePullPolicy: IfNotPresent\n        resources:\n          limits:\n            memory: 170Mi\n          requests:\n            cpu: 100m\n            memory: 70Mi\n        args: [ \"-conf\", \"/etc/coredns/Corefile\" ]\n        volumeMounts:\n        - name: config-volume\n          mountPath: /etc/coredns\n          readOnly: true\n        ports:\n        - containerPort: 53\n          name: dns\n          protocol: UDP\n        - containerPort: 53\n          name: dns-tcp\n          protocol: TCP\n        - containerPort: 9153\n          name: metrics\n          protocol: TCP\n        - containerPort: 8080\n          name: liveness-probe\n          protocol: TCP\n        - containerPort: 8181\n          name: readiness-probe\n          protocol: TCP\n        livenessProbe:\n          httpGet:\n            path: /health\n            port: liveness-probe\n            scheme: HTTP\n          initialDelaySeconds: 60\n          timeoutSeconds: 5\n          successThreshold: 1\n          failureThreshold: 5\n        readinessProbe:\n          httpGet:\n            path: /ready\n            port: readiness-probe\n            scheme: HTTP\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            add:\n            - NET_BIND_SERVICE\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n      dnsPolicy: Default\n      volumes:\n        - name: config-volume\n          configMap:\n            name: coredns\n            items:\n            - key: Corefile\n              path: Corefile\n`\n\n\t// CoreDNSConfigMap is the CoreDNS ConfigMap manifest\n\tCoreDNSConfigMap = `\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: coredns\n  namespace: kube-system\ndata:\n  Corefile: |\n    .:53 {\n        errors\n        health {\n           lameduck 5s\n        }\n        ready\n        kubernetes {{ .DNSDomain }} in-addr.arpa ip6.arpa {\n           pods insecure\n           fallthrough in-addr.arpa ip6.arpa\n           ttl 30\n        }\n        prometheus :9153\n        forward . /etc/resolv.conf {\n           max_concurrent 1000\n        }\n        cache 30\n        {{- if .DNSDomain }} {\n           disable success {{ .DNSDomain }}\n           disable denial {{ .DNSDomain }}\n        }\n        {{- end }}\n        loop\n        reload\n        loadbalance\n    }\n`\n\t// CoreDNSClusterRole is the CoreDNS ClusterRole manifest\n\tCoreDNSClusterRole = `\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRole\nmetadata:\n  name: system:coredns\nrules:\n- apiGroups:\n  - \"\"\n  resources:\n  - endpoints\n  - services\n  - pods\n  - namespaces\n  verbs:\n  - list\n  - watch\n- apiGroups:\n  - discovery.k8s.io\n  resources:\n  - endpointslices\n  verbs:\n  - list\n  - watch\n`\n\t// CoreDNSClusterRoleBinding is the CoreDNS Clusterrolebinding manifest\n\tCoreDNSClusterRoleBinding = `\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRoleBinding\nmetadata:\n  name: system:coredns\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: ClusterRole\n  name: system:coredns\nsubjects:\n- kind: ServiceAccount\n  name: coredns\n  namespace: kube-system\n`\n\t// CoreDNSServiceAccount is the CoreDNS ServiceAccount manifest\n\tCoreDNSServiceAccount = `\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: coredns\n  namespace: kube-system\n`\n)\n",
+      "text_extraction": "full-v1"
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s6/stdout",
+      "snapshot_digest": "sha256:7fe61b9caf25576a6b583d01efa79b70f11b908f4f3b894a407cef86f3881308",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab drain \"$KLAB_WORKER\" --ignore-daemonsets --delete-emptydir-data --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "d945cdcba115f53defccd7bec49988a484ab0be30a5b635a6bed16a26eff5c04",
+          "text": "Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-fwcbv, kube-system/kube-proxy-c28g8\n"
+        },
+        "stdout": {
+          "sha256": "49cbd5f318af10aa521183339dfde5f75928fda0bc4ae2784809789d1e094d8a",
+          "text": "node/cka-kubeadm-blmkpsro-worker already cordoned\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-bbc4l\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-4qmps\npod/drain-test-78dd6b5b47-4qmps evicted\npod/drain-test-78dd6b5b47-bbc4l evicted\nnode/cka-kubeadm-blmkpsro-worker drained\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s7/stdout",
+      "snapshot_digest": "sha256:d8396db38792e6e497f4a41a84c058e313f4c7a79a180ffe164a2a4d1654de28",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s7",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab -n kubeadm-lab get pods -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "a2c9ab77ee3c091c88f03c641a7070a69ac50dde6b3215887416f93cc1a5e472",
+          "text": "NAME                          READY   STATUS    RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES\ndrain-test-78dd6b5b47-2b9hk   0/1     Pending   0          34s   <none>   <none>   <none>           <none>\ndrain-test-78dd6b5b47-c4bpq   0/1     Pending   0          34s   <none>   <none>   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s8/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s8/stdout",
+      "snapshot_digest": "sha256:bd595377d379d48de3e0ed3e7d0c059eadac47f61478017bdace60a111cd0abc",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s8",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab uncordon \"$KLAB_WORKER\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "ff5ffc10a95fe38fa9cfe7f5cd6cea7249ae364e6d4b529210fa9a5e2f3c8196",
+          "text": "node/cka-kubeadm-blmkpsro-worker uncordoned\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s9/stdout",
+      "snapshot_digest": "sha256:e38151194c947259a57550ee669b8a3607b9eac29054a22de4d415c9c33d2e06",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab -n kubeadm-lab rollout status deployment/drain-test --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "020492a28e6ea2999ae25e1bada20dc24895736465ed9c58e0e68ba3d519e57b",
+          "text": "Waiting for deployment \"drain-test\" rollout to finish: 0 of 2 updated replicas are available...\nWaiting for deployment \"drain-test\" rollout to finish: 1 of 2 updated replicas are available...\ndeployment \"drain-test\" successfully rolled out\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s10/stdout",
+      "snapshot_digest": "sha256:8cc4a51a089bf17049ef1d44fd03f12596a0b7d2656376b3da5eea01017c50d4",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s10",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab -n kubeadm-lab get pods -o wide\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9fbd772c6d324d17a8c2ad625c5cd972460e4ea74a3b6f67f9dcac961cfb57a9",
+          "text": "NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES\ndrain-test-78dd6b5b47-2b9hk   1/1     Running   0          34s   10.244.1.5   cka-kubeadm-blmkpsro-worker   <none>           <none>\ndrain-test-78dd6b5b47-c4bpq   1/1     Running   0          34s   10.244.1.4   cka-kubeadm-blmkpsro-worker   <none>           <none>\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b11s11/stdout",
+      "snapshot_digest": "sha256:5b4caf805b8bd61bb27f488bbd77a0951927629e068684590e139e339fe77080",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b11s11",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab get nodes\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "39815f07e9aabbe21238396166c4b8e6a85337b6eeb3bc1c54d2e324175701c5",
+          "text": "NAME                                 STATUS   ROLES           AGE     VERSION\ncka-kubeadm-blmkpsro-control-plane   Ready    control-plane   4m12s   v1.37.0\ncka-kubeadm-blmkpsro-worker          Ready    <none>          3m59s   v1.37.0\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s5/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b14s5/stdout",
+      "snapshot_digest": "sha256:42e1e422bb5dfed61c57e0300734448ae322c913c157adde9e2cb39f7824a606",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b14s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# Uncordon\nklab uncordon \"$KLAB_WORKER\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "ff5ffc10a95fe38fa9cfe7f5cd6cea7249ae364e6d4b529210fa9a5e2f3c8196",
+          "text": "node/cka-kubeadm-blmkpsro-worker uncordoned\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s9/stdout",
+      "snapshot_digest": "sha256:a450f17318ad35e2c788178bb0a658a588d1fb49be1051bc15a50f9d22981b69",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b17s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "klab -n kubeadm-lab wait --for=delete \"pod/klab-static-$KLAB_CP\" --timeout=120s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "5a9de834dc70471dcb41a3c2541c4e3332c0001fdeff53500e7972f8a5a69442",
+          "text": "pod/klab-static-cka-kubeadm-blmkpsro-control-plane condition met\n"
+        }
+      }
+    },
+    "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b21s2/stdout": {
+      "retrieval_uri": "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b21s2/stdout",
+      "snapshot_digest": "sha256:74b4e4de72e2837b56c756d4fa621fa6b43650a451279e9833037fc83d5723f5",
+      "lab_run": {
+        "artifact_id": 16480349404,
+        "proof": "scripts/labs/proofs/cka-1.7-kubeadm.json",
+        "statement": "b21s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "\n# 2. Drain\nklab drain \"$KLAB_WORKER\" --ignore-daemonsets --delete-emptydir-data --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "d945cdcba115f53defccd7bec49988a484ab0be30a5b635a6bed16a26eff5c04",
+          "text": "Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-fwcbv, kube-system/kube-proxy-c28g8\n"
+        },
+        "stdout": {
+          "sha256": "e4a6c534a0ccab5f6fc9857b69ac9255f281f4bf52aa53231c3bc914f2ed4346",
+          "text": "node/cka-kubeadm-blmkpsro-worker already cordoned\nevicting pod kubeadm-lab/maint-test-848ff76f4d-vd7bs\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-vd2jv\nevicting pod kubeadm-lab/drain-test-78dd6b5b47-2x6df\nevicting pod kubeadm-lab/maint-test-848ff76f4d-rp9gp\npod/maint-test-848ff76f4d-rp9gp evicted\npod/maint-test-848ff76f4d-vd7bs evicted\npod/drain-test-78dd6b5b47-2x6df evicted\npod/drain-test-78dd6b5b47-vd2jv evicted\nnode/cka-kubeadm-blmkpsro-worker drained\n"
+        }
+      }
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
