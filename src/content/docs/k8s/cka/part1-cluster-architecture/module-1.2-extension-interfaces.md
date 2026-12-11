@@ -14,7 +14,7 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - Conceptual with practical diagnostics
 >
-> **Time to Complete**: 35-45 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: Plan 30–40 minutes for the module, as listed in the section index. Allow extra time to create the lab cluster and pull images.
 >
 > **Prerequisites**: Module 1.1 (Control Plane)
 >
@@ -292,7 +292,7 @@ When containerd has no CNI network loaded, it reports `NetworkReady` as false, t
 **Lesson advice.** If only cross-node traffic fails, suspect overlay, routing, BGP, cloud security groups, or eBPF program state before blaming application containers.
 
 ```bash
-# Node NotReady: read the Ready condition message
+# Node NotReady: preview Conditions. If Ready is absent here, read the full description.
 kubectl describe node <node-name> | grep -A8 Conditions
 # Look for: "container runtime network not ready: NetworkReady=false"
 
@@ -609,9 +609,9 @@ The likely problem is stale CNI configuration selection. The runtime uses the fi
 <details>
 <summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
 
-Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer.
+**Lesson advice.** Start with `kubectl describe pvc <name>`. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors.
 
-**Lesson advice.** Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors.
+The Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer.
 
 Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. A `CSIDriver` object records driver configuration. The `CSINode` object lists drivers registered with that node's kubelet. Neither object confirms volume creation.
 
@@ -638,7 +638,9 @@ The exact next command depends on the plugin, but the reasoning is stable: cross
 <details>
 <summary>6. A Pod using a bound PVC fails with a mount error on only one worker node. The PVC and PV look healthy. Which CSI component should you inspect first?</summary>
 
-Inspect the CSI node plugin on the worker where the Pod was scheduled, along with the Pod events and that node's `CSINode` object. A bound PVC and PV show that provisioning succeeded, so the controller side has likely done its job. Mounting and publishing the volume into the Pod are node-side responsibilities, and a single-node failure usually points to node plugin health, host mount dependencies, device attachment, permissions, or a driver missing from that node's `CSINode` registration. **Lesson advice.** Controller logs and the `VolumeAttachment` can still help later, but they are not the first place for a node-local mount failure.
+**Lesson advice.** Inspect the CSI node plugin on the worker where the Pod was scheduled, along with the Pod events and that node's `CSINode` object. Check controller logs and the `VolumeAttachment` if you still need attachment evidence.
+
+A bound PVC and PV show that provisioning succeeded, so the controller side has likely done its job. Mounting and publishing the volume into the Pod are node-side responsibilities, and a single-node failure usually points to node plugin health, host mount dependencies, device attachment, permissions, or a driver missing from that node's `CSINode` registration.
 
 </details>
 
@@ -958,7 +960,9 @@ The runtime watches `/etc/cni/net.d/`. With the file gone it cannot load any net
 
 **Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper. Run the node-level commands in a shell on the node with permission to read the runtime socket and configuration files.
 
-**Drill 1: Interface identification.** Match each tool or plugin to its interface before opening the answer. This looks simple, but it builds the reflex you need under exam timing: **Lesson advice.** name the contract first, then select the evidence.
+**Drill 1: Interface identification.**
+
+**Lesson advice.** Match each tool or plugin to its interface before opening the answer. Name the contract first, then select the evidence.
 
 | Tool/Plugin | Interface (CRI/CNI/CSI) |
 |-------------|-------------------------|
