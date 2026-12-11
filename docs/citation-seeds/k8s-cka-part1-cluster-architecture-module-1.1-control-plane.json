@@ -10051,7 +10051,8 @@
       "line_end": 969,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go"
       ]
     },
     {
@@ -17430,7 +17431,7 @@
     },
     {
       "claim_id": "CKA11-0157",
-      "claim_text": "- One node, `<cluster>-control-plane`, `Ready`",
+      "claim_text": "`Ready`",
       "line_start": 885,
       "line_end": 885,
       "kind": "lab_run",
@@ -17632,7 +17633,7 @@
     },
     {
       "claim_id": "CKA11-0195",
-      "claim_text": "- If that file is `kube-scheduler.yaml`, the Deployment exists, a ReplicaSet exists, and its Pods stay `Pending` with NODE `<none>`.",
+      "claim_text": "a ReplicaSet exists, and its Pods stay `Pending` with NODE `<none>`.",
       "line_start": 1096,
       "line_end": 1096,
       "kind": "lab_run",
@@ -17680,7 +17681,7 @@
     },
     {
       "claim_id": "CKA11-0290",
-      "claim_text": "Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears.",
+      "claim_text": "Expected results: `crictl ps --name kube-scheduler` has a container ID again",
       "line_start": 983,
       "line_end": 983,
       "kind": "lab_run",
@@ -18008,12 +18009,11 @@
     },
     {
       "claim_id": "CKA11-0316",
-      "claim_text": ": not even a `FailedScheduling` event, because no scheduler has looked at the Pod.",
+      "claim_text": ": not even a `FailedScheduling` event",
       "line_start": 969,
       "line_end": 969,
       "kind": "lab_run",
       "candidate_source_refs": [
-        "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b7s7/stderr",
         "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b7s11/stderr"
       ],
       "lab_observation": "stderr"
@@ -18267,6 +18267,39 @@
       "line_end": 886,
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1483",
+      "kind": "lab_run",
+      "claim_text": "- One node, `<cluster>-control-plane`,",
+      "line_start": 885,
+      "line_end": 885,
+      "lab_observation": "stdout",
+      "candidate_source_refs": [
+        "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b4s1/stdout"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1484",
+      "kind": "lab_run",
+      "claim_text": "and the scheduler mirror Pod reappears.",
+      "line_start": 983,
+      "line_end": 983,
+      "lab_observation": "stdout",
+      "candidate_source_refs": [
+        "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b8s4/stdout"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1485",
+      "kind": "lab_run",
+      "claim_text": "the Deployment exists,",
+      "line_start": 1096,
+      "line_end": 1096,
+      "lab_observation": "stdout",
+      "candidate_source_refs": [
+        "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b12s5/stdout"
       ]
     }
   ],
@@ -21950,6 +21983,28 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Filename Expansion (Bash Reference Manual)\n\nNext: Quote Removal, Previous: Word Splitting, Up: Shell Expansions   [Contents][Index]\n\n3.5.8 Filename Expansion ¶\n\nAfter word splitting, unless the -f option has been set\n(see The Set Builtin), Bash scans each word for the characters\n‘*’, ‘?’, and ‘[’.\nIf one of these characters appears, and is not quoted, then the word is\nregarded as a pattern,\nand replaced with a sorted list of filenames matching the pattern\n(see Pattern Matching),\nsubject to the value of the GLOBSORT shell variable\n(see Bash Variables).\n\nIf no matching filenames are found,\nand the shell option nullglob is disabled, the word is left\nunchanged.\nIf the nullglob option is set, and no matches are found, the word\nis removed.\nIf the failglob shell option is set, and no matches are found,\nBash prints an error message and does not execute the command.\nIf the shell option nocaseglob is enabled, the match is performed\nwithout regard to the case of alphabetic characters.\n\nWhen a pattern is used for filename expansion, the character ‘.’\nat the start of a filename or immediately following a slash\nmust be matched explicitly, unless the shell option dotglob is set.\nIn order to match the filenames . and ..,\nthe pattern must begin with ‘.’ (for example, ‘.?’),\neven if dotglob is set.\nIf the globskipdots shell option is enabled, the filenames\n. and .. never match, even if the pattern begins\nwith a ‘.’.\nWhen not matching filenames, the ‘.’ character is not treated specially.\n\nWhen matching a filename, the slash character must always be\nmatched explicitly by a slash in the pattern, but in other matching\ncontexts it can be matched by a special pattern character as described\nbelow (see Pattern Matching).\n\nSee the description of shopt in The Shopt Builtin,\nfor a description of the nocaseglob, nullglob,\nglobskipdots,\nfailglob, and dotglob options.\n\nThe GLOBIGNORE\nshell variable may be used to restrict the set of file names matching a\npattern.\nIf GLOBIGNORE\nis set, each matching file name that also matches one of the patterns in\nGLOBIGNORE is removed from the list of matches.\nIf the nocaseglob option is set, the matching against the patterns in\nGLOBIGNORE is performed without regard to case.\nThe filenames\n. and ..\nare always ignored when GLOBIGNORE\nis set and not null.\nHowever, setting GLOBIGNORE\nto a non-null value has the effect of enabling the\ndotglob\nshell option, so all other filenames beginning with a\n‘.’\nmatch.\nTo get the old behavior of ignoring filenames beginning with a\n‘.’,\nmake ‘.*’ one of the patterns in GLOBIGNORE.\nThe dotglob option is disabled when GLOBIGNORE\nis unset.\nThe GLOBIGNORE\npattern matching honors the setting of the extglob shell\noption.\n\nThe value of the\nGLOBSORT\nshell variable controls how the results of pathname expansion are sorted,\nas described below (see Bash Variables).\n\nPattern Matching\n\nNext: Quote Removal, Previous: Word Splitting, Up: Shell Expansions   [Contents][Index]",
       "text_extraction": "full-v1"
+    },
+    "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b12s5/stdout": {
+      "retrieval_uri": "lab-run://16486567739/scripts/labs/proofs/cka-1.1-control-plane.json/b12s5/stdout",
+      "snapshot_digest": "sha256:959ec707d428fc72994e59ffe83d793a3ff5b5f5a0438d60d4abdf9ec0811b9e",
+      "lab_run": {
+        "artifact_id": 16486567739,
+        "proof": "scripts/labs/proofs/cka-1.1-control-plane.json",
+        "statement": "b12s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "cplab -n cplab-work get deployment drill-mystery\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9b3ac951d31ad165112508c486a12cbf2eb4967c013a64dcff7f1ec5f3e97e49",
+          "text": "NAME            READY   UP-TO-DATE   AVAILABLE   AGE\ndrill-mystery   0/2     2            0           15s\n"
+        }
+      }
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
