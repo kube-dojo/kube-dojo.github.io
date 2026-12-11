@@ -14,7 +14,7 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - Conceptual with practical diagnostics
 >
-> **Time to Complete**: 35-45 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: Plan 30–40 minutes for the module, as listed in the section index. Allow extra time to create the lab cluster and pull images.
 >
 > **Prerequisites**: Module 1.1 (Control Plane)
 >
@@ -102,7 +102,7 @@ Another practical consequence is that interface health is cluster health. A cont
 
 ## Part 2: CRI - Container Runtime Interface
 
-The Container Runtime Interface defines how kubelet asks a runtime to pull images, create Pod sandboxes, start containers, stop containers, collect status, and reopen log files. Historically, many learners associated Kubernetes with Docker because Docker was common on developer laptops, but Kubernetes never needed the full Docker developer experience on every node. Kubelet needs a runtime service that speaks CRI over gRPC, and current clusters commonly satisfy that contract with containerd or CRI-O. Docker images still run because the image format is standardized; the node-side control path changed.
+The Container Runtime Interface defines how kubelet asks a runtime to pull images, create Pod sandboxes, start containers, stop containers, collect status, and reopen log files. Early Kubernetes supported Docker Engine as its only runtime. Kubelet needs a runtime service that speaks CRI over gRPC, and current clusters commonly satisfy that contract with containerd or CRI-O. Docker images still run because the image format is standardized; the node-side control path changed.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -287,12 +287,12 @@ kubectl exec pod-a -- wget -qO- --timeout=2 http://<pod-b-ip>
 
 **Lesson advice.** When diagnosing CNI, separate readiness symptoms, sandbox symptoms, and data-path symptoms.
 
-When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If the configuration exists but the plugin fails, for example a missing binary, an unhealthy agent, or exhausted IP addresses, Pods are scheduled but stay in `ContainerCreating` with `FailedCreatePodSandBox` events naming the plugin. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration.
+When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If a CNI plugin cannot configure the sandbox, inspect the Pod's `FailedCreatePodSandBox` events for the runtime's error. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration.
 
 **Lesson advice.** If only cross-node traffic fails, suspect overlay, routing, BGP, cloud security groups, or eBPF program state before blaming application containers.
 
 ```bash
-# Node NotReady: read the Ready condition message
+# Node NotReady: preview Conditions. If Ready is absent here, read the full description.
 kubectl describe node <node-name> | grep -A8 Conditions
 # Look for: "container runtime network not ready: NetworkReady=false"
 
@@ -496,7 +496,7 @@ kubectl get daemonsets -A
 kubectl -n <cni-namespace> logs <cni-agent-pod>
 
 # ===== CSI Issues =====
-# Symptom: PVC stuck in Pending, "provisioning failed", or FailedMount events
+# Symptom: PVC stuck in Pending, ProvisioningFailed events, or FailedMount events
 kubectl describe pvc <name>
 kubectl get storageclasses
 kubectl get csidrivers
@@ -536,7 +536,7 @@ Which approach would you choose here and why: starting from node services, start
 | Treating NetworkPolicy as always enforced | Some plugins do not implement policy enforcement | **Lesson advice.** Confirm plugin capability and test allowed and denied paths |
 | Ignoring plugin namespace health | Add-on Pods can fail while core components appear healthy | **Lesson advice.** Include CNI and CSI DaemonSets, Deployments, and logs in triage |
 
-**Lesson advice.** The pattern you should internalize is evidence before action. Restarting kubelet, deleting Pods, or reinstalling a plugin may appear to fix a symptom temporarily, but it can also erase the evidence that would have identified the real contract breach. On a practice cluster you can experiment freely, but in a production-style mindset **Lesson advice.** you first capture events, logs, selected configuration, and resource state. Then you change the smallest layer that explains the symptom. That discipline is exactly what the CKA exam rewards when a task gives you a broken node or storage claim.
+**Lesson advice.** Capture events, logs, relevant configuration, and resource state before restarting kubelet, deleting Pods, or reinstalling a plugin. Then change the layer that explains the symptom.
 
 **Lesson advice.** For teams running many clusters, these patterns become automation requirements. Node conformance checks can verify the runtime socket, CNI binaries, CNI configuration, and plugin DaemonSet readiness before a node joins the schedulable pool. Storage smoke tests can create a small claim, mount it, write a file, and delete it after upgrades. Network smoke tests can run same-node and cross-node Pod connectivity checks. None of these tests replace monitoring, but they catch the most damaging interface regressions at the moment they are introduced, when rollback is still simple.
 
@@ -609,9 +609,9 @@ The likely problem is stale CNI configuration selection. The runtime uses the fi
 <details>
 <summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
 
-Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer.
+**Lesson advice.** Start with `kubectl describe pvc <name>`. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors.
 
-**Lesson advice.** Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors.
+The Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer.
 
 Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. A `CSIDriver` object records driver configuration. The `CSINode` object lists drivers registered with that node's kubelet. Neither object confirms volume creation.
 
@@ -638,7 +638,9 @@ The exact next command depends on the plugin, but the reasoning is stable: cross
 <details>
 <summary>6. A Pod using a bound PVC fails with a mount error on only one worker node. The PVC and PV look healthy. Which CSI component should you inspect first?</summary>
 
-Inspect the CSI node plugin on the worker where the Pod was scheduled, along with the Pod events and that node's `CSINode` object. A bound PVC and PV show that provisioning succeeded, so the controller side has likely done its job. Mounting and publishing the volume into the Pod are node-side responsibilities, and a single-node failure usually points to node plugin health, host mount dependencies, device attachment, permissions, or a driver missing from that node's `CSINode` registration. **Lesson advice.** Controller logs and the `VolumeAttachment` can still help later, but they are not the first place for a node-local mount failure.
+**Lesson advice.** Inspect the CSI node plugin on the worker where the Pod was scheduled, along with the Pod events and that node's `CSINode` object. Check controller logs and the `VolumeAttachment` if you still need attachment evidence.
+
+A bound PVC and PV show that Kubernetes matched a volume to the claim. Mounting and publishing the volume into the Pod are node-side responsibilities, and a single-node failure usually points to node plugin health, host mount dependencies, device attachment, permissions, or a driver missing from that node's `CSINode` registration.
 
 </details>
 
@@ -772,7 +774,7 @@ Expected results: the DaemonSets are `kindnet` and `kube-proxy`, each with one P
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The runtime, not the kubelet, reads this file and executes those binaries for each new sandbox that needs a Pod network. `ptp` creates the Pod's interface pair, `host-local` assigns its address from the node's Pod range, and `portmap` serves `hostPort` mappings; `loopback` gives each sandbox its `lo` interface. On a kubeadm cluster you would read the same directories over SSH. A Calico or Cilium node would show that plugin's file and binaries, and its agent may run in its own namespace instead of `kube-system`.
+The runtime, not the kubelet, reads this file and executes those binaries for each new sandbox that needs a Pod network. `ptp` creates the Pod's interface pair, `host-local` assigns its address from the node's Pod range, and `portmap` serves `hostPort` mappings; `loopback` brings up the sandbox's `lo` interface. On a kubeadm cluster you would read the same directories over SSH. A Calico or Cilium node would show that plugin's file and binaries, and its agent may run in its own namespace instead of `kube-system`.
 
 </details>
 
@@ -958,7 +960,9 @@ The runtime watches `/etc/cni/net.d/`. With the file gone it cannot load any net
 
 **Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper. Run the node-level commands in a shell on the node with permission to read the runtime socket and configuration files.
 
-**Drill 1: Interface identification.** Match each tool or plugin to its interface before opening the answer. This looks simple, but it builds the reflex you need under exam timing: **Lesson advice.** name the contract first, then select the evidence.
+**Drill 1: Interface identification.**
+
+**Lesson advice.** Match each tool or plugin to its interface before opening the answer. Name the contract first, then select the evidence.
 
 | Tool/Plugin | Interface (CRI/CNI/CSI) |
 |-------------|-------------------------|
@@ -1120,7 +1124,7 @@ Sources below cover the Kubernetes 1.37 documentation, the Kubernetes v1.37.0 so
 - [`KubeletCgroupDriverFromCRI` in `pkg/features/kube_features.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — GA and locked on since 1.34; `VolumeLimitScaling` beta and on by default in 1.37. The log line `Using cgroup driver setting received from the CRI runtime` is in [`cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/server.go). <!-- exam-version-literal: historical 1.34 1.37 -->
 - [About cgroup v2](https://kubernetes.io/docs/concepts/architecture/cgroups/) — `cgroup2fs` and `tmpfs` from `stat -fc %T /sys/fs/cgroup`; cgroup v1 deprecated since 1.35 and `failCgroupV1`. <!-- exam-version-literal: historical 1.35 -->
 - [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) — the removal of the kubelet configuration-flag fallback deferred from 1.37 to 1.38 to align with containerd v1.7 support (#139121); kubeadm's `ContainerRuntimeVersion` preflight warning for runtimes without `RuntimeConfig` (#139122); `VolumeLimitScaling` and the CSIDriver `preventPodSchedulingIfMissing` field promoted to beta (#140612). <!-- exam-version-literal: historical 1.37 1.38 -->
-- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/v1.36.0/CHANGELOG/CHANGELOG-1.36.md) — the in-tree Portworx volume plugin removed, "completing the migration to CSI" (#135322); "Added opt-in scheduling behavior for CSI volumes" (#137343), the alpha `preventPodSchedulingIfMissing` field. The field's API comment in [`staging/src/k8s.io/api/storage/v1/types.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/storage/v1/types.go) calls it beta, behind `VolumeLimitScaling`, with `Default is "false"`; the field is absent at v1.35.0. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.35 1.37 -->
+- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/v1.36.0/CHANGELOG/CHANGELOG-1.36.md) — the in-tree Portworx volume plugin removal and redirection to CSI (#135322); opt-in scheduling behavior for CSI volumes (#137343), the alpha `preventPodSchedulingIfMissing` field. The field's API comment in [`staging/src/k8s.io/api/storage/v1/types.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/storage/v1/types.go) calls it beta, behind `VolumeLimitScaling`, with `Default is "false"`; the field is absent at v1.35.0. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.35 1.37 -->
 - [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/v1.35.0/CHANGELOG/CHANGELOG-1.35.md) — `failCgroupV1` set to true, putting cgroup v1 into a deprecated state (#134298). <!-- exam-version-literal: historical 1.35 -->
 - [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) — `/etc/crictl.yaml` and `--runtime-endpoint`, and downloading the `crictl` release that corresponds to your Kubernetes version.
 - [Configuring each kubelet in your cluster using kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) — `/var/lib/kubelet/config.yaml` and the per-node `instance-config.yaml` where kubeadm 1.37 writes `containerRuntimeEndpoint`, as Module 5.4 also teaches. <!-- exam-version-literal: example 1.37 -->
