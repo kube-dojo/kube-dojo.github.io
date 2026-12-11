@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
+  "page_digest": "sha256:0b0ab6ff1973c22d5c83c9fdf311445fc60b0318529b4854a9153d5b5ed326ff",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part1-cluster-architecture/module-1.6-rbac/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T21:09:26.983501+00:00",
+      "html_sha256": "ee24aa0fe2004768378a0fe58cb4fe299e7cfba96fc615545df7b7721de058a0",
+      "checks": {
+        "In a building with badge access": true,
+        "With additive rules, reducing access means removing or narrowing the grants that provide it.": true,
+        "decision for one request.": true,
+        "Read the Role and binding YAML alongside the result.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "47de7519d2a4064753d562c802b50ad3d83d3bac",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48646116380"
+      }
+    }
+  }
+}

@@ -1,0 +1,408 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
+  "page_sha256": "31ea97993ab5785d49976a68077bee18b611611a54f5d7236ea7ad2294ebc968",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 1002,
+      "lang": "bash",
+      "sha256": "7dd41947e6604a03f580751e5a526a6f68c7eb6e8213ed10629585ecc3e89feb",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "KLAB_DIR=/tmp/cka-kubeadm.",
+        "KLAB_CP=",
+        "KLAB_WORKER=",
+        "namespace/kubeadm-lab created",
+        "condition met",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $KLAB_CREATED == true && -f $KLAB_DIR/kubeconfig && $(<\"$KLAB_DIR/docker-id\") == \"$KLAB_DOCKER_ID\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -Fxq -- \"$KLAB_CLUSTER\" <<< \"$clusters\"",
+        "[[ $KLAB_CP == \"$KLAB_CLUSTER-control-plane\" && $KLAB_WORKER == \"$KLAB_CLUSTER-worker\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Map What kubeadm Built",
+      "line": 1083,
+      "lang": "bash",
+      "sha256": "b6b646acd84010d195fbb046752b6c954e900e4db4ca55b46ad89fe278cb6c74",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "super-admin.conf",
+        "etcd.yaml",
+        "kube-apiserver.yaml",
+        "kube-controller-manager.yaml",
+        "kube-scheduler.yaml",
+        "healthcheck-client.crt",
+        "staticPodPath: /etc/kubernetes/manifests",
+        "kindnet-",
+        "coredns-",
+        "kube-proxy-"
+      ],
+      "verify": [
+        "[[ $(klab get nodes -o jsonpath='{.items[*].status.nodeInfo.kubeletVersion}') == \"v1.37.0 v1.37.0\" ]]",
+        "klab_cp test -f /etc/kubernetes/super-admin.conf && klab_cp test -f /etc/kubernetes/pki/etcd/ca.key",
+        "worker_pki=$(klab_worker ls -A /etc/kubernetes/pki) && [[ $worker_pki == ca.crt ]]",
+        "manifests=$(klab_worker find /etc/kubernetes/manifests -maxdepth 1 -type f) && [[ -z $manifests ]] || klab_worker test ! -e /etc/kubernetes/manifests",
+        "for component in etcd kube-apiserver kube-controller-manager kube-scheduler; do klab -n kube-system get pod \"$component-$KLAB_CP\" -o name || exit; done",
+        "for ds in kindnet kube-proxy; do [[ $(klab -n kube-system get daemonset \"$ds\" -o jsonpath='{.status.desiredNumberScheduled}') == 2 ]] || exit 1; done",
+        "[[ $(klab -n kube-system get deployment coredns -o jsonpath='{.spec.replicas}') == 2 ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Read kubeadm's Stored Configuration and Image Versions",
+      "line": 1102,
+      "lang": "bash",
+      "sha256": "e6e08e253709969ae200e8f97dd1ebd2a3c8496ebe97d90f2503209ca85ee69e",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "apiVersion: kubeadm.k8s.io/v1beta4",
+        "kind: ClusterConfiguration",
+        "kubernetesVersion: v1.37.0",
+        "podSubnet: 10.244.0.0/16",
+        "serviceSubnet: 10.96.0.0/16",
+        "certificateValidityPeriod: 8760h0m0s",
+        "caCertificateValidityPeriod: 87600h0m0s",
+        "dataDir: /var/lib/etcd",
+        "registry.k8s.io/kube-apiserver:v1.37.0",
+        "registry.k8s.io/kube-controller-manager:v1.37.0",
+        "registry.k8s.io/kube-scheduler:v1.37.0",
+        "registry.k8s.io/kube-proxy:v1.37.0",
+        "registry.k8s.io/coredns/coredns:v1.14.6",
+        "registry.k8s.io/pause:3.10.2",
+        "registry.k8s.io/etcd:3.7.0-0"
+      ],
+      "verify": [
+        "config=$(klab -n kube-system get configmap kubeadm-config -o jsonpath='{.data.ClusterConfiguration}') && grep -Fxq \"controlPlaneEndpoint: $KLAB_CP:6443\" <<< \"$config\"",
+        "[[ $(klab_cp kubeadm version -o short) == v1.37.0 ]]",
+        "images=$(klab -n kube-system get pods -o jsonpath='{.items[*].spec.containers[*].image}') && for image in kube-apiserver:v1.37.0 kube-controller-manager:v1.37.0 kube-scheduler:v1.37.0 kube-proxy:v1.37.0 coredns/coredns:v1.14.6 etcd:3.7.0-0; do grep -Fqw \"registry.k8s.io/$image\" <<< \"$images\" || exit; done"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Check Certificates and Bootstrap Tokens",
+      "line": 1120,
+      "lang": "bash",
+      "sha256": "78b3d1304fc3bad655faf9d788792061681bcd16c86913167bbaa03eae003ad1",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "CERTIFICATE AUTHORITY",
+        "RESIDUAL TIME",
+        "EXTERNALLY MANAGED",
+        "etcd-healthcheck-client",
+        "super-admin.conf",
+        "front-proxy-ca",
+        "--discovery-token-ca-cert-hash sha256:",
+        "bootstrap token",
+        "deleted",
+        "unsafeSkipCAVerification: true"
+      ],
+      "verify": [
+        "[[ $KLAB_TOKEN =~ ^[a-z0-9]{6}\\.[a-z0-9]{16}$ && $KLAB_JOIN == \"kubeadm join $KLAB_CP:6443 \"* ]]",
+        "tokens=$(klab_cp kubeadm token list) && [[ $(awk 'NR == 2 {print $1} END {if (NR != 2) exit 1}' <<< \"$tokens\") == abcdef.0123456789abcdef ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Take and Check an etcd Snapshot",
+      "line": 1142,
+      "lang": "bash",
+      "sha256": "7d10f720c0ae54c018f81dfebc4615f63b1e528b9b6f8271ee8538bfe2adf4bb",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "etcdctl version: 3.7.0",
+        "API version: 3.7",
+        "Snapshot saved at /tmp/klab-snapshot.db",
+        "HASH",
+        "REVISION",
+        "TOTAL KEYS",
+        "TOTAL SIZE",
+        "VERSION"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Take and Check an etcd Snapshot",
+      "line": 1155,
+      "lang": "bash",
+      "sha256": "355526d69ef0d840c6b243dad66184223fdbc5bcc3fa4bf06757a40955d8104e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Manages etcd node snapshots",
+        "Available Commands:",
+        "save"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5: Prove Who Owns a Static Pod",
+      "line": 1168,
+      "lang": "bash",
+      "sha256": "b693e0c477c0cb6881cf2862de055734547aac58827e60472d6860eba26496a8",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Same container, new mirror Pod object."
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 5: Prove Who Owns a Static Pod",
+      "line": 1186,
+      "lang": "bash",
+      "sha256": "e1f1c60367cd820a6385f7ab51097c905db6ceac2bec0a48bc5814b66e6126f9",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Running scheduler containers: []",
+        "condition met",
+        "Scheduler restored in new container"
+      ],
+      "verify": [
+        "klab_cp test ! -e /etc/kubernetes/kube-scheduler.yaml.klab-backup && klab_cp test ! -e /etc/kubernetes/kube-scheduler.yaml.klab-moved"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Prove Who Owns a Static Pod",
+      "line": 1230,
+      "lang": "bash",
+      "sha256": "fc2e4c563eaff6a029e850ef54ce0a9c526fe4c844fc8e4e4cf94d04b822dd48",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "unknown flag: --klab-invalid-flag"
+      ],
+      "expect_failures": [
+        {
+          "statement": 5,
+          "output": [
+            "curl: (7)",
+            "Failed to connect to 127.0.0.1 port 6443"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Prove Who Owns a Static Pod",
+      "line": 1266,
+      "lang": "bash",
+      "sha256": "188260555a0c880ad141535e1e202d62a73907b9d0c290c8bd4f78885e8d9e91",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "API server ready with the original manifest."
+      ],
+      "verify": [
+        "[[ $(klab get --raw=/readyz) == ok ]]",
+        "klab_cp test ! -e /etc/kubernetes/kube-apiserver.yaml.klab-backup && klab_cp test ! -e /etc/kubernetes/kube-apiserver.yaml.klab-stage"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 6: Cordon, Drain, and Uncordon the Worker",
+      "line": 1301,
+      "lang": "bash",
+      "sha256": "a62621b2534d263151f3e75b3ea5360fd637cf4dddbb75d17849815a1cd9fb11",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "SchedulingDisabled",
+        "ignoring DaemonSet-managed Pods",
+        "drained",
+        "uncordoned",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "pods=$(klab -n kubeadm-lab get pods -l app=drain-test -o json) && jq -e --arg worker \"$KLAB_WORKER\" '[.items[] | select(.metadata.deletionTimestamp == null)] | length == 2 and all(.spec.nodeName == $worker and .status.phase == \"Running\")' <<< \"$pods\"",
+        "state=$(klab get node \"$KLAB_WORKER\" -o jsonpath='{.spec.unschedulable}') && [[ -z $state || $state == false ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Cordon, Drain, and Uncordon the Worker",
+      "line": 1319,
+      "lang": "bash",
+      "sha256": "c7fa0bd69992dc789245d37b1a175d28f4e696c3fe845dc96621bce0314e40bf",
+      "run": "skip",
+      "reason": "Manual recovery after a failed drain. The required path already uncordons and checks recovery. The local fault-injection pass covers this recovery block from a failed drain."
+    },
+    {
+      "n": 13,
+      "heading": "Practice Drills",
+      "line": 1364,
+      "lang": "bash",
+      "sha256": "0e327bf18820d0a18a4bcdf7a79cda5feb34eedc2228ac132aad558c3293be08",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "Allocated resources:",
+        "kubernetes.io/hostname="
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Practice Drills",
+      "line": 1385,
+      "lang": "bash",
+      "sha256": "0500d7dc951ea34e2ea23b7ed135976bbd3fdcc30e86123b07029af35c58cc4c",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "SchedulingDisabled",
+        "Pending",
+        "pod/cordon-test condition met",
+        "pod \"cordon-test\" deleted"
+      ],
+      "verify": [
+        "out=$(klab -n kubeadm-lab get pod cordon-test --ignore-not-found -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Practice Drills",
+      "line": 1409,
+      "lang": "bash",
+      "sha256": "fbecf5eaeef7b6f68abf2b95d6ac141a36149d2c1d76076f457832bc06a4e41c",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/drain-drill created",
+        "drained",
+        "Pending",
+        "uncordoned",
+        "successfully rolled out",
+        "deployment.apps \"drain-drill\" deleted"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Practice Drills",
+      "line": 1435,
+      "lang": "bash",
+      "sha256": "06b6674a3818b16ba6d5ef09d3a658de0f9c93c3c1088484273781ab38d60e41",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "bootstrap token",
+        "deleted",
+        "--discovery-token-ca-cert-hash sha256:"
+      ],
+      "verify": [
+        "tokens=$(klab_cp kubeadm token list) && [[ $(awk 'NR == 2 {print $1} END {if (NR != 2) exit 1}' <<< \"$tokens\") == abcdef.0123456789abcdef ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 1455,
+      "lang": "bash",
+      "sha256": "c786beff3f53ee1f7f8db7ab1115c6f55c8a4a886ce102f8e89dcea4404c64ab",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "staticPodPath: /etc/kubernetes/manifests",
+        "kube-apiserver.yaml",
+        "klab-static-",
+        "condition met"
+      ],
+      "verify": [
+        "out=$(klab -n kubeadm-lab get pod \"klab-static-$KLAB_CP\" --ignore-not-found -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1485,
+      "lang": "bash",
+      "sha256": "a79d2e9bc4e1d7c933772b639ec8d76a1368c57bf2846c165a9011e8d22a1006",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "EXTERNALLY MANAGED",
+        "8760h0m0s",
+        "87600h0m0s",
+        "-rw-------"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 1504,
+      "lang": "bash",
+      "sha256": "90d4a6c70f445c8936349dcde7c80fed4a45fe10ab7ecdabf13703bcdd9a9e99",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "NotReady",
+        "NodeStatusUnknown",
+        "Kubelet stopped posting node status.",
+        "inactive",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $(klab_worker systemctl is-active kubelet) == active ]] && [[ $(klab get node \"$KLAB_WORKER\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Practice Drills",
+      "line": 1536,
+      "lang": "bash",
+      "sha256": "a5b70c44a8d77289936775462d1cdaacb347dccadbfdfd51419661c249c23f52",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/maint-test created",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Practice Drills",
+      "line": 1554,
+      "lang": "bash",
+      "sha256": "c96b0b5ac62c80e86f28e2de970010972c1a2f3116892f44a2c9bb98359f009e",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "drained",
+        "Performing maintenance...",
+        "uncordoned",
+        "deployment.apps/maint-test scaled",
+        "successfully rolled out",
+        "deployment.apps \"maint-test\" deleted"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Cleanup",
+      "line": 1646,
+      "lang": "bash",
+      "sha256": "3f1f9eabfbfe2d6dd97544b4c4b82abc8bcc47e273c6a976494ef64993f2f1cc",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"cka-kubeadm-",
+        "Removed kind cluster cka-kubeadm-"
+      ],
+      "verify": [
+        "[[ -z ${KLAB_DIR+x}${KLAB_CREATED+x}${KLAB_CLUSTER+x}${KLAB_DOCKER_ID+x} ]]"
+      ]
+    }
+  ]
+}

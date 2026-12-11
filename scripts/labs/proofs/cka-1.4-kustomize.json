@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
-  "page_sha256": "4ac8795e8122c8bd9f07416ed8714017f413f27901d028d408090250b6aa1de7",
+  "page_sha256": "9be37d95440c292f820eacae5a69c5d75c2d2a788b3522a9b4c47f45e252ff61",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 971,
+      "line": 972,
       "lang": "bash",
       "sha256": "bab699bf70eee0f12cd4952cb59dfbd4f11caed2917634d21824e4147f2c3ee6",
       "statements": 4,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Step 1: Create the directory structure",
-      "line": 1021,
+      "line": 1022,
       "lang": "bash",
       "sha256": "29ba234c5ff057071060cd842043460441a72799402af873a5d23d1de4e8bc1d",
       "statements": 4,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Step 2: Create the base Deployment",
-      "line": 1030,
+      "line": 1031,
       "lang": "bash",
       "sha256": "df7334991f433cbf35a53df4bcb16cc501ee0e9848a27483f4b3797c722ada52",
       "statements": 1,
@@ -52,7 +52,7 @@
     {
       "n": 4,
       "heading": "Step 3: Create the base Service",
-      "line": 1068,
+      "line": 1069,
       "lang": "bash",
       "sha256": "efaeeede09ec70e75be11f23a69e00e0b0e4eb10b522387cd33d1c2289620681",
       "statements": 1,
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "heading": "Step 4: Create the base kustomization",
-      "line": 1089,
+      "line": 1090,
       "lang": "bash",
       "sha256": "1a8107c500bd624f20c585a87e140c3cea4920afaf00708b9e88b7241b2d5ac1",
       "statements": 1,
@@ -76,7 +76,7 @@
     {
       "n": 6,
       "heading": "Step 5: Render the base and inspect generated names",
-      "line": 1108,
+      "line": 1109,
       "lang": "bash",
       "sha256": "90333f1067d80317f86695c81cd7bc3f960a821110eb5486210edf9e2625663d",
       "statements": 2,
@@ -96,7 +96,7 @@
     {
       "n": 7,
       "heading": "Step 6: Create the development overlay",
-      "line": 1117,
+      "line": 1118,
       "lang": "bash",
       "sha256": "f0e0466234017a4e416329a372acc61039f536e89de823751e0724ad9c6bda5e",
       "statements": 1,
@@ -108,7 +108,7 @@
     {
       "n": 8,
       "heading": "Step 7: Render development and verify the transformation",
-      "line": 1143,
+      "line": 1144,
       "lang": "bash",
       "sha256": "7143d33a1f185f049ffcc8137d35763e68ca8583558600b31813e375becde4bf",
       "statements": 2,
@@ -128,7 +128,7 @@
     {
       "n": 9,
       "heading": "Step 8: Create production configuration input",
-      "line": 1152,
+      "line": 1153,
       "lang": "bash",
       "sha256": "ecd91dcd130d9ce278558443e08b67c8250a1c751f8bba1643246406f0bf2563",
       "statements": 1,
@@ -140,7 +140,7 @@
     {
       "n": 10,
       "heading": "Step 9: Create production patches",
-      "line": 1162,
+      "line": 1163,
       "lang": "bash",
       "sha256": "cc78659740baceca94fa257ad3f55ee1f5adf6809016314b3341ab5995dc8240",
       "statements": 1,
@@ -152,7 +152,7 @@
     {
       "n": 11,
       "heading": "Step 9: Create production patches",
-      "line": 1173,
+      "line": 1174,
       "lang": "bash",
       "sha256": "5e79cc3f00630c49ab474828992a8443520f0e5137662f438b5891a613c9913e",
       "statements": 1,
@@ -164,7 +164,7 @@
     {
       "n": 12,
       "heading": "Step 10: Create the production overlay",
-      "line": 1208,
+      "line": 1209,
       "lang": "bash",
       "sha256": "207253f01dfa5bf7977d16b7cd079510fe57abac732871becfac20821ae181c0",
       "statements": 1,
@@ -176,7 +176,7 @@
     {
       "n": 13,
       "heading": "Step 11: Render production and verify specific fields",
-      "line": 1248,
+      "line": 1249,
       "lang": "bash",
       "sha256": "837ee71315a555b53606cbac0d6bbd9872a45cf121baf0d8fad2e8fe20b9e8ae",
       "statements": 2,
@@ -201,7 +201,7 @@
     {
       "n": 14,
       "heading": "Step 12: Validate without changing the cluster, then prepare namespaces",
-      "line": 1257,
+      "line": 1258,
       "lang": "bash",
       "sha256": "eac6517edc1b1ba5cd5e846b2eb0fbe02e9b53e010307e6dd9552a6d9b8c6aab",
       "statements": 5,
@@ -222,7 +222,7 @@
     {
       "n": 15,
       "heading": "Step 13: Apply development and production",
-      "line": 1269,
+      "line": 1270,
       "lang": "bash",
       "sha256": "e1144f48058f16ba93a3f36a1f2d76b6676a05a34db5f3f4f5c5d45e34ef1091",
       "statements": 4,
@@ -242,7 +242,7 @@
     {
       "n": 16,
       "heading": "Step 14: Verify cluster state",
-      "line": 1280,
+      "line": 1281,
       "lang": "bash",
       "sha256": "051099a7abc586415de16f040ba762cd7296734776d103b9a9950952844c5442",
       "statements": 6,
@@ -260,7 +260,7 @@
     {
       "n": 17,
       "heading": "Step 15: Meet a deprecated field without changing the cluster",
-      "line": 1295,
+      "line": 1296,
       "lang": "bash",
       "sha256": "db846e5a77e827fa7e42bd057e4eabee5933c32d00f614535a49e6ec1b838ece",
       "statements": 5,
@@ -280,7 +280,7 @@
     {
       "n": 18,
       "heading": "Step 15: Meet a deprecated field without changing the cluster",
-      "line": 1326,
+      "line": 1327,
       "lang": "bash",
       "sha256": "95d8ac1fe72e24729d38526bd12991278fdfc0bbbe2219f8a204235cc0924291",
       "statements": 4,
@@ -296,7 +296,7 @@
     {
       "n": 19,
       "heading": "Step 16: Break and repair one overlay on purpose",
-      "line": 1350,
+      "line": 1351,
       "lang": "bash",
       "sha256": "45fbcca9f030c4385076344b324f69e37d2261fcb7b1073a96e23109eaac3b79",
       "statements": 3,
@@ -312,7 +312,7 @@
     {
       "n": 20,
       "heading": "Step 16: Break and repair one overlay on purpose",
-      "line": 1368,
+      "line": 1369,
       "lang": "bash",
       "sha256": "497efbff61a49fd773ab2f7f7ac7aacd23a1601e5649a4ad9b8908b26776f9f6",
       "statements": 3,
@@ -327,7 +327,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1433,
+      "line": 1434,
       "lang": "bash",
       "sha256": "bc921b4b4a3847059e1aca8118ca6f45d53ecd5fdd5951bc9279149d80cba11e",
       "statements": 2,

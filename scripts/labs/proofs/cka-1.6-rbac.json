@@ -1,0 +1,337 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
+  "page_sha256": "ed3acdb62372620dadbeaa4bd0147717a25a77e89692d3deafacd5c4c4e38754",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 946,
+      "lang": "bash",
+      "sha256": "bac0125065d1dbb67ce4cba185cdc3e074eef6b180ba285d004969cc1307aa90",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "RBACLAB_DIR=/tmp/cka-rbaclab.",
+        "RBACLAB_CLUSTER=cka-rbaclab-",
+        "RBACLAB_DOCKER_ID=",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $RBACLAB_CREATED == true && -f $RBACLAB_DIR/kubeconfig && $(<\"$RBACLAB_DIR/docker-id\") == \"$RBACLAB_DOCKER_ID\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$RBACLAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 1017,
+      "lang": "bash",
+      "sha256": "25ac723cb35958543385bab569d81dfdbfe15364dcef806dab866119aca0a75c",
+      "run": "skip",
+      "reason": "Setup recovery for a name collision. The recovery stub injects the collision before running this branch."
+    },
+    {
+      "n": 3,
+      "heading": "Setup",
+      "line": 1027,
+      "lang": "bash",
+      "sha256": "fc00798bf736753f521623091c109991b307c8b9ea3b6cc23b5e292501796ac5",
+      "run": "skip",
+      "reason": "Setup recovery after a failed create with a successful cluster listing and absent name. Exercised by the recovery stub."
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Read the Authorizer Chain and Your Own Identity",
+      "line": 1050,
+      "lang": "bash",
+      "sha256": "70081ebba5ede3a8897238d1b21cf8dce644023912a90f97a49b088deeb974e5",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "--authorization-mode=Node,RBAC",
+        "kubernetes-admin",
+        "kubeadm:cluster-admins",
+        "system:authenticated",
+        "X509SHA256=",
+        "PASS yes: can-i * * --all-namespaces"
+      ],
+      "verify": [
+        "[[ $rbaclab_apiserver == *--authorization-mode=Node,RBAC* && $rbaclab_apiserver != *--authorization-config* ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Build a Namespace-Local Developer Identity",
+      "line": 1069,
+      "lang": "bash",
+      "sha256": "47ddcfebee99b8d19985a9948b328a45db067adfacce8616ee2c03a195d9d220",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "namespace/dev-team created",
+        "serviceaccount/dev-sa created",
+        "role.rbac.authorization.k8s.io/developer created",
+        "rolebinding.rbac.authorization.k8s.io/dev-sa-developer created"
+      ],
+      "verify": [
+        "role=$(rbaclab get role developer --namespace dev-team -o json) && jq -e '(.rules | length == 2) and ([.rules[] | select(.apiGroups == [\"\"] and (.resources | sort) == [\"configmaps\",\"pods\",\"services\"])] | length == 1) and ([.rules[] | select(.apiGroups == [\"apps\"] and .resources == [\"deployments\"])] | length == 1) and all(.rules[]; (.verbs | sort) == [\"create\",\"delete\",\"get\",\"list\",\"patch\",\"update\",\"watch\"])' <<<\"$role\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Build a Namespace-Local Developer Identity",
+      "line": 1086,
+      "lang": "bash",
+      "sha256": "3e9c55af22b8958caf7384a2fe737667ca7ef23f648d07ec0765031c8d732cb5",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "selfsubjectreviews.authentication.k8s.io",
+        "/api",
+        "deployments.apps",
+        "configmaps",
+        "PASS yes: can-i get pods --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS yes: can-i delete pods --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS yes: can-i create deployments.apps --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i get secrets --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i get pods --namespace default --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i list nodes --all-namespaces --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i get pods --namespace dev-team --as=dev-sa"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Use a Real ServiceAccount Token",
+      "line": 1108,
+      "lang": "bash",
+      "sha256": "0c1f687c9b221f4659c9123c437a4bd1a09169923e858af3d1e16d0197c898d7",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "Cluster \"rbaclab\" set.",
+        "User \"dev-sa\" set.",
+        "Context \"dev-sa\" created.",
+        "system:serviceaccount:dev-team:dev-sa",
+        "system:serviceaccounts:dev-team",
+        "system:authenticated",
+        "JTI=",
+        "No resources found in dev-team namespace.",
+        "cannot list resource \"secrets\" in API group \"\" in the namespace \"dev-team\"",
+        "cannot list resource \"pods\" in API group \"\" in the namespace \"default\""
+      ],
+      "verify": [
+        "[[ -s $RBACLAB_DIR/dev-sa.token && -s $RBACLAB_DIR/dev-sa.kubeconfig && -s $RBACLAB_DIR/ca.crt ]]",
+        "secrets=$(rbaclab get secrets --namespace dev-team -o name) && [[ -z $secrets ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Grant Streaming Access and Meet the Immutable roleRef",
+      "line": 1142,
+      "lang": "bash",
+      "sha256": "476d01ab85c0afd315d20372192ecc0dc64870df16d1630ac8f55fee046eb73b",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "role.rbac.authorization.k8s.io/pod-exec created",
+        "roleRef: Invalid value:",
+        "field is immutable",
+        "PASS no: can-i create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS yes: can-i get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Grant Streaming Access and Meet the Immutable roleRef",
+      "line": 1160,
+      "lang": "bash",
+      "sha256": "e4cac5103b5438c2e4358048ddc21410e5e4fbbf83021c925a764ec37facd8e2",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "rolebinding.rbac.authorization.k8s.io \"dev-sa-exec\" deleted",
+        "rolebinding.rbac.authorization.k8s.io/dev-sa-exec created",
+        "PASS yes: can-i create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS yes: can-i create pods --subresource=portforward --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
+        "PASS no: can-i create pods --subresource=exec --namespace default --as=system:serviceaccount:dev-team:dev-sa"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Reuse a ClusterRole Per Namespace, Then Compare view and edit",
+      "line": 1180,
+      "lang": "bash",
+      "sha256": "a4b5f47ac7828a2510baee09d71843c461aa31b1aa07c33a89cf334a6597fe19",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "PASS yes: can-i list pods --namespace team-b --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i list pods --namespace team-a --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i list pods --namespace default --as=system:serviceaccount:team-a:reader"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Reuse a ClusterRole Per Namespace, Then Compare view and edit",
+      "line": 1199,
+      "lang": "bash",
+      "sha256": "8209dde380c60953bbec2fa6cef13048c9f9dc07a8990e0712e79dea0d81bfe6",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "PASS yes: can-i list deployments.apps --namespace team-a --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i get secrets --namespace team-a --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i list roles.rbac.authorization.k8s.io --namespace team-a --as=system:serviceaccount:team-a:reader",
+        "PASS yes: can-i get secrets --namespace team-b --as=system:serviceaccount:team-a:reader",
+        "PASS yes: can-i create serviceaccounts --subresource=token --namespace team-b --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i create rolebindings.rbac.authorization.k8s.io --namespace team-b --as=system:serviceaccount:team-a:reader"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Troubleshoot a Binding That Points at the Wrong Subject",
+      "line": 1223,
+      "lang": "bash",
+      "sha256": "c44a5a680e9385f18aa6914abb342c533edbeb21a513d2de9e498fa6b6765a52",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "rolebinding.rbac.authorization.k8s.io/wrong-binding created",
+        "PASS no: can-i get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Troubleshoot a Binding That Points at the Wrong Subject",
+      "line": 1256,
+      "lang": "bash",
+      "sha256": "ba950dcc4f74b016fb442e0dae6cb90643a0e3d7dd107fd2103f24d3e2168486",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "[{\"kind\":\"ServiceAccount\",\"name\":\"other-sa\",\"namespace\":\"debug-rbac\"}]",
+        "rolebinding.rbac.authorization.k8s.io/secret-reader-debug-sa created",
+        "PASS yes: can-i get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 7: Extend view Through Aggregation",
+      "line": 1282,
+      "lang": "bash",
+      "sha256": "68487f9316fb2f3936d353cde04be4b8cd7c50e05e826a58afed2cca8345cf62",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "[{\"matchLabels\":{\"rbac.authorization.k8s.io/aggregate-to-view\":\"true\"}}]",
+        "PASS no: can-i list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer",
+        "PASS yes: can-i list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer",
+        "PASS yes: can-i list leases.coordination.k8s.io --namespace team-a --as=system:serviceaccount:team-a:reader",
+        "PASS no: can-i list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 8: Hit the Escalation Guard, Then Delegate With bind",
+      "line": 1308,
+      "lang": "bash",
+      "sha256": "73cacb8a78f4660858367bbaa9381e996f79c0566ea2b3e77df5475c40142519",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "rolebindings.rbac.authorization.k8s.io \"deployer-edit\" is forbidden",
+        "user \"alice\" (groups=[\"system:authenticated\"]) is attempting to grant RBAC permissions not currently held",
+        "PASS yes: can-i create rolebindings.rbac.authorization.k8s.io --namespace esc-lab --as=alice"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 8: Hit the Escalation Guard, Then Delegate With bind",
+      "line": 1325,
+      "lang": "bash",
+      "sha256": "d62baf9bb315ba48171a13c80acfeba871b9b2827b61d49c3849a0c24b634648",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "clusterrole.rbac.authorization.k8s.io/bind-edit created",
+        "rolebinding.rbac.authorization.k8s.io/alice-bind-edit created",
+        "resource 'clusterroles' is not namespace scoped",
+        "rolebinding.rbac.authorization.k8s.io/deployer-edit created",
+        "PASS yes: can-i bind clusterroles.rbac.authorization.k8s.io/edit --namespace esc-lab --as=alice",
+        "PASS yes: can-i get secrets --namespace esc-lab --as=system:serviceaccount:esc-lab:deployer",
+        "PASS no: can-i get secrets --namespace esc-lab --as=alice"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 9: Challenge - Least Privilege Setup",
+      "line": 1346,
+      "lang": "bash",
+      "sha256": "219c6f45c5b082effc74e18d9326382e442f2ee799e68cce6e73974be75de13a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "namespace/app created"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 9: Challenge - Least Privilege Setup",
+      "line": 1368,
+      "lang": "bash",
+      "sha256": "b2ced09f9a1c4159d40eac861c2bced80dd3640a7fd5b300dc74f8259823922b",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "serviceaccount/deployment-manager created",
+        "role.rbac.authorization.k8s.io/deployment-manager created",
+        "role.rbac.authorization.k8s.io/service-viewer created",
+        "clusterrole.rbac.authorization.k8s.io/pod-viewer created",
+        "rolebinding.rbac.authorization.k8s.io/dm-deployments created",
+        "rolebinding.rbac.authorization.k8s.io/dm-services created",
+        "clusterrolebinding.rbac.authorization.k8s.io/dm-pods created",
+        "PASS yes: can-i create deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i update deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i delete deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS no: can-i create deployments.apps --namespace default --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i list services --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS no: can-i delete services --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i get pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager",
+        "PASS no: can-i delete pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager"
+      ],
+      "verify": [
+        "role=$(rbaclab get role deployment-manager --namespace app -o json) && jq -e '(.rules | length == 1) and (.rules[0].verbs | sort) == [\"create\",\"delete\",\"update\"]' <<<\"$role\""
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Cleanup",
+      "line": 1458,
+      "lang": "bash",
+      "sha256": "72c7bb78aec99eafec0d80530681d0b3b968836f595601278ebfdcaa32630e5a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-rbaclab-"
+      ],
+      "verify": [
+        "[[ -z ${RBACLAB_DIR+x} && -z ${RBACLAB_CLUSTER+x} && -z ${RBACLAB_CREATED+x} ]] && ! declare -F rbaclab >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-rbaclab-\" <<<\"$clusters\"",
+        "! compgen -G '/tmp/cka-rbaclab.*' >/dev/null"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Cleanup",
+      "line": 1502,
+      "lang": "bash",
+      "sha256": "dadf2c615dc17fa4270eb4db63134ba9cefa8bb4b6094523d9f6bfa05aa3719e",
+      "run": "skip",
+      "reason": "Cleanup retry after a kubeconfig error. The recovery stub injects a kubeconfig lock before running this branch."
+    }
+  ]
+}
