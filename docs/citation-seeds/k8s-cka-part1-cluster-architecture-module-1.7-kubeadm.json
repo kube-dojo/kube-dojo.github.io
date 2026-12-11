@@ -4965,7 +4965,7 @@
     },
     {
       "claim_id": "C1402-01",
-      "claim_text": "Expected results: `cordon-test` stays `Pending` while the worker is cordoned",
+      "claim_text": "`Pending` while the worker is cordoned",
       "line_start": 1402,
       "line_end": 1402,
       "kind": "lab_run",
@@ -4977,15 +4977,14 @@
     },
     {
       "claim_id": "C1430-01",
-      "claim_text": "Expected results: the same pattern as Task 6 with three replicas: they are evicted, wait `Pending` while the worker is cordoned, and run on the worker again after `uncordon`.",
+      "claim_text": "Expected results: the same pattern as Task 6 with three replicas: they are evicted, wait `Pending` while the worker is cordoned",
       "line_start": 1430,
       "line_end": 1430,
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s3/stdout",
         "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s4/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s5/stdout",
-        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s7/stdout"
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s5/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -14168,6 +14167,18 @@
         "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/config.go",
         "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/"
       ]
+    },
+    {
+      "claim_id": "C1430-01-PLACEMENT",
+      "claim_text": "run on the worker again after `uncordon`.",
+      "line_start": 1430,
+      "line_end": 1430,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b17s7/stdout",
+        "lab-run://16480349404/scripts/labs/proofs/cka-1.7-kubeadm.json/b15s7/stdout"
+      ],
+      "lab_observation": "stdout"
     }
   ],
   "sources": {
