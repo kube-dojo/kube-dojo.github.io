@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: Module 1.1 (Control Plane)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson uses the Kubernetes 1.37 documentation, release notes, and source. The lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson uses the Kubernetes 1.37 documentation, release notes, and source. The in-page Hands-On Exercise pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 The Daily Dojo pack `cka-module-1.2` is withdrawn, and the hub answers an old [Daily Dojo](/daily/#cka-module-1.2) link with the same notice.
 
@@ -55,7 +55,7 @@ Kubernetes grew around a separation of concerns that is easy to miss when you fi
 ┌────────────────────────────────────────────────────────────────┐
 │                   The Kubernetes Philosophy                     │
 │                                                                 │
-│   "Do one thing well, let others do the rest"                  │
+│   Do one thing well, let others do the rest                    │
 │                                                                 │
 │   Kubernetes Core:                                             │
 │   ✓ API and resource management                                │
@@ -79,7 +79,9 @@ That delegation is not a lack of responsibility; it is a contract model. Kuberne
 | **CNI** (Container Network Interface) | Give each Pod sandbox its network | the container runtime, by executing plugin binaries | kindnet, Calico, Cilium, Flannel |
 | **CSI** (Container Storage Interface) | Provision, attach, and mount volumes | CSI sidecars and kubelet, over gRPC to the driver | AWS EBS, GCE PD, Azure Disk, Ceph CSI |
 
-The table looks simple, but the sequencing matters. Kubelet uses CRI to create a Pod sandbox and run containers. During sandbox creation the runtime, not the kubelet, invokes CNI plugins to place the sandbox in the cluster network. Separately, when a Pod needs a persistent volume, Kubernetes controllers, CSI sidecar containers, and kubelet coordinate with the CSI driver so that a volume exists, is attached to the right node, and is mounted into the container. When one layer fails, higher layers often show only a generic waiting state, so the CKA skill is to connect the waiting state to the interface that should have advanced next.
+The table looks simple, but the sequencing matters. Kubelet uses CRI to create a Pod sandbox and run containers. During sandbox creation the runtime, not the kubelet, invokes CNI plugins to place the sandbox in the cluster network. Separately, when a Pod needs a persistent volume, Kubernetes controllers, CSI sidecar containers, and kubelet coordinate with the CSI driver so that a volume exists, is attached to the right node, and is mounted into the container. When one layer fails, higher layers often show only a generic waiting state.
+
+**Lesson advice.** The CKA skill is to connect the waiting state to the interface that should have advanced next.
 
 **Pause and predict:** if the API server and scheduler are healthy, but no CNI configuration exists on a worker node, what happens to that Node object, and where will a new Pod meant for that node get stuck?
 
@@ -174,7 +176,7 @@ If your answer is `containerd://` or `cri-o://` followed by a version, you are t
 
 </details>
 
-`crictl` reads its endpoint from `/etc/crictl.yaml` or the `--runtime-endpoint` flag. **Lesson advice.** The Kubernetes `crictl` guide recommends the `crictl` release that corresponds to your Kubernetes version. **Lesson advice.** Treat a `crictl` connection error as a question about the endpoint before treating it as a dead runtime: compare the `crictl` endpoint with the kubelet's `containerRuntimeEndpoint` first.
+For example, `crictl` can read its endpoint from `/etc/crictl.yaml` or accept it through the `--runtime-endpoint` flag. **Lesson advice.** The Kubernetes `crictl` guide recommends the `crictl` release that corresponds to your Kubernetes version. **Lesson advice.** Treat a `crictl` connection error as a question about the endpoint before treating it as a dead runtime: compare the `crictl` endpoint with the kubelet's `containerRuntimeEndpoint` first.
 
 ```bash
 # Container runtime not responding
@@ -193,11 +195,13 @@ sudo grep -h containerRuntimeEndpoint /var/lib/kubelet/config.yaml /var/lib/kube
 
 CRI troubleshooting starts with the symptom. **Lesson advice.** If the node is `NotReady` and its `Ready` condition message mentions the container runtime, inspect the runtime service first. **Lesson advice.** If Pods are stuck waiting for images, check image pull events, registry reachability, and runtime logs. If kubelet cannot connect to a socket, the service may be stopped, the endpoint path may be wrong, or a distribution-specific configuration may have changed. **Lesson advice.** You do not need to debug kernel namespaces first; you need to prove kubelet can reach a healthy CRI service and that the service can perform the requested image and container lifecycle operations.
 
-A useful habit is to read the node as a pipeline. The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. Sandbox creation can fail during CNI network setup. After sandbox setup, an image pull can fail before container creation, or the container can be created and then fail to start. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
+**Lesson advice.** A useful habit is to read the node as a pipeline.
+
+The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. Sandbox creation can fail during CNI network setup. After sandbox setup, an image pull can fail before container creation, or the container can be created and then fail to start. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
 
 ### cgroup Drivers and cgroup v2
 
-The kubelet and the runtime must agree on how cgroups are managed. There are two cgroup drivers: `cgroupfs`, where kubelet and runtime write the cgroup filesystem directly, and `systemd`, where systemd owns the cgroup tree. **Lesson advice.** The documentation recommends the `systemd` driver when systemd is the init system and when the node uses cgroup v2. You no longer have to keep two settings in sync by hand: since Kubernetes 1.34 (the `KubeletCgroupDriverFromCRI` feature, now GA and locked on) the kubelet asks the runtime through the `RuntimeConfig` CRI call and uses the driver the runtime reports, logging `Using cgroup driver setting received from the CRI runtime`. Runtimes without that call, specifically containerd 1.7 and older, make the kubelet fall back to its own `cgroupDriver` setting; the 1.37 changelog defers the removal of that fallback to 1.38, aligned with the end of containerd 1.7 support, and kubeadm's `ContainerRuntimeVersion` preflight check warns when the runtime lacks `RuntimeConfig`. So the runtime's own setting, for example `SystemdCgroup = true` for containerd's runc runtime, is the one that decides on a current node. <!-- exam-version-literal: historical 1.34 1.37 1.38 -->
+The kubelet and the runtime must agree on how cgroups are managed. There are two cgroup drivers: `cgroupfs`, where kubelet and runtime write the cgroup filesystem directly, and `systemd`, where systemd owns the cgroup tree. **Lesson advice.** The documentation recommends the `systemd` driver when systemd is the init system and when the node uses cgroup v2. You no longer have to keep two settings in sync by hand: since Kubernetes 1.34 (the `KubeletCgroupDriverFromCRI` feature, now GA and locked on) the kubelet asks the runtime through the `RuntimeConfig` CRI call and uses the driver the runtime reports, logging `Using cgroup driver setting received from the CRI runtime`. Runtimes without that call, specifically containerd 1.7 and older, make the kubelet fall back to its own `cgroupDriver` setting; the 1.37 changelog defers the removal of that fallback to 1.38 to align with containerd v1.7 support, and kubeadm's `ContainerRuntimeVersion` preflight check warns when the runtime lacks `RuntimeConfig`. So the runtime's own setting, for example `SystemdCgroup = true` for containerd's runc runtime, is the one that decides on a current node. <!-- exam-version-literal: historical 1.34 1.37 1.38 -->
 
 cgroup v1 has been deprecated since Kubernetes 1.35, and the kubelet setting `failCgroupV1` now defaults to `true`, so a default 1.37 kubelet refuses to start on a cgroup v1 host. `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs` on cgroup v2 and `tmpfs` on cgroup v1. Module 5.4 covers that start failure from the troubleshooting side. <!-- exam-version-literal: historical 1.35 1.37 -->
 
@@ -395,7 +399,7 @@ CSI has two operational personalities. The controller side is cluster-scoped and
 | **rbd.csi.ceph.com** | Ceph RBD through Ceph CSI | On-premises (Rook prefixes the name with its namespace) |
 | **hostpath.csi.k8s.io** | A directory on one node | CI and demos only; its README says not to use it as an example of a real driver |
 
-Local storage and remote storage trade different failure modes. A local volume can be fast because data sits on the node's own disk, but it ties the workload to that node and complicates recovery when the node fails. A remote CSI-backed block volume may add attach latency or cloud API dependency, but it can often move with a rescheduled Pod inside the driver's constraints. Distributed storage systems such as Ceph add another set of trade-offs: more moving pieces and operational complexity in exchange for storage independence from a single cloud provider or node.
+Local storage and remote storage trade different failure modes. A local volume can be fast because data sits on the node's own disk, but it ties the workload to that node and complicates recovery when the node fails. A remote CSI-backed block volume may depend on cloud APIs, but it can often move with a rescheduled Pod inside the driver's constraints. Distributed storage systems such as Ceph add another set of trade-offs: more moving pieces and operational complexity in exchange for storage independence from a single cloud provider or node.
 
 ### CSI Objects You Can Inspect
 
@@ -477,7 +481,11 @@ Topology is another reason CSI diagnosis requires more than checking whether a d
 | CNI | Network plugin, executed by the runtime | Pod IPs, routing, policies | `/etc/cni/net.d/`, `/opt/cni/bin/`, CNI DaemonSet |
 | CSI | Storage driver, over CSI sockets | Volume provisioning, attach, mount | `CSIDriver`, `CSINode`, `VolumeAttachment`, `/var/lib/kubelet/plugins_registry/` |
 
-The interface summary is intentionally compact, but every cell points to evidence. For CRI, use node status, runtime service state, CRI socket paths, `crictl`, and kubelet runtime errors. For CNI, use the node's `Ready` condition, the node's CNI directories, plugin DaemonSet logs, Pod events, IP allocation, and packet tests between Pods. For CSI, use StorageClasses, PVC events, `CSIDriver` and `CSINode` resources, controller logs, node plugin logs, and mount evidence from the target Pod. This is not a random checklist; it is a map from Kubernetes abstraction to the component that must fulfill it.
+The interface summary is intentionally compact, but every cell points to evidence.
+
+**Lesson advice.** For CRI, use node status, runtime service state, CRI socket paths, `crictl`, and kubelet runtime errors. For CNI, use the node's `Ready` condition, the node's CNI directories, plugin DaemonSet logs, Pod events, IP allocation, and packet tests between Pods. For CSI, use StorageClasses, PVC events, `CSIDriver` and `CSINode` resources, controller logs, node plugin logs, and mount evidence from the target Pod.
+
+This is not a random checklist; it is a map from Kubernetes abstraction to the component that must fulfill it.
 
 **Lesson advice.** When you are under time pressure, write down the current lifecycle stage in plain language. "The Pod was scheduled but the sandbox network failed" is more useful than "the Pod is broken." "The claim has not been provisioned" is more useful than "storage is broken." "The runtime service is stopped" is more useful than "the node is bad." These short diagnoses force you to name the interface and the missing transition. They also produce cleaner fixes, because you can verify that the exact transition now succeeds after your change.
 
@@ -673,7 +681,7 @@ extlab() {
 }
 extlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${EXTLAB_CREATED:-} || -n ${EXTLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${EXTLAB_CLUSTER:-unknown}'; run extlab_cleanup first." >&2; false
+  echo "This shell already has Setup state for '${EXTLAB_CLUSTER:-unknown}'. Follow the Cleanup block if EXTLAB_CREATED is true or the failed-Setup recovery instructions below otherwise." >&2; false
 elif [[ -z $extlab_minor || $extlab_minor -lt 36 || $extlab_minor -gt 38 ]]; then
   echo "kubectl client minor '${extlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! EXTLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $EXTLAB_DOCKER_ID ]]; then
@@ -695,7 +703,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...` and `EXTLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/ext-lab created` appeared, and `extlab version` shows a server version of `v1.37.0`. The `EXTLAB_DOCKER_ID=` assignment reads the run's `docker-id` file after `EXTLAB_DIR` is set. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$EXTLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed and you know that this Setup run created the cluster, run `EXTLAB_CREATED=true` and then the Cleanup block below. If you cannot establish that this run created the cluster, leave it alone. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$EXTLAB_DIR/kubeconfig"; kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }`.
+Continue only when the block printed the `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...` and `EXTLAB_DOCKER_ID=...` lines, kind printed `Set kubectl context to`, `namespace/ext-lab created` appeared, and `extlab version` shows a server version of `v1.37.0`. The `EXTLAB_DOCKER_ID=` assignment reads the run's `docker-id` file after `EXTLAB_DIR` is set. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$EXTLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed and you know that this Setup run created the cluster, run `EXTLAB_CREATED=true` and then the Cleanup block below. If you cannot establish that this run created the cluster, leave it alone. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$EXTLAB_DIR/kubeconfig"; kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }`.
 
 `extlab` refuses to run when `EXTLAB_DIR` or `EXTLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash names the missing variable, prints `run the Setup block first`, and stops the command. A later `-n kube-system` on an `extlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster. Every `docker exec` below names `$EXTLAB_NODE`, this run's node container.
 
