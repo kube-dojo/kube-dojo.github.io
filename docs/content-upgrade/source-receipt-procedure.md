@@ -164,8 +164,16 @@ external capture or a copy of the JSON.
 
 Use the **Lab proofs on kind** workflow on the exact `main` commit you will
 seed. Choose the run triggered by a push to `main`, or dispatch the workflow
-on `main` with no control selected. The job reports the tested checkout and
-uploads one `lab-run-v1-...` artifact. Pull request artifacts demonstrate
+on `main` with no control selected. The proofs run in parallel shard jobs
+(**Lab proofs on kind (shard 1 of 4)** and so on). Each shard reports the
+tested checkout and the proofs it ran, and uploads one `lab-run-v1-...`
+artifact with their records. Use the artifact of the shard that ran your
+page's proof, from a run attempt in which every shard succeeded: an artifact
+names its attempt, and the receipt builder refuses it unless that attempt's
+conclusion is `success`. After **Re-run failed jobs**, the artifacts of the
+shards that passed the first time still name the failed attempt and stay
+ineligible, so recover a failed run with **Re-run all jobs**, which gives
+every proof a new artifact in the new attempt. Pull request artifacts demonstrate
 the record format and are ineligible as source evidence. Get the numeric ID
 from the run's artifact link. An authenticated `gh` downloads the ZIP during
 `seed`. You can inspect the proof's `index.json` in the archive to find the
@@ -771,7 +779,7 @@ row transition on the merge candidate and reports the hub's acceptance gain.
 
 A page with a runnable lab proves it through the shared lab-proof harness, never
 through a temporary per-task workflow file. The author adds or updates the
-page's proof file under `scripts/labs/proofs/`, and the **Lab proofs on kind**
-job runs it on the pull request ([lab proofs](../labs/README.md)). The lab
+page's proof file under `scripts/labs/proofs/`, and a **Lab proofs on kind**
+shard job runs it on the pull request ([lab proofs](../labs/README.md)). The lab
 evidence cites that run ID with the page SHA-256 and the proof SHA-256 from the
 run summary, and it applies only while the page keeps that SHA-256.

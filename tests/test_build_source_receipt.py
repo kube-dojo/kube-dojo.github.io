@@ -127,6 +127,8 @@ def run_receipt(bundle, verdicts=None):
 LAB_PROOF = "scripts/labs/proofs/pilot.json"
 LAB_API_RUN = "actions/runs/123/attempts/2"
 LAB_API_ARTIFACT = "actions/artifacts/789"
+LAB_API_JOBS = f"{LAB_API_RUN}/jobs?per_page=100"
+REAL_LAB_API = builder.lab_api
 
 
 @pytest.fixture
@@ -154,7 +156,7 @@ def lab_bundle(bundle, monkeypatch):
         LAB_PROOF: proof.read_bytes(), PAGE: (root / PAGE).read_bytes(),
     }
     api = {
-        LAB_API_RUN: run, f"{LAB_API_RUN}/jobs": {"jobs": [job]},
+        LAB_API_RUN: run, LAB_API_JOBS: {"total_count": 1, "jobs": [job]},
         **{f"contents/{path}?ref={sha}": {"path": path, "type": "file", "encoding": "base64",
                                         "content": base64.b64encode(data).decode()} for path, data in files.items()},
     }
@@ -246,7 +248,7 @@ def test_lab_run_evidence_for_skipped_or_failed_statement_is_refused(lab_bundle,
 @pytest.mark.parametrize(("endpoint", "field", "value", "reason"), [
     (LAB_API_RUN, "id", 321, "unverified"),
     (LAB_API_RUN, "run_attempt", 5, "unverified"),
-    (f"{LAB_API_RUN}/jobs", "jobs", [], "unverified"),
+    (LAB_API_JOBS, "total_count", 31, "unverified"),
     (LAB_API_ARTIFACT, "name", "replacement", "unverified"),
     (LAB_API_ARTIFACT, "expired", True, "artifact_expired"),
 ])
@@ -263,6 +265,105 @@ def test_lab_run_evidence_not_verified_against_run_and_job_is_refused(lab_bundle
     assert acceptance.bind_source_acceptance(
         receipt, page_bytes=(root / PAGE).read_bytes(), seed_bytes=seed_path.read_bytes(),
     )["accepted"] is True
+
+
+@pytest.mark.parametrize("name", [
+    "Lab proofs on kind (shard 1 of 1)", "Lab proofs on kind (shard 4 of 4)",
+    "Lab proofs on kind (shard 2 of 12)",
+])
+def test_lab_run_evidence_from_shard_job_is_accepted(lab_bundle, name):
+    """Defect class: a valid shard job name (shard i of N, 1 <= i <= N) is refused, so no sharded record verifies."""
+    root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    api[LAB_API_JOBS]["jobs"][0]["name"] = name
+    receipt = builder.receipt(root, seed_path, packet_path, verdicts)
+    assert builder.check(root, seed_path, receipt)["accepted"] is True
+
+
+@pytest.mark.parametrize("name", [
+    "Lab proofs on kind (shard 0 of 4)", "Lab proofs on kind (shard 5 of 4)",
+    "Lab proofs on kind (shard 1 of 0)", "Lab proofs on kind (shard 01 of 4)",
+    "Lab proofs on kind (shard 1 of 04)", "Lab proofs on kind (shard -1 of 4)",
+    "Lab proofs on kind (shard ١ of 4)", "Lab proofs on kind (shard 1 of 4) ",
+    "Lab proofs on kind (shard 1 of 4)\n", "Lab proofs on kind (shard 1 of 4) extra",
+    "Lab proofs on kind (shard 1)", "lab proofs on kind (shard 1 of 4)",
+    "Lab proofs on kind ", "Lab proofs on kind evil", "Other job (shard 1 of 4)", None,
+])
+def test_lab_run_evidence_from_lookalike_job_name_is_refused(lab_bundle, name):
+    """Only the exact legacy job name or an anchored shard i of N with 1 <= i <= N binds a lab record."""
+    root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    api[LAB_API_JOBS]["jobs"][0]["name"] = name
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "lab_run_unverified"
+
+
+def test_lab_run_evidence_whose_job_is_not_listed_for_the_attempt_is_refused(lab_bundle):
+    """A complete job listing that lacks the recorded job ID (another shard's job only) is refused."""
+    root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    api[LAB_API_JOBS]["jobs"][0]["id"] = 457
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "lab_run_unverified"
+
+
+def _lab_zip(members: dict[str, str]) -> bytes:
+    stream = io.BytesIO()
+    with ZipFile(stream, "w") as archive:
+        for name, body in members.items():
+            archive.writestr(name, body)
+    return stream.getvalue()
+
+
+def _serve_lab_archive(monkeypatch, api, raw: bytes, manifest: str) -> None:
+    api[LAB_API_ARTIFACT].update(digest=builder.digest(raw), size_in_bytes=len(raw),
+                                 name=f"lab-run-v1-2-456-{builder.digest(manifest.encode())[7:]}")
+    monkeypatch.setattr(builder, "_download_lab_archive", lambda _: raw)
+
+
+def test_lab_run_cited_from_a_shard_artifact_without_the_proof_is_refused(lab_bundle, monkeypatch):
+    """A shard artifact that holds other proofs' records cannot stand in for the missing proof's records."""
+    root, _, _, _, proposals, _, _, api, _ = lab_bundle
+    manifest = f"{'0' * 64}  other/index.json\n"
+    _serve_lab_archive(monkeypatch, api, _lab_zip({"manifest.sha256": manifest, "other/index.json": "{}"}), manifest)
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.seed(root, PAGE, proposals)
+    assert error.value.code == "lab_run_statement_mismatch"
+
+
+def test_lab_run_whose_page_digest_is_missing_from_the_shard_manifest_is_refused(lab_bundle, monkeypatch):
+    """The proof's record is in the archive but the sealed manifest does not name its digest."""
+    root, seed_path, _, _, proposals, index, command, api, _ = lab_bundle
+    manifest = f"{'0' * 64}  other/index.json\n"
+    rows = {name: json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            for name, value in (("pilot/index.json", index), ("pilot/b1s1.json", command))}
+    raw = _lab_zip({"manifest.sha256": manifest, **rows})
+    _serve_lab_archive(monkeypatch, api, raw, manifest)
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals)))
+        builder.packet(root, seed_path)
+    assert error.value.code == "lab_run_proof_mismatch"
+
+
+@pytest.mark.parametrize("status", [404, 410])
+def test_lab_run_whose_shard_artifact_is_gone_is_refused(lab_bundle, monkeypatch, status):
+    """Defect class: GitHub's HTTP 404/410 for a removed shard artifact is not reported as a missing artifact."""
+    root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    real_run = subprocess.run
+
+    def run(command, *args, **kwargs):
+        if command[:2] == ["gh", "api"]:
+            raise subprocess.CalledProcessError(1, command, stderr=f"gh: Not Found (HTTP {status})".encode())
+        return real_run(command, *args, **kwargs)
+
+    def lookup(path):
+        # The real lookup turns the gh failure for the artifact into the refusal under test.
+        return REAL_LAB_API(path) if path == LAB_API_ARTIFACT else api[path]
+
+    monkeypatch.setattr(builder.subprocess, "run", run)
+    monkeypatch.setattr(builder, "lab_api", lookup)
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "lab_run_artifact_missing"
 
 
 @pytest.mark.parametrize(("defect", "reason"), [

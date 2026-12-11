@@ -1,13 +1,18 @@
 name: Lab proofs on kind
 
-# On-demand lab proofs on hosted runners. One job installs the pinned kind and
-# kubectl, then runs:
-# - the CKA Module 5.1 pilot (scripts/labs/cka-5.1-methodology.sh), which
-#   checks the module's stated results step by step;
-# - every proof under scripts/labs/proofs/ through the shared harness
-#   scripts/labs/lab_proof.py, which runs each required block statement by
-#   statement in one shell and fails on any failed statement, plus the
-#   positive harness fixture as a control.
+# On-demand lab proofs on hosted runners. Four parallel shard jobs each install
+# the pinned kind and kubectl, then run:
+# - shard 1 only: the CKA Module 5.1 pilot (scripts/labs/cka-5.1-methodology.sh),
+#   which checks the module's stated results step by step;
+# - their share of the proofs under scripts/labs/proofs/ through the shared
+#   harness scripts/labs/lab_proof.py, which runs each required block statement
+#   by statement in one shell and fails on any failed statement. The list is
+#   the positive harness fixture (a control) followed by the proofs in name
+#   order; shard i of N takes entries i, i+N, i+2N, ... so every proof runs in
+#   exactly one shard.
+# Each shard uploads its own lab-run-v1-<attempt>-<job id>-<manifest digest>
+# artifact, so every proof record binds the job that ran it. A control run
+# starts a single shard.
 # Not a required check. Besides the manual trigger it runs only when the lab
 # files change. Module workers prove a lab by adding or updating its proof
 # file in their pull request, never with a temporary workflow. See
@@ -47,15 +52,26 @@ concurrency:
 
 jobs:
   lab:
-    name: Lab proofs on kind
+    # The receipt builder (scripts/quality/build_source_receipt.py) accepts
+    # this name pattern and the step names "Run the lab proofs" and "Upload
+    # lab observations"; change them together.
+    name: Lab proofs on kind (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
-    # 13 minutes for CKA 5.1, 45 for the harness proofs, the rest for setup:
-    # 13 + 45 + 7 = 65.
-    timeout-minutes: 65
+    strategy:
+      # Every shard reports its own proofs even when another shard fails.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON((inputs.control || 'none') == 'none' && '[1, 2, 3, 4]' || '[1]') }}
+    # 13 minutes for CKA 5.1, 30 for the harness proofs, the rest for setup:
+    # 13 + 30 + 2 = 45.
+    timeout-minutes: 45
     env:
+      SHARD: ${{ matrix.shard }}
+      SHARDS: ${{ strategy.job-total }}
+      LAB_JOB_NAME: Lab proofs on kind (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
       # kind: the version the modules name. kubectl: inside the modules'
       # 1.36-1.38 skew. Both SHA-256 values come from the upstream release
       # checksum files and are re-checked against those files at run time.
@@ -127,7 +143,7 @@ jobs:
 
       - name: Run the CKA 5.1 lab
         id: lab
-        if: env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo'
+        if: matrix.shard == 1 && (env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo')
         # Backstop below the job timeout so the run record below still runs;
         # the runner's own lab budget (540s) ends steps well before.
         timeout-minutes: 13
@@ -147,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           jobs="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs"
-          job_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "Lab proofs on kind") | .id')
+          job_id=$(gh api "$jobs" --jq ".jobs[] | select(.name == \"$LAB_JOB_NAME\") | .id")
           [[ "$job_id" =~ ^[1-9][0-9]*$ ]]
           echo "job-id=$job_id" >> "$GITHUB_OUTPUT"
 
@@ -155,13 +171,12 @@ jobs:
         id: proofs
         # Also after a failed CKA 5.1 run, but never without the pinned tools.
         if: ${{ !cancelled() && steps.install.outcome == 'success' && env.CONTROL != 'task4-selector-typo' }}
-        # Measured step times (2026-12-10 to 2026-12-11): 21.2 to 25.3 minutes
-        # on the eight passing main pushes before the CKA 1.7 proof, whose
-        # proof alone took 7.9 minutes (474 s) in the pull request run that
-        # added it (29.5 minutes in total); the main push after it ran into
-        # the old 30 minute limit twice. Budget: 25.3 + 7.9 = 33.2 minutes,
-        # plus about 35% for runner variance and the next proofs = 45.
-        timeout-minutes: 45
+        # Unsharded, the step took 31.2 minutes on main push 48698166037 (sum
+        # of proof run times 1842 s, CKA 1.7 alone 441 s). Split by the rule
+        # above, those times give shards of 431, 403, 260 and 748 s, so the
+        # largest shard is 12.5 minutes; 30 leaves room for runner variance
+        # and the next proofs.
+        timeout-minutes: 30
         env:
           PROOF_JOB_ID: ${{ steps.proof-context.outputs.job-id }}
         run: |
@@ -169,11 +184,19 @@ jobs:
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
             echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
           case $CONTROL in
-            none) proofs=(scripts/labs/fixtures/positive.json scripts/labs/proofs/*.json) ;;
+            none) all=(scripts/labs/fixtures/positive.json scripts/labs/proofs/*.json) ;;
             harness-failed-and-list|harness-masked-later-command|harness-positive)
-              proofs=("scripts/labs/fixtures/${CONTROL#harness-}.json") ;;
+              all=("scripts/labs/fixtures/${CONTROL#harness-}.json") ;;
             *) echo "::error::unknown control '$CONTROL'"; exit 2 ;;
           esac
+          [[ $SHARD =~ ^[1-9][0-9]*$ && $SHARDS =~ ^[1-9][0-9]*$ && $SHARD -le $SHARDS ]] || {
+            echo "::error::invalid shard '$SHARD' of '$SHARDS'"; exit 2; }
+          proofs=()
+          for i in "${!all[@]}"; do
+            if (( i % SHARDS == SHARD - 1 )); then proofs+=("${all[i]}"); fi
+          done
+          (( ${#proofs[@]} > 0 )) || { echo "::error::shard $SHARD of $SHARDS has no proofs"; exit 2; }
+          echo "Shard $SHARD of $SHARDS runs ${#proofs[@]} of ${#all[@]}: ${proofs[*]}"
           records="$RUNNER_TEMP/lab-records"
           context=()
           if [[ -n "$PROOF_JOB_ID" ]]; then
@@ -242,7 +265,6 @@ jobs:
           PROOFS_OUTCOME: ${{ steps.proofs.outcome }}
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          JOB_NAME: Lab proofs on kind
         run: |
           set -uo pipefail
           tested_sha=$(git rev-parse HEAD 2>/dev/null || echo unknown)
@@ -250,7 +272,7 @@ jobs:
           execution="$((now - JOB_START_EPOCH))s (job start to this step)"
           queue=unknown created=unknown
           jobs_url="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs"
-          if job=$(gh api "$jobs_url" --jq ".jobs[] | select(.name == \"$JOB_NAME\") | [.created_at, .started_at] | @tsv" 2>&1) && [[ -n $job ]]; then
+          if job=$(gh api "$jobs_url" --jq ".jobs[] | select(.name == \"$LAB_JOB_NAME\") | [.created_at, .started_at] | @tsv" 2>&1) && [[ -n $job ]]; then
             created=${job%%$'\t'*} started=${job##*$'\t'}
             queue="$(( $(date -u -d "$started" +%s) - $(date -u -d "$created" +%s) ))s (job created $created, started $started)"
           else
@@ -261,6 +283,7 @@ jobs:
             echo
             echo "| Field | Value |"
             echo "| --- | --- |"
+            echo "| Shard | $SHARD of $SHARDS |"
             echo "| CKA 5.1 lab result | ${LAB_OUTCOME:-not run} |"
             echo "| Lab proofs result | ${PROOFS_OUTCOME:-not run} |"
             echo "| Event | $EVENT_NAME |"
