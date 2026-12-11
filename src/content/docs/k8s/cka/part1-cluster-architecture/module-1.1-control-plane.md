@@ -599,10 +599,13 @@ Static Pod recovery follows three layers: the manifest, the runtime container, a
 
 `kubectl get deployment` proves the API can read a Deployment object, not that the controller is healthy. `kubectl get pods -n kube-system | grep scheduler` proves a scheduler mirror Pod is visible, not that every Pod is schedulable. `journalctl -u kubelet` proves what the local kubelet is doing, not what etcd has stored.
 
+**Lesson advice.** First identify whether the manifest exists and whether kubelet is reading it. Then inspect whether the container was created and why it exited, and read the mirror Pod only together with that runtime view. If the manifest is missing, restore it before spending time on API-level deletes. If the manifest exists but contains a bad flag, compare it against a known-good backup or another control plane node. If the container runs but fails readiness, read the component logs and dependency checks.
+
+Each step tests a different layer of the local static Pod stack.
+
 Example of several simultaneous changes: edit a static manifest, restart kubelet, drain a node, and delete workloads.
 
-**Lesson advice.** First identify whether the manifest exists and whether kubelet is reading it. Then inspect whether the container was created and why it exited, and read the mirror Pod only together with that runtime view. If the manifest is missing, restore it before spending time on API-level deletes. If the manifest exists but contains a bad flag, compare it against a known-good backup or another control plane node. If the container runs but fails readiness, read the component logs and dependency checks.
-A change in symptoms after all four steps leaves the responsible action uncertain.
+**Lesson advice.** A change in symptoms after all four steps leaves the responsible action uncertain.
 When you practice, write down the proof each command gives you.
 The final habit is to avoid changing multiple layers at once. Check the effect of each action before making another change.
 Make one scoped change, watch the expected next transition, then continue. Kubernetes is built from reconciliation loops, so good troubleshooting uses the same patience: observe desired state, observe current state, change one input, and verify the next loop response.
@@ -611,11 +614,10 @@ In a handoff, name the transition you observed so the next engineer can test it.
 For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?"
 You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
 
-Each step tests a different layer of the local static Pod stack.
+Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. PodScheduled reports whether the Pod has been scheduled to a node. The kubelet reports the Ready condition and container statuses, which provide evidence of its loop.
 
-The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. PodScheduled reports whether the Pod has been scheduled to a node. The kubelet reports the Ready condition and container statuses, which provide evidence of its loop.
-
-**Lesson advice.** Read these fields as breadcrumbs through the control loops.
+**Lesson advice.** The API object status fields are also part of the evidence chain, not decorative output.
+Read these fields as breadcrumbs through the control loops.
 Be careful with label selectors during control plane diagnosis.
 Timeouts deserve similar care. If every list and watch operation is slow across the cluster, look harder at etcd.
 
@@ -740,7 +742,9 @@ Can kubectl reach the API server?
 <details>
 <summary>Question 1: Your monitoring alert says etcd latency is high, and developers report that <code>kubectl</code> commands are slow or timing out. Why does etcd latency affect <code>kubectl</code>, and which other cluster behaviors would degrade?</summary>
 
-The API server is the only Kubernetes component that persists API objects into etcd, and every normal `kubectl` request goes through the API server. When etcd is slow, the API server can block on reads or writes even while the API server process is alive. Scheduler bindings, controller status updates, and kubelet status reports all write cluster state through the API server. Some admission controllers update related resources, such as quota usage. The key diagnostic clue is that many unrelated resource operations become slow together, which points to the shared API-to-etcd path rather than one workload controller.
+The API server is the only Kubernetes component that persists API objects into etcd, and every normal `kubectl` request goes through the API server. When etcd is slow, the API server can block on reads or writes even while the API server process is alive. Scheduler bindings, controller status updates, and kubelet status reports all write cluster state through the API server. Some admission controllers update related resources, such as quota usage.
+
+**Lesson advice.** The key diagnostic clue is that many unrelated resource operations become slow together, which points to the shared API-to-etcd path rather than one workload controller.
 
 </details>
 
@@ -765,7 +769,7 @@ Existing containers keep running because kubelet and the container runtime manag
 
 The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. Once the manifest is gone, the kubelet stops the static Pod and then removes its mirror Pod.
 
-**Lesson advice.** Treat the scheduler as gone only when the runtime container and the mirror Pod are both gone, so there is nothing to delete, and deleting a mirror Pod never restarts a static Pod anyway. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch until the runtime container is back and the mirror Pod is Ready. After both views agree the scheduler is back, verify that Pending Pods receive node assignments.
+**Lesson advice.** Treat the scheduler as gone only when the runtime container and the mirror Pod are both gone, so there is nothing to delete, and deleting a mirror Pod never restarts a static Pod anyway. Restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from a backup made on that node, then watch until the runtime container is back and the mirror Pod is Ready. After both views agree the scheduler is back, verify that Pending Pods receive node assignments.
 
 </details>
 
@@ -1427,9 +1431,10 @@ The kubelet loads every file in `/etc/kubernetes/manifests/` whose name does not
 <details>
 <summary>Feedback for Card D</summary>
 
-Every list and watch being slow points at the API server and etcd. Kubernetes 1.37 serves most-recent reads from the watch cache, so a fast get, list, or watch leaves the etcd write path untested. A create call returns once the object is stored, and the scheduler binds a new Pod only after that, so the scheduler cannot make the create call time out. <!-- exam-version-literal: example 1.37 -->
+Kubernetes 1.37 serves most-recent reads from the watch cache, so a fast get, list, or watch leaves the etcd write path untested. A create call returns once the object is stored, and the scheduler binds a new Pod only after that, so the scheduler cannot make the create call time out. <!-- exam-version-literal: example 1.37 -->
 
-**Lesson advice.** Time a write of another kind, such as a configmap create, before you treat a slow Pod creation as storage latency. If the ConfigMap write is fast while Pod creation remains slow, inspect Pod admission rules, quotas, and image policy.
+**Lesson advice.** If lists and watches are slow across resources, check API server latency and etcd health.
+Time a write of another kind, such as a configmap create, before you treat a slow Pod creation as storage latency. If the ConfigMap write is fast while Pod creation remains slow, inspect Pod admission rules, quotas, and image policy.
 
 Admission evaluates a request before the API server persists the resource.
 
