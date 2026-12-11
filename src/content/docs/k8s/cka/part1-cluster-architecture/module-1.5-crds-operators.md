@@ -219,7 +219,7 @@ Before comparing the discovery and describe commands above, decide which layer e
 
 </details>
 
-Another practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version, and serving starts once the CRD's `Established` condition is true and the handler has observed it; the Kubernetes documentation calls watching discovery for your resource the reliable readiness check. If you install a CRD and immediately apply a custom resource from a script, an ordering issue or a stale client discovery cache can produce a confusing "no matches" message. `kubectl wait --for=condition=Established`, a fresh `kubectl api-resources`, and applying CRDs before dependent resources are simple ways to avoid that noise.
+Another practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version. Serving starts once the CRD's `Established` condition is true and the handler has observed it. The Kubernetes documentation recommends watching discovery for your resource as a readiness check. Applying a custom resource before the API server serves the corrected group and version or publishes the resource in discovery can still produce a "no matches" error. After a mapping error, kubectl's REST mapper resets a non-fresh discovery cache and retries in `RESTMappingWithContext`. Apply CRDs before dependent resources, wait for `Established` with `kubectl wait --for=condition=Established`, and use `kubectl api-resources` to confirm that discovery lists your resource.
 
 **Lesson advice.** Read the resource through both the user view and the API view. For an apply failure, start by identifying which layer reported the symptom. Check that the type exists before investigating controller behavior. If an accepted object sits idle, check whether a controller watches that type and reconciles the object. Use missing or stale observed status as a reason to check whether the controller has processed the current generation.
 
@@ -482,7 +482,7 @@ The manifest is not printed in full: it is a CronTab using the schema above, nam
 
 Read the error from left to right: the kind and name, the field path, the rejected value, and the rule it broke. Since Kubernetes 1.36 the API server also enforces the range implied by a numeric `format` such as `int32`, `int64`, `float`, or `double`, while objects stored before the upgrade with an out-of-range value are kept through validation ratcheting, described below. <!-- exam-version-literal: historical 1.36 -->
 
-Defaults fill in absent fields in three places: in the request to the API server, when an object is read from etcd, and after mutating admission. A default applied on read is not written back until the object is next updated. A default lives inside its parent, so `replicas: 1` appears only when `spec` exists; that is one reason the example also makes `spec` required.
+Defaults fill in absent fields in the request to the API server, when the API server reads an object from etcd, and after mutating admission plugins return a non-empty patch. A default applied on read is not written back until the object is next updated. A default lives inside its parent, so `replicas: 1` appears only when `spec` exists. That is one reason the example also makes `spec` required.
 
 Fields that the schema does not declare are pruned, which means the API server drops them before storing the object, unless a subtree is marked `x-kubernetes-preserve-unknown-fields: true`. `kubectl apply` and `kubectl create` default to `--validate=strict`, which asks the API server to reject unknown fields. A typo such as `colour` under `spec` then fails with `strict decoding error: unknown field "spec.colour"`. With `--validate=warn` the field is dropped and you get a warning; with `--validate=false` it is dropped silently, which is why the documentation's pruning demonstration turns client validation off.
 
@@ -513,7 +513,7 @@ spec:
 Four optional fields shape the error a caller sees:
 
 - `message` is a fixed error string.
-- `messageExpression` builds the string with CEL from the same variables as the rule; when both are set it wins, and the API server falls back to `message` if the expression fails, returns an empty string, or returns a line break.
+- `messageExpression` builds the string with CEL from the same variables as the rule. Its result takes precedence over `message`. If the expression errors, returns an empty string, or returns a string containing a line break, the API server uses the configured `message` if set and the default validation message otherwise.
 - `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.
 - `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.
 
@@ -893,7 +893,7 @@ That repetition is the point of the lab.
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Run `kind version` to confirm v0.33.0 before Setup. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use. If Setup tells you to run crdlab_cleanup first, run the Cleanup block below. That block defines crdlab_cleanup before it calls it.
+Setup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use. If Setup refuses and `CRDLAB_CREATED=true` records a cluster you know this run created, run the Cleanup block below. That block defines `crdlab_cleanup` before calling it. If Setup refuses with only the run directory recorded, or if cluster creation failed, follow the matching case under **If Setup fails** below.
 
 <details>
 <summary>What Setup checks, and what a refusal means</summary>
@@ -1426,7 +1426,7 @@ Design and implement a CRD for a `Backup` resource with group `backup.example.co
 <details>
 <summary>Hint 1: naming and group</summary>
 
-A `Backup` is a namespaced kind in its own group. The CRD's `metadata.name` is the plural, then a dot, then the group. Discovery does not list the kind until the CRD is established and this run's discovery cache has been refreshed.
+A `Backup` is a namespaced kind in its own group. The CRD's `metadata.name` is the plural, then a dot, then the group. After the CRD reaches `Established`, the solution checks published API discovery for the Backup resource name `backups.backup.example.com`.
 
 </details>
 
@@ -1577,7 +1577,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 **Lesson advice.** When a controller's child object is missing or stuck in deletion, check the API type, the stored intent, and the reconciliation loop before changing the cluster.
 
-**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource in namespace `data`. The claim's owner reference names that custom resource. The custom resource is deleted. Without running another command, write whether that claim is removed by its owner reference, and why. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource in namespace `data`. The claim's owner reference names that custom resource. Assume the PVC still exists when the custom resource is deleted. Without running another command, write whether deleting the custom resource can trigger garbage collection of the PVC through that reference. **Check your reasoning.** Kubernetes treats the cross-namespace owner reference as absent, so garbage collection of the PVC cannot depend on deletion of that custom resource. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
 
 ### Cleanup
 

@@ -1,6 +1,6 @@
 {
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "7301388ef30eac39d48d936494b6830fb2dd492cb439933967ebc0987e8b4d87",
+  "page_sha256": "e5f20578a612b04888671924888c28f3d4f02c9fab158bf4cf4aeecc9a072b64",
   "prior_candidate": "055e387861970ce82ab88b827bd7ed92056309f1",
   "non_blank": {
     "lines": 1201,
