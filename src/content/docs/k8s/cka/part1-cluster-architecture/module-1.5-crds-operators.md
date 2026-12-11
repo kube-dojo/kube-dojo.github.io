@@ -14,11 +14,11 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - CKA competency "Understand CRDs, install and configure operators" (Cluster Architecture, Installation and Configuration)
 >
-> **Time to Complete**: 45-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
+> **Time to Complete**: The section index allocates 35-45 minutes to this module. The Killercoda scenario estimates 40 minutes.
 >
 > **Prerequisites**: Module 1.1 (Control Plane understanding)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson cites Kubernetes 1.37 documentation, release notes and source; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks the exercise's expected results on that image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson cites Kubernetes 1.37 documentation, release notes and source; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks selected outputs and states on that image. <!-- exam-version-literal: historical 1.37 -->
 
 **Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.5) shows its status.
 
@@ -594,7 +594,7 @@ kubectl scale crontab my-cron-job --replicas=5
 kubectl patch crontab my-cron-job --subresource=status --type=merge -p '{"status":{"replicas":5}}'
 ```
 
-The CronTab schema earlier in the lesson declares no `status` property. It shows the command shape. The exercise CRD declares `status` before any task writes it.
+The CronTab schema earlier in the lesson declares no `status` property. With the subresources enabled, the API server prunes the undeclared `status.replicas` before storing the patched object. The exercise CRD declares `status` before any task writes it.
 
 `specReplicasPath` must point under `.spec` and `statusReplicasPath` under `.status`. A HorizontalPodAutoscaler also needs `labelSelectorPath`, which maps a serialized label selector into the Scale object's status.
 
@@ -1243,7 +1243,7 @@ crdlab get website shop -o jsonpath='{.spec.replicas} {.metadata.generation}{"\n
 
 </details>
 
-Expected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. The second patch succeeds, but it goes to the main resource, which ignores `status`, so the next line prints `Pending` followed by the same generation: neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.
+Expected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. After the main-resource patch prints `website.stable.example.com/shop patched (no change)`, the next line prints `Pending` and the same generation, because neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.
 
 <details>
 <summary>Solution notes</summary>
@@ -1335,7 +1335,7 @@ elif [[ $crdlab_op_rc -ne 143 ]]; then
 fi
 ```
 
-Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`.
+Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`. A reconcile child can still be finishing when `wait` returns for the loop PID.
 
 <details>
 <summary>Solution notes</summary>
@@ -1415,7 +1415,7 @@ A finalizer turns a delete into a request: the object gets a deletion timestamp 
 
 ### Task 7: Design a Backup CRD
 
-Design and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`, an optional integer `retention` defaulting to seven days, and schedule validation as a string field. Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.
+Design and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`, an optional integer `retention` with a default of 7, and schedule validation as a string field. Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.
 
 ```bash
 # YOUR TASK: Create the CRD and a sample Backup resource with crdlab
@@ -1636,11 +1636,13 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
 - Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it.
 - If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster.
-- If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again.
+- If Cleanup reports `holds files this lab did not create` before the directory-removal step, move those files out, leave the `docker-id` file in place, and run the Cleanup block again.
 - If kind reports `failed to update kubeconfig`, kind reported an error while removing that cluster's kubeconfig entries. It can already have deleted the cluster nodes by then. Remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 - If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
 
 **Cleanup after losing the Bash session**
+
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone.
 
 - If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`).
 - Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.
@@ -1648,10 +1650,8 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
   If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.
 - `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open.
-- Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
+- Verify that each process ID from `lsof` belongs to this run before signalling it. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
 - Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig.
-
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone. Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
 
 </details>
 
