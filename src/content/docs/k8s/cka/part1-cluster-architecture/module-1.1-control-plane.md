@@ -807,7 +807,7 @@ This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/)
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID that Docker returns in a `docker-id` file before creating the cluster. Cleanup stops unless `docker info --format '{{.ID}}'` returns the same ID string. Each refusal prints its reason and leaves the block with a non-zero exit status. In a Bash `&&` list, a non-zero exit status from Setup skips the next command. It makes a private, empty directory with `mktemp -d` and derives the cluster name by lowercasing that directory's random suffix. If the generated name already exists, kind refuses to create the cluster. <!-- exam-version-literal: example 1.36 1.38 -->
 
-It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container.
+It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container. The `cplab_wait_static_pod` helper checks both views before the lab acts on a static Pod's presence or absence.
 
 ```bash
 cplab() {
@@ -817,6 +817,21 @@ cplab() {
 }
 cplab_node() {
   docker exec "${CPLAB_NODE:?run the Setup block first}" "$@"
+}
+cplab_wait_static_pod() {
+  local state=$1 component=$2 attempts=$3 ids pods i
+  for ((i=1; i<=attempts; i++)); do
+    if ids=$(cplab_node crictl ps --name "$component" -q 2>/dev/null) &&
+       pods=$(cplab -n kube-system get pods -l "component=$component" -o name 2>/dev/null); then
+      case "$state" in
+        absent) [[ -z $ids && -z $pods ]] && return 0 ;;
+        present) [[ -n $ids && $pods == "pod/$component-$CPLAB_NODE" ]] && return 0 ;;
+      esac
+    fi
+    sleep 2
+  done
+  echo "Could not confirm static Pod state ($state). Check crictl, kube-system Pods, and the manifest and backup directories." >&2
+  return 1
 }
 cplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} ]]; then
@@ -948,35 +963,33 @@ Expected results: the server version is `v1.37.0`. `containerd --version` names 
 
 ### Task 4: Remove the Scheduler and Restore It
 
-In Tasks 4 and 5, the loops that wait for a control plane container or mirror Pod to disappear try at most 30 times each. The command after each loop runs even if the loop reaches its limit.
+In Tasks 4 and 5, `cplab_wait_static_pod` requires both the runtime query and the mirror Pod query to succeed and show the requested state. If the attempts run out, the block stops before the next dependent command.
 
 Move the scheduler manifest out of the watched directory, but keep it inside the node, in a backup directory outside `/etc/kubernetes/manifests/`. Predict what `kubectl` will show for the scheduler Pod and for a new Pod before you run the block.
 
 ```bash
 cplab create namespace cplab-work
 cplab_node mkdir -p /etc/kubernetes/cplab-backup
-cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/
-for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-scheduler -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-cplab_node crictl ps --name kube-scheduler
-cplab -n kube-system get pods -l component=kube-scheduler
-cplab -n cplab-work run drill-pod --image=nginx:1.30
-sleep 15
-cplab -n cplab-work get pod drill-pod -o wide
+cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&
+cplab_wait_static_pod absent kube-scheduler 60 &&
+cplab_node crictl ps --name kube-scheduler &&
+cplab -n kube-system get pods -l component=kube-scheduler &&
+cplab -n cplab-work run drill-pod --image=nginx:1.30 &&
+sleep 15 &&
+cplab -n cplab-work get pod drill-pod -o wide &&
 cplab -n cplab-work get events --field-selector involvedObject.name=drill-pod
 ```
 
-Expected results: `namespace/cplab-work created`. When the loops finish, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.
+Expected results: `namespace/cplab-work created`. After the wait succeeds, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.
 
 Now restore the scheduler and verify both the component and its effect:
 
 ```bash
-cplab_node mv /etc/kubernetes/cplab-backup/kube-scheduler.yaml /etc/kubernetes/manifests/
-for i in $(seq 1 60); do ids=$(cplab_node crictl ps --name kube-scheduler -q) && [[ -n $ids ]] && break; sleep 2; done
-for i in $(seq 1 60); do cplab -n kube-system get pod "kube-scheduler-$CPLAB_NODE" >/dev/null 2>&1 && break; sleep 2; done
-cplab -n kube-system wait --for=condition=Ready pod/"kube-scheduler-$CPLAB_NODE" --timeout=120s
-cplab -n cplab-work wait --for=condition=Ready pod/drill-pod --timeout=180s
-cplab -n cplab-work get pod drill-pod -o wide
+cplab_node mv /etc/kubernetes/cplab-backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
+cplab_wait_static_pod present kube-scheduler 60 &&
+cplab -n kube-system wait --for=condition=Ready pod/"kube-scheduler-$CPLAB_NODE" --timeout=120s &&
+cplab -n cplab-work wait --for=condition=Ready pod/drill-pod --timeout=180s &&
+cplab -n cplab-work get pod drill-pod -o wide &&
 cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}{"\n"}'
 ```
 
@@ -996,28 +1009,26 @@ Expected results: `crictl ps --name kube-scheduler` has a container ID again and
 Repeat the pattern with the controller manager. Predict which objects will exist after you create a Deployment while it is gone.
 
 ```bash
-cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/
-for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-controller-manager -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-cplab_node crictl ps --name kube-controller-manager
-cplab -n kube-system get pods -l component=kube-controller-manager
-cplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2
-sleep 15
-cplab -n cplab-work get deployment drill-deploy
+cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&
+cplab_wait_static_pod absent kube-controller-manager 60 &&
+cplab_node crictl ps --name kube-controller-manager &&
+cplab -n kube-system get pods -l component=kube-controller-manager &&
+cplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2 &&
+sleep 15 &&
+cplab -n cplab-work get deployment drill-deploy &&
 cplab -n cplab-work get replicasets,pods -l app=drill-deploy
 ```
 
-Expected results: when the loops finish, `crictl ps --name kube-controller-manager` prints only its header line, and the controller manager query prints `No resources found in kube-system namespace.`. `deployment.apps/drill-deploy created` succeeds, and the Deployment shows READY `0/2` with UP-TO-DATE and AVAILABLE `0`. The ReplicaSet and Pod query prints `No resources found in cplab-work namespace.`: the desired state is stored, but the Deployment controller that would create the ReplicaSet is not running.
+Expected results: after the wait succeeds, `crictl ps --name kube-controller-manager` prints only its header line, and the controller manager query prints `No resources found in kube-system namespace.`. `deployment.apps/drill-deploy created` succeeds, and the Deployment shows READY `0/2` with UP-TO-DATE and AVAILABLE `0`. The ReplicaSet and Pod query prints `No resources found in cplab-work namespace.`: the desired state is stored, but the Deployment controller that would create the ReplicaSet is not running.
 
 Restore it and watch the chain resume:
 
 ```bash
-cplab_node mv /etc/kubernetes/cplab-backup/kube-controller-manager.yaml /etc/kubernetes/manifests/
-for i in $(seq 1 60); do ids=$(cplab_node crictl ps --name kube-controller-manager -q) && [[ -n $ids ]] && break; sleep 2; done
-for i in $(seq 1 60); do cplab -n kube-system get pod "kube-controller-manager-$CPLAB_NODE" >/dev/null 2>&1 && break; sleep 2; done
-cplab -n kube-system wait --for=condition=Ready pod/"kube-controller-manager-$CPLAB_NODE" --timeout=120s
-cplab -n cplab-work rollout status deployment/drill-deploy --timeout=180s
-cplab -n cplab-work get replicasets,pods -l app=drill-deploy
+cplab_node mv /etc/kubernetes/cplab-backup/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&
+cplab_wait_static_pod present kube-controller-manager 60 &&
+cplab -n kube-system wait --for=condition=Ready pod/"kube-controller-manager-$CPLAB_NODE" --timeout=120s &&
+cplab -n cplab-work rollout status deployment/drill-deploy --timeout=180s &&
+cplab -n cplab-work get replicasets,pods -l app=drill-deploy &&
 cplab_node ls -A /etc/kubernetes/cplab-backup/
 ```
 
@@ -1062,18 +1073,22 @@ Restarting the kubelet restarts the node agent, not the workloads it manages, so
 Tasks 4 and 5 named the file before you moved it. This task does not. The next block moves exactly one of `kube-scheduler.yaml` and `kube-controller-manager.yaml` into `/etc/kubernetes/cplab-backup/` and does not print which one. Create `drill-mystery` with 2 replicas. Before you open a hint, name the first missing object and the component that should have created it, using *Reading Control Plane Symptoms Like a Chain*.
 
 ```bash
-cplab_node sh -c 'f=$(shuf -n1 -e kube-scheduler.yaml kube-controller-manager.yaml); mv "/etc/kubernetes/manifests/$f" /etc/kubernetes/cplab-backup/'
-for i in $(seq 1 30); do sched=$(cplab_node crictl ps --name kube-scheduler -q); ctrl=$(cplab_node crictl ps --name kube-controller-manager -q); s_api=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1) || true; c_api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1) || true; [[ -z $sched && $s_api == *"No resources found in kube-system namespace."* ]] && break; [[ -z $ctrl && $c_api == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2
-sleep 15
-cplab -n cplab-work get deployment drill-mystery
-cplab -n cplab-work get replicasets,pods -l app=drill-mystery
+(
+  component=$(cplab_node sh -c 'f=$(shuf -n1 -e kube-scheduler.yaml kube-controller-manager.yaml) &&
+    mv "/etc/kubernetes/manifests/$f" /etc/kubernetes/cplab-backup/ &&
+    printf "%s\n" "${f%.yaml}"') &&
+  cplab_wait_static_pod absent "$component" 75 &&
+  cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2
+) &&
+sleep 15 &&
+cplab -n cplab-work get deployment drill-mystery &&
+cplab -n cplab-work get replicasets,pods -l app=drill-mystery &&
 cplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l'
 ```
 
 Expected results, either branch:
 
-- The loop tries at most 30 times, about 2 seconds apart, and stops early when a component's `crictl` output is empty and `kubectl` prints “No resources found in kube-system namespace.” for the same component. The block continues after the loop and does not print which file moved.
+- The wait makes up to 75 attempts, with a two-second pause after each miss. It checks the runtime and mirror Pod for the component whose file moved. The block creates `drill-mystery` only after both queries succeed and return empty output. If the wait fails, inspect the runtime, mirror Pods, and backup directory before retrying.
 - The backup command prints `1`.
 
 <details>
@@ -1104,12 +1119,12 @@ Write the owner down, then restore the one file the backup directory holds and p
 <summary>Solution</summary>
 
 ```bash
-cplab_node sh -c 'f=$(ls -A /etc/kubernetes/cplab-backup/); test -n "$f"; mv "/etc/kubernetes/cplab-backup/$f" /etc/kubernetes/manifests/'
-for i in $(seq 1 60); do sched=$(cplab_node crictl ps --name kube-scheduler -q); ctrl=$(cplab_node crictl ps --name kube-controller-manager -q); [[ -n $sched && -n $ctrl ]] && break; sleep 2; done
-for i in $(seq 1 60); do cplab -n kube-system get pod "kube-scheduler-$CPLAB_NODE" >/dev/null 2>&1 && cplab -n kube-system get pod "kube-controller-manager-$CPLAB_NODE" >/dev/null 2>&1 && break; sleep 2; done
-cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=180s
-cplab -n kube-system wait --for=condition=Ready pod -l component=kube-controller-manager --timeout=180s
-cplab -n cplab-work rollout status deployment/drill-mystery --timeout=180s
+cplab_node sh -c 'f=$(ls -A /etc/kubernetes/cplab-backup/); test -n "$f"; mv "/etc/kubernetes/cplab-backup/$f" /etc/kubernetes/manifests/' &&
+cplab_wait_static_pod present kube-scheduler 60 &&
+cplab_wait_static_pod present kube-controller-manager 60 &&
+cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=180s &&
+cplab -n kube-system wait --for=condition=Ready pod -l component=kube-controller-manager --timeout=180s &&
+cplab -n cplab-work rollout status deployment/drill-mystery --timeout=180s &&
 cplab_node ls -A /etc/kubernetes/cplab-backup/
 ```
 
@@ -1119,9 +1134,7 @@ Expected results: both waits print `condition met`, then `deployment "drill-myst
 
 ### Practice Drills
 
-In Drills 2 and 3, the loops that wait for a control plane container or mirror Pod to disappear try at most 30 times each. The command after each loop runs even if the loop reaches its limit.
-
-These drills use direct commands for a kubeadm-style setup outside the lab's helpers.
+These drills use direct commands for a kubeadm-style setup. Before running Drill 2, 3, or 7, define `drill_wait_static_pod` from the start of Drill 2 in your Bash session.
 
 **Lesson advice.** Run node commands on the control plane node itself, and run anything that breaks a component only on a disposable cluster.
 
@@ -1157,17 +1170,32 @@ These drills use direct commands for a kubeadm-style setup outside the lab's hel
 Exercise scenario: New Pods stay Pending while the scheduler's manifest is outside the watched directory. Lab Task 4 runs this in kind; this is the kubeadm form.
 
 ```bash
+drill_wait_static_pod() {
+  local state=$1 component=$2 attempts=$3 ids pods i
+  for ((i=1; i<=attempts; i++)); do
+    if ids=$(sudo crictl ps --name "$component" -q) &&
+       pods=$(kubectl -n kube-system get pods -l "component=$component" -o name); then
+      case "$state" in
+        absent) [[ -z $ids && -z $pods ]] && return 0 ;;
+        present) [[ -n $ids && -n $pods ]] && return 0 ;;
+      esac
+    fi
+    sleep 2
+  done
+  echo "Could not confirm $component is $state. Check crictl, kube-system Pods, and the manifest and backup directories." >&2
+  return 1
+}
+
 # Setup: Break the scheduler (on the control plane node)
-sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/
+sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/ &&
 # Wait until the runtime and the API agree the scheduler is gone
-for i in $(seq 1 30); do ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube-scheduler 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
+drill_wait_static_pod absent kube-scheduler 60 &&
 
 # Create a test pod
-kubectl run drill-pod --image=nginx:1.30
+kubectl run drill-pod --image=nginx:1.30 &&
 
 # Observe the problem
-kubectl get pods  # Check for a Pending Pod
+kubectl get pods &&  # Check for a Pending Pod
 kubectl describe pod drill-pod | grep -A5 Events
 
 # YOUR TASK: Diagnose and fix
@@ -1194,19 +1222,18 @@ That transition belongs to one static Pod; where does the kubelet read it from?
 
 ```bash
 # Wait until the runtime and the API agree, then read both
-for i in $(seq 1 30); do ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube-scheduler 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-sudo crictl ps --name kube-scheduler
-kubectl get pods -n kube-system -l component=kube-scheduler
+drill_wait_static_pod absent kube-scheduler 60 &&
+sudo crictl ps --name kube-scheduler &&
+kubectl get pods -n kube-system -l component=kube-scheduler &&
 
 # Restore scheduler (on the control plane node)
-sudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/
-for i in $(seq 1 60); do ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -n $ids ]] && break; sleep 2; done
+sudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
+drill_wait_static_pod present kube-scheduler 60 &&
 
 # Wait for the mirror to be Ready, then verify
-kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s
-kubectl get pods -n kube-system -l component=kube-scheduler  # Running
-kubectl get pod drill-pod -o wide  # Running, with a node
+kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
+kubectl get pods -n kube-system -l component=kube-scheduler &&  # Running
+kubectl get pod drill-pod -o wide &&  # Running, with a node
 
 # Cleanup
 kubectl delete pod drill-pod
@@ -1222,17 +1249,16 @@ Exercise scenario: The API server accepts the Deployment. Its ReplicaSet and Pod
 
 ```bash
 # Setup (on the control plane node)
-sudo mv /etc/kubernetes/manifests/kube-controller-manager.yaml /tmp/
+sudo mv /etc/kubernetes/manifests/kube-controller-manager.yaml /tmp/ &&
 # Wait until the runtime and the API agree the controller manager is gone
-for i in $(seq 1 30); do ids=$(sudo crictl ps --name kube-controller-manager -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube-controller-manager 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
+drill_wait_static_pod absent kube-controller-manager 60 &&
 
 # Create deployment
-kubectl create deployment drill-deploy --image=nginx:1.30 --replicas=3
+kubectl create deployment drill-deploy --image=nginx:1.30 --replicas=3 &&
 
 # Observe
-kubectl get deploy  # Shows 0/3 ready
-kubectl get rs      # No ReplicaSet created!
+kubectl get deploy &&  # Shows 0/3 ready
+kubectl get rs &&      # No ReplicaSet created!
 kubectl get pods    # No pods!
 
 # YOUR TASK: Diagnose and fix
@@ -1257,17 +1283,16 @@ That transition belongs to one static Pod; where does the kubelet read it from?
 
 ```bash
 # Wait until the runtime and the API agree, then read both
-for i in $(seq 1 30); do ids=$(sudo crictl ps --name kube-controller-manager -q) && [[ -z $ids ]] && break; sleep 2; done
-for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube-controller-manager 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-sudo crictl ps --name kube-controller-manager
-kubectl get pods -n kube-system -l component=kube-controller-manager
+drill_wait_static_pod absent kube-controller-manager 60 &&
+sudo crictl ps --name kube-controller-manager &&
+kubectl get pods -n kube-system -l component=kube-controller-manager &&
 
 # Restore controller manager (on the control plane node)
-sudo mv /tmp/kube-controller-manager.yaml /etc/kubernetes/manifests/
-for i in $(seq 1 60); do ids=$(sudo crictl ps --name kube-controller-manager -q) && [[ -n $ids ]] && break; sleep 2; done
+sudo mv /tmp/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&
+drill_wait_static_pod present kube-controller-manager 60 &&
 
 # Watch pods appear
-kubectl rollout status deployment drill-deploy  # 3 pods created
+kubectl rollout status deployment drill-deploy &&  # 3 pods created
 
 # Cleanup
 kubectl delete deployment drill-deploy
@@ -1352,7 +1377,7 @@ Run the steps separately.
 Move the manifest back only after the container is gone and the mirror Pod is gone.
 Do not read either view on its own.
 
-The API check makes at most 30 attempts and sleeps two seconds after each miss. When you run the whole block at once, the restore command runs after the API check even if the mirror Pod is still listed.
+After the runtime reports the container gone, the bounded wait checks both views before the block puts the manifest back. If it runs out of attempts, inspect the runtime and mirror Pod before proceeding.
 
 **Lesson advice.**
 ```bash
@@ -1360,19 +1385,19 @@ The API check makes at most 30 attempts and sleeps two seconds after each miss. 
 sudo crictl ps --name kube-scheduler
 
 # 2. Move the manifest out. Wait until the runtime and the API agree it is gone, then move it back.
-sudo mkdir -p /etc/kubernetes/backup
-sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/
+sudo mkdir -p /etc/kubernetes/backup &&
+sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/ &&
 # Keep waiting while crictl fails: an error is not proof that the container is gone
-until ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]]; do sleep 2; done
-for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube-scheduler 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
-sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/
-for i in $(seq 1 60); do ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -n $ids ]] && break; sleep 2; done
+until ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]]; do sleep 2; done &&
+drill_wait_static_pod absent kube-scheduler 30 &&
+sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
+drill_wait_static_pod present kube-scheduler 60 &&
 
-# 3. Verify recovery. The loop tries at most 60 times, about 2 seconds apart, then the Ready wait runs whether or not a container id is back.
-kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s
-sudo crictl ps --name kube-scheduler  # a new container ID
-kubectl run recovery-test --image=nginx:1.30
-kubectl wait --for=condition=Ready pod/recovery-test --timeout=120s
+# 3. Verify recovery once the container and mirror Pod are back.
+kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
+sudo crictl ps --name kube-scheduler &&  # a new container ID
+kubectl run recovery-test --image=nginx:1.30 &&
+kubectl wait --for=condition=Ready pod/recovery-test --timeout=120s &&
 kubectl delete pod recovery-test
 ```
 

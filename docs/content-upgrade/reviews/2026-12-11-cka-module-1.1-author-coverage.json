@@ -1,14 +1,14 @@
 {
-  "page_sha256": "a2714ae32d1fee1b5426d9af31840975c036339fe38a85c06e5988de5059f1db",
-  "applicable_nonblank_lines": 1007,
+  "page_sha256": "ff84fca7017654afb14791c25ec702d60b279761c279d9012f82e9628deddae0",
+  "applicable_nonblank_lines": 1032,
   "original_covered": 882,
-  "candidate_covered": 875,
-  "covered_including_held_lab_claims": 882,
-  "fenced_nonblank_lines": 498,
+  "candidate_covered": 899,
+  "covered_including_held_lab_claims": 906,
+  "fenced_nonblank_lines": 524,
   "fenced_original_covered": 498,
-  "fenced_candidate_covered": 498,
-  "fenced_covered_including_held_lab_claims": 498,
-  "covered_edited_lines": 6,
+  "fenced_candidate_covered": 523,
+  "fenced_covered_including_held_lab_claims": 523,
+  "covered_edited_lines": 110,
   "lines": [
     {
       "line": 63,
@@ -25,7 +25,204 @@
       "reason": "Spell the Kubernetes API server name as the components reference does."
     },
     {
-      "line": 847,
+      "line": 810,
+      "before": "It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container.",
+      "after": "It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, which holds the discovery and HTTP caches used by these calls, and `cplab_node` runs a command inside this run's verified node container. The `cplab_wait_static_pod` helper checks both views before the lab acts on a static Pod's presence or absence.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1377",
+        "CKA11-1378",
+        "CKA11-1379",
+        "CKA11-1380",
+        "CKA11-1381",
+        "CKA11-1382",
+        "CKA11-1383",
+        "CKA11-1490"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 820,
+      "before": null,
+      "after": "}",
+      "disposition": "shell_syntax",
+      "claim_ids": [],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 821,
+      "before": null,
+      "after": "cplab_wait_static_pod() {",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 822,
+      "before": null,
+      "after": "  local state=$1 component=$2 attempts=$3 ids pods i",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 823,
+      "before": null,
+      "after": "  for ((i=1; i<=attempts; i++)); do",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 824,
+      "before": null,
+      "after": "    if ids=$(cplab_node crictl ps --name \"$component\" -q 2>/dev/null) &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 825,
+      "before": null,
+      "after": "       pods=$(cplab -n kube-system get pods -l \"component=$component\" -o name 2>/dev/null); then",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 826,
+      "before": null,
+      "after": "      case \"$state\" in",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 827,
+      "before": null,
+      "after": "        absent) [[ -z $ids && -z $pods ]] && return 0 ;;",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 828,
+      "before": null,
+      "after": "        present) [[ -n $ids && $pods == \"pod/$component-$CPLAB_NODE\" ]] && return 0 ;;",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 829,
+      "before": null,
+      "after": "      esac",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 830,
+      "before": null,
+      "after": "    fi",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 831,
+      "before": null,
+      "after": "    sleep 2",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 832,
+      "before": null,
+      "after": "  done",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 833,
+      "before": null,
+      "after": "  echo \"Could not confirm static Pod state ($state). Check crictl, kube-system Pods, and the manifest and backup directories.\" >&2",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 834,
+      "before": null,
+      "after": "  return 1",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1488"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 862,
       "before": "**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.",
       "after": "**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it. Use the command below to remove this run's `docker-id` record and then remove its directory. Run Setup again. `mktemp` replaces the template's `X` characters with an unpredictable suffix for the next run directory.",
       "disposition": "claim",
@@ -44,7 +241,7 @@
       "reason": "Identify the run's docker-id record and the cleanup order. Describe the generated suffix using mktemp's manual."
     },
     {
-      "line": 886,
+      "line": 901,
       "before": "- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name, plus two `coredns-` Pods, one `kube-proxy-` Pod and one `kindnet-` Pod (kind's network plugin), all `Running`.",
       "after": "- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name.",
       "disposition": "claim",
@@ -56,7 +253,199 @@
       "reason": "The bound example lists four static Pods and no add-ons. Keep the four node-suffixed names."
     },
     {
+      "line": 966,
+      "before": "In Tasks 4 and 5, the loops that wait for a control plane container or mirror Pod to disappear try at most 30 times each. The command after each loop runs even if the loop reaches its limit.",
+      "after": "In Tasks 4 and 5, `cplab_wait_static_pod` requires both the runtime query and the mirror Pod query to succeed and show the requested state. If the attempts run out, the block stops before the next dependent command.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1438"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 973,
+      "before": null,
+      "after": "cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1118"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 974,
+      "before": null,
+      "after": "cplab_wait_static_pod absent kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1119",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 975,
+      "before": null,
+      "after": "cplab_node crictl ps --name kube-scheduler &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1121",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 976,
+      "before": null,
+      "after": "cplab -n kube-system get pods -l component=kube-scheduler &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1122",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 977,
+      "before": null,
+      "after": "cplab -n cplab-work run drill-pod --image=nginx:1.30 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1123",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 978,
+      "before": null,
+      "after": "sleep 15 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1124",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 979,
+      "before": null,
+      "after": "cplab -n cplab-work get pod drill-pod -o wide &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1125",
+        "CKA11-1491"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
       "line": 983,
+      "before": "Expected results: `namespace/cplab-work created`. When the loops finish, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.",
+      "after": "Expected results: `namespace/cplab-work created`. After the wait succeeds, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0311",
+        "CKA11-0647",
+        "CKA11-0886",
+        "CKA11-0887",
+        "CKA11-0313"
+      ],
+      "held_claim_ids": [
+        "CKA11-0177",
+        "CKA11-0310",
+        "CKA11-0312",
+        "CKA11-0314",
+        "CKA11-0315",
+        "CKA11-0316",
+        "CKA11-0309"
+      ],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 988,
+      "before": null,
+      "after": "cplab_node mv /etc/kubernetes/cplab-backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1127"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 989,
+      "before": null,
+      "after": "cplab_wait_static_pod present kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1128",
+        "CKA11-1492"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 990,
+      "before": null,
+      "after": "cplab -n kube-system wait --for=condition=Ready pod/\"kube-scheduler-$CPLAB_NODE\" --timeout=120s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1130",
+        "CKA11-0317",
+        "CKA11-1492"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 991,
+      "before": null,
+      "after": "cplab -n cplab-work wait --for=condition=Ready pod/drill-pod --timeout=180s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1131",
+        "CKA11-0317",
+        "CKA11-1492"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 992,
+      "before": null,
+      "after": "cplab -n cplab-work get pod drill-pod -o wide &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1132",
+        "CKA11-1492"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 996,
       "before": "Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`, usually within a minute. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.",
       "after": "Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.",
       "disposition": "claim",
@@ -77,7 +466,181 @@
       "reason": "The bound artifact records both successful waits. It does not establish a typical duration."
     },
     {
-      "line": 1047,
+      "line": 1012,
+      "before": null,
+      "after": "cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1134"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1013,
+      "before": null,
+      "after": "cplab_wait_static_pod absent kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1135",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1014,
+      "before": null,
+      "after": "cplab_node crictl ps --name kube-controller-manager &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1137",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1015,
+      "before": null,
+      "after": "cplab -n kube-system get pods -l component=kube-controller-manager &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1138",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1016,
+      "before": null,
+      "after": "cplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1139",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1017,
+      "before": null,
+      "after": "sleep 15 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1140",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1018,
+      "before": null,
+      "after": "cplab -n cplab-work get deployment drill-deploy &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1141",
+        "CKA11-1493"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1022,
+      "before": "Expected results: when the loops finish, `crictl ps --name kube-controller-manager` prints only its header line, and the controller manager query prints `No resources found in kube-system namespace.`. `deployment.apps/drill-deploy created` succeeds, and the Deployment shows READY `0/2` with UP-TO-DATE and AVAILABLE `0`. The ReplicaSet and Pod query prints `No resources found in cplab-work namespace.`: the desired state is stored, but the Deployment controller that would create the ReplicaSet is not running.",
+      "after": "Expected results: after the wait succeeds, `crictl ps --name kube-controller-manager` prints only its header line, and the controller manager query prints `No resources found in kube-system namespace.`. `deployment.apps/drill-deploy created` succeeds, and the Deployment shows READY `0/2` with UP-TO-DATE and AVAILABLE `0`. The ReplicaSet and Pod query prints `No resources found in cplab-work namespace.`: the desired state is stored, but the Deployment controller that would create the ReplicaSet is not running.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0323",
+        "CKA11-0650",
+        "CKA11-0687"
+      ],
+      "held_claim_ids": [
+        "CKA11-0319",
+        "CKA11-0320",
+        "CKA11-0321",
+        "CKA11-0322",
+        "CKA11-0182"
+      ],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 1027,
+      "before": null,
+      "after": "cplab_node mv /etc/kubernetes/cplab-backup/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1143"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1028,
+      "before": null,
+      "after": "cplab_wait_static_pod present kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1144",
+        "CKA11-1494"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1029,
+      "before": null,
+      "after": "cplab -n kube-system wait --for=condition=Ready pod/\"kube-controller-manager-$CPLAB_NODE\" --timeout=120s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1146",
+        "CKA11-1494"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1030,
+      "before": null,
+      "after": "cplab -n cplab-work rollout status deployment/drill-deploy --timeout=180s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1147",
+        "CKA11-1494"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1031,
+      "before": null,
+      "after": "cplab -n cplab-work get replicasets,pods -l app=drill-deploy &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1148",
+        "CKA11-1494"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1058,
       "before": "Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. The journal shows the kubelet starting again.",
       "after": "Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. Read the last five kubelet journal entries.",
       "disposition": "claim",
@@ -94,13 +657,463 @@
       "reason": "The final five journal entries report volume reconciliation. The lesson now asks the learner to read the entries."
     },
     {
-      "line": 1170,
+      "line": 1076,
+      "before": null,
+      "after": "(",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1157",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1077,
+      "before": null,
+      "after": "  component=$(cplab_node sh -c 'f=$(shuf -n1 -e kube-scheduler.yaml kube-controller-manager.yaml) &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1157",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1078,
+      "before": null,
+      "after": "    mv \"/etc/kubernetes/manifests/$f\" /etc/kubernetes/cplab-backup/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1157",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1079,
+      "before": null,
+      "after": "    printf \"%s\\n\" \"${f%.yaml}\"') &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1157",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1080,
+      "before": null,
+      "after": "  cplab_wait_static_pod absent \"$component\" 75 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1158",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1081,
+      "before": null,
+      "after": "  cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1159",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1082,
+      "before": null,
+      "after": ") &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1083,
+      "before": null,
+      "after": "sleep 15 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1160",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1084,
+      "before": null,
+      "after": "cplab -n cplab-work get deployment drill-mystery &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1161",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1085,
+      "before": null,
+      "after": "cplab -n cplab-work get replicasets,pods -l app=drill-mystery &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1162",
+        "CKA11-1495"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1091,
+      "before": "- The loop tries at most 30 times, about 2 seconds apart, and stops early when a component's `crictl` output is empty and `kubectl` prints “No resources found in kube-system namespace.” for the same component. The block continues after the loop and does not print which file moved.",
+      "after": "- The wait makes up to 75 attempts, with a two-second pause after each miss. It checks the runtime and mirror Pod for the component whose file moved. The block creates `drill-mystery` only after both queries succeed and return empty output. If the wait fails, inspect the runtime, mirror Pods, and backup directory before retrying.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0191"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 1122,
+      "before": null,
+      "after": "cplab_node sh -c 'f=$(ls -A /etc/kubernetes/cplab-backup/); test -n \"$f\"; mv \"/etc/kubernetes/cplab-backup/$f\" /etc/kubernetes/manifests/' &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1164"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1123,
+      "before": null,
+      "after": "cplab_wait_static_pod present kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1165",
+        "CKA11-1496"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1124,
+      "before": null,
+      "after": "cplab_wait_static_pod present kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1166",
+        "CKA11-1496"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1125,
+      "before": null,
+      "after": "cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=180s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1167",
+        "CKA11-1496"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1126,
+      "before": null,
+      "after": "cplab -n kube-system wait --for=condition=Ready pod -l component=kube-controller-manager --timeout=180s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1168",
+        "CKA11-1496"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1127,
+      "before": null,
+      "after": "cplab -n cplab-work rollout status deployment/drill-mystery --timeout=180s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1169",
+        "CKA11-1496"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1137,
+      "before": null,
+      "after": "These drills use direct commands for a kubeadm-style setup. Before running Drill 2, 3, or 7, define `drill_wait_static_pod` from the start of Drill 2 in your Bash session.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1345",
+        "CKA11-1439"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 1173,
+      "before": null,
+      "after": "drill_wait_static_pod() {",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1174,
+      "before": null,
+      "after": "  local state=$1 component=$2 attempts=$3 ids pods i",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1175,
+      "before": null,
+      "after": "  for ((i=1; i<=attempts; i++)); do",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1176,
+      "before": null,
+      "after": "    if ids=$(sudo crictl ps --name \"$component\" -q) &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1177,
+      "before": null,
+      "after": "       pods=$(kubectl -n kube-system get pods -l \"component=$component\" -o name); then",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1178,
+      "before": null,
+      "after": "      case \"$state\" in",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1179,
+      "before": null,
+      "after": "        absent) [[ -z $ids && -z $pods ]] && return 0 ;;",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1180,
+      "before": null,
+      "after": "        present) [[ -n $ids && -n $pods ]] && return 0 ;;",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1181,
+      "before": null,
+      "after": "      esac",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1182,
+      "before": null,
+      "after": "    fi",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1183,
+      "before": null,
+      "after": "    sleep 2",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1184,
+      "before": null,
+      "after": "  done",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1185,
+      "before": null,
+      "after": "  echo \"Could not confirm $component is $state. Check crictl, kube-system Pods, and the manifest and backup directories.\" >&2",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1186,
+      "before": null,
+      "after": "  return 1",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1187,
+      "before": null,
+      "after": "}",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1489"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1190,
+      "before": "sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/",
+      "after": "sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1171"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1192,
+      "before": null,
+      "after": "drill_wait_static_pod absent kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1172",
+        "CKA11-1497"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1195,
+      "before": "kubectl run drill-pod --image=nginx:1.30",
+      "after": "kubectl run drill-pod --image=nginx:1.30 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1174",
+        "CKA11-1497"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1198,
       "before": "kubectl get pods  # Pending forever",
-      "after": "kubectl get pods  # Check for a Pending Pod",
+      "after": "kubectl get pods &&  # Check for a Pending Pod",
       "disposition": "claim",
       "claim_ids": [
         "CKA11-0527",
-        "CKA11-1175"
+        "CKA11-1175",
+        "CKA11-1497"
       ],
       "held_claim_ids": [],
       "ukrainian_mirror_lines": [
@@ -109,7 +1122,425 @@
       "reason": "Ask the learner to look for Pending. The drill later restores scheduling."
     },
     {
-      "line": 1481,
+      "line": 1198,
+      "before": "kubectl get pods  # Check for a Pending Pod",
+      "after": "kubectl get pods &&  # Check for a Pending Pod",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0527",
+        "CKA11-1175",
+        "CKA11-1497"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1225,
+      "before": null,
+      "after": "drill_wait_static_pod absent kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1177",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1226,
+      "before": null,
+      "after": "sudo crictl ps --name kube-scheduler &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1179",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1227,
+      "before": null,
+      "after": "kubectl get pods -n kube-system -l component=kube-scheduler &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1180",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1230,
+      "before": null,
+      "after": "sudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1181",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1231,
+      "before": null,
+      "after": "drill_wait_static_pod present kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1182",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1234,
+      "before": null,
+      "after": "kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1183",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1235,
+      "before": null,
+      "after": "kubectl get pods -n kube-system -l component=kube-scheduler &&  # Running",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0674",
+        "CKA11-1184",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1236,
+      "before": null,
+      "after": "kubectl get pod drill-pod -o wide &&  # Running, with a node",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0675",
+        "CKA11-1185",
+        "CKA11-1498"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1252,
+      "before": "sudo mv /etc/kubernetes/manifests/kube-controller-manager.yaml /tmp/",
+      "after": "sudo mv /etc/kubernetes/manifests/kube-controller-manager.yaml /tmp/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1187"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1254,
+      "before": null,
+      "after": "drill_wait_static_pod absent kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1188",
+        "CKA11-1499"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1257,
+      "before": "kubectl create deployment drill-deploy --image=nginx:1.30 --replicas=3",
+      "after": "kubectl create deployment drill-deploy --image=nginx:1.30 --replicas=3 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1190",
+        "CKA11-1499"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1260,
+      "before": null,
+      "after": "kubectl get deploy &&  # Shows 0/3 ready",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0528",
+        "CKA11-1191",
+        "CKA11-1499"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1261,
+      "before": null,
+      "after": "kubectl get rs &&      # No ReplicaSet created!",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0529",
+        "CKA11-1192",
+        "CKA11-1499"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1286,
+      "before": null,
+      "after": "drill_wait_static_pod absent kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1194",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1287,
+      "before": null,
+      "after": "sudo crictl ps --name kube-controller-manager &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1196",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1288,
+      "before": null,
+      "after": "kubectl get pods -n kube-system -l component=kube-controller-manager &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1197",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1291,
+      "before": null,
+      "after": "sudo mv /tmp/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1198",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1292,
+      "before": null,
+      "after": "drill_wait_static_pod present kube-controller-manager 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1199",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1295,
+      "before": "kubectl rollout status deployment drill-deploy  # 3 pods created",
+      "after": "kubectl rollout status deployment drill-deploy &&  # 3 pods created",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0676",
+        "CKA11-1200",
+        "CKA11-1500"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1380,
+      "before": "The API check makes at most 30 attempts and sleeps two seconds after each miss. When you run the whole block at once, the restore command runs after the API check even if the mirror Pod is still listed.",
+      "after": "After the runtime reports the container gone, the bounded wait checks both views before the block puts the manifest back. If it runs out of attempts, inspect the runtime and mirror Pod before proceeding.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1441"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E4 learner-facing wait wording"
+    },
+    {
+      "line": 1388,
+      "before": null,
+      "after": "sudo mkdir -p /etc/kubernetes/backup &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1224"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1389,
+      "before": null,
+      "after": "sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1225"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1391,
+      "before": null,
+      "after": "until ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]]; do sleep 2; done &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1226"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1392,
+      "before": null,
+      "after": "drill_wait_static_pod absent kube-scheduler 30 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1227",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1393,
+      "before": null,
+      "after": "sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1228",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1394,
+      "before": null,
+      "after": "drill_wait_static_pod present kube-scheduler 60 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1229",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1396,
+      "before": null,
+      "after": "# 3. Verify recovery once the container and mirror Pod are back.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0237",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1397,
+      "before": null,
+      "after": "kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1230",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1398,
+      "before": null,
+      "after": "sudo crictl ps --name kube-scheduler &&  # a new container ID",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0678",
+        "CKA11-1231",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1399,
+      "before": null,
+      "after": "kubectl run recovery-test --image=nginx:1.30 &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1232",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1400,
+      "before": null,
+      "after": "kubectl wait --for=condition=Ready pod/recovery-test --timeout=120s &&",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-1233",
+        "CKA11-1501"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "E3 fenced command or shell control"
+    },
+    {
+      "line": 1506,
       "before": "**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, remove the run's kubeconfig and its lock with `rm -f \"$CPLAB_DIR/kubeconfig\" \"$CPLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.",
       "after": "**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, remove the run's kubeconfig and its lock with `rm -f \"$CPLAB_DIR/kubeconfig\" \"$CPLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.",
       "disposition": "claim",
