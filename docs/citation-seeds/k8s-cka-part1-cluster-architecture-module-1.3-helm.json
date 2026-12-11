@@ -261,7 +261,10 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
         "https://helm.sh/docs/helm/helm_get_manifest/",
-        "https://helm.sh/docs/helm/helm_history/"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ]
     },
     {
@@ -287,7 +290,10 @@
         "https://helm.sh/docs/helm/helm_uninstall/",
         "https://helm.sh/docs/helm/helm_rollback/",
         "https://helm.sh/blog/helm-v3-end-of-life",
-        "https://github.com/helm/helm/releases/tag/v3.0.0"
+        "https://github.com/helm/helm/releases/tag/v3.0.0",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -381,7 +387,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/using_helm/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -459,7 +466,9 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://helm.sh/docs/helm/helm_uninstall/"
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -607,7 +616,10 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/using_helm/",
         "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/helm/helm_history/"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -658,7 +670,12 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://helm.sh/docs/helm/helm_rollback/"
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -682,7 +699,12 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -700,7 +722,12 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://helm.sh/docs/helm/helm_rollback/"
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -927,7 +954,9 @@
       "line_end": 78,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -1038,7 +1067,11 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/intro/using_helm/",
-        "https://helm.sh/docs/helm/helm_get_values/"
+        "https://helm.sh/docs/helm/helm_get_values/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -1052,7 +1085,8 @@
         "https://helm.sh/docs/topics/charts/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/"
       ]
     },
     {
@@ -1532,7 +1566,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -1578,7 +1613,9 @@
         "https://helm.sh/docs/overview/",
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://helm.sh/docs/helm/helm_rollback/"
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -1798,7 +1835,10 @@
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -1823,7 +1863,10 @@
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -2349,7 +2392,8 @@
       "line_end": 199,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
       ]
     },
     {
@@ -2374,7 +2418,9 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ]
     },
     {
@@ -2406,7 +2452,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://helm.sh/docs/helm/helm_history/"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -2841,7 +2889,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -2862,7 +2911,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/"
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -2884,7 +2934,8 @@
       "line_end": 251,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -2907,7 +2958,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/"
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -4267,7 +4319,9 @@
       "line_end": 401,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ]
     },
     {
@@ -4318,7 +4372,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/howto/charts_tips_and_tricks/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ]
     },
     {
@@ -4329,7 +4384,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/howto/charts_tips_and_tricks/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ]
     },
     {
@@ -4339,7 +4395,8 @@
       "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ]
     },
     {
@@ -4532,7 +4589,13 @@
         "https://helm.sh/docs/helm/helm_get_manifest/",
         "https://helm.sh/docs/helm/helm_rollback/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/"
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -4729,7 +4792,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -4745,7 +4810,11 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -4758,7 +4827,8 @@
         "https://helm.sh/docs/helm/helm_install/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
-        "https://helm.sh/docs/helm/helm_uninstall/"
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -4769,7 +4839,10 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -4788,7 +4861,9 @@
       "line_end": 455,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_uninstall/"
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -4813,7 +4888,10 @@
         "https://helm.sh/docs/helm/helm_uninstall/",
         "https://helm.sh/docs/helm/helm_history/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -4980,7 +5058,9 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -5274,7 +5354,10 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -5312,7 +5395,12 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -6074,7 +6162,8 @@
       "line_end": 579,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
       ]
     },
     {
@@ -6212,7 +6301,9 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/"
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -6224,7 +6315,9 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
-        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/"
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -6387,7 +6480,9 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
         "https://helm.sh/docs/intro/using_helm/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -6476,7 +6571,11 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
         "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -6496,7 +6595,11 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
@@ -6532,7 +6635,9 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -6583,7 +6688,8 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/v3/helm/helm_list/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -6616,7 +6722,11 @@
         "https://helm.sh/docs/v3/helm/helm_list/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -6830,7 +6940,10 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -6842,7 +6955,10 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
         "https://helm.sh/docs/chart_template_guide/builtin_objects/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -6857,7 +6973,10 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://helm.sh/docs/helm/helm_history/"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -6884,7 +7003,10 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -6909,7 +7031,12 @@
         "https://helm.sh/docs/topics/charts/",
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_list/",
-        "https://helm.sh/docs/v3/helm/helm_list/"
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -7243,7 +7370,8 @@
         "https://helm.sh/docs/helm/helm_install/",
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/kube/client.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/kube/client.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
       ]
     },
     {
@@ -7707,7 +7835,8 @@
         "https://helm.sh/docs/helm/helm_get_values/",
         "https://helm.sh/docs/helm/helm_get_manifest/",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
-        "https://kubernetes.io/docs/concepts/containers/images/"
+        "https://kubernetes.io/docs/concepts/containers/images/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -7735,7 +7864,8 @@
         "https://helm.sh/docs/helm/helm_get_values/",
         "https://helm.sh/docs/helm/helm_get_manifest/",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/",
-        "https://kubernetes.io/docs/concepts/containers/images/"
+        "https://kubernetes.io/docs/concepts/containers/images/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -7826,7 +7956,8 @@
       "line_end": 696,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -7981,7 +8112,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -8004,7 +8136,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/howto/charts_tips_and_tricks/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -8198,7 +8331,8 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8222,7 +8356,10 @@
       "line_end": 708,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -8241,7 +8378,11 @@
       "line_end": 708,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -8264,7 +8405,8 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/driver.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/driver.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
@@ -8275,7 +8417,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/intro/using_helm/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -8298,7 +8442,9 @@
         "https://helm.sh/docs/helm/helm_template/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools"
+        "https://kubernetes.io/docs/concepts/workloads/management/#external-tools",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -8311,7 +8457,9 @@
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/howto/charts_tips_and_tricks/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8333,7 +8481,11 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -8345,7 +8497,11 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_uninstall/",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8413,7 +8569,10 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -8426,7 +8585,11 @@
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://helm.sh/docs/v3/helm/helm_list/"
+        "https://helm.sh/docs/v3/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8555,7 +8718,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_install/",
         "https://helm.sh/docs/chart_template_guide/values_files/",
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8609,7 +8773,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/howto/charts_tips_and_tricks/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8714,7 +8879,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_template/",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8793,7 +8959,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_template/",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8888,7 +9055,10 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_get_values/",
-        "https://helm.sh/docs/helm/helm_rollback/"
+        "https://helm.sh/docs/helm/helm_rollback/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8909,7 +9079,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
-        "https://helm.sh/docs/helm/helm_history/"
+        "https://helm.sh/docs/helm/helm_history/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -9025,7 +9197,8 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -9063,7 +9236,10 @@
         "https://helm.sh/docs/helm/helm_uninstall/",
         "https://helm.sh/docs/intro/using_helm/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -9086,7 +9262,9 @@
       "line_end": 736,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_uninstall/"
+        "https://helm.sh/docs/helm/helm_uninstall/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -9435,7 +9613,9 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -9448,7 +9628,14 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -9472,7 +9659,10 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -9656,7 +9846,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -9817,7 +10009,9 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_template/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -9881,7 +10075,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/chart_template_guide/builtin_objects/",
-        "https://helm.sh/docs/helm/helm_upgrade/"
+        "https://helm.sh/docs/helm/helm_upgrade/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -10028,7 +10223,11 @@
         "https://kubernetes.io/releases/version-skew-policy/#kubectl",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -10040,7 +10239,9 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -10052,7 +10253,9 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -10063,7 +10266,10 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -10113,7 +10319,10 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -10136,7 +10345,8 @@
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -10170,7 +10380,8 @@
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_get_values/",
         "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/get_values.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/get_values.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -10192,7 +10403,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_history/",
-        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df"
+        "git-object://b6c420f83e20ed6fe6435c0079532108aa0ef4df",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
@@ -10203,7 +10416,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go"
       ]
     },
     {
@@ -10289,7 +10504,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_upgrade/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -10516,7 +10732,10 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go",
         "https://helm.sh/docs/helm/helm_history/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/status.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
@@ -10572,7 +10791,9 @@
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -10639,7 +10860,8 @@
       "line_end": 863,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_list/"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -13118,7 +13340,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_history/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/history.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
       ]
     },
     {
@@ -13470,7 +13694,10 @@
         "https://helm.sh/docs/helm/helm_history/",
         "https://helm.sh/docs/helm/helm_list/",
         "https://helm.sh/docs/v3/helm/helm_list/",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -13492,7 +13719,10 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
       ]
     },
     {
@@ -13506,7 +13736,8 @@
         "https://helm.sh/docs/helm/helm_list/",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/lazyclient.go",
+        "https://helm.sh/docs/v3/faq/changes_since_helm2/"
       ]
     },
     {
@@ -13518,7 +13749,8 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
         "https://helm.sh/docs/helm/helm_history/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/history.go"
       ],
       "claim_class": "author_guidance",
       "advice_label": {
@@ -13679,7 +13911,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/validate.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -13860,7 +14093,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_uninstall/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go"
       ]
     },
     {
@@ -14766,7 +15000,9 @@
       "line_end": 1329,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/"
+        "https://helm.sh/docs/overview/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
       ]
     },
     {
@@ -14797,7 +15033,10 @@
       "line_end": 1332,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/using_helm/"
+        "https://helm.sh/docs/intro/using_helm/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/uninstall.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
@@ -14840,7 +15079,8 @@
         "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
         "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
         "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
-        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
+        "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/list.go"
       ]
     },
     {
