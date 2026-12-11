@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
-  "page_sha256": "bfdd6a424e69134966989017c5dfecf8291af42d2a9a1689fd7c5dc4604ea632",
+  "page_sha256": "b2496ccddfb1432ddba139cb262d26da5700f0c9ae3decf02ace43dbc9fa95c5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 420,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 882,
       "lang": "bash",
-      "sha256": "03f4301415011740b50b262493b8e961918af5f1016cffaa81ffdf2794ed702c",
+      "sha256": "5706aa286dae5ecfc4a1fc3f2ab86ecca3499573072f575f1c923fb22f9af02f",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -18,7 +18,7 @@
         "helm-v4.3.2-linux-amd64.tar.gz: OK",
         "HELMLAB_DIR=/tmp/cka-helm.",
         "HELMLAB_CLUSTER=cka-helm-",
-        "HELMLAB_DOCKER_ID=",
+        "HELMLAB_DOCKER_ID=$(<\"$HELMLAB_DIR/docker-id\")",
         "Server Version: v1.37.0",
         "v4.3.2",
         "HELM_CONFIG_HOME=",
@@ -293,7 +293,7 @@
       "heading": "Cleanup",
       "line": 1270,
       "lang": "bash",
-      "sha256": "b69b2569ff8571b6bfb2b90be3fbef03c849d7f720694d7eff727b8afbc58604",
+      "sha256": "51e687ec5862cb236686e2c16e0bf9370621d4e4d358f1af5083204ba67d8ae1",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -307,7 +307,8 @@
         "! type lh >/dev/null 2>&1",
         "! type web_check >/dev/null 2>&1",
         "type helmlab_cleanup >/dev/null 2>&1",
-        "! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -q '^cka-helm-'"
+        "! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -q '^cka-helm-'",
+        "HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) || exit 1\nproof_dir=$HELMLAB_DIR\ntrap 'for file in kubeconfig.lock kubeconfig docker-id; do if [[ -e $proof_dir/$file ]]; then rm -- \"$proof_dir/$file\"; fi; done; if [[ -d $proof_dir ]]; then rmdir -- \"$proof_dir\"; fi' EXIT\nHELMLAB_CLUSTER=cka-helm-$(printf %s \"${HELMLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || exit 1\nif grep -qx -- \"$HELMLAB_CLUSTER\" <<<\"$clusters\"; then exit 1; fi\nHELMLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $HELMLAB_DOCKER_ID ]] || exit 1\nHELMLAB_CREATED=true\nprintf '%s\\n' \"$HELMLAB_DOCKER_ID\" > \"$HELMLAB_DIR/docker-id\" && : > \"$HELMLAB_DIR/kubeconfig.lock\" || exit 1\nstatus=0\noutput=$(helmlab_cleanup 2>&1) || status=$?\n[[ $status == 1 && $output == *'failed to lock config file'* && $output == *\"Check $proof_dir/kubeconfig.lock before retrying Cleanup.\"* && -f $proof_dir/docker-id && -f $proof_dir/kubeconfig.lock ]] || exit 1\nrm -- \"${HELMLAB_DIR:?set the run directory first}/kubeconfig.lock\" && helmlab_cleanup && [[ ! -e $proof_dir ]]"
       ]
     }
   ]
