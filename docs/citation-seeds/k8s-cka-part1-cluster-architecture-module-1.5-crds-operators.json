@@ -4251,7 +4251,8 @@
         "https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html",
         "https://www.gnu.org/software/bash/manual/html_node/Shell-Arithmetic.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/sleep-invocation.html",
-        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -4340,7 +4341,8 @@
         "https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html",
         "https://www.gnu.org/software/bash/manual/html_node/Shell-Arithmetic.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/sleep-invocation.html",
-        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -5002,7 +5004,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html",
-        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24"
+        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -6202,7 +6205,8 @@
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "git-object://761fa03817872cf85209c0387ff2fbe53261ddd6",
         "git-object://5655bb43703b596e9925ece06af58222611f91bb",
-        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24"
+        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -16177,9 +16181,12 @@
       "line_start": 1405,
       "line_end": 1405,
       "candidate_source_refs": [
-        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
+        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go"
       ],
-      "kind": "internal"
+      "kind": "mixed"
     },
     {
       "claim_id": "CKA15-T0010",
@@ -17140,7 +17147,9 @@
       "line_end": 971,
       "candidate_source_refs": [
         "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html"
       ],
       "kind": "mixed"
     },
@@ -17369,9 +17378,10 @@
       "claim_text": "`docker info --format '{{.ID}}'`",
       "line_start": 972,
       "line_end": 972,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://docs.docker.com/reference/cli/docker/system/info/"
       ]
     },
     {
@@ -17558,9 +17568,10 @@
       "claim_text": "still prints `$CRDLAB_DOCKER_ID`",
       "line_start": 972,
       "line_end": 972,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://docs.docker.com/reference/cli/docker/system/info/"
       ]
     },
     {
@@ -18048,6 +18059,18 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/",
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0089",
+      "claim_text": "The second patch succeeds, but it goes to the main resource, which ignores `status`",
+      "line_start": 1246,
+      "line_end": 1246,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/patch/patch.go"
       ]
     }
   ],
