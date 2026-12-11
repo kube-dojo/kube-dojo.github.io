@@ -3880,7 +3880,8 @@
       "line_end": 714,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/registry/core/pod/rest/authorize.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/registry/core/pod/rest/authorize.go",
+        "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -5094,7 +5095,8 @@
       "line_end": 854,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/registry/core/pod/rest/authorize.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/registry/core/pod/rest/authorize.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.35.md"
       ],
       "claim_class": "author_guidance",
       "premises": {
