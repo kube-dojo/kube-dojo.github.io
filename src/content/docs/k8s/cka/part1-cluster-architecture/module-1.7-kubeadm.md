@@ -13,7 +13,7 @@ lab:
 ---
 > **Complexity**: `[MEDIUM]` - CKA competencies "Prepare underlying infrastructure for installing a Kubernetes cluster", "Create and manage Kubernetes clusters using kubeadm" and "Manage the lifecycle of Kubernetes clusters" (Cluster Architecture, Installation and Configuration)
 >
-> **Time to Complete**: 60-75 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
+> **Time to Complete**: The section index allows 35-45 minutes for this module. The separate Killercoda scenario lists 40 minutes.
 >
 > **Prerequisites**: Module 1.1 (Control Plane), Module 1.2 (Extension Interfaces)
 >
@@ -272,7 +272,7 @@ kubectl -n kube-system get configmap kubeadm-config -o jsonpath='{.data.ClusterC
 kubeadm config images list --kubernetes-version v1.37.0
 ```
 
-> **Versions kubeadm 1.37 deploys by default — as of 2026-11; verify with `kubeadm config images list` before relying on them.** etcd `3.7.0-0`, CoreDNS `v1.14.6`, pause `3.10.2`, and the control-plane images at the requested Kubernetes version, all from `registry.k8s.io`. kubeadm 1.37's etcd version map has no entry for a 1.37 control plane yet, so it may print a warning that it is falling back to the nearest etcd version (`3.7.0-0`). <!-- exam-version-literal: example 1.37 -->
+> **Versions kubeadm 1.37 deploys by default — as of 2026-11; verify with `kubeadm config images list` before relying on them.** etcd `3.7.0-0`, CoreDNS `v1.14.6`, pause `3.10.2`, and the control-plane images at the requested Kubernetes version, all from `registry.k8s.io`. kubeadm 1.37's etcd version map has no entry for a 1.37 control plane yet. kubeadm falls back to the nearest etcd version (`3.7.0-0`) and logs a warning at verbosity 1 or higher. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -666,7 +666,7 @@ sudo kubeadm reset
 
 # kubeadm reset is best-effort LOCAL cleanup. It:
 # 1. Removes this node's etcd member from the etcd cluster (control-plane
-#    nodes with stacked etcd) and deletes the local etcd data directory.
+#    nodes with stacked etcd) and clears the contents of the local etcd data directory.
 # 2. Stops kubelet, unmounts mounts under /var/lib/kubelet, clears its
 #    contents, and removes the
 #    Kubernetes-managed containers through the CRI.
@@ -743,7 +743,7 @@ If the API server is down but the node's runtime socket is reachable, `crictl` c
 journalctl -u kubelet | tail -50
 ```
 
-Node join failures require you to decide whether the worker cannot reach the API server, cannot trust it, or cannot complete local bootstrap. A timeout points toward routing, firewall, endpoint, or API server availability. A CA hash or x509 error points toward trust material. A kubelet or runtime error points back to node preparation. Those categories are more useful than memorizing one "node not joining" fix because the same symptom at the dashboard level can come from several different layers.
+A node join can fail during network access, API server trust validation, or local bootstrap. A timeout points toward routing, firewall, endpoint, or API server availability. A CA hash or x509 error points toward trust material. A kubelet or runtime error points back to node preparation.
 
 ```bash
 # Check expiration
@@ -1027,7 +1027,7 @@ klab_wait_pod() {  # usage: klab_wait_pod <kube-system pod name> present|absent
 }
 klab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${KLAB_CREATED:-} || -n ${KLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${KLAB_CLUSTER:-unknown}'; run klab_cleanup first." >&2; false
+  echo "This shell already records lab cluster '${KLAB_CLUSTER:-unknown}'; follow Cleanup if Setup succeeded, or the Setup recovery steps if it failed." >&2; false
 elif [[ -z $klab_minor || $klab_minor -lt 36 || $klab_minor -gt 38 ]]; then
   echo "kubectl client minor '${klab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
@@ -1105,7 +1105,7 @@ klab_cp kubeadm config images list --kubernetes-version v1.37.0
 klab -n kube-system get pods -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image
 ```
 
-Expected results: the stored configuration starts with `apiVersion: kubeadm.k8s.io/v1beta4` and `kind: ClusterConfiguration`. Among its fields are `kubernetesVersion: v1.37.0`, `controlPlaneEndpoint: <cluster>-control-plane:6443`, `podSubnet: 10.244.0.0/16`, `serviceSubnet: 10.96.0.0/16`, `certificateValidityPeriod: 8760h0m0s`, `caCertificateValidityPeriod: 87600h0m0s`, and a `local` etcd with `dataDir: /var/lib/etcd`. `kubeadm version -o short` prints `v1.37.0`. The image list names `registry.k8s.io/kube-apiserver`, `kube-controller-manager`, `kube-scheduler` and `kube-proxy` at `v1.37.0`, `registry.k8s.io/coredns/coredns:v1.14.6`, `registry.k8s.io/pause:3.10.2` and `registry.k8s.io/etcd:3.7.0-0`; it may first print a warning that no etcd version is mapped for this Kubernetes version and that kubeadm falls back to `3.7.0-0`. The running control-plane, kube-proxy, CoreDNS and etcd Pods use those same images; the `kindnet` Pods use kind's own image.
+Expected results: the stored configuration contains `apiVersion: kubeadm.k8s.io/v1beta4` and `kind: ClusterConfiguration`. Among its fields are `kubernetesVersion: v1.37.0`, `controlPlaneEndpoint: <cluster>-control-plane:6443`, `podSubnet: 10.244.0.0/16`, `serviceSubnet: 10.96.0.0/16`, `certificateValidityPeriod: 8760h0m0s`, `caCertificateValidityPeriod: 87600h0m0s`, and a `local` etcd with `dataDir: /var/lib/etcd`. `kubeadm version -o short` prints `v1.37.0`. The image list names `registry.k8s.io/kube-apiserver`, `kube-controller-manager`, `kube-scheduler` and `kube-proxy` at `v1.37.0`, `registry.k8s.io/coredns/coredns:v1.14.6`, `registry.k8s.io/pause:3.10.2` and `registry.k8s.io/etcd:3.7.0-0`. With verbosity 1 or higher, kubeadm logs that no etcd version is mapped for this Kubernetes version and that it falls back to `3.7.0-0`. The running control-plane, kube-proxy, CoreDNS and etcd Pods use those same images; the `kindnet` Pods use kind's own image.
 
 - [ ] Confirmed that the stored configuration uses `v1beta4` and recorded the two certificate validity periods.
 - [ ] Matched each running system image to the list kubeadm printed.
@@ -1399,7 +1399,7 @@ klab -n kubeadm-lab get pod cordon-test -o wide   # scheduled to the worker
 klab -n kubeadm-lab delete pod cordon-test
 ```
 
-Expected results: `cordon-test` stays `Pending` while the worker is cordoned, because the only other node is the tainted control plane; after `uncordon` it is scheduled to the worker. A bare Pod with no controller would make a later drain without `--force` stop with an error.
+Expected results: the first Pod listing shows `cordon-test` as `Pending` because the worker is cordoned and the only other node is the tainted control plane. After `uncordon`, the listing shows the Pod assigned to the worker. A bare Pod with no controller would make a later drain without `--force` stop with an error.
 
 **Lesson advice.** Delete `cordon-test` at the end of the drill.
 
@@ -1427,7 +1427,7 @@ klab -n kubeadm-lab rollout status deployment/drain-drill --timeout=180s
 klab -n kubeadm-lab delete deployment drain-drill
 ```
 
-Expected results: the same pattern as Task 6 with three replicas: they are evicted, wait `Pending` while the worker is cordoned, and run on the worker again after `uncordon`.
+Expected results: drain evicts the three `drain-drill` Pods. The next Pod listing shows their replacements as `Pending`. After `uncordon`, the Deployment rollout completes.
 
 #### Drill 4: kubeadm Token Management (Target: 3 minutes)
 
