@@ -1070,12 +1070,35 @@ Restarting the kubelet restarts the node agent, not the workloads it manages, so
 
 ### Task 7: Diagnose an Unannounced Break
 
-Tasks 4 and 5 named the file before you moved it. This task does not. The next block moves exactly one of `kube-scheduler.yaml` and `kube-controller-manager.yaml` into `/etc/kubernetes/cplab-backup/` and does not print which one. Create `drill-mystery` with 2 replicas. Before you open a hint, name the first missing object and the component that should have created it, using *Reading Control Plane Symptoms Like a Chain*.
+Tasks 4 and 5 named the file before you moved it. This task does not. On the first run, the block moves exactly one of `kube-scheduler.yaml` and `kube-controller-manager.yaml` into `/etc/kubernetes/cplab-backup/` without printing its name. A retry uses the same saved manifest. Create `drill-mystery` with 2 replicas. Before you open a hint, name the first missing object and the component that should have created it, using *Reading Control Plane Symptoms Like a Chain*.
 
 ```bash
 (
-  component=$(cplab_node sh -c 'f=$(shuf -n1 -e kube-scheduler.yaml kube-controller-manager.yaml) &&
-    mv "/etc/kubernetes/manifests/$f" /etc/kubernetes/cplab-backup/ &&
+  component=$(cplab_node sh -c '
+    manifests=/etc/kubernetes/manifests
+    backup=/etc/kubernetes/cplab-backup
+    invalid_backup() {
+      printf "Cannot confirm one Task 7 fault. Check the manifest and backup directories before retrying.\n" >&2
+      exit 1
+    }
+    scheduler=kube-scheduler.yaml controller=kube-controller-manager.yaml
+    # Count every backup entry, including hidden files.
+    entries=$(find "$backup" -mindepth 1 -maxdepth 1 -printf .) || exit 1
+    if test -z "$entries"; then
+      test -f "$manifests/$scheduler" && test -f "$manifests/$controller" || invalid_backup
+      f=$(shuf -n1 -e "$scheduler" "$controller") && mv "$manifests/$f" "$backup/" || exit 1
+    else
+      test "$entries" = . || invalid_backup
+      if test -f "$backup/$scheduler"; then
+        f=$scheduler other=$controller
+      elif test -f "$backup/$controller"; then
+        f=$controller other=$scheduler
+      else
+        invalid_backup
+      fi
+      test ! -L "$backup/$f" && test ! -e "$manifests/$f" &&
+        test ! -L "$manifests/$f" && test -f "$manifests/$other" || invalid_backup
+    fi
     printf "%s\n" "${f%.yaml}"') &&
   cplab_wait_static_pod absent "$component" 75 &&
   cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2
@@ -1088,7 +1111,7 @@ cplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l'
 
 Expected results, either branch:
 
-- The wait makes up to 75 attempts, with a two-second pause after each miss. It checks the runtime and mirror Pod for the component whose file moved. The block creates `drill-mystery` only after both queries succeed and return empty output. If the wait fails, inspect the runtime, mirror Pods, and backup directory before retrying.
+- The wait makes up to 75 attempts, with a two-second pause after each miss. It checks the runtime and mirror Pod for the component whose file moved. The block creates `drill-mystery` only after both queries succeed and return empty output. If the wait fails, inspect the runtime and mirror Pods before retrying. The retry resumes the wait when one expected manifest is in the backup directory and the other is still in the watched directory. If the backup and watched directories disagree, the block stops before moving another file.
 - The backup command prints `1`.
 
 <details>
