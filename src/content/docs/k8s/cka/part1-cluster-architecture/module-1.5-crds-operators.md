@@ -14,11 +14,11 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - CKA competency "Understand CRDs, install and configure operators" (Cluster Architecture, Installation and Configuration)
 >
-> **Time to Complete**: 45-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
+> **Time to Complete**: The section index allocates 35-45 minutes to this module. The Killercoda scenario estimates 40 minutes.
 >
 > **Prerequisites**: Module 1.1 (Control Plane understanding)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson cites Kubernetes 1.37 documentation, release notes and source; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks the exercise's expected results on that image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson cites Kubernetes 1.37 documentation, release notes and source; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks selected outputs and states on that image. <!-- exam-version-literal: historical 1.37 -->
 
 **Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.5) shows its status.
 
@@ -77,7 +77,7 @@ A one-shot script can create resources once. A controller keeps reconciling desi
 Built-in Resources:          Custom Resources (via CRDs):
 ├── Pod                      ├── Certificate (cert-manager)
 ├── Deployment               ├── Prometheus (prometheus-operator)
-├── Service                  ├── PostgreSQL (postgres-operator)
+├── Service                  ├── postgresql (postgres-operator)
 ├── ConfigMap                ├── VirtualService (istio)
 └── ...                      └── YourOwnResource
 ```
@@ -138,7 +138,7 @@ The API group deserves careful naming because it becomes part of every custom re
 **Lesson advice.** Choose a group under a domain your project or organization controls. Avoid generic groups such as `apps.example.com` in real production APIs unless they are only for training, because collisions and unclear ownership make later operations harder. The group should tell a future engineer where the type came from and which team owns its lifecycle.
 
 ```bash
-# Apply the CRD and wait until the API server serves it
+# Save the CRD above as crontab-crd.yaml, then apply it and wait until the API server serves it
 kubectl apply -f crontab-crd.yaml
 kubectl wait --for=condition=Established crd/crontabs.stable.example.com --timeout=60s
 kubectl api-resources --api-group=stable.example.com -o name
@@ -150,7 +150,7 @@ kubectl get crd crontabs.stable.example.com
 # crontabs.stable.example.com   Namespaced   v1(storage)   2026-11-30T09:00:00Z
 
 # Now you can create instances
-kubectl get crontabs
+kubectl get crontabs -n default
 # No resources found in default namespace.
 ```
 
@@ -162,7 +162,7 @@ A broken CRD can block application installs, and a removed CRD deletes the custo
 
 **Lesson advice.** Review CRD changes like code, install the CRD before the custom resources that use it, and test upgrades. If a chart or manifest bundle mixes CRDs and custom resources, check the installation order before assuming a later error is a controller problem. Install CRDs through the same controlled process as other cluster APIs.
 
-The first custom resource instance looks like any other manifest because the CRD has made `stable.example.com/v1` and `CronTab` recognizable to the API server. The object below records desired state, not an actual running cron implementation. Without a controller, it will sit in etcd as valid declarative data, visible and editable, but not acted upon by the cluster.
+The first custom resource instance looks like any other manifest because the CRD has made `stable.example.com/v1` and `CronTab` recognizable to the API server. Save the manifest below as `my-crontab.yaml`. The object below records desired state, not an actual running cron implementation. Without a controller, it will sit in etcd as valid declarative data, visible and editable, but not acted upon by the cluster.
 
 ```yaml
 apiVersion: stable.example.com/v1
@@ -183,13 +183,13 @@ kubectl get ct    # Using shortName
 kubectl describe crontab my-cron-job
 ```
 
-Standard operations work because the custom resource is now an API resource. You can list it across namespaces, edit it, delete it, watch it, and retrieve its stored YAML. The exact verbs available still depend on RBAC, so a developer might be able to create a `Certificate` in one namespace while only platform administrators can manage a cluster-scoped issuer.
+Standard operations work because the custom resource is now an API resource. You can list it across namespaces, edit it, delete it, watch it, and retrieve its stored YAML. Use the commands below as a reference for separate operations. Run the watch while the object exists and press Ctrl+C to stop it. Recreate the object before inspecting it again if you have deleted it. The exact verbs available still depend on RBAC, so a developer might be able to create a `Certificate` in one namespace while only platform administrators can manage a cluster-scoped issuer.
 
 The user view asks whether the object expresses the desired outcome clearly. The API view asks which group, version, scope, schema, status, and permissions control that object. It is still Kubernetes API machinery, just extended by a project-specific contract.
 
 ```bash
 # Create
-kubectl apply -f crontab.yaml
+kubectl apply -f my-crontab.yaml
 
 # List
 kubectl get crontabs -A
@@ -210,7 +210,7 @@ kubectl get crontabs -w
 kubectl get crontab my-cron-job -o yaml
 ```
 
-Before running the next command sequence in a practice cluster, decide which layer you expect to answer each question. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, what have you proved, and what is still unchecked?
+Before comparing the discovery and describe commands above, decide which layer each command checks. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, what have you proved, and what is still unchecked?
 
 <details>
 <summary>Check your prediction</summary>
@@ -234,6 +234,8 @@ The Kubernetes operator guide uses backups and upgrades as examples of database 
 A controller is another running component with logs, metrics, RBAC, upgrades, and failure modes.
 
 **Lesson advice.** If the desired behavior is one-time rendering, a chart or Kustomize overlay may be simpler. If the behavior must react to changes, repair drift, talk to external systems, and publish status, consider an operator. Keep the user-facing resource focused on intent and put the operational steps in the controller. Keep certificate intent in the custom resource and let the controller handle the work needed to issue it.
+
+The diagram uses a fictional PostgreSQL API to illustrate a controller and its child objects.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -309,12 +311,12 @@ A controller watches cluster state, reads the desired state, and acts to move th
 
 Hypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. Which controller should reconcile this type, and can it read the object and write the target Secret?
 
-**Pause and predict:** if the cert-manager controller pod crashed while its CRDs remained installed, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?
+**Pause and predict:** if the cert-manager controller pod crashed while the CRDs remained installed and the separate cert-manager webhook stayed reachable, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?
 
 <details>
 <summary>What still works, and what stalls</summary>
 
-The API server stores an accepted custom resource whether or not a controller is running. You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.
+The API server stores an accepted custom resource whether or not a controller is running. With the webhook reachable, you could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources. For the missing Secret, inspect cert-manager's certificate controllers. Check whether the controller's service account can read the Certificate and create or update the target Secret.
 
 </details>
 
@@ -352,14 +354,14 @@ spec:
     - myapp.example.com
 ```
 
-The `Certificate` resource names the Secret that should contain the certificate, references an issuer, and lists DNS names. The manifest leaves retries and temporary challenge resources to cert-manager. The cert-manager operator watches this Certificate and requests a certificate, completes the ACME challenge, stores the certificate in the named Secret, and renews before expiration. The controller performs that work. Certificate status can include a Ready condition and failure message. Controller events and logs are other places to inspect that work.
+The `Certificate` resource names the Secret that should contain the certificate, references an issuer, and lists DNS names. The cert-manager controller watches this Certificate and requests a certificate. If the ClusterIssuer uses ACME, cert-manager handles the challenge and its temporary resources. On successful issuance, cert-manager stores the certificate in the named Secret and renews it before expiration. This example uses a placeholder DNS name and assumes the referenced issuer already exists. The controller performs that work. Certificate status can include a Ready condition and failure message. Controller events and logs are other places to inspect that work.
 
 The Prometheus Operator follows the same pattern with monitoring resources. A `Prometheus` custom resource declares a Prometheus instance, while `ServiceMonitor` and related resources describe scrape targets and rules. The operator watches those custom resources and manages Prometheus StatefulSets and generated configuration.
 
 Monitoring resources also show why selectors and labels matter in operator APIs. Creating a `ServiceMonitor` does not guarantee that every Prometheus instance will select it. The Prometheus custom resource may define selectors that include only certain labels or namespaces.
 
 ```bash
-# Check Prometheus Operator CRDs (names in the v0.95.2 tree cited in Sources)
+# Example listing after installing the Prometheus Operator v0.95.2 CRDs
 kubectl get crd -o name | grep monitoring.coreos.com
 # customresourcedefinition.apiextensions.k8s.io/alertmanagerconfigs.monitoring.coreos.com
 # customresourcedefinition.apiextensions.k8s.io/alertmanagers.monitoring.coreos.com
@@ -374,7 +376,7 @@ kubectl get crd -o name | grep monitoring.coreos.com
 ```
 
 ```yaml
-# Create a Prometheus instance
+# Example Prometheus resource for a cluster with those CRDs and an existing monitoring namespace
 apiVersion: monitoring.coreos.com/v1
 kind: Prometheus
 metadata:
@@ -399,8 +401,8 @@ kubectl get crd
 # See all custom resources of a type
 kubectl get certificates -A
 
-# Check if operator is running
-kubectl get pods -A | grep operator
+# Inspect the cert-manager controller Deployment and list matching pods
+kubectl -n cert-manager get deployment cert-manager
 kubectl get pods -A | grep -E "cert-manager|prometheus"
 ```
 
@@ -419,7 +421,7 @@ kubectl -n cert-manager rollout status deployment/cert-manager-cainjector --time
 kubectl auth can-i create secrets -n default --as=system:serviceaccount:cert-manager:cert-manager
 ```
 
-Configuring an operator happens in two places. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. An operator that only watches one namespace will ignore a perfectly valid custom resource in another.
+Operator settings and resource intent are configured separately. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. An operator that only watches one namespace will ignore a perfectly valid custom resource in another.
 
 **Lesson advice.** Plan the installation order before applying the first custom resource. Record the release tag and save its manifest so you can reinstall the same CRDs and controller during recovery. When the operator ignores a resource, compare its configuration with the intent in the custom resource. If the controller's work stalls, use the `auth can-i` check above to verify its allowed actions. Check the project's releases before relying on a version in this snapshot.
 
@@ -515,7 +517,7 @@ Four optional fields shape the error a caller sees:
 - `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.
 - `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.
 
-With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
+In the Task 3 example below, the `Website` named `tiny-prod` sets `spec.tier: prod` and uses the schema default of one replica. With the rules above, the API server rejects it as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
 
 A rule that mentions `oldSelf` is a transition rule. It runs only on updates where an old value exists, so `self == oldSelf` makes a field immutable after creation without blocking the first write. The `optionalOldSelf` field changes that: the rule then also runs on create, with `oldSelf` as a CEL optional value.
 
@@ -548,7 +550,7 @@ kubectl get crontabs
 # my-cron-job   * * * * */5    3          5m
 ```
 
-Field selectors filter on the server. Every custom resource supports `metadata.name` and, when namespaced, `metadata.namespace`. Other fields become selectable only when the version lists them under `selectableFields`, at most eight per version; the feature has been GA since Kubernetes 1.32. Selecting on an undeclared field fails with `field label not supported` and the field name. <!-- exam-version-literal: historical 1.32 -->
+Field selectors filter on the server. Every custom resource supports `metadata.name` and, when namespaced, `metadata.namespace`. Other fields become selectable only when the version lists them under `selectableFields`, at most eight per version; the feature has been GA since Kubernetes 1.32. Selecting on an undeclared field fails with `field label not supported` and the field name. <!-- exam-version-literal: historical 1.32 --> The next two snippets use the Website CRD from Task 1. Its v1 version lists `.spec.tier` as a selectable field.
 
 ```yaml
 versions:
@@ -594,7 +596,7 @@ kubectl scale crontab my-cron-job --replicas=5
 kubectl patch crontab my-cron-job --subresource=status --type=merge -p '{"status":{"replicas":5}}'
 ```
 
-The CronTab schema earlier in the lesson declares no `status` property. It shows the command shape. The exercise CRD declares `status` before any task writes it.
+The CronTab schema earlier in the lesson declares no `status` property. With the subresources enabled, the API server prunes the undeclared `status.replicas` before storing the patched object. The exercise CRD declares `status` before any task writes it.
 
 `specReplicasPath` must point under `.spec` and `statusReplicasPath` under `.status`. A HorizontalPodAutoscaler also needs `labelSelectorPath`, which maps a serialized label selector into the Scale object's status.
 
@@ -627,12 +629,12 @@ scope: Cluster
 
 ### Deletion, Finalizers, and Versions
 
-The CRD carries the `customresourcecleanup.apiextensions.k8s.io` finalizer, and when you delete it the API server stops accepting new objects of that type and deletes every existing custom resource before the CRD itself goes away. Objects created by an operator, such as Secrets or Deployments, may or may not be deleted depending on owner references, finalizers, and controller behavior. **Pause and predict:** if a CRD is deleted before the operator has removed its finalizers, what evidence would you look for to confirm which resources survived, and which evidence would be gone with the custom resource type?
+On the first delete request for a CRD, the API server adds the `customresourcecleanup.apiextensions.k8s.io` finalizer. It stops accepting new objects of that type and deletes existing custom resources before the CRD itself goes away. Objects created by an operator, such as Secrets or Deployments, may or may not be deleted depending on owner references, finalizers, and controller behavior. **Pause and predict:** if you request deletion of a CRD while its custom resources still have operator finalizers, what evidence would you look for to confirm which resources survived, and which evidence would be gone with the custom resource type?
 
 <details>
 <summary>Check your prediction</summary>
 
-The custom resources whose finalizers are still set cannot finish deleting, so the CRD stays in a terminating state and waits for them; once they are gone, the type disappears with them. Child objects may remain.
+The custom resources whose finalizers are still set cannot finish deleting, so the CRD stays in a terminating state and waits for them; once they are gone, the type disappears with them. You can no longer query the deleted custom resources for their spec, status, conditions or finalizers. Check surviving child objects directly.
 
 **Lesson advice.** Before deleting a CRD, check which custom resources and child objects would be affected. When deletion stalls, look for terminating objects, owner references, surviving Secrets and Deployments, operator logs, and events. Check the controller's documented ownership of the child object, then inspect status, events, finalizers, and logs for blocked cleanup or incomplete external work.
 
@@ -889,9 +891,9 @@ That repetition is the point of the lab.
 
 ### Setup
 
-You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Run `kind version` to confirm v0.33.0 before Setup. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use.
+Setup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use. If Setup tells you to run crdlab_cleanup first, run the Cleanup block below. That block defines crdlab_cleanup before it calls it.
 
 <details>
 <summary>What Setup checks, and what a refusal means</summary>
@@ -903,7 +905,7 @@ Setup refuses a second run in this shell, checks the client and Docker, records 
 - It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed.
 - It then creates the `crd-lab` namespace.
 - The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory.
-- It also defines `crdlab_wait_discovery`, which tries up to 30 times, sleeping two seconds between attempts, until fresh discovery lists exactly the resources a task expects.
+- It also defines `crdlab_wait_discovery`, which makes up to 30 discovery calls and returns as soon as the output matches. It sleeps two seconds after each failure, including the last, so 30 failures take 60 seconds of sleep plus the time spent on the calls.
 - It accepts a discovery listing only when `kubectl` succeeds and the listing matches. A failed call never counts.
 
 </details>
@@ -981,7 +983,7 @@ Continue only when Setup printed the three `CRDLAB_` lines, the namespace was cr
 
 ### Task 1: Prove the Type Is Missing, Then Install the Website CRD
 
-Start from an empty API: try to create a `Website` before its CRD exists, then install the CRD and prove discovery from four angles. The CRD declares `spec.url` as required, bounds and defaults `spec.replicas`, limits `spec.tier` to `dev` or `prod`, adds a CEL rule that relates tier and replicas, makes `tier` immutable, and enables printer columns, a selectable field, and the status and scale subresources.
+Try to create a `Website` before its CRD exists. Then install the CRD and compare the standard and wide CRD tables, API discovery, and the published schema. The CRD declares `spec.url` as required, bounds and defaults `spec.replicas`, limits `spec.tier` to `dev` or `prod`, adds a CEL rule that relates tier and replicas, makes `tier` immutable, and enables printer columns, a selectable field, and the status and scale subresources.
 
 ```bash
 crdlab get crd
@@ -995,7 +997,7 @@ spec:
 EOF
 ```
 
-Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind "Website" in version "stable.example.com/v1"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded or failed with a different message, so stop and explain it.
+Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error whose first line ends in `no matches for kind "Website" in version "stable.example.com/v1"` and whose second line says `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded or failed with a different message, so stop and explain it.
 
 ```bash
 crdlab apply -f - <<'EOF'
@@ -1092,7 +1094,7 @@ until crdlab explain websites.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 ))
 crdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns successfully once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block makes up to 15 quiet `explain` attempts, sleeping two seconds between attempts, and then runs it once more to print the answer.
 
 <details>
 <summary>Solution notes</summary>
@@ -1206,7 +1208,7 @@ until crdlab_must_fail 'should be less than or equal to 6' crdlab patch website 
 crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If the API accepts the dry run, the wrapper prints an `UNEXPECTED:` line and returns failure. The block first retries only that dry run quietly every 2 seconds, at most 15 times, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If the API accepts the dry run, the wrapper prints an `UNEXPECTED:` line and returns failure. The block makes up to 15 quiet attempts at that dry run, sleeping two seconds between attempts, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.
 
 ```bash
 crdlab label website shop owner=web-team
@@ -1243,7 +1245,7 @@ crdlab get website shop -o jsonpath='{.spec.replicas} {.metadata.generation}{"\n
 
 </details>
 
-Expected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. The second patch succeeds, but it goes to the main resource, which ignores `status`, so the next line prints `Pending` followed by the same generation: neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.
+Expected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. After the main-resource patch prints `website.stable.example.com/shop patched (no change)`, the next line prints `Pending` and the same generation, because neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.
 
 <details>
 <summary>Solution notes</summary>
@@ -1335,7 +1337,7 @@ elif [[ $crdlab_op_rc -ne 143 ]]; then
 fi
 ```
 
-Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`.
+Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`. A reconcile child can still be finishing when `wait` returns for the loop PID.
 
 <details>
 <summary>Solution notes</summary>
@@ -1393,7 +1395,7 @@ spec:
 EOF
 ```
 
-Expected results: `website.stable.example.com/held created`, then `customresourcedefinition.apiextensions.k8s.io "websites.stable.example.com" deleted`, then `condition met`. The condition line prints `True InstanceDeletionInProgress: CustomResource deletion is in progress`; after about a minute of waiting it can instead read `True InstanceDeletionCheck: could not confirm zero CustomResources remaining: ...`. The CRD still exists because `held` cannot finish deleting. The `late` apply fails with an error that contains `create not allowed while custom resource definition is terminating`.
+Expected results: `website.stable.example.com/held created`, then `customresourcedefinition.apiextensions.k8s.io "websites.stable.example.com" deleted`, then `condition met`. The condition shows `True`. The reason can be `InstanceDeletionPending` just after the delete request or `InstanceDeletionInProgress` once cleanup begins. After about a minute of waiting it can instead read `True InstanceDeletionCheck: could not confirm zero CustomResources remaining: ...`. The CRD still exists because `held` cannot finish deleting. The `late` apply fails with an error that contains `create not allowed while custom resource definition is terminating`.
 
 ```bash
 crdlab patch website held --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
@@ -1415,7 +1417,7 @@ A finalizer turns a delete into a request: the object gets a deletion timestamp 
 
 ### Task 7: Design a Backup CRD
 
-Design and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`, an optional integer `retention` defaulting to seven days, and schedule validation as a string field. Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.
+Design and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`, an optional integer `retention` with a default of 7, and schedule validation as a string field. Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.
 
 ```bash
 # YOUR TASK: Create the CRD and a sample Backup resource with crdlab
@@ -1522,7 +1524,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 <details>
 <summary>Where this rejection sits</summary>
 
-**Failure layer:** The CRD can be established while a validating webhook is not yet serving. With `failurePolicy: Fail`, a webhook that does not respond rejects the request at admission. A missing CRD fails earlier, in `kubectl`, with a message that the kind has no match.
+**Failure layer:** The CRD can be established while a validating webhook is not yet serving. With `failurePolicy: Fail`, the API server rejects the request if the webhook does not respond. Look for `failed calling webhook` in the error. A missing CRD fails earlier, in `kubectl`, with a message that the kind has no match.
 
 **Lesson advice.** Wait for the CRD `Established` condition and for the webhook Deployment to be ready, then check the error against the webhook configuration. Do not start in the controller logs until you know the request was stored.
 
@@ -1575,7 +1577,7 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 **Lesson advice.** When a controller's child object is missing or stuck in deletion, check the API type, the stored intent, and the reconciliation loop before changing the cluster.
 
-**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource that lives in namespace `data`. The custom resource is deleted. Without running another command, write whether that claim is removed by its owner reference, and why. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource in namespace `data`. The claim's owner reference names that custom resource. The custom resource is deleted. Without running another command, write whether that claim is removed by its owner reference, and why. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
 
 ### Cleanup
 
@@ -1587,7 +1589,7 @@ Cleanup removes only this run's kind cluster and its private directory, and it r
 - Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory.
 - The function refuses to run unless this session created the cluster and `CRDLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CRDLAB_DIR`.
 - It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster.
-- It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the operator log, and the now empty directory.
+- It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, and requires a successful kind cluster listing and a nonzero status from the `grep -qx` test for this run's name. It then removes the run's `kubectl` cache directory, kubeconfig, and operator log. If any file other than `docker-id` remains, Cleanup refuses to continue. Otherwise, it removes `docker-id` and the empty directory.
 - Cleanup passes the run's cluster name and kubeconfig to kind. The lab wrapper uses the run's cache directory.
 
 </details>
@@ -1636,11 +1638,13 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
 - Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it.
 - If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster.
-- If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again.
+- If Cleanup reports `holds files this lab did not create` before the directory-removal step, move those files out, leave the `docker-id` file in place, and run the Cleanup block again.
 - If kind reports `failed to update kubeconfig`, kind reported an error while removing that cluster's kubeconfig entries. It can already have deleted the cluster nodes by then. Remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 - If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
 
 **Cleanup after losing the Bash session**
+
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone.
 
 - If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`).
 - Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.
@@ -1648,10 +1652,8 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 
   If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.
 - `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open.
-- Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
+- Verify that each process ID from `lsof` belongs to this run before signalling it. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
 - Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig.
-
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone. Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
 
 </details>
 

@@ -1,0 +1,1297 @@
+{
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
+  "page_sha256": "7301388ef30eac39d48d936494b6830fb2dd492cb439933967ebc0987e8b4d87",
+  "prior_candidate": "055e387861970ce82ab88b827bd7ed92056309f1",
+  "non_blank": {
+    "lines": 1201,
+    "covered_before": 1020,
+    "covered_after": 1081
+  },
+  "fenced_non_blank": {
+    "lines": 738,
+    "covered_before": 708,
+    "covered_after": 738
+  },
+  "dispositions_by_type": {
+    "NON-ASSERTIVE": 120,
+    "CLAIM": 61
+  },
+  "lines": [
+    {
+      "line": 5,
+      "text": "sidebar:",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Frontmatter mapping key."
+    },
+    {
+      "line": 7,
+      "text": "lab:",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Frontmatter mapping key."
+    },
+    {
+      "line": 16,
+      "text": ">",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 18,
+      "text": ">",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 20,
+      "text": ">",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 25,
+      "text": "---",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 27,
+      "text": "## Learning Outcomes",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 29,
+      "text": "After this module, you will be able to:",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Introduces the listed learning outcomes."
+    },
+    {
+      "line": 37,
+      "text": "## Why This Module Matters",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 53,
+      "text": "## Custom Resources Extend the API, Not the Scheduler",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0053-01"
+      ]
+    },
+    {
+      "line": 57,
+      "text": "**Pause and predict:** if you define a `Database` CRD and then create a `Database` object with `replicas: 3` before any operator is installed, which Kubernetes component accepts the object, and which component would have to create the database Pods or StatefulSets?",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0057-01"
+      ]
+    },
+    {
+      "line": 59,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 60,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Button label for the preceding prediction."
+    },
+    {
+      "line": 64,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 97,
+      "text": "### Anatomy of a CustomResourceDefinition",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 215,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 216,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Button label for the preceding prediction."
+    },
+    {
+      "line": 220,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 226,
+      "text": "## Operators Turn Custom Resources Into Work",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0226-01"
+      ]
+    },
+    {
+      "line": 238,
+      "text": "The diagram uses a fictional PostgreSQL API to illustrate a controller and its child objects.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-W0238A"
+      ]
+    },
+    {
+      "line": 241,
+      "text": "┌────────────────────────────────────────────────────────────────┐",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0028"
+      ]
+    },
+    {
+      "line": 243,
+      "text": "│                                                                 │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0028"
+      ]
+    },
+    {
+      "line": 245,
+      "text": "│   ┌─────────────────────────────────────────┐                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0029"
+      ]
+    },
+    {
+      "line": 252,
+      "text": "│   └─────────────────────────────────────────┘                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0035"
+      ]
+    },
+    {
+      "line": 253,
+      "text": "│                          │                                      │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0036"
+      ]
+    },
+    {
+      "line": 255,
+      "text": "│   ┌─────────────────────────────────────────┐                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0036"
+      ]
+    },
+    {
+      "line": 257,
+      "text": "│   │                                          │                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0038"
+      ]
+    },
+    {
+      "line": 265,
+      "text": "│   │                                          │                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0044"
+      ]
+    },
+    {
+      "line": 270,
+      "text": "│   └─────────────────────────────────────────┘                  │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0048"
+      ]
+    },
+    {
+      "line": 271,
+      "text": "│                                                                 │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0048"
+      ]
+    },
+    {
+      "line": 272,
+      "text": "└────────────────────────────────────────────────────────────────┘",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0048"
+      ]
+    },
+    {
+      "line": 284,
+      "text": "┌─────────────────────────────────────────────────────────────┐",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0049"
+      ]
+    },
+    {
+      "line": 286,
+      "text": "│                                                              │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0049"
+      ]
+    },
+    {
+      "line": 287,
+      "text": "│   ┌─────────┐                                               │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0049"
+      ]
+    },
+    {
+      "line": 289,
+      "text": "│   └────┬────┘                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0051"
+      ]
+    },
+    {
+      "line": 292,
+      "text": "│   ┌─────────┐                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0052"
+      ]
+    },
+    {
+      "line": 294,
+      "text": "│   └────┬────┘                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0054"
+      ]
+    },
+    {
+      "line": 295,
+      "text": "│        │                                               │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0054"
+      ]
+    },
+    {
+      "line": 297,
+      "text": "│   ┌─────────┐                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0054"
+      ]
+    },
+    {
+      "line": 299,
+      "text": "│   └────┬────┘                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0056"
+      ]
+    },
+    {
+      "line": 300,
+      "text": "│        │                                               │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0056"
+      ]
+    },
+    {
+      "line": 302,
+      "text": "│   ┌─────────┐                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0056"
+      ]
+    },
+    {
+      "line": 304,
+      "text": "│   └────┬────┘                                          │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0058"
+      ]
+    },
+    {
+      "line": 305,
+      "text": "│        │                                               │    │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0058"
+      ]
+    },
+    {
+      "line": 308,
+      "text": "│                                                              │",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0058"
+      ]
+    },
+    {
+      "line": 309,
+      "text": "└─────────────────────────────────────────────────────────────┘",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0058"
+      ]
+    },
+    {
+      "line": 314,
+      "text": "**Pause and predict:** if the cert-manager controller pod crashed while the CRDs remained installed and the separate cert-manager webhook stayed reachable, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0312-01"
+      ]
+    },
+    {
+      "line": 316,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 317,
+      "text": "<summary>What still works, and what stalls</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0315-01"
+      ]
+    },
+    {
+      "line": 321,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 409,
+      "text": "### Installing and Configuring an Operator",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 430,
+      "text": "| Project | What it is | Release cited | Released |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 438,
+      "text": "## Schema, Scope, Status, and Lifecycle",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 442,
+      "text": "### Structural Schemas, Defaulting, and Pruning",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 489,
+      "text": "### CEL Validation Rules and Ratcheting",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 526,
+      "text": "### Printer Columns, Field Selectors, and Subresources",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 566,
+      "text": "**Pause and predict:** before running this in a cluster, which writer should update `spec.replicas`, and which writer should update `status.replicas`?",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0564-01"
+      ]
+    },
+    {
+      "line": 568,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 569,
+      "text": "<summary>Who writes spec, and who writes status</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0567-01"
+      ]
+    },
+    {
+      "line": 573,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 603,
+      "text": "### Scope",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 623,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 625,
+      "text": "| Scope | Use When | Examples |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 630,
+      "text": "### Deletion, Finalizers, and Versions",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 634,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 635,
+      "text": "<summary>Check your prediction</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Button label for the preceding prediction."
+    },
+    {
+      "line": 641,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 726,
+      "text": "Hypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never starts scraping the service.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0724-01"
+      ]
+    },
+    {
+      "line": 730,
+      "text": "## Patterns & Anti-Patterns",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 738,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 740,
+      "text": "| Pattern | When to Use It | Why It Works | Scaling Consideration |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 748,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 750,
+      "text": "| Anti-Pattern | What Goes Wrong | Better Alternative |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 758,
+      "text": "## Decision Framework",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 762,
+      "text": "Use this decision tree to choose how to expose intent.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0760-01"
+      ]
+    },
+    {
+      "line": 764,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 768,
+      "text": "        |",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0089"
+      ]
+    },
+    {
+      "line": 772,
+      "text": "        |",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0092"
+      ]
+    },
+    {
+      "line": 777,
+      "text": "        |",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0096"
+      ]
+    },
+    {
+      "line": 782,
+      "text": "        |",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-S0100"
+      ]
+    },
+    {
+      "line": 790,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 792,
+      "text": "| Choice | Use It When | Avoid It When |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 799,
+      "text": "## Did You Know?",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 806,
+      "text": "## Common Mistakes",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 808,
+      "text": "**Lesson advice.**",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the following guidance."
+    },
+    {
+      "line": 810,
+      "text": "| Mistake | Why It Happens | How to Fix It |",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Table column labels."
+    },
+    {
+      "line": 822,
+      "text": "## Quiz",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 824,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 825,
+      "text": "<summary>1. Your team applies a <code>Database</code> custom resource and it is accepted, but no StatefulSet appears. What do you check first, and why?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0823-01"
+      ]
+    },
+    {
+      "line": 829,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 831,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 836,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 838,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 839,
+      "text": "<summary>3. A platform engineer proposes a cluster-wide <code>BackupPolicy</code> CRD but sets <code>scope: Namespaced</code>. What operational problems should you raise?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0837-01"
+      ]
+    },
+    {
+      "line": 843,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 845,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 846,
+      "text": "<summary>4. You delete <code>certificates.cert-manager.io</code> while many <code>Certificate</code> resources exist. What survives, what is lost, and what recovery path is realistic?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0844-01"
+      ]
+    },
+    {
+      "line": 850,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 852,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 853,
+      "text": "<summary>5. A <code>CronTab</code> custom resource is rejected because <code>spec.replicas</code> is <code>15</code>, but the team insists the operator could handle that value. Where should the fix be made?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0851-01"
+      ]
+    },
+    {
+      "line": 857,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 859,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 860,
+      "text": "<summary>6. Prometheus is not scraping a service after a <code>ServiceMonitor</code> is created. Which CRD and operator-specific clues help you diagnose the problem?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0858-01"
+      ]
+    },
+    {
+      "line": 864,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 866,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 867,
+      "text": "<summary>7. An operator-managed Deployment is manually scaled from two replicas to five, but later returns to two. What does this tell you about reconciliation?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0865-01"
+      ]
+    },
+    {
+      "line": 871,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 873,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 874,
+      "text": "<summary>8. A CRD author lowers the <code>maximum</code> of <code>spec.replicas</code> from 10 to 6. A team can still add a label to an old object that stores 8 replicas, but changing it to 9 is rejected. Why, and what change would have broken their label edits too?</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0872-01"
+      ]
+    },
+    {
+      "line": 878,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 880,
+      "text": "## Hands-On Exercise",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 892,
+      "text": "### Setup",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 898,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 899,
+      "text": "<summary>What Setup checks, and what a refusal means</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U0897-01"
+      ]
+    },
+    {
+      "line": 911,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 968,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 969,
+      "text": "<summary>If Setup fails</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the Setup recovery block."
+    },
+    {
+      "line": 980,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1099,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1100,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1106,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1177,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1178,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1182,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1221,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1222,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1226,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1232,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1246,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1250,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1251,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1255,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1342,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1343,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1349,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1351,
+      "text": "### Task 6: Watch Finalizers Hold Up Deletion",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1349-01"
+      ]
+    },
+    {
+      "line": 1409,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1410,
+      "text": "<summary>Solution notes</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1416,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1418,
+      "text": "### Task 7: Design a Backup CRD",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-V1416-01"
+      ]
+    },
+    {
+      "line": 1426,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1427,
+      "text": "<summary>Hint 1: naming and group</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the first hint."
+    },
+    {
+      "line": 1431,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1433,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1434,
+      "text": "<summary>Hint 2: required fields and the default</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the second hint."
+    },
+    {
+      "line": 1438,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1440,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1441,
+      "text": "<summary>Hint 3: if apply says the kind has no match</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the discovery hint."
+    },
+    {
+      "line": 1447,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1449,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1450,
+      "text": "<summary>Solution</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the worked solution."
+    },
+    {
+      "line": 1516,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1518,
+      "text": "### Prediction cards: place the failure layer",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1516-01"
+      ]
+    },
+    {
+      "line": 1522,
+      "text": "**Card A: A custom resource is rejected in the minute after the operator manifest is applied.** The CRD object is already in the cluster. The apply of a custom resource that matches it is rejected. Predict which part of the install is still unfinished, and which words in the error would tell that apart from a missing CRD.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1520-01",
+        "CKA15-U1520-02",
+        "CKA15-U1520-03"
+      ]
+    },
+    {
+      "line": 1524,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1525,
+      "text": "<summary>Where this rejection sits</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1523-01"
+      ]
+    },
+    {
+      "line": 1531,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1533,
+      "text": "**Card B: A valid custom resource is ignored.** The object is stored, its schema accepts it, and the operator Deployment is running, but nothing it should create ever appears. The object is in namespace `team-b`. Predict what you would read before the controller logs, and which result would explain why nothing happens.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1531-01",
+        "CKA15-U1531-02",
+        "CKA15-U1531-03"
+      ]
+    },
+    {
+      "line": 1535,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1536,
+      "text": "<summary>What the operator is watching</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1534-01"
+      ]
+    },
+    {
+      "line": 1542,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1544,
+      "text": "**Card C: Helm values, a ConfigMap, or a CRD plus an operator.** One need is a set of install-time settings that never changes after the chart is applied. Another need is a desired state that must be watched and retried whenever someone deletes the child objects. Predict which design fits each need, and what in the case decides it.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1542-01",
+        "CKA15-U1542-02",
+        "CKA15-U1542-03"
+      ]
+    },
+    {
+      "line": 1546,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1547,
+      "text": "<summary>Who still does the work</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1545-01"
+      ]
+    },
+    {
+      "line": 1553,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1555,
+      "text": "**Card D: Ready is true, and the observed generation is behind.** A custom resource shows a Ready condition whose status is True, while `status.observedGeneration` is one less than `metadata.generation`. Predict what that pair says about the latest spec, and what you would check before treating the new spec as in effect.",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1553-01",
+        "CKA15-U1553-02"
+      ]
+    },
+    {
+      "line": 1557,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1558,
+      "text": "<summary>Which generation Ready describes</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1556-01"
+      ]
+    },
+    {
+      "line": 1564,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1566,
+      "text": "**Success Criteria**:",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the success criteria."
+    },
+    {
+      "line": 1576,
+      "text": "### Transfer",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1582,
+      "text": "### Cleanup",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1586,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1587,
+      "text": "<summary>What Cleanup checks before it deletes</summary>",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1585-01"
+      ]
+    },
+    {
+      "line": 1595,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1636,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1637,
+      "text": "<summary>If Cleanup stops or the shell is gone</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Label for the cleanup recovery block."
+    },
+    {
+      "line": 1645,
+      "text": "**Cleanup after losing the Bash session**",
+      "disposition": "CLAIM",
+      "reason": "Claim span records the exact lesson line.",
+      "claim_ids": [
+        "CKA15-U1643-01"
+      ]
+    },
+    {
+      "line": 1658,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1660,
+      "text": "## Sources",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1689,
+      "text": "## Next Module",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    }
+  ]
+}
