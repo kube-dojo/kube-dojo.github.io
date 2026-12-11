@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "fa6bccfb4c879b0fb2a26e497f98031034fc7ff9b8b1583961c27b2fe4f538ea",
+  "page_sha256": "2beb2c9d55e358d5da68da634efc62e0faef37ba792eb301bd06247db2611c5a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 727,
+      "line": 813,
       "lang": "bash",
-      "sha256": "49aaac322698cee6e12e80b53a1a7c4b7a2d6da65d800923e12ebdbc882eec91",
+      "sha256": "2099822d1d816df1d89fc66e3dba3730f5230dec6ab0a5f1de9e4544a60aa54b",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 764,
+      "line": 850,
       "lang": "bash",
       "sha256": "c13bc056de959c16be1ea85d93c41928b6f1e69d4f8926b5df533b1eeacdb184",
       "run": "skip",
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 770,
+      "line": 858,
       "lang": "bash",
       "sha256": "763528a82bc51128977f2739693eb636a6975047f8114bb8802f969a4d1d9a81",
       "run": "skip",
@@ -46,7 +46,7 @@
     {
       "n": 4,
       "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 782,
+      "line": 870,
       "lang": "bash",
       "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
       "statements": 7,
@@ -71,7 +71,7 @@
     {
       "n": 5,
       "heading": "Task 2: Read Health and Leadership",
-      "line": 816,
+      "line": 905,
       "lang": "bash",
       "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
       "statements": 10,
@@ -89,7 +89,7 @@
     {
       "n": 6,
       "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 846,
+      "line": 940,
       "lang": "bash",
       "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
       "statements": 5,
@@ -110,7 +110,7 @@
     {
       "n": 7,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 867,
+      "line": 956,
       "lang": "bash",
       "sha256": "15c21a086bbb0d7211cccd677b29f8bd69e05254de6a47b0e85d4fdedfa178e6",
       "statements": 11,
@@ -129,7 +129,7 @@
     {
       "n": 8,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 885,
+      "line": 974,
       "lang": "bash",
       "sha256": "5fcde87f63cb0fa303976997b4528510112f8cdb831c8522419b84780b276d88",
       "statements": 7,
@@ -145,7 +145,7 @@
     {
       "n": 9,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 908,
+      "line": 999,
       "lang": "bash",
       "sha256": "fb725033497f93156dd0c3bebbeb43fb728dfd7ff10941fde06a32dbdb5b8fa6",
       "statements": 9,
@@ -163,7 +163,7 @@
     {
       "n": 10,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 924,
+      "line": 1015,
       "lang": "bash",
       "sha256": "0f46e1e0efd8dd9997492a757bb13994d56089fcae8b638fce7e624c58f163f0",
       "statements": 7,
@@ -179,7 +179,7 @@
     {
       "n": 11,
       "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 947,
+      "line": 1038,
       "lang": "bash",
       "sha256": "f92c2cef0be380aaa300fbf5a1096631cedddb905c1e994762ae255a666fd7b0",
       "statements": 7,
@@ -196,7 +196,7 @@
     {
       "n": 12,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 970,
+      "line": 1065,
       "lang": "bash",
       "sha256": "e7c1cbfe38a70d0aa0fba3a6b9a07076a4980011b67a694e8df55aea1c122c03",
       "statements": 7,
@@ -212,7 +212,7 @@
     {
       "n": 13,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1012,
+      "line": 1107,
       "lang": "bash",
       "sha256": "8e94e8c24d5fcb1014ca2618633c2468d2acbde9fb6194d3ef64fcf4adc327b3",
       "statements": 7,
@@ -228,7 +228,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1061,
+      "line": 1160,
       "lang": "bash",
       "sha256": "881a59c69629fc486fda677ebe2434eddf0222fb2bf88a53f84d39d2dc70bef4",
       "run": "skip",
@@ -237,7 +237,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1097,
+      "line": 1196,
       "lang": "bash",
       "sha256": "6092bedc8234d132d7513b904384e615bada824b48d18b7b57e7adcefbb6eb29",
       "run": "skip",
@@ -246,7 +246,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1125,
+      "line": 1224,
       "lang": "bash",
       "sha256": "2f6c230faad00fd03da10dd3760641db0283643470dedd16828b4ff9f7cc8b7a",
       "run": "skip",
@@ -255,7 +255,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1160,
+      "line": 1259,
       "lang": "bash",
       "sha256": "0b9c97d5b080dd5fb1d12cd50fa147d192598b51b90a69a95e9b791d52cb6e74",
       "run": "skip",
@@ -264,7 +264,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1184,
+      "line": 1283,
       "lang": "bash",
       "sha256": "39e670e8fb7a2e8fab7df5db56c7d09b1691080f8e16eeb0dbe81b1a72572002",
       "run": "skip",
@@ -273,16 +273,16 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1207,
+      "line": 1306,
       "lang": "bash",
-      "sha256": "44b78b06a5143862ad94cc13b87bc3de006aeac61446d1fa998ef8994e958d55",
+      "sha256": "39e63fab29fd52ddf1b7a0be1e36ae87b3a9b1b966cfaa76d11dfd13f67d770c",
       "run": "skip",
       "reason": "Drill 5 follows controller-manager logs with kubectl logs -f, which does not return, and it uses the default kubectl. One Bash process cannot run that watch."
     },
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1228,
+      "line": 1329,
       "lang": "bash",
       "sha256": "fcd769eb86757563d8f466616d963f253646cdb82b70c9a9101ad4c9afedd9f7",
       "run": "skip",
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1250,
+      "line": 1359,
       "lang": "bash",
       "sha256": "db818c49f0a531bcdcb56d65fc8dcf3b4fc92d07b3783a306dfe0b37c17d4ef5",
       "run": "skip",
@@ -300,7 +300,7 @@
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1331,
+      "line": 1447,
       "lang": "bash",
       "sha256": "4b963651f4be4bd81bd45c849ba2bb0ec1e056f4f0a09b4a1464e3b5f7b33877",
       "statements": 2,
