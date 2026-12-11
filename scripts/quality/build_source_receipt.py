@@ -531,6 +531,18 @@ def _github_bytes(api, path: str, checkout: str) -> bytes:
         raise LabRunRefusal("unverified", "GitHub did not return readable file bytes") from exc
 
 
+LAB_JOB = "Lab proofs on kind"
+LAB_SHARD_JOB = re.compile(r"Lab proofs on kind \(shard ([1-9][0-9]*) of ([1-9][0-9]*)\)")
+
+
+def lab_job_name_ok(name: object) -> bool:
+    """Accept the unsharded job name or a shard job name "shard i of N" with 1 <= i <= N."""
+    if name == LAB_JOB:
+        return True
+    shard = LAB_SHARD_JOB.fullmatch(name) if isinstance(name, str) else None
+    return shard is not None and int(shard[1]) <= int(shard[2])
+
+
 def verify_lab_runs(inventory: dict, api=None) -> None:
     """Recheck each validated lab record against the hosted run before issuing a verdict."""
     api = api if api is not None else cache(lab_api)
@@ -552,11 +564,14 @@ def verify_lab_runs(inventory: dict, api=None) -> None:
                         and run.get("conclusion") == "success"
                         and run["repository"]["full_name"] == run["head_repository"]["full_name"] == LAB_REPOSITORY,
                         "unverified", "GitHub did not report a successful run of the expected workflow at the tested checkout")
-            jobs = api(f"{run_path}/jobs")["jobs"]
+            listing = api(f"{run_path}/jobs?per_page=100")
+            jobs = listing["jobs"]
+            require_lab(listing.get("total_count") == len(jobs), "unverified",
+                        "GitHub listed more jobs for the run attempt than one page returned")
             job = next((row for row in jobs if row.get("id") == job_id), {})
             steps = {step["name"]: step["conclusion"] for step in job.get("steps", [])}
             require_lab(job.get("run_id") == run_id and job.get("run_attempt") == attempt
-                        and job.get("head_sha") == checkout and job.get("name") == "Lab proofs on kind"
+                        and job.get("head_sha") == checkout and lab_job_name_ok(job.get("name"))
                         and job.get("runner_group_name") == "GitHub Actions"
                         and job.get("status") == "completed" and job.get("conclusion") == "success"
                         and steps.get("Run the lab proofs") == steps.get("Upload lab observations") == "success",

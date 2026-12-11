@@ -4,7 +4,15 @@
 GitHub-hosted runner with the pinned kind `v0.33.0` and kubectl `v1.37.3`. It
 is not a required check. It runs when you start it from the Actions tab and
 when a pull request or a push to `main` changes the workflow or
-`scripts/labs/`. One job runs two kinds of proof:
+`scripts/labs/`. Four parallel jobs, **Lab proofs on kind (shard 1 of 4)**
+to **(shard 4 of 4)**, share the proofs. The list is the positive harness
+fixture followed by the proof files in name order, and shard *i* of *N* takes
+entries *i*, *i + N*, *i + 2N* and so on, so every proof runs in exactly one
+shard. The log of each shard names the proofs it ran. Each shard uploads its
+own `lab-run-v1-<attempt>-<job id>-<manifest digest>` artifact holding the
+records of the proofs it ran; a page's lab record is in the artifact of the
+shard that ran its proof. A run started with a control runs one shard. The
+jobs run two kinds of proof:
 
 - **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
   a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
@@ -34,7 +42,7 @@ when a pull request or a push to `main` changes the workflow or
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
-  the harness and moves to it when its page is next changed.
+  the harness and moves to it when its page is next changed. Shard 1 runs it.
 
 ## Prove a lab
 
@@ -76,7 +84,7 @@ proof file in your pull request instead:
    These keys are optional, and a skipped block cannot carry any of them.
 4. Check the binding without a cluster:
    `python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/<name>.json`.
-5. Push. The pull request's **Lab proofs on kind** job runs every proof. Record
+5. Push. The pull request's **Lab proofs on kind** shard jobs run every proof. Record
    its run ID with the page SHA-256 and the proof SHA-256 from the run summary
    as the page's lab evidence.
 
