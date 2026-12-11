@@ -15753,6 +15753,193 @@
       "candidate_source_refs": [
         "lab-run://16486616310/scripts/labs/proofs/cka-1.3-helm.json/b14s2/stderr"
       ]
+    },
+    {
+      "claim_id": "CKA13-F1650",
+      "claim_text": "## Part 1: Helm as Release Management, Not Just Packaging",
+      "line_start": 48,
+      "line_end": 48,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/intro/using_helm/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1651",
+      "claim_text": "## Part 2: Installing the CLI and Working with Repositories",
+      "line_start": 98,
+      "line_end": 98,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1652",
+      "claim_text": "## Part 3: Inspecting and Installing Charts Safely",
+      "line_start": 176,
+      "line_end": 176,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1653",
+      "claim_text": "## Part 4: Customizing with Values and Understanding Precedence",
+      "line_start": 277,
+      "line_end": 277,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/chart_template_guide/values_files/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1654",
+      "claim_text": "## Part 5: Upgrades, Rollbacks, and Release History",
+      "line_start": 379,
+      "line_end": 379,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/intro/using_helm/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1655",
+      "claim_text": "## Part 6: Uninstalling, Orphaned Resources, and Chart Anatomy",
+      "line_start": 448,
+      "line_end": 448,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/helm/helm_uninstall/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1656",
+      "claim_text": "## Part 7: Exam-Ready Workflows and Operational Checks",
+      "line_start": 538,
+      "line_end": 538,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1657",
+      "claim_text": "## Part 8: Troubleshooting Helm as a Layered System",
+      "line_start": 612,
+      "line_end": 612,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1658",
+      "claim_text": "### Task 1: Find the Chart in a Repository",
+      "line_start": 1010,
+      "line_end": 1010,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1659",
+      "claim_text": "### Task 2: Inspect the Pinned Chart Before Installing",
+      "line_start": 1027,
+      "line_end": 1027,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1660",
+      "claim_text": "### Task 3: Write a Values File and Render Before Installing",
+      "line_start": 1053,
+      "line_end": 1053,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1661",
+      "claim_text": "### Task 4: Install and Verify Both Layers",
+      "line_start": 1087,
+      "line_end": 1087,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1662",
+      "claim_text": "### Task 5: The Upgrade That Drops Your Values",
+      "line_start": 1103,
+      "line_end": 1103,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/upgrade.go"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1663",
+      "claim_text": "### Task 6: Read the History and Roll Back",
+      "line_start": 1126,
+      "line_end": 1126,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1664",
+      "claim_text": "### Task 7: Upgrade Narrowly Without Losing Values",
+      "line_start": 1151,
+      "line_end": 1151,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/helm/helm_upgrade/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1665",
+      "claim_text": "### Task 8: Read Helm's Release Records",
+      "line_start": 1175,
+      "line_end": 1175,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1666",
+      "claim_text": "### Task 9: Uninstall, Keeping History, Then Purge",
+      "line_start": 1184,
+      "line_end": 1184,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6",
+        "https://helm.sh/docs/helm/helm_uninstall/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F1667",
+      "claim_text": "### Predict and transfer: release identity, values precedence and upgrade values",
+      "line_start": 1205,
+      "line_end": 1205,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://8b59ea6ca74b1cab124adb054a02097ebb7a1cd6"
+      ]
     }
   ],
   "sources": {
