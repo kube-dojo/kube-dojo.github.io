@@ -168,7 +168,12 @@ on `main` with no control selected. The proofs run in parallel shard jobs
 (**Lab proofs on kind (shard 1 of 4)** and so on). Each shard reports the
 tested checkout and the proofs it ran, and uploads one `lab-run-v1-...`
 artifact with their records. Use the artifact of the shard that ran your
-page's proof. Pull request artifacts demonstrate
+page's proof, from a run attempt in which every shard succeeded: an artifact
+names its attempt, and the receipt builder refuses it unless that attempt's
+conclusion is `success`. After **Re-run failed jobs**, the artifacts of the
+shards that passed the first time still name the failed attempt and stay
+ineligible, so recover a failed run with **Re-run all jobs**, which gives
+every proof a new artifact in the new attempt. Pull request artifacts demonstrate
 the record format and are ineligible as source evidence. Get the numeric ID
 from the run's artifact link. An authenticated `gh` downloads the ZIP during
 `seed`. You can inspect the proof's `index.json` in the archive to find the

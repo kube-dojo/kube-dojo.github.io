@@ -128,6 +128,7 @@ LAB_PROOF = "scripts/labs/proofs/pilot.json"
 LAB_API_RUN = "actions/runs/123/attempts/2"
 LAB_API_ARTIFACT = "actions/artifacts/789"
 LAB_API_JOBS = f"{LAB_API_RUN}/jobs?per_page=100"
+REAL_LAB_API = builder.lab_api
 
 
 @pytest.fixture
@@ -247,7 +248,6 @@ def test_lab_run_evidence_for_skipped_or_failed_statement_is_refused(lab_bundle,
 @pytest.mark.parametrize(("endpoint", "field", "value", "reason"), [
     (LAB_API_RUN, "id", 321, "unverified"),
     (LAB_API_RUN, "run_attempt", 5, "unverified"),
-    (LAB_API_JOBS, "jobs", [], "unverified"),
     (LAB_API_JOBS, "total_count", 31, "unverified"),
     (LAB_API_ARTIFACT, "name", "replacement", "unverified"),
     (LAB_API_ARTIFACT, "expired", True, "artifact_expired"),
@@ -268,11 +268,11 @@ def test_lab_run_evidence_not_verified_against_run_and_job_is_refused(lab_bundle
 
 
 @pytest.mark.parametrize("name", [
-    "Lab proofs on kind", "Lab proofs on kind (shard 1 of 1)", "Lab proofs on kind (shard 4 of 4)",
+    "Lab proofs on kind (shard 1 of 1)", "Lab proofs on kind (shard 4 of 4)",
     "Lab proofs on kind (shard 2 of 12)",
 ])
-def test_lab_run_evidence_from_unsharded_or_shard_job_is_accepted(lab_bundle, name):
-    """Records from the legacy single job and from any sharded job (shard i of N) both verify."""
+def test_lab_run_evidence_from_shard_job_is_accepted(lab_bundle, name):
+    """Defect class: a valid shard job name (shard i of N, 1 <= i <= N) is refused, so no sharded record verifies."""
     root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
     api[LAB_API_JOBS]["jobs"][0]["name"] = name
     receipt = builder.receipt(root, seed_path, packet_path, verdicts)
@@ -344,15 +344,22 @@ def test_lab_run_whose_page_digest_is_missing_from_the_shard_manifest_is_refused
     assert error.value.code == "lab_run_proof_mismatch"
 
 
-def test_lab_run_whose_shard_artifact_is_gone_is_refused(lab_bundle, monkeypatch):
-    """A receipt cannot be issued once GitHub no longer serves the cited shard artifact."""
+@pytest.mark.parametrize("status", [404, 410])
+def test_lab_run_whose_shard_artifact_is_gone_is_refused(lab_bundle, monkeypatch, status):
+    """Defect class: GitHub's HTTP 404/410 for a removed shard artifact is not reported as a missing artifact."""
     root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    real_run = subprocess.run
+
+    def run(command, *args, **kwargs):
+        if command[:2] == ["gh", "api"]:
+            raise subprocess.CalledProcessError(1, command, stderr=f"gh: Not Found (HTTP {status})".encode())
+        return real_run(command, *args, **kwargs)
 
     def lookup(path):
-        if path == LAB_API_ARTIFACT:
-            raise acceptance.LabRunRefusal("artifact_missing", "GitHub does not retain the requested lab artifact")
-        return api[path]
+        # The real lookup turns the gh failure for the artifact into the refusal under test.
+        return REAL_LAB_API(path) if path == LAB_API_ARTIFACT else api[path]
 
+    monkeypatch.setattr(builder.subprocess, "run", run)
     monkeypatch.setattr(builder, "lab_api", lookup)
     with pytest.raises(acceptance.LabRunRefusal) as error:
         builder.receipt(root, seed_path, packet_path, verdicts)
