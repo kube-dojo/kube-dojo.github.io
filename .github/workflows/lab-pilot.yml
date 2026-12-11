@@ -52,8 +52,9 @@ jobs:
     permissions:
       actions: read
       contents: read
-    # 13 minutes for CKA 5.1, 30 for the harness proofs, the rest for setup.
-    timeout-minutes: 50
+    # 13 minutes for CKA 5.1, 45 for the harness proofs, the rest for setup:
+    # 13 + 45 + 7 = 65.
+    timeout-minutes: 65
     env:
       # kind: the version the modules name. kubectl: inside the modules'
       # 1.36-1.38 skew. Both SHA-256 values come from the upstream release
@@ -154,7 +155,13 @@ jobs:
         id: proofs
         # Also after a failed CKA 5.1 run, but never without the pinned tools.
         if: ${{ !cancelled() && steps.install.outcome == 'success' && env.CONTROL != 'task4-selector-typo' }}
-        timeout-minutes: 30
+        # Measured step times (2026-12-10 to 2026-12-11): 21.2 to 25.3 minutes
+        # on the eight passing main pushes before the CKA 1.7 proof, whose
+        # proof alone took 7.9 minutes (474 s) in the pull request run that
+        # added it (29.5 minutes in total); the main push after it ran into
+        # the old 30 minute limit twice. Budget: 25.3 + 7.9 = 33.2 minutes,
+        # plus about 35% for runner variance and the next proofs = 45.
+        timeout-minutes: 45
         env:
           PROOF_JOB_ID: ${{ steps.proof-context.outputs.job-id }}
         run: |
