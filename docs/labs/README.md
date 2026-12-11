@@ -15,6 +15,7 @@ when a pull request or a push to `main` changes the workflow or
   - CKA 1.4, Kustomize (`proofs/cka-1.4-kustomize.json`)
   - CKA 1.5, CRDs and Operators (`proofs/cka-1.5-crds-operators.json`)
   - CKA 1.6, RBAC (`proofs/cka-1.6-rbac.json`)
+  - CKA 1.7, kubeadm (`proofs/cka-1.7-kubeadm.json`)
   - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
   - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
   - Cloud Native 101 1.1, What Are Containers? (`proofs/cn101-1.1-what-are-containers.json`)
