@@ -325,6 +325,7 @@ Filtering is about hard constraints. If no node passes filtering, the Pod remain
 **Lesson advice.** Start with the Events section of `kubectl describe pod` because it records why no node was accepted.
 Use `kubectl describe node` to read the taint on the Node. If a Pod has no `nodeName` and no Event explains why, check whether the scheduler is processing it.
 
+**Lesson advice.**
 ```bash
 # Pod stuck in Pending
 kubectl describe pod <pod-name>
@@ -535,19 +536,18 @@ kubectl create deployment nginx --image=nginx:1.30 --replicas=3
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Lesson advice.** If no Deployment appears, focus on the client request, API server, admission, authorization, and etcd write path. If the Deployment exists but no ReplicaSet appears, suspect the Deployment controller inside the controller manager. If ReplicaSets exist but no Pods appear, suspect the ReplicaSet controller or selector issues. If Pods exist but remain unscheduled, inspect scheduler status and Pod events. If Pods are assigned but containers do not start, move to kubelet, image pull, runtime, and node conditions.
-If the API server is unavailable, inspect `/etc/kubernetes/manifests/kube-apiserver.yaml`, read `journalctl -u kubelet`, or use `crictl ps` and `crictl logs` to inspect static Pod containers.
-
 Static Pods add one important recovery rule. In kubeadm clusters, the API server, scheduler, controller manager, and etcd are often specified as files in `/etc/kubernetes/manifests/`, and kubelet creates mirror Pods so you can see them through the API. Deleting a mirror Pod through `kubectl` neither stops nor restarts the static Pod. If a manifest file disappears, the kubelet stops that static Pod. To restart a static Pod you can temporarily remove its manifest file from /etc/kubernetes/manifests.
 
 Hypothetical scenario: a learner accidentally moves `/etc/kubernetes/manifests/kube-scheduler.yaml` during a lab, then tries to restart scheduling by deleting the scheduler Pod from `kube-system`. There is nothing useful to delete: after the file is gone, the kubelet stops the scheduler container and then removes its mirror Pod.
 
 In this CKA-style exercise, the manifest, runtime container, and mirror Pod give you three views of the failed component.
 
-**Lesson advice.** Treat the scheduler as stopped when both its runtime container and its mirror Pod are gone. Restore `kube-scheduler.yaml`, watch kubelet recreate the static Pod, then verify that Pending Pods receive node assignments.
-
 Fetching component logs with `kubectl` requires a connection to the API server.
 On a kubeadm control plane node, the kubelet and container runtime manage the static Pods locally.
+
+**Lesson advice.** If no Deployment appears, focus on the client request, API server, admission, authorization, and etcd write path. If the Deployment exists but no ReplicaSet appears, suspect the Deployment controller inside the controller manager. If ReplicaSets exist but no Pods appear, suspect the ReplicaSet controller or selector issues. If Pods exist but remain unscheduled, inspect scheduler status and Pod events. If Pods are assigned but containers do not start, move to kubelet, image pull, runtime, and node conditions.
+If the API server is unavailable, inspect `/etc/kubernetes/manifests/kube-apiserver.yaml`, read `journalctl -u kubelet`, or use `crictl ps` and `crictl logs` to inspect static Pod containers.
+Treat the scheduler as stopped when both its runtime container and its mirror Pod are gone. Restore `kube-scheduler.yaml`, watch kubelet recreate the static Pod, then verify that Pending Pods receive node assignments.
 
 ---
 
@@ -597,15 +597,12 @@ Running means the process exists; leadership means the process owns the active w
 
 Static Pod recovery follows three layers: the manifest, the runtime container, and the mirror Pod.
 
-**Lesson advice.** First identify whether the manifest exists and whether kubelet is reading it. Then inspect whether the container was created and why it exited, and read the mirror Pod only together with that runtime view. If the manifest is missing, restore it before spending time on API-level deletes. If the manifest exists but contains a bad flag, compare it against a known-good backup or another control plane node. If the container runs but fails readiness, read the component logs and dependency checks.
-
-Each step tests a different layer of the local static Pod stack.
-
 `kubectl get deployment` proves the API can read a Deployment object, not that the controller is healthy. `kubectl get pods -n kube-system | grep scheduler` proves a scheduler mirror Pod is visible, not that every Pod is schedulable. `journalctl -u kubelet` proves what the local kubelet is doing, not what etcd has stored.
 
 Example of several simultaneous changes: edit a static manifest, restart kubelet, drain a node, and delete workloads.
 
-**Lesson advice.** A change in symptoms after all four steps leaves the responsible action uncertain.
+**Lesson advice.** First identify whether the manifest exists and whether kubelet is reading it. Then inspect whether the container was created and why it exited, and read the mirror Pod only together with that runtime view. If the manifest is missing, restore it before spending time on API-level deletes. If the manifest exists but contains a bad flag, compare it against a known-good backup or another control plane node. If the container runs but fails readiness, read the component logs and dependency checks.
+A change in symptoms after all four steps leaves the responsible action uncertain.
 When you practice, write down the proof each command gives you.
 The final habit is to avoid changing multiple layers at once. Check the effect of each action before making another change.
 Make one scoped change, watch the expected next transition, then continue. Kubernetes is built from reconciliation loops, so good troubleshooting uses the same patience: observe desired state, observe current state, change one input, and verify the next loop response.
@@ -613,6 +610,8 @@ One useful way to practice this discipline is to narrate a failure in terms of v
 In a handoff, name the transition you observed so the next engineer can test it.
 For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?"
 You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
+
+Each step tests a different layer of the local static Pod stack.
 
 The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. PodScheduled reports whether the Pod has been scheduled to a node. The kubelet reports the Ready condition and container statuses, which provide evidence of its loop.
 
@@ -886,6 +885,7 @@ cplab_node crictl ps --label io.kubernetes.pod.namespace=kube-system
 ```
 
 **Lesson advice.** Repeat the node listing until the node is `Ready`. Then rerun the `kube-system` Pod listing and wait for its Pods to be `Running` before comparing the rows below.
+Use `systemctl` and `journalctl` on the node to inspect those services directly.
 
 Expected results:
 
@@ -901,8 +901,6 @@ Expected results:
 <summary>Solution notes for Task 1</summary>
 
 In this listing, the Pods whose names have the node-name suffix are mirror objects for the local manifests; the CoreDNS, kube-proxy and kindnet Pods are ordinary API objects created by a Deployment or DaemonSet. The kubelet and containerd run both groups of Pods.
-
-**Lesson advice.** Use `systemctl` and `journalctl` on the node to inspect those services directly.
 
 </details>
 
