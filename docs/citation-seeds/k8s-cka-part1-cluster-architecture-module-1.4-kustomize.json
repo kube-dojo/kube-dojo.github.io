@@ -1951,7 +1951,9 @@
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
       ]
     },
     {
@@ -2660,7 +2662,8 @@
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go"
       ]
     },
     {
@@ -3037,7 +3040,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
       ]
     },
     {
@@ -3099,7 +3104,9 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
       ]
     },
     {
@@ -3315,7 +3322,9 @@
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/image.go",
-        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -3359,7 +3368,9 @@
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/commonlabels.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/kustomize/v5.8.1/api/internal/konfig/builtinpluginconsts/metadatalabels.go"
       ]
     },
     {
@@ -6481,7 +6492,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/topics/charts/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -6515,7 +6528,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
-        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -6635,12 +6649,14 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
-        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ],
       "claim_class": "author_guidance",
       "premises": {
         "P1": "Build a set of KRM resources using a 'kustomization.yaml' file.",
-        "P2": "To apply those resources, run kubectl apply with --kustomize or -k flag:"
+        "P2": "To apply those resources, run kubectl apply with --kustomize or -k flag:",
+        "I2": "A plain Pod manifest can be applied directly with kubectl without a kustomization directory."
       },
       "advice_label": {
         "text": "**Lesson advice.**",
@@ -6744,7 +6760,9 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/apply.go",
-        "https://helm.sh/docs/topics/charts/"
+        "https://helm.sh/docs/topics/charts/",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ]
     },
     {
@@ -6767,7 +6785,8 @@
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/apply.go",
         "https://helm.sh/docs/topics/charts/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ]
     },
     {
@@ -6780,7 +6799,8 @@
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/apply.go",
         "https://helm.sh/docs/topics/charts/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
@@ -7314,7 +7334,8 @@
         "https://argo-cd.readthedocs.io/en/release-3.6/user-guide/kustomize/",
         "https://argo-cd.readthedocs.io/en/release-3.6/user-guide/auto_sync/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
-        "https://git-scm.com/docs/git-revert"
+        "https://git-scm.com/docs/git-revert",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/"
       ]
     },
     {
@@ -9617,7 +9638,14 @@
         "https://www.gnu.org/software/bash/manual/html_node/Shell-Functions.html",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
         "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
-        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/"
       ]
     },
     {
@@ -11364,7 +11392,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go"
       ]
     },
     {
@@ -11540,7 +11569,8 @@
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
