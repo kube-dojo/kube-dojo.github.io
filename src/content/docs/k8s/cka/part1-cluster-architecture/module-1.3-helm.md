@@ -149,7 +149,7 @@ Most Helm 3 CLI workflows carry over to Helm 4.
 
 **Lesson advice.** Check `helm version` before your first Helm task and use the table to check flag behavior. Consult the Helm releases page and version skew policy before relying on the snapshot. On an exam terminal, prefer forms supported by both versions, such as `--dry-run=client` and explicit status filters like `--failed` or `--uninstalled`. Pin `--version` on each install and upgrade.
 
-A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives. Public repositories make popular workloads easy to discover, while private repositories let teams distribute internal platform charts with controlled versioning. ChartMuseum is one open-source option for hosting a private Helm repository, and a registry with OCI support can also store charts.
+A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives. You can find community charts on Artifact Hub or run your own chart repository. ChartMuseum is one open-source option for hosting a private Helm repository, and a registry with OCI support can also store charts.
 
 ```bash
 # Add the podinfo demo chart repository (this lesson's running example)
@@ -175,7 +175,7 @@ Helm keeps that configuration, its cache, and its plugins under three directorie
 
 ## Part 3: Inspecting and Installing Charts Safely
 
-Helm gives you several inspection commands because a chart is both a software artifact and a configuration surface. `helm show chart` answers metadata questions such as chart name and version, `helm show readme` explains intended usage, and `helm show values` exposes the configurable keys that the templates expect.
+Helm gives you several inspection commands. `helm show chart` answers metadata questions such as chart name and version, `helm show readme` explains intended usage, and `helm show values` exposes the configurable keys that the templates expect.
 
 `--jsonpath` selects the field to print.
 
@@ -196,7 +196,7 @@ helm show values podinfo/podinfo --version 6.17.0            # every configurabl
 helm show values podinfo/podinfo --version 6.17.0 --jsonpath '{.service}{"\n"}'
 ```
 
-An install needs two names: the release name you choose and the chart reference you install from.
+At its simplest, `helm install` takes a release name and a chart reference. To let Helm choose the release name, omit it and pass `--generate-name`.
 
 With default naming values, the podinfo chart names the Deployment and Service for the `web` release `web-podinfo`. The release name also appears in `helm list`, history, and release Secret names.
 
