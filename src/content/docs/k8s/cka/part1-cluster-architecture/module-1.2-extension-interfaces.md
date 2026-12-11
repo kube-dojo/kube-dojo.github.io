@@ -591,7 +591,7 @@ There is also a migration decision hiding in this framework. Swapping a CNI or C
 | Leaving multiple CNI configuration files on a node | Old plugin files remain after migration or lab experimentation | **Lesson advice.** Keep one intended configuration chain in `/etc/cni/net.d/` and remove stale files during node bootstrap |
 | Using `docker ps` as the runtime source of truth | Learners remember older Docker-based nodes and miss the CRI change | **Lesson advice.** Check the node runtime column and use `crictl` against the active CRI endpoint |
 | Setting the kubelet `cgroupDriver` and expecting it to win | Older guides predate the kubelet reading the driver from the runtime | **Lesson advice.** Set the driver in the runtime (`SystemdCgroup = true` for containerd's runc) and check the kubelet log line that reports it |
-| Debugging PVC Pending from the application Pod first | The claim has not been provisioned, so no Pod-level mount exists yet | **Lesson advice.** Read PVC events, StorageClass provisioner names, and CSI controller logs before changing the workload |
+| Debugging PVC Pending from the application Pod first | The claim has not bound to a volume, so it cannot be mounted in the Pod yet | **Lesson advice.** Read PVC events, StorageClass provisioner names, and CSI controller logs before changing the workload |
 | Checking only CSI controller logs for mount failures | Volume publishing happens on the node where the Pod runs | **Lesson advice.** Inspect `CSINode`, node plugin logs, and Pod events for attach and mount evidence |
 | Assuming every CNI enforces NetworkPolicy | The API object is standard, but enforcement depends on plugin capability | **Lesson advice.** Verify plugin support and test both allowed and denied traffic paths |
 | Restarting kubelet before collecting evidence | A restart can change the condition or socket error you were about to inspect | **Lesson advice.** Capture Pod events, node conditions, kubelet logs, plugin logs, and selected config before applying a fix |
@@ -878,7 +878,7 @@ kind's default storage is a dynamic provisioner that is not a CSI driver: local-
 
 ### Task 6: Break and Restore the CNI Configuration
 
-This task makes the node `NotReady` on purpose. **Lesson advice.** Run it only in this lab cluster, and restore within about four minutes. On a multi-node cluster the node lifecycle controller adds a `not-ready` `NoExecute` taint, and Pods that do not tolerate it are evicted after the default 300-second toleration. A bare Pod, such as the ones this lab creates, is deleted and nothing recreates it. This lab has one node. In Kubernetes 1.37, when every node is NotReady, that controller stops evictions and removes the `not-ready` `NoExecute` taint, so those Pods stay. Restore promptly anyway: a cluster that still has a Ready node uses the eviction path. <!-- exam-version-literal: historical 1.37 -->
+This task makes the node `NotReady` on purpose. **Lesson advice.** Run it only in this lab cluster, and restore within about four minutes. On a multi-node cluster the node lifecycle controller adds a `not-ready` `NoExecute` taint. Pods with the default NoExecute toleration can stay bound for 300 seconds. A Pod without a matching toleration can be evicted immediately. A bare Pod, such as the ones this lab creates, is deleted and nothing recreates it. This lab has one node. In Kubernetes 1.37, when every node is NotReady, that controller stops evictions and removes the `not-ready` `NoExecute` taint, so those Pods stay. Restore promptly anyway, since a cluster that still has a Ready node can still evict Pods. <!-- exam-version-literal: historical 1.37 -->
 
 Before running it, predict what the Node, a plain new Pod, and a Pod that tolerates the `not-ready` taint will each show while no CNI configuration exists.
 
@@ -966,7 +966,7 @@ The runtime watches `/etc/cni/net.d/`. With the file gone it cannot load any net
 
 ### Practice Drills
 
-**Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper. Run the node-level commands in a shell on the node with permission to read the runtime socket and configuration files.
+**Lesson advice.** Use these short drills until the sequence feels automatic. The command drills are general `kubectl` and node forms for any cluster, outside the lab's `extlab` helper. Run the node-level commands in a shell on the node. On Linux, connecting to the runtime's Unix stream socket requires write permission on the socket. You also need permission to read the configuration files you inspect.
 
 **Drill 1: Interface identification.**
 
