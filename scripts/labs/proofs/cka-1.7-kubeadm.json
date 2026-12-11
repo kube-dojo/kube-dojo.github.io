@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
-  "page_sha256": "31ea97993ab5785d49976a68077bee18b611611a54f5d7236ea7ad2294ebc968",
+  "page_sha256": "13541549738261ee3e00d6008be5c83725a1ae7603e423a717ee7ff360b10ea2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 1002,
       "lang": "bash",
-      "sha256": "7dd41947e6604a03f580751e5a526a6f68c7eb6e8213ed10629585ecc3e89feb",
+      "sha256": "9cbdd401b654ee5b78e2a1d7e3e5554e9643560b13b78dad0a63d8e4807d888f",
       "statements": 6,
       "run": "required",
       "expect_output": [
