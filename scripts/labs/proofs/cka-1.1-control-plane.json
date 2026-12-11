@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "2beb2c9d55e358d5da68da634efc62e0faef37ba792eb301bd06247db2611c5a",
+  "page_sha256": "a2714ae32d1fee1b5426d9af31840975c036339fe38a85c06e5988de5059f1db",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -230,7 +230,7 @@
       "heading": "Practice Drills",
       "line": 1160,
       "lang": "bash",
-      "sha256": "881a59c69629fc486fda677ebe2434eddf0222fb2bf88a53f84d39d2dc70bef4",
+      "sha256": "1e4afdd9772bb27cca0fcf85c0ef8cb1d05aee6eb43cb1152da305e203d7af9a",
       "run": "skip",
       "reason": "Drill 2's setup is the kubeadm form: sudo on the control plane node and the default kubectl. It is not this kind exercise, and Task 4 already moves the scheduler manifest on the lab cluster."
     },

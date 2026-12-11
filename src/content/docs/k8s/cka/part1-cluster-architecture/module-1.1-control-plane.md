@@ -60,7 +60,7 @@ The following architecture diagram is the starting map. In a kubeadm cluster, th
 │                         CONTROL PLANE                                │
 │  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────────────┐ │
 │  │ API Server  │  │   etcd      │  │    Controller Manager        │ │
-│  │ (kube-api)  │◄─┤  (storage)  │  │  ┌────────────────────────┐  │ │
+│ │kube-apiserver│◄─┤  (storage)  │  │  ┌────────────────────────┐  │ │
 │  │             │  │             │  │  │ Deployment Controller  │  │ │
 │  └──────┬──────┘  └─────────────┘  │  │ ReplicaSet Controller  │  │ │
 │         │                          │  │ Node Controller        │  │ │
@@ -844,7 +844,7 @@ else
 fi
 ```
 
-**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.
+**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it. Use the command below to remove this run's `docker-id` record and then remove its directory. Run Setup again. `mktemp` replaces the template's `X` characters with an unpredictable suffix for the next run directory.
 
 ```bash
 kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
@@ -883,7 +883,7 @@ Use `systemctl` and `journalctl` on the node to inspect those services directly.
 Expected results:
 
 - One node, `<cluster>-control-plane`, `Ready`, VERSION `v1.37.0`.
-- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name, plus two `coredns-` Pods, one `kube-proxy-` Pod and one `kindnet-` Pod (kind's network plugin), all `Running`.
+- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name.
 - The manifest directory lists exactly `etcd.yaml`, `kube-apiserver.yaml`, `kube-controller-manager.yaml` and `kube-scheduler.yaml`: the four Pods with the node-name suffix, and no others.
 - The running kubelet's configuration shows `"staticPodPath": "/etc/kubernetes/manifests"` and `"fileCheckFrequency": "20s"`.
 - The scheduler Pod's `kubernetes.io/config.mirror` annotation prints a hash, and its owner is `Node/<cluster>-control-plane`: the API object is a mirror of a file on that node, not something a controller created.
@@ -980,7 +980,7 @@ cplab -n cplab-work get pod drill-pod -o wide
 cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}{"\n"}'
 ```
 
-Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`, usually within a minute. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.
+Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.
 
 **Lesson advice.** If `drill-pod` does not become Ready, run `cplab -n cplab-work describe pod drill-pod` and check its Events. If they report an image pull failure, fix the pull before you assess scheduler recovery.
 
@@ -1044,7 +1044,7 @@ cplab -n kube-system get pods -l tier=control-plane
 cplab_node journalctl -u kubelet --no-pager -n 5
 ```
 
-Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. The journal shows the kubelet starting again.
+Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. Read the last five kubelet journal entries.
 
 **Lesson advice.** If your IDs differ, record that instead and compare the entries in the CREATED column with `cplab_node crictl ps -a --name kube-apiserver`.
 
@@ -1167,7 +1167,7 @@ for i in $(seq 1 30); do out=$(kubectl get pods -n kube-system -l component=kube
 kubectl run drill-pod --image=nginx:1.30
 
 # Observe the problem
-kubectl get pods  # Pending forever
+kubectl get pods  # Check for a Pending Pod
 kubectl describe pod drill-pod | grep -A5 Events
 
 # YOUR TASK: Diagnose and fix

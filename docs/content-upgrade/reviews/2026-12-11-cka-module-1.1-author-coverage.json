@@ -1,0 +1,137 @@
+{
+  "page_sha256": "a2714ae32d1fee1b5426d9af31840975c036339fe38a85c06e5988de5059f1db",
+  "applicable_nonblank_lines": 1007,
+  "original_covered": 882,
+  "candidate_covered": 875,
+  "covered_including_held_lab_claims": 882,
+  "fenced_nonblank_lines": 498,
+  "fenced_original_covered": 498,
+  "fenced_candidate_covered": 498,
+  "fenced_covered_including_held_lab_claims": 498,
+  "covered_edited_lines": 6,
+  "lines": [
+    {
+      "line": 63,
+      "before": "│  │ (kube-api)  │◄─┤  (storage)  │  │  ┌────────────────────────┐  │ │",
+      "after": "│ │kube-apiserver│◄─┤  (storage)  │  │  ┌────────────────────────┐  │ │",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0844"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [
+        65
+      ],
+      "reason": "Spell the Kubernetes API server name as the components reference does."
+    },
+    {
+      "line": 847,
+      "before": "**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with this command, and run Setup again for a new name.",
+      "after": "**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it. Use the command below to remove this run's `docker-id` record and then remove its directory. Run Setup again. `mktemp` replaces the template's `X` characters with an unpredictable suffix for the next run directory.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0151",
+        "CKA11-0153",
+        "CKA11-0639",
+        "CKA11-0834",
+        "CKA11-0835",
+        "CKA11-0836",
+        "CKA11-0890",
+        "CKA11-1486"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "Identify the run's docker-id record and the cleanup order. Describe the generated suffix using mktemp's manual."
+    },
+    {
+      "line": 886,
+      "before": "- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name, plus two `coredns-` Pods, one `kube-proxy-` Pod and one `kindnet-` Pod (kind's network plugin), all `Running`.",
+      "after": "- In `kube-system`: `etcd-`, `kube-apiserver-`, `kube-controller-manager-` and `kube-scheduler-` Pods whose names end with the node name.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0158"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "The bound example lists four static Pods and no add-ons. Keep the four node-suffixed names."
+    },
+    {
+      "line": 983,
+      "before": "Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`, usually within a minute. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.",
+      "after": "Expected results: `crictl ps --name kube-scheduler` has a container ID again and the scheduler mirror Pod reappears. `condition met` prints for it, then for `drill-pod`. A graceful stop cancels the scheduler and releases its Lease, because its leader-election config sets `ReleaseOnCancel`, so the next process does not wait out the full Lease duration; a hard stop still waits for the Lease to expire. `drill-pod` is `Running` on `<cluster>-control-plane`, and the Lease holder now ends with a different unique ID from Task 2: a new scheduler process took leadership.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0291",
+        "CKA11-0318",
+        "CKA11-0648",
+        "CKA11-0649",
+        "CKA11-0686"
+      ],
+      "held_claim_ids": [
+        "CKA11-0290",
+        "CKA11-0293",
+        "CKA11-1481",
+        "CKA11-1484"
+      ],
+      "ukrainian_mirror_lines": [],
+      "reason": "The bound artifact records both successful waits. It does not establish a typical duration."
+    },
+    {
+      "line": 1047,
+      "before": "Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. The journal shows the kubelet starting again.",
+      "after": "Expected results: the node reports `condition met`. The `before` and `after` container IDs are the same single ID, and the four control plane Pods keep their earlier RESTARTS counts: the containers belong to containerd, and the restarted kubelet found the running containers for its static Pods instead of recreating them. Read the last five kubelet journal entries.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0330",
+        "CKA11-1487"
+      ],
+      "held_claim_ids": [
+        "CKA11-0187",
+        "CKA11-0328",
+        "CKA11-0329"
+      ],
+      "ukrainian_mirror_lines": [],
+      "reason": "The final five journal entries report volume reconciliation. The lesson now asks the learner to read the entries."
+    },
+    {
+      "line": 1170,
+      "before": "kubectl get pods  # Pending forever",
+      "after": "kubectl get pods  # Check for a Pending Pod",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0527",
+        "CKA11-1175"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [
+        739
+      ],
+      "reason": "Ask the learner to look for Pending. The drill later restores scheduling."
+    },
+    {
+      "line": 1481,
+      "before": "**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, remove the run's kubeconfig and its lock with `rm -f \"$CPLAB_DIR/kubeconfig\" \"$CPLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.",
+      "after": "**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, remove the run's kubeconfig and its lock with `rm -f \"$CPLAB_DIR/kubeconfig\" \"$CPLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.",
+      "disposition": "claim",
+      "claim_ids": [
+        "CKA11-0345",
+        "CKA11-0350",
+        "CKA11-0351",
+        "CKA11-0352",
+        "CKA11-0353",
+        "CKA11-0354",
+        "CKA11-0355",
+        "CKA11-0356",
+        "CKA11-0357",
+        "CKA11-0358",
+        "CKA11-0359",
+        "CKA11-0897",
+        "CKA11-1005",
+        "CKA11-1391"
+      ],
+      "held_claim_ids": [],
+      "ukrainian_mirror_lines": [],
+      "reason": "Seed only. Retained kind source restricts kubeconfig lookup to the explicit path."
+    }
+  ]
+}
