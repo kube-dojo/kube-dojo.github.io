@@ -248,7 +248,8 @@
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/charts/cert-manager/templates/deployment.yaml",
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/charts/cert-manager/values.yaml",
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/charts/cert-manager/templates/_helpers.tpl",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -539,7 +540,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
-        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -1130,7 +1132,8 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
+        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -1534,7 +1537,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
-        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -1742,7 +1746,8 @@
       "line_end": 228,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
+        "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
       ]
     },
     {
@@ -2036,10 +2041,11 @@
       "claim_text": "# Check Prometheus Operator CRDs (names in the v0.95.2 tree cited in Sources)",
       "line_start": 362,
       "line_end": 362,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://api.github.com/repos/prometheus-operator/prometheus-operator/releases/tags/v0.95.2",
-        "https://api.github.com/repos/prometheus-operator/prometheus-operator/contents/example/prometheus-operator-crd?ref=v0.95.2"
+        "https://api.github.com/repos/prometheus-operator/prometheus-operator/contents/example/prometheus-operator-crd?ref=v0.95.2",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -3612,7 +3618,8 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1/types.go",
-        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/"
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -3882,9 +3889,11 @@
       "claim_text": "In this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources",
       "line_start": 880,
       "line_end": 880,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
+        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
       ]
     },
     {
@@ -4174,7 +4183,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
-        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257"
+        "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -4723,7 +4733,8 @@
         "https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html",
         "https://www.gnu.org/software/bash/manual/html_node/Shell-Arithmetic.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/sleep-invocation.html",
-        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -5289,7 +5300,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -5592,7 +5604,8 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml",
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1/types.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -5883,7 +5896,8 @@
       "line_end": 1671,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -6945,7 +6959,8 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -8369,7 +8384,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -8435,7 +8451,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -8922,7 +8939,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://www.gnu.org/software/grep/manual/html_node/Matching-Control.html"
+        "https://www.gnu.org/software/grep/manual/html_node/Matching-Control.html",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -8934,7 +8952,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://www.gnu.org/software/grep/manual/html_node/Matching-Control.html"
+        "https://www.gnu.org/software/grep/manual/html_node/Matching-Control.html",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -8945,7 +8964,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -8956,7 +8976,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -8993,7 +9014,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/wait/wait.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/wait/wait.go",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -9096,7 +9118,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -9107,7 +9130,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -9118,7 +9143,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -9130,7 +9157,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/explain/explain.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -9142,7 +9170,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/explain/explain.go",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
       ]
     },
     {
@@ -9920,7 +9949,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -9972,7 +10002,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -9983,7 +10014,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -10146,7 +10178,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/patch/patch.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/patch/patch.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -10865,7 +10898,8 @@
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://www.gnu.org/software/coreutils/manual/html_node/false-invocation.html",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete_flags.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete_flags.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -10887,7 +10921,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -11039,7 +11074,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go"
       ]
     },
     {
@@ -11255,7 +11291,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
       ]
     },
     {
@@ -11334,7 +11371,10 @@
         "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html",
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html",
-        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24"
+        "git-object://000c16b31889d5ea16adcbabeba8f34dd650ed24",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
       ]
     },
     {
@@ -16505,9 +16545,10 @@
       "line_end": 150,
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ],
-      "kind": "external"
+      "kind": "mixed"
     },
     {
       "claim_id": "CKA15-M0191",
@@ -16637,9 +16678,10 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ],
-      "kind": "external"
+      "kind": "mixed"
     },
     {
       "claim_id": "CKA15-M0402",
@@ -17165,7 +17207,11 @@
       "candidate_source_refs": [
         "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
         "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html",
-        "https://www.gnu.org/software/bash/manual/html_node/Lists.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
       ]
     },
     {
@@ -17173,9 +17219,10 @@
       "claim_text": "then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name.",
       "line_start": 972,
       "line_end": 972,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
       ]
     },
     {
@@ -17196,7 +17243,12 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
-        "https://www.gnu.org/software/bash/manual/html_node/Lists.html"
+        "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html"
       ]
     },
     {
@@ -17337,9 +17389,11 @@
       "claim_text": "Predict the field path in each error before you run it.",
       "line_start": 1108,
       "line_end": 1108,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
+        "https://kubernetes.io/docs/reference/using-api/api-concepts/"
       ]
     },
     {
@@ -17381,6 +17435,619 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0030",
+      "claim_text": "The point is to recognize what happens when the API grows beyond Pods and Deployments, know how to inspect the new types, install and configure an operator in the right order, and separate storage from behavior.",
+      "line_start": 43,
+      "line_end": 43,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0031",
+      "claim_text": "Before running the next command sequence in a practice cluster, decide which layer you expect to answer each question.",
+      "line_start": 213,
+      "line_end": 213,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0032",
+      "claim_text": "Exam-Relevant Inspection and Troubleshooting",
+      "line_start": 659,
+      "line_end": 659,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0033",
+      "claim_text": "The Scaling Consideration column gives design recommendations.",
+      "line_start": 734,
+      "line_end": 734,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0034",
+      "claim_text": "A manifest fails with <code>no matches for kind \"Certificate\" in version \"cert-manager.io/v1\"</code>",
+      "line_start": 830,
+      "line_end": 830,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/api/meta/errors.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0035",
+      "claim_text": "The first diagnostic command is `kubectl get crd certificates.cert-manager.io -o yaml`.",
+      "line_start": 832,
+      "line_end": 832,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go",
+        "https://raw.githubusercontent.com/cert-manager/cert-manager/v1.21.3/deploy/crds/cert-manager.io_certificates.yaml"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0036",
+      "claim_text": "Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object.",
+      "line_start": 884,
+      "line_end": 884,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0037",
+      "claim_text": "After each apply, ask which component accepted the request and which component, if any, is expected to act on it.",
+      "line_start": 884,
+      "line_end": 884,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0038",
+      "claim_text": "That repetition is the point of the lab.",
+      "line_start": 888,
+      "line_end": 888,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0039",
+      "claim_text": "so do not use or delete it",
+      "line_start": 971,
+      "line_end": 971,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0040",
+      "claim_text": "and run Setup again for a new name.",
+      "line_start": 971,
+      "line_end": 971,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0041",
+      "claim_text": "still prints `$CRDLAB_DOCKER_ID`",
+      "line_start": 972,
+      "line_end": 972,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0042",
+      "claim_text": "keep the directory and variables and run it again once Docker answers.",
+      "line_start": 974,
+      "line_end": 974,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0043",
+      "claim_text": "If you cannot establish that this run created it, keep the run directory and stop.",
+      "line_start": 975,
+      "line_end": 975,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0044",
+      "claim_text": "If the listing succeeds and does not show the name,",
+      "line_start": 976,
+      "line_end": 976,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0045",
+      "claim_text": "Task 1: Prove the Type Is Missing, Then Install the Website CRD",
+      "line_start": 982,
+      "line_end": 982,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0046",
+      "claim_text": "try to create a `Website` before its CRD exists, then install the CRD and prove discovery from four angles.",
+      "line_start": 984,
+      "line_end": 984,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0047",
+      "claim_text": "the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`",
+      "line_start": 1095,
+      "line_end": 1095,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0048",
+      "claim_text": "Task 2: Create Websites, Read Defaults, and Trigger Schema Rejections",
+      "line_start": 1106,
+      "line_end": 1106,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0049",
+      "claim_text": "---",
+      "line_start": 1120,
+      "line_end": 1120,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0050",
+      "claim_text": "The list uses the printer columns: NAME, URL, TIER, REPLICAS, PHASE, AGE",
+      "line_start": 1132,
+      "line_end": 1132,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0051",
+      "claim_text": "Task 3: Exercise the CEL Rules, Then Tighten the Schema Safely",
+      "line_start": 1182,
+      "line_end": 1182,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0052",
+      "claim_text": "Send an object that breaks the cross-field rule, try to change an immutable field",
+      "line_start": 1184,
+      "line_end": 1184,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0053",
+      "claim_text": "and see what ratcheting allows",
+      "line_start": 1184,
+      "line_end": 1184,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0054",
+      "claim_text": "Task 4: Prove which writes bump generation",
+      "line_start": 1226,
+      "line_end": 1226,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0055",
+      "claim_text": "Decide that before you open the commands.",
+      "line_start": 1228,
+      "line_end": 1228,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0056",
+      "claim_text": "Which of these moves it: a status write through `/status`, a status write through the main resource, and a scale? And which fields can `--field-selector` filter on?",
+      "line_start": 1228,
+      "line_end": 1228,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0057",
+      "claim_text": "Hint: commands that test the selector, status, and scale",
+      "line_start": 1231,
+      "line_end": 1231,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0058",
+      "claim_text": "Note the generation number.",
+      "line_start": 1246,
+      "line_end": 1246,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0059",
+      "claim_text": "followed by the same generation: neither write changed `spec`",
+      "line_start": 1246,
+      "line_end": 1246,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0060",
+      "claim_text": "Task 5: Run an Educational Operator",
+      "line_start": 1255,
+      "line_end": 1255,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0061",
+      "claim_text": "the jsonpath wait returns once the loop has put `5` back",
+      "line_start": 1316,
+      "line_end": 1316,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0062",
+      "claim_text": "Finally, delete a `Website` and let garbage collection remove its child, then stop the operator.",
+      "line_start": 1318,
+      "line_end": 1318,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0063",
+      "claim_text": "and the loop no longer lists `blog`",
+      "line_start": 1338,
+      "line_end": 1338,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0064",
+      "claim_text": "Despite that message, `shop` still exists",
+      "line_start": 1360,
+      "line_end": 1360,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0065",
+      "claim_text": "Now create a held object and delete the CRD itself.",
+      "line_start": 1370,
+      "line_end": 1370,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0066",
+      "claim_text": "The `late` apply fails with an error that contains `create not allowed while custom resource definition is terminating`.",
+      "line_start": 1396,
+      "line_end": 1396,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0067",
+      "claim_text": "Design and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`",
+      "line_start": 1418,
+      "line_end": 1418,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0068",
+      "claim_text": "and schedule validation as a string field",
+      "line_start": 1418,
+      "line_end": 1418,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0069",
+      "claim_text": "Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.",
+      "line_start": 1418,
+      "line_end": 1418,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0070",
+      "claim_text": "Put `source`, `destination`, and `schedule` under `spec`, and mark those three required.",
+      "line_start": 1434,
+      "line_end": 1434,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0071",
+      "claim_text": "Give `retention` type integer and a default of 7.",
+      "line_start": 1434,
+      "line_end": 1434,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0072",
+      "claim_text": "prove a new type with the CRD table, discovery, and `kubectl explain`",
+      "line_start": 1566,
+      "line_end": 1566,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0073",
+      "claim_text": "and show which values came from defaults",
+      "line_start": 1567,
+      "line_end": 1567,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0074",
+      "claim_text": "and release them deliberately.",
+      "line_start": 1571,
+      "line_end": 1571,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0075",
+      "claim_text": "Design a CRD with a valid group, names, scope, version, schema, and defaults.",
+      "line_start": 1572,
+      "line_end": 1572,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0076",
+      "claim_text": "Without running another command, write whether that claim is removed by its owner reference, and why.",
+      "line_start": 1578,
+      "line_end": 1578,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0077",
+      "claim_text": "Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone.",
+      "line_start": 1578,
+      "line_end": 1578,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0078",
+      "claim_text": "Do not apply either design in this cluster.",
+      "line_start": 1578,
+      "line_end": 1578,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0079",
+      "claim_text": "move them out, leave the `docker-id` file in place, and run the Cleanup block again.",
+      "line_start": 1639,
+      "line_end": 1639,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://www.gnu.org/software/coreutils/manual/html_node/rmdir-invocation.html"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0080",
+      "claim_text": "If kind reports `failed to update kubeconfig`",
+      "line_start": 1640,
+      "line_end": 1640,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0081",
+      "claim_text": "and run the Cleanup block again.",
+      "line_start": 1640,
+      "line_end": 1640,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0082",
+      "claim_text": "If Cleanup reports that Docker is not answering from the daemon Setup used",
+      "line_start": 1641,
+      "line_end": 1641,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0083",
+      "claim_text": "and run the Cleanup block again.",
+      "line_start": 1641,
+      "line_end": 1641,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0084",
+      "claim_text": "Set the variables to those values",
+      "line_start": 1648,
+      "line_end": 1648,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0085",
+      "claim_text": "Then run `CRDLAB_CREATED=true` and the Cleanup block",
+      "line_start": 1654,
+      "line_end": 1654,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0086",
+      "claim_text": "Each entry names what it backs.",
+      "line_start": 1660,
+      "line_end": 1660,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0087",
+      "claim_text": "[CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf)",
+      "line_start": 1662,
+      "line_end": 1662,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf"
+      ]
+    },
+    {
+      "claim_id": "CKA15-J0088",
+      "claim_text": "the `storagemigration.k8s.io/v1` API enabled by default",
+      "line_start": 1665,
+      "line_end": 1665,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/"
       ]
     }
   ],
@@ -19268,6 +19935,36 @@
       "snapshot_digest": "sha256:6f1faf1e54538525de7c09d0eabc595d054be74751bc9b05e05bfa90e001659d",
       "path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
       "text": "---\nrevision_pending: false\ntitle: \"Module 1.5: CRDs & Operators - Extending Kubernetes\"\nslug: k8s/cka/part1-cluster-architecture/module-1.5-crds-operators\nsidebar:\n  order: 6\nlab:\n  id: cka-1.5-crds-operators\n  url: https://killercoda.com/kubedojo/scenario/cka-1.5-crds-operators\n  duration: \"40 min (estimate)\"\n  difficulty: advanced\n  environment: kubernetes\n---\n\n> **Complexity**: `[MEDIUM]` - CKA competency \"Understand CRDs, install and configure operators\" (Cluster Architecture, Installation and Configuration)\n>\n> **Time to Complete**: The section index allocates 35-45 minutes to this module. The Killercoda scenario estimates 40 minutes.\n>\n> **Prerequisites**: Module 1.1 (Control Plane understanding)\n>\n> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson cites Kubernetes 1.37 documentation, release notes and source; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks the exercise's expected results on that image. <!-- exam-version-literal: historical 1.37 -->\n\n**Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.5) shows its status.\n\n---\n\n## Learning Outcomes\n\nAfter this module, you will be able to:\n\n- **Design** a Custom Resource Definition with a structural schema, CEL validation rules, scope, printer columns, selectable fields, and subresources that fit a real operational purpose.\n- **Debug** CRD discovery, API group, version, validation, and deletion problems using `kubectl` and Kubernetes API metadata.\n- **Implement** an operator-style reconciliation loop that turns a custom resource into ordinary Kubernetes objects and reports progress through the status subresource.\n- **Evaluate** when a CRD and operator are better than built-in resources, Helm values, or plain configuration files.\n- **Diagnose** operator reconciliation failures by inspecting custom resource status, events, finalizers, controller pods, and RBAC boundaries.\n\n## Why This Module Matters\n\nHypothetical scenario: your platform team wants application teams to request TLS certificates, monitoring targets, and small databases without opening tickets for every supporting object. The teams do not want to learn every Secret, Service, StatefulSet, and certificate challenge detail, but the cluster still needs validation, auditability, RBAC, and repeatable operations. A Custom Resource Definition gives the API server a new resource type, and an operator gives that resource type behavior.\n\nThis is the extension model behind cert-manager, the Prometheus Operator, Argo CD, Istio, and the Postgres Operator. `Certificate`, `ServiceMonitor`, and `postgresql` are three custom kinds from those projects. The projects register custom kinds through CRDs and run controllers that watch the new resources and reconcile Kubernetes objects toward the desired state.\n\nFor the CKA, the point is not to become an operator author in one lesson. The point is to recognize what happens when the API grows beyond Pods and Deployments, know how to inspect the new types, install and configure an operator in the right order, and separate storage from behavior. A CRD by itself stores and validates data; an operator watches that data and acts on it.\n\nThink of Kubernetes like a public building with a front desk. Built-in resources are standard request forms the staff already knows how to process: Pod, Service, Deployment, ConfigMap. A CRD adds a new form to the desk, such as Certificate or Database. An operator is the trained staff member who reads that form, orders the right materials, checks progress, and updates the requester when the work is complete.\n\nA platform team can expose a small, stable API that says \"I need a certificate for this DNS name\" or \"I need this workload monitored\" while hiding the operational workflow behind the scenes. That is not merely convenience. The operator can handle the supporting objects. Kubernetes RBAC can grant access to the custom resource separately, and the cluster's audit policy determines which API requests are logged.\n\nThere is a cost to that power. Once a CRD is installed and teams begin committing custom resources to Git, the CRD becomes an API that people depend on. Renaming fields, changing defaults, altering scope, or removing versions can break deployments.\n\n**Lesson advice.** Treat CRD design as contract design. Start with the user problem, expose the smallest useful intent, and plan how the API can evolve without surprising every cluster that already stores those objects.\n\n## Custom Resources Extend the API, Not the Scheduler\n\nA CRD extends the Kubernetes API with a new resource type. After the CRD is accepted by the API server, the new kind participates in normal API machinery: discovery, validation, storage in etcd, watch streams, RBAC checks, `kubectl get`, `kubectl describe`, and deletion.\n\n**Pause and predict:** if you define a `Database` CRD and then create a `Database` object with `replicas: 3` before any operator is installed, which Kubernetes component accepts the object, and which component would have to create the database Pods or StatefulSets?\n\n<details>\n<summary>Check your prediction</summary>\n\nThe `Database` object is stored and schema-validated by the API server if it matches the CRD. No database Pods or StatefulSets appear until a controller watches that object and reconciles the requested state into ordinary workload resources.\n\n</details>\n\nInstalling a CRD does not teach the scheduler how to place a database, does not create pods, and does not run backups. The API server stores custom resources and enforces the schema you provide. Behavior comes from a controller, often called an operator, that observes the custom resources and creates or updates other resources.\n\nIf `kubectl apply` reports no match for a kind, the client could not map the given kind and version to a resource. If the object is rejected with a field error, the CRD schema is doing its job and the manifest does not match the declared API contract.\n\nControllers and applications can read ConfigMaps and custom resources. Clients can watch ConfigMaps for changes to their configuration keys. A CRD defines a distinct resource type with its own API identity and schema, and can declare a status subresource.\n\n**Lesson advice.** If one application needs configuration, consider a ConfigMap. If several teams need a platform object they can create, inspect, secure, and automate, consider a CRD.\n\nA one-shot script can create resources once. A controller keeps reconciling desired state. A custom resource can remain in the API as the long-lived statement of intent, while a controller repairs drift over time. That is the same mental model you already use with Deployments: you declare replicas, and a controller keeps working until the observed Pods match that declaration.\n\n```\nBuilt-in Resources:          Custom Resources (via CRDs):\n├── Pod                      ├── Certificate (cert-manager)\n├── Deployment               ├── Prometheus (prometheus-operator)\n├── Service                  ├── PostgreSQL (postgres-operator)\n├── ConfigMap                ├── VirtualService (istio)\n└── ...                      └── YourOwnResource\n```\n\nOnce a CRD exists, `kubectl` treats the new resource family like any other API resource. Use the plural name or a configured short name with `kubectl`. The next example uses `kubectl get` on both built-in and custom resources.\n\n```bash\n# Built-in resource\nkubectl get pods\n\n# Custom resources (after each project's CRDs are installed)\nkubectl get certificates\nkubectl get prometheuses\nkubectl get postgresqls\n```\n\n### Anatomy of a CustomResourceDefinition\n\nA CRD definition has several pieces that appear again in real clusters. The API group keeps your type separate from built-in groups and from other extension projects. The version list controls which versions are served and which single version is stored. The OpenAPI v3 schema tells the API server what shape valid custom resources must have, and with `apiextensions.k8s.io/v1` every version must carry one. Scope determines whether instances live inside namespaces or at cluster level. The CRD object itself is always cluster-scoped, even when the resources it defines are namespaced.\n\n```yaml\napiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: crontabs.stable.example.com    # <plural>.<group>\nspec:\n  group: stable.example.com            # API group\n  versions:\n    - name: v1                         # API version\n      served: true                     # Enable this version\n      storage: true                    # Exactly one version is stored in etcd\n      schema:\n        openAPIV3Schema:               # Validation schema (required in v1)\n          type: object\n          properties:\n            spec:\n              type: object\n              properties:\n                cronSpec:\n                  type: string\n                image:\n                  type: string\n                replicas:\n                  type: integer\n  scope: Namespaced                    # or Cluster\n  names:\n    plural: crontabs                   # kubectl get crontabs\n    singular: crontab                  # kubectl get crontab\n    kind: CronTab                      # Kind in YAML\n    shortNames:\n      - ct                             # kubectl get ct\n```\n\nThe naming convention on `metadata.name` is not decorative. Kubernetes expects the CRD name to be the plural resource name followed by the API group, such as `crontabs.stable.example.com`. If that does not match `spec.names.plural` and `spec.group`, installation fails.\n\nThe API group deserves careful naming because it becomes part of every custom resource manifest.\n\n**Lesson advice.** Choose a group under a domain your project or organization controls. Avoid generic groups such as `apps.example.com` in real production APIs unless they are only for training, because collisions and unclear ownership make later operations harder. The group should tell a future engineer where the type came from and which team owns its lifecycle.\n\n```bash\n# Apply the CRD and wait until the API server serves it\nkubectl apply -f crontab-crd.yaml\nkubectl wait --for=condition=Established crd/crontabs.stable.example.com --timeout=60s\nkubectl api-resources --api-group=stable.example.com -o name\n# crontabs.stable.example.com   (repeat until discovery lists it)\n\n# Inspect it\nkubectl get crd crontabs.stable.example.com\n# NAME                          SCOPE        VERSIONS      CREATED AT\n# crontabs.stable.example.com   Namespaced   v1(storage)   2026-11-30T09:00:00Z\n\n# Now you can create instances\nkubectl get crontabs\n# No resources found in default namespace.\n```\n\nThe API server builds the `kubectl get crd` table itself. Since Kubernetes 1.37 that table shows SCOPE and the served VERSIONS, with `(storage)` marking the storage version, beside NAME and CREATED AT; `kubectl get crd -o wide` adds GROUP, KIND, SHORTNAMES and ESTABLISHED. The 1.37 release note lists GROUP among the default columns, but the v1.37.0 source prints it only in wide output. The v1.36 API server prints only NAME and CREATED AT for this table. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: historical 1.37 -->\n\nCRDs are stored in etcd like built-in resources. The API server validates objects against the schema, exposes the type through discovery, enforces RBAC on verbs such as `get` and `update`, and lets clients watch for changes. As with built-in objects, deleting a namespace deletes the custom resources in it.\n\nA broken CRD can block application installs, and a removed CRD deletes the custom resources that depended on it.\n\n**Lesson advice.** Review CRD changes like code, install the CRD before the custom resources that use it, and test upgrades. If a chart or manifest bundle mixes CRDs and custom resources, check the installation order before assuming a later error is a controller problem. Install CRDs through the same controlled process as other cluster APIs.\n\nThe first custom resource instance looks like any other manifest because the CRD has made `stable.example.com/v1` and `CronTab` recognizable to the API server. The object below records desired state, not an actual running cron implementation. Without a controller, it will sit in etcd as valid declarative data, visible and editable, but not acted upon by the cluster.\n\n```yaml\napiVersion: stable.example.com/v1\nkind: CronTab\nmetadata:\n  name: my-cron-job\n  namespace: default\nspec:\n  cronSpec: \"* * * * */5\"\n  image: my-awesome-cron-image\n  replicas: 3\n```\n\n```bash\nkubectl apply -f my-crontab.yaml\nkubectl get crontabs\nkubectl get ct    # Using shortName\nkubectl describe crontab my-cron-job\n```\n\nStandard operations work because the custom resource is now an API resource. You can list it across namespaces, edit it, delete it, watch it, and retrieve its stored YAML. The exact verbs available still depend on RBAC, so a developer might be able to create a `Certificate` in one namespace while only platform administrators can manage a cluster-scoped issuer.\n\nThe user view asks whether the object expresses the desired outcome clearly. The API view asks which group, version, scope, schema, status, and permissions control that object. It is still Kubernetes API machinery, just extended by a project-specific contract.\n\n```bash\n# Create\nkubectl apply -f crontab.yaml\n\n# List\nkubectl get crontabs -A\n\n# Describe\nkubectl describe crontab my-cron-job\n\n# Edit\nkubectl edit crontab my-cron-job\n\n# Delete\nkubectl delete crontab my-cron-job\n\n# Watch\nkubectl get crontabs -w\n\n# Get as YAML\nkubectl get crontab my-cron-job -o yaml\n```\n\nBefore running the next command sequence in a practice cluster, decide which layer you expect to answer each question. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, what have you proved, and what is still unchecked?\n\n<details>\n<summary>Check your prediction</summary>\n\n`kubectl api-resources` proves that the API server knows the type through discovery; it does not prove the controller is healthy. `kubectl describe` on a custom resource can show the desired spec and any observed status the operator has written.\n\n</details>\n\nAnother practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version, and serving starts once the CRD's `Established` condition is true and the handler has observed it; the Kubernetes documentation calls watching discovery for your resource the reliable readiness check. If you install a CRD and immediately apply a custom resource from a script, an ordering issue or a stale client discovery cache can produce a confusing \"no matches\" message. `kubectl wait --for=condition=Established`, a fresh `kubectl api-resources`, and applying CRDs before dependent resources are simple ways to avoid that noise.\n\n**Lesson advice.** Read the resource through both the user view and the API view. For an apply failure, start by identifying which layer reported the symptom. Check that the type exists before investigating controller behavior. If an accepted object sits idle, check whether a controller watches that type and reconciles the object. Use missing or stale observed status as a reason to check whether the controller has processed the current generation.\n\n## Operators Turn Custom Resources Into Work\n\nAn operator is a controller that understands a specific domain and reconciles custom resources into real cluster changes. It watches the API, reads desired state from custom resources, compares that desired state with the actual objects in the cluster or an external system, and makes changes until the two match. Controllers keep reconciling as the state of the cluster changes.\n\nCRDs define the API, and controllers implement the behavior. The cert-manager release includes Deployments, ServiceAccounts, RBAC and admission webhooks. Those supporting pieces matter because a controller with the wrong permissions can watch resources successfully while failing to create the Deployment, Secret, or StatefulSet it is supposed to manage.\n\nThe Kubernetes operator guide uses backups and upgrades as examples of database automation. The operator can automate repeatable work such as taking application backups. Certificate systems need challenge handling, renewal timing, and external issuer communication. Monitoring systems need target discovery and generated configuration. A template can produce initial YAML, but an operator can keep interpreting intent as the world changes around it.\n\nA controller is another running component with logs, metrics, RBAC, upgrades, and failure modes.\n\n**Lesson advice.** If the desired behavior is one-time rendering, a chart or Kustomize overlay may be simpler. If the behavior must react to changes, repair drift, talk to external systems, and publish status, consider an operator. Keep the user-facing resource focused on intent and put the operational steps in the controller. Keep certificate intent in the custom resource and let the controller handle the work needed to issue it.\n\n```\n┌────────────────────────────────────────────────────────────────┐\n│                     Operator Pattern                            │\n│                                                                 │\n│   You create:                                                   │\n│   ┌─────────────────────────────────────────┐                  │\n│   │ apiVersion: databases.example.com/v1    │                  │\n│   │ kind: PostgreSQL                        │                  │\n│   │ spec:                                   │                  │\n│   │   version: \"15\"                         │                  │\n│   │   replicas: 3                           │                  │\n│   │   storage: 100Gi                        │                  │\n│   └─────────────────────────────────────────┘                  │\n│                          │                                      │\n│                          ▼                                      │\n│   ┌─────────────────────────────────────────┐                  │\n│   │           Operator (Controller)          │                  │\n│   │                                          │                  │\n│   │   Watches PostgreSQL resources           │                  │\n│   │   Creates:                               │                  │\n│   │   • StatefulSet with 3 replicas          │                  │\n│   │   • PVCs for 100Gi storage               │                  │\n│   │   • Services for connections             │                  │\n│   │   • Secrets for credentials              │                  │\n│   │   • ConfigMaps for configuration         │                  │\n│   │                                          │                  │\n│   │   Manages:                               │                  │\n│   │   • Automatic failover                   │                  │\n│   │   • Backups                              │                  │\n│   │   • Version upgrades                     │                  │\n│   └─────────────────────────────────────────┘                  │\n│                                                                 │\n└────────────────────────────────────────────────────────────────┘\n```\n\nIn this diagram, the custom resource is the order form and the generated Kubernetes objects are the work product. The operator keeps watching after the first apply. If a managed Deployment is deleted, the operator may recreate it. If a desired replica count changes, the operator may update the child object. If an external certificate authority rejects a request, the operator may write that failure into status conditions.\n\nAn owner reference can connect a managed child object to its custom resource. By default, Kubernetes uses background cascading deletion: the API server deletes the owner object immediately and the garbage collector deletes dependents in the background, and a dependent is deleted once all of its owners are verified absent. A child that lists the custom resource in `metadata.ownerReferences` is one of those dependents. That default does not apply when you choose foreground deletion, where only cached dependents whose owner reference has `blockOwnerDeletion: true` can block deletion of the owner, or when you orphan the dependents and leave them behind. Owner references cannot cross namespaces: a namespaced owner must live in the same namespace as its dependent. If a dependent names an owner in another namespace, that owner reference is treated as absent, the dependent is subject to deletion once all owners are verified absent, and the garbage collector reports a warning event with reason `OwnerRefInvalidNamespace`. A controller can also change state outside the cluster, such as through a cloud provider API.\n\nA controller watches cluster state, reads the desired state, and acts to move the current state toward it. An idempotent loop can reconcile after an unexpected event or when the operator starts up. A user changes desired state, which increments the object's `metadata.generation`. The controller observes the change, takes action, and reports the current state to the API server. In this exercise, the controller sets `status.observedGeneration` to the generation it processed.\n\n**Lesson advice.** Read reconciliation as convergence toward the declared state. Good controllers are idempotent, which means repeating the same reconciliation should be safe. Design each pass so it can safely repeat after a watch reconnects or a retry follows partial work.\n\n```\n┌─────────────────────────────────────────────────────────────┐\n│                  Reconciliation Loop                         │\n│                                                              │\n│   ┌─────────┐                                               │\n│   │  Watch  │◄─────────────────────────────────────────┐    │\n│   └────┬────┘                                          │    │\n│        │ Event: PostgreSQL resource changed            │    │\n│        ▼                                               │    │\n│   ┌─────────┐                                          │    │\n│   │  Read   │ Get current state from cluster           │    │\n│   └────┬────┘                                          │    │\n│        │                                               │    │\n│        ▼                                               │    │\n│   ┌─────────┐                                          │    │\n│   │ Compare │ Current state vs. Desired state          │    │\n│   └────┬────┘                                          │    │\n│        │                                               │    │\n│        ▼                                               │    │\n│   ┌─────────┐                                          │    │\n│   │  Act    │ Create/Update/Delete, then write status  │    │\n│   └────┬────┘                                          │    │\n│        │                                               │    │\n│        └─────────────────────────────────────────────►─┘    │\n│                  Repeat forever                              │\n│                                                              │\n└─────────────────────────────────────────────────────────────┘\n```\n\nHypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. Which controller should reconcile this type, and can it read the object and write the target Secret?\n\n**Pause and predict:** if the cert-manager controller pod crashed while its CRDs remained installed, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?\n\n<details>\n<summary>What still works, and what stalls</summary>\n\nThe API server stores an accepted custom resource whether or not a controller is running. You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.\n\n</details>\n\n**Lesson advice.** Use that split to decide what to inspect first. When the API accepts an object but nothing follows, inspect the controller path. Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.\n\n```bash\n# Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest\nkubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml\n\n# Check CRDs created\nkubectl get crd | grep cert-manager.io\n# certificaterequests.cert-manager.io   Namespaced   v1(storage)   ...\n# certificates.cert-manager.io          Namespaced   v1(storage)   ...\n# challenges.acme.cert-manager.io       Namespaced   v1(storage)   ...\n# clusterissuers.cert-manager.io        Cluster      v1(storage)   ...\n# issuers.cert-manager.io               Namespaced   v1(storage)   ...\n# orders.acme.cert-manager.io           Namespaced   v1(storage)   ...\n```\n\nThe `Certificate` object below is a useful example because the custom resource is short while the actual workflow is not. A controller may need to create CertificateRequests, solve ACME challenges, update status conditions, handle retries, and write a Secret only after successful issuance.\n\n```yaml\n# Create a Certificate resource\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: myapp-tls\n  namespace: default\nspec:\n  secretName: myapp-tls-secret\n  issuerRef:\n    name: letsencrypt-prod\n    kind: ClusterIssuer\n  dnsNames:\n    - myapp.example.com\n```\n\nThe `Certificate` resource names the Secret that should contain the certificate, references an issuer, and lists DNS names. The manifest leaves retries and temporary challenge resources to cert-manager. The cert-manager operator watches this Certificate and requests a certificate, completes the ACME challenge, stores the certificate in the named Secret, and renews before expiration. The controller performs that work. Certificate status can include a Ready condition and failure message. Controller events and logs are other places to inspect that work.\n\nThe Prometheus Operator follows the same pattern with monitoring resources. A `Prometheus` custom resource declares a Prometheus instance, while `ServiceMonitor` and related resources describe scrape targets and rules. The operator watches those custom resources and manages Prometheus StatefulSets and generated configuration.\n\nMonitoring resources also show why selectors and labels matter in operator APIs. Creating a `ServiceMonitor` does not guarantee that every Prometheus instance will select it. The Prometheus custom resource may define selectors that include only certain labels or namespaces.\n\n```bash\n# Check Prometheus Operator CRDs (names in the v0.95.2 tree cited in Sources)\nkubectl get crd -o name | grep monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/alertmanagerconfigs.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/alertmanagers.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/podmonitors.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/probes.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/prometheusagents.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/prometheuses.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/prometheusrules.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/scrapeconfigs.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/servicemonitors.monitoring.coreos.com\n# customresourcedefinition.apiextensions.k8s.io/thanosrulers.monitoring.coreos.com\n```\n\n```yaml\n# Create a Prometheus instance\napiVersion: monitoring.coreos.com/v1\nkind: Prometheus\nmetadata:\n  name: main\n  namespace: monitoring\nspec:\n  replicas: 2\n  serviceAccountName: prometheus\n  serviceMonitorSelector:\n    matchLabels:\n      team: frontend\n```\n\nThe examples use the `cert-manager.io` and `monitoring.coreos.com` API groups. The resource names include certificates, issuers, servicemonitors, and prometheusrules. The cert-manager release manifest installs into the `cert-manager` namespace. The cert-manager release includes Deployments named `cert-manager`, `cert-manager-webhook`, and `cert-manager-cainjector`.\n\n**Lesson advice.** To inspect either installation, start with CRDs to find the types, list their custom resources to find instances, and then locate the controller. Use the group, resource and Deployment names as clues and confirm them in the cluster. When scraping fails, compare the Prometheus selectors with the ServiceMonitor labels and namespace.\n\n```bash\n# List all CRDs in cluster (add -o wide for group, kind and short names)\nkubectl get crd\n\n# See all custom resources of a type\nkubectl get certificates -A\n\n# Check if operator is running\nkubectl get pods -A | grep operator\nkubectl get pods -A | grep -E \"cert-manager|prometheus\"\n```\n\n### Installing and Configuring an Operator\n\nThe CRD must be established before the API accepts a custom resource of that type. The cert-manager controller Deployment must be running for its controller to reconcile a Certificate. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. The cert-manager release manifest bundles the CRDs, controller, and webhook shown here.\n\n```bash\n# After applying the cert-manager v1.21.3 manifest above\nkubectl wait --for=condition=Established crd/certificates.cert-manager.io --timeout=60s\nkubectl -n cert-manager rollout status deployment/cert-manager --timeout=180s\nkubectl -n cert-manager rollout status deployment/cert-manager-webhook --timeout=180s\nkubectl -n cert-manager rollout status deployment/cert-manager-cainjector --timeout=180s\n\n# What may the controller's ServiceAccount do?\nkubectl auth can-i create secrets -n default --as=system:serviceaccount:cert-manager:cert-manager\n```\n\nConfiguring an operator happens in two places. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. An operator that only watches one namespace will ignore a perfectly valid custom resource in another.\n\n**Lesson advice.** Plan the installation order before applying the first custom resource. Record the release tag and save its manifest so you can reinstall the same CRDs and controller during recovery. When the operator ignores a resource, compare its configuration with the intent in the custom resource. If the controller's work stalls, use the `auth can-i` check above to verify its allowed actions. Check the project's releases before relying on a version in this snapshot.\n\n> **Operator tooling snapshot as of 2026-12.**\n\n| Project | What it is | Release cited | Released |\n|---------|------------|----------------|----------|\n| cert-manager | Operator for `cert-manager.io` certificates and issuers | v1.21.3 <!-- exam-version-literal: example 1.21 --> | 2026-10-23 |\n| Prometheus Operator | Operator for `monitoring.coreos.com` resources | v0.95.2 | 2026-11-12 |\n| Kubebuilder | Scaffolding for writing operators in Go | v4.16.0 | 2026-09-10 |\n| Operator SDK | Operator Framework scaffolding and code generation | v1.42.3 <!-- exam-version-literal: example 1.42 --> | 2026-06-26 |\n| controller-runtime | Go library for controllers, used by Kubebuilder and Operator SDK | v0.25.3 | 2026-11-16 |\n\n## Schema, Scope, Status, and Lifecycle\n\nWith a schema, invalid objects are rejected early and field types are documented through discovery. Because `apiextensions.k8s.io/v1` makes a structural schema mandatory, a CRD created or updated through that version must define one. A stored CRD that breaks those rules reports the violation in its `NonStructuralSchema` condition.\n\n### Structural Schemas, Defaulting, and Pruning\n\nA structural schema gives every field a type: the root, every property of an object, and every item of an array, except nodes marked `x-kubernetes-int-or-string: true` or `x-kubernetes-preserve-unknown-fields: true`. It also keeps `allOf`, `anyOf`, `oneOf` and `not` from introducing fields or types that are not declared outside them, and it only allows restrictions on `metadata.name` and `metadata.generateName` inside `metadata`. A structural schema is required for pruning and defaulting.\n\nThe API server rejects a manifest that violates the schema when you apply it. Adding a required field can block updates to objects that lack it. The example below adds required fields, a cron-like pattern, numeric bounds, and a default.\n\n**Lesson advice.** Choose how much of the contract to put in the schema. Put stable input validation in the schema so users can correct a rejected manifest at apply time, even if they cannot read controller logs. If a field is required, say so. If a number has safe bounds, enforce them. If a string has a small valid set, use an enum. If a field is optional but the controller assumes a default, declare that default in the CRD when appropriate. Keep the schema strict enough to reject bad input and flexible enough for legitimate objects and upgrades. Consider admission webhooks for checks that need external systems or current cluster state. Report the progress of asynchronous work through reconciliation status. For an exam scenario, focus on identifying where the rejection happens. For a real platform, review the schema with both API users and operator maintainers so the contract is useful without becoming brittle.\n\n```yaml\nschema:\n  openAPIV3Schema:\n    type: object\n    required:\n      - spec\n    properties:\n      spec:\n        type: object\n        required:\n          - cronSpec\n          - image\n        properties:\n          cronSpec:\n            type: string\n            pattern: '^(\\d+|\\*)(/\\d+)?(\\s+(\\d+|\\*)(/\\d+)?){4}$'\n          image:\n            type: string\n          replicas:\n            type: integer\n            minimum: 1\n            maximum: 10\n            default: 1\n```\n\n```bash\n# A CronTab with replicas: 15 fails validation\nkubectl apply -f bad-crontab.yaml\n# The CronTab \"my-new-cron-object\" is invalid: spec.replicas: Invalid value: 15: spec.replicas in body should be less than or equal to 10\n```\n\nThe manifest is not printed in full: it is a CronTab using the schema above, named `my-new-cron-object`, with `spec.replicas` set to 15.\n\nRead the error from left to right: the kind and name, the field path, the rejected value, and the rule it broke. Since Kubernetes 1.36 the API server also enforces the range implied by a numeric `format` such as `int32`, `int64`, `float`, or `double`, while objects stored before the upgrade with an out-of-range value are kept through validation ratcheting, described below. <!-- exam-version-literal: historical 1.36 -->\n\nDefaults fill in absent fields in three places: in the request to the API server, when an object is read from etcd, and after mutating admission. A default applied on read is not written back until the object is next updated. A default lives inside its parent, so `replicas: 1` appears only when `spec` exists; that is one reason the example also makes `spec` required.\n\nFields that the schema does not declare are pruned, which means the API server drops them before storing the object, unless a subtree is marked `x-kubernetes-preserve-unknown-fields: true`. `kubectl apply` and `kubectl create` default to `--validate=strict`, which asks the API server to reject unknown fields. A typo such as `colour` under `spec` then fails with `strict decoding error: unknown field \"spec.colour\"`. With `--validate=warn` the field is dropped and you get a warning; with `--validate=false` it is dropped silently, which is why the documentation's pruning demonstration turns client validation off.\n\n### CEL Validation Rules and Ratcheting\n\nOpenAPI keywords handle constraints such as types, required properties and numeric bounds. Rules that relate fields, such as \"production websites need at least two replicas\", use the `x-kubernetes-validations` extension, which holds Common Expression Language (CEL) rules and has been stable since Kubernetes 1.29. Each rule is scoped to the place in the schema where it appears, and `self` is bound to the value at that place. Rules see only the current object: no cross-object lookups and no cluster state. The API server compiles and type-checks every rule, and estimates its cost, when the CRD is written, so a broken expression fails the CRD update. <!-- exam-version-literal: historical 1.29 -->\n\n```yaml\nspec:\n  type: object\n  x-kubernetes-validations:\n    - rule: \"self.tier != 'prod' || self.replicas >= 2\"\n      messageExpression: \"'prod websites need at least 2 replicas'\"\n      fieldPath: .replicas\n  properties:\n    replicas:\n      type: integer\n      default: 1\n    tier:\n      type: string\n      enum: [dev, prod]\n      default: dev\n      x-kubernetes-validations:\n        - rule: \"self == oldSelf\"\n          message: tier is immutable\n```\n\nFour optional fields shape the error a caller sees:\n\n- `message` is a fixed error string.\n- `messageExpression` builds the string with CEL from the same variables as the rule; when both are set it wins, and the API server falls back to `message` if the expression fails, returns an empty string, or returns a line break.\n- `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.\n- `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.\n\nWith the rules above, a `prod` website with one replica is rejected as `The Website \"tiny-prod\" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.\n\nA rule that mentions `oldSelf` is a transition rule. It runs only on updates where an old value exists, so `self == oldSelf` makes a field immutable after creation without blocking the first write. The `optionalOldSelf` field changes that: the rule then also runs on create, with `oldSelf` as a CEL optional value.\n\nValidation ratcheting lets an existing object keep an unchanged invalid value for constraints that support ratcheting. It has been GA and always on since Kubernetes 1.33: on an update, the API server accepts an object that is still invalid as long as every invalid part was not changed by the update. You still cannot change a value into an invalid one. Ratcheting covers most OpenAPI keywords and CEL rules that do not use `oldSelf`; it does not cover transition rules, changes to `required`, the `allOf`, `oneOf`, `anyOf` and `not` keywords, list types and map keys, added or removed property names, and the API server's built-in `metadata` checks. So tightening a `maximum` lets teams keep editing labels on old objects, while adding a new required field blocks an update to an object missing that field. <!-- exam-version-literal: historical 1.33 -->\n\n### Printer Columns, Field Selectors, and Subresources\n\nPrinter columns show selected fields in `kubectl get` output. Once you define columns, they replace the default AGE column.\n\n**Lesson advice.** Choose printer columns that answer operational questions. Add a printer column when readers repeatedly query the same field. To keep AGE, add a `date` column for `.metadata.creationTimestamp`. For a certificate list, consider readiness and expiration. For a backup list, consider schedule, last run, and phase.\n\n```yaml\nversions:\n  - name: v1\n    additionalPrinterColumns:\n      - name: Schedule\n        type: string\n        jsonPath: .spec.cronSpec\n      - name: Replicas\n        type: integer\n        jsonPath: .spec.replicas\n      - name: Age\n        type: date\n        jsonPath: .metadata.creationTimestamp\n```\n\n```bash\nkubectl get crontabs\n# NAME          SCHEDULE       REPLICAS   AGE\n# my-cron-job   * * * * */5    3          5m\n```\n\nField selectors filter on the server. Every custom resource supports `metadata.name` and, when namespaced, `metadata.namespace`. Other fields become selectable only when the version lists them under `selectableFields`, at most eight per version; the feature has been GA since Kubernetes 1.32. Selecting on an undeclared field fails with `field label not supported` and the field name. <!-- exam-version-literal: historical 1.32 -->\n\n```yaml\nversions:\n  - name: v1\n    selectableFields:\n      - jsonPath: .spec.tier\n```\n\n```bash\nkubectl get websites --field-selector spec.tier=prod\n```\n\n**Pause and predict:** before running this in a cluster, which writer should update `spec.replicas`, and which writer should update `status.replicas`?\n\n<details>\n<summary>Who writes spec, and who writes status</summary>\n\nUsers write desired state under `spec`, and controllers write observed state under `status`.\n\n</details>\n\nThe `status` subresource lets controllers update observed state separately from users' writes to `spec`. The `scale` subresource lets generic tooling scale a custom resource when the CRD maps the desired and observed replica paths.\n\nWith the status subresource enabled, writes to the main resource ignore changes to `status`, writes to `/status` ignore everything except `status`, and `metadata.generation` increases for every change except changes to `metadata` or `status`.\n\n**Lesson advice.** Keep desired state in `spec` and observed state in `status`. Use observed status to answer what generation the controller processed, what phase the object is in, and why it is blocked.\n\n```yaml\nversions:\n  - name: v1\n    subresources:\n      status: {}           # Enable /status subresource\n      scale:               # Enable /scale for kubectl scale\n        specReplicasPath: .spec.replicas\n        statusReplicasPath: .status.replicas\n```\n\n```bash\n# Generic scaling through /scale\nkubectl scale crontab my-cron-job --replicas=5\n\n# Writing observed state the way a controller does\nkubectl patch crontab my-cron-job --subresource=status --type=merge -p '{\"status\":{\"replicas\":5}}'\n```\n\nThe CronTab schema earlier in the lesson declares no `status` property. With the subresources enabled, the API server prunes the undeclared `status.replicas` before storing the patched object. The exercise CRD declares `status` before any task writes it.\n\n`specReplicasPath` must point under `.spec` and `statusReplicasPath` under `.status`. A HorizontalPodAutoscaler also needs `labelSelectorPath`, which maps a serialized label selector into the Scale object's status.\n\n### Scope\n\nA namespaced resource has separate instances in each namespace. A cluster-scoped resource has a cluster-wide identity.\n\nScope also changes the security model. A namespaced Role and RoleBinding can grant access to instances in one namespace. Cluster-scoped resources need ClusterRoles and cluster-wide names.\n\n**Lesson advice.** Before choosing the scope, identify who owns the resource and which namespaces it affects. Avoid duplicating one shared policy across namespaces or centralizing resources that teams should own. Reserve cluster scope for resources whose identity is shared across namespaces. Consider namespaced scope for team resources such as Certificate, Database, and Application. Consider cluster scope for shared resources such as ClusterIssuer and StorageProfile.\n\n```yaml\n# Namespaced: resources exist within a namespace\nscope: Namespaced\n# kubectl get crontabs -n myapp\n\n# Cluster-scoped: resources are cluster-wide (like Nodes, PVs)\nscope: Cluster\n# kubectl get clusterissuers (cert-manager example)\n```\n\n`apiextensions.k8s.io/v1` has no default for `spec.scope`; every CRD states it.\n\n**Lesson advice.**\n\n| Scope | Use When | Examples |\n|-------|----------|----------|\n| **Namespaced** | Resource belongs to a team/app | Certificate, Database, Application |\n| **Cluster** | Resource is shared/global | ClusterIssuer, StorageProfile |\n\n### Deletion, Finalizers, and Versions\n\nThe CRD carries the `customresourcecleanup.apiextensions.k8s.io` finalizer, and when you delete it the API server stops accepting new objects of that type and deletes every existing custom resource before the CRD itself goes away. Objects created by an operator, such as Secrets or Deployments, may or may not be deleted depending on owner references, finalizers, and controller behavior. **Pause and predict:** if a CRD is deleted before the operator has removed its finalizers, what evidence would you look for to confirm which resources survived, and which evidence would be gone with the custom resource type?\n\n<details>\n<summary>Check your prediction</summary>\n\nThe custom resources whose finalizers are still set cannot finish deleting, so the CRD stays in a terminating state and waits for them; once they are gone, the type disappears with them. Child objects may remain.\n\n**Lesson advice.** Before deleting a CRD, check which custom resources and child objects would be affected. When deletion stalls, look for terminating objects, owner references, surviving Secrets and Deployments, operator logs, and events. Check the controller's documented ownership of the child object, then inspect status, events, finalizers, and logs for blocked cleanup or incomplete external work.\n\n</details>\n\n- A finalizer is a domain-qualified string in `metadata.finalizers`, such as `stable.example.com/cleanup`, that blocks deletion until a controller finishes cleanup, such as removing external cloud resources or taking a final backup.\n- The first delete request only sets `metadata.deletionTimestamp`; after that, finalizers can be removed but not added, and the object disappears when the list is empty.\n- If the controller is gone and the finalizer remains, the resource stays stuck in a terminating state, and a CRD whose instances are stuck shows a `Terminating` condition with reason `InstanceDeletionInProgress` or `InstanceDeletionCheck`.\n\nA CRD serves one or more versions and stores exactly one.\n\n- The CRD records every version that has ever been the storage version in `status.storedVersions`.\n- A CRD can serve the old and new versions during migration.\n- With the default `None` conversion strategy only `apiVersion` changes between versions; a schema change that needs custom conversion logic calls for a conversion webhook (`strategy: Webhook`).\n- An older version cannot be dropped from a CRD until stored objects have migrated from it.\n- Kubernetes 1.37 makes storage version migration GA: the `storagemigration.k8s.io/v1` API is enabled by default, a `StorageVersionMigration` object rewrites every stored object of a resource, and once it succeeds the old version is removed from the CRD's `status.storedVersions`. <!-- exam-version-literal: historical 1.37 -->\n\n**Lesson advice.** When a custom resource manifest fails, check whether its version is served and which version the CRD stores. In production, you need a migration plan before removing a version: stop serving it, rewrite stored objects at the new storage version, and only then drop it from `spec.versions`, which the API server refuses while the version is still listed in `status.storedVersions`.\n\nUninstall steps may remove CRDs and therefore the custom resources they define. Backing up etcd may preserve custom resources.\n\n**Lesson advice.** Uninstall needs the same care as install, because a finalizer can hold an object after the first delete, especially when a custom API represents stateful infrastructure rather than a disposable training object. Use a domain-qualified name for a custom finalizer. Confirm the cleanup before removing its finalizer. Treat CRD backups as part of cluster recovery. Include the CRD, its custom resource instances, and the operator configuration in your recovery plan. Consult the intended resource manifests in Git when deciding what to restore. Check which objects you can recover before uninstalling an operator.\n\n## Exam-Relevant Inspection and Troubleshooting\n\n`kubectl api-resources` shows the resource name, short names, API group and version, namespaced status, and kind in one place. For the kind-mapping error, `kubectl` adds the hint `ensure CRDs are installed first` to that error.\n\n**Lesson advice.** Start CRD troubleshooting with discovery. Check the type's group, version, scope, and short names. When a manifest fails with \"no matches for kind\", compare its `apiVersion` and `kind` with discovery output before checking controller logs. Check the discovery listing for the resource name before retrying the command.\n\n```bash\n# List all CRDs (wide adds group, kind, short names and Established)\nkubectl get crd -o wide\n\n# Get details about a CRD\nkubectl describe crd certificates.cert-manager.io\n\n# See the full CRD definition\nkubectl get crd certificates.cert-manager.io -o yaml\n\n# Read the schema of a custom resource field by field\nkubectl explain certificates.spec\nkubectl explain certificates.spec --recursive\n```\n\n`kubectl explain` works on custom resources because the API server publishes each CRD's structural schema as OpenAPI v3. The default `kubectl explain` path uses OpenAPI v3 and can fall back to v2. Required fields carry `-required-` in its output.\n\nCustom resource inspection comes next. `kubectl get -o yaml` prints the object's YAML. A description from `kubectl describe` can include related events. A custom resource can exist, be syntactically valid, and still represent work that has not completed. If the observed generation lags behind, the controller may not have processed the latest spec.\n\nEvents are useful, but they are not a durable database of everything that happened. They can expire. The controller can record observed state in status conditions on the object. `kubectl logs` prints the logs from the controller's container.\n\n**Lesson advice.** After discovery, separate object existence from object readiness. Use `kubectl explain` to check the expected fields. Look for `status.conditions`, events, observed generation, finalizers, `deletionTimestamp`, owner references, and whether the object is in the namespace you expect. Read `metadata.generation` and any status field that records the observed generation if the operator provides one. When a condition's `observedGeneration` matches the object's current generation, read that condition's type, reason, and message to interpret its status. Read status conditions before controller logs: they live on the object the user can already get. Use events for recent hints, status for the current state, and controller logs to investigate the decisions behind it.\n\n```bash\n# List custom resources\nkubectl get <resource-name> -A\n\n# Get specific resource\nkubectl get certificate my-cert -o yaml\n\n# Edit custom resource\nkubectl edit certificate my-cert\n\n# Delete custom resource\nkubectl delete certificate my-cert\n```\n\nThe kind may be `Certificate`, but the resource may be `certificates`; the kind may be `PrometheusRule`, but the resource name may be `prometheusrules`. The `--api-group` option limits the `kubectl api-resources` listing to one API group.\n\nFor a resource name that discovery does not list, `kubectl` can report `the server doesn't have a resource type`.\n\n```bash\n# List all resource types (including custom)\nkubectl api-resources\n\n# Filter by group\nkubectl api-resources --api-group=cert-manager.io\n\n# Show only namespaced, or only cluster-scoped, types\nkubectl api-resources --namespaced=true\nkubectl api-resources --namespaced=false\n```\n\nThe API server can accept a custom resource before the controller reconciles it. A controller may have permission to list custom resources but not to create a child Secret, update a status subresource, or watch resources in another namespace.\n\nAdmission can add another layer. Some operators install validating or mutating webhooks for their custom resources, and a cluster may also run ValidatingAdmissionPolicy (stable since Kubernetes 1.30) or MutatingAdmissionPolicy rules that match them, so an apply can fail even when the CRD schema looks permissive. The API server names the webhook that denied a request using the format `admission webhook %q denied the request`, with `%q` replaced by the quoted webhook name. The message identifies an admission rejection before the object is stored. <!-- exam-version-literal: historical 1.30 -->\n\n**Lesson advice.** Place the symptom on the request path before choosing a fix. If the API server rejects the object, read the field path in the error and compare it with the CRD schema and its `x-kubernetes-validations` rules. If the object is accepted but the operator reports `Ready=False`, read status conditions and events. If status never changes, check whether the controller has the `update` or `patch` permission on the resource's status subresource. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount. When a custom resource stays pending with no obvious schema problem, check the ServiceAccount, Roles, ClusterRoles, and bindings that belong to the operator, and test them with `kubectl auth can-i --as=system:serviceaccount:<namespace>:<name>`.\n\nHypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never starts scraping the service.\n\n**Lesson advice.** A good diagnostic path is to verify the `servicemonitors.monitoring.coreos.com` CRD, list the `ServiceMonitor` in the right namespace, check labels against the Prometheus resource selector, inspect Prometheus Operator logs, and confirm RBAC allows the operator to read the namespace.\n\n## Patterns & Anti-Patterns\n\n**Lesson advice.** Good CRD design starts with a stable user-facing contract and hides unstable implementation details behind the controller. A learner should be able to read the custom resource and understand intent without knowing every generated child object. Keep the spec focused on reusable operational intent such as certificate issuance, backup policy, database lifecycle, monitoring target discovery, or a platform-specific application abstraction. Avoid copying all the fields of a Deployment into a CRD and asking users to learn a second API for the same workload. Budget for both reconciliation and API maintenance. Work from the questions the on-call engineer needs to answer. If an on-call engineer needs to answer whether a backup is scheduled, last completed, currently failing, or blocked by credentials, those answers should appear in fields, status conditions, printer columns, or related events. Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs.\n\nRBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.\n\nThe table pairs each pattern with its purpose. The Scaling Consideration column gives design recommendations.\n\n**Lesson advice.**\n\n| Pattern | When to Use It | Why It Works | Scaling Consideration |\n|---------|----------------|--------------|-----------------------|\n| Intent-focused CRD | Teams need a simple resource such as `Certificate`, `Database`, or `BackupPolicy` | The CRD describes the desired outcome while the operator handles details | Keep the spec small and version it carefully as usage grows |\n| Validation at the API boundary | The API can reject a manifest before a controller sees the object | OpenAPI keywords and CEL rules reject bad input at apply time with a field path | Rely on ratcheting when tightening rules, and avoid new required fields on a live API |\n| Status conditions | Users need to diagnose asynchronous work | Conditions expose observed state without changing desired state | Use stable condition type names in dashboards and runbooks |\n| Namespaced ownership | Application teams own instances independently | RBAC and quotas can follow namespace boundaries | Provide cluster-scoped templates or issuers for shared defaults |\n| Printer columns | Operators need fast `kubectl get` triage | Important fields appear in lists without reading full YAML | Avoid exposing volatile internals that change every reconcile loop |\n\n**Lesson advice.**\n\n| Anti-Pattern | What Goes Wrong | Better Alternative |\n|--------------|-----------------|--------------------|\n| CRD without controller for behavior | Users create valid objects that never affect workloads | Either install the operator or document the CRD as data-only |\n| Overloaded spec fields | Users must supply details for the objects the CRD was intended to represent | Expose intent and let the controller choose implementation details |\n| No status subresource | Users and controllers lack distinct `spec` and `/status` write paths | Enable `status` and put observed state under `.status` |\n| Unsafe CRD deletion | All custom resources of that type disappear unexpectedly | Back up manifests, delete instances intentionally, and understand finalizers |\n| Removing a stuck finalizer by reflex | Deletion can finish before the cleanup the finalizer guarded | Restore the controller first; remove the finalizer only after confirming cleanup by other means |\n\n## Decision Framework\n\n**Lesson advice.** Use a CRD when the resource represents a durable concept in your platform, users need Kubernetes-native workflows, and a controller can reliably turn desired state into observed state. Prefer the built-in resource, Helm chart value, ConfigMap or documented procedure that already solves the problem if one is sufficient. Ask who benefits from the new API. If one team applies one manifest twice a year, a CRD may be ceremony. When several teams repeat the same operational task, consider an operator that automates the task. The stronger the operational knowledge behind the workflow, the stronger the case for an operator rather than a static template.\n\nUse this decision tree to choose how to expose intent.\n\n**Lesson advice.**\n\n```\nNeed a new Kubernetes-facing abstraction?\n        |\n        v\nIs the desired state durable and reusable across teams?\n        |-- no --> Prefer built-in resources, Helm values, or a ConfigMap.\n        |\n       yes\n        v\nDoes something need to reconcile or validate asynchronous work?\n        |-- no --> A CRD may be data-only, but document that clearly.\n        |\n       yes\n        v\nCan you operate the controller, RBAC, upgrades, and status model?\n        |-- no --> Use an existing operator or narrow the problem first.\n        |\n       yes\n        v\nDesign a CRD with schema, CEL rules, scope, status, printer columns, and versioning.\n```\n\n**Lesson advice.** Before adopting a custom API, assign owners for API compatibility, controller health, upgrades, documentation, and on-call support. Weigh those responsibilities against the work application teams would avoid. Compare automating a risky procedure for ten teams with hiding two YAML fields behind a controller. Use the following final test before introducing a new custom API: can you explain the desired state in one or two sentences, can you validate the safest parts at admission time, can you expose progress through status, and can you recover if the controller is unavailable? If the answer is yes, you likely have a real Kubernetes extension. If the answer is no, narrow the API or choose a simpler mechanism until ownership is clearer.\n\n**Lesson advice.**\n\n| Choice | Use It When | Avoid It When |\n|--------|-------------|---------------|\n| Built-in resource | Kubernetes already models the thing directly | Users need a domain concept that spans several resources |\n| Helm values | Installation-time templating is enough | A controller needs to watch and reconcile desired state after install |\n| ConfigMap | Consumers only need static configuration | The platform needs a distinct resource type with its own schema or status subresource |\n| CRD plus operator | The platform needs a durable API and active reconciliation | No team can own controller operations and version compatibility |\n\n## Did You Know?\n\n- `apiextensions.k8s.io/v1` has been available since Kubernetes 1.16, and the older `v1beta1` CRD API has not been served since 1.22. New v1 CRDs must declare their scope and a structural schema for each version. <!-- exam-version-literal: historical 1.16 1.22 -->\n- A CRD can serve several versions while storing one version, which lets API authors migrate clients gradually instead of breaking every manifest at once.\n- Operator SDK, Kubebuilder, and controller-runtime all build on the same Kubernetes watch and reconcile ideas.\n- Finalizers are ordinary strings in metadata, but they can block deletion until a controller removes them after cleanup.\n\n## Common Mistakes\n\n**Lesson advice.**\n\n| Mistake | Why It Happens | How to Fix It |\n|---------|----------------|---------------|\n| Creating a custom resource before the CRD | The API server has no registered kind or discovery entry yet | Install the CRD first, wait for `Established`, then reapply the custom resource |\n| Using the wrong API group or version | The manifest names a group or version discovery does not list | Find the registered resource with `kubectl api-resources` and read `spec.versions` with `kubectl get crd <name> -o yaml` for the served versions |\n| Expecting a CRD to create workloads by itself | The CRD stores desired state, but no reconciliation logic is running | Install and verify the operator controller, then inspect custom resource status |\n| Deleting a CRD before deleting instances | The type and its custom resources are removed together | Export or back up instances, delete them intentionally, and understand finalizers before CRD removal |\n| Assuming every custom resource is namespaced | Some platform resources are cluster-scoped and ignore `-n` | Check `kubectl api-resources --namespaced=false` or read `spec.scope` on the CRD |\n| Ignoring status conditions | A controller can report failures in the resource's status conditions | Use `kubectl describe` and inspect `.status.conditions`, events, and observed generation |\n| Reading an unknown-field error as a controller bug | `kubectl` validates strictly by default, so a typo fails at the API server | Fix the field name, using `kubectl explain` to see the schema |\n| Granting the operator broad cluster-admin permissions | A cluster-wide binding to cluster-admin grants full control of every resource | Use the documented RBAC, then narrow permissions to the resources and subresources it reconciles |\n| Changing CRD schemas casually | Existing manifests and stored objects depend on the API contract | Version the API, rely on ratcheting only for compatible tightening, and test upgrades before rollout |\n\n## Quiz\n\n<details>\n<summary>1. Your team applies a <code>Database</code> custom resource and it is accepted, but no StatefulSet appears. What do you check first, and why?</summary>\n\nThe accepted custom resource means the CRD exists and the API server can store the object. A CRD alone does not create a StatefulSet. The operator Deployment shows whether the controller is running, and its logs, the object's status and events, and the ServiceAccount's permissions give evidence about why no StatefulSet appeared. An empty status leaves open whether the controller can update the status subresource.\n\n</details>\n\n<details>\n<summary>2. A manifest fails with <code>no matches for kind \"Certificate\" in version \"cert-manager.io/v1\"</code>. How would you debug the API side before investigating cert-manager logs?</summary>\n\nController logs are secondary here because `kubectl` could not even map the kind to a resource, so no request reached a controller. The first diagnostic command is `kubectl get crd certificates.cert-manager.io -o yaml`. A missing CRD means cert-manager's API type needs to be installed before this manifest can work. If the CRD exists, the expected entry in `spec.versions` needs `served: true`. With a version mismatch, the manifest has to name a version the CRD serves, or a supported CRD upgrade has to make the requested version available.\n\n</details>\n\n<details>\n<summary>3. A platform engineer proposes a cluster-wide <code>BackupPolicy</code> CRD but sets <code>scope: Namespaced</code>. What operational problems should you raise?</summary>\n\nA namespaced policy would have a separate instance in each namespace that uses it. It also changes RBAC and command behavior because users would need namespace-specific permissions and `kubectl` commands. A single policy for the whole cluster fits `scope: Cluster`, with ClusterRoles and globally unique names. A design that also needs team overrides can pair that policy with a separate namespaced resource or fields that reference it.\n\n</details>\n\n<details>\n<summary>4. You delete <code>certificates.cert-manager.io</code> while many <code>Certificate</code> resources exist. What survives, what is lost, and what recovery path is realistic?</summary>\n\nDeleting the CRD removes the custom resources of that type because the API type is gone; if any of them still carries a finalizer, the CRD waits in a terminating state until those finalizers are removed. By default, cert-manager does not delete the Secret when its Certificate is removed. However, the desired certificate objects and renewal intent are gone. Reinstalling the CRD restores the API type. Recreating the `Certificate` objects from a saved copy restores the desired state.\n\n</details>\n\n<details>\n<summary>5. A <code>CronTab</code> custom resource is rejected because <code>spec.replicas</code> is <code>15</code>, but the team insists the operator could handle that value. Where should the fix be made?</summary>\n\nThe rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved. If replicas above `10` are valid, changing the schema maximum changes the API validation contract. If the limit is intentional, the invalid value is in the manifest. The operator has no stored object to reconcile.\n\n</details>\n\n<details>\n<summary>6. Prometheus is not scraping a service after a <code>ServiceMonitor</code> is created. Which CRD and operator-specific clues help you diagnose the problem?</summary>\n\nThe `servicemonitors.monitoring.coreos.com` CRD defines the type, and creating a `ServiceMonitor` proves the API accepts that object. The operator may only select monitors with matching labels, and the `Prometheus` resource can restrict the namespaces it selects from. Comparing both selectors with the monitor's labels and namespace shows whether that `Prometheus` instance selects it. If the selectors match, the Prometheus Operator logs and the status of related resources can show errors during reconciliation.\n\n</details>\n\n<details>\n<summary>7. An operator-managed Deployment is manually scaled from two replicas to five, but later returns to two. What does this tell you about reconciliation?</summary>\n\nThe Deployment controller works from the Deployment's `.spec.replicas`. In this scenario the operator compares the Deployment's count with the custom resource's desired count, then writes two back to the Deployment. That write corrects drift in the child resource. If the CRD exposes a replica field, changing the custom resource changes the desired count the operator reads.\n\n</details>\n\n<details>\n<summary>8. A CRD author lowers the <code>maximum</code> of <code>spec.replicas</code> from 10 to 6. A team can still add a label to an old object that stores 8 replicas, but changing it to 9 is rejected. Why, and what change would have broken their label edits too?</summary>\n\nValidation ratcheting lets an update through when every invalid part of the object was left unchanged. The label edit leaves `spec.replicas: 8` untouched, so the new maximum does not block it; changing the value to 9 touches the field, so the new rule applies and the update fails with a `spec.replicas` error. Changes to `required` and transition rules that use `oldSelf` do not ratchet. A new required field blocks an update to an object missing that field. A transition rule can block an update that violates the rule.\n\n</details>\n\n## Hands-On Exercise\n\nIn this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources, then trigger each kind of rejection, run a small educational operator, and watch finalizers hold up deletion of a custom resource and of the CRD itself. The exercise's loop writes ConfigMaps as its child objects. Setup specifies the kind node image.\n\nThe kind lab proof checks selected outputs and states against the pinned Kubernetes 1.37 image. <!-- exam-version-literal: example 1.37 -->\n\nA platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it.\n\n**Lesson advice.** Record what your cluster shows and explain any difference from the expected results. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path.\n\nThat repetition is the point of the lab.\n\n### Setup\n\nYou need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->\n\nSetup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use.\n\n<details>\n<summary>What Setup checks, and what a refusal means</summary>\n\n- The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names.\n- It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. <!-- exam-version-literal: example 1.36 1.38 -->\n- Each refusal prints its reason and leaves the block with a non-zero exit status, so an `&&` chain skips the remaining commands after a refusal.\n- It makes a private, empty directory with `mktemp -d` and derives a cluster name from that directory's random suffix.\n- It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed.\n- It then creates the `crd-lab` namespace.\n- The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory.\n- It also defines `crdlab_wait_discovery`, which tries up to 30 times, sleeping two seconds between attempts, until fresh discovery lists exactly the resources a task expects.\n- It accepts a discovery listing only when `kubectl` succeeds and the listing matches. A failed call never counts.\n\n</details>\n\n```bash\ncrdlab() {\n  command kubectl --kubeconfig \"${CRDLAB_DIR:?run the Setup block first}/kubeconfig\" \\\n    --cache-dir \"$CRDLAB_DIR/cache\" \\\n    --context \"kind-${CRDLAB_CLUSTER:?run the Setup block first}\" --namespace crd-lab \"$@\"\n}\ncrdlab_wait_discovery() {  # usage: crdlab_wait_discovery <api group> <expected `-o name` output, or ''>\n  local attempt names\n  for attempt in {1..30}; do\n    if names=$(crdlab api-resources --api-group=\"$1\" -o name) && [[ $names == \"$2\" ]]; then\n      return 0\n    fi\n    sleep 2\n  done\n  echo \"Discovery for $1 did not show '${2:-nothing}' within a minute.\" >&2\n  return 1\n}\ncrdlab_must_fail() {  # usage: crdlab_must_fail '<text the error must contain>' <command...>\n  local out\n  if out=$(\"${@:2}\" 2>&1); then\n    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2\n    return 1\n  elif [[ $out != *\"$1\"* ]]; then\n    printf 'UNEXPECTED: the command failed without \"%s\":\\n%s\\n' \"$1\" \"$out\" >&2\n    return 1\n  fi\n  printf 'Failed as expected: %s\\n' \"$out\"\n}\ncrdlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p')\nif [[ -n ${CRDLAB_CREATED:-} || -n ${CRDLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${CRDLAB_CLUSTER:-unknown}'; run crdlab_cleanup first.\" >&2; false\nelif [[ -z $crdlab_minor || $crdlab_minor -lt 36 || $crdlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${crdlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs a running Docker daemon; start it first.' >&2; false\nelif ! CRDLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CRDLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset CRDLAB_DOCKER_ID; false\nelse\n  CRDLAB_DIR=$(mktemp -d /tmp/cka-crdlab.XXXXXXXX) &&\n    CRDLAB_CLUSTER=cka-crdlab-$(printf %s \"${CRDLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    printf '%s\\n' \"$CRDLAB_DOCKER_ID\" > \"$CRDLAB_DIR/docker-id\" &&\n    printf 'CRDLAB_DIR=%s\\nCRDLAB_CLUSTER=%s\\nCRDLAB_DOCKER_ID=%s\\n' \"$CRDLAB_DIR\" \"$CRDLAB_CLUSTER\" \"$CRDLAB_DOCKER_ID\" &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$CRDLAB_CLUSTER\" \\\n      --kubeconfig \"$CRDLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    CRDLAB_CREATED=true &&\n    command kubectl --kubeconfig \"$CRDLAB_DIR/kubeconfig\" --cache-dir \"$CRDLAB_DIR/cache\" \\\n      --context \"kind-$CRDLAB_CLUSTER\" create namespace crd-lab &&\n    crdlab version\nfi\n```\n\nContinue only when Setup printed the three `CRDLAB_` lines, the namespace was created, and the server version is `v1.37.0`. Stop if `kind create cluster` fails, and use the matching recovery below.\n\n<details>\n<summary>If Setup fails</summary>\n\n- Continue only when the block printed the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines, `namespace/crd-lab created` appeared, and `crdlab version` shows a server version of `v1.37.0`.\n- Stop if `kind create cluster` fails.\n- If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<\"$CRDLAB_DIR/docker-id\"); rm -f \"$CRDLAB_DIR/docker-id\" && rmdir \"$CRDLAB_DIR\" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\\n' \"$kept_id\" > \"$CRDLAB_DIR/docker-id\"; false; }`, and run Setup again for a new name.\n- For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CRDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name.\n- When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup.\n- If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers.\n- If the name is listed and you know this run created the cluster, run `CRDLAB_CREATED=true` and then the Cleanup block below. If you cannot establish that this run created it, keep the run directory and stop.\n- If the listing succeeds and does not show the name, remove the run's directory with `rm -f \"$CRDLAB_DIR/kubeconfig\"; kept_id=$(<\"$CRDLAB_DIR/docker-id\"); rm -f \"$CRDLAB_DIR/docker-id\" && rmdir \"$CRDLAB_DIR\" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\\n' \"$kept_id\" > \"$CRDLAB_DIR/docker-id\"; false; }`.\n\n</details>\n\n`crdlab` refuses to run when `CRDLAB_DIR` or `CRDLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CRDLAB_DIR: run the Setup block first` and runs nothing. CRDs are cluster-scoped, so `crdlab` commands on `crd` objects ignore its namespace; they still use this run's kubeconfig and context.\n\n### Task 1: Prove the Type Is Missing, Then Install the Website CRD\n\nStart from an empty API: try to create a `Website` before its CRD exists, then install the CRD and prove discovery from four angles. The CRD declares `spec.url` as required, bounds and defaults `spec.replicas`, limits `spec.tier` to `dev` or `prod`, adds a CEL rule that relates tier and replicas, makes `tier` immutable, and enables printer columns, a selectable field, and the status and scale subresources.\n\n```bash\ncrdlab get crd\ncrdlab_must_fail 'no matches for kind \"Website\" in version \"stable.example.com/v1\"' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: shop\nspec:\n  url: https://shop.example.com\nEOF\n```\n\nExpected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind \"Website\" in version \"stable.example.com/v1\"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded or failed with a different message, so stop and explain it.\n\n```bash\ncrdlab apply -f - <<'EOF'\napiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: websites.stable.example.com\nspec:\n  group: stable.example.com\n  scope: Namespaced\n  names:\n    plural: websites\n    singular: website\n    kind: Website\n    shortNames:\n      - ws\n  versions:\n    - name: v1\n      served: true\n      storage: true\n      schema:\n        openAPIV3Schema:\n          type: object\n          required:\n            - spec\n          properties:\n            spec:\n              type: object\n              required:\n                - url\n              x-kubernetes-validations:\n                - rule: \"self.tier != 'prod' || self.replicas >= 2\"\n                  messageExpression: \"'prod websites need at least 2 replicas'\"\n                  fieldPath: .replicas\n              properties:\n                url:\n                  type: string\n                replicas:\n                  type: integer\n                  minimum: 1\n                  maximum: 10\n                  default: 1\n                tier:\n                  type: string\n                  enum:\n                    - dev\n                    - prod\n                  default: dev\n                  x-kubernetes-validations:\n                    - rule: \"self == oldSelf\"\n                      message: tier is immutable\n            status:\n              type: object\n              properties:\n                phase:\n                  type: string\n                configMap:\n                  type: string\n                replicas:\n                  type: integer\n                observedGeneration:\n                  type: integer\n      subresources:\n        status: {}\n        scale:\n          specReplicasPath: .spec.replicas\n          statusReplicasPath: .status.replicas\n      selectableFields:\n        - jsonPath: .spec.tier\n      additionalPrinterColumns:\n        - name: URL\n          type: string\n          jsonPath: .spec.url\n        - name: Tier\n          type: string\n          jsonPath: .spec.tier\n        - name: Replicas\n          type: integer\n          jsonPath: .spec.replicas\n        - name: Phase\n          type: string\n          jsonPath: .status.phase\n        - name: Age\n          type: date\n          jsonPath: .metadata.creationTimestamp\nEOF\ncrdlab wait --for=condition=Established crd/websites.stable.example.com --timeout=60s\ncrdlab_wait_discovery stable.example.com websites.stable.example.com\ncrdlab get crd websites.stable.example.com\ncrdlab get crd websites.stable.example.com -o wide\ncrdlab api-resources --api-group=stable.example.com\ncrdlab_tries=0\nuntil crdlab explain websites.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done\ncrdlab explain websites.spec\n```\n\nExpected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`. If it prints its timeout message, the check did not see the expected listing. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. Discovery can list the resource before its OpenAPI schema is available, so the block first retries `explain` quietly every 2 seconds, at most 15 times, and then runs it once more to print the answer.\n\n<details>\n<summary>Solution notes</summary>\n\nBefore the CRD exists, `kubectl` cannot map the kind to a resource. Task 1 checks the same type in the CRD table, its wide form, discovery, and the published schema.\n\n**Lesson advice.** If the discovery wait times out, describe the CRD and read its conditions before going on. If the type or schema is missing, repeat the discovery or explain check. If the results disagree with the manifest after both checks succeed, inspect the installed CRD before creating instances.\n\n</details>\n\n### Task 2: Create Websites, Read Defaults, and Trigger Schema Rejections\n\nCreate two valid objects, one of them with almost no fields so you can see the defaults, then send four invalid ones. Predict the field path in each error before you run it.\n\n```bash\ncrdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: shop\nspec:\n  url: https://shop.example.com\n  tier: prod\n  replicas: 8\n---\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: blog\nspec:\n  url: https://blog.example.com\nEOF\ncrdlab get websites\ncrdlab get website blog -o jsonpath='{.spec.replicas} {.spec.tier}{\"\\n\"}'\n```\n\nExpected results: `website.stable.example.com/shop created` and `website.stable.example.com/blog created`. The list uses the printer columns: NAME, URL, TIER, REPLICAS, PHASE, AGE, with `shop` showing `prod` and `8`, `blog` showing `dev` and `1`, and no PHASE value for either, because nothing has written status yet. The jsonpath line prints `1 dev`: both values came from schema defaults.\n\n```bash\ncrdlab_must_fail 'spec.replicas in body should be less than or equal to 10' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: too-big\nspec:\n  url: https://big.example.com\n  replicas: 15\nEOF\ncrdlab_must_fail 'Unsupported value: \"staging\"' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: staging-site\nspec:\n  url: https://staging.example.com\n  tier: staging\nEOF\ncrdlab_must_fail 'unknown field \"spec.colour\"' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: typo\nspec:\n  url: https://typo.example.com\n  colour: blue\nEOF\ncrdlab_must_fail 'spec.url: Required value' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: no-url\nspec:\n  tier: dev\nEOF\ncrdlab get websites\n```\n\nExpected results, one error per apply: `The Website \"too-big\" is invalid: spec.replicas: Invalid value: 15: spec.replicas in body should be less than or equal to 10`; `The Website \"staging-site\" is invalid: spec.tier: Unsupported value: \"staging\": supported values: \"dev\", \"prod\"`; an error for `typo` that contains `strict decoding error: unknown field \"spec.colour\"`, because `kubectl` validates strictly by default; and `The Website \"no-url\" is invalid: spec.url: Required value`. The final list still shows only `shop` and `blog`.\n\n<details>\n<summary>Solution notes</summary>\n\nEvery rejection names a field path under `spec`, which places all four failures at the API validation boundary: no controller was involved, and none of these objects was stored. With strict field validation, the API server rejects the unknown field. With `--validate=false`, it can accept the object and prune `colour`.\n\n</details>\n\n### Task 3: Exercise the CEL Rules, Then Tighten the Schema Safely\n\nSend an object that breaks the cross-field rule, try to change an immutable field, then lower the replica maximum from 10 to 6 while `shop` still stores 8 and see what ratcheting allows.\n\n```bash\ncrdlab_must_fail 'prod websites need at least 2 replicas' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: tiny-prod\nspec:\n  url: https://tiny.example.com\n  tier: prod\nEOF\ncrdlab_must_fail 'tier is immutable' crdlab patch website shop --type=merge -p '{\"spec\":{\"tier\":\"dev\"}}'\n```\n\nExpected results: `The Website \"tiny-prod\" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`. The rule sits on `spec`, but `fieldPath` reports it at `spec.replicas`. The patch fails with `The Website \"shop\" is invalid: spec.tier: Invalid value: \"dev\": tier is immutable`, from the transition rule.\n\n```bash\ncrdlab patch crd websites.stable.example.com --type=json \\\n  -p '[{\"op\":\"replace\",\"path\":\"/spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/replicas/maximum\",\"value\":6}]'\ncrdlab_tries=0\nuntil crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{\"spec\":{\"replicas\":9}}' --dry-run=server >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done\ncrdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{\"spec\":{\"replicas\":9}}' --dry-run=server\n```\n\nExpected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website \"shop\" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If the API accepts the dry run, the wrapper prints an `UNEXPECTED:` line and returns failure. The block first retries only that dry run quietly every 2 seconds, at most 15 times, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.\n\n```bash\ncrdlab label website shop owner=web-team\ncrdlab patch website shop --type=merge -p '{\"spec\":{\"replicas\":4}}'\ncrdlab get website shop\n```\n\nExpected results: `website.stable.example.com/shop labeled`, even though `shop` still stores 8 replicas, which the tightened schema forbids: the label update left `spec.replicas` unchanged, so ratcheting accepts it. Then `website.stable.example.com/shop patched`, and the list shows `shop` with 4 replicas.\n\n<details>\n<summary>Solution notes</summary>\n\nThe two CEL rules show the difference between a rule about the current object and a rule about a change. For constraints that support ratcheting, an update can leave an existing invalid value unchanged, but a change to that value must pass validation.\n\n</details>\n\n### Task 4: Prove which writes bump generation\n\nA reviewer asks you to prove, on the `shop` Website from Task 3, which writes change `metadata.generation` and which leave it alone. Decide that before you open the commands. Which of these moves it: a status write through `/status`, a status write through the main resource, and a scale? And which fields can `--field-selector` filter on?\n\n<details>\n<summary>Hint: commands that test the selector, status, and scale</summary>\n\n```bash\ncrdlab get websites --field-selector spec.tier=prod\ncrdlab_must_fail 'field label not supported: spec.url' crdlab get websites --field-selector spec.url=https://shop.example.com\ncrdlab get website shop -o jsonpath='{.metadata.generation}{\"\\n\"}'\ncrdlab patch website shop --subresource=status --type=merge -p '{\"status\":{\"phase\":\"Pending\"}}'\ncrdlab patch website shop --type=merge -p '{\"status\":{\"phase\":\"Hacked\"}}'\ncrdlab get website shop -o jsonpath='{.status.phase} {.metadata.generation}{\"\\n\"}'\ncrdlab scale website shop --replicas=5\ncrdlab get website shop -o jsonpath='{.spec.replicas} {.metadata.generation}{\"\\n\"}'\n```\n\n</details>\n\nExpected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. The second patch succeeds, but it goes to the main resource, which ignores `status`, so the next line prints `Pending` followed by the same generation: neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.\n\n<details>\n<summary>Solution notes</summary>\n\nWrites to the main resource ignore changes to observed status when the status subresource is enabled. The controller's status writes do not look like new desired state. In this exercise the loop records the generation it processed in `status.observedGeneration`.\n\n</details>\n\n### Task 5: Run an Educational Operator\n\nThis task builds a tiny controller from Bash so the reconciliation loop is visible. This teaching loop polls. Kubernetes controllers watch state and act to move it toward the desired state. `reconcile_websites` lists every `Website`, applies a ConfigMap named `<website>-site` that holds its desired values and names the `Website` as its controller in `ownerReferences`, then writes `phase`, `configMap`, `replicas`, and `observedGeneration` to the `Website` status subresource. For an unchanged `Website`, the loop submits the same ConfigMap data and status values each time.\n\n```bash\nreconcile_websites() {\n  local name uid url tier replicas generation\n  crdlab get websites -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.uid} {.spec.url} {.spec.tier} {.spec.replicas} {.metadata.generation}{\"\\n\"}{end}' |\n    while read -r name uid url tier replicas generation; do\n      crdlab apply -f - >/dev/null <<EOF || continue\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: ${name}-site\n  labels:\n    app.kubernetes.io/managed-by: website-operator\n  ownerReferences:\n    - apiVersion: stable.example.com/v1\n      kind: Website\n      name: ${name}\n      uid: ${uid}\n      controller: true\ndata:\n  url: \"${url}\"\n  tier: \"${tier}\"\n  replicas: \"${replicas}\"\nEOF\n      crdlab patch website \"$name\" --subresource=status --type=merge -p \\\n        \"{\\\"status\\\":{\\\"phase\\\":\\\"Ready\\\",\\\"configMap\\\":\\\"${name}-site\\\",\\\"replicas\\\":${replicas},\\\"observedGeneration\\\":${generation}}}\" >/dev/null\n    done\n}\nreconcile_websites\ncrdlab get websites\ncrdlab get configmaps -l app.kubernetes.io/managed-by=website-operator\ncrdlab get configmap shop-site -o jsonpath='{.data.replicas} {.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}{\"\\n\"}'\ncrdlab get website shop -o jsonpath='{.metadata.generation} {.status.observedGeneration}{\"\\n\"}'\n```\n\nExpected results: both websites now show PHASE `Ready`. Two ConfigMaps exist, `blog-site` and `shop-site`, each with 3 data keys. The `shop-site` line prints `5 Website/shop`. The last line prints the same number twice: the status records the generation this pass acted on.\n\nNow run the loop in the background with a three-second pause after each pass, the way a controller keeps reconciling, and test it three ways: delete a child, edit a child by hand, and change the desired state.\n\n```bash\n( while true; do reconcile_websites; sleep 3; done ) >\"$CRDLAB_DIR/operator.log\" 2>&1 &\nCRDLAB_OPERATOR_PID=$!\necho \"CRDLAB_OPERATOR_PID=$CRDLAB_OPERATOR_PID\"\n\nold_uid=$(crdlab get configmap shop-site -o jsonpath='{.metadata.uid}')\ncrdlab delete configmap shop-site\ncrdlab wait --for=create configmap/shop-site --timeout=30s\necho \"before: $old_uid  after: $(crdlab get configmap shop-site -o jsonpath='{.metadata.uid}')\"\n\ncrdlab patch configmap shop-site --type=merge -p '{\"data\":{\"replicas\":\"9\"}}'\ncrdlab wait --for=jsonpath='{.data.replicas}'=5 configmap/shop-site --timeout=30s\n\ncrdlab patch website shop --type=merge -p '{\"spec\":{\"replicas\":3}}'\ncrdlab wait --for=jsonpath='{.status.replicas}'=3 website/shop --timeout=30s\ncrdlab get website shop -o jsonpath='{.metadata.generation} {.status.observedGeneration}{\"\\n\"}'\ncrdlab get configmap shop-site -o jsonpath='{.data.replicas}{\"\\n\"}'\n```\n\nExpected results: the PID line prints. `configmap \"shop-site\" deleted from crd-lab namespace`, then the create wait returns and the two UIDs differ: the loop made a new object. The manual edit prints `configmap/shop-site patched`, and the jsonpath wait returns once the loop has put `5` back. The spec patch prints `website.stable.example.com/shop patched`; the status wait returns, the generation and observed generation are equal again, and the ConfigMap holds `3`.\n\nFinally, delete a `Website` and let garbage collection remove its child, then stop the operator.\n\n```bash\ncrdlab delete website blog\ncrdlab wait --for=delete configmap/blog-site --timeout=60s\nkill \"$CRDLAB_OPERATOR_PID\"\ncrdlab_op_rc=0\nwait \"$CRDLAB_OPERATOR_PID\" 2>/dev/null || crdlab_op_rc=$?\nif [[ $crdlab_op_rc -eq 143 ]]; then\n  unset CRDLAB_OPERATOR_PID\n  jobs\nelif [[ $crdlab_op_rc -eq 0 ]]; then\n  printf 'UNEXPECTED: the command succeeded:\\nwait status %s\\n' \"$crdlab_op_rc\" >&2\n  false\nelif [[ $crdlab_op_rc -ne 143 ]]; then\n  printf 'UNEXPECTED: the command failed without \"stopped by SIGTERM\" (wait status %s)\\n' \"$crdlab_op_rc\" >&2\n  false\nfi\n```\n\nExpected results: `website.stable.example.com \"blog\" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`.\n\n<details>\n<summary>Solution notes</summary>\n\nEach test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. Garbage collection, not the loop, deleted `blog-site`; that is the job owner references do.\n\n**Lesson advice.** If a wait times out, read `\"$CRDLAB_DIR/operator.log\"` for the loop's errors. If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.\n\n</details>\n\n### Task 6: Watch Finalizers Hold Up Deletion\n\nThe operator is stopped, so nothing will process finalizers now; that is the situation after an operator is uninstalled too early. First hold up deletion of one custom resource, then of the whole CRD.\n\n```bash\ncrdlab patch website shop --type=merge -p '{\"metadata\":{\"finalizers\":[\"stable.example.com/cleanup\"]}}'\ncrdlab delete website shop --wait=false\ncrdlab get website shop -o jsonpath='{.metadata.deletionTimestamp} {.metadata.finalizers}{\"\\n\"}'\ncrdlab get configmap shop-site\n```\n\nExpected results: `website.stable.example.com/shop patched`, then `website.stable.example.com \"shop\" deleted from crd-lab namespace`. Despite that message, `shop` still exists: the jsonpath line prints a deletion timestamp and `[\"stable.example.com/cleanup\"]`, and `shop-site` is still listed, because its owner has not been removed yet. A real controller would now finish its cleanup and remove its finalizer; here you play that controller.\n\n```bash\ncrdlab patch website shop --type=json -p '[{\"op\":\"remove\",\"path\":\"/metadata/finalizers\"}]'\ncrdlab wait --for=delete website/shop --timeout=30s\ncrdlab wait --for=delete configmap/shop-site --timeout=60s\n```\n\nExpected results: `website.stable.example.com/shop patched`, then both waits return: once the finalizer list was empty, the API server removed `shop`, and the garbage collector removed its ConfigMap.\n\nNow create a held object and delete the CRD itself.\n\n```bash\ncrdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: held\n  finalizers:\n    - stable.example.com/cleanup\nspec:\n  url: https://held.example.com\nEOF\ncrdlab delete crd websites.stable.example.com --wait=false\ncrdlab wait --for=condition=Terminating crd/websites.stable.example.com --timeout=60s\ncrdlab get crd websites.stable.example.com -o jsonpath='{range .status.conditions[?(@.type==\"Terminating\")]}{.status} {.reason}: {.message}{\"\\n\"}{end}'\ncrdlab_must_fail 'create not allowed while custom resource definition is terminating' crdlab apply -f - <<'EOF'\napiVersion: stable.example.com/v1\nkind: Website\nmetadata:\n  name: late\nspec:\n  url: https://late.example.com\nEOF\n```\n\nExpected results: `website.stable.example.com/held created`, then `customresourcedefinition.apiextensions.k8s.io \"websites.stable.example.com\" deleted`, then `condition met`. The condition line prints `True InstanceDeletionInProgress: CustomResource deletion is in progress`; after about a minute of waiting it can instead read `True InstanceDeletionCheck: could not confirm zero CustomResources remaining: ...`. The CRD still exists because `held` cannot finish deleting. The `late` apply fails with an error that contains `create not allowed while custom resource definition is terminating`.\n\n```bash\ncrdlab patch website held --type=json -p '[{\"op\":\"remove\",\"path\":\"/metadata/finalizers\"}]'\ncrdlab wait --for=delete crd/websites.stable.example.com --timeout=120s\ncrdlab_wait_discovery stable.example.com ''\ncrdlab_must_fail \"doesn't have a resource type\" crdlab get websites\n```\n\nExpected results: `website.stable.example.com/held patched` (updates are still allowed while the CRD terminates; only creates are refused), then the CRD wait returns because the API server's cleanup retries until no instances remain. `crdlab_wait_discovery` returns without output once fresh discovery lists nothing in `stable.example.com`, and because each of its `api-resources` calls refreshes this run's discovery cache, the last command fails in `kubectl` itself with `error: the server doesn't have a resource type \"websites\"`: the type is gone with its CRD, and the client knows it.\n\n<details>\n<summary>Solution notes</summary>\n\nA finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. The discovery wait checks the API list after the CRD deletion wait. `kubectl` caches discovery, and `kubectl api-resources` refreshes the cache unless you pass `--cached`.\n\n**Lesson advice.** In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way.\n\n</details>\n\n### Task 7: Design a Backup CRD\n\nDesign and implement a CRD for a `Backup` resource with group `backup.example.com`, required fields `source`, `destination`, and `schedule`, an optional integer `retention` with a default of 7, and schedule validation as a string field. Then create a sample `Backup` resource in the `crd-lab` namespace and query it through its short name.\n\n```bash\n# YOUR TASK: Create the CRD and a sample Backup resource with crdlab\n```\n\n<details>\n<summary>Hint 1: naming and group</summary>\n\nA `Backup` is a namespaced kind in its own group. The CRD's `metadata.name` is the plural, then a dot, then the group. Discovery does not list the kind until the CRD is established and this run's discovery cache has been refreshed.\n\n</details>\n\n<details>\n<summary>Hint 2: required fields and the default</summary>\n\nPut `source`, `destination`, and `schedule` under `spec`, and mark those three required. Give `retention` type integer and a default of 7. Serve and store one version, `v1`.\n\n</details>\n\n<details>\n<summary>Hint 3: if apply says the kind has no match</summary>\n\nThe error `no matches for kind \"Backup\" in version \"backup.example.com/v1\"` means this client's discovery information does not yet include the requested type. `crdlab get bk` uses the short name.\n\n**Lesson advice.** Apply the CRD, wait for `Established`, then refresh discovery the way Task 1 does. If the Backup apply reports that error, run the discovery wait again and apply the Backup once discovery lists `backups.backup.example.com`.\n\n</details>\n\n<details>\n<summary>Solution</summary>\n\n```bash\ncrdlab apply -f - <<'EOF'\napiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: backups.backup.example.com\nspec:\n  group: backup.example.com\n  names:\n    kind: Backup\n    plural: backups\n    shortNames:\n      - bk\n  scope: Namespaced\n  versions:\n    - name: v1\n      served: true\n      storage: true\n      schema:\n        openAPIV3Schema:\n          type: object\n          required:\n            - spec\n          properties:\n            spec:\n              type: object\n              required:\n                - source\n                - destination\n                - schedule\n              properties:\n                source:\n                  type: string\n                destination:\n                  type: string\n                schedule:\n                  type: string\n                retention:\n                  type: integer\n                  default: 7\nEOF\ncrdlab wait --for=condition=Established crd/backups.backup.example.com --timeout=60s\ncrdlab_wait_discovery backup.example.com backups.backup.example.com\ncrdlab_tries=0\nuntil crdlab explain backups.spec >/dev/null 2>&1 || (( ++crdlab_tries >= 15 )); do sleep 2; done\ncrdlab apply -f - <<'EOF'\napiVersion: backup.example.com/v1\nkind: Backup\nmetadata:\n  name: daily-db-backup\nspec:\n  source: /data/postgres\n  destination: s3://backups/postgres\n  schedule: \"0 2 * * *\"\n  retention: 14\nEOF\n\ncrdlab get bk\ncrdlab delete backup daily-db-backup\ncrdlab delete crd backups.backup.example.com\n```\n\nExpected results: the CRD is created and established, and the discovery wait returns without output. The block checks discovery and separately retries `explain backups.spec` quietly every 2 seconds, at most 15 times, before it creates `daily-db-backup` once. `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com \"daily-db-backup\" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io \"backups.backup.example.com\" deleted`.\n\n</details>\n\n### Prediction cards: place the failure layer\n\nThese cards practise the last two outcomes: choose between a CRD and a simpler configuration, and diagnose an operator failure by the layer that actually failed.\n\n**Card A: A custom resource is rejected in the minute after the operator manifest is applied.** The CRD object is already in the cluster. The apply of a custom resource that matches it is rejected. Predict which part of the install is still unfinished, and which words in the error would tell that apart from a missing CRD.\n\n<details>\n<summary>Where this rejection sits</summary>\n\n**Failure layer:** The CRD can be established while a validating webhook is not yet serving. With `failurePolicy: Fail`, a webhook that does not respond rejects the request at admission. A missing CRD fails earlier, in `kubectl`, with a message that the kind has no match.\n\n**Lesson advice.** Wait for the CRD `Established` condition and for the webhook Deployment to be ready, then check the error against the webhook configuration. Do not start in the controller logs until you know the request was stored.\n\n</details>\n\n**Card B: A valid custom resource is ignored.** The object is stored, its schema accepts it, and the operator Deployment is running, but nothing it should create ever appears. The object is in namespace `team-b`. Predict what you would read before the controller logs, and which result would explain why nothing happens.\n\n<details>\n<summary>What the operator is watching</summary>\n\n**Failure layer:** An operator that watches one namespace does not reconcile a valid custom resource in another. The object is stored because the API accepted it. The stored object rules out rejection on that write.\n\n**Lesson advice.** Read the operator's configuration for the namespaces it watches, compare that list with the custom resource's namespace, and only then read controller logs for a watch or RBAC error. Check the watch scope and permissions to explain the missing child objects.\n\n</details>\n\n**Card C: Helm values, a ConfigMap, or a CRD plus an operator.** One need is a set of install-time settings that never changes after the chart is applied. Another need is a desired state that must be watched and retried whenever someone deletes the child objects. Predict which design fits each need, and what in the case decides it.\n\n<details>\n<summary>Who still does the work</summary>\n\n**Decision:** Helm values supply inputs to chart templates during install or upgrade. A ConfigMap supplies settings a consumer can read. The custom resource stores the desired state, and the running operator watches changes and recreates deleted children.\n\n**Lesson advice.** Use Helm values for install-time settings and a CRD with an operator for desired state that must survive a deleted child. If you choose the CRD, name who is on call for the controller.\n\n</details>\n\n**Card D: Ready is true, and the observed generation is behind.** A custom resource shows a Ready condition whose status is True, while `status.observedGeneration` is one less than `metadata.generation`. Predict what that pair says about the latest spec, and what you would check before treating the new spec as in effect.\n\n<details>\n<summary>Which generation Ready describes</summary>\n\n**Failure layer:** The loop's recorded generation has not caught up to the object's generation, so the displayed Ready condition does not confirm the latest edit. The lag means reconciliation of the new spec is unfinished or not happening. It does not mean the API server rejected the object.\n\n**Lesson advice.** Compare `metadata.generation` with `status.observedGeneration`, then read the object's events and the controller logs for the newer generation. Do not treat Ready=True as proof that the latest spec is in effect.\n\n</details>\n\n**Success Criteria**:\n\n- [ ] Explain why applying a custom resource before its CRD fails in `kubectl` rather than at a controller, and prove a new type with the CRD table, discovery, and `kubectl explain`.\n- [ ] Trigger and read OpenAPI rejections for a maximum, an enum, an unknown field, and a required field, and show which values came from defaults.\n- [ ] Trigger a CEL rule reported through `fieldPath` and `messageExpression`, a transition rule, and a ratcheted update after tightening the schema.\n- [ ] Show that status writes through the main resource are ignored and that only spec changes increment `metadata.generation`, and use a selectable field and the scale subresource.\n- [ ] Run a reconciliation loop that recreates and reverts a child object, reports `observedGeneration`, and relies on owner references for cleanup.\n- [ ] Diagnose a custom resource and a CRD held in deletion by finalizers, and release them deliberately.\n- [ ] Design a CRD with a valid group, names, scope, version, schema, and defaults.\n\n### Transfer\n\n**Lesson advice.** When a controller's child object is missing or stuck in deletion, check the API type, the stored intent, and the reconciliation loop before changing the cluster.\n\n**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource that lives in namespace `data`. The custom resource is deleted. Without running another command, write whether that claim is removed by its owner reference, and why. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.\n\n### Cleanup\n\nCleanup removes only this run's kind cluster and its private directory, and it refuses any other target.\n\n<details>\n<summary>What Cleanup checks before it deletes</summary>\n\n- Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory.\n- The function refuses to run unless this session created the cluster and `CRDLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CRDLAB_DIR`.\n- It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster.\n- It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the operator log, and the now empty directory.\n- Cleanup passes the run's cluster name and kubeconfig to kind. The lab wrapper uses the run's cache directory.\n\n</details>\n\n```bash\ncrdlab_cleanup() {\n  local clusters daemon recorded extra\n  [[ ${CRDLAB_CREATED:-} == true && -n ${CRDLAB_CLUSTER:-} && -d ${CRDLAB_DIR:-} && -n ${CRDLAB_DOCKER_ID:-} ]] || {\n    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;\n  }\n  if [[ ! $CRDLAB_DIR =~ ^/tmp/cka-crdlab\\.[[:alnum:]]{8}$ ||\n    $CRDLAB_CLUSTER != \"cka-crdlab-$(printf %s \"${CRDLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\" ]]; then\n    echo \"$CRDLAB_DIR and $CRDLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed.\" >&2; return 1\n  fi\n  if ! recorded=$(<\"$CRDLAB_DIR/docker-id\") || [[ -z $recorded || $recorded != \"$CRDLAB_DOCKER_ID\" ]]; then\n    echo \"The daemon record $CRDLAB_DIR/docker-id is missing or differs from CRDLAB_DOCKER_ID; nothing removed.\" >&2; return 1\n  fi\n  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != \"$recorded\" ]]; then\n    echo \"Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run crdlab_cleanup again.\" >&2; return 1\n  fi\n  if [[ -n ${CRDLAB_OPERATOR_PID:-} ]] && jobs -p | grep -qx -- \"$CRDLAB_OPERATOR_PID\"; then\n    kill -- \"$CRDLAB_OPERATOR_PID\"; wait \"$CRDLAB_OPERATOR_PID\" 2>/dev/null || true\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$CRDLAB_CLUSTER\" --kubeconfig \"$CRDLAB_DIR/kubeconfig\" || return\n  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then\n    echo \"Cannot list kind clusters; kept $CRDLAB_DIR until deletion of $CRDLAB_CLUSTER is confirmed.\" >&2; return 1\n  fi\n  if grep -qx -- \"$CRDLAB_CLUSTER\" <<<\"$clusters\"; then\n    echo \"kind still lists $CRDLAB_CLUSTER; run crdlab_cleanup again.\" >&2; return 1\n  fi\n  rm -rf -- \"$CRDLAB_DIR/cache\" && rm -f -- \"$CRDLAB_DIR/kubeconfig\" \"$CRDLAB_DIR/operator.log\" &&\n    if ! extra=$(find \"$CRDLAB_DIR\" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo \"Cluster is gone, but $CRDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again.\" >&2; return 1; fi && rm -f -- \"$CRDLAB_DIR/docker-id\" && rmdir -- \"$CRDLAB_DIR\" || { printf '%s\\n' \"$recorded\" > \"$CRDLAB_DIR/docker-id\"; false; } || return\n  echo \"Removed kind cluster $CRDLAB_CLUSTER and $CRDLAB_DIR.\"\n  unset CRDLAB_CREATED CRDLAB_CLUSTER CRDLAB_DIR CRDLAB_DOCKER_ID CRDLAB_OPERATOR_PID crdlab_minor old_uid\n  unset -f crdlab crdlab_must_fail crdlab_wait_discovery reconcile_websites\n}\nif ! crdlab_cleanup; then\n  echo \"crdlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n```\n\nOn success, kind prints `Deleting cluster \"cka-crdlab-...\"` and the block ends with `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup. If a step refuses, use the matching recovery.\n\n<details>\n<summary>If Cleanup stops or the shell is gone</summary>\n\n- Expected result: kind prints `Deleting cluster \"cka-crdlab-...\"`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it.\n- If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster.\n- If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again.\n- If kind reports `failed to update kubeconfig`, kind reported an error while removing that cluster's kubeconfig entries. It can already have deleted the cluster nodes by then. Remove that file and its lock with `rm -f \"$CRDLAB_DIR/kubeconfig\" \"$CRDLAB_DIR/kubeconfig.lock\"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.\n- If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.\n\n**Cleanup after losing the Bash session**\n\n**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone.\n\n- If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<\"$CRDLAB_DIR/docker-id\")`).\n- Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.\n- If the loop survives, stop it before running Cleanup.\n\n  If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.\n- `lsof -t -- \"$CRDLAB_DIR/operator.log\"` prints the process ID of everything that still has this run's operator log open.\n- Verify that each process ID from `lsof` belongs to this run before signalling it. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.\n- Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig.\n\n</details>\n\n## Sources\n\nEach entry names what it backs. The references below include Kubernetes documentation, the v1.37.0 source, the 1.36 and 1.37 changelogs, and the kind v0.33.0 release notes for the node-image pin. The snapshot table uses the release tags and publication dates recorded in each project's GitHub release. The kind lab proof checks selected outputs and states on the pinned node image. <!-- exam-version-literal: historical 1.36 1.37 -->\n\n- [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — \"Understand CRDs, install and configure operators\" under Cluster Architecture, Installation and Configuration. <!-- exam-version-literal: example 1.37 -->\n- [Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) — custom resources as API extensions, and the operator pattern as custom resources plus custom controllers.\n- [Extend the Kubernetes API with CustomResourceDefinitions](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/) — the `<plural>.<group>` name, the `Established` condition and discovery as the readiness check, deletion of all instances with the CRD, the structural schema rules, pruning and `x-kubernetes-preserve-unknown-fields`, finalizers on custom objects, validation rules and their `message`, `messageExpression`, `reason`, `fieldPath` and `optionalOldSelf` fields, transition rules, validation ratcheting and its exceptions, defaulting, OpenAPI publishing for `kubectl explain`, printer columns, `selectableFields`, and the status and scale subresources.\n- [Versions in CustomResourceDefinitions](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/) and [Migrate Kubernetes Objects Using Storage Version Migration](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/) — served and storage versions, the `None` and `Webhook` conversion strategies, `status.storedVersions`, version removal, and the `storagemigration.k8s.io/v1` API enabled by default.\n- [Deprecated API Migration Guide: CustomResourceDefinition](https://kubernetes.io/docs/reference/using-api/deprecation-guide/#customresourcedefinition-v122) — `apiextensions.k8s.io/v1beta1` no longer served as of v1.22, `v1` available since v1.16, `spec.scope` no longer defaulted, and a required structural schema. <!-- exam-version-literal: historical 1.16 1.22 -->\n- [apiextensions-apiserver feature gates, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/features/kube_features.go) — `CRDValidationRatcheting` GA and locked on since 1.33; `CustomResourceFieldSelectors` GA and locked on since 1.32. <!-- exam-version-literal: historical 1.32 1.33 --> <!-- exam-version-literal: example 1.37 -->\n- [CRD validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go), [CEL rule errors, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go) and [field error formatting, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go) — the `Invalid value`, `Unsupported value` and `Required value` errors with their field paths, `fieldPath` applied to the reported path, the value omitted for rules on objects and arrays, and `reason` mapped to the field error type. <!-- exam-version-literal: example 1.37 -->\n- [CRD table columns, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go) — default NAME, SCOPE, VERSIONS and CREATED AT, `(storage)` on the storage version, and GROUP, KIND, SHORTNAMES and ESTABLISHED only in wide output. <!-- exam-version-literal: example 1.37 -->\n- [CRD finalizer controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go) and [custom resource handler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go) — the `customresourcecleanup.apiextensions.k8s.io` finalizer, the `Terminating` condition reasons `InstanceDeletionInProgress` and `InstanceDeletionCheck` with the one-minute wait, `create not allowed while custom resource definition is terminating`, updates still allowed, and `strict decoding error: unknown field`. The `field label not supported` error is in [the custom resource converter](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go). <!-- exam-version-literal: example 1.37 -->\n- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the new `kubectl get crd` columns, listing GROUP with SCOPE, VERSIONS and CREATED AT (#131599), and StorageVersionMigration promoted to GA and enabled by default with the StorageMigration/v1 API (#138560). The `storagemigration.k8s.io/v1` name is the migration guide's, linked above. <!-- exam-version-literal: historical 1.37 -->\n- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — CRD validation enforcing the ranges of numeric formats, with existing out-of-range objects kept through ratcheting (#136582). <!-- exam-version-literal: historical 1.36 -->\n- [kubectl validate flag, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), [kubectl delete, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) and [resource mapping, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go) — `--validate=strict` as the default with `warn` and `ignore`, the `The <Kind> \"<name>\" is invalid` error form, `deleted from <namespace> namespace`, and `ensure CRDs are installed first`. [kubectl api-resources, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go) invalidates the discovery cache unless `--cached` is set, and [its printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go) prints `<resource>.<group>` for `-o name`; [the resource builder, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go) reports `the server doesn't have a resource type` for a name discovery does not list; [kubectl's client flags, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go) keep the discovery and HTTP caches under `--cache-dir` (default `KUBECACHEDIR` or the `.kube/cache` directory in your home) with a 6-hour discovery cache. <!-- exam-version-literal: example 1.37 -->\n- [Common Expression Language in Kubernetes](https://kubernetes.io/docs/reference/using-api/cel/) — CEL variables, functions and cost limits used by validation rules.\n- [Field Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/) — server-side filtering with `--field-selector`.\n- [Finalizers](https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/) — `deletionTimestamp`, removal-only after deletion starts, and the warning against removing finalizers from stuck objects without understanding them.\n- [Owners and Dependents](https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) and [Garbage Collection](https://kubernetes.io/docs/concepts/architecture/garbage-collection/) — `ownerReferences`, no cross-namespace owners, a cross-namespace owner reference treated as absent with an `OwnerRefInvalidNamespace` warning event, deletion of a dependent once all of its owners are verified absent, background cascading deletion as the default, foreground deletion blocked only by dependents with `blockOwnerDeletion` set to true, and orphaning.\n- [Controllers](https://kubernetes.io/docs/concepts/architecture/controller/) and [Operator pattern](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/) — the control loop and operators as controllers for custom resources.\n- [Authorization](https://kubernetes.io/docs/reference/access-authn-authz/authorization/) — checking API access with `kubectl auth can-i`, including `--as` impersonation.\n- [Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) — `failurePolicy: Fail` marked as the fail-closed default in the validating-webhook example, and `failurePolicy: Ignore` proceeding while skipping the webhook.\n- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and \"You *must* use the `@sha256` digest\".\n- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->\n- [cert-manager v1.21.3 release](https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3) — the pinned `cert-manager.yaml` manifest with six CRDs and the `cert-manager`, `cert-manager-cainjector` and `cert-manager-webhook` Deployments in the `cert-manager` namespace; [cert-manager documentation](https://cert-manager.io/docs/) for the `Certificate` API. <!-- exam-version-literal: example 1.21 -->\n- [Prometheus Operator documentation](https://prometheus-operator.dev/docs/getting-started/introduction/) and [v0.95.2 CRDs](https://github.com/prometheus-operator/prometheus-operator/tree/v0.95.2/example/prometheus-operator-crd) — the `monitoring.coreos.com` resources and the `Prometheus` fields used above.\n- [Kubebuilder book](https://book.kubebuilder.io/), [Operator SDK documentation](https://sdk.operatorframework.io/docs/) and [controller-runtime](https://pkg.go.dev/sigs.k8s.io/controller-runtime) — the operator tooling named in the snapshot; release numbers from [Kubebuilder](https://github.com/kubernetes-sigs/kubebuilder/releases), [Operator SDK](https://github.com/operator-framework/operator-sdk/releases), [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime/releases) and [Prometheus Operator](https://github.com/prometheus-operator/prometheus-operator/releases) releases.\n\n## Next Module\n\n[Module 1.6: RBAC](../module-1.6-rbac/) - Role-Based Access Control for securing your cluster.\n"
+    },
+    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/etcd.go",
+      "retrieved_at": "2026-12-11T02:33:38.291434+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:3a52042c2c8ada2bd02ccaf330390b428e2551a2f743477ababe7ed1758800b7",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2017 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage customresourcedefinition\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\n\t\"k8s.io/apiextensions-apiserver/pkg/apis/apiextensions\"\n\tcrdtable \"k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor\"\n\tapierrors \"k8s.io/apimachinery/pkg/api/errors\"\n\tmetav1 \"k8s.io/apimachinery/pkg/apis/meta/v1\"\n\t\"k8s.io/apimachinery/pkg/runtime\"\n\t\"k8s.io/apiserver/pkg/registry/generic\"\n\tgenericregistry \"k8s.io/apiserver/pkg/registry/generic/registry\"\n\t\"k8s.io/apiserver/pkg/registry/rest\"\n\t\"k8s.io/apiserver/pkg/storage\"\n\tstorageerr \"k8s.io/apiserver/pkg/storage/errors\"\n\t\"k8s.io/apiserver/pkg/util/dryrun\"\n\t\"sigs.k8s.io/structured-merge-diff/v6/fieldpath\"\n)\n\n// rest implements a RESTStorage for API services against etcd\ntype REST struct {\n\t*genericregistry.Store\n}\n\n// NewREST returns a RESTStorage object that will work against API services.\nfunc NewREST(scheme *runtime.Scheme, optsGetter generic.RESTOptionsGetter) (*REST, error) {\n\tstrategy := NewStrategy(scheme)\n\n\tstore := &genericregistry.Store{\n\t\tNewFunc:                   func() runtime.Object { return &apiextensions.CustomResourceDefinition{} },\n\t\tNewListFunc:               func() runtime.Object { return &apiextensions.CustomResourceDefinitionList{} },\n\t\tPredicateFunc:             MatchCustomResourceDefinition,\n\t\tDefaultQualifiedResource:  apiextensions.Resource(\"customresourcedefinitions\"),\n\t\tSingularQualifiedResource: apiextensions.Resource(\"customresourcedefinition\"),\n\n\t\tCreateStrategy:      strategy,\n\t\tUpdateStrategy:      strategy,\n\t\tDeleteStrategy:      strategy,\n\t\tResetFieldsStrategy: strategy,\n\n\t\tTableConvertor: crdtable.New(),\n\t}\n\toptions := &generic.StoreOptions{RESTOptions: optsGetter, AttrFunc: GetAttrs}\n\tif err := store.CompleteWithOptions(options); err != nil {\n\t\treturn nil, err\n\t}\n\treturn &REST{store}, nil\n}\n\n// Implement ShortNamesProvider\nvar _ rest.ShortNamesProvider = &REST{}\n\n// ShortNames implements the ShortNamesProvider interface. Returns a list of short names for a resource.\nfunc (r *REST) ShortNames() []string {\n\treturn []string{\"crd\", \"crds\"}\n}\n\n// Implement CategoriesProvider\nvar _ rest.CategoriesProvider = &REST{}\n\n// Categories implements the CategoriesProvider interface. Returns a list of categories a resource is part of.\nfunc (r *REST) Categories() []string {\n\treturn []string{\"api-extensions\"}\n}\n\n// Delete adds the CRD finalizer to the list\nfunc (r *REST) Delete(ctx context.Context, name string, deleteValidation rest.ValidateObjectFunc, options *metav1.DeleteOptions) (runtime.Object, bool, error) {\n\tobj, err := r.Get(ctx, name, &metav1.GetOptions{})\n\tif err != nil {\n\t\treturn nil, false, err\n\t}\n\n\tcrd := obj.(*apiextensions.CustomResourceDefinition)\n\n\t// Ensure we have a UID precondition\n\tif options == nil {\n\t\toptions = metav1.NewDeleteOptions(0)\n\t}\n\tif options.Preconditions == nil {\n\t\toptions.Preconditions = &metav1.Preconditions{}\n\t}\n\tif options.Preconditions.UID == nil {\n\t\toptions.Preconditions.UID = &crd.UID\n\t} else if *options.Preconditions.UID != crd.UID {\n\t\terr = apierrors.NewConflict(\n\t\t\tapiextensions.Resource(\"customresourcedefinitions\"),\n\t\t\tname,\n\t\t\tfmt.Errorf(\"precondition failed: UID in precondition: %v, UID in object meta: %v\", *options.Preconditions.UID, crd.UID),\n\t\t)\n\t\treturn nil, false, err\n\t}\n\tif options.Preconditions.ResourceVersion != nil && *options.Preconditions.ResourceVersion != crd.ResourceVersion {\n\t\terr = apierrors.NewConflict(\n\t\t\tapiextensions.Resource(\"customresourcedefinitions\"),\n\t\t\tname,\n\t\t\tfmt.Errorf(\"precondition failed: ResourceVersion in precondition: %v, ResourceVersion in object meta: %v\", *options.Preconditions.ResourceVersion, crd.ResourceVersion),\n\t\t)\n\t\treturn nil, false, err\n\t}\n\n\t// upon first request to delete, add our finalizer and then delegate\n\tif crd.DeletionTimestamp.IsZero() {\n\t\tkey, err := r.Store.KeyFunc(ctx, name)\n\t\tif err != nil {\n\t\t\treturn nil, false, err\n\t\t}\n\n\t\tpreconditions := storage.Preconditions{UID: options.Preconditions.UID, ResourceVersion: options.Preconditions.ResourceVersion}\n\n\t\tout := r.Store.NewFunc()\n\t\terr = r.Store.Storage.GuaranteedUpdate(\n\t\t\tctx, key, out, false, &preconditions,\n\t\t\tstorage.SimpleUpdate(func(existing runtime.Object) (runtime.Object, error) {\n\t\t\t\texistingCRD, ok := existing.(*apiextensions.CustomResourceDefinition)\n\t\t\t\tif !ok {\n\t\t\t\t\t// wrong type\n\t\t\t\t\treturn nil, fmt.Errorf(\"expected *apiextensions.CustomResourceDefinition, got %v\", existing)\n\t\t\t\t}\n\t\t\t\tif err := deleteValidation(ctx, existingCRD); err != nil {\n\t\t\t\t\treturn nil, err\n\t\t\t\t}\n\n\t\t\t\t// Set the deletion timestamp if needed\n\t\t\t\tif existingCRD.DeletionTimestamp.IsZero() {\n\t\t\t\t\tnow := metav1.Now()\n\t\t\t\t\texistingCRD.DeletionTimestamp = &now\n\t\t\t\t}\n\n\t\t\t\tif !apiextensions.CRDHasFinalizer(existingCRD, apiextensions.CustomResourceCleanupFinalizer) {\n\t\t\t\t\texistingCRD.Finalizers = append(existingCRD.Finalizers, apiextensions.CustomResourceCleanupFinalizer)\n\t\t\t\t}\n\t\t\t\t// update the status condition too\n\t\t\t\tapiextensions.SetCRDCondition(existingCRD, apiextensions.CustomResourceDefinitionCondition{\n\t\t\t\t\tType:    apiextensions.Terminating,\n\t\t\t\t\tStatus:  apiextensions.ConditionTrue,\n\t\t\t\t\tReason:  \"InstanceDeletionPending\",\n\t\t\t\t\tMessage: \"CustomResourceDefinition marked for deletion; CustomResource deletion will begin soon\",\n\t\t\t\t})\n\t\t\t\treturn existingCRD, nil\n\t\t\t}),\n\t\t\tdryrun.IsDryRun(options.DryRun),\n\t\t\tnil,\n\t\t)\n\n\t\tif err != nil {\n\t\t\terr = storageerr.InterpretGetError(err, apiextensions.Resource(\"customresourcedefinitions\"), name)\n\t\t\terr = storageerr.InterpretUpdateError(err, apiextensions.Resource(\"customresourcedefinitions\"), name)\n\t\t\tif _, ok := err.(*apierrors.StatusError); !ok {\n\t\t\t\terr = apierrors.NewInternalError(err)\n\t\t\t}\n\t\t\treturn nil, false, err\n\t\t}\n\n\t\treturn out, false, nil\n\t}\n\n\treturn r.Store.Delete(ctx, name, deleteValidation, options)\n}\n\n// NewStatusREST makes a RESTStorage for status that has more limited options.\n// It is based on the original REST so that we can share the same underlying store\nfunc NewStatusREST(scheme *runtime.Scheme, rest *REST) *StatusREST {\n\tstatusStore := *rest.Store\n\tstatusStore.CreateStrategy = nil\n\tstatusStore.DeleteStrategy = nil\n\tstatusStrategy := NewStatusStrategy(scheme)\n\tstatusStore.UpdateStrategy = statusStrategy\n\tstatusStore.ResetFieldsStrategy = statusStrategy\n\treturn &StatusREST{store: &statusStore}\n}\n\ntype StatusREST struct {\n\tstore *genericregistry.Store\n}\n\nvar _ = rest.Patcher(&StatusREST{})\n\nfunc (r *StatusREST) New() runtime.Object {\n\treturn &apiextensions.CustomResourceDefinition{}\n}\n\n// Destroy cleans up resources on shutdown.\nfunc (r *StatusREST) Destroy() {\n\t// Given that underlying store is shared with REST,\n\t// we don't destroy it here explicitly.\n}\n\n// Get retrieves the object from the storage. It is required to support Patch.\nfunc (r *StatusREST) Get(ctx context.Context, name string, options *metav1.GetOptions) (runtime.Object, error) {\n\treturn r.store.Get(ctx, name, options)\n}\n\n// Update alters the status subset of an object.\nfunc (r *StatusREST) Update(ctx context.Context, name string, objInfo rest.UpdatedObjectInfo, createValidation rest.ValidateObjectFunc, updateValidation rest.ValidateObjectUpdateFunc, forceAllowCreate bool, options *metav1.UpdateOptions) (runtime.Object, bool, error) {\n\t// We are explicitly setting forceAllowCreate to false in the call to the underlying storage because\n\t// subresources should never allow create on update.\n\treturn r.store.Update(ctx, name, objInfo, createValidation, updateValidation, false, options)\n}\n\n// GetResetFields implements rest.ResetFieldsStrategy\nfunc (r *StatusREST) GetResetFields() map[fieldpath.APIVersion]*fieldpath.Set {\n\treturn r.store.GetResetFields()\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html": {
+      "retrieval_uri": "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+      "final_url": "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+      "retrieved_at": "2026-12-11T02:33:38.644923+00:00",
+      "content_type": "text/html",
+      "snapshot_digest": "sha256:bbb8bbff066cfdab6ac4d44baf680889f124888fb32ef635ef2c21e75bfdb401",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Command Grouping (Bash Reference Manual)\n\nPrevious: Conditional Constructs, Up: Compound Commands   [Contents][Index]\n\n3.2.5.3 Grouping Commands ¶\n\nBash provides two ways to group a list of commands to be executed\nas a unit. When commands are grouped, redirections may be applied\nto the entire command list. For example, the output of all the\ncommands in the list may be redirected to a single stream.\n\n()\n\n( list )\n\nPlacing a list of commands between parentheses forces the shell to create\na subshell (see Command Execution Environment), and each\nof the commands in list is executed in that subshell environment.\nSince the list is executed in a subshell, variable assignments do not\nremain in effect after the subshell completes. \n\n{} ¶\n\n{ list; }\n\nPlacing a list of commands between curly braces causes the list to\nbe executed in the current shell environment.\nNo subshell is created.\nThe semicolon (or newline) following list is required.\n\nIn addition to the creation of a subshell, there is a subtle difference\nbetween these two constructs due to historical reasons. The braces\nare reserved words, so they must be separated from the list\nby blanks or other shell metacharacters.\nThe parentheses are operators, and are\nrecognized as separate tokens by the shell even if they are not separated\nfrom the list by whitespace.\n\nThe exit status of both of these constructs is the exit status of\nlist.",
+      "text_extraction": "full-v1"
+    },
+    "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html": {
+      "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html",
+      "final_url": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html",
+      "retrieved_at": "2026-12-11T02:33:38.975008+00:00",
+      "content_type": "text/html",
+      "snapshot_digest": "sha256:2ce751f1b1e842432cb7ac7838b203f7e472b86ee79f99deb9c98f0e71ac20c4",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "rm invocation (GNU Coreutils 9.12)\n\nNext: shred: Remove files more securely, Previous: mv: Move (rename) files, Up: Basic operations   [Contents][Index]\n\n11.5 rm: Remove files or directories ¶\n\nrm removes each given file. By default, it does not remove\ndirectories. Synopsis:\n\nrm [option]... [file]...\n\nIf the -I or --interactive=once option is given,\nand there are more than three files or the -r, -R,\nor --recursive are given, then rm prompts the user\nfor whether to proceed with the entire operation. If the response is\nnot affirmative, the entire command is aborted.\n\nOtherwise, if a file is unwritable, standard input is a terminal, and\nthe -f or --force option is not given, or the\n-i or --interactive=always option is given,\nrm prompts the user for whether to remove the file.\nIf the response is not affirmative, the file is skipped.\n\nAny attempt to remove a file whose last file name component is\n. or .. is rejected without any prompting, as mandated\nby POSIX.\n\nWarning: If you use rm to remove a file, it is usually\npossible to recover the contents of that file. If you want more assurance\nthat the contents are unrecoverable, consider using shred.\n\nThe program accepts the following options. Also see Common options.\n\n‘-d’ ¶\n\n‘--dir’\n\nRemove the listed directories if they are empty.\n\n‘-f’ ¶\n\n‘--force’\n\nIgnore nonexistent files and missing operands, and never prompt the user.\nIgnore any previous --interactive (-i) option.\n\n‘-i’ ¶\n\nPrompt whether to remove each file.\nIf the response is not affirmative, silently skip the file without failing.\nIgnore any previous --force (-f) option.\nEquivalent to --interactive=always.\n\n‘-I’ ¶\n\nPrompt once whether to proceed with the command, if more than three\nfiles are named or if a recursive removal is requested. Ignore any\nprevious --force (-f) option. Equivalent to\n--interactive=once.\n\n‘--interactive[=when]’ ¶\n\nSpecify when to issue an interactive prompt. when may be\nomitted, or one of:\n\nnever\n\n- Do not prompt at all.\n\nonce\n\n- Prompt once if more than three files are named or if a recursive\nremoval is requested. Equivalent to -I.\n\nalways\n\n- Prompt for every file being removed. Equivalent to -i.\n\n--interactive with no when is equivalent to\n--interactive=always.\n\n‘--one-file-system’ ¶\n\nWhen removing a hierarchy recursively, do not remove any directory that is on a\nfile system different from that of the corresponding command line argument.\n\nThis option is useful when removing a build “chroot” hierarchy,\nwhich normally contains no valuable data. However, it is not uncommon\nto bind-mount /home into such a hierarchy, to make it easier to\nuse one’s start-up file. The catch is that it’s easy to forget to\nunmount /home. Then, when you use rm -rf to remove\nyour normally throw-away chroot, that command will remove everything\nunder /home, too.\nUse the --one-file-system option, and it will\ndiagnose and skip directories on other file systems.\nOf course, this will not save your /home if it and your\nchroot happen to be on the same file system.\nSee also --preserve-root=all to protect command line arguments\nthemselves.\n\n‘--preserve-root[=all]’ ¶\n\nFail upon any attempt to remove the root directory, /,\nwhen used with the --recursive option.\nThis is the default behavior.\nSee Treating / specially.\nWhen ‘all’ is specified, reject any command line argument\nthat is not on the same file system as its parent.\n\n‘--no-preserve-root’ ¶\n\nDo not treat / specially when removing recursively.\nThis option is not recommended unless you really want to\nremove all the files on your computer.\nSee Treating / specially.\n\n‘-r’ ¶\n\n‘-R’\n\n‘--recursive’\n\nRemove the listed directories and their contents recursively.\n\n‘-v’ ¶\n\n‘--verbose’\n\nPrint the name of each file before removing it.\n\nOne common question is how to remove files whose names begin with a\n‘-’. GNU rm, like every program that uses the getopt\nfunction to parse its arguments, lets you use the ‘--’ option to\nindicate that all following arguments are non-options. To remove a file\ncalled -f in the current directory, you could type either:\n\nrm -- -f\n\nor:\n\nrm ./-f\n\nThe Unix rm program’s use of a single ‘-’ for this purpose\npredates the development of the getopt standard syntax.\n\nAn exit status of zero indicates success,\nand a nonzero value indicates failure.\n\nNext: shred: Remove files more securely, Previous: mv: Move (rename) files, Up: Basic operations   [Contents][Index]",
+      "text_extraction": "full-v1"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
