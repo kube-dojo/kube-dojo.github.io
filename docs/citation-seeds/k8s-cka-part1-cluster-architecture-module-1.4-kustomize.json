@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.4-kustomize",
   "page_sha256": "fe9da75cbee52ceb670c900050b9a110540a4ceda3292baf928bdc83c6be9f87",
-  "page_commit": "1dccdf1dd4013bfdf6acd0d74e1c89b31fe911d7",
+  "page_commit": "4994df3a22cf09a234c4ac56ffd2d7101dedefe2",
   "page_blob": "0e9d9fbaabff1da639398e228877c8adb39635c4",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -2045,6 +2045,17 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0438",
+      "claim_text": "The rendered Service will be named `dev-webapp`.",
+      "line_start": 251,
+      "line_end": 251,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0503",
       "line_start": 251,
       "line_end": 251,
@@ -2287,6 +2298,19 @@
         "text": "**Lesson advice.**",
         "line": 320
       }
+    },
+    {
+      "claim_id": "CKA14-F0060",
+      "claim_text": "The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five.",
+      "line_start": 322,
+      "line_end": 322,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0504",
@@ -9249,6 +9273,44 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0225",
+      "claim_text": "The expected results below were checked with the lab proof on kind for the Kubernetes 1.37 version that proof pins.",
+      "line_start": 960,
+      "line_end": 960,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b2v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b3v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b4v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b5v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b7v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b9v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b10v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b11v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b12v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v3/state"
+      ],
+      "lab_observation": "state"
+    },
+    {
       "claim_id": "CKA14-F0226",
       "claim_text": "<!-- exam-version-literal: example 1.37 -->",
       "line_start": 960,
@@ -9680,6 +9742,19 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0232",
+      "claim_text": "`kzlab version` printed a `Kustomize Version` line and a server version of `v1.37.0`",
+      "line_start": 1012,
+      "line_end": 1012,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4",
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go"
+      ]
+    },
+    {
       "claim_id": "CKA14-F0232-DIRECTORY",
       "claim_text": ", and `pwd` now prints the run's directory.",
       "line_start": 1012,
@@ -9945,6 +10020,40 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0235",
+      "claim_text": "The ConfigMap is named `webapp-config-` followed by a 10-character hash and holds `FEATURE_FLAGS: local` and `LOG_LEVEL: debug`.",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0343",
+      "claim_text": "Expected: three objects, a ConfigMap, a Service named `webapp`, and a Deployment named `webapp`, with no namespace on any of them.",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0429",
+      "claim_text": "The `grep` prints two lines with the same hashed name: the ConfigMap's own `name:` and the Deployment's `configMapRef` name",
+      "line_start": 1112,
+      "line_end": 1112,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0430",
       "claim_text": "which Kustomize rewrote.",
       "line_start": 1112,
@@ -10034,6 +10143,41 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0236",
+      "claim_text": "each with `namespace: development` and with `environment: dev` and `app.kubernetes.io/managed-by: kustomize` in its `metadata.labels`.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0345",
+      "claim_text": "The second command shows that the Service `selector` and the Deployment `matchLabels` still contain only `app.kubernetes.io/name: webapp` and `app.kubernetes.io/component: frontend`.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0383",
+      "claim_text": "The Deployment's pod template labels carry the same two pairs",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0383-cause",
       "claim_text": "because of `includeTemplates: true`",
       "line_start": 1147,
@@ -10043,6 +10187,40 @@
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0393",
+      "claim_text": "the three objects are named `dev-webapp-config-<hash>`, `dev-webapp` (Service), and `dev-webapp` (Deployment)",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0394",
+      "claim_text": "the image is `nginx:1.25`",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0395",
+      "claim_text": "The generated ConfigMap name gains the `dev-` prefix.",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-E41150",
@@ -10242,6 +10420,29 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0240",
+      "claim_text": "the Deployment is named `prod-webapp` in the `production` namespace",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0346",
+      "claim_text": "with five replicas, the image `nginx:1.25-alpine`, requests of `256Mi` and `250m`, and limits of `512Mi` and `500m`.",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0384",
       "claim_text": "because `replace` discarded them",
       "line_start": 1252,
@@ -10250,6 +10451,41 @@
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0396",
+      "claim_text": "The ConfigMap `prod-webapp-config-<hash>` holds exactly three keys, `LOG_LEVEL` (`info`), `FEATURE_FLAGS` (`checkout-v2`), and `REQUEST_TIMEOUT_SECONDS` (`\"10\"`, a string)",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0397",
+      "claim_text": "The Deployment's `configMapRef` names the same hashed ConfigMap.",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0431",
+      "claim_text": "and nothing from the base's `debug` and `local` values",
+      "line_start": 1252,
+      "line_end": 1252,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-E41255",
@@ -10276,6 +10512,40 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0310",
+      "claim_text": "the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0311",
+      "claim_text": "`service/prod-webapp`, and `deployment.apps/prod-webapp`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0312",
+      "claim_text": "The two `create namespace` commands print `namespace/development created` and `namespace/production created`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0313",
       "claim_text": "the server dry run needs the namespace to exist, which is why it runs after them",
       "line_start": 1264,
@@ -10287,6 +10557,29 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0314",
+      "claim_text": "and prints the same three objects ending in `created (server dry run)`.",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0315",
+      "claim_text": "and is printed by `kzlab_must_fail` as `Failed as expected:`",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0316",
       "claim_text": "when `kubectl diff` exits non-zero (status 1 means it found differences, as Part 7 explains)",
       "line_start": 1264,
@@ -10296,6 +10589,17 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0317",
+      "claim_text": "and its output contains `name: prod-webapp`.",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0318",
@@ -10317,6 +10621,17 @@
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4",
         "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0347",
+      "claim_text": "The diff shows all three objects as additions",
+      "line_start": 1264,
+      "line_end": 1264,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0502",
@@ -10352,6 +10667,30 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0242",
+      "claim_text": "both rollouts end with `successfully rolled out`",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0348",
+      "claim_text": "each apply prints three `created` lines",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0349",
       "claim_text": "The five production replicas request `1250m` of CPU between them (five times `250m`).",
       "line_start": 1275,
@@ -10360,6 +10699,18 @@
       "candidate_source_refs": [
         "git-object://0e9d9fbaabff1da639398e228877c8adb39635c4"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0432",
+      "claim_text": "for the overlay's ConfigMap, Service, and Deployment",
+      "line_start": 1275,
+      "line_end": 1275,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-G0135",
@@ -10417,6 +10768,66 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0243",
+      "claim_text": "the `kube-root-ca.crt` ConfigMap",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0350",
+      "claim_text": "`dev-webapp` at `1/1`, `prod-webapp` at `5/5`",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0398",
+      "claim_text": "The jsonpath commands print `5` and `nginx:1.25-alpine`.",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0399",
+      "claim_text": "The label query lists the five production Pods",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0400",
+      "claim_text": "`printenv` prints `info`, the production value that replaced the base's `debug`.",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0420",
       "claim_text": "that Kubernetes creates in every namespace",
       "line_start": 1288,
@@ -10438,6 +10849,18 @@
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0433",
+      "claim_text": "each namespace lists its Deployment (`dev-webapp` at `1/1`, `prod-webapp` at `5/5`), its Service, its hashed ConfigMap",
+      "line_start": 1288,
+      "line_end": 1288,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-E41291",
@@ -10503,6 +10926,40 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0245",
+      "claim_text": "each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0351",
+      "claim_text": "`# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0352",
+      "claim_text": "The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`.",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0385",
       "claim_text": "The ConfigMap keeps its name, because the hash covers its name and data, not its labels.",
       "line_start": 1311,
@@ -10511,6 +10968,28 @@
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0401",
+      "claim_text": "The server dry run reports the ConfigMap and Service as `configured (server dry run)`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0402",
+      "claim_text": "rejects the Deployment: `The Deployment \"dev-webapp\" is invalid`, naming `spec.selector` and `field is immutable`",
+      "line_start": 1311,
+      "line_end": 1311,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0246",
@@ -10535,6 +11014,17 @@
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0475",
+      "claim_text": "Each warning from the first render names the current field.",
+      "line_start": 1318,
+      "line_end": 1318,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr"
+      ],
+      "lab_observation": "stderr"
     },
     {
       "claim_id": "CKA14-F0501",
@@ -10577,6 +11067,17 @@
       ]
     },
     {
+      "claim_id": "CKA14-F0248",
+      "claim_text": "`renders identical`",
+      "line_start": 1345,
+      "line_end": 1345,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
       "claim_id": "CKA14-F0353",
       "claim_text": "no warnings this time",
       "line_start": 1345,
@@ -10606,6 +11107,19 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/api-concepts/"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0403",
+      "claim_text": "The final command shows the live selector unchanged, with only `app.kubernetes.io/component` and `app.kubernetes.io/name`",
+      "line_start": 1345,
+      "line_end": 1345,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-G0129",
@@ -10652,6 +11166,17 @@
         "https://www.gnu.org/software/sed/manual/sed.html",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0249",
+      "claim_text": "no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`",
+      "line_start": 1355,
+      "line_end": 1355,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0422",
@@ -10738,6 +11263,28 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0251",
+      "claim_text": "`diff exit status: 0`",
+      "line_start": 1374,
+      "line_end": 1374,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout"
+      ],
+      "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0355",
+      "claim_text": "no diff output",
+      "line_start": 1374,
+      "line_end": 1374,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0388",
@@ -11345,6 +11892,28 @@
         "text": "**Lesson advice.**",
         "line": 1469
       }
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "claim_text": "Expected: kind prints `Deleting cluster \"cka-kz-...",
+      "line_start": 1469,
+      "line_end": 1469,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr"
+      ],
+      "lab_observation": "stderr"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "claim_text": "then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.`",
+      "line_start": 1469,
+      "line_end": 1469,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA14-F0356",
@@ -12372,6 +12941,44 @@
         "https://helm.sh/docs/topics/charts/",
         "https://helm.sh/docs/intro/using_helm/"
       ]
+    },
+    {
+      "claim_id": "CKA14-F0286",
+      "claim_text": "the hands-on expected results were checked with the lab proof on kind for the Kubernetes 1.37 node image that proof pins.",
+      "line_start": 1633,
+      "line_end": 1633,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b2v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b3v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b4v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b5v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b7v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b9v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b10v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b11v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b12v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v1/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v2/state",
+        "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v3/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA14-F0286-DATE",
@@ -14462,6 +15069,1304 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "/*\nCopyright 2014 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage validation\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"strings\"\n\n\tapiequality \"k8s.io/apimachinery/pkg/api/equality\"\n\t\"k8s.io/apimachinery/pkg/api/meta\"\n\t\"k8s.io/apimachinery/pkg/api/operation\"\n\t\"k8s.io/apimachinery/pkg/api/validate\"\n\tmetav1 \"k8s.io/apimachinery/pkg/apis/meta/v1\"\n\tv1validation \"k8s.io/apimachinery/pkg/apis/meta/v1/validation\"\n\t\"k8s.io/apimachinery/pkg/runtime/schema\"\n\t\"k8s.io/apimachinery/pkg/util/sets\"\n\t\"k8s.io/apimachinery/pkg/util/validation\"\n\t\"k8s.io/apimachinery/pkg/util/validation/field\"\n)\n\n// FieldImmutableErrorMsg is a error message for field is immutable.\nconst FieldImmutableErrorMsg string = `field is immutable`\n\nconst TotalAnnotationSizeLimitB int = 256 * (1 << 10) // 256 kB\n\n// BannedOwners is a black list of object that are not allowed to be owners.\nvar BannedOwners = map[schema.GroupVersionKind]struct{}{\n\t{Group: \"\", Version: \"v1\", Kind: \"Event\"}: {},\n}\n\n// ValidateAnnotations validates that a set of annotations are correctly defined.\nfunc ValidateAnnotations(annotations map[string]string, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\tfor k := range annotations {\n\t\t// The rule is QualifiedName except that case doesn't matter, so convert to lowercase before checking.\n\t\tfor _, msg := range validation.IsQualifiedName(strings.ToLower(k)) {\n\t\t\tallErrs = append(allErrs, field.Invalid(fldPath, k, msg).WithOrigin(\"format=k8s-label-key\"))\n\t\t}\n\t}\n\tif err := ValidateAnnotationsSize(annotations); err != nil {\n\t\tallErrs = append(allErrs, field.TooLong(fldPath, \"\" /*unused*/, TotalAnnotationSizeLimitB))\n\t}\n\treturn allErrs\n}\n\nfunc ValidateAnnotationsSize(annotations map[string]string) error {\n\tvar totalSize int64\n\tfor k, v := range annotations {\n\t\ttotalSize += (int64)(len(k)) + (int64)(len(v))\n\t}\n\tif totalSize > (int64)(TotalAnnotationSizeLimitB) {\n\t\treturn fmt.Errorf(\"annotations size %d is larger than limit %d\", totalSize, TotalAnnotationSizeLimitB)\n\t}\n\treturn nil\n}\n\nfunc validateOwnerReference(ownerReference metav1.OwnerReference, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\tgv, err := schema.ParseGroupVersion(ownerReference.APIVersion)\n\t// gvk.Group is empty for the legacy group.\n\tif len(ownerReference.APIVersion) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"apiVersion\"), \"must not be empty\").MarkCoveredByDeclarative())\n\t} else if err != nil || len(gv.Version) == 0 {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"apiVersion\"), ownerReference.APIVersion, \"must be <group>/<version> or <version>\"))\n\t}\n\tif len(ownerReference.Kind) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"kind\"), \"must not be empty\").MarkCoveredByDeclarative())\n\t}\n\tif len(ownerReference.Name) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"name\"), \"must not be empty\").MarkCoveredByDeclarative())\n\t}\n\tif len(ownerReference.UID) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"uid\"), \"must not be empty\").MarkCoveredByDeclarative())\n\t}\n\tgvk := gv.WithKind(ownerReference.Kind)\n\tif _, ok := BannedOwners[gvk]; ok {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, ownerReference, fmt.Sprintf(\"%s is disallowed from being an owner\", gvk)))\n\t}\n\treturn allErrs\n}\n\n// ValidateOwnerReferences validates that a set of owner references are correctly defined.\nfunc ValidateOwnerReferences(ownerReferences []metav1.OwnerReference, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\tfirstControllerName := \"\"\n\tfor idx, ref := range ownerReferences {\n\t\tallErrs = append(allErrs, validateOwnerReference(ref, fldPath.Index(idx))...)\n\t\tif ref.Controller != nil && *ref.Controller {\n\t\t\tcurControllerName := ref.Kind + \"/\" + ref.Name\n\t\t\tif firstControllerName != \"\" {\n\t\t\t\tallErrs = append(allErrs, field.Invalid(fldPath, ownerReferences,\n\t\t\t\t\tfmt.Sprintf(\"Only one reference can have Controller set to true. Found \\\"true\\\" in references for %v and %v\", firstControllerName, curControllerName)))\n\t\t\t} else {\n\t\t\t\tfirstControllerName = curControllerName\n\t\t\t}\n\t\t}\n\t}\n\treturn allErrs\n}\n\n// ValidateFinalizerName validates finalizer names.\nfunc ValidateFinalizerName(stringValue string, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\tfor _, msg := range validation.IsQualifiedName(stringValue) {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, stringValue, msg))\n\t}\n\n\treturn allErrs\n}\n\n// ValidateNoNewFinalizers validates the new finalizers has no new finalizers compare to old finalizers.\nfunc ValidateNoNewFinalizers(newFinalizers []string, oldFinalizers []string, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\textra := sets.NewString(newFinalizers...).Difference(sets.NewString(oldFinalizers...))\n\tif len(extra) != 0 {\n\t\tallErrs = append(allErrs, field.Forbidden(fldPath, fmt.Sprintf(\"no new finalizers can be added if the object is being deleted, found new finalizers %#v\", extra.List())))\n\t}\n\treturn allErrs\n}\n\n// ValidateImmutableField validates the new value and the old value are deeply equal.\nfunc ValidateImmutableField(newVal, oldVal interface{}, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\tif !apiequality.Semantic.DeepEqual(oldVal, newVal) {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, newVal, FieldImmutableErrorMsg))\n\t}\n\treturn allErrs\n}\n\n// ValidateObjectMetaDeclaratively validates an ObjectMeta instance declaratively and deduplicates handwritten errors.\n// betaEnabled controls whether declarative validation rules at the Beta stability level are enforced.\n// NOTE: This method should be used in the types for which declarative validation is not enabled yet or cannot be enabled. The types\n// for which declarative validation is enabled and valdiation code is generated must use ValidateObjectMeta and ValidateObjectMetaUpdate.\nfunc ValidateObjectMetaDeclaratively(ctx context.Context, op operation.Type, obj, oldObj *metav1.ObjectMeta, requiresNamespace bool, nameFn ValidateNameFunc, fldPath *field.Path, betaEnabled bool) field.ErrorList {\n\tvar errs field.ErrorList\n\tswitch op {\n\tcase operation.Create:\n\t\terrs = ValidateObjectMeta(obj, requiresNamespace, nameFn, fldPath)\n\tcase operation.Update:\n\t\terrs = ValidateObjectMetaUpdate(obj, oldObj, fldPath)\n\t}\n\tdvErrs := v1validation.Validate_ObjectMeta(ctx, operation.Operation{Type: op}, fldPath, obj, oldObj)\n\tenforcedDVErrs := validate.FilterEnforcedDeclarativeErrors(ctx, dvErrs, betaEnabled)\n\terrs = errs.MarkFromImperative()\n\terrs = validate.FilterCoveredHandwrittenErrors(ctx, errs, enforcedDVErrs, betaEnabled)\n\treturn append(errs, enforcedDVErrs...)\n}\n\n// ValidateObjectMeta validates an object's metadata on creation. It expects that name generation has already\n// been performed.\nfunc ValidateObjectMeta(objMeta *metav1.ObjectMeta, requiresNamespace bool, nameFn ValidateNameFunc, fldPath *field.Path) field.ErrorList {\n\tmetadata, err := meta.Accessor(objMeta)\n\tif err != nil {\n\t\tvar allErrs field.ErrorList\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, objMeta, err.Error()))\n\t\treturn allErrs\n\t}\n\treturn ValidateObjectMetaAccessor(metadata, requiresNamespace, nameFn, fldPath)\n}\n\n// objectMetaValidationOptions defines behavioral modifications for validating\n// an ObjectMeta.\ntype objectMetaValidationOptions struct {\n\t/* nothing here yet */\n}\n\n// ObjectMetaValidationOption specifies a behavioral modifier for\n// ValidateObjectMetaWithOpts and ValidateObjectMetaAccessorWithOpts.\ntype ObjectMetaValidationOption func(opts *objectMetaValidationOptions)\n\n// ValidateObjectMetaWithOpts validates an object's metadata on creation. It\n// expects that name generation has already been performed, so name validation\n// is always executed.\n//\n// This is similar to ValidateObjectMeta, but uses options to buy future-safety\n// and uses different signature for the name validation function.  It also does\n// not directly validate the generateName field, because name generation\n// should have already been performed and it is the result of that generastion\n// that must conform to the nameFn.\nfunc ValidateObjectMetaWithOpts(objMeta *metav1.ObjectMeta, isNamespaced bool, nameFn ValidateNameFuncWithErrors, fldPath *field.Path, options ...ObjectMetaValidationOption) field.ErrorList {\n\tmetadata, err := meta.Accessor(objMeta)\n\tif err != nil {\n\t\tvar allErrs field.ErrorList\n\t\tallErrs = append(allErrs, field.InternalError(fldPath, err))\n\t\treturn allErrs\n\t}\n\treturn ValidateObjectMetaAccessorWithOpts(metadata, isNamespaced, nameFn, fldPath, options...)\n}\n\n// ValidateObjectMetaAccessor validates an object's metadata on creation. It expects that name generation has already\n// been performed.\nfunc ValidateObjectMetaAccessor(meta metav1.Object, requiresNamespace bool, nameFn ValidateNameFunc, fldPath *field.Path) field.ErrorList {\n\tvar allErrs field.ErrorList\n\n\tif len(meta.GetGenerateName()) != 0 {\n\t\tfor _, msg := range nameFn(meta.GetGenerateName(), true) {\n\t\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"generateName\"), meta.GetGenerateName(), msg))\n\t\t}\n\t}\n\t// If the generated name validates, but the calculated value does not, it's a problem with generation, and we\n\t// report it here. This may confuse users, but indicates a programming bug and still must be validated.\n\t// If there are multiple fields out of which one is required then add an or as a separator\n\tif len(meta.GetName()) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"name\"), \"name or generateName is required\"))\n\t} else {\n\t\tfor _, msg := range nameFn(meta.GetName(), false) {\n\t\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"name\"), meta.GetName(), msg))\n\t\t}\n\t}\n\n\treturn append(allErrs, validateObjectMetaAccessorWithOptsCommon(meta, requiresNamespace, fldPath, nil)...)\n}\n\n// ValidateObjectMetaAccessorWithOpts validates an object's metadata on\n// creation. It expects that name generation has already been performed, so\n// name validation is always executed.\n//\n// This is similar to ValidateObjectMetaAccessor, but uses options to buy\n// future-safety and uses different signature for the name validation function.\n// It also does not directly validate the generateName field, because name\n// generation should have already been performed and it is the result of that\n// generastion that must conform to the nameFn.\nfunc ValidateObjectMetaAccessorWithOpts(meta metav1.Object, isNamespaced bool, nameFn ValidateNameFuncWithErrors, fldPath *field.Path, options ...ObjectMetaValidationOption) field.ErrorList {\n\topts := objectMetaValidationOptions{}\n\tfor _, opt := range options {\n\t\topt(&opts)\n\t}\n\n\tvar allErrs field.ErrorList\n\n\t// generateName is not directly validated here. Types can have\n\t// different rules for name generation, and the nameFn is for validating\n\t// the post-generation data, not the input. In the past we assumed that\n\t// name generation was always \"append 5 random characters\", but that's not\n\t// NECESSARILY true. Also, the nameFn should always be considering the max\n\t// length of the name, and it doesn't know enough about the name generation\n\t// to do that. Also, given a bad generateName, the user will get errors\n\t// for both the generateName and name fields. We will focus validation on\n\t// the name field, which should give a better UX overall.\n\t// TODO(thockin): should we do a max-length check here? e.g. 1K or 4K?\n\n\tif len(meta.GetGenerateName()) != 0 && len(meta.GetName()) == 0 {\n\t\tallErrs = append(allErrs,\n\t\t\tfield.InternalError(fldPath.Child(\"name\"), fmt.Errorf(\"generateName was specified (%q), but no name was generated\", meta.GetGenerateName())))\n\t}\n\tif len(meta.GetName()) == 0 {\n\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"name\"), \"name or generateName is required\"))\n\t} else {\n\t\tallErrs = append(allErrs, nameFn(fldPath.Child(\"name\"), meta.GetName())...)\n\t}\n\n\treturn append(allErrs, validateObjectMetaAccessorWithOptsCommon(meta, isNamespaced, fldPath, &opts)...)\n}\n\n// validateObjectMetaAccessorWithOptsCommon is a shared function for validating\n// the parts of an ObjectMeta with are handled the same in both paths..\nfunc validateObjectMetaAccessorWithOptsCommon(meta metav1.Object, isNamespaced bool, fldPath *field.Path, _ *objectMetaValidationOptions) field.ErrorList {\n\tvar allErrs field.ErrorList\n\n\tif isNamespaced {\n\t\tif len(meta.GetNamespace()) == 0 {\n\t\t\tallErrs = append(allErrs, field.Required(fldPath.Child(\"namespace\"), \"\"))\n\t\t} else {\n\t\t\tfor _, msg := range ValidateNamespaceName(meta.GetNamespace(), false) {\n\t\t\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"namespace\"), meta.GetNamespace(), msg))\n\t\t\t}\n\t\t}\n\t} else {\n\t\tif len(meta.GetNamespace()) != 0 {\n\t\t\t// TODO(thockin): change to \"may not be specified on this type\" or something\n\t\t\tallErrs = append(allErrs, field.Forbidden(fldPath.Child(\"namespace\"), \"not allowed on this type\"))\n\t\t}\n\t}\n\n\tallErrs = append(allErrs, ValidateNonnegativeField(meta.GetGeneration(), fldPath.Child(\"generation\")).MarkCoveredByDeclarative()...)\n\tallErrs = append(allErrs, v1validation.ValidateLabels(meta.GetLabels(), fldPath.Child(\"labels\"))...)\n\tallErrs = append(allErrs, ValidateAnnotations(meta.GetAnnotations(), fldPath.Child(\"annotations\"))...)\n\tallErrs = append(allErrs, ValidateOwnerReferences(meta.GetOwnerReferences(), fldPath.Child(\"ownerReferences\"))...)\n\tallErrs = append(allErrs, ValidateFinalizers(meta.GetFinalizers(), fldPath.Child(\"finalizers\"))...)\n\tallErrs = append(allErrs, v1validation.ValidateManagedFields(meta.GetManagedFields(), fldPath.Child(\"managedFields\"), v1validation.CoveredByDeclarative)...)\n\treturn allErrs\n}\n\n// ValidateFinalizers tests if the finalizers name are valid, and if there are conflicting finalizers.\nfunc ValidateFinalizers(finalizers []string, fldPath *field.Path) field.ErrorList {\n\tallErrs := field.ErrorList{}\n\thasFinalizerOrphanDependents := false\n\thasFinalizerDeleteDependents := false\n\tfor _, finalizer := range finalizers {\n\t\tallErrs = append(allErrs, ValidateFinalizerName(finalizer, fldPath)...)\n\t\tif finalizer == metav1.FinalizerOrphanDependents {\n\t\t\thasFinalizerOrphanDependents = true\n\t\t}\n\t\tif finalizer == metav1.FinalizerDeleteDependents {\n\t\t\thasFinalizerDeleteDependents = true\n\t\t}\n\t}\n\tif hasFinalizerDeleteDependents && hasFinalizerOrphanDependents {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, finalizers, fmt.Sprintf(\"finalizer %s and %s cannot be both set\", metav1.FinalizerOrphanDependents, metav1.FinalizerDeleteDependents)))\n\t}\n\treturn allErrs\n}\n\n// ValidateObjectMetaUpdate validates an object's metadata when updated.\nfunc ValidateObjectMetaUpdate(newMeta, oldMeta *metav1.ObjectMeta, fldPath *field.Path) field.ErrorList {\n\tnewMetadata, err := meta.Accessor(newMeta)\n\tif err != nil {\n\t\tallErrs := field.ErrorList{}\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, newMeta, err.Error()))\n\t\treturn allErrs\n\t}\n\toldMetadata, err := meta.Accessor(oldMeta)\n\tif err != nil {\n\t\tallErrs := field.ErrorList{}\n\t\tallErrs = append(allErrs, field.Invalid(fldPath, oldMeta, err.Error()))\n\t\treturn allErrs\n\t}\n\treturn ValidateObjectMetaAccessorUpdate(newMetadata, oldMetadata, fldPath)\n}\n\n// ValidateObjectMetaAccessorUpdate validates an object's metadata when updated.\nfunc ValidateObjectMetaAccessorUpdate(newMeta, oldMeta metav1.Object, fldPath *field.Path) field.ErrorList {\n\tvar allErrs field.ErrorList\n\n\t// Finalizers cannot be added if the object is already being deleted.\n\tif oldMeta.GetDeletionTimestamp() != nil {\n\t\tallErrs = append(allErrs, ValidateNoNewFinalizers(newMeta.GetFinalizers(), oldMeta.GetFinalizers(), fldPath.Child(\"finalizers\"))...)\n\t}\n\n\t// Reject updates that don't specify a resource version\n\tif len(newMeta.GetResourceVersion()) == 0 {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"resourceVersion\"), newMeta.GetResourceVersion(), \"must be specified for an update\"))\n\t}\n\n\t// Generation shouldn't be decremented\n\tallErrs = append(allErrs, ValidateNonnegativeField(newMeta.GetGeneration(), fldPath.Child(\"generation\")).MarkCoveredByDeclarative()...)\n\tif newMeta.GetGeneration() < oldMeta.GetGeneration() {\n\t\tallErrs = append(allErrs, field.Invalid(fldPath.Child(\"generation\"), newMeta.GetGeneration(), \"must not be decremented\"))\n\t}\n\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetName(), oldMeta.GetName(), fldPath.Child(\"name\"))...)\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetNamespace(), oldMeta.GetNamespace(), fldPath.Child(\"namespace\"))...)\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetUID(), oldMeta.GetUID(), fldPath.Child(\"uid\")).WithOrigin(\"immutable\").MarkCoveredByDeclarative()...)\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetCreationTimestamp(), oldMeta.GetCreationTimestamp(), fldPath.Child(\"creationTimestamp\")).WithOrigin(\"immutable\").MarkCoveredByDeclarative()...)\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetDeletionTimestamp(), oldMeta.GetDeletionTimestamp(), fldPath.Child(\"deletionTimestamp\")).WithOrigin(\"immutable\").MarkCoveredByDeclarative()...)\n\tallErrs = append(allErrs, ValidateImmutableField(newMeta.GetDeletionGracePeriodSeconds(), oldMeta.GetDeletionGracePeriodSeconds(), fldPath.Child(\"deletionGracePeriodSeconds\")).WithOrigin(\"immutable\").MarkCoveredByDeclarative()...)\n\n\tallErrs = append(allErrs, v1validation.ValidateLabels(newMeta.GetLabels(), fldPath.Child(\"labels\"))...)\n\tallErrs = append(allErrs, ValidateAnnotations(newMeta.GetAnnotations(), fldPath.Child(\"annotations\"))...)\n\tallErrs = append(allErrs, ValidateOwnerReferences(newMeta.GetOwnerReferences(), fldPath.Child(\"ownerReferences\"))...)\n\tallErrs = append(allErrs, v1validation.ValidateManagedFields(newMeta.GetManagedFields(), fldPath.Child(\"managedFields\"), v1validation.CoveredByDeclarative)...)\n\n\treturn allErrs\n}\n",
       "text_extraction": "full-v1"
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout",
+      "snapshot_digest": "sha256:91b89fc46210a9c5518eb1dcc61517ad0a7a5d3a167c0a67849f7d595202b09a",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b8s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/dev/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f46b31b5479f42c3ea2610c51d8b1f7dad71c27ea9a3022e1bf06dae752cc853",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: local\n  LOG_LEVEL: debug\nkind: ConfigMap\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    environment: dev\n  name: dev-webapp-config-g98fg659m8\n  namespace: development\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: dev\n  name: dev-webapp\n  namespace: development\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: dev\n  name: dev-webapp\n  namespace: development\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/managed-by: kustomize\n        app.kubernetes.io/name: webapp\n        environment: dev\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: dev-webapp-config-g98fg659m8\n        image: nginx:1.25\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 64Mi\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
+      "snapshot_digest": "sha256:0dc94f447c3d1bd69282863381a96c389b96a31860f29c69a44914fd5170c3ef",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b13s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "88d62d86009d5a37cf93af85e4614f218d0293e875bb4e7b32b4159a244de99f",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: checkout-v2\n  LOG_LEVEL: info\n  REQUEST_TIMEOUT_SECONDS: \"10\"\nkind: ConfigMap\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    environment: production\n  name: prod-webapp-config-968m44m2t9\n  namespace: production\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: production\n  name: prod-webapp\n  namespace: production\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: webapp\n    environment: production\n  name: prod-webapp\n  namespace: production\nspec:\n  replicas: 5\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/managed-by: kustomize\n        app.kubernetes.io/name: webapp\n        environment: production\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: prod-webapp-config-968m44m2t9\n        image: nginx:1.25-alpine\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          limits:\n            cpu: 500m\n            memory: 512Mi\n          requests:\n            cpu: 250m\n            memory: 256Mi\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout",
+      "snapshot_digest": "sha256:fda07da022b69b9d54f183ef8e5f4e77d27ac7233b3cad3e2bdc52d122f8f359",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b13s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/prod/ | grep -E \"name:|namespace:|replicas:|image:|memory:|cpu:|LOG_LEVEL|FEATURE_FLAGS|TIMEOUT\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b9c53c8e4e02e109cf5ee94a687d72362c804ad55318c5c7e501b7c42d9e3aad",
+          "text": "  FEATURE_FLAGS: checkout-v2\n  LOG_LEVEL: info\n  REQUEST_TIMEOUT_SECONDS: \"10\"\n  name: prod-webapp-config-968m44m2t9\n  namespace: production\n    app.kubernetes.io/name: webapp\n  name: prod-webapp\n  namespace: production\n  - name: http\n    app.kubernetes.io/name: webapp\n    app.kubernetes.io/name: webapp\n  name: prod-webapp\n  namespace: production\n  replicas: 5\n      app.kubernetes.io/name: webapp\n        app.kubernetes.io/name: webapp\n            name: prod-webapp-config-968m44m2t9\n        image: nginx:1.25-alpine\n        name: webapp\n            cpu: 500m\n            memory: 512Mi\n            cpu: 250m\n            memory: 256Mi\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+      "snapshot_digest": "sha256:57ea46ad818922ba9cbd615d7611bec92b65f6aab34a1c0f093c9414a90b6125",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b6s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/base/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "075ef8d02c8eb27006a4c672f16395e7b92da4166ea23391fe9bb374b35666dc",
+          "text": "apiVersion: v1\ndata:\n  FEATURE_FLAGS: local\n  LOG_LEVEL: debug\nkind: ConfigMap\nmetadata:\n  name: webapp-config-g98fg659m8\n---\napiVersion: v1\nkind: Service\nmetadata:\n  labels:\n    app.kubernetes.io/name: webapp\n  name: webapp\nspec:\n  ports:\n  - name: http\n    port: 80\n    targetPort: 80\n  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n  name: webapp\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/component: frontend\n        app.kubernetes.io/name: webapp\n    spec:\n      containers:\n      - envFrom:\n        - configMapRef:\n            name: webapp-config-g98fg659m8\n        image: nginx:1.25\n        name: webapp\n        ports:\n        - containerPort: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 64Mi\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout",
+      "snapshot_digest": "sha256:22506e1e36eea0c17db58420aaa277ab321992c18cea04c26ee37ed615432ca8",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b6s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/base/ | grep 'webapp-config'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "08a9b8b609af4c1db1465165bf67947824e780b4111e3f203896559547da6ce4",
+          "text": "  name: webapp-config-g98fg659m8\n            name: webapp-config-g98fg659m8\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout",
+      "snapshot_digest": "sha256:f41383c6b1c0069dab3cadae56a0a391a1da6cbcce63a315184ae37cee2db214",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b8s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/dev/ | grep -A 3 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "a9dd50684a45dbe0d9bcc6119ba35bf7a28ccb3b7edd6e6820ba32395300e394",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n  template:\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s2/stdout",
+      "snapshot_digest": "sha256:65fca77a17c8929b91033598249305d40161d2aca99ed23a7929818c326040d7",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy,svc,configmap -n production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "0f2c39b8d9ace852e64238de7951998f2eca16e986cde54a9c8e505121ee953f",
+          "text": "NAME                          READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/prod-webapp   5/5     5            5           23s\n\nNAME                  TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE\nservice/prod-webapp   ClusterIP   10.96.178.6   <none>        80/TCP    23s\n\nNAME                                      DATA   AGE\nconfigmap/kube-root-ca.crt                1      18s\nconfigmap/prod-webapp-config-968m44m2t9   3      23s\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout",
+      "snapshot_digest": "sha256:7c922e0fcf06feb73e0b898ed303d5907c4424df19c2041d3dadc73661958f10",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply --dry-run=client -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "8afde4680d918adf540010ff2d78c7319becb4bb637419feaf8b34233bb438c3",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created (dry run)\nservice/prod-webapp created (dry run)\ndeployment.apps/prod-webapp created (dry run)\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s2/stdout",
+      "snapshot_digest": "sha256:dd9419105d6fdf9260b1d61431fd72fc32243c444ec1d19932e3bc516b76a37d",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab create namespace development\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "8bb2a252b9999f0ed0244be137962065183edfe2cb510713caaf93d6e6222efc",
+          "text": "namespace/development created\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s3/stdout",
+      "snapshot_digest": "sha256:33c2717bb7430ab705238c81519bfbb9bb294a380f86511bb052fe3911466137",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab create namespace production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "712d62e241a88dee007886ef5aa69fb77b318ebd018848c71681263b2ca9e115",
+          "text": "namespace/production created\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout",
+      "snapshot_digest": "sha256:9d60a1a41b8d37df1161c6acd64a23a16a579485da4f6c4272a04cdf87c46673",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply --dry-run=server -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "a7aec712f22bf06678d6833c74b1578a17504466c7d50d3578cbe04ea52b1f5a",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created (server dry run)\nservice/prod-webapp created (server dry run)\ndeployment.apps/prod-webapp created (server dry run)\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14s5/stdout",
+      "snapshot_digest": "sha256:a54941daed14aac391563c7ecccd520cba820180008ee2a4c5b067a31fb75b7a",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail 'name: prod-webapp' kzlab diff -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "bbdefcc7b933d3ca27b9554b80d51e91d3473a96d18080dbfdf142bd6ad33018",
+          "text": "Failed as expected: diff -u -N /tmp/LIVE-1453991903/apps.v1.Deployment.production.prod-webapp /tmp/MERGED-4154591509/apps.v1.Deployment.production.prod-webapp\n--- /tmp/LIVE-1453991903/apps.v1.Deployment.production.prod-webapp\t2026-12-11 05:05:41.151386750 +0000\n+++ /tmp/MERGED-4154591509/apps.v1.Deployment.production.prod-webapp\t2026-12-11 05:05:41.152386757 +0000\n@@ -0,0 +1,59 @@\n+apiVersion: apps/v1\n+kind: Deployment\n+metadata:\n+  creationTimestamp: \"2026-12-11T05:05:41Z\"\n+  generation: 1\n+  labels:\n+    app.kubernetes.io/component: frontend\n+    app.kubernetes.io/managed-by: kustomize\n+    app.kubernetes.io/name: webapp\n+    environment: production\n+  name: prod-webapp\n+  namespace: production\n+  uid: b3e3530c-e3b0-4dbc-9b01-3f696e2a0334\n+spec:\n+  progressDeadlineSeconds: 600\n+  replicas: 5\n+  revisionHistoryLimit: 10\n+  selector:\n+    matchLabels:\n+      app.kubernetes.io/component: frontend\n+      app.kubernetes.io/name: webapp\n+  strategy:\n+    rollingUpdate:\n+      maxSurge: 25%\n+      maxUnavailable: 25%\n+    type: RollingUpdate\n+  template:\n+    metadata:\n+      labels:\n+        app.kubernetes.io/component: frontend\n+        app.kubernetes.io/managed-by: kustomize\n+        app.kubernetes.io/name: webapp\n+        environment: production\n+    spec:\n+      containers:\n+      - envFrom:\n+        - configMapRef:\n+            name: prod-webapp-config-968m44m2t9\n+        image: nginx:1.25-alpine\n+        imagePullPolicy: IfNotPresent\n+        name: webapp\n+        ports:\n+        - containerPort: 80\n+          protocol: TCP\n+        resources:\n+          limits:\n+            cpu: 500m\n+            memory: 512Mi\n+          requests:\n+            cpu: 250m\n+            memory: 256Mi\n+        terminationMessagePath: /dev/termination-log\n+        terminationMessagePolicy: File\n+      dnsPolicy: ClusterFirst\n+      restartPolicy: Always\n+      schedulerName: default-scheduler\n+      securityContext: {}\n+      terminationGracePeriodSeconds: 30\n+status: {}\ndiff -u -N /tmp/LIVE-1453991903/v1.ConfigMap.production.prod-webapp-config-968m44m2t9 /tmp/MERGED-4154591509/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\n--- /tmp/LIVE-1453991903/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\t2026-12-11 05:05:41.143386697 +0000\n+++ /tmp/MERGED-4154591509/v1.ConfigMap.production.prod-webapp-config-968m44m2t9\t2026-12-11 05:05:41.143386697 +0000\n@@ -0,0 +1,14 @@\n+apiVersion: v1\n+data:\n+  FEATURE_FLAGS: checkout-v2\n+  LOG_LEVEL: info\n+  REQUEST_TIMEOUT_SECONDS: \"10\"\n+kind: ConfigMap\n+metadata:\n+  creationTimestamp: \"2026-12-11T05:05:41Z\"\n+  labels:\n+    app.kubernetes.io/managed-by: kustomize\n+    environment: production\n+  name: prod-webapp-config-968m44m2t9\n+  namespace: production\n+  uid: b6456c56-057f-4b0c-9bda-54f3b8dd7564\ndiff -u -N /tmp/LIVE-1453991903/v1.Service.production.prod-webapp /tmp/MERGED-4154591509/v1.Service.production.prod-webapp\n--- /tmp/LIVE-1453991903/v1.Service.production.prod-webapp\t2026-12-11 05:05:41.147386723 +0000\n+++ /tmp/MERGED-4154591509/v1.Service.production.prod-webapp\t2026-12-11 05:05:41.147386723 +0000\n@@ -0,0 +1,31 @@\n+apiVersion: v1\n+kind: Service\n+metadata:\n+  creationTimestamp: \"2026-12-11T05:05:41Z\"\n+  labels:\n+    app.kubernetes.io/managed-by: kustomize\n+    app.kubernetes.io/name: webapp\n+    environment: production\n+  name: prod-webapp\n+  namespace: production\n+  uid: 7c3fb07a-539b-406e-8838-af26164ff0cd\n+spec:\n+  clusterIP: 10.96.0.0\n+  clusterIPs:\n+  - 10.96.0.0\n+  internalTrafficPolicy: Cluster\n+  ipFamilies:\n+  - IPv4\n+  ipFamilyPolicy: SingleStack\n+  ports:\n+  - name: http\n+    port: 80\n+    protocol: TCP\n+    targetPort: 80\n+  selector:\n+    app.kubernetes.io/component: frontend\n+    app.kubernetes.io/name: webapp\n+  sessionAffinity: None\n+  type: ClusterIP\n+status:\n+  loadBalancer: {}\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s3/stdout",
+      "snapshot_digest": "sha256:e43409624b6346783461bc1f8a05fa939f2c52c3f6d1a192cebdba2f7e9a543b",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab rollout status deployment/dev-webapp -n development --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "620bd5aec43f4418a40b0b17b56dc0341f7ace3eb855ac3a94d9d47daafc3da7",
+          "text": "Waiting for deployment spec update to be observed...\nWaiting for deployment spec update to be observed...\nWaiting for deployment \"dev-webapp\" rollout to finish: 0 out of 1 new replicas have been updated...\nWaiting for deployment \"dev-webapp\" rollout to finish: 0 of 1 updated replicas are available...\ndeployment \"dev-webapp\" successfully rolled out\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s4/stdout",
+      "snapshot_digest": "sha256:85be081f666c91b838be098fd747328077b7c8d3f84aa50ef8a83d419ca45217",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab rollout status deployment/prod-webapp -n production --timeout=180s\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f56ec711f88485468ed0269dbbe31cc1d228f65b18eeb6e453a80db7043084ef",
+          "text": "Waiting for deployment \"prod-webapp\" rollout to finish: 0 of 5 updated replicas are available...\nWaiting for deployment \"prod-webapp\" rollout to finish: 1 of 5 updated replicas are available...\nWaiting for deployment \"prod-webapp\" rollout to finish: 2 of 5 updated replicas are available...\nWaiting for deployment \"prod-webapp\" rollout to finish: 3 of 5 updated replicas are available...\nWaiting for deployment \"prod-webapp\" rollout to finish: 4 of 5 updated replicas are available...\ndeployment \"prod-webapp\" successfully rolled out\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout",
+      "snapshot_digest": "sha256:0de23b08aed0f82b5b347e3718536e9742ae34e6949f4bd54bea96dd8c99989a",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply -k webapp/overlays/dev/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "2944d1cf17440b68cb5621cfde41827a02a5ad02af49cb8a075882822b53d57f",
+          "text": "configmap/dev-webapp-config-g98fg659m8 created\nservice/dev-webapp created\ndeployment.apps/dev-webapp created\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15s2/stdout",
+      "snapshot_digest": "sha256:f57bea4d3116ca0ed75cbfcea9d4b3d7c893b4ce5e4981f9d75c1e15c53a70f4",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab apply -k webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "10eb80ae75b7a48f4a37659ccbb8ed80dbff7ce70f42f5ac163ded21c52aa9f5",
+          "text": "configmap/prod-webapp-config-968m44m2t9 created\nservice/prod-webapp created\ndeployment.apps/prod-webapp created\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s1/stdout",
+      "snapshot_digest": "sha256:a1132fb100ffb37658220e42ea095b2276fa0d2fd5d00c63dc42b04d2b13a973",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy,svc,configmap -n development\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "6afc12b8eba19c56be0581b1052add59be5f8c5bc2bd63ccba42f2e5690cf7a5",
+          "text": "NAME                         READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/dev-webapp   1/1     1            1           23s\n\nNAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE\nservice/dev-webapp   ClusterIP   10.96.205.34   <none>        80/TCP    23s\n\nNAME                                     DATA   AGE\nconfigmap/dev-webapp-config-g98fg659m8   2      23s\nconfigmap/kube-root-ca.crt               1      18s\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s3/stdout",
+      "snapshot_digest": "sha256:ff5be2509ca2c393f9f47d08a5a60554345dda3891c3a3712ec9af82e9ae1fa2",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+          "text": "5\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s4/stdout",
+      "snapshot_digest": "sha256:718097f8101448c2fedfbc763fc7f6b87f03732cb14c80c0968a4bf79e051020",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "41a06583ccbe5d2efae26f73e7b67f7c13b29b622e4b546038c2e57a5bd4e591",
+          "text": "nginx:1.25-alpine\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s5/stdout",
+      "snapshot_digest": "sha256:d752f4e4dfd99a2cb0a1f9e9cc9355fbc354ca6c4f0e67e160bdb99857ca46c9",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get pods -n production -l environment=production\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9f6db812257dc600ddd2c8d6a20e662c04578ec0fff38a5c428a3725241c7908",
+          "text": "NAME                           READY   STATUS    RESTARTS   AGE\nprod-webapp-69946968d8-4zj59   1/1     Running   0          17s\nprod-webapp-69946968d8-cg9rp   1/1     Running   0          17s\nprod-webapp-69946968d8-nwjxq   1/1     Running   0          17s\nprod-webapp-69946968d8-x8wcv   1/1     Running   0          17s\nprod-webapp-69946968d8-xkxm8   1/1     Running   0          17s\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16s6/stdout",
+      "snapshot_digest": "sha256:ca015b19984aa6c03650b7f2086f9ca5de96d08ce782085316b413d41f34217a",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "96bac4de3ce48eccdafa38eb18e0581fe70d26b8d8d5a74ca8af79c77658dcde",
+          "text": "info\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s3/stderr",
+      "snapshot_digest": "sha256:4c3eac1e69e07806672d1ec005978307f104ea879ff43dffad8702ae37186cf1",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s3",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stderr",
+      "snapshot_digest": "sha256:a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s4",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "cd551b1b79cc96543ba0442ae6862de7450a2c518add27cac89c6268453859e3",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n    team: web\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n      team: web\n  template:\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s4/stdout",
+      "snapshot_digest": "sha256:a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "8a7a9dda2fad391484c3eecaa4161364533a126c5bf227aa01cc964043bc15ce",
+          "text": "# Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n"
+        },
+        "stdout": {
+          "sha256": "cd551b1b79cc96543ba0442ae6862de7450a2c518add27cac89c6268453859e3",
+          "text": "  selector:\n    app.kubernetes.io/component: frontend\n    app.kubernetes.io/name: webapp\n    team: web\n---\n--\n  selector:\n    matchLabels:\n      app.kubernetes.io/component: frontend\n      app.kubernetes.io/name: webapp\n      team: web\n  template:\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17s5/stdout",
+      "snapshot_digest": "sha256:274ee4cbf36c8965efe38c8ecb8eea9d69bead2638ee499f2abe5a8e4f07871c",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail 'field is immutable' kzlab apply --dry-run=server -k webapp/overlays/legacy/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "62a193c4dfd6677263b452c367371b2f61c8a495cc3d897b1cdbe766777e0cfe",
+          "text": "Failed as expected: # Warning: 'bases' is deprecated. Please use 'resources' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\n# Warning: 'commonLabels' is deprecated. Please use 'labels' instead. Run 'kustomize edit fix' to update your Kustomization automatically.\nconfigmap/dev-webapp-config-g98fg659m8 configured (server dry run)\nservice/dev-webapp configured (server dry run)\nThe Deployment \"dev-webapp\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/component\":\"frontend\",\"app.kubernetes.io/name\":\"webapp\",\"team\":\"web\"}}: field is immutable\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s3/stdout",
+      "snapshot_digest": "sha256:4948990816d877727284e16655087c7c7fab02106d3c7f84b4e56288b46a498e",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "diff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b81e93b5faf135cd01540a813c42431f9e28c3ab1fd4174dbfeca25a3bf3b8d3",
+          "text": "renders identical\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout",
+      "snapshot_digest": "sha256:5d8db577c0d0771af19d0507355961121ad8a18e99a6e3e13a0fbc54df02f13c",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{\"\\n\"}'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "670f2133e221b4e4855c7dab5089cdcf173eefe4e9c02629efde6d2921298aa2",
+          "text": "{\"app.kubernetes.io/component\":\"frontend\",\"app.kubernetes.io/name\":\"webapp\"}\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19s3/stdout",
+      "snapshot_digest": "sha256:c2ef22377d8e6675e7c4d37956746d49e681e7df48aeabc6e1a69f05ea992399",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b19s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "kzlab_must_fail \"accumulating resources from '../base'\" kzlab kustomize webapp/overlays/prod/\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "782d80a1694c25c7446b273404be919bef0058a79b8ba5c54d7bee358ebae523",
+          "text": "Failed as expected: error: accumulating resources: accumulation err='accumulating resources from '../base': evalsymlink failure on '/tmp/cka-kustomize.48xXO3r3/webapp/overlays/base' : lstat /tmp/cka-kustomize.48xXO3r3/webapp/overlays/base: no such file or directory': must build at directory: not a valid directory: evalsymlink failure on '/tmp/cka-kustomize.48xXO3r3/webapp/overlays/base' : lstat /tmp/cka-kustomize.48xXO3r3/webapp/overlays/base: no such file or directory\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20s3/stdout",
+      "snapshot_digest": "sha256:51635dbe2fe4f47cc35d1b00cbc31ecb9dbc549fc7c0032d7e9d5bb2a99ffb5f",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b20s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": " echo \"diff exit status: $?\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "32d478b033b9f5d1253037c46482a363d168e34346de67f75c4b0ea09c034925",
+          "text": "diff exit status: 0\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stderr",
+      "snapshot_digest": "sha256:184a30f5a513572e0612a2253cdb3360cadf74c800c2360e537b5a9ce57b6d65",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21s2",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "if ! kzlab_cleanup; then\n  echo \"kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "23bcc135781f68b1641ffbc7b6f95367f133301b3304c41cbb4af2d4dc4d154e",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-kz-48xxo3r3\" ...\nDeleted nodes: [\"cka-kz-48xxo3r3-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "0b80bdbbc832a35eee2c5c3ad81d4127306936d1f72bac8aade2196bd70b5076",
+          "text": "Removed kind cluster cka-kz-48xxo3r3 and /tmp/cka-kustomize.48xXO3r3.\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21s2/stdout",
+      "snapshot_digest": "sha256:184a30f5a513572e0612a2253cdb3360cadf74c800c2360e537b5a9ce57b6d65",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "if ! kzlab_cleanup; then\n  echo \"kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again.\" >&2\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "23bcc135781f68b1641ffbc7b6f95367f133301b3304c41cbb4af2d4dc4d154e",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nDeleting cluster \"cka-kz-48xxo3r3\" ...\nDeleted nodes: [\"cka-kz-48xxo3r3-control-plane\"]\nusing docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "0b80bdbbc832a35eee2c5c3ad81d4127306936d1f72bac8aade2196bd70b5076",
+          "text": "Removed kind cluster cka-kz-48xxo3r3 and /tmp/cka-kustomize.48xXO3r3.\n"
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v1/state",
+      "snapshot_digest": "sha256:f04212bae1927bba8489c425a52a49557a76e932f994e4f9323e1795a75cdaa0",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b1v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ $KZLAB_CREATED == true && -f $KZLAB_DIR/kubeconfig && $(<\"$KZLAB_DIR/docker-id\") == \"$KZLAB_DOCKER_ID\" && $PWD == \"$KZLAB_DIR\" ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b1v2/state",
+      "snapshot_digest": "sha256:2dcf8649d1d084f8459a6974d09321be0c6a59b3e3e827b5247400f2e6d99412",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b1v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$KZLAB_CLUSTER\" <<<\"$clusters\"",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e5401e59473a36e999328ff52697e54c85e2f050c9875b7baf4e5a55f3b7d2b4",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\n"
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b2v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b2v1/state",
+      "snapshot_digest": "sha256:757853c9b5d350fd529380cb71546809df557ecb8c777223dab040e26e47be64",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b2v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -d webapp/base && -d webapp/overlays/dev && -d webapp/overlays/prod/config ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b3v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b3v1/state",
+      "snapshot_digest": "sha256:b14f8c63aa6c49fcab0dba5a60d65e9a83032fd966d6e023691187328a5fd0a8",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b3v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/base/deployment.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b4v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b4v1/state",
+      "snapshot_digest": "sha256:088f8cd59e681197bb52ade970bab7fd369c51099a3189b45d25c87e4b76da84",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b4v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/base/service.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b5v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b5v1/state",
+      "snapshot_digest": "sha256:939b2cfb00472537abf4f3ce804421fd6c461675dfacf65de9d49b6798cbdfc3",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b5v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/base/kustomization.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b6v1/state",
+      "snapshot_digest": "sha256:2ec89a5db8fdc0b01ae6230b226d41e9d57c94f1a9a150a7e6d216bfcf7c8015",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b6v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "out=$(kzlab kustomize webapp/base/) && [[ $out == *'name: webapp'* && $out == *'webapp-config-'* && $out == *'FEATURE_FLAGS: local'* && $out == *'LOG_LEVEL: debug'* && $out != *'namespace:'* ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b7v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b7v1/state",
+      "snapshot_digest": "sha256:bac57a492ab486cdca081e78d1b04ac1a6eaeb0e15de6ef21e8cc3520fc9c279",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b7v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/overlays/dev/kustomization.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b8v1/state",
+      "snapshot_digest": "sha256:8c61c752eadcc9ea53a6715dd723af8b37308879e2497323fda495e4996611f9",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b8v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "out=$(kzlab kustomize webapp/overlays/dev/) && [[ $out == *'name: dev-webapp'* && $out == *'namespace: development'* && $out == *'image: nginx:1.25'* && $out != *'nginx:1.25-alpine'* && $out != *'replicas: 5'* ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b9v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b9v1/state",
+      "snapshot_digest": "sha256:247bd093efe661155f0781b339296dbf91fc806fdf5c7ba4a9012ffcfb53be4c",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b9v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/overlays/prod/config/app.env ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b10v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b10v1/state",
+      "snapshot_digest": "sha256:e1e9400957e9c7c6198a493a5824aefa000250c1b7945debd7685c7fafef3ffb",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b10v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/overlays/prod/patch-replicas.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b11v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b11v1/state",
+      "snapshot_digest": "sha256:6b36cbbd6192d9bb57934bf0bef7c9182f94d675a15813385e19565e505d46ca",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b11v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/overlays/prod/patch-resources.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b12v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b12v1/state",
+      "snapshot_digest": "sha256:57fe851ba1892f77d96aad78182f211cf11eac6a8ef95faa39804a1b3e8e4b5f",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b12v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/overlays/prod/kustomization.yaml ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b13v1/state",
+      "snapshot_digest": "sha256:8505f8472dd1eff1268e108e504152f2e6c6e9a8894baa048145549f8d946477",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b13v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "out=$(kzlab kustomize webapp/overlays/prod/) && [[ $out == *'name: prod-webapp'* && $out == *'namespace: production'* && $out == *'replicas: 5'* && $out == *'nginx:1.25-alpine'* && $out == *'LOG_LEVEL: info'* && $out == *'FEATURE_FLAGS: checkout-v2'* && $out == *'REQUEST_TIMEOUT_SECONDS'* && $out != *'LOG_LEVEL: debug'* && $out != *'FEATURE_FLAGS: local'* ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v1/state",
+      "snapshot_digest": "sha256:5a83a65b44fc8f4c75189218f482218f281b6d626bd621f3c96fa204936417b7",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "test \"$(kzlab get ns development -o jsonpath='{.metadata.name}')\" = development && test \"$(kzlab get ns production -o jsonpath='{.metadata.name}')\" = production",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b14v2/state",
+      "snapshot_digest": "sha256:37499211eff3c579fd51be4268b5812f449add11fe6d5e3bcb2f1d7530397e93",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b14v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "out=$(kzlab get deploy,svc,configmap -n production -o name) && [[ -z $out ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v1/state",
+      "snapshot_digest": "sha256:f379b460a6bb95efb637aebd2898af986a61b4844977634befcf324458aa4849",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "test \"$(kzlab get deploy dev-webapp -n development -o jsonpath='{.status.readyReplicas}')\" = 1",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b15v2/state",
+      "snapshot_digest": "sha256:3deaacd26b1ceec2614030e5fef1f6022c1533b861b512c8560c322cbd8c515e",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b15v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.status.readyReplicas}')\" = 5",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b16v1/state",
+      "snapshot_digest": "sha256:3f04fd40540413f69ab3a128674317820a351490e9f06118545277a13e4c7bba",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b16v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}')\" = 5 && test \"$(kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}')\" = nginx:1.25-alpine && test \"$(kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL)\" = info",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v1/state",
+      "snapshot_digest": "sha256:f12b3b1de9f14f8a8cfa1b3095e3d03e841219f3bdefdbdacfa24bbb1cdcead3",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -s webapp/legacy-old.yaml ]] && grep -q 'team: web' webapp/legacy-old.yaml",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b17v2/state",
+      "snapshot_digest": "sha256:936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b17v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\"app.kubernetes.io/name\":\"webapp\"'* ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v1/state",
+      "snapshot_digest": "sha256:6c98578deb63283b21e7debd0541c430c2d0a5e92a7ddabd9338ee242c5030ab",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "cmp -s webapp/legacy-old.yaml webapp/legacy-new.yaml",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b18v2/state",
+      "snapshot_digest": "sha256:936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b18v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "sel=$(kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}') && [[ $sel != *team* && $sel == *'\"app.kubernetes.io/name\":\"webapp\"'* ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b19v1/state",
+      "snapshot_digest": "sha256:38809d4367d1971f617672c74879b963a28f5ded41dacc03ea52156311a7a267",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b19v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "! cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b20v1/state",
+      "snapshot_digest": "sha256:9d70a57617ec8ff7d6529dd3f26c73ea22ba4281487f2b9d5fe723f7d1f504b8",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b20v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "cmp -s prod-kustomization.good webapp/overlays/prod/kustomization.yaml",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v1/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v1/state",
+      "snapshot_digest": "sha256:a246074f3e342b95decf05fe73e626a1cec6632a4ceda8197f5767688459f4ea",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ -z ${KZLAB_DIR+x} && -z ${KZLAB_CLUSTER+x} && -z ${KZLAB_CREATED+x} && -z ${KZLAB_DOCKER_ID+x} && -z ${KZLAB_HOME+x} ]] && ! declare -F kzlab >/dev/null && ! declare -F kzlab_must_fail >/dev/null",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v2/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v2/state",
+      "snapshot_digest": "sha256:8b043513d6d1792699c3d0c9c33ae3a3de92634cee7d08975ffdb8379e26e3c1",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-kz-' <<<\"$clusters\"",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "9e530da4a136561b74bfd8816400d043377ae34c9a2bb49c9e003253df4af51a",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nNo kind clusters found.\n"
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v3/state": {
+      "retrieval_uri": "lab-run://16489113230/scripts/labs/proofs/cka-1.4-kustomize.json/b21v3/state",
+      "snapshot_digest": "sha256:874defcf454a43642a13882532b82de25141f7a835838c9a35f3a8ac2b07898f",
+      "lab_run": {
+        "artifact_id": 16489113230,
+        "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+        "statement": "b21v3",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "! compgen -G '/tmp/cka-kustomize.*' >/dev/null",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
     }
   },
   "notes": "Author proposals for CKA 1.4. Verify the page against the listed source candidates and record any omitted claims. Hosted lab observations bind to the matching page and proof on the main-push run.",
@@ -14892,6 +16797,189 @@
       "kind": "link",
       "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md",
       "reason": "The canonical GitHub reading links identify release files whose retained bytes use the v1.37.0 tagged repository tree. The 1.36 update on the same line is bound separately."
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0272",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0321",
+      "literal": "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go",
+      "reason": "This claim is a hosted lab observation. The links and command words on the same page line document the tool; the observation is the evidence, and a lab claim cannot cite those pages.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA14-F0236",
+      "literal": "metadata.labels",
+      "reason": "The rendered YAML stores labels as the labels child of metadata, rather than a dotted key."
     }
-  ]
+  ],
+  "lab_runs": {
+    "16489113230": {
+      "manifest": "8cdfc47bd5635336c9a80f27f4c9afe002a1709fc094b0c7ac954a054d90714b  cka-1.4-kustomize/index.json\n80bf7f4ddc6ca6ff844030566c43de08b436f2a03a29d6d90473b522d54e3215  cka-2.1-pods/index.json\nd1b97f3a17bc21257f4b3973b651a8847a0ac0eeb8c628f03b59eaaef77fb788  cn101-1.3-what-is-kubernetes/index.json\nddfe760767c9688c48c828f5cbe90a658ad5c7c41522c25ce85f237eed3dd74f  gdd-3-interactive-rebasing/index.json\n60bd271915e1ca843f6adf87a580b18784add48350da012f4d4e4fd58f6982f7  gdd-7-remotes-prs/index.json\n28b67f9ca069a6fc37cadac0eb212472ef8b7e485cf50376854bf5172d026f91  kb-1.2-kubectl-basics/index.json\n2bf368705025b6350023c165c5a93c0477db79255bcc2bc72a25574dd30b6413  kb-1.6-configmaps-secrets/index.json\n41a896753a67f24ad4e861ce614d876ce1869df29de4b452e70afefd4dbf1dd2  md-1.2-gitops/index.json\n371cd15ede2e10a505daa5ef42c01d1eb3a8f62833d18368ffe384c94e63b2d8  pd-1.2-declarative-vs-imperative/index.json\n490c828b3591c58317efb5e477c18e1bd15ab7063a61c0b31b248c0b04fee8e7  ztt-0.3-first-commands/index.json\nf9dc68ca6de5bf78ce8a2aa2d5db43f354f13c400afe820ad31c4e4ff8cc1089  ztt-0.7-what-is-networking/index.json\n",
+      "archive_digest": "sha256:128b6305ce30259712423fbc1b8d3aa851f87388763b3be6e2e9f9ccc93a9849",
+      "proofs": {
+        "scripts/labs/proofs/cka-1.4-kustomize.json": {
+          "blocks": {
+            "1": "PASS",
+            "10": "PASS",
+            "11": "PASS",
+            "12": "PASS",
+            "13": "PASS",
+            "14": "PASS",
+            "15": "PASS",
+            "16": "PASS",
+            "17": "PASS",
+            "18": "PASS",
+            "19": "PASS",
+            "2": "PASS",
+            "20": "PASS",
+            "21": "PASS",
+            "3": "PASS",
+            "4": "PASS",
+            "5": "PASS",
+            "6": "PASS",
+            "7": "PASS",
+            "8": "PASS",
+            "9": "PASS"
+          },
+          "checkout": "4994df3a22cf09a234c4ac56ffd2d7101dedefe2",
+          "event": "push",
+          "job_id": 149756274731,
+          "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+          "page_sha256": "fe9da75cbee52ceb670c900050b9a110540a4ceda3292baf928bdc83c6be9f87",
+          "proof": "scripts/labs/proofs/cka-1.4-kustomize.json",
+          "proof_sha256": "efc9226dadac702ed07d13bd745d366abd9f541ac165aee410703bace4203bee",
+          "ref": "refs/heads/main",
+          "repository": "kube-dojo/kube-dojo.github.io",
+          "run_attempt": 1,
+          "run_id": 48717727780,
+          "schema": "kubedojo.lab_run.v1",
+          "statements": {
+            "b10s1": "815f6fbad985b7f6d520de07bc0627037e7b53be76536ce2b6f2d1b057a8fa97",
+            "b10v1": "e1e9400957e9c7c6198a493a5824aefa000250c1b7945debd7685c7fafef3ffb",
+            "b11s1": "ef1c5e6e30c2a3398268d45c6add0e747ce062b6cbf6a5b879854b68ce2f4754",
+            "b11v1": "6b36cbbd6192d9bb57934bf0bef7c9182f94d675a15813385e19565e505d46ca",
+            "b12s1": "1b3029eb86f14af8335da68b99cc9d6dcbfaaab399dcfda942179f54a4d032c1",
+            "b12v1": "57fe851ba1892f77d96aad78182f211cf11eac6a8ef95faa39804a1b3e8e4b5f",
+            "b13s1": "0dc94f447c3d1bd69282863381a96c389b96a31860f29c69a44914fd5170c3ef",
+            "b13s2": "fda07da022b69b9d54f183ef8e5f4e77d27ac7233b3cad3e2bdc52d122f8f359",
+            "b13v1": "8505f8472dd1eff1268e108e504152f2e6c6e9a8894baa048145549f8d946477",
+            "b14s1": "7c922e0fcf06feb73e0b898ed303d5907c4424df19c2041d3dadc73661958f10",
+            "b14s2": "dd9419105d6fdf9260b1d61431fd72fc32243c444ec1d19932e3bc516b76a37d",
+            "b14s3": "33c2717bb7430ab705238c81519bfbb9bb294a380f86511bb052fe3911466137",
+            "b14s4": "9d60a1a41b8d37df1161c6acd64a23a16a579485da4f6c4272a04cdf87c46673",
+            "b14s5": "a54941daed14aac391563c7ecccd520cba820180008ee2a4c5b067a31fb75b7a",
+            "b14v1": "5a83a65b44fc8f4c75189218f482218f281b6d626bd621f3c96fa204936417b7",
+            "b14v2": "37499211eff3c579fd51be4268b5812f449add11fe6d5e3bcb2f1d7530397e93",
+            "b15s1": "0de23b08aed0f82b5b347e3718536e9742ae34e6949f4bd54bea96dd8c99989a",
+            "b15s2": "f57bea4d3116ca0ed75cbfcea9d4b3d7c893b4ce5e4981f9d75c1e15c53a70f4",
+            "b15s3": "e43409624b6346783461bc1f8a05fa939f2c52c3f6d1a192cebdba2f7e9a543b",
+            "b15s4": "85be081f666c91b838be098fd747328077b7c8d3f84aa50ef8a83d419ca45217",
+            "b15v1": "f379b460a6bb95efb637aebd2898af986a61b4844977634befcf324458aa4849",
+            "b15v2": "3deaacd26b1ceec2614030e5fef1f6022c1533b861b512c8560c322cbd8c515e",
+            "b16s1": "a1132fb100ffb37658220e42ea095b2276fa0d2fd5d00c63dc42b04d2b13a973",
+            "b16s2": "65fca77a17c8929b91033598249305d40161d2aca99ed23a7929818c326040d7",
+            "b16s3": "ff5be2509ca2c393f9f47d08a5a60554345dda3891c3a3712ec9af82e9ae1fa2",
+            "b16s4": "718097f8101448c2fedfbc763fc7f6b87f03732cb14c80c0968a4bf79e051020",
+            "b16s5": "d752f4e4dfd99a2cb0a1f9e9cc9355fbc354ca6c4f0e67e160bdb99857ca46c9",
+            "b16s6": "ca015b19984aa6c03650b7f2086f9ca5de96d08ce782085316b413d41f34217a",
+            "b16v1": "3f04fd40540413f69ab3a128674317820a351490e9f06118545277a13e4c7bba",
+            "b17s1": "daedbfdca26e66803f3bbca7bbb1ef626fb8aee0ad7e756f19307b5f93ce562d",
+            "b17s2": "cd2dcc3d0978b3a8f38a828943e68981d03b5504a74dffb6cb2fa0f374d702b7",
+            "b17s3": "4c3eac1e69e07806672d1ec005978307f104ea879ff43dffad8702ae37186cf1",
+            "b17s4": "a923b2649efce5e4be43350bcc0f07ac62773efe26c962b33abbe1195f331986",
+            "b17s5": "274ee4cbf36c8965efe38c8ecb8eea9d69bead2638ee499f2abe5a8e4f07871c",
+            "b17v1": "f12b3b1de9f14f8a8cfa1b3095e3d03e841219f3bdefdbdacfa24bbb1cdcead3",
+            "b17v2": "936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+            "b18s1": "40d0c17e4e9e15cea30cba515c5b6ddfb219fc6759ee2df30c9f378d7d6c8d56",
+            "b18s2": "816208f0c75fe73cb1b5a3a291d73cb012dfb1ca5d26436cbdba3d32c9350105",
+            "b18s3": "4948990816d877727284e16655087c7c7fab02106d3c7f84b4e56288b46a498e",
+            "b18s4": "5d8db577c0d0771af19d0507355961121ad8a18e99a6e3e13a0fbc54df02f13c",
+            "b18v1": "6c98578deb63283b21e7debd0541c430c2d0a5e92a7ddabd9338ee242c5030ab",
+            "b18v2": "936ed0c545be99898cfc412cd03ac1c798396fecf2056d884fcdd18447a205a4",
+            "b19s1": "15cb5c98e9ba0121bf07bde3e62ea6c74bb7838d064cb5977f9917acbb84b145",
+            "b19s2": "a0d8212b9cebe7771e58d3cf838933ef0ba4a3e12ae7b28459ab24006f7f4260",
+            "b19s3": "c2ef22377d8e6675e7c4d37956746d49e681e7df48aeabc6e1a69f05ea992399",
+            "b19v1": "38809d4367d1971f617672c74879b963a28f5ded41dacc03ea52156311a7a267",
+            "b1s1": "c2aaa808ccfe2bcfa7cf67b723dc1590a97733261582952027e843f508ff979e",
+            "b1s2": "461a67bef43465aa837cd8348894d6c5b71865c15b46501f4808c03a90631787",
+            "b1s3": "24cafc2a95899924ca27f2ab8a245427ded7fa2fc2cfb249420b573ee88d8dd5",
+            "b1s4": "782c3b68315695d1b55ef5d467b578a8cfb13977d0dc5a7d9b3cbe50ef43bdc9",
+            "b1v1": "f04212bae1927bba8489c425a52a49557a76e932f994e4f9323e1795a75cdaa0",
+            "b1v2": "2dcf8649d1d084f8459a6974d09321be0c6a59b3e3e827b5247400f2e6d99412",
+            "b20s1": "fb6c44460d3203325d4019e9394d404d4c25c5763f0f44fa8e5d3eaa66eb3166",
+            "b20s2": "ce20e22dafe3476804818d912bb7495bfd48ae02a2c6f60ce875f553fb10aa2a",
+            "b20s3": "51635dbe2fe4f47cc35d1b00cbc31ecb9dbc549fc7c0032d7e9d5bb2a99ffb5f",
+            "b20v1": "9d70a57617ec8ff7d6529dd3f26c73ea22ba4281487f2b9d5fe723f7d1f504b8",
+            "b21s1": "455e45e91e6872129dbeffdb9cdf560f93d84c55adcefe0669e996c3995b0425",
+            "b21s2": "184a30f5a513572e0612a2253cdb3360cadf74c800c2360e537b5a9ce57b6d65",
+            "b21v1": "a246074f3e342b95decf05fe73e626a1cec6632a4ceda8197f5767688459f4ea",
+            "b21v2": "8b043513d6d1792699c3d0c9c33ae3a3de92634cee7d08975ffdb8379e26e3c1",
+            "b21v3": "874defcf454a43642a13882532b82de25141f7a835838c9a35f3a8ac2b07898f",
+            "b2s1": "f1a2e8f9568ccbb4d325b259a0729d76772459ddd7a063cec7929cbc6f7a8e14",
+            "b2s2": "04a11068d52e1639edf6d9640513d0b2e745e67f8ad48ba701755ac08082b2b4",
+            "b2s3": "d3f9d582347d553f61c662aa03fc45f5737f8f9221283cd1318af2135f28fa82",
+            "b2s4": "04407af3ea11278a15c67ff4ac0fd70f9d0c320d2195fa2fe1b87978474de1d6",
+            "b2v1": "757853c9b5d350fd529380cb71546809df557ecb8c777223dab040e26e47be64",
+            "b3s1": "fc359f569287eb1c0ba6ba9cd1e8a07ad2af410cda0b54efaafdb2d3f0b23a24",
+            "b3v1": "b14f8c63aa6c49fcab0dba5a60d65e9a83032fd966d6e023691187328a5fd0a8",
+            "b4s1": "f889d0f511ae52709c560240e5028c601c33be9c9eaa8be026e6f2d5dd3edc0d",
+            "b4v1": "088f8cd59e681197bb52ade970bab7fd369c51099a3189b45d25c87e4b76da84",
+            "b5s1": "548779f77d5a0d71dd391a3112756846ee5f44a1d9846f5a15744eec93e1d522",
+            "b5v1": "939b2cfb00472537abf4f3ce804421fd6c461675dfacf65de9d49b6798cbdfc3",
+            "b6s1": "57ea46ad818922ba9cbd615d7611bec92b65f6aab34a1c0f093c9414a90b6125",
+            "b6s2": "22506e1e36eea0c17db58420aaa277ab321992c18cea04c26ee37ed615432ca8",
+            "b6v1": "2ec89a5db8fdc0b01ae6230b226d41e9d57c94f1a9a150a7e6d216bfcf7c8015",
+            "b7s1": "de09f9b4c9cc5730050e7e7bb2fc38c3f601d7c6e61fbcb9910b64e87d1cbd1d",
+            "b7v1": "bac57a492ab486cdca081e78d1b04ac1a6eaeb0e15de6ef21e8cc3520fc9c279",
+            "b8s1": "91b89fc46210a9c5518eb1dcc61517ad0a7a5d3a167c0a67849f7d595202b09a",
+            "b8s2": "f41383c6b1c0069dab3cadae56a0a391a1da6cbcce63a315184ae37cee2db214",
+            "b8v1": "8c61c752eadcc9ea53a6715dd723af8b37308879e2497323fda495e4996611f9",
+            "b9s1": "e0daee67a5d42ee27f545d4c1c4de962990686c8c1825d61849a92a41482e8e4",
+            "b9v1": "247bd093efe661155f0781b339296dbf91fc806fdf5c7ba4a9012ffcfb53be4c"
+          },
+          "tools": {
+            "bash": "5.2.21(1)-release",
+            "buildx": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "compose": "2.38.2",
+            "curl": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+            "docker": "28.0.4 / 28.0.4",
+            "git": "git version 2.56.1",
+            "image": "ubuntu24 20261129.29.1",
+            "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+            "kubectl": "v1.37.3"
+          },
+          "workflow_path": ".github/workflows/lab-pilot.yml",
+          "workflow_revision": "4994df3a22cf09a234c4ac56ffd2d7101dedefe2"
+        }
+      }
+    }
+  }
 }
