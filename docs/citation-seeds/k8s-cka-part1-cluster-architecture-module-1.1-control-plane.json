@@ -6471,7 +6471,7 @@
     },
     {
       "claim_id": "CKA11-0590",
-      "claim_text": "`--leader-elect-resource-lock` accepts only `leases`",
+      "claim_text": "in Kubernetes 1.37 `--leader-elect-resource-lock` accepts only `leases`",
       "line_start": 361,
       "line_end": 361,
       "kind": "external",
@@ -17269,6 +17269,113 @@
         "text": "**Lesson advice.**",
         "line": 560
       }
+    },
+    {
+      "claim_id": "CKA11-1456",
+      "claim_text": "why is this not primarily a scheduler investigation?",
+      "line_start": 266,
+      "line_end": 266,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/using-api/health-checks/",
+        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1457",
+      "claim_text": "There is also a difference between \"not happening yet\" and \"cannot happen.\"",
+      "line_start": 567,
+      "line_end": 567,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1458",
+      "claim_text": "Why does etcd latency affect <code>kubectl</code>, and which other cluster behaviors would degrade?",
+      "line_start": 732,
+      "line_end": 732,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/using-api/health-checks/",
+        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
+        "https://kubernetes.io/docs/concepts/overview/kubectl/",
+        "https://kubernetes.io/docs/concepts/architecture/controller/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1459",
+      "claim_text": "You run <code>kubectl get pods</code> and see three Pods stuck in <code>Pending</code>, while the scheduler Pod is Running.",
+      "line_start": 741,
+      "line_end": 741,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3e4178ff19ed24f45e7cfc4b52f6c93e77020c",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "https://kubernetes.io/docs/reference/kubectl/quick-reference/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1460",
+      "claim_text": "Existing Pods are still serving traffic, but a Deployment scaled from 3 to 5 replicas never creates the extra Pods.",
+      "line_start": 750,
+      "line_end": 750,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3e4178ff19ed24f45e7cfc4b52f6c93e77020c",
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1461",
+      "claim_text": "They look for the scheduler Pod in <code>kube-system</code> to delete and restart it, but scheduling stays broken.",
+      "line_start": 757,
+      "line_end": 757,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3e4178ff19ed24f45e7cfc4b52f6c93e77020c",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1462",
+      "claim_text": "but the container never starts and kubelet reports image pull failures.",
+      "line_start": 766,
+      "line_end": 766,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/containers/images/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1463",
+      "claim_text": "A Service has a ClusterIP, the backing Pods are Running and Ready, but traffic to the Service fails from one node only.",
+      "line_start": 775,
+      "line_end": 775,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3e4178ff19ed24f45e7cfc4b52f6c93e77020c",
+        "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1464",
+      "claim_text": "The API server is down, and <code>kubectl logs</code> for the API server Pod in <code>kube-system</code> cannot connect.",
+      "line_start": 784,
+      "line_end": 784,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7a3e4178ff19ed24f45e7cfc4b52f6c93e77020c",
+        "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
+        "https://kubernetes.io/docs/concepts/overview/kubectl/"
+      ]
     }
   ],
   "sources": {
