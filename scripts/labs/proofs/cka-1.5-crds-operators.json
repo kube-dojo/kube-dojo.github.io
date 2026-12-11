@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "e5f20578a612b04888671924888c28f3d4f02c9fab158bf4cf4aeecc9a072b64",
+  "page_sha256": "92f6f4240bc113c5a5422bad4b6434ed08db4d879930c6a005ddaae7b3a6457e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -330,7 +330,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1598,
+      "line": 1605,
       "lang": "bash",
       "sha256": "fe12477e444a1adb6c180531f2ab11ebf354ea960ad20e4e6fb326927fe2005b",
       "statements": 2,

@@ -1,11 +1,11 @@
 {
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "e5f20578a612b04888671924888c28f3d4f02c9fab158bf4cf4aeecc9a072b64",
+  "page_sha256": "92f6f4240bc113c5a5422bad4b6434ed08db4d879930c6a005ddaae7b3a6457e",
   "prior_candidate": "055e387861970ce82ab88b827bd7ed92056309f1",
   "non_blank": {
-    "lines": 1201,
+    "lines": 1205,
     "covered_before": 1020,
-    "covered_after": 1081
+    "covered_after": 1082
   },
   "fenced_non_blank": {
     "lines": 738,
@@ -13,7 +13,7 @@
     "covered_after": 738
   },
   "dispositions_by_type": {
-    "NON-ASSERTIVE": 120,
+    "NON-ASSERTIVE": 123,
     "CLAIM": 61
   },
   "lines": [
@@ -1229,18 +1229,36 @@
     },
     {
       "line": 1582,
-      "text": "### Cleanup",
-      "disposition": "NON-ASSERTIVE",
-      "reason": "Section or disclosure label."
-    },
-    {
-      "line": 1586,
       "text": "<details>",
       "disposition": "NON-ASSERTIVE",
       "reason": "Markdown or HTML structural marker."
     },
     {
+      "line": 1583,
+      "text": "<summary>Check your reasoning about the PVC</summary>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
       "line": 1587,
+      "text": "</details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1589,
+      "text": "### Cleanup",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Section or disclosure label."
+    },
+    {
+      "line": 1593,
+      "text": "<details>",
+      "disposition": "NON-ASSERTIVE",
+      "reason": "Markdown or HTML structural marker."
+    },
+    {
+      "line": 1594,
       "text": "<summary>What Cleanup checks before it deletes</summary>",
       "disposition": "CLAIM",
       "reason": "Claim span records the exact lesson line.",
@@ -1249,25 +1267,25 @@
       ]
     },
     {
-      "line": 1595,
+      "line": 1602,
       "text": "</details>",
       "disposition": "NON-ASSERTIVE",
       "reason": "Markdown or HTML structural marker."
     },
     {
-      "line": 1636,
+      "line": 1643,
       "text": "<details>",
       "disposition": "NON-ASSERTIVE",
       "reason": "Markdown or HTML structural marker."
     },
     {
-      "line": 1637,
+      "line": 1644,
       "text": "<summary>If Cleanup stops or the shell is gone</summary>",
       "disposition": "NON-ASSERTIVE",
       "reason": "Label for the cleanup recovery block."
     },
     {
-      "line": 1645,
+      "line": 1652,
       "text": "**Cleanup after losing the Bash session**",
       "disposition": "CLAIM",
       "reason": "Claim span records the exact lesson line.",
@@ -1276,19 +1294,19 @@
       ]
     },
     {
-      "line": 1658,
+      "line": 1665,
       "text": "</details>",
       "disposition": "NON-ASSERTIVE",
       "reason": "Markdown or HTML structural marker."
     },
     {
-      "line": 1660,
+      "line": 1667,
       "text": "## Sources",
       "disposition": "NON-ASSERTIVE",
       "reason": "Section or disclosure label."
     },
     {
-      "line": 1689,
+      "line": 1696,
       "text": "## Next Module",
       "disposition": "NON-ASSERTIVE",
       "reason": "Section or disclosure label."

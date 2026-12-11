@@ -219,7 +219,7 @@ Before comparing the discovery and describe commands above, decide which layer e
 
 </details>
 
-Another practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version. Serving starts once the CRD's `Established` condition is true and the handler has observed it. The Kubernetes documentation recommends watching discovery for your resource as a readiness check. Applying a custom resource before the API server serves the corrected group and version or publishes the resource in discovery can still produce a "no matches" error. After a mapping error, kubectl's REST mapper resets a non-fresh discovery cache and retries in `RESTMappingWithContext`. Apply CRDs before dependent resources, wait for `Established` with `kubectl wait --for=condition=Established`, and use `kubectl api-resources` to confirm that discovery lists your resource.
+Another practical detail is that a new type is not served the instant the CRD object exists. The API server creates the endpoint for each version. Serving starts once the CRD's `Established` condition is true and the handler has observed it. The Kubernetes documentation recommends watching discovery for your resource as a readiness check. Applying a custom resource before the API server serves the requested group and version or publishes the resource in discovery can still produce a "no matches" error. After a mapping error, kubectl's REST mapper resets a non-fresh discovery cache and retries in `RESTMappingWithContext`. Apply CRDs before dependent resources, wait for `Established` with `kubectl wait --for=condition=Established`, and use `kubectl api-resources` to confirm that discovery lists your resource.
 
 **Lesson advice.** Read the resource through both the user view and the API view. For an apply failure, start by identifying which layer reported the symptom. Check that the type exists before investigating controller behavior. If an accepted object sits idle, check whether a controller watches that type and reconciles the object. Use missing or stale observed status as a reason to check whether the controller has processed the current generation.
 
@@ -1577,7 +1577,14 @@ These cards practise the last two outcomes: choose between a CRD and a simpler c
 
 **Lesson advice.** When a controller's child object is missing or stuck in deletion, check the API type, the stored intent, and the reconciliation loop before changing the cluster.
 
-**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource in namespace `data`. The claim's owner reference names that custom resource. Assume the PVC still exists when the custom resource is deleted. Without running another command, write whether deleting the custom resource can trigger garbage collection of the PVC through that reference. **Check your reasoning.** Kubernetes treats the cross-namespace owner reference as absent, so garbage collection of the PVC cannot depend on deletion of that custom resource. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+**Now apply this to a different problem.** An operator created a PersistentVolumeClaim in namespace `archives` for a custom resource in namespace `data`. The claim's owner reference names that custom resource. Assume the PVC still exists when the custom resource is deleted. Without running another command, write whether deleting the custom resource can trigger garbage collection of the PVC through that reference. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+
+<details>
+<summary>Check your reasoning about the PVC</summary>
+
+Kubernetes treats the cross-namespace owner reference as absent, so garbage collection of the PVC cannot depend on deletion of that custom resource.
+
+</details>
 
 ### Cleanup
 
