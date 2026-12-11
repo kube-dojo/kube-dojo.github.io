@@ -954,7 +954,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://www.gnu.org/software/coreutils/manual/html_node/sleep-invocation.html"
       ]
     },
     {
@@ -5275,9 +5277,10 @@
       "claim_text": "PostgreSQL (postgres-operator)",
       "line_start": 80,
       "line_end": 80,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://postgres-operator.readthedocs.io/en/latest/user/"
+        "https://postgres-operator.readthedocs.io/en/latest/user/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -8369,7 +8372,8 @@
       "candidate_source_refs": [
         "git-object://ccebd9f8624df0569cb52561989a13c9f19ae257",
         "https://postgres-operator.readthedocs.io/en/latest/user/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/"
+        "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     },
     {
@@ -17827,7 +17831,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
-        "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+        "https://kubernetes.io/docs/concepts/architecture/garbage-collection/",
+        "https://www.gnu.org/software/bash/manual/html_node/Job-Control-Builtins.html"
       ]
     },
     {
@@ -18186,6 +18191,528 @@
       "line_end": 1622,
       "kind": "internal",
       "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K0001",
+      "claim_text": "because a new kind cluster has no CRDs",
+      "line_start": 998,
+      "line_end": 998,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
+        "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installstorage/storage.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K0002",
+      "claim_text": "With the rules above, a `prod` website with one replica is rejected as `The Website \"tiny-prod\" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas`",
+      "line_start": 518,
+      "line_end": 518,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/api/errors/errors.go"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1663-1",
+      "claim_text": "Custom Resources",
+      "line_start": 1663,
+      "line_end": 1663,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1664-1",
+      "claim_text": "Extend the Kubernetes API with CustomResourceDefinitions",
+      "line_start": 1664,
+      "line_end": 1664,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1665-1",
+      "claim_text": "Versions in CustomResourceDefinitions",
+      "line_start": 1665,
+      "line_end": 1665,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1665-2",
+      "claim_text": "Migrate Kubernetes Objects Using Storage Version Migration",
+      "line_start": 1665,
+      "line_end": 1665,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1668-2",
+      "claim_text": "CEL rule errors, v1.37.0",
+      "line_start": 1668,
+      "line_end": 1668,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1669-1",
+      "claim_text": "CRD table columns, v1.37.0",
+      "line_start": 1669,
+      "line_end": 1669,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "claim_text": "kubectl validate flag, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1674-1",
+      "claim_text": "Common Expression Language in Kubernetes",
+      "line_start": 1674,
+      "line_end": 1674,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/using-api/cel/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1675-1",
+      "claim_text": "Field Selectors",
+      "line_start": 1675,
+      "line_end": 1675,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1676-1",
+      "claim_text": "Finalizers",
+      "line_start": 1676,
+      "line_end": 1676,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1677-1",
+      "claim_text": "Owners and Dependents",
+      "line_start": 1677,
+      "line_end": 1677,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1677-2",
+      "claim_text": "Garbage Collection",
+      "line_start": 1677,
+      "line_end": 1677,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/architecture/garbage-collection/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1678-1",
+      "claim_text": "Controllers",
+      "line_start": 1678,
+      "line_end": 1678,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1678-2",
+      "claim_text": "Operator pattern",
+      "line_start": 1678,
+      "line_end": 1678,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1679-1",
+      "claim_text": "Authorization",
+      "line_start": 1679,
+      "line_end": 1679,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/access-authn-authz/authorization/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1680-1",
+      "claim_text": "Dynamic Admission Control",
+      "line_start": 1680,
+      "line_end": 1680,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1662-1",
+      "claim_text": "CKA Curriculum v1.37 (CNCF)",
+      "line_start": 1662,
+      "line_end": 1662,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1666-1",
+      "claim_text": "Deprecated API Migration Guide: CustomResourceDefinition",
+      "line_start": 1666,
+      "line_end": 1666,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/using-api/deprecation-guide/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1667-1",
+      "claim_text": "apiextensions-apiserver feature gates, v1.37.0",
+      "line_start": 1667,
+      "line_end": 1667,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/features/kube_features.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1668-1",
+      "claim_text": "CRD validation, v1.37.0",
+      "line_start": 1668,
+      "line_end": 1668,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1668-3",
+      "claim_text": "field error formatting, v1.37.0",
+      "line_start": 1668,
+      "line_end": 1668,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1670-1",
+      "claim_text": "CRD finalizer controller, v1.37.0",
+      "line_start": 1670,
+      "line_end": 1670,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1670-2",
+      "claim_text": "custom resource handler, v1.37.0",
+      "line_start": 1670,
+      "line_end": 1670,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1670-3",
+      "claim_text": "the custom resource converter",
+      "line_start": 1670,
+      "line_end": 1670,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1671-1",
+      "claim_text": "Kubernetes v1.37 changelog",
+      "line_start": 1671,
+      "line_end": 1671,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1672-1",
+      "claim_text": "Kubernetes v1.36 changelog",
+      "line_start": 1672,
+      "line_end": 1672,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.0/CHANGELOG/CHANGELOG-1.36.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "claim_text": "kubectl delete, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "claim_text": "resource mapping, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "claim_text": "kubectl api-resources, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "claim_text": "its printer",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "claim_text": "the resource builder, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "claim_text": "kubectl's client flags, v1.37.0",
+      "line_start": 1673,
+      "line_end": 1673,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1681-1",
+      "claim_text": "kind v0.33.0 release notes",
+      "line_start": 1681,
+      "line_end": 1681,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/kubernetes-sigs/kind/releases/tags/v0.33.0",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1682-1",
+      "claim_text": "Version Skew Policy: kubectl",
+      "line_start": 1682,
+      "line_end": 1682,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/releases/version-skew-policy/",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1683-1",
+      "claim_text": "cert-manager v1.21.3 release",
+      "line_start": 1683,
+      "line_end": 1683,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/cert-manager/cert-manager/releases/tags/v1.21.3",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1683-2",
+      "claim_text": "cert-manager documentation",
+      "line_start": 1683,
+      "line_end": 1683,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/cert-manager/website/master/content/docs/usage/certificate.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1684-1",
+      "claim_text": "Prometheus Operator documentation",
+      "line_start": 1684,
+      "line_end": 1684,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/Documentation/getting-started/introduction.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1684-2",
+      "claim_text": "v0.95.2 CRDs",
+      "line_start": 1684,
+      "line_end": 1684,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/prometheus-operator/prometheus-operator/contents/example/prometheus-operator-crd?ref=v0.95.2",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "claim_text": "Kubebuilder book",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes-sigs/kubebuilder/v4.16.0/docs/book/src/reference/good-practices.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "claim_text": "Operator SDK documentation",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/operator-framework/operator-sdk/v1.42.3/README.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "claim_text": "controller-runtime",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes-sigs/controller-runtime/v0.25.3/README.md",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "claim_text": "Kubebuilder",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/tags/v4.16.0",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "claim_text": "Operator SDK",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/operator-framework/operator-sdk/releases/tags/v1.42.3",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "claim_text": "controller-runtime",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/kubernetes-sigs/controller-runtime/releases/tags/v0.25.3",
+        "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
+      ]
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "claim_text": "Prometheus Operator",
+      "line_start": 1685,
+      "line_end": 1685,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://api.github.com/repos/prometheus-operator/prometheus-operator/releases/tags/v0.95.2",
         "git-object://a03b8c8af427fae2bb59bfae583ab4f1cd2209a6"
       ]
     }
@@ -20184,6 +20711,36 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "/*\nCopyright 2014 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage version\n\nimport (\n\t\"encoding/json\"\n\t\"errors\"\n\t\"fmt\"\n\t\"runtime/debug\"\n\n\t\"github.com/spf13/cobra\"\n\t\"sigs.k8s.io/yaml\"\n\n\tapimachineryversion \"k8s.io/apimachinery/pkg/version\"\n\t\"k8s.io/cli-runtime/pkg/genericiooptions\"\n\t\"k8s.io/client-go/discovery\"\n\t\"k8s.io/client-go/tools/clientcmd\"\n\t\"k8s.io/component-base/version\"\n\tcmdutil \"k8s.io/kubectl/pkg/cmd/util\"\n\t\"k8s.io/kubectl/pkg/util/i18n\"\n\t\"k8s.io/kubectl/pkg/util/templates\"\n)\n\n// TODO(knverey): remove this hardcoding once kubectl being built with module support makes BuildInfo available.\nconst kustomizeVersion = \"v5.8.1\"\n\n// Version is a struct for version information\ntype Version struct {\n\tClientVersion    *apimachineryversion.Info `json:\"clientVersion,omitempty\" yaml:\"clientVersion,omitempty\"`\n\tKustomizeVersion string                    `json:\"kustomizeVersion,omitempty\" yaml:\"kustomizeVersion,omitempty\"`\n\tServerVersion    *apimachineryversion.Info `json:\"serverVersion,omitempty\" yaml:\"serverVersion,omitempty\"`\n}\n\nvar (\n\tversionExample = templates.Examples(i18n.T(`\n\t\t# Print the client and server versions for the current context\n\t\tkubectl version`))\n)\n\n// Options is a struct to support version command\ntype Options struct {\n\tClientOnly       bool\n\tOutput           string\n\tWarningsAsErrors bool\n\n\targs []string\n\n\tdiscoveryClient discovery.CachedDiscoveryInterface\n\n\tgenericiooptions.IOStreams\n}\n\n// NewOptions returns initialized Options\nfunc NewOptions(ioStreams genericiooptions.IOStreams) *Options {\n\treturn &Options{\n\t\tIOStreams: ioStreams,\n\t}\n\n}\n\n// NewCmdVersion returns a cobra command for fetching versions\nfunc NewCmdVersion(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *cobra.Command {\n\to := NewOptions(ioStreams)\n\tcmd := &cobra.Command{\n\t\tUse:     \"version\",\n\t\tShort:   i18n.T(\"Print the client and server version information\"),\n\t\tLong:    i18n.T(\"Print the client and server version information for the current context.\"),\n\t\tExample: versionExample,\n\t\tRun: func(cmd *cobra.Command, args []string) {\n\t\t\tcmdutil.CheckErr(o.Complete(f, cmd, args))\n\t\t\tcmdutil.CheckErr(o.Validate())\n\t\t\tcmdutil.CheckErr(o.Run())\n\t\t},\n\t}\n\tcmd.Flags().BoolVar(&o.ClientOnly, \"client\", o.ClientOnly, \"If true, shows client version only (no server required).\")\n\tcmd.Flags().StringVarP(&o.Output, \"output\", \"o\", o.Output, \"One of 'yaml' or 'json'.\")\n\treturn cmd\n}\n\n// Complete completes all the required options\nfunc (o *Options) Complete(f cmdutil.Factory, cmd *cobra.Command, args []string) error {\n\tvar err error\n\n\to.WarningsAsErrors = cmd.Flags().Lookup(\"warnings-as-errors\").Value.String() == \"true\"\n\n\tif o.ClientOnly {\n\t\treturn nil\n\t}\n\to.discoveryClient, err = f.ToDiscoveryClient()\n\t// if we had an empty rest.Config, continue and just print out client information.\n\t// if we had an error other than being unable to build a rest.Config, fail.\n\tif err != nil && !clientcmd.IsEmptyConfig(err) {\n\t\treturn err\n\t}\n\n\to.args = args\n\treturn nil\n}\n\n// Validate validates the provided options\nfunc (o *Options) Validate() error {\n\tif len(o.args) != 0 {\n\t\treturn errors.New(fmt.Sprintf(\"extra arguments: %v\", o.args))\n\t}\n\n\tif o.Output != \"\" && o.Output != \"yaml\" && o.Output != \"json\" {\n\t\treturn errors.New(`--output must be 'yaml' or 'json'`)\n\t}\n\n\treturn nil\n}\n\n// Run executes version command\nfunc (o *Options) Run() error {\n\tvar (\n\t\tserverErr   error\n\t\tversionInfo Version\n\t)\n\n\tversionInfo.ClientVersion = func() *apimachineryversion.Info { v := version.Get(); return &v }()\n\tversionInfo.KustomizeVersion = getKustomizeVersion()\n\n\tif !o.ClientOnly && o.discoveryClient != nil {\n\t\t// Always request fresh data from the server\n\t\to.discoveryClient.Invalidate()\n\t\tversionInfo.ServerVersion, serverErr = o.discoveryClient.ServerVersion()\n\t}\n\n\tswitch o.Output {\n\tcase \"\":\n\t\tfmt.Fprintf(o.Out, \"Client Version: %s\\n\", versionInfo.ClientVersion.GitVersion)\n\t\tfmt.Fprintf(o.Out, \"Kustomize Version: %s\\n\", versionInfo.KustomizeVersion)\n\t\tif versionInfo.ServerVersion != nil {\n\t\t\tfmt.Fprintf(o.Out, \"Server Version: %s\\n\", versionInfo.ServerVersion.GitVersion)\n\t\t}\n\tcase \"yaml\":\n\t\tmarshalled, err := yaml.Marshal(&versionInfo)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tfmt.Fprintln(o.Out, string(marshalled))\n\tcase \"json\":\n\t\tmarshalled, err := json.MarshalIndent(&versionInfo, \"\", \"  \")\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tfmt.Fprintln(o.Out, string(marshalled))\n\tdefault:\n\t\t// There is a bug in the program if we hit this case.\n\t\t// However, we follow a policy of never panicking.\n\t\treturn fmt.Errorf(\"VersionOptions were not validated: --output=%q should have been rejected\", o.Output)\n\t}\n\n\tif versionInfo.ServerVersion != nil {\n\t\twarningMessage, err := getVersionSkewWarning(*versionInfo.ClientVersion, *versionInfo.ServerVersion)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif warningMessage != \"\" {\n\t\t\tif o.WarningsAsErrors {\n\t\t\t\treturn errors.New(warningMessage)\n\t\t\t}\n\t\t\tfmt.Fprintf(o.ErrOut, \"Warning: %s\\n\", warningMessage) //nolint:errcheck\n\t\t}\n\t}\n\treturn serverErr\n}\n\nfunc getKustomizeVersion() string {\n\tif modVersion, ok := GetKustomizeModVersion(); ok {\n\t\treturn modVersion\n\t}\n\treturn kustomizeVersion // other clients should provide their own fallback\n}\n\nfunc GetKustomizeModVersion() (string, bool) {\n\tinfo, ok := debug.ReadBuildInfo()\n\tif !ok {\n\t\treturn \"\", false\n\t}\n\tfor _, dep := range info.Deps {\n\t\tif dep.Path == \"sigs.k8s.io/kustomize/kustomize/v4\" || dep.Path == \"sigs.k8s.io/kustomize/kustomize/v5\" {\n\t\t\treturn dep.Version, true\n\t\t}\n\t}\n\treturn \"\", false\n}\n",
       "text_extraction": "full-v1"
+    },
+    "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/": {
+      "retrieval_uri": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
+      "final_url": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
+      "retrieved_at": "2026-12-11T03:20:22.045318+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:df1430ddfc5fac5ca9a1881e99cceaf3133fabdc8d4233d6823787f5d8a8db98",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Kubernetes Documentation\nReference\nSetup tools\nKubeadm\nImplementation details\n\nImplementation details\nFeature state:\nStable since Kubernetes v1.10\nkubeadm init and kubeadm join together provide a nice user experience for creating a\nbare Kubernetes cluster from scratch, that aligns with the best-practices.\nHowever, it might not be obvious how kubeadm does that.\nThis document provides additional details on what happens under the hood, with the aim of sharing\nknowledge on the best practices for a Kubernetes cluster.\nCore design principles\nThe cluster that kubeadm init and kubeadm join set up should be:\nSecure: It should adopt latest best-practices like:\nenforcing RBAC\nusing the Node Authorizer\nusing secure communication between the control plane components\nusing secure communication between the API server and the kubelets\nlock-down the kubelet API\nlocking down access to the API for system components like the kube-proxy and CoreDNS\nlocking down what a Bootstrap Token can access\nUser-friendly: The user should not have to run anything more than a couple of commands:\nkubeadm init\nexport KUBECONFIG=/etc/kubernetes/admin.conf\nkubectl apply -f <network-plugin-of-choice.yaml>\nkubeadm join --token <token> <endpoint>:<port>\nExtendable:\nIt should not favor any particular network provider. Configuring the cluster network is out-of-scope\nIt should provide the possibility to use a config file for customizing various parameters\nConstants and well-known values and paths\nIn order to reduce complexity and to simplify development of higher level tools that build on top of kubeadm, it uses a\nlimited set of constant values for well-known paths and file names.\nThe Kubernetes directory /etc/kubernetes is a constant in the application, since it is clearly the given path\nin a majority of cases, and the most intuitive location; other constant paths and file names are:\n\n/etc/kubernetes/manifests as the path where the kubelet should look for static Pod manifests.\nNames of static Pod manifests are:\netcd.yaml\nkube-apiserver.yaml\nkube-controller-manager.yaml\nkube-scheduler.yaml\n\n/etc/kubernetes/ as the path where kubeconfig files with identities for control plane\ncomponents are stored. Names of kubeconfig files are:\nkubelet.conf (bootstrap-kubelet.conf during TLS bootstrap)\ncontroller-manager.conf\nscheduler.conf\nadmin.conf for the cluster admin and kubeadm itself\nsuper-admin.conf for the cluster super-admin that can bypass RBAC\n\nNames of certificates and key files:\nca.crt, ca.key for the Kubernetes certificate authority\napiserver.crt, apiserver.key for the API server certificate\napiserver-kubelet-client.crt, apiserver-kubelet-client.key for the client certificate used\nby the API server to connect to the kubelets securely\nsa.pub, sa.key for the key used by the controller manager when signing ServiceAccount\nfront-proxy-ca.crt, front-proxy-ca.key for the front proxy certificate authority\nfront-proxy-client.crt, front-proxy-client.key for the front proxy client\nThe kubeadm configuration file format\nMost kubeadm commands support a --config flag which allows passing a configuration file from\ndisk. The configuration file format follows the common Kubernetes API apiVersion / kind scheme,\nbut is considered a component configuration format. Several Kubernetes components, such as the kubelet,\nalso support file-based configuration.\nDifferent kubeadm subcommands require a different kind of configuration file.\nFor example, InitConfiguration for kubeadm init, JoinConfiguration for kubeadm join, UpgradeConfiguration for kubeadm upgrade and ResetConfiguration\nfor kubeadm reset.\nThe command kubeadm config migrate can be used to migrate an older format configuration\nfile to a newer (current) configuration format. The kubeadm tool only supports migrating from\ndeprecated configuration formats to the current format.\nSee the kubeadm configuration reference page for more details.\nkubeadm init workflow internal design\nThe kubeadm init consists of a sequence of atomic work tasks to perform,\nas described in the kubeadm init internal workflow.\nThe kubeadm init phase command allows\nusers to invoke each task individually, and ultimately offers a reusable and composable\nAPI/toolbox that can be used by other Kubernetes bootstrap tools, by any IT automation tool or by\nan advanced user for creating custom clusters.\nPreflight checks\nKubeadm executes a set of preflight checks before starting the init, with the aim to verify\npreconditions and avoid common cluster startup problems.\nThe user can skip specific preflight checks or all of them with the --ignore-preflight-errors option.\n[Warning] if the Kubernetes version to use (specified with the --kubernetes-version flag) is\nat least one minor version higher than the kubeadm CLI version.\nKubernetes system requirements:\nif running on linux:\n[Error] if Kernel is older than the minimum required version\n[Error] if required cgroups subsystem aren't set up\n[Error] if the CRI endpoint does not answer\n[Error] if user is not root\n[Error] if the machine hostname is not a valid DNS subdomain\n[Warning] if the host name cannot be reached via network lookup\n[Error] if kubelet version is lower that the minimum kubelet version supported by kubeadm (current minor -1)\n[Error] if kubelet version is at least one minor higher than the required controlplane version (unsupported version skew)\n[Warning] if kubelet service does not exist or if it is disabled\n[Warning] if firewalld is active\n[Error] if API server bindPort or ports 10250/10251/10252 are used\n[Error] if /etc/kubernetes/manifest folder already exists and it is not empty\n[Error] if swap is on\n[Error] if ip, iptables, mount, nsenter commands are not present in the command path\n[Warning] if ethtool, tc, touch commands are not present in the command path\n[Warning] if extra arg flags for API server, controller manager, scheduler contains some invalid options\n[Warning] if connection to https://API.AdvertiseAddress:API.BindPort goes through proxy\n[Warning] if connection to services subnet goes through proxy (only first address checked)\n[Warning] if connection to Pods subnet goes through proxy (only first address checked)\nIf external etcd is provided:\n[Error] if etcd version is older than the minimum required version\n[Error] if etcd certificates or keys are specified, but not provided\nIf external etcd is NOT provided (and thus local etcd will be installed):\n[Error] if ports 2379 is used\n[Error] if Etcd.DataDir folder already exists and it is not empty\nIf authorization mode is ABAC:\n[Error] if abac_policy.json does not exist\nIf authorization mode is WebHook\n[Error] if webhook_authz.conf does not exist\n\nNote:Preflight checks can be invoked individually with the\nkubeadm init phase preflight\ncommand.\nGenerate the necessary certificates\nKubeadm generates certificate and private key pairs for different purposes:\n\nA self signed certificate authority for the Kubernetes cluster saved into ca.crt file and\nca.key private key file\n\nA serving certificate for the API server, generated using ca.crt as the CA, and saved into\napiserver.crt file with its private key apiserver.key. This certificate should contain\nthe following alternative names:\nThe Kubernetes service's internal clusterIP (the first address in the services CIDR, e.g.\n10.96.0.1 if service subnet is 10.96.0.0/12)\nKubernetes DNS names, e.g. kubernetes.default.svc.cluster.local if --service-dns-domain\nflag value is cluster.local, plus default DNS names kubernetes.default.svc,\nkubernetes.default, kubernetes\nThe node-name\nThe --apiserver-advertise-address\nAdditional alternative names specified by the user\n\nA client certificate for the API server to connect to the kubelets securely, generated using\nca.crt as the CA and saved into apiserver-kubelet-client.crt file with its private key\napiserver-kubelet-client.key.\n\nA private key for signing ServiceAccount Tokens saved into sa.key file along with its public key sa.pub\n\nA certificate authority for the front proxy saved into front-proxy-ca.crt file with its key\nfront-proxy-ca.key\n\nA client certificate for the front proxy client, generated using front-proxy-ca.crt as the CA and\nsaved into front-proxy-client.crt file with its private keyfront-proxy-client.key\nCertificates are stored by default in /etc/kubernetes/pki, but this directory is configurable\nusing the --cert-dir flag.\nPlease note that:\nIf a given certificate and private key pair both exist, and their content is evaluated to be compliant with the above specs, the existing files will\nbe used and the generation phase for the given certificate will be skipped. This means the user can, for example, copy an existing CA to\n/etc/kubernetes/pki/ca.{crt,key}, and then kubeadm will use those files for signing the rest of the certs.\nSee also using custom certificates\nFor the CA, it is possible to provide the ca.crt file but not the ca.key file. If all other certificates and kubeconfig files\nare already in place, kubeadm recognizes this condition and activates the ExternalCA, which also implies the csrsigner controller in\ncontroller-manager won't be started\nIf kubeadm is running in external CA mode;\nall the certificates must be provided by the user, because kubeadm cannot generate them by itself\nIn case kubeadm is executed in the --dry-run mode, certificate files are written in a temporary folder\nCertificate generation can be invoked individually with the\nkubeadm init phase certs all command\nGenerate kubeconfig files for control plane components\nKubeadm generates kubeconfig files with identities for control plane components:\n\nA kubeconfig file for the kubelet to use during TLS bootstrap -\n/etc/kubernetes/bootstrap-kubelet.conf. Inside this file, there is a bootstrap-token or embedded\nclient certificates for authenticating this node with the cluster.\nThis client certificate should:\nBe in the system:nodes organization, as required by the\nNode Authorization module\nHave the Common Name (CN) system:node:<hostname-lowercased>\n\nA kubeconfig file for controller-manager, /etc/kubernetes/controller-manager.conf; inside this\nfile is embedded a client certificate with controller-manager identity. This client certificate should\nhave the CN system:kube-controller-manager, as defined by default\nRBAC core components roles\n\nA kubeconfig file for scheduler, /etc/kubernetes/scheduler.conf; inside this file is embedded\na client certificate with scheduler identity.\nThis client certificate should have the CN system:kube-scheduler, as defined by default\nRBAC core components roles\nAdditionally, a kubeconfig file for kubeadm as an administrative entity is generated and stored\nin /etc/kubernetes/admin.conf. This file includes a certificate with\nSubject: O = kubeadm:cluster-admins, CN = kubernetes-admin. kubeadm:cluster-admins\nis a group managed by kubeadm. It is bound to the cluster-admin ClusterRole during kubeadm init,\nby using the super-admin.conf file, which does not require RBAC.\nThis admin.conf file must remain on control plane nodes and should not be shared with additional users.\nDuring kubeadm init another kubeconfig file is generated and stored in /etc/kubernetes/super-admin.conf.\nThis file includes a certificate with Subject: O = system:masters, CN = kubernetes-super-admin.\nsystem:masters is a superuser group that bypasses RBAC and makes super-admin.conf useful in case\nof an emergency where a cluster is locked due to RBAC misconfiguration.\nThe super-admin.conf file must be stored in a safe location and should not be shared with additional users.\nSee RBAC user facing role bindings\nfor additional information on RBAC and built-in ClusterRoles and groups.\nYou can run kubeadm kubeconfig user\nto generate kubeconfig files for additional users.\n\nCaution:The generated configuration files include an embedded authentication key, and you should treat\nthem as confidential.\nAlso note that:\nca.crt certificate is embedded in all the kubeconfig files.\nIf a given kubeconfig file exists, and its content is evaluated as compliant with the above specs,\nthe existing file will be used and the generation phase for the given kubeconfig will be skipped\nIf kubeadm is running in ExternalCA mode,\nall the required kubeconfig must be provided by the user as well, because kubeadm cannot\ngenerate any of them by itself\nIn case kubeadm is executed in the --dry-run mode, kubeconfig files are written in a temporary folder\nGeneration of kubeconfig files can be invoked individually with the\nkubeadm init phase kubeconfig all command\nGenerate static Pod manifests for control plane components\nKubeadm writes static Pod manifest files for control plane components to\n/etc/kubernetes/manifests. The kubelet watches this directory for Pods to be created on startup.\nStatic Pod manifests share a set of common properties:\n\nAll static Pods are deployed on kube-system namespace\n\nAll static Pods get tier:control-plane and component:{component-name} labels\n\nAll static Pods use the system-node-critical priority class\n\nhostNetwork: true is set on all static Pods to allow control plane startup before a network is\nconfigured; as a consequence:\nThe address that the controller-manager and the scheduler use to refer to the API server is 127.0.0.1\nIf the etcd server is set up locally, the etcd-server address will be set to 127.0.0.1:2379\n\nLeader election is enabled for both the controller-manager and the scheduler\n\nController-manager and the scheduler will reference kubeconfig files with their respective, unique identities\n\nAll static Pods get any extra flags or patches that you specify, as described in\npassing custom arguments to control plane components\n\nAll static Pods get any extra Volumes specified by the user (Host path)\nPlease note that:\nAll images will be pulled from registry.k8s.io by default.\nSee using custom images\nfor customizing the image repository\nIn case kubeadm is executed in the --dry-run mode, static Pod files are written in a\ntemporary folder\nStatic Pod manifest generation for control plane components can be invoked individually with\nthe kubeadm init phase control-plane all command\nAPI server\nThe static Pod manifest for the API server is affected by the following parameters provided by the users:\nThe apiserver-advertise-address and apiserver-bind-port to bind to; if not provided, those\nvalues default to the IP address of the default network interface on the machine and port 6443\nThe service-cluster-ip-range to use for services\nIf an external etcd server is specified, the etcd-servers address and related TLS settings\n(etcd-cafile, etcd-certfile, etcd-keyfile);\nif an external etcd server is not provided, a local etcd will be used (via host network)\nIf a cloud provider is specified, the corresponding --cloud-provider parameter is configured together\nwith the --cloud-config path if such file exists (this is experimental, alpha and will be\nremoved in a future version)\nOther API server flags that are set unconditionally are:\n\n--insecure-port=0 to avoid insecure connections to the api server\n\n--enable-bootstrap-token-auth=true to enable the BootstrapTokenAuthenticator authentication module.\nSee TLS Bootstrapping for more details\n\n--allow-privileged to true (required e.g. by kube proxy)\n\n--requestheader-client-ca-file to front-proxy-ca.crt\n\n--enable-admission-plugins to:\nNamespaceLifecycle\ne.g. to avoid deletion of system reserved namespaces\nLimitRanger\nand ResourceQuota\nto enforce limits on namespaces\nServiceAccount\nto enforce service account automation\nPersistentVolumeLabel\nattaches region or zone labels to PersistentVolumes as defined by the cloud provider (This\nadmission controller is deprecated and will be removed in a future version.\nIt is not deployed by kubeadm by default with v1.9 onwards when not explicitly opting into\nusing gce or aws as cloud providers)\nDefaultStorageClass\nto enforce default storage class on PersistentVolumeClaim objects\nDefaultTolerationSeconds\nNodeRestriction\nto limit what a kubelet can modify (e.g. only pods on this node)\n\n--kubelet-preferred-address-types to InternalIP,ExternalIP,Hostname; this makes kubectl logs and other API server-kubelet communication work in environments where the hostnames of the\nnodes aren't resolvable\n\nFlags for using certificates generated in previous steps:\n--client-ca-file to ca.crt\n--tls-cert-file to apiserver.crt\n--tls-private-key-file to apiserver.key\n--kubelet-client-certificate to apiserver-kubelet-client.crt\n--kubelet-client-key to apiserver-kubelet-client.key\n--service-account-key-file to sa.pub\n--requestheader-client-ca-file to front-proxy-ca.crt\n--proxy-client-cert-file to front-proxy-client.crt\n--proxy-client-key-file to front-proxy-client.key\n\nOther flags for securing the front proxy\n(API Aggregation)\ncommunications:\n--requestheader-username-headers=X-Remote-User\n--requestheader-group-headers=X-Remote-Group\n--requestheader-extra-headers-prefix=X-Remote-Extra-\n--requestheader-allowed-names=front-proxy-client\nController manager\nThe static Pod manifest for the controller manager is affected by following parameters provided by\nthe users:\n\nIf kubeadm is invoked specifying a --pod-network-cidr, the subnet manager feature required for\nsome CNI network plugins is enabled by setting:\n--allocate-node-cidrs=true\n--cluster-cidr and --node-cidr-mask-size flags according to the given CIDR\nOther flags that are set unconditionally are:\n\n--controllers enabling all the default controllers plus BootstrapSigner and TokenCleaner\ncontrollers for TLS bootstrap. See TLS Bootstrapping\nfor more details.\n\n--use-service-account-credentials to true\n\nFlags for using certificates generated in previous steps:\n--root-ca-file to ca.crt\n--cluster-signing-cert-file to ca.crt, if External CA mode is disabled, otherwise to \"\"\n--cluster-signing-key-file to ca.key, if External CA mode is disabled, otherwise to \"\"\n--service-account-private-key-file to sa.key\nScheduler\nThe static Pod manifest for the scheduler is not affected by parameters provided by the user.\nGenerate static Pod manifest for local etcd\nIf you specified an external etcd, this step will be skipped, otherwise kubeadm generates a\nstatic Pod manifest file for creating a local etcd instance running in a Pod with following attributes:\nlisten on localhost:2379 and use HostNetwork=true\nmake a hostPath mount out from the dataDir to the host's filesystem\nAny extra flags specified by the user\nPlease note that:\nThe etcd container image will be pulled from registry.gcr.io by default. See\nusing custom images\nfor customizing the image repository.\nIf you run kubeadm in --dry-run mode, the etcd static Pod manifest is written\ninto a temporary folder.\nYou can directly invoke static Pod manifest generation for local etcd, using the\nkubeadm init phase etcd local\ncommand.\nWait for the control plane to come up\nOn control plane nodes, kubeadm waits up to 4 minutes for the control plane components\nand the kubelet to be available. It does that by performing a health check on the respective\ncomponent /healthz or /livez endpoints.\nAfter the control plane is up, kubeadm completes the tasks described in following paragraphs.\nSave the kubeadm ClusterConfiguration in a ConfigMap for later reference\nkubeadm saves the configuration passed to kubeadm init in a ConfigMap named kubeadm-config\nunder kube-system namespace.\nThis will ensure that kubeadm actions executed in future (e.g kubeadm upgrade) will be able to\ndetermine the actual/current cluster state and make new decisions based on that data.\nPlease note that:\nBefore saving the ClusterConfiguration, sensitive information like the token is stripped from the configuration\nUpload of control plane node configuration can be invoked individually with the command\nkubeadm init phase upload-config.\nMark the node as control-plane\nAs soon as the control plane is available, kubeadm executes the following actions:\nLabels the node as control-plane with node-role.kubernetes.io/control-plane=\"\"\nTaints the node with node-role.kubernetes.io/control-plane:NoSchedule\nPlease note that the phase to mark the control-plane phase can be invoked\nindividually with the kubeadm init phase mark-control-plane command.\nConfigure TLS-Bootstrapping for node joining\nKubeadm uses Authenticating with Bootstrap Tokens\nfor joining new nodes to an existing cluster; for more details see also\ndesign proposal.\nkubeadm init ensures that everything is properly configured for this process, and this includes\nfollowing steps as well as setting API server and controller flags as already described in\nprevious paragraphs.\n\nNote:TLS bootstrapping for nodes can be configured with the command\nkubeadm init phase bootstrap-token,\nexecuting all the configuration steps described in following paragraphs;\nalternatively, each step can be invoked individually.\nCreate a bootstrap token\nkubeadm init creates a first bootstrap token, either generated automatically or provided by the\nuser with the --token flag; as documented in bootstrap token specification, token should be\nsaved as a secret with name bootstrap-token-<token-id> under kube-system namespace.\nPlease note that:\nThe default token created by kubeadm init will be used to validate temporary user during TLS\nbootstrap process; those users will be member of\nsystem:bootstrappers:kubeadm:default-node-token group\nThe token has a limited validity, default 24 hours (the interval may be changed with the —token-ttl flag)\nAdditional tokens can be created with the kubeadm token\ncommand, that provide other useful functions for token management as well.\nAllow joining nodes to call CSR API\nKubeadm ensures that users in system:bootstrappers:kubeadm:default-node-token group are able to\naccess the certificate signing API.\nThis is implemented by creating a ClusterRoleBinding named kubeadm:kubelet-bootstrap between the\ngroup above and the default RBAC role system:node-bootstrapper.\nSet up auto approval for new bootstrap tokens\nKubeadm ensures that the Bootstrap Token will get its CSR request automatically approved by the\ncsrapprover controller.\nThis is implemented by creating ClusterRoleBinding named kubeadm:node-autoapprove-bootstrap\nbetween the system:bootstrappers:kubeadm:default-node-token group and the default role\nsystem:certificates.k8s.io:certificatesigningrequests:nodeclient.\nThe role system:certificates.k8s.io:certificatesigningrequests:nodeclient should be created as\nwell, granting POST permission to\n/apis/certificates.k8s.io/certificatesigningrequests/nodeclient.\nSet up nodes certificate rotation with auto approval\nKubeadm ensures that certificate rotation is enabled for nodes, and that a new certificate request\nfor nodes will get its CSR request automatically approved by the csrapprover controller.\nThis is implemented by creating ClusterRoleBinding named\nkubeadm:node-autoapprove-certificate-rotation between the system:nodes group and the default\nrole system:certificates.k8s.io:certificatesigningrequests:selfnodeclient.\nAllow the API server to access the kubelet API\nKubeadm ensures that the API server can access the kubelet API using its client certificate\napiserver-kubelet-client.crt.\nThis is implemented by creating a ClusterRoleBinding named kubeadm:apiserver-kubelet-client\nbetween the user kube-apiserver-kubelet-client and the default RBAC role\nsystem:kubelet-api-admin.\nCreate the public cluster-info ConfigMap\nThis phase creates the cluster-info ConfigMap in the kube-public namespace.\nAdditionally, it creates a Role and a RoleBinding granting access to the ConfigMap for\nunauthenticated users (i.e. users in RBAC group system:unauthenticated).\n\nNote:The access to the cluster-info ConfigMap is not rate-limited. This may or may not be a\nproblem if you expose your cluster's API server to the internet; worst-case scenario here is a\nDoS attack where an attacker uses all the in-flight requests the kube-apiserver can handle to\nserve the cluster-info ConfigMap.\nInstall addons\nKubeadm installs the internal DNS server and the kube-proxy addon components via the API server.\n\nNote:This phase can be invoked individually with the command\nkubeadm init phase addon all.\nproxy\nA ServiceAccount for kube-proxy is created in the kube-system namespace; then kube-proxy is\ndeployed as a DaemonSet:\nThe credentials (ca.crt and token) to the control plane come from the ServiceAccount\nThe location (URL) of the API server comes from a ConfigMap\nThe kube-proxy ServiceAccount is bound to the privileges in the system:node-proxier ClusterRole\nDNS\n\nThe CoreDNS service is named kube-dns for compatibility reasons with the legacy kube-dns\naddon.\n\nA ServiceAccount for CoreDNS is created in the kube-system namespace.\n\nThe coredns ServiceAccount is bound to the privileges in the system:coredns ClusterRole\nkubeadm join phases internal design\nSimilarly to kubeadm init, also kubeadm join internal workflow consists of a sequence of\natomic work tasks to perform.\nThis is split into discovery (having the Node trust the Kubernetes API Server) and TLS bootstrap\n(having the Kubernetes API Server trust the Node).\nsee Authenticating with Bootstrap Tokens\nor the corresponding design proposal.\nPreflight checks\nkubeadm executes a set of preflight checks before starting the join, with the aim to verify\npreconditions and avoid common cluster startup problems.\nAlso note that:\nkubeadm join preflight checks are basically a subset of kubeadm init preflight checks\nIf you are joining a Windows node, Linux specific controls are skipped.\nIn any case the user can skip specific preflight checks (or eventually all preflight checks)\nwith the --ignore-preflight-errors option.\nDiscovery cluster-info\nThere are 2 main schemes for discovery. The first is to use a shared token along with the IP\naddress of the API server.\nThe second is to provide a file (that is a subset of the standard kubeconfig file).\nShared token discovery\nIf kubeadm join is invoked with --discovery-token, token discovery is used; in this case the\nnode basically retrieves the cluster CA certificates from the cluster-info ConfigMap in the\nkube-public namespace.\nIn order to prevent \"man in the middle\" attacks, several steps are taken:\n\nFirst, the CA certificate is retrieved via insecure connection (this is possible because\nkubeadm init is granted access to cluster-info users for system:unauthenticated)\n\nThen the CA certificate goes through following validation steps:\nBasic validation: using the token ID against a JWT signature\nPub key validation: using provided --discovery-token-ca-cert-hash. This value is available\nin the output of kubeadm init or can be calculated using standard tools (the hash is\ncalculated over the bytes of the Subject Public Key Info (SPKI) object as in RFC7469). The\n--discovery-token-ca-cert-hash flag may be repeated multiple times to allow more than one public key.\nAs an additional validation, the CA certificate is retrieved via secure connection and then\ncompared with the CA retrieved initially\n\nNote:You can skip CA validation by passing the --discovery-token-unsafe-skip-ca-verification flag on the command line.\nThis weakens the kubeadm security model since others can potentially impersonate the Kubernetes API server.\nFile/https discovery\nIf kubeadm join is invoked with --discovery-file, file discovery is used; this file can be a\nlocal file or downloaded via an HTTPS URL; in case of HTTPS, the host installed CA bundle is used\nto verify the connection.\nWith file discovery, the cluster CA certificate is provided into the file itself; in fact, the\ndiscovery file is a kubeconfig file with only server and certificate-authority-data attributes\nset, as described in the kubeadm join\nreference doc; when the connection with the cluster is established, kubeadm tries to access the\ncluster-info ConfigMap, and if available, uses it.\nTLS Bootstrap\nOnce the cluster info is known, the file bootstrap-kubelet.conf is written, thus allowing\nkubelet to do TLS Bootstrapping.\nThe TLS bootstrap mechanism uses the shared token to temporarily authenticate with the Kubernetes\nAPI server to submit a certificate signing request (CSR) for a locally created key pair.\nThe request is then automatically approved and the operation completes saving ca.crt file and\nkubelet.conf file to be used by the kubelet for joining the cluster, while bootstrap-kubelet.conf\nis deleted.\n\nNote:\nThe temporary authentication is validated against the token saved during the kubeadm init\nprocess (or with additional tokens created with kubeadm token command)\nThe temporary authentication resolves to a user member of\nsystem:bootstrappers:kubeadm:default-node-token group which was granted access to the CSR api\nduring the kubeadm init process\nThe automatic CSR approval is managed by the csrapprover controller, according to\nthe configuration present in the kubeadm init process\nkubeadm upgrade workflow internal design\nkubeadm upgrade has sub-commands for handling the upgrade of the Kubernetes cluster created by kubeadm.\nYou must run kubeadm upgrade apply on a control plane node (you can choose which one);\nthis starts the upgrade process. You then run kubeadm upgrade node on all remaining\nnodes (both worker nodes and control plane nodes).\nBoth kubeadm upgrade apply and kubeadm upgrade node have a phase subcommand which provides access\nto the internal phases of the upgrade process.\nSee kubeadm upgrade phase for more details.\nAdditional utility upgrade commands are kubeadm upgrade plan and kubeadm upgrade diff.\nAll upgrade sub-commands support passing a configuration file.\nkubeadm upgrade plan\nYou can optionally run kubeadm upgrade plan before you run kubeadm upgrade apply.\nThe plan subcommand checks which versions are available to upgrade\nto and validates whether your current cluster is upgradeable.\nkubeadm upgrade diff\nThis shows what differences would be applied to existing static pod manifests for control plane nodes.\nA more verbose way to do the same thing is running kubeadm upgrade apply --dry-run or\nkubeadm upgrade node --dry-run.\nkubeadm upgrade apply\nkubeadm upgrade apply prepares the cluster for the upgrade of all nodes, and also\nupgrades the control plane node where it's run. The steps it performs are:\nRuns preflight checks similarly to kubeadm init and kubeadm join, ensuring container images are downloaded\nand the cluster is in a good state to be upgraded.\nUpgrades the control plane manifest files on disk in /etc/kubernetes/manifests and waits\nfor the kubelet to restart the components if the files have changed.\nUploads the updated kubeadm and kubelet configurations to the cluster in the kubeadm-config\nand the kubelet-config ConfigMaps (both in the kube-system namespace).\nWrites updated kubelet configuration for this node in /var/lib/kubelet/config.yaml,\nand read the node's /var/lib/kubelet/instance-config.yaml file\nand patch fields like containerRuntimeEndpoint\nfrom this instance configuration into /var/lib/kubelet/config.yaml.\nConfigures bootstrap token and the cluster-info ConfigMap for RBAC rules. This is the same as\nin the kubeadm init stage and ensures that the cluster continues to support nodes joining with bootstrap tokens.\nUpgrades the kube-proxy and CoreDNS addons conditionally if all existing kube-apiservers in the cluster\nhave already been upgraded to the target version.\nPerforms any post-upgrade tasks, such as, cleaning up deprecated features which are release specific.\nkubeadm upgrade node\nkubeadm upgrade node upgrades a single control plane or worker node after the cluster upgrade has\nstarted (by running kubeadm upgrade apply). The command detects if the node is a control plane node by checking\nif the file /etc/kubernetes/manifests/kube-apiserver.yaml exists. On finding that file, the kubeadm tool\ninfers that there is a running kube-apiserver Pod on this node.\nRuns preflight checks similarly to kubeadm upgrade apply.\nFor control plane nodes, upgrades the control plane manifest files on disk in /etc/kubernetes/manifests\nand waits for the kubelet to restart the components if the files have changed.\nWrites updated kubelet configuration for this node in /var/lib/kubelet/config.yaml,\nand read the node's /var/lib/kubelet/instance-config.yaml file and\npatch fields like containerRuntimeEndpoint\nfrom this instance configuration into /var/lib/kubelet/config.yaml.\n(For control plane nodes) upgrades the kube-proxy and CoreDNS\naddons conditionally, provided that all existing\nAPI servers in the cluster have already been upgraded to the target version.\nPerforms any post-upgrade tasks, such as cleaning up deprecated features which are release specific.\nkubeadm reset workflow internal design\nYou can use the kubeadm reset subcommand on a node where kubeadm commands previously executed.\nThis subcommand performs a best-effort cleanup of the node.\nIf certain actions fail you must intervene and perform manual cleanup.\nThe command supports phases.\nSee kubeadm reset phase for more details.\nThe command supports a configuration file.\nAdditionally:\nIPVS, iptables and nftables rules are not cleaned up.\nCNI (network plugin) configuration is not cleaned up.\n.kube/ in the user's home directory is not cleaned up.\nThe command has the following stages:\nRuns preflight checks on the node to determine if its healthy.\nFor control plane nodes, removes any local etcd member data.\nStops the kubelet.\nStops running containers.\nUnmounts any mounted directories in /var/lib/kubelet.\nDeletes any files and directories managed by kubeadm in /var/lib/kubelet and /etc/kubernetes.\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified October 29, 2026 at 11:28 AM PST: Document the kubeadm:apiserver-kubelet-client ClusterRoleBinding (8891ac6618)",
+      "text_extraction": "html-main-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installcni/cni.go",
+      "retrieved_at": "2026-12-11T03:20:22.284827+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:1dbc114a96dd4437c66d64d37f202c762a7c17318fb3a8e592c8567c5d678a8d",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2019 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\n// Package installcni implements the install CNI action\npackage installcni\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"text/template\"\n\n\t\"sigs.k8s.io/kind/pkg/errors\"\n\t\"sigs.k8s.io/kind/pkg/internal/apis/config\"\n\n\t\"sigs.k8s.io/kind/pkg/cluster/internal/create/actions\"\n\t\"sigs.k8s.io/kind/pkg/cluster/nodeutils\"\n\t\"sigs.k8s.io/kind/pkg/internal/patch\"\n)\n\ntype action struct{}\n\n// NewAction returns a new action for installing default CNI\nfunc NewAction() actions.Action {\n\treturn &action{}\n}\n\n// Execute runs the action\nfunc (a *action) Execute(ctx *actions.ActionContext) error {\n\tctx.Status.Start(\"Installing CNI 🔌\")\n\tdefer ctx.Status.End(false)\n\n\tallNodes, err := ctx.Nodes()\n\tif err != nil {\n\t\treturn err\n\t}\n\n\t// get the target node for this task\n\tcontrolPlanes, err := nodeutils.ControlPlaneNodes(allNodes)\n\tif err != nil {\n\t\treturn err\n\t}\n\tnode := controlPlanes[0] // kind expects at least one always\n\n\t// read the manifest from the node\n\tvar raw bytes.Buffer\n\tif err := node.Command(\"cat\", \"/kind/manifests/default-cni.yaml\").SetStdout(&raw).Run(); err != nil {\n\t\treturn errors.Wrap(err, \"failed to read CNI manifest\")\n\t}\n\tmanifest := raw.String()\n\n\t// TODO: remove this check?\n\t// backwards compatibility for mounting your own manifest file to the default\n\t// location\n\t// NOTE: this is intentionally undocumented, as an internal implementation\n\t// detail. Going forward users should disable the default CNI and install\n\t// their own, or use the default. The internal templating mechanism is\n\t// not intended for external usage and is unstable.\n\tif strings.Contains(manifest, \"would you kindly template this file\") {\n\t\tt, err := template.New(\"cni-manifest\").Parse(manifest)\n\t\tif err != nil {\n\t\t\treturn errors.Wrap(err, \"failed to parse CNI manifest template\")\n\t\t}\n\t\tvar out bytes.Buffer\n\t\terr = t.Execute(&out, &struct {\n\t\t\tPodSubnet string\n\t\t}{\n\t\t\tPodSubnet: ctx.Config.Networking.PodSubnet,\n\t\t})\n\t\tif err != nil {\n\t\t\treturn errors.Wrap(err, \"failed to execute CNI manifest template\")\n\t\t}\n\t\tmanifest = out.String()\n\t}\n\n\t// NOTE: this is intentionally undocumented, as an internal implementation\n\t// detail. Going forward users should disable the default CNI and install\n\t// their own, or use the default. The internal templating mechanism is\n\t// not intended for external usage and is unstable.\n\tif strings.Contains(manifest, \"would you kindly patch this file\") {\n\t\t// Add the controlplane endpoint so kindnet doesn´t have to wait for kube-proxy\n\t\tcontrolPlaneEndpoint, err := ctx.Provider.GetAPIServerInternalEndpoint(ctx.Config.Name)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\n\t\tpatchValue := `\n- op: add\n  path: /spec/template/spec/containers/0/env/-\n  value:\n    name: CONTROL_PLANE_ENDPOINT\n    value: ` + controlPlaneEndpoint\n\n\t\tcontrolPlanePatch6902 := config.PatchJSON6902{\n\t\t\tGroup:   \"apps\",\n\t\t\tVersion: \"v1\",\n\t\t\tKind:    \"DaemonSet\",\n\t\t\tPatch:   patchValue,\n\t\t}\n\n\t\tpatchedConfig, err := patch.KubeYAML(manifest, nil, []config.PatchJSON6902{controlPlanePatch6902})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tmanifest = patchedConfig\n\t}\n\n\tctx.Logger.V(5).Infof(\"Using the following Kindnetd config:\\n%s\", manifest)\n\n\t// install the manifest\n\tif err := node.Command(\n\t\t\"kubectl\", \"create\", \"--kubeconfig=/etc/kubernetes/admin.conf\",\n\t\t\"-f\", \"-\",\n\t).SetStdin(strings.NewReader(manifest)).Run(); err != nil {\n\t\treturn errors.Wrap(err, \"failed to apply overlay network\")\n\t}\n\n\t// mark success\n\tctx.Status.End(true)\n\treturn nil\n}\n",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installstorage/storage.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installstorage/storage.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/installstorage/storage.go",
+      "retrieved_at": "2026-12-11T03:20:22.532135+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:19af28a8c452253d759d5d26a7014afdc90f50419d3b8bd9ec06ba51a83b55de",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2019 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\n// Package installstorage implements the an action to install a default\n// storageclass\npackage installstorage\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\n\t\"sigs.k8s.io/kind/pkg/cluster/nodes\"\n\t\"sigs.k8s.io/kind/pkg/errors\"\n\t\"sigs.k8s.io/kind/pkg/log\"\n\n\t\"sigs.k8s.io/kind/pkg/cluster/internal/create/actions\"\n\t\"sigs.k8s.io/kind/pkg/cluster/nodeutils\"\n)\n\ntype action struct{}\n\n// NewAction returns a new action for installing storage\nfunc NewAction() actions.Action {\n\treturn &action{}\n}\n\n// Execute runs the action\nfunc (a *action) Execute(ctx *actions.ActionContext) error {\n\tctx.Status.Start(\"Installing StorageClass 💾\")\n\tdefer ctx.Status.End(false)\n\n\tallNodes, err := ctx.Nodes()\n\tif err != nil {\n\t\treturn err\n\t}\n\n\t// get the target node for this task\n\tcontrolPlanes, err := nodeutils.ControlPlaneNodes(allNodes)\n\tif err != nil {\n\t\treturn err\n\t}\n\tnode := controlPlanes[0] // kind expects at least one always\n\n\t// add the default storage class\n\tif err := addDefaultStorage(ctx.Logger, node); err != nil {\n\t\treturn errors.Wrap(err, \"failed to add default storage class\")\n\t}\n\n\t// mark success\n\tctx.Status.End(true)\n\treturn nil\n}\n\n// legacy default storage class\n// we need this for e2es (StatefulSet)\n// newer kind images ship a storage driver manifest\nconst defaultStorageManifest = `# host-path based default storage class\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  namespace: kube-system\n  name: standard\n  annotations:\n    storageclass.kubernetes.io/is-default-class: \"true\"\nprovisioner: kubernetes.io/host-path`\n\nfunc addDefaultStorage(logger log.Logger, controlPlane nodes.Node) error {\n\t// start with fallback default, and then try to get the newer kind node\n\t// storage manifest if present\n\tmanifest := defaultStorageManifest\n\tvar raw bytes.Buffer\n\tif err := controlPlane.Command(\"cat\", \"/kind/manifests/default-storage.yaml\").SetStdout(&raw).Run(); err != nil {\n\t\tlogger.Warn(\"Could not read storage manifest, falling back on old k8s.io/host-path default ...\")\n\t} else {\n\t\tmanifest = raw.String()\n\t}\n\n\t// apply the manifest\n\tin := strings.NewReader(manifest)\n\tcmd := controlPlane.Command(\n\t\t\"kubectl\",\n\t\t\"--kubeconfig=/etc/kubernetes/admin.conf\", \"apply\", \"-f\", \"-\",\n\t)\n\tcmd.SetStdin(in)\n\treturn cmd.Run()\n}\n",
+      "text_extraction": "full-v1"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
@@ -20835,6 +21392,816 @@
       "claim_id": "CKA15-M1683",
       "literal": "https://sdk.operatorframework.io/docs/",
       "reason": "This is a documentation navigation link. The retained project README at the cited release directly identifies the named project and its tooling role.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1665-1",
+      "literal": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/storage-version-migration/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1665-2",
+      "literal": "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1667-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/features/kube_features.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/validation/validation.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1668-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1669-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1670-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1671-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1672-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-1",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-2",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-3",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-4",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-5",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-6",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1673-7",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1677-1",
+      "literal": "https://kubernetes.io/docs/concepts/architecture/garbage-collection/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1677-2",
+      "literal": "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1678-1",
+      "literal": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1678-2",
+      "literal": "https://kubernetes.io/docs/concepts/architecture/controller/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1681-1",
+      "literal": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1683-1",
+      "literal": "https://cert-manager.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1683-1",
+      "literal": "https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1683-2",
+      "literal": "https://cert-manager.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1683-2",
+      "literal": "https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1684-1",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/tree/v0.95.2/example/prometheus-operator-crd",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1684-1",
+      "literal": "https://prometheus-operator.dev/docs/getting-started/introduction/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1684-2",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/tree/v0.95.2/example/prometheus-operator-crd",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1684-2",
+      "literal": "https://prometheus-operator.dev/docs/getting-started/introduction/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-1",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-2",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-3",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-4",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-5",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-6",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://book.kubebuilder.io/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://github.com/kubernetes-sigs/controller-runtime/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://github.com/kubernetes-sigs/kubebuilder/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://github.com/operator-framework/operator-sdk/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://github.com/prometheus-operator/prometheus-operator/releases",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://pkg.go.dev/sigs.k8s.io/controller-runtime",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
+      "kind": "link"
+    },
+    {
+      "claim_id": "CKA15-K1685-7",
+      "literal": "https://sdk.operatorframework.io/docs/",
+      "reason": "The claim covers the title of one Sources link. Its pinned upstream capture establishes the title or subject. The packet checks all URL identities on the same prose line, including adjacent links and the web address corresponding to the pinned raw or API transport.",
       "kind": "link"
     }
   ]
