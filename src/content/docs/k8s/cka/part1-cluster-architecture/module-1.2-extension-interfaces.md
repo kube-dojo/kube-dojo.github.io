@@ -935,7 +935,7 @@ extlab exec test1 -- curl -s --max-time 5 "http://$TEST2_IP" | grep -o '<title>.
 
 Expected results:
 
-- After the move, the CNI config directory is empty. The wait prints `node/<cluster name>-control-plane condition met`.
+- After the move, `/etc/cni/net.d/10-kindnet.conflist` is absent and `/root/cni-backup/10-kindnet.conflist` is present. The wait prints `node/<cluster name>-control-plane condition met`.
 - The `Ready` message contains `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized`, and `crictl info` now shows `NetworkReady` preceded by `"status": false`, while `RuntimeReady` stays preceded by `"status": true`.
 - The taints include `node.kubernetes.io/not-ready:NoSchedule`, which the node lifecycle controller adds from the `Ready=False` condition and which is what keeps `plain` off the node. On this one-node cluster the `not-ready` `NoExecute` taint may be absent, or appear and then go away, because the controller stops evictions when every node is NotReady. Continue once `NoSchedule` is listed. Do not wait for `NoExecute`.
 - `plain` is `Pending` with no node. Its `FailedScheduling` event reports an untolerated taint. The preceding node taint output identifies it as `node.kubernetes.io/not-ready:NoSchedule`.
