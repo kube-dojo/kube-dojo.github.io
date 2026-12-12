@@ -1342,7 +1342,7 @@ The delete reports `website.stable.example.com "blog" deleted from crd-lab names
 <details>
 <summary>Solution notes</summary>
 
-Each test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. Garbage collection, not the loop, deleted `blog-site`; that is the job owner references do.
+Each test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. The run recorded `blog-site` as absent after `blog` was deleted, and the same-namespace owner reference set by the script allows Kubernetes to garbage-collect the ConfigMap during cascading deletion.
 
 **Lesson advice.** If a wait times out, read `"$CRDLAB_DIR/operator.log"` for the loop's errors. If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.
 
