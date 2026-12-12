@@ -154,7 +154,10 @@ npm run dev        # local dev server with hot reload
 
 ## License
 
-MIT License. Free to use, share, and modify.
+Course content (the English and Ukrainian modules in `src/content/docs/`) is
+[CC BY-SA 4.0](LICENSE-CONTENT.md): free to share and adapt, with attribution,
+under the same license. Code (scripts, site components, configuration and
+tooling) is [MIT](LICENSE): free to use, modify and distribute.
 
 ---
 
