@@ -1394,11 +1394,11 @@
       "claim_text": "sha256sum -c helm-v4.3.2-linux-amd64.tar.gz.sha256sum   # prints: helm-v4.3.2-linux-amd64.tar.gz: OK",
       "line_start": 114,
       "line_end": 114,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://helm.sh/docs/intro/install/",
-        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E0121",
@@ -11626,7 +11626,8 @@
       "line_end": 865,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/chart_template_guide/builtin_objects/"
+        "https://helm.sh/docs/chart_template_guide/builtin_objects/",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/version.go"
       ]
     },
     {
@@ -11921,9 +11922,10 @@
       "claim_text": "It downloads one of `helm-v4.3.2-linux-amd64.tar.gz`, `helm-v4.3.2-linux-arm64.tar.gz`, `helm-v4.3.2-darwin-amd64.tar.gz`, or `helm-v4.3.2-darwin-arm64.tar.gz`.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -11983,12 +11985,12 @@
       "claim_text": "When the checks pass, it removes the archive and leaves the binary at `bin/helm` inside the run directory.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "mixed",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4",
-        "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state",
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v3/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-F0310",
@@ -12038,9 +12040,12 @@
       "claim_text": "`lh` runs the run directory's `bin/helm` with the same kubeconfig, `--kube-context`, and `--namespace helm-lab`, with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME` pointing inside the run's directory, and sets `KUBECACHEDIR` to the same run-local cache directory.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -12065,7 +12070,8 @@
         "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
-        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html"
+        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/"
       ]
     },
     {
@@ -12142,9 +12148,10 @@
       "claim_text": "Any other reported operating system or processor is refused before `mktemp`, and the message prints both reported values.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12152,19 +12159,26 @@
       "claim_text": "It prints the archive name it selected",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0306",
       "claim_text": "It stops if the download fails, neither checksum command is available, the checksum does not match, the archive cannot be unpacked, or the unpacked binary does not report `v4.3.2`.",
       "line_start": 879,
       "line_end": 879,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/curl/curl/curl-8_5_0/docs/cmdline-opts/fail.d",
+        "https://www.gnu.org/software/coreutils/manual/html_node/cksum-common-options.html",
+        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html",
+        "https://www.gnu.org/software/tar/manual/html_node/Short-Option-Summary.html",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/version.go",
+        "https://www.gnu.org/software/bash/manual/html_node/Lists.html"
       ]
     },
     {
@@ -12175,7 +12189,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html"
+        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html",
+        "https://api.github.com/repos/helm/helm/releases/tags/v4.3.2"
       ]
     },
     {
@@ -12193,9 +12208,10 @@
       "claim_text": "command kubectl --kubeconfig \"${HELMLAB_DIR:?run the Setup block first}/kubeconfig\" \\",
       "line_start": 883,
       "line_end": 883,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -12203,9 +12219,10 @@
       "claim_text": "--cache-dir \"$HELMLAB_DIR/cache\" \\",
       "line_start": 884,
       "line_end": 884,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -12213,9 +12230,10 @@
       "claim_text": "--context \"kind-${HELMLAB_CLUSTER:?run the Setup block first}\" --namespace helm-lab \"$@\"",
       "line_start": 885,
       "line_end": 885,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -12243,9 +12261,10 @@
       "claim_text": "HELM_CONFIG_HOME=\"${HELMLAB_DIR:?run the Setup block first}/helm/config\" \\",
       "line_start": 888,
       "line_end": 888,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go"
       ]
     },
     {
@@ -12253,9 +12272,10 @@
       "claim_text": "HELM_CACHE_HOME=\"$HELMLAB_DIR/helm/cache\" HELM_DATA_HOME=\"$HELMLAB_DIR/helm/data\" \\",
       "line_start": 889,
       "line_end": 889,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/root.go"
       ]
     },
     {
@@ -12263,9 +12283,10 @@
       "claim_text": "KUBECACHEDIR=\"$HELMLAB_DIR/cache\" \\",
       "line_start": 890,
       "line_end": 890,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -12273,9 +12294,10 @@
       "claim_text": "command \"${HELMLAB_DIR:?run the Setup block first}/bin/helm\" --kubeconfig \"$HELMLAB_DIR/kubeconfig\" \\",
       "line_start": 891,
       "line_end": 891,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
     {
@@ -12283,9 +12305,10 @@
       "claim_text": "--kube-context \"kind-${HELMLAB_CLUSTER:?run the Setup block first}\" --namespace helm-lab \"$@\"",
       "line_start": 892,
       "line_end": 892,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cli/environment.go"
       ]
     },
     {
@@ -12373,9 +12396,10 @@
       "claim_text": "kept_id=$(<\"$HELMLAB_DIR/docker-id\")",
       "line_start": 901,
       "line_end": 901,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html"
       ]
     },
     {
@@ -12473,9 +12497,10 @@
       "claim_text": "helmlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\\.\\([0-9][0-9]*\\)\\..*/\\1/p')",
       "line_start": 911,
       "line_end": 911,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go"
       ]
     },
     {
@@ -12503,9 +12528,10 @@
       "claim_text": "elif [[ $(uname -s) != Linux && $(uname -s) != Darwin ]]; then",
       "line_start": 914,
       "line_end": 914,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12513,9 +12539,10 @@
       "claim_text": "echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false",
       "line_start": 915,
       "line_end": 915,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12523,9 +12550,10 @@
       "claim_text": "elif [[ $(uname -m) != x86_64 && $(uname -m) != aarch64 && $(uname -m) != arm64 ]]; then",
       "line_start": 916,
       "line_end": 916,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12533,9 +12561,10 @@
       "claim_text": "echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false",
       "line_start": 917,
       "line_end": 917,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12563,9 +12592,10 @@
       "claim_text": "elif [[ -n $(compgen -e HELM_) ]]; then",
       "line_start": 920,
       "line_end": 920,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/bash/manual/html_node/Programmable-Completion-Builtins.html"
       ]
     },
     {
@@ -12583,9 +12613,10 @@
       "claim_text": "elif ! docker info >/dev/null 2>&1; then",
       "line_start": 922,
       "line_end": 922,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://docs.docker.com/reference/cli/docker/system/info/"
       ]
     },
     {
@@ -12603,9 +12634,10 @@
       "claim_text": "elif ! HELMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $HELMLAB_DOCKER_ID ]]; then",
       "line_start": 924,
       "line_end": 924,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://docs.docker.com/reference/cli/docker/system/info/"
       ]
     },
     {
@@ -12643,9 +12675,10 @@
       "claim_text": "case $(uname -s) in",
       "line_start": 928,
       "line_end": 928,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12673,9 +12706,10 @@
       "claim_text": "*) echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;",
       "line_start": 931,
       "line_end": 931,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12693,9 +12727,10 @@
       "claim_text": "case $(uname -m) in",
       "line_start": 933,
       "line_end": 933,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12723,9 +12758,10 @@
       "claim_text": "*) echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;",
       "line_start": 936,
       "line_end": 936,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uname.html"
       ]
     },
     {
@@ -12763,9 +12799,10 @@
       "claim_text": "HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) &&",
       "line_start": 940,
       "line_end": 940,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html"
       ]
     },
     {
@@ -12773,10 +12810,11 @@
       "claim_text": "HELMLAB_CLUSTER=cka-helm-$(printf %s \"${HELMLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&",
       "line_start": 941,
       "line_end": 941,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1048",
@@ -12793,10 +12831,11 @@
       "claim_text": "printf '%s\\n' \"$HELMLAB_DOCKER_ID\" > \"$HELMLAB_DIR/docker-id\" &&",
       "line_start": 943,
       "line_end": 943,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1050",
@@ -12814,20 +12853,22 @@
       "claim_text": "{ curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE\" &&",
       "line_start": 945,
       "line_end": 945,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1052",
       "claim_text": "curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {",
       "line_start": 946,
       "line_end": 946,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1053",
@@ -12884,9 +12925,11 @@
       "claim_text": "( cd \"$HELMLAB_DIR\" && sha256sum -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?",
       "line_start": 952,
       "line_end": 952,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/coreutils/manual/html_node/cksum-common-options.html",
+        "https://www.gnu.org/software/coreutils/manual/html_node/sha2-utilities.html"
       ]
     },
     {
@@ -12904,9 +12947,10 @@
       "claim_text": "( cd \"$HELMLAB_DIR\" && shasum -a 256 -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?",
       "line_start": 954,
       "line_end": 954,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://manpages.debian.org/bookworm/libdigest-sha-perl/shasum.1.en.html"
       ]
     },
     {
@@ -13054,9 +13098,11 @@
       "claim_text": "{ tar -xzf \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" -C \"$HELMLAB_DIR\" \"${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" &&",
       "line_start": 969,
       "line_end": 969,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/tar/manual/html_node/Short-Option-Summary.html",
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4"
       ]
     },
     {
@@ -13064,30 +13110,33 @@
       "claim_text": "mkdir -p \"$HELMLAB_DIR/bin\" &&",
       "line_start": 970,
       "line_end": 970,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1077",
       "claim_text": "mv \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" \"$HELMLAB_DIR/bin/helm\" &&",
       "line_start": 971,
       "line_end": 971,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1078",
       "claim_text": "rm -rf -- \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {",
       "line_start": 972,
       "line_end": 972,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v3/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1079",
@@ -13124,10 +13173,11 @@
       "claim_text": "{ [[ $(\"$HELMLAB_DIR/bin/helm\" version --template '{{.Version}}') == v4.3.2 ]] || {",
       "line_start": 976,
       "line_end": 976,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v2/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1083",
@@ -13164,29 +13214,33 @@
       "claim_text": "KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$HELMLAB_CLUSTER\" \\",
       "line_start": 980,
       "line_end": 980,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stderr"
+      ],
+      "lab_observation": "stderr"
     },
     {
       "claim_id": "CKA13-E1087",
       "claim_text": "--kubeconfig \"$HELMLAB_DIR/kubeconfig\" \\",
       "line_start": 981,
       "line_end": 981,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stderr"
+      ],
+      "lab_observation": "stderr"
     },
     {
       "claim_id": "CKA13-E1088",
       "claim_text": "--image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&",
       "line_start": 982,
       "line_end": 982,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
       ]
     },
     {
@@ -13204,9 +13258,12 @@
       "claim_text": "lk version &&",
       "line_start": 984,
       "line_end": 984,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
       ]
     },
     {
@@ -13225,11 +13282,11 @@
       "claim_text": "lh env | grep -E '^HELM_(CONFIG|CACHE|DATA)_HOME='",
       "line_start": 986,
       "line_end": 986,
-      "kind": "mixed",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/env.go"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1093",
@@ -13284,7 +13341,8 @@
       "candidate_source_refs": [
         "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go"
       ]
     },
     {
@@ -13352,10 +13410,11 @@
       "claim_text": "Setup names the cluster `cka-helm-` plus this run's `mktemp` directory suffix in lower case.",
       "line_start": 1000,
       "line_end": 1000,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-X0257",
@@ -13527,11 +13586,11 @@
       "claim_text": "lh search repo podinfo/podinfo --versions | head -n 4",
       "line_start": 1016,
       "line_end": 1016,
-      "kind": "mixed",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/search_repo.go"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b4s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1119",
@@ -13592,10 +13651,11 @@
       "claim_text": "printf 'HELMLAB_CHART=%s\\n' \"${HELMLAB_CHART:?run the Setup block first}\"",
       "line_start": 1032,
       "line_end": 1032,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b5s1/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1135",
@@ -13635,10 +13695,11 @@
       "claim_text": "grep -nE '^replicaCount:|^ui:|^  color:|^  message:|^service:|^  type:' \"$HELMLAB_DIR/podinfo-defaults.yaml\"",
       "line_start": 1036,
       "line_end": 1036,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b5s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-X0416",
@@ -13703,9 +13764,10 @@
       "claim_text": "cat >\"$HELMLAB_DIR/web-values.yaml\" <<'EOF'",
       "line_start": 1056,
       "line_end": 1056,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
       ]
     },
     {
@@ -13774,20 +13836,22 @@
       "claim_text": "grep -nE '^kind:|^  name:|^  namespace:|^  replicas:|^  type:' \"$HELMLAB_DIR/rendered-web.yaml\"",
       "line_start": 1063,
       "line_end": 1063,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b6s3/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1166",
       "claim_text": "grep -A1 -E 'PODINFO_UI_(COLOR|MESSAGE)' \"$HELMLAB_DIR/rendered-web.yaml\"",
       "line_start": 1064,
       "line_end": 1064,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b6s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0328",
@@ -13815,20 +13879,22 @@
       "claim_text": "grep -nE '^  replicas:' \"$HELMLAB_DIR/rendered-set-only.yaml\"",
       "line_start": 1068,
       "line_end": 1068,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b6s6/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1171",
       "claim_text": "grep -A1 -E 'PODINFO_UI_(COLOR|MESSAGE)' \"$HELMLAB_DIR/rendered-set-only.yaml\"",
       "line_start": 1069,
       "line_end": 1069,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b6s7/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0332",
@@ -13980,9 +14046,11 @@
       "claim_text": "Every check in Tasks 5 to 7 reads the same three fields from the Deployment: its replica count, the `PODINFO_UI_COLOR` value, and the `PODINFO_UI_MESSAGE` value in brackets",
       "line_start": 1105,
       "line_end": 1105,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/client-go/util/jsonpath/jsonpath.go"
       ]
     },
     {
@@ -14014,7 +14082,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/client-go/util/jsonpath/jsonpath.go"
       ]
     },
     {
@@ -14032,10 +14101,11 @@
       "claim_text": "web_check",
       "line_start": 1111,
       "line_end": 1111,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b8s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0340",
@@ -14074,10 +14144,11 @@
       "claim_text": "web_check",
       "line_start": 1121,
       "line_end": 1121,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b9s3/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-X0264",
@@ -14186,10 +14257,11 @@
       "claim_text": "web_check",
       "line_start": 1138,
       "line_end": 1138,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b10s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0349",
@@ -14250,10 +14322,11 @@
       "claim_text": "web_check",
       "line_start": 1161,
       "line_end": 1161,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b11s3/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-F0352",
@@ -15011,9 +15084,10 @@
       "claim_text": "Cleanup passes the run's explicit kubeconfig to kind and removes only the files and cache paths named in the function.",
       "line_start": 1267,
       "line_end": 1267,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go"
       ]
     },
     {
@@ -15144,9 +15218,10 @@
       "claim_text": "if ! recorded=$(<\"$HELMLAB_DIR/docker-id\") || [[ -z $recorded || $recorded != \"$HELMLAB_DOCKER_ID\" ]]; then",
       "line_start": 1279,
       "line_end": 1279,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html"
       ]
     },
     {
@@ -15174,9 +15249,10 @@
       "claim_text": "if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != \"$recorded\" ]]; then",
       "line_start": 1282,
       "line_end": 1282,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://docs.docker.com/reference/cli/docker/system/info/"
       ]
     },
     {
@@ -15207,7 +15283,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/"
       ]
     },
     {
@@ -15215,9 +15292,11 @@
       "claim_text": "if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then",
       "line_start": 1291,
       "line_end": 1291,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
+        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/"
       ]
     },
     {
@@ -15275,30 +15354,33 @@
       "claim_text": "rm -rf -- \"$HELMLAB_DIR/helm\" \"$HELMLAB_DIR/cache\" \"$HELMLAB_DIR/bin\" &&",
       "line_start": 1297,
       "line_end": 1297,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1395",
       "claim_text": "rm -f -- \"$HELMLAB_DIR/kubeconfig\" \"$HELMLAB_DIR/podinfo-defaults.yaml\" \"$HELMLAB_DIR/web-values.yaml\" \\",
       "line_start": 1298,
       "line_end": 1298,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1396",
       "claim_text": "\"$HELMLAB_DIR/rendered-web.yaml\" \"$HELMLAB_DIR/rendered-set-only.yaml\" &&",
       "line_start": 1299,
       "line_end": 1299,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14s2/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-E1397",
@@ -15335,10 +15417,13 @@
       "claim_text": "unset -f lk lh web_check",
       "line_start": 1303,
       "line_end": 1303,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v2/state",
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v3/state",
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v4/state"
+      ],
+      "lab_observation": "state"
     },
     {
       "claim_id": "CKA13-E1401",
@@ -15606,10 +15691,11 @@
       "claim_text": "each cluster name is `cka-helm-` plus its directory's suffix in lower case",
       "line_start": 1320,
       "line_end": 1320,
-      "kind": "internal",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "git-object://fab6317e2adb0a6daf3a439afc12fac9acc3e134"
-      ]
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "CKA13-X0332",
@@ -16438,9 +16524,9 @@
       "line_start": 990,
       "line_end": 990,
       "kind": "lab_run",
-      "lab_observation": "state",
+      "lab_observation": "stdout",
       "candidate_source_refs": [
-        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v2/state"
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout"
       ]
     },
     {
@@ -16811,9 +16897,9 @@
       "line_start": 1267,
       "line_end": 1267,
       "kind": "lab_run",
-      "lab_observation": "state",
+      "lab_observation": "stderr",
       "candidate_source_refs": [
-        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v6/state"
+        "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14s2/stderr"
       ]
     },
     {
@@ -20373,6 +20459,182 @@
         "stdout": {
           "sha256": "082b21e4dc3fb0db1b2fa3456d51035abb587cb73168c113a69ed3644bf30fc4",
           "text": "Removed kind cluster cka-helm-svcukjwr and /tmp/cka-helm.SVcuKjWr.\n"
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stdout",
+      "snapshot_digest": "sha256:e0ca057938395876f88a22088ca63aecdb53d4eea57fd8922deddac4244e302e",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b1s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "if [[ -n ${HELMLAB_CREATED:-} || -n ${HELMLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${HELMLAB_CLUSTER:-unknown}'; run helmlab_cleanup first.\" >&2; false\nelif [[ $(uname -s) != Linux && $(uname -s) != Darwin ]]; then\n  echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false\nelif [[ $(uname -m) != x86_64 && $(uname -m) != aarch64 && $(uname -m) != arm64 ]]; then\n  echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false\nelif [[ -z $helmlab_minor || $helmlab_minor -lt 36 || $helmlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${helmlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif [[ -n $(compgen -e HELM_) ]]; then\n  echo \"This shell exports HELM_ variables ($(compgen -e HELM_ | paste -s -d ' ' -)); unset them first.\" >&2; false\nelif ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs a running Docker daemon; start it first.' >&2; false\nelif ! HELMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $HELMLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset HELMLAB_DOCKER_ID; false\nelse\n  case $(uname -s) in\n    Linux) HELMLAB_OS=linux ;;\n    Darwin) HELMLAB_OS=darwin ;;\n    *) echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;\n  esac &&\n  case $(uname -m) in\n    x86_64) HELMLAB_ARCH=amd64 ;;\n    aarch64|arm64) HELMLAB_ARCH=arm64 ;;\n    *) echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;\n  esac &&\n  HELMLAB_HELM_ARCHIVE=helm-v4.3.2-${HELMLAB_OS}-${HELMLAB_ARCH}.tar.gz &&\n  printf 'Selected Helm archive %s\\n' \"$HELMLAB_HELM_ARCHIVE\" &&\n  HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) &&\n    HELMLAB_CLUSTER=cka-helm-$(printf %s \"${HELMLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58 &&\n    printf '%s\\n' \"$HELMLAB_DOCKER_ID\" > \"$HELMLAB_DIR/docker-id\" &&\n    printf 'HELMLAB_DIR=%s\\nHELMLAB_CLUSTER=%s\\n%s\\n' \"$HELMLAB_DIR\" \"$HELMLAB_CLUSTER\" 'HELMLAB_DOCKER_ID=$(<\"$HELMLAB_DIR/docker-id\")' &&\n    { curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE\" &&\n      curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {\n        echo 'Could not download the Helm v4.3.2 archive from get.helm.sh; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    { helmlab_sum_ok=0\n      if command -v sha256sum >/dev/null 2>&1; then\n        ( cd \"$HELMLAB_DIR\" && sha256sum -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?\n      elif command -v shasum >/dev/null 2>&1; then\n        ( cd \"$HELMLAB_DIR\" && shasum -a 256 -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?\n      else\n        helmlab_sum_ok=127\n      fi\n      if [[ $helmlab_sum_ok -eq 0 ]]; then\n        unset helmlab_sum_ok\n      elif [[ $helmlab_sum_ok -eq 127 ]]; then\n        echo 'Neither sha256sum nor shasum is available, so the Helm archive was not checked; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false\n      else\n        echo 'Helm archive checksum did not match the published SHA-256; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false\n      fi; } &&\n    { tar -xzf \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" -C \"$HELMLAB_DIR\" \"${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" &&\n      mkdir -p \"$HELMLAB_DIR/bin\" &&\n      mv \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" \"$HELMLAB_DIR/bin/helm\" &&\n      rm -rf -- \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {\n        echo 'Could not unpack the Helm v4.3.2 archive; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    { [[ $(\"$HELMLAB_DIR/bin/helm\" version --template '{{.Version}}') == v4.3.2 ]] || {\n        echo \"Unpacked Helm did not report v4.3.2 for ${HELMLAB_OS}-${HELMLAB_ARCH}; refusing it.\" >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$HELMLAB_CLUSTER\" \\\n      --kubeconfig \"$HELMLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    HELMLAB_CREATED=true &&\n    lk version &&\n    lh version --template '{{.Version}}{{\"\\n\"}}' &&\n    lh env | grep -E '^HELM_(CONFIG|CACHE|DATA)_HOME='\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "02e08ad402ff42d1fb7868bab401a241894821d597b8f7fa9238da7754189f4c",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nCreating cluster \"cka-helm-svcukjwr\" ...\n • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...\n ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️\n • Preparing nodes 📦   ...\n ✓ Preparing nodes 📦 \n • Writing configuration 📜  ...\n ✓ Writing configuration 📜\n • Starting control-plane 🕹️  ...\n ✓ Starting control-plane 🕹️\n • Installing CNI 🔌  ...\n ✓ Installing CNI 🔌\n • Installing StorageClass 💾  ...\n ✓ Installing StorageClass 💾\nSet kubectl context to \"kind-cka-helm-svcukjwr\"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-cka-helm-svcukjwr --kubeconfig /tmp/cka-helm.SVcuKjWr/kubeconfig\n\nNot sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/\n"
+        },
+        "stdout": {
+          "sha256": "58d9d1310670391c28e467c58d843742ca111330ec8083f2c2f59c182abe863b",
+          "text": "Selected Helm archive helm-v4.3.2-linux-amd64.tar.gz\nHELMLAB_DIR=/tmp/cka-helm.SVcuKjWr\nHELMLAB_CLUSTER=cka-helm-svcukjwr\nHELMLAB_DOCKER_ID=$(<\"$HELMLAB_DIR/docker-id\")\nhelm-v4.3.2-linux-amd64.tar.gz: OK\nClient Version: v1.37.3\nKustomize Version: v5.8.1\nServer Version: v1.37.0\nv4.3.2\nHELM_CACHE_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/cache\"\nHELM_CONFIG_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/config\"\nHELM_DATA_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/data\"\n"
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v1/state",
+      "snapshot_digest": "sha256:5b209b29c2902b23374e4d003da78724bf6d5fefb72b5bbe7f09ad19c0557e94",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b1v1",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ ${HELMLAB_CREATED:-} == true && -x $HELMLAB_DIR/bin/helm && $(<\"$HELMLAB_DIR/docker-id\") == \"$HELMLAB_DOCKER_ID\" && -f $HELMLAB_DIR/kubeconfig ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v3/state": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1v3/state",
+      "snapshot_digest": "sha256:63fa728bac0b2be060a547cf238dbe3f866ceb939dcc66769386c1b6009a5c8f",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b1v3",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "[[ ! -e $HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE && ! -e $HELMLAB_DIR/$HELMLAB_OS-$HELMLAB_ARCH && ! -e $HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum ]]",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stderr": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b1s5/stderr",
+      "snapshot_digest": "sha256:e0ca057938395876f88a22088ca63aecdb53d4eea57fd8922deddac4244e302e",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b1s5",
+        "scope": "stderr"
+      },
+      "observation": {
+        "command": "if [[ -n ${HELMLAB_CREATED:-} || -n ${HELMLAB_DIR:-} ]]; then\n  echo \"This shell already records lab cluster '${HELMLAB_CLUSTER:-unknown}'; run helmlab_cleanup first.\" >&2; false\nelif [[ $(uname -s) != Linux && $(uname -s) != Darwin ]]; then\n  echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false\nelif [[ $(uname -m) != x86_64 && $(uname -m) != aarch64 && $(uname -m) != arm64 ]]; then\n  echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false\nelif [[ -z $helmlab_minor || $helmlab_minor -lt 36 || $helmlab_minor -gt 38 ]]; then\n  echo \"kubectl client minor '${helmlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first.\" >&2; false\nelif [[ -n $(compgen -e HELM_) ]]; then\n  echo \"This shell exports HELM_ variables ($(compgen -e HELM_ | paste -s -d ' ' -)); unset them first.\" >&2; false\nelif ! docker info >/dev/null 2>&1; then\n  echo 'This lab needs a running Docker daemon; start it first.' >&2; false\nelif ! HELMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $HELMLAB_DOCKER_ID ]]; then\n  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2\n  unset HELMLAB_DOCKER_ID; false\nelse\n  case $(uname -s) in\n    Linux) HELMLAB_OS=linux ;;\n    Darwin) HELMLAB_OS=darwin ;;\n    *) echo \"This Setup accepts Linux and macOS. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;\n  esac &&\n  case $(uname -m) in\n    x86_64) HELMLAB_ARCH=amd64 ;;\n    aarch64|arm64) HELMLAB_ARCH=arm64 ;;\n    *) echo \"This Setup accepts x86_64, aarch64, and arm64. This shell reported $(uname -s) $(uname -m).\" >&2; false ;;\n  esac &&\n  HELMLAB_HELM_ARCHIVE=helm-v4.3.2-${HELMLAB_OS}-${HELMLAB_ARCH}.tar.gz &&\n  printf 'Selected Helm archive %s\\n' \"$HELMLAB_HELM_ARCHIVE\" &&\n  HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) &&\n    HELMLAB_CLUSTER=cka-helm-$(printf %s \"${HELMLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n    HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58 &&\n    printf '%s\\n' \"$HELMLAB_DOCKER_ID\" > \"$HELMLAB_DIR/docker-id\" &&\n    printf 'HELMLAB_DIR=%s\\nHELMLAB_CLUSTER=%s\\n%s\\n' \"$HELMLAB_DIR\" \"$HELMLAB_CLUSTER\" 'HELMLAB_DOCKER_ID=$(<\"$HELMLAB_DIR/docker-id\")' &&\n    { curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE\" &&\n      curl -fsSL -o \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" \"https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {\n        echo 'Could not download the Helm v4.3.2 archive from get.helm.sh; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    { helmlab_sum_ok=0\n      if command -v sha256sum >/dev/null 2>&1; then\n        ( cd \"$HELMLAB_DIR\" && sha256sum -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?\n      elif command -v shasum >/dev/null 2>&1; then\n        ( cd \"$HELMLAB_DIR\" && shasum -a 256 -c \"$HELMLAB_HELM_ARCHIVE.sha256sum\" ) || helmlab_sum_ok=$?\n      else\n        helmlab_sum_ok=127\n      fi\n      if [[ $helmlab_sum_ok -eq 0 ]]; then\n        unset helmlab_sum_ok\n      elif [[ $helmlab_sum_ok -eq 127 ]]; then\n        echo 'Neither sha256sum nor shasum is available, so the Helm archive was not checked; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false\n      else\n        echo 'Helm archive checksum did not match the published SHA-256; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false\n      fi; } &&\n    { tar -xzf \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" -C \"$HELMLAB_DIR\" \"${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" &&\n      mkdir -p \"$HELMLAB_DIR/bin\" &&\n      mv \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}/helm\" \"$HELMLAB_DIR/bin/helm\" &&\n      rm -rf -- \"$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE\" \"$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum\" || {\n        echo 'Could not unpack the Helm v4.3.2 archive; nothing installed.' >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    { [[ $(\"$HELMLAB_DIR/bin/helm\" version --template '{{.Version}}') == v4.3.2 ]] || {\n        echo \"Unpacked Helm did not report v4.3.2 for ${HELMLAB_OS}-${HELMLAB_ARCH}; refusing it.\" >&2\n        helmlab_drop_incomplete || true\n        false; }; } &&\n    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$HELMLAB_CLUSTER\" \\\n      --kubeconfig \"$HELMLAB_DIR/kubeconfig\" \\\n      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&\n    HELMLAB_CREATED=true &&\n    lk version &&\n    lh version --template '{{.Version}}{{\"\\n\"}}' &&\n    lh env | grep -E '^HELM_(CONFIG|CACHE|DATA)_HOME='\nfi\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "02e08ad402ff42d1fb7868bab401a241894821d597b8f7fa9238da7754189f4c",
+          "text": "using docker due to KIND_EXPERIMENTAL_PROVIDER\nCreating cluster \"cka-helm-svcukjwr\" ...\n • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...\n ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️\n • Preparing nodes 📦   ...\n ✓ Preparing nodes 📦 \n • Writing configuration 📜  ...\n ✓ Writing configuration 📜\n • Starting control-plane 🕹️  ...\n ✓ Starting control-plane 🕹️\n • Installing CNI 🔌  ...\n ✓ Installing CNI 🔌\n • Installing StorageClass 💾  ...\n ✓ Installing StorageClass 💾\nSet kubectl context to \"kind-cka-helm-svcukjwr\"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-cka-helm-svcukjwr --kubeconfig /tmp/cka-helm.SVcuKjWr/kubeconfig\n\nNot sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/\n"
+        },
+        "stdout": {
+          "sha256": "58d9d1310670391c28e467c58d843742ca111330ec8083f2c2f59c182abe863b",
+          "text": "Selected Helm archive helm-v4.3.2-linux-amd64.tar.gz\nHELMLAB_DIR=/tmp/cka-helm.SVcuKjWr\nHELMLAB_CLUSTER=cka-helm-svcukjwr\nHELMLAB_DOCKER_ID=$(<\"$HELMLAB_DIR/docker-id\")\nhelm-v4.3.2-linux-amd64.tar.gz: OK\nClient Version: v1.37.3\nKustomize Version: v5.8.1\nServer Version: v1.37.0\nv4.3.2\nHELM_CACHE_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/cache\"\nHELM_CONFIG_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/config\"\nHELM_DATA_HOME=\"/tmp/cka-helm.SVcuKjWr/helm/data\"\n"
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b5s1/stdout": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b5s1/stdout",
+      "snapshot_digest": "sha256:d394e5d589c6b9e3a6231c3d794910f26c62d4a2fde00b9fc6d4b10627d23e22",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b5s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "printf 'HELMLAB_CHART=%s\\n' \"${HELMLAB_CHART:?run the Setup block first}\"\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "5745da390edab732db69496f9eb0e2bbe4ace6d00799811bd2e362b7ebb0cc9e",
+          "text": "HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58\n"
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v2/state": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v2/state",
+      "snapshot_digest": "sha256:632a6a048b797ef598ff724dc867160802397faea74210d6b5b83aa0c14e2e1d",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b14v2",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "! type lk >/dev/null 2>&1",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v3/state": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v3/state",
+      "snapshot_digest": "sha256:42b6c19239db6f36abea7879da852012305a8bac645322cf85bae7179214cb7e",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b14v3",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "! type lh >/dev/null 2>&1",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v4/state": {
+      "retrieval_uri": "lab-run://16563923061/scripts/labs/proofs/cka-1.3-helm.json/b14v4/state",
+      "snapshot_digest": "sha256:e4450fa72bc07eddec71fb7e489b87a5ac1734423beb69bfa24ec8e7eba62fe8",
+      "lab_run": {
+        "artifact_id": 16563923061,
+        "proof": "scripts/labs/proofs/cka-1.3-helm.json",
+        "statement": "b14v4",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "! type web_check >/dev/null 2>&1",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
         }
       }
     }
