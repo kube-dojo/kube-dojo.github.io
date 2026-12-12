@@ -1262,7 +1262,7 @@ Failure layer: combining `--reuse-values` with a chart version change and expect
 
 ### Cleanup
 
-Cleanup removes only what Setup created: this run's kind cluster and the run's private directory with its kubeconfig, values and rendered files, the Helm binary the block installed, and Helm configuration and cache.
+Cleanup deletes this run's kind cluster, the named files created during the exercise, and the `helm`, `cache` and `bin` trees inside the private run directory. It checks for unexpected top-level entries before removing the run directory.
 
 The function refuses to run unless this session created the cluster and `HELMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `HELMLAB_DIR`. It rejects a recovered directory and cluster name when their suffixes do not match. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's files, its `kubectl` cache directory and the empty directory. The release Secrets and other exercise objects are inside this cluster. Cleanup passes the run's explicit kubeconfig to kind and removes only the files and cache paths named in the function.
 
