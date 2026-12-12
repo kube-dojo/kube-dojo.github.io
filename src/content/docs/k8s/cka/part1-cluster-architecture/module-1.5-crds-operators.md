@@ -1337,7 +1337,7 @@ elif [[ $crdlab_op_rc -ne 143 ]]; then
 fi
 ```
 
-The delete reports `website.stable.example.com "blog" deleted from crd-lab namespace`, and the wait for `blog-site` succeeds. The final resource checks found `shop` as the only Website and `shop-site` as the only operator-managed ConfigMap. To check the loop separately, the script requires `wait` to return 143 after SIGTERM. Any other status prints `UNEXPECTED:` and fails the final command. On the success path the script unsets the loop PID, and the recorded `jobs` call had no output. A reconcile child can still be finishing when `wait` returns for the loop PID.
+The delete reports `website.stable.example.com "blog" deleted from crd-lab namespace`. Run the `crdlab wait` for the `blog-site` ConfigMap to be deleted before stopping the operator. To check the loop separately, the script requires `wait` on the loop PID to return 143 after SIGTERM. On that path it unsets `CRDLAB_OPERATOR_PID` and runs `jobs` to check the shell's background jobs. A zero status or any nonzero status other than 143 prints the corresponding `UNEXPECTED:` diagnostic and fails the final command. A reconcile child can still be finishing when `wait` returns for the loop PID. The recorded run's final resource checks found `shop` as the only Website and `shop-site` as the only operator-managed ConfigMap.
 
 <details>
 <summary>Solution notes</summary>
@@ -1367,7 +1367,7 @@ crdlab wait --for=delete website/shop --timeout=30s
 crdlab wait --for=delete configmap/shop-site --timeout=60s
 ```
 
-The patch reports `website.stable.example.com/shop patched`. Run both waits. The Website wait succeeded silently, and the final Website list was empty. The ConfigMap wait also succeeded silently, and the final named lookup found no `shop-site` ConfigMap. In Kubernetes, clearing a pending object's finalizers lets the API server finish deleting it. An owner reference lets garbage collection remove a dependent after its owner is gone.
+The patch reports `website.stable.example.com/shop patched`. Run the `crdlab wait` for the `shop` Website to be deleted, then run the wait for the `shop-site` ConfigMap to be deleted. In the recorded run, the final Website list was empty and the named lookup found no `shop-site` ConfigMap. In Kubernetes, clearing a pending object's finalizers lets the API server finish deleting it. An owner reference lets garbage collection remove a dependent after its owner is gone.
 
 Now create a held object and delete the CRD itself.
 
