@@ -997,7 +997,7 @@ spec:
 EOF
 ```
 
-Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error whose first line ends in `no matches for kind "Website" in version "stable.example.com/v1"` and whose second line says `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded or failed with a different message, so stop and explain it.
+In the recorded fresh lab cluster, `crdlab get crd` printed `No resources found`. The apply fails during resource discovery, before anything reaches the API server's storage. The first diagnostic line ends in `no matches for kind "Website" in version "stable.example.com/v1"`, followed on the next line by `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`. The helper keeps the command inside an `if` so the expected failure can be checked even when the shell has `errexit` set. It passes only if the command fails and its output contains the requested text. If you see `UNEXPECTED:`, stop and explain why the command succeeded or reported a different error.
 
 ```bash
 crdlab apply -f - <<'EOF'
@@ -1172,7 +1172,7 @@ EOF
 crdlab get websites
 ```
 
-Expected results, one error per apply: `The Website "too-big" is invalid: spec.replicas: Invalid value: 15: spec.replicas in body should be less than or equal to 10`; `The Website "staging-site" is invalid: spec.tier: Unsupported value: "staging": supported values: "dev", "prod"`; an error for `typo` that contains `strict decoding error: unknown field "spec.colour"`, because `kubectl` validates strictly by default; and `The Website "no-url" is invalid: spec.url: Required value`. The final list still shows only `shop` and `blog`.
+All four applies are rejected. Look for `spec.replicas: Invalid value: 15: spec.replicas in body should be less than or equal to 10` for `too-big`, `spec.tier: Unsupported value: "staging": supported values: "dev", "prod"` for `staging-site`, `strict decoding error: unknown field "spec.colour"` for `typo`, and `spec.url: Required value` for `no-url`. The `typo` rejection is from strict field validation, which `kubectl` uses by default. A rejection can span several lines. The field messages for `staging-site` and `no-url` appeared on separate lines after the object name. The final list still shows only `shop` and `blog`.
 
 <details>
 <summary>Solution notes</summary>
@@ -1337,7 +1337,7 @@ elif [[ $crdlab_op_rc -ne 143 ]]; then
 fi
 ```
 
-Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`. A reconcile child can still be finishing when `wait` returns for the loop PID.
+The delete reports `website.stable.example.com "blog" deleted from crd-lab namespace`, and the wait for `blog-site` succeeds. The final resource checks found `shop` as the only Website and `shop-site` as the only operator-managed ConfigMap. To check the loop separately, the script requires `wait` to return 143 after SIGTERM. Any other status prints `UNEXPECTED:` and fails the final command. On the success path the script unsets the loop PID, and the recorded `jobs` call had no output. A reconcile child can still be finishing when `wait` returns for the loop PID.
 
 <details>
 <summary>Solution notes</summary>
@@ -1367,7 +1367,7 @@ crdlab wait --for=delete website/shop --timeout=30s
 crdlab wait --for=delete configmap/shop-site --timeout=60s
 ```
 
-Expected results: `website.stable.example.com/shop patched`, then both waits return: once the finalizer list was empty, the API server removed `shop`, and the garbage collector removed its ConfigMap.
+The patch reports `website.stable.example.com/shop patched`. Run both waits. The Website wait succeeded silently, and the final Website list was empty. The ConfigMap wait also succeeded silently, and the final named lookup found no `shop-site` ConfigMap. In Kubernetes, clearing a pending object's finalizers lets the API server finish deleting it. An owner reference lets garbage collection remove a dependent after its owner is gone.
 
 Now create a held object and delete the CRD itself.
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "92f6f4240bc113c5a5422bad4b6434ed08db4d879930c6a005ddaae7b3a6457e",
+  "page_sha256": "332b67436e102664f89f55ddf754275974932d4d7edfc0304d64c44e18a12197",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -259,7 +259,7 @@
       ],
       "verify": [
         "out=$(crdlab get websites -o name) && [[ -z $out ]]",
-        "out=$(crdlab get configmap shop-site -o name 2>/dev/null || true) && [[ -z $out ]]"
+        "out=$(crdlab get configmap shop-site --ignore-not-found -o name) && [[ -z $out ]]"
       ]
     },
     {
@@ -295,7 +295,7 @@
         "doesn't have a resource type"
       ],
       "verify": [
-        "out=$(crdlab get crd websites.stable.example.com -o name 2>/dev/null || true) && [[ -z $out ]]"
+        "out=$(crdlab get crd websites.stable.example.com --ignore-not-found -o name) && [[ -z $out ]]"
       ]
     },
     {
@@ -324,7 +324,7 @@
         "customresourcedefinition.apiextensions.k8s.io \"backups.backup.example.com\" deleted"
       ],
       "verify": [
-        "out=$(crdlab get crd backups.backup.example.com -o name 2>/dev/null || true) && [[ -z $out ]]"
+        "out=$(crdlab get crd backups.backup.example.com --ignore-not-found -o name) && [[ -z $out ]]"
       ]
     },
     {
