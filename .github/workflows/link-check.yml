@@ -33,7 +33,7 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
         with:
           # The SHA-256 of the x86_64 Linux archive makes an unverifiable
           # download fail instead of being installed unchecked (setup-uv skips
