@@ -18,7 +18,8 @@ permissions: {}
 jobs:
   fleet-security:
     name: Fleet security
-    uses: agentic-machinery/machinery/.github/workflows/fleet-security.yml@12f0ce5664024b1680ec9ffbfa1a2c6a4b078705
+    # Shared security workflow with file-based Trivy license policy support.
+    uses: agentic-machinery/machinery/.github/workflows/fleet-security.yml@dbbe6af8156d0106ce4e81133afc755d6ba777b7
     permissions:
       contents: read
     with:
