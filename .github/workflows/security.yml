@@ -42,18 +42,4 @@ jobs:
       # Trivy uses package-lock.json for the resolved npm graph. Python coverage is tracked in #3891.
       trivy-fs-targets: package-lock.json
       # Sharp's optional libvips binaries are used at build time. Pages receives only static output.
-      trivy-fs-license-dispositions: |
-        package-lock.json|@img/sharp-libvips-darwin-arm64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-darwin-x64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-arm|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-arm64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-ppc64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-riscv64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-s390x|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linux-x64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linuxmusl-arm64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-libvips-linuxmusl-x64|LGPL-3.0-or-later
-        package-lock.json|@img/sharp-wasm32|Apache-2.0 AND LGPL-3.0-or-later AND MIT
-        package-lock.json|@img/sharp-win32-arm64|Apache-2.0 AND LGPL-3.0-or-later
-        package-lock.json|@img/sharp-win32-ia32|Apache-2.0 AND LGPL-3.0-or-later
-        package-lock.json|@img/sharp-win32-x64|Apache-2.0 AND LGPL-3.0-or-later
+      trivy-license-policy-file: .github/trivy-license-policy.json
