@@ -26,13 +26,15 @@ After completing this module, you will be able to:
 - **Implement** cluster resources by navigating the kubernetes.io Tasks section quickly enough to locate and adapt official YAML examples under exam pressure.
 - **Evaluate** the fastest path to resource definitions by choosing between `kubectl explain`, the web API reference, task pages, and command references.
 - **Compare** Concepts, Tasks, Tutorials, and Reference sections so you spend study and exam time in the section that matches the job you are doing.
-- **Design** an efficient open-book exam strategy that uses allowed documentation domains without depending on broad external search habits.
+- **Design** an open-book exam strategy that keeps each lookup within the CKA browser rules.
 
 ## Why This Module Matters
 
 Hypothetical scenario: you are working through a timed CKA practice environment and a task asks you to create a NetworkPolicy, mount a PersistentVolumeClaim, and fix an Ingress that uses an old API version. You remember the rough shape of all three resources, but rough memory is not enough when a single misplaced field causes `kubectl apply` to reject the file. The practical skill is not memorizing every Kubernetes object. The practical skill is knowing exactly where the authoritative documentation keeps examples, schema details, version notes, and command references, then moving between those places without losing your place.
 
-The exam environment is open book, but it is not open ended. You can use official Kubernetes documentation, the Kubernetes blog, Helm documentation, and the Kubernetes GitHub organization, yet the browser is intentionally limited and the clock keeps moving while you search. A learner who types broad phrases into search and opens the first result will often land on a Concepts page when they need a Task page, or on a blog post when they need the current API reference. A learner who knows the site architecture can start from the problem type, choose the correct section, and copy a nearby official example before using `kubectl explain` to fill in field-level details.
+During the CKA, use the browser inside the exam VM. The [Linux Foundation’s CKA resource rules](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad) allow [Kubernetes documentation](https://kubernetes.io/docs/), the [Kubernetes blog](https://kubernetes.io/blog/), [Helm documentation](https://helm.sh/docs/), and [Gateway API documentation](https://gateway-api.sigs.k8s.io/), including available translations. For a particular task, you may also open the documentation linked in its **Quick Reference** box. That permission covers the supplied documentation only.
+
+You can use the search box in the Kubernetes docs. Check the destination before you click and never open external search results. For example, if a search for NetworkPolicy returns a Kubernetes Tasks page and a GitHub file, open the Tasks page. GitHub repositories are outside the general CKA allowlist.
 
 This module teaches that navigation pattern as a technical workflow rather than as trivia about a website. You will map the official documentation structure, practice choosing the right source for a specific job, use versioned documentation to diagnose drift, and rehearse timed lookups that resemble real administration work. The payoff is immediate: when the next module starts discussing exam strategy, you will already have the documentation muscle memory needed to execute that strategy instead of fighting the browser.
 
@@ -40,7 +42,7 @@ This module teaches that navigation pattern as a technical workflow rather than 
 
 Kubernetes is described by its own project documentation as a portable, extensible, open source platform for managing containerized workloads and services, with declarative configuration and automation at the center of the model. That definition matters when you navigate the docs because the website is organized around the same idea. Some pages explain the platform model, some pages show how to declare objects, some pages document automation commands, and some pages record project news. Treating all of those pages as equal search results is like treating a textbook, a recipe card, and a dictionary as interchangeable because they all contain words.
 
-Google open-sourced Kubernetes in 2014, and the project has grown into a large vendor-neutral ecosystem under the Cloud Native Computing Foundation. The abbreviation K8s is a numeronym: the 8 represents the letters between K and s in "Kubernetes". Those details are useful context, but your immediate exam concern is more concrete. The canonical technical site is `kubernetes.io`, and the documentation source itself is public in the `github.com/kubernetes/website` repository, which means the rendered website is the product of an open documentation workflow rather than a random collection of articles.
+Google open-sourced Kubernetes in 2014, and the project has grown into a large vendor-neutral ecosystem under the Cloud Native Computing Foundation. The abbreviation K8s is a numeronym: the 8 represents the letters between K and s in "Kubernetes". During study outside the exam, you can trace a rendered page on `kubernetes.io` back to its source in `github.com/kubernetes/website`.
 
 The top-level navigation on `kubernetes.io` separates Documentation, Kubernetes Blog, Training, Careers, Partners, and Community. That separation is deliberate. Documentation is where you go for current concepts, tasks, tutorials, references, and API material. The blog is valuable for release announcements and feature context, but it is not the fastest source for routine YAML. Training and certification pages point to learning programs, while Community points to Slack, forums, meetups, and contributor entry points. In an exam or outage-like exercise, you should know which door you are walking through before you start clicking.
 
@@ -113,7 +115,7 @@ Recognizing schema rejection early isolates documentation drift from local confi
 
 ## Part 4: Search Strategies and Mechanics
 
-The site search endpoint is `kubernetes.io/search/`, and the search box can be reached from the documentation interface. Search is useful, but it rewards precise keywords and punishes vague intent. "Network policy" may return Concepts, Tasks, and blog content, while "networkpolicy ingress example" points much closer to an operational snippet. The search results themselves are not the answer; they are a routing table. Read the section label, choose Tasks when you need a how-to, choose Reference when you need a field or flag, and avoid clicking a blog result unless you deliberately want release context.
+Start your search from the box on `kubernetes.io/docs/` and skip external results. Search is useful, but it rewards precise keywords and punishes vague intent. "Network policy" may return Concepts, Tasks, and blog content, while "networkpolicy ingress example" points much closer to an operational snippet. The search results themselves are not the answer; they are a routing table. Read the section label, choose Tasks when you need a how-to, choose Reference when you need a field or flag, and avoid clicking a blog result unless you deliberately want release context.
 
 Most exam answers are physically located in the Tasks hierarchy because the exam usually asks you to operate the cluster. The Tasks area includes install tooling, administer a cluster, configure pods and containers, monitor and debug applications, manage objects, use secrets, and run applications. That structure mirrors the kind of work an administrator performs. Once you know that NetworkPolicy belongs near administering or networking tasks, ConfigMap and Secret examples belong near configuring pods, and HPA belongs near running applications, native search becomes a backup instead of your only navigation tool.
 
@@ -179,7 +181,7 @@ Navigate directly to a Task or Reference page containing the current `networking
 
 Filtering documentation links by target artifact rather than search engine rank keeps implementation moving smoothly and stops exploratory reading from consuming time allocated for cluster administration.
 
-There is a small browser discipline component as well. The exam browser and many remote lab browsers are less forgiving than your normal workstation. Opening many tabs, losing the active task page, or relying on external search habits adds overhead that you do not notice during casual study. Practice with only a few tabs: one for Tasks, one for Reference, and one for Helm if the objective includes Helm. Close tabs after you extract the example, and keep the terminal as the place where final validation happens.
+There is a small browser discipline component as well. The exam browser and many remote lab browsers are less forgiving than your normal workstation. Opening too many tabs makes it easy to lose the active task page. Practice with only a few tabs: one for Tasks, one for Reference, and one for Helm if the objective includes Helm. Close tabs after you extract the example, and keep the terminal as the place where final validation happens.
 
 A useful study technique is to narrate the source choice out loud before you search. Say, "I need a workflow, so I am opening Tasks," or, "I need a field, so I am using `kubectl explain`." This sounds simple, but it interrupts the panic-clicking reflex that many learners develop when a timer is visible. It also gives you a quick self-check after the fact: if you chose Concepts for a field lookup or Reference for a full workflow, you can identify the mismatch and repeat the drill with a better starting point.
 
@@ -208,11 +210,12 @@ The next layer is remembering which task family tends to contain which object. C
 | Ingress | Tasks -> Access Applications -> Set Up Ingress |
 | HPA | Tasks -> Run Applications -> Horizontal Pod Autoscale |
 
-Gateway API and Helm deserve special attention because they sit near the edge of core Kubernetes administration. Gateway API documentation lives in Kubernetes networking concepts and related project documentation because it is more than a single built-in object pattern in older clusters. Helm documentation lives at `helm.sh/docs`, which is an allowed vendor domain for Helm questions. Kustomize appears in Kubernetes tasks for managing objects and is also integrated into `kubectl`, so you should know that it is a configuration-management path rather than a workload resource.
+For Gateway API, use Kubernetes Concepts for the networking overview and the Gateway API documentation for project-specific details. For Helm commands, go directly to the Helm docs. Kustomize appears in Kubernetes Tasks because `kubectl` integrates it as a way to manage configuration.
 
 | Topic | URL |
 |-------|-----|
-| **Gateway API** | https://kubernetes.io/docs/concepts/services-networking/gateway/ |
+| **Gateway API overview** | https://kubernetes.io/docs/concepts/services-networking/gateway/ |
+| **Gateway API documentation (CKA)** | https://gateway-api.sigs.k8s.io/ |
 | **Helm** | https://helm.sh/docs/ |
 | **Kustomize** | https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/ |
 
@@ -347,13 +350,13 @@ Which approach would you choose here and why: copying a full NetworkPolicy examp
 
 ## Part 6: Beyond Docs: Blog, Community, Training, and Speed Drills
 
-The Kubernetes blog lives at `kubernetes.io/blog/` and uses a date-based URL pattern under `/blog/YYYY/MM/DD/post-slug/`. The blog is organized chronologically rather than as a task catalog, and an RSS feed is available at `kubernetes.io/feed.xml`. Blog posts can be excellent for release notes, feature graduations, deprecations, and design background, but they are not the first place to look for routine object YAML. If a feature is new or a task asks about recent behavior, the blog may provide context after you verify the current docs.
+The Kubernetes blog lives at `kubernetes.io/blog/` and uses a date-based URL pattern under `/blog/YYYY/MM/DD/post-slug/`. The blog is organized chronologically rather than as a task catalog, and for study outside the exam you can follow the RSS feed at `kubernetes.io/feed.xml`. Blog posts can be excellent for release notes, feature graduations, deprecations, and design background, but they are not the first place to look for routine object YAML. If a feature is new or a task asks about recent behavior, the blog may provide context after you verify the current docs.
 
 The broader ecosystem also includes Linux Foundation training, CNCF certifications, the Kubernetes community Slack workspace, the official discussion forum, global meetups, the contributor portal at `k8s.dev`, and social channels such as `@kubernetes.io` on Bluesky and `@kubernetesio` on X. Those resources matter for long-term learning and professional participation. During the CKA, however, they matter mainly as context for what is not your immediate source. The exam rewards practical navigation of allowed technical documentation, not general community browsing.
 
 Speed drills turn documentation knowledge into reflex. A good drill is short, timed, and specific enough that you can tell whether you improved. Do not only practice successful lookups. Practice recovering from wrong pages, replacing an outdated API version, and deciding when to abandon browser search in favor of `kubectl explain`. The goal is not to become a faster web user in general; the goal is to build a repeatable path from problem statement to official example to validated manifest.
 
-For the first drill, find a NetworkPolicy example in under 30 seconds by starting at kubernetes.io, searching for a specific phrase, choosing a Tasks result, and scrolling directly to YAML. For the second drill, find PVC access modes in under 20 seconds by using the cluster schema rather than the browser. For the third drill, locate an RBAC Role example in under 30 seconds by searching for "Using RBAC Authorization" and scanning for the Role example. For the fourth drill, move to Helm documentation and find `helm install` syntax in under 30 seconds. Each drill exercises a different routing decision.
+For the first drill, find a NetworkPolicy example in under 30 seconds by starting at `kubernetes.io/docs/`, searching for a specific phrase, choosing a Tasks result, and scrolling directly to YAML. For the second drill, find PVC access modes in under 20 seconds by using the cluster schema rather than the browser. For the third drill, locate an RBAC Role example in under 30 seconds by searching for "Using RBAC Authorization" and scanning for the Role example. For the fourth drill, move to Helm documentation and find `helm install` syntax in under 30 seconds. Each drill exercises a different routing decision.
 
 ```bash
 kubectl explain pvc.spec.accessModes
@@ -369,7 +372,7 @@ Another strong pattern is version-first reading. Before copying any manifest fro
 
 A third pattern is "copy less than you understand, then validate more than you trust." Copying a complete example is acceptable when the example is official and close to the task, but you should still know which lines are essential and which lines are sample-specific. Names, labels, hosts, ports, storage classes, and namespaces often need prompt-specific edits. Validation then becomes more meaningful because you are not merely asking whether the YAML parses; you are checking whether the adapted object still expresses the requested behavior.
 
-A fourth pattern is controlled tab usage. Keep the main task page, the API reference or cheat sheet, and any vendor-specific docs in predictable places. Avoid opening a new tab for every search result because that changes the problem from "find the field" to "find the tab that had the field." In a real terminal workflow, the equivalent pattern is keeping a manifest file, a validation command, and a schema lookup command close together instead of scattering partial attempts across many files.
+A fourth pattern is controlled tab usage. Keep the main task page, the API reference or cheat sheet, and any permitted tool documentation you need in predictable places. Avoid opening a new tab for every search result because that changes the problem from "find the field" to "find the tab that had the field." In a real terminal workflow, the equivalent pattern is keeping a manifest file, a validation command, and a schema lookup command close together instead of scattering partial attempts across many files.
 
 The last pattern is deliberate recovery from wrong turns. During practice, intentionally click one plausible but wrong result, then time how quickly you can recognize the mismatch and move to the right section. This trains an important exam behavior: a wrong click should cost seconds, not minutes. The clue is usually in the page type, heading, or absence of a runnable example. If the page is explaining background and you need an object, recover toward Tasks. If the page gives a command but you need nested schema, recover toward Reference or `kubectl explain`.
 
@@ -381,7 +384,7 @@ There is also an anti-pattern around aliases. Many engineers use a short interac
 
 Use Kubernetes Tasks when the question asks you to produce or modify a resource and you need a working example quickly. Tasks are the best default for ConfigMaps, Secrets, PVC usage, NetworkPolicy examples, RBAC examples, HPA examples, and many common troubleshooting procedures. Use the API reference or `kubectl explain` when you already know the object family and need exact field placement, allowed nested structures, or cluster-specific schema. Use Concepts when the task requires design judgment, such as distinguishing Services, Ingress, Gateway API, and NetworkPolicy behavior.
 
-Use Tutorials when you are studying a multi-step workflow outside the exam or when the task itself resembles a guided build. Use the Kubernetes blog when the question involves a recent release, feature graduation, deprecation, or project announcement, then verify any operational detail against current docs. Use Helm documentation when Helm syntax, chart behavior, values, release history, or rollback commands are the subject. Use GitHub Kubernetes repositories for source-level references only when the exam or real task genuinely requires project files rather than rendered documentation.
+Use Tutorials when you are studying a multi-step workflow outside the exam or when the task itself resembles a guided build. Use the Kubernetes blog when the question involves a recent release, feature graduation, deprecation, or project announcement, then verify any operational detail against current docs. Use Helm documentation when Helm syntax, chart behavior, values, release history, or rollback commands are the subject. Save GitHub source research for study outside the exam. If a task needs additional tool documentation, follow the link in that task’s Quick Reference box.
 
 If two sources appear to disagree, prefer the source closest to the thing you will execute. The cluster schema is closest for served fields, the Kubernetes API reference is closest for canonical object definitions, the current Task page is closest for official examples, and the Helm command reference is closest for Helm CLI syntax. Blog posts and community discussions may explain why something changed, but they should not override current references for what you apply. This hierarchy is simple enough to remember and strong enough to guide most documentation decisions.
 
@@ -394,7 +397,7 @@ At this stage, this "use this versus alternatives" habit is more valuable than a
 1. **Kubernetes dates back to 2014:** Google open-sourced Kubernetes in 2014, and that origin explains why the documentation combines project history, API references, and operational tasks in one large public site.
 2. **K8s is a numeronym:** The 8 in K8s represents the eight letters between K and s, which is why the shorthand is written with a digit rather than as an acronym.
 3. **The project supports recent minors, not every old cluster:** Kubernetes patch support focuses on the three most recent minor releases, so stale clusters need upgrade planning rather than just old examples.
-4. **The website source is public:** The official documentation is maintained in the `kubernetes/website` repository, so the rendered pages come from a visible contributor workflow.
+4. **The website source is public:** Outside the exam, you can study the `kubernetes/website` repository to see how contributors maintain the docs.
 
 ## Common Mistakes
 
@@ -486,7 +489,7 @@ The ConfigMap and Secret examples should come from Kubernetes Tasks under config
 
 ### Practice Drills
 
-Open kubernetes.io and race to find these. Use a stopwatch, record your first attempt, and repeat until the route feels automatic rather than lucky.
+Open `kubernetes.io/docs/` and race to find these. Use a stopwatch, record your first attempt, and repeat until the route feels automatic rather than lucky.
 
 | Task | Target Time |
 |------|-------------|
@@ -689,8 +692,11 @@ Failure layer: treating schema definition tools as a complete substitute for wor
 - https://kubernetes.io/docs/concepts/services-networking/gateway/
 - https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
 - https://helm.sh/docs/
-- https://github.com/kubernetes/website
 - https://kubernetes.io/blog/
+
+### Further reading outside the exam
+
+- https://github.com/kubernetes/website
 - https://kubernetes.io/feed.xml
 
 ## Next Module

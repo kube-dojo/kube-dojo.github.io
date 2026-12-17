@@ -11,7 +11,9 @@ This section is intentionally not on the active execution path yet. The goal is 
 If you are preparing right now, do not wait on this section. Use:
 - [CKA Part 5](../part5-troubleshooting/) for timed troubleshooting pressure
 - your weakest earlier domains for targeted drills
-- the `killer.sh` environment included with the real exam purchase for realistic timing and interface pressure
+- the Killer.sh simulator for timed practice if your registration includes it
+
+Standard CKA registration includes two Killer.sh attempts. Each attempt starts a 36-hour practice window when you activate it. **CKA-SINGLE excludes simulator access.** See the [Linux Foundation FAQ on practice questions and simulator access](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#is-there-training-to-prepare-for-the-certification-exam) for the offer and where to find the simulator in your exam preparation checklist.
 
 ## Why This Section Exists
 
