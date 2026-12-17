@@ -17,6 +17,49 @@ const hasClasses = (el, ...names) => {
   return names.every(name => tokens.includes(name));
 };
 const walk = el => [el, ...(el?.children || []).flatMap(walk)];
+const normText = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+const textOutside = (el, excluded) => {
+  if (!el || el === excluded) return '';
+  return (el._text || '') + el.children.map(c => textOutside(c, excluded)).join('');
+};
+const parseDecls = cssText => {
+  let display = '', wraps = null, nowrap = null;
+  for (const [, val] of cssText.matchAll(/(?:^|[;\s])display\s*:\s*([^;]+)/gi)) display = val.trim().toLowerCase();
+  for (const [, val] of cssText.matchAll(/(?:^|[;\s])flex-wrap\s*:\s*([^;]+)/gi)) wraps = val.trim().toLowerCase() === 'wrap';
+  for (const [, val] of cssText.matchAll(/(?:^|[;\s])white-space\s*:\s*([^;]+)/gi)) nowrap = val.trim().toLowerCase() === 'nowrap';
+  return {display, wraps, nowrap};
+};
+const designCss = readFileSync(new URL('./design-system.css', import.meta.url), 'utf8');
+const classRules = new Map();
+for (const [, selectors, body] of designCss.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+  for (const sel of selectors.split(',')) {
+    const m = sel.trim().match(/(?:^|\s)\.([a-zA-Z0-9_-]+)$/);
+    if (m) classRules.set(m[1], (classRules.get(m[1]) || '') + ';' + body);
+  }
+}
+const keepsInlinePairTogether = el => {
+  let display = '', wraps = false, nowrap = false;
+  for (const cls of (el?.className || '').trim().split(/\s+/).filter(Boolean)) {
+    const body = classRules.get(cls);
+    if (!body) continue;
+    const parsed = parseDecls(body);
+    if (parsed.display) display = parsed.display;
+    if (parsed.wraps !== null) wraps = parsed.wraps;
+    if (parsed.nowrap !== null) nowrap = parsed.nowrap;
+  }
+  if (typeof el?.style === 'string') {
+    const parsed = parseDecls(el.style);
+    if (parsed.display) display = parsed.display;
+    if (parsed.wraps !== null) wraps = parsed.wraps;
+    if (parsed.nowrap !== null) nowrap = parsed.nowrap;
+  } else if (el?.style) {
+    if (el.style.display) display = String(el.style.display).trim().toLowerCase();
+    if (el.style.flexWrap) wraps = String(el.style.flexWrap).trim().toLowerCase() === 'wrap';
+    if (el.style.whiteSpace) nowrap = String(el.style.whiteSpace).trim().toLowerCase() === 'nowrap';
+  }
+  if (display === 'contents') return false;
+  return (['inline-flex', 'flex'].includes(display) && !wraps) || nowrap;
+};
 const elements = Object.fromEntries(['cc-summary', 'cc-note', 'cc-tracks', 'cc-rows', 'cc-count', 'cc-search', 'cc-locale', 'cc-status', 'cc-work', 'cc-work-summary', 'last-updated', 'refresh'].map(id => [id, new Element(id)]));
 const row = {path: '<img onerror=alert(1)>.mdx', title: 'Stale <Hub> Title', locale: 'en', type: 'hub', receipt_status: 'stale', disposition: null,
   acceptance_recorded: false, unreviewed: true, reasons: ['receipt: stale'], layers: {technical_source: 'unknown'},
@@ -40,8 +83,8 @@ assert.equal(vm.runInNewContext('coveragePartition({...corpus, unreviewed: 1000}
 assert.equal(vm.runInNewContext('coveragePartition({...corpus, needs_revision: 99})', context), null);
 vm.runInNewContext(readFileSync(new URL('./quality-coverage.js', import.meta.url), 'utf8'), context);
 await new Promise(setImmediate);
-assert.match(elements['cc-summary'].textContent, /Needs attention.*Health: Unknown/);
-assert.match(elements['last-updated'].textContent, /Updated .* [A-Z]{2,5}/);
+assert.match(normText(elements['cc-summary']), /Needs attention.*Health: Unknown/);
+assert.match(normText(elements['last-updated']), /Updated .* [A-Z]{2,5}/);
 assert.equal(pollTsCalls, 1);
 assert.equal(elements['cc-rows'].children.length, 2);
 assert.equal(elements['cc-tracks'].children.length, 2);
@@ -51,10 +94,18 @@ assert.equal(uk.open, false);
 assert.match(en.children[0].textContent, /10\/1089 accepted/);
 assert.deepEqual(en.children[1].children.map(segment => Number.parseFloat(segment.style.width)), [10, 1, 30, 1, 0, 1047].map(n => n / 1089 * 100));
 assert.match(en.children[1]['aria-label'], /No review recorded 1047/);
-const legendItems = en.children[2].children.map(item => item.textContent);
-[/✓\s*Accepted:\s*10/, /◐\s*Reviewed, not accepted:\s*1/, /✎\s*Needs revision:\s*30/, /⟳\s*Stale:\s*1/, /✕\s*Invalid:\s*0/, /○\s*No review recorded:\s*1047/].forEach((pattern, i) => assert.match(legendItems[i] || '', pattern));
-assert.equal(legendItems.length, 6);
-assert.match(en.children[3].children[0].textContent, /✓\s*Accepted:\s*10.*⟳\s*Stale:\s*1/);
+const legendText = normText(walk(en).find(el => hasClasses(el, 'cc-legend')) || en);
+for (const [sign, label, count] of [
+  ['✓', 'Accepted', 10],
+  ['◐', 'Reviewed, not accepted', 1],
+  ['✎', 'Needs revision', 30],
+  ['⟳', 'Stale', 1],
+  ['✕', 'Invalid', 0],
+  ['○', 'No review recorded', 1047],
+]) {
+  assert.match(legendText, new RegExp(`${sign}\\s*${label}:\\s*${count}(?!\\d)`));
+}
+assert.match(normText(walk(en).find(el => el.tag === 'button')), /✓\s*Accepted:\s*10(?!\d).*⟳\s*Stale:\s*1(?!\d)/);
 uk.open = true;
 en.children[3].children[0].events.click();
 assert.equal(elements['cc-rows'].children.length, 1);
@@ -69,14 +120,18 @@ assert.equal(details.tag, 'details');
 assert.equal(details.children[0].tag, 'summary');
 assert.ok(details.children[0].textContent.includes('Stale <Hub> Title'));
 assert.ok(details.children[0].textContent.includes('<img onerror=alert(1)>.mdx'));
-// Defect class: unlabeled or ungrouped coverage/work badges in page-list rows become ambiguous or split across lines.
+// Defect class: unlabeled, mislabeled, or boxless/ungrouped coverage/work badges in page-list rows become ambiguous or split across lines.
 for (const [label, stateClass, stateText] of [
   ['Page:', 'state-stale', 'Stale'],
   ['Work:', 'state-reviewing', 'In review'],
 ]) {
+  const statePattern = new RegExp(`(?:^|[^A-Za-z])${stateText}(?:$|[^A-Za-z])`);
   const groups = walk(details.children[0]).filter(el => {
+    if (!keepsInlinePairTogether(el)) return false;
     const badges = walk(el).filter(node => hasClasses(node, 'state-badge'));
-    return badges.length === 1 && hasClasses(badges[0], stateClass) && el.textContent.includes(label) && badges[0].textContent.includes(stateText);
+    if (badges.length !== 1 || !hasClasses(badges[0], stateClass)) return false;
+    const standaloneLabel = textOutside(el, badges[0]).replace(/\s+/g, ' ').trim();
+    return standaloneLabel === label && statePattern.test(normText(badges[0]));
   });
   assert.ok(groups.length > 0, `Expected ${label} grouped with its own ${stateText} badge`);
 }
@@ -84,9 +139,9 @@ assert.ok(hasClasses(details, 'cc-page', 'state-stale'));
 assert.ok(walk(elements['cc-rows'].children[1]).some(el => el.href === '/quality/uk/index'));
 assert.equal(details.children.at(-1).children[0].textContent, 'javascript:alert(1)');
 assert.equal(details.children.at(-1).children[0].tag, 'li');
-assert.match(elements['cc-work-summary'].textContent, /In review:\s*2/);
-assert.doesNotMatch(elements['cc-work-summary'].textContent, /Blocked/);
-assert.match(details.children[3].textContent, /In review.*<script>work<\/script>.*Review calls: 4\/5.*not launch permission/);
+assert.match(normText(elements['cc-work-summary']), /In review:\s*2(?!\d)/);
+assert.doesNotMatch(normText(elements['cc-work-summary']), /Blocked/);
+assert.match(normText(details.children[3]), /In review.*<script>work<\/script>.*Review calls: 4\/5.*not launch permission/);
 assert.match(details.children[0].textContent, /process time: Not measured/);
 assert.match(details.children[4].textContent, /waits and queue; active effort is not measured/);
 response = {ok: true, json: async () => ({...data, pages: [{...row, process_time: {status: 'running', elapsed_seconds: 3661, scope: 'Partial: measured since timing began'}}, data.pages[1]]})};
@@ -134,7 +189,7 @@ assert.match(elements['cc-summary'].textContent, /refreshing/);
 assert.equal(elements['cc-rows'].children.length, 1);
 await failed;
 assert.ok(walk(elements['cc-summary']).some(el => hasClasses(el, 'state-badge', 'state-unavailable')));
-assert.match(elements['cc-summary'].textContent, /✕\s*Unavailable.*unavailable \/ unknown: HTTP 503/);
+assert.match(normText(elements['cc-summary']), /✕\s*Unavailable.*unavailable \/ unknown: HTTP 503/);
 assert.equal(elements['cc-count'].textContent, '');
 assert.equal(elements['cc-rows'].children.length, 0);
 assert.equal(elements['cc-tracks'].children.length, 0);
@@ -172,7 +227,7 @@ response = {ok: true, json: async () => unknown};
 await elements.refresh.events.click();
 elements['cc-tracks'].children[0].children[3].children[0].events.click();
 assert.ok(hasClasses(elements['cc-rows'].children[0], 'cc-page', 'state-invalid'));
-assert.match(elements['cc-rows'].children[0].children[0].textContent, /extra\/index.mdx.*✕\s*Invalid.*EN/);
+assert.match(normText(elements['cc-rows'].children[0].children[0]), /extra\/index.mdx.*✕\s*Invalid.*EN/);
 assert.ok(walk(elements['cc-rows'].children[0]).some(el => el.href === '/quality/extra/index'));
 assert.match(elements['cc-rows'].children[0].textContent, /extra\/index.mdx/);
 elements['cc-count'].children[0].events.click();
@@ -218,10 +273,10 @@ elements['cc-locale'].value = '';
 const manyPages = Array.from({length: 125}, (_, i) => ({...row, path: `linux/page-${i}.md`, title: `Page ${i}`}));
 response = {ok: true, json: async () => ({...data, pages: manyPages})};
 await elements.refresh.events.click();
-assert.match(elements['cc-count'].textContent, /Showing 100 of 125 pages/);
+assert.match(normText(elements['cc-count']), /Showing 100 of 125 pages/);
 assert.equal(walk(elements['cc-rows']).filter(el => el.tag === 'details').length, 100);
-const showMore = walk(elements['cc-rows']).find(el => el.tag === 'button' && /Show more/.test(el.textContent));
+const showMore = walk(elements['cc-rows']).find(el => el.tag === 'button' && /Show more/.test(normText(el)));
 assert.ok(showMore, 'Expected a "Show more" button for paginated list');
 showMore.events.click();
-assert.match(elements['cc-count'].textContent, /125 pages shown/);
+assert.match(normText(elements['cc-count']), /125 pages shown/);
 assert.equal(walk(elements['cc-rows']).filter(el => el.tag === 'details').length, 125);
