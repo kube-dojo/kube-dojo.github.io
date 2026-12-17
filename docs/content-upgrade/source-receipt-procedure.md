@@ -163,7 +163,9 @@ what should happen and is ineligible as a candidate, including through an
 external capture or a copy of the JSON.
 
 Use the **Lab proofs on kind** workflow on the exact `main` commit you will
-seed. Choose the run triggered by a push to `main`, or dispatch the workflow
+seed. Fetch the site repository's main history so the builder can check that
+the tested commit is on the first-parent history of GitHub's main tip. Choose
+the run triggered by a push to `main`, or dispatch the workflow
 on `main` with no control selected. The proofs run in parallel shard jobs
 (**Lab proofs on kind (shard 1 of 4)** and so on). Each shard reports the
 tested checkout and the proofs it ran, and uploads one `lab-run-v1-...`

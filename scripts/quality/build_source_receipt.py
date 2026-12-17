@@ -44,6 +44,7 @@ from scripts.quality.source_acceptance import (
     LAB_PROOF,
     LAB_REPOSITORY,
     LAB_SCOPES,
+    LAB_SHA,
     LAB_WORKFLOW,
     SCHEMA,
     GuidanceRefusal,
@@ -401,6 +402,11 @@ def git(root: Path, *args: str) -> bytes:
     ).stdout
 
 
+def main_first_parents(root: Path, revision: str) -> set[str]:
+    """Commits that were tips of trusted main; a run's short ref name alone proves nothing."""
+    return set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
+
+
 def repo_path(value: str) -> str:
     path = Path(value)
     require(not path.is_absolute() and ".." not in path.parts and bool(path.parts), "expected a repository-relative path")
@@ -544,10 +550,22 @@ def lab_job_name_ok(name: object) -> bool:
     return shard is not None and int(shard[1]) <= int(shard[2])
 
 
-def verify_lab_runs(inventory: dict, api=None) -> None:
+def verify_lab_runs(root: Path, inventory: dict, api=None) -> None:
     """Recheck each validated lab record against the hosted run before issuing a verdict."""
+    runs = inventory.get("lab_runs", {})
+    if not runs:
+        return
     api = api if api is not None else cache(lab_api)
-    for artifact_id, entry in inventory.get("lab_runs", {}).items():
+    tip = api(f"git/ref/{LAB_MAIN.removeprefix('refs/')}")
+    tip_object = tip.get("object")
+    revision = tip_object.get("sha") if isinstance(tip_object, dict) else None
+    require_lab(tip.get("ref") == LAB_MAIN and isinstance(revision, str) and LAB_SHA.fullmatch(revision) is not None,
+                "unverified", "GitHub did not report a valid main tip")
+    try:
+        main_history = main_first_parents(root, revision)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise LabRunRefusal("unverified", "could not read the site's main history; fetch origin main and retry") from exc
+    for artifact_id, entry in runs.items():
         artifact = api(f"actions/artifacts/{artifact_id}")
         require_lab(artifact.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
         require_lab(artifact.get("digest") == entry["archive_digest"], "unverified",
@@ -555,6 +573,7 @@ def verify_lab_runs(inventory: dict, api=None) -> None:
         manifest_digest = digest(entry["manifest"].encode()).removeprefix("sha256:")
         for proof, index in entry["proofs"].items():
             run_id, attempt, job_id, checkout = (index[key] for key in ("run_id", "run_attempt", "job_id", "checkout"))
+            require_lab(checkout in main_history, "ineligible_ref", "tested checkout is outside the site's main first-parent history")
             run_path = f"actions/runs/{run_id}/attempts/{attempt}"
             run = api(run_path)
             require_lab(run.get("head_branch") == LAB_MAIN.removeprefix("refs/heads/") and run.get("event") in LAB_EVENTS,
@@ -727,7 +746,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     if lab_runs:
         result["lab_runs"] = lab_runs
         _check_lab_proofs(root, lab_sources(result, digest(raw)))
-        verify_lab_runs(result, api)
+        verify_lab_runs(root, result, api)
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
@@ -832,7 +851,7 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
     if check_coverage:
-        verify_lab_runs(data)
+        verify_lab_runs(root, data)
         refuse_coverage_gaps(current)
     return current
 
@@ -1718,7 +1737,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     if "lab_runs" in seed_data:
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
-        verify_lab_runs(seed_data)
+        verify_lab_runs(root, seed_data)
     evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw)
     if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
         reason = evaluation["reasons"][0].removeprefix("lab_run_")
@@ -1744,7 +1763,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     if "lab_runs" in data:
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         try:
-            verify_lab_runs(data)
+            verify_lab_runs(root, data)
         except LabRunRefusal as exc:
             return {"schema": SCHEMA, "accepted": False, "reasons": [exc.code]}
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")

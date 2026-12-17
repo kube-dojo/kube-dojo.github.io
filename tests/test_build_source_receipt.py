@@ -157,6 +157,7 @@ def lab_bundle(bundle, monkeypatch):
     }
     api = {
         LAB_API_RUN: run, LAB_API_JOBS: {"total_count": 1, "jobs": [job]},
+        "git/ref/heads/main": {"ref": "refs/heads/main", "object": {"sha": sha}},
         **{f"contents/{path}?ref={sha}": {"path": path, "type": "file", "encoding": "base64",
                                         "content": base64.b64encode(data).decode()} for path, data in files.items()},
     }
@@ -203,6 +204,21 @@ def lab_bundle(bundle, monkeypatch):
         "quote": "one module", "locator": "block 1 statement 1 stdout",
     })
     return root, seed_path, packet_path, verdicts, proposals, index, command, api, reseed
+
+
+def test_lab_run_checkout_reachable_only_through_second_parent_is_refused(lab_bundle):
+    root, seed_path, packet_path, verdicts, _, index, _, api, _ = lab_bundle
+    checkout = index["checkout"]
+    builder.git(root, "switch", "-c", "fixture-main", "HEAD^")
+    _commit(root, {})
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                "merge", "--no-ff", "-m", "merge lab checkout", checkout)
+    revision = builder.git(root, "rev-parse", "HEAD").decode().strip()
+    assert checkout in builder.git(root, "rev-list", revision).decode().splitlines()
+    api["git/ref/heads/main"]["object"]["sha"] = revision
+    with pytest.raises(builder.LabRunRefusal, match="outside the site's main first-parent history") as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "lab_run_ineligible_ref"
 
 
 @pytest.mark.parametrize(("field", "value", "reason"), [

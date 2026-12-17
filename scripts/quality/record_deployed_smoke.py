@@ -52,6 +52,7 @@ from scripts.quality.build_source_receipt import (
     committed_page,
     digest,
     git,
+    main_first_parents,
     require,
     review_output,
     write_json,
@@ -316,11 +317,6 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
     archive.seek(0)
     actual = hashlib.file_digest(archive, "sha256").hexdigest()
     require(f"sha256:{actual}" == artifact["digest"], "pending_deployment_artifact_digest_mismatch")
-
-
-def main_first_parents(root: Path, revision: str) -> set[str]:
-    """Commits that were tips of trusted main; a run's short ref name alone proves nothing."""
-    return set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
 
 
 def previous_reports(root: Path, revision: str, repository: str, reporter_id: int, merged_at) -> list:
