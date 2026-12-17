@@ -44,6 +44,7 @@ from scripts.quality.source_acceptance import (
     LAB_PROOF,
     LAB_REPOSITORY,
     LAB_SCOPES,
+    LAB_SHA,
     LAB_WORKFLOW,
     SCHEMA,
     GuidanceRefusal,
@@ -73,6 +74,7 @@ VERIFIER_SCHEMA = "kubedojo.source_verdicts.v1"
 BATCH_SCHEMA = "kubedojo.source_verdict_batch.v1"
 MAX_BATCH_CLAIMS = 12
 MAX_BATCH_REPLY_BYTES = 24 * 1024
+REDACTION_QUOTE_RULE = " Quote verbatim from one unredacted stretch without including or crossing any [redacted:<detector>] marker."
 ADJUDICATION_PACKET_SCHEMA = "kubedojo.source_adjudication_packet.v1"
 GUIDANCE_CENSUS = (
     " In batch 1, report omitted material claims, including unlabelled advice and factual assertions "
@@ -400,6 +402,11 @@ def git(root: Path, *args: str) -> bytes:
     ).stdout
 
 
+def main_first_parents(root: Path, revision: str) -> set[str]:
+    """Commits that were tips of trusted main; a run's short ref name alone proves nothing."""
+    return set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
+
+
 def repo_path(value: str) -> str:
     path = Path(value)
     require(not path.is_absolute() and ".." not in path.parts and bool(path.parts), "expected a repository-relative path")
@@ -543,10 +550,22 @@ def lab_job_name_ok(name: object) -> bool:
     return shard is not None and int(shard[1]) <= int(shard[2])
 
 
-def verify_lab_runs(inventory: dict, api=None) -> None:
+def verify_lab_runs(root: Path, inventory: dict, api=None) -> None:
     """Recheck each validated lab record against the hosted run before issuing a verdict."""
+    runs = inventory.get("lab_runs", {})
+    if not runs:
+        return
     api = api if api is not None else cache(lab_api)
-    for artifact_id, entry in inventory.get("lab_runs", {}).items():
+    tip = api(f"git/ref/{LAB_MAIN.removeprefix('refs/')}")
+    tip_object = tip.get("object")
+    revision = tip_object.get("sha") if isinstance(tip_object, dict) else None
+    require_lab(tip.get("ref") == LAB_MAIN and isinstance(revision, str) and LAB_SHA.fullmatch(revision) is not None,
+                "unverified", "GitHub did not report a valid main tip")
+    try:
+        main_history = main_first_parents(root, revision)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise LabRunRefusal("unverified", "could not read the site's main history; fetch origin main and retry") from exc
+    for artifact_id, entry in runs.items():
         artifact = api(f"actions/artifacts/{artifact_id}")
         require_lab(artifact.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
         require_lab(artifact.get("digest") == entry["archive_digest"], "unverified",
@@ -554,6 +573,7 @@ def verify_lab_runs(inventory: dict, api=None) -> None:
         manifest_digest = digest(entry["manifest"].encode()).removeprefix("sha256:")
         for proof, index in entry["proofs"].items():
             run_id, attempt, job_id, checkout = (index[key] for key in ("run_id", "run_attempt", "job_id", "checkout"))
+            require_lab(checkout in main_history, "ineligible_ref", "tested checkout is outside the site's main first-parent history")
             run_path = f"actions/runs/{run_id}/attempts/{attempt}"
             run = api(run_path)
             require_lab(run.get("head_branch") == LAB_MAIN.removeprefix("refs/heads/") and run.get("event") in LAB_EVENTS,
@@ -726,7 +746,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     if lab_runs:
         result["lab_runs"] = lab_runs
         _check_lab_proofs(root, lab_sources(result, digest(raw)))
-        verify_lab_runs(result, api)
+        verify_lab_runs(root, result, api)
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
@@ -831,7 +851,7 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
     if check_coverage:
-        verify_lab_runs(data)
+        verify_lab_runs(root, data)
         refuse_coverage_gaps(current)
     return current
 
@@ -1402,7 +1422,7 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
             f"the selected claims; assess each in full page context. {census_text} "
             "Keep quotes, locators and rationales concise but sufficient. Reply in at most "
             f"{MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census
+        ) + REDACTION_QUOTE_RULE + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census
         + (LAB_INSTRUCTIONS if any(claim["kind"] == "lab_run" for claim in selected) else ""),
     }
 
@@ -1425,7 +1445,7 @@ def _adjudication_packet(current: dict, packet_digest: str, parent_task: str, cl
             "JSON object with the documented batch verdict schema, batch 0, the adjudicate "
             "claim ID copied, exactly one judgment and an empty omissions array. Reply in at "
             f"most {MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else "")
+        ) + REDACTION_QUOTE_RULE + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else "")
         + (LAB_INSTRUCTIONS if selected[0]["kind"] == "lab_run" else ""),
     }
 
@@ -1434,7 +1454,48 @@ def _is_flip(before: object, after: object) -> bool:
     return before in POLARITY and after in POLARITY and POLARITY[before] != POLARITY[after]
 
 
-def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str):
+def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, resume: dict) -> dict:
+    """Ask machinery to verify retained bytes against the original round's launch bindings."""
+    runtime = os.environ.get("LU_PYTHON", "")
+    if not Path(runtime).is_absolute():
+        raise BatchRefusal("lineage_refused", f"{label}: LU_PYTHON must name the installed machinery interpreter",
+                           retryable=False)
+    task, nonce = record["task_id"], record["run_nonce"]
+    args = {
+        "task-id": task, "run-nonce": nonce, "adopting-turn": parent_task,
+        "adopting-run-nonce": resume["adopting_run_nonce"], "stream": resume["stream"],
+        "repository": "kube-dojo/kube-dojo.github.io", "target-sha": resume["target_sha"],
+        "prompt-sha256": resume["prompt_sha256"][task], "result-sha256": hashlib.sha256(result).hexdigest(),
+    }
+    command = [runtime, "-I", "-m", "lu_machinery.dispatcher.lineage"]
+    for key, value in args.items():
+        command.extend((f"--{key}", value))
+    try:
+        checked = subprocess.run(command, check=False, capture_output=True, timeout=30)
+        if checked.returncode:
+            refusal = re.fullmatch(rb"lineage_refused: ([a-z_]+)\n?", checked.stderr)
+            reason = refusal[1].decode() if refusal else "verifier unavailable or returned an error"
+            raise BatchRefusal("lineage_refused", f"{label}: {reason}", retryable=False)
+        proof = json.loads(checked.stdout)
+        original = {"task_id": record.get("parent_task_id"), "run_nonce": record.get("parent_run_nonce")}
+        expected = {
+            "schema": "lu.dispatch.lineage-proof.v1",
+            "original_parent": original,
+            "child": {"task_id": task, "run_nonce": nonce},
+            "adopting_turn": {"task_id": parent_task, "run_nonce": resume["adopting_run_nonce"]},
+            **{key.replace("-", "_"): args[key] for key in ("stream", "repository", "target-sha", "prompt-sha256", "result-sha256")},
+        }
+        if (not proof["handoffs"] or original["task_id"] == parent_task
+                or any(proof[key] != value for key, value in expected.items())):
+            raise BatchRefusal("lineage_refused", f"{label}: proof does not match the retained parent or launch bindings",
+                               retryable=False)
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, json.JSONDecodeError, UnicodeError) as exc:
+        raise BatchRefusal("lineage_refused", f"{label}: could not read machinery's proof", retryable=False) from exc
+    return proof
+
+
+def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str,
+                   resume: dict | None = None):
     """Validate one settled dispatch and its reply; refusal codes separate route failures from evidence."""
     record = attempt.get("dispatch")
     if not isinstance(record, dict):
@@ -1449,7 +1510,8 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
     result = record.get("result")
     if record.get("result_unavailable") or not isinstance(result, str):
         raise BatchRefusal("reply_unreadable", f"{label}: {record.get('result_unavailable') or 'no result'}")
-    if len(result.encode()) > MAX_BATCH_REPLY_BYTES:
+    raw_result = result.encode("utf-8")
+    if len(raw_result) > MAX_BATCH_REPLY_BYTES:
         raise BatchRefusal("reply_too_long", f"{label} exceeds {MAX_BATCH_REPLY_BYTES} UTF-8 bytes")
     try:
         reply = json.loads(result)
@@ -1459,17 +1521,24 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
         raise BatchRefusal("reply_unreadable", f"{label} requires a JSON object")
     task = record.get("task_id")
     nonce = record.get("run_nonce")
-    if (record.get("parent_task_id") != expected["parent_task"] or not isinstance(task, str)
-            or not task.strip() or task in task_ids or not isinstance(nonce, str) or not nonce.strip()):
+    if not isinstance(task, str) or not task.strip() or task in task_ids or not isinstance(nonce, str) or not nonce.strip():
+        raise BatchRefusal("invalid_dispatch_binding", f"{label} requires its parent, unique task and nonce")
+    parent_task = expected["parent_task"]
+    proof = None
+    if resume is not None and task in resume["prompt_sha256"]:
+        proof = _adoption_proof(record, label, parent_task, raw_result, resume)
+        parent_task = proof["original_parent"]["task_id"]
+    if record.get("parent_task_id") != parent_task:
         raise BatchRefusal("invalid_dispatch_binding", f"{label} requires its parent, unique task and nonce")
     timing = {key: record.get(key) for key in ("started_at", "finished_at", "duration_s")}
     duration = timing["duration_s"]
     if (any(value is not None and not (isinstance(value, str) and value.strip()) for value in (timing["started_at"], timing["finished_at"]))
             or not (duration is None or (type(duration) in (int, float) and duration >= 0))):
         raise BatchRefusal("invalid_dispatch_binding", f"{label} has malformed timing")
-    fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch",
+    fields = ("page_digest", "seed_digest", "packet_digest", "batch",
               *(key for key in ("adjudicate", "guidance_policy") if key in expected))
     if (reply.get("schema") != BATCH_SCHEMA or type(reply.get("batch")) is not int
+            or reply.get("parent_task") != parent_task
             or any(reply.get(key) != expected[key] for key in fields)):
         raise BatchRefusal("invalid_reply_binding", f"{label} schema or binding mismatch")
     claims = reply.get("claims")
@@ -1507,11 +1576,23 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
     if verifier["family"] == author_family:
         raise BatchRefusal("invalid_dispatch_binding", f"{label} verifier matches the author's family")
     task_ids.add(task)
-    return verifier, claims, omissions, {"task": task, "run_nonce": nonce, "timing": timing}
+    provenance = {"task": task, "run_nonce": nonce, "timing": timing}
+    if proof is not None:
+        provenance["dispatch_lineage"] = proof
+    return verifier, claims, omissions, provenance
 
 
-def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> dict:
+def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, resume: dict | None = None) -> dict:
     """Validate successful replies and assemble one page-wide verdict."""
+    if resume is not None:
+        prompts = resume.get("prompt_sha256")
+        scalars = {"adopting_run_nonce": r"[0-9a-f]{32}", "stream": r"epic:[0-9]+", "target_sha": r"[0-9a-f]{40}"}
+        if (set(resume) != {*scalars, "prompt_sha256"}
+                or not all(isinstance(resume[key], str) and re.fullmatch(pattern, resume[key])
+                           for key, pattern in scalars.items())
+                or not isinstance(prompts, dict) or not prompts
+                or not all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in prompts.values())):
+            raise BatchRefusal("lineage_refused", "invalid --resume-batches launch bindings", retryable=False)
     raw = packet_path.read_bytes()
     current = json.loads(raw)
     packet_digest = digest(raw)
@@ -1534,7 +1615,7 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> 
         if type(batch) is not int or not 1 <= batch <= first["batch_count"] or batch in replies:
             raise BatchRefusal("invalid_batch", f"unexpected or duplicate batch {batch}")
         expected = _batch_packet(current, packet_digest, parent_task, batch)
-        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author)
+        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author, resume)
     missing = sorted(set(range(1, first["batch_count"] + 1)) - replies.keys())
     if missing:
         raise BatchRefusal("missing_batches", f"missing batches: {missing}")
@@ -1717,7 +1798,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     if "lab_runs" in seed_data:
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
-        verify_lab_runs(seed_data)
+        verify_lab_runs(root, seed_data)
     evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw)
     if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
         reason = evaluation["reasons"][0].removeprefix("lab_run_")
@@ -1743,7 +1824,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     if "lab_runs" in data:
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         try:
-            verify_lab_runs(data)
+            verify_lab_runs(root, data)
         except LabRunRefusal as exc:
             return {"schema": SCHEMA, "accepted": False, "reasons": [exc.code]}
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
@@ -1792,15 +1873,15 @@ def main(argv: list[str] | None = None) -> int:
     make_seed.add_argument("--parent-seed", type=Path, help="Previous seed of this page; records the parent inventory for a fix round")
     for name in ("batch", "merge-batches"):
         sub = commands.add_parser(name)
-        sub.add_argument("--packet", required=True, type=Path)
-        sub.add_argument("--parent-task", required=True)
-        sub.add_argument("--output", required=True, type=Path)
+        sub.add_argument("--packet", required=True, type=Path, help="Original page packet JSON")
+        sub.add_argument("--parent-task", required=True, help="Active parent dispatch task ID")
+        sub.add_argument("--output", required=True, type=Path, help="New JSON file for the command's output")
         if name == "batch":
             selector = sub.add_mutually_exclusive_group(required=True)
             selector.add_argument("--batch", type=int, help="One-based verifier batch index")
             selector.add_argument("--adjudicate", metavar="CLAIM_ID", help="Single-claim packet for a second-family adjudication of a verdict flip")
         else:
-            sub.add_argument("--attempt", required=True, action="append", type=Path)
+            sub.add_argument("--attempt", required=True, action="append", type=Path, help="One retained dispatch result per batch, repeatable")
     for name, help_text in (("packet", ("Emit full page, claim spans and captured source text for independent review; refuses "
                                         "with candidate_coverage_gap a claim with a cited link or code literal missing "
                                         "from its candidates, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
@@ -1825,6 +1906,12 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence; required when the seed has redacted source text")
         else:
             sub.add_argument("--output", type=Path, required=True)
+    for name in ("merge-batches", "receipt"):
+        commands.choices[name].add_argument(
+            "--resume-batches", type=Path,
+            help=("Read-only lineage check for retained predecessor batches. JSON fields: adopting_run_nonce, stream, target_sha "
+                  "and prompt_sha256 (predecessor task ID to original prompt SHA-256). See source-receipt-procedure.md."),
+        )
     args = parser.parse_args(argv)
     try:
         root = args.repo_root.resolve()
@@ -1841,14 +1928,17 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "batch":
             result = batch_packet(args.packet, args.parent_task, args.batch, args.adjudicate)
         elif args.command == "merge-batches":
-            result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt])
+            resume = read_json(args.resume_batches) if args.resume_batches else None
+            result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt], resume=resume)
         else:
             review_output(root, args.output)
             if args.attempt:
                 require(bool(args.parent_task), "--parent-task is required with --attempt")
-                verdicts = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt])
+                resume = read_json(args.resume_batches) if args.resume_batches else None
+                verdicts = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt], resume=resume)
             else:
                 require(args.parent_task is None, "--parent-task requires --attempt")
+                require(args.resume_batches is None, "--resume-batches requires --attempt")
                 verdicts = read_json(args.verdicts)
             editorial = read_json(args.editorial) if args.editorial else None
             result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts, editorial=editorial)

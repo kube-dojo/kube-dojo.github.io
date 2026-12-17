@@ -163,7 +163,9 @@ what should happen and is ineligible as a candidate, including through an
 external capture or a copy of the JSON.
 
 Use the **Lab proofs on kind** workflow on the exact `main` commit you will
-seed. Choose the run triggered by a push to `main`, or dispatch the workflow
+seed. Fetch the site repository's main history so the builder can check that
+the tested commit is on the first-parent history of GitHub's main tip. Choose
+the run triggered by a push to `main`, or dispatch the workflow
 on `main` with no control selected. The proofs run in parallel shard jobs
 (**Lab proofs on kind (shard 1 of 4)** and so on). Each shard reports the
 tested checkout and the proofs it ran, and uploads one `lab-run-v1-...`
@@ -334,6 +336,12 @@ task's evidence directory. Every batch includes full page context and the
 candidate sources for at most 12 claims. Batch 1 also carries the remaining
 census for the whole-page omission check.
 
+For `--pinned-head`, use the parent task's own branch and a commit on that
+branch. If it has no commits beyond the base, make an empty commit with the
+same tree as the base and pin that commit. A pin at the base tip can settle
+without a readable verifier reply, and a branch with no commits of its own
+can be refused as an empty review range.
+
 ```sh
 : "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"
 parent_task="$LEARN_UKRAINIAN_DISPATCH_TASK_ID"
@@ -373,7 +381,9 @@ the judgment shape below. Include an `omissions` array in every reply. In
 batch 1, use it for omitted material statements with page locators, or return
 an empty array after checking the whole page. All other batches return an empty
 array. Supply a rationale even for a negative verdict. Use contextual quotes
-and concise rationales so each reply fits within 24 KiB of UTF-8.
+and concise rationales so each reply fits within 24 KiB of UTF-8. Quote from
+one unredacted stretch of the capture. Leave out redaction markers and keep
+each quote on one side of any marker.
 
 Repeat for every batch through `batch_count`. Pass one saved attempt per batch
 to `merge-batches` to retain the complete page-wide verdict, including negative
@@ -401,6 +411,41 @@ ID and nonce, verifier identity and family, the batch's claim IDs and `timing`
 means the record lacked it and the time is unknown, not zero).
 Previously recorded page-wide verdicts can still use `--verdicts`.
 
+### Resume a round after a handoff
+
+Keep the original page packet, each completed attempt with its exact reply
+text, and the original target commit and prompt digests recorded at launch.
+Freeze those digests from the dispatched prompt bytes, independently of the
+wait records. Pass only ordinary batches from predecessor turns for adoption.
+Dispatch missing batches and any adjudications from the active turn as usual.
+
+Pass the active turn's `--parent-task` and the saved `--attempt` files to either
+`merge-batches` or `receipt`, with `--resume-batches "$resume_bindings"`.
+The JSON file supplies the active turn's dispatcher run nonce, the round's epic
+stream and original pinned checkout, and one original prompt SHA-256 per
+predecessor batch task being reused. Use lowercase hex without a `sha256:` prefix.
+
+```json
+{
+  "adopting_run_nonce": "0123456789abcdef0123456789abcdef",
+  "stream": "epic:123",
+  "target_sha": "1111111111111111111111111111111111111111",
+  "prompt_sha256": {
+    "original-batch-01": "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+}
+```
+
+Set `LU_PYTHON` to the installed machinery interpreter with the read-only
+`lu_machinery.dispatcher.lineage` verifier. It must prove the original parent
+and each handoff against the dispatcher store. The builder hashes the exact
+UTF-8 reply it ingests, checks the reply's original parent, and saves the proof
+under `run.batches[].dispatch_lineage` in the verdict and receipt. Preserve
+reply whitespace and line endings. On `lineage_refused`, check the retained
+bindings and handoff evidence before deciding whether a new batch is needed.
+Ordinary same-turn attempts still use the procedure above and need no entry in
+the prompt map. The full round still requires one batch verifier identity.
+
 Refusal codes keep route and admission failures apart from verdicts. A merged
 record holds only settled, valid replies; a failed attempt never enters it and
 stays in its own attempt file.
@@ -410,6 +455,7 @@ stays in its own attempt file.
 | Seed (at `packet`) | `candidate_coverage_gap` | add the cited source, a candidate containing the literal, or a waiver, then reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
+| Handoff | `lineage_refused` | check the original launch bindings, retained reply and verified handoff |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
 
 ```json
@@ -637,7 +683,9 @@ come from a family other than the author's and the flipping verifier's. It
 judges the claim without seeing either earlier verdict, and its verdict replaces
 the batch verdict. A negative decision still fails the page.
 
-Run from the active parent dispatch, with the variables of section 2:
+Run from the active parent dispatch, with the variables of section 2. Use the
+parent's own branch and pin its tree-equal commit if the branch would otherwise
+have an empty review range. Apply the same quote rule to adjudications.
 
 ```sh
 : "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"

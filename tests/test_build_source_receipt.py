@@ -157,6 +157,7 @@ def lab_bundle(bundle, monkeypatch):
     }
     api = {
         LAB_API_RUN: run, LAB_API_JOBS: {"total_count": 1, "jobs": [job]},
+        "git/ref/heads/main": {"ref": "refs/heads/main", "object": {"sha": sha}},
         **{f"contents/{path}?ref={sha}": {"path": path, "type": "file", "encoding": "base64",
                                         "content": base64.b64encode(data).decode()} for path, data in files.items()},
     }
@@ -203,6 +204,21 @@ def lab_bundle(bundle, monkeypatch):
         "quote": "one module", "locator": "block 1 statement 1 stdout",
     })
     return root, seed_path, packet_path, verdicts, proposals, index, command, api, reseed
+
+
+def test_lab_run_checkout_reachable_only_through_second_parent_is_refused(lab_bundle):
+    root, seed_path, packet_path, verdicts, _, index, _, api, _ = lab_bundle
+    checkout = index["checkout"]
+    builder.git(root, "switch", "-c", "fixture-main", "HEAD^")
+    _commit(root, {})
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                "merge", "--no-ff", "-m", "merge lab checkout", checkout)
+    revision = builder.git(root, "rev-parse", "HEAD").decode().strip()
+    assert checkout in builder.git(root, "rev-list", revision).decode().splitlines()
+    api["git/ref/heads/main"]["object"]["sha"] = revision
+    with pytest.raises(builder.LabRunRefusal, match="outside the site's main first-parent history") as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "lab_run_ineligible_ref"
 
 
 @pytest.mark.parametrize(("field", "value", "reason"), [
@@ -833,6 +849,8 @@ def test_seed_redacts_example_credentials_and_receipt_rederives_them_from_raw_ca
     assert [span["detector"] for span in spans] == ["URI", "JDBC", "Docker", "Dockerhub"]
     assert [original["text"][span["offset"]:span["offset"] + span["length"]] for span in spans] == [values[span["detector"]] for span in spans]
     assert source["text"] == _apply(original["text"], spans)
+    batch = builder.batch_packet(packet_path, "fixture-parent", 1)
+    assert "without including or crossing any [redacted:<detector>] marker" in batch["instructions"]
     receipt = builder.receipt(root, seed_path, packet_path, verdicts, captures_dir)
     assert builder.check(root, seed_path, receipt, captures_dir)["accepted"] is True
     with pytest.raises(ValueError, match="pass --captures-dir"):
@@ -1187,6 +1205,148 @@ def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier",
         "status": "done", "result": json.dumps(reply), "started_at": "2026-12-04T05:00:00+00:00",
         "finished_at": "2026-12-04T05:06:00+00:00", "duration_s": 360.0,
     }}
+
+
+ADOPTING = "fixture-successor"
+ORIGINAL_NONCE = "1" * 32
+ADOPTING_NONCE = "2" * 32
+
+
+@pytest.fixture
+def resume_evidence(monkeypatch):
+    monkeypatch.setenv("LU_PYTHON", "/fixture/machinery/.venv/bin/python")
+    actual_run = subprocess.run
+    launches = {}
+    calls = []
+    resume = {"adopting_run_nonce": ADOPTING_NONCE, "stream": "epic:42", "target_sha": "a" * 40, "prompt_sha256": {}}
+
+    def verify(command, **kwargs):
+        if command[0] != "/fixture/machinery/.venv/bin/python":
+            return actual_run(command, **kwargs)
+        assert command[1:4] == ["-I", "-m", "lu_machinery.dispatcher.lineage"]
+        args = dict(zip(command[4::2], command[5::2], strict=True))
+        task = args.pop("--task-id")
+        calls.append(task)
+        launch = launches[task]
+        for flag, reason in (
+            ("stream", "stream_binding_mismatch"), ("repository", "repository_binding_mismatch"),
+            ("target-sha", "target_sha_mismatch"), ("prompt-sha256", "prompt_digest_mismatch"),
+            ("result-sha256", "result_digest_mismatch"),
+        ):
+            if launch[flag] != args[f"--{flag}"]:
+                return subprocess.CompletedProcess(command, 1, b"", f"lineage_refused: {reason}\n".encode())
+        assert args["--run-nonce"] == launch["run-nonce"]
+        assert (args["--adopting-turn"], args["--adopting-run-nonce"]) == (ADOPTING, ADOPTING_NONCE)
+        original = {"task_id": PARENT, "run_nonce": ORIGINAL_NONCE}
+        adopting = {"task_id": ADOPTING, "run_nonce": ADOPTING_NONCE}
+        proof = {
+            "schema": "lu.dispatch.lineage-proof.v1", "child": {"task_id": task, "run_nonce": launch["run-nonce"]},
+            "original_parent": original, "adopting_turn": adopting,
+            **{flag.replace("-", "_"): launch[flag] for flag in ("stream", "repository", "target-sha", "prompt-sha256", "result-sha256")},
+            "handoffs": [{"predecessor": original, "successor": adopting, "receipt_id": "c" * 64}],
+        }
+        return subprocess.CompletedProcess(command, 0, json.dumps(proof).encode(), b"")
+
+    def retain(attempt):
+        record = attempt["dispatch"]
+        record.update(run_nonce=f"{attempt['batch']:032x}", parent_run_nonce=ORIGINAL_NONCE,
+                      result=record["result"] + "\r\n")
+        task = record["task_id"]
+        resume["prompt_sha256"][task] = builder.digest(f"Prompt for {task}\n".encode()).removeprefix("sha256:")
+        launch = {
+            "run-nonce": record["run_nonce"], "stream": resume["stream"], "repository": "kube-dojo/kube-dojo.github.io",
+            "target-sha": resume["target_sha"], "prompt-sha256": resume["prompt_sha256"][task],
+            "result-sha256": builder.digest(record["result"].encode()).removeprefix("sha256:"),
+        }
+        launches[task] = launch
+        return launch
+
+    monkeypatch.setattr(subprocess, "run", verify)
+    return resume, retain, calls
+
+
+def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path, resume_evidence, capsys):
+    """Detect divergent ingestion, missing handoff proofs, unnecessary same-turn checks and mixed verifiers."""
+    builder.git(tmp_path, "init", "-q")
+    claims = {f"A{i:03}": f"Alpha record {i:03}." for i in range(1, 145)}
+    facts = "\n".join(claims.values()) + "\n"
+    page = "---\ntitle: Fixture\n---\n" + facts
+    _commit(tmp_path, {PAGE: page, FACTS["A"]: facts})
+    seed_path = tmp_path / "seed.json"
+    packet_path = tmp_path / "packet.json"
+    builder.write_json(seed_path, builder.seed(tmp_path, PAGE, _proposals(page, claims)))
+    builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
+    resume, retain, calls = resume_evidence
+    attempt_args = []
+    for batch in range(1, 13):
+        attempt = _attempt(packet_path, {}, batch=batch)
+        if batch <= 6:
+            retain(attempt)
+        else:
+            record = attempt["dispatch"]
+            reply = json.loads(record["result"])
+            record.update(parent_task_id=ADOPTING, result=json.dumps({**reply, "parent_task": ADOPTING}))
+        path = tmp_path / f"attempt-{batch}.json"
+        builder.write_json(path, attempt)
+        attempt_args.extend(("--attempt", str(path)))
+    bindings = tmp_path / "resume.json"
+    builder.write_json(bindings, resume)
+    common = ["--packet", str(packet_path), "--parent-task", ADOPTING, "--resume-batches", str(bindings), *attempt_args]
+    reviews = tmp_path / builder.REVIEW_DIR
+    reviews.mkdir(parents=True)
+    merged, receipt = reviews / "merged.json", reviews / "receipt.json"
+
+    assert builder.main(["--repo-root", str(tmp_path), "merge-batches", *common, "--output", str(merged)]) == 0
+    assert builder.main(["--repo-root", str(tmp_path), "receipt", "--seed", str(seed_path), *common, "--output", str(receipt)]) == 0
+    run = builder.read_json(receipt)["run"]
+    assert run == builder.read_json(merged)["run"]
+    assert run["identity"] == ADOPTING
+    assert len({batch["task"] for batch in run["batches"]}) == 12
+    assert builder.read_json(receipt)["coverage"]["reviewed_claim_ids"] == list(claims)
+    for batch in run["batches"][:6]:
+        proof = batch["dispatch_lineage"]
+        assert proof["original_parent"] == {"task_id": PARENT, "run_nonce": ORIGINAL_NONCE}
+        assert proof["adopting_turn"] == {"task_id": ADOPTING, "run_nonce": ADOPTING_NONCE}
+        assert [link["receipt_id"] for link in proof["handoffs"]] == ["c" * 64]
+    assert all("dispatch_lineage" not in batch for batch in run["batches"][6:])
+    assert calls == list(resume["prompt_sha256"]) * 2
+    attempt["dispatch"]["model"] = "different-verifier"
+    path.write_text(json.dumps(attempt))
+    with pytest.raises(SystemExit) as refused:
+        builder.main(["--repo-root", str(tmp_path), "merge-batches", *common, "--output", str(reviews / "mixed.json")])
+    assert refused.value.code == 1
+    assert "batch verifier identities differ" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("case", "code", "detail"), [
+    ("stream", "lineage_refused", "stream_binding_mismatch"),
+    ("repository", "lineage_refused", "repository_binding_mismatch"),
+    ("target-sha", "lineage_refused", "target_sha_mismatch"),
+    ("prompt-sha256", "lineage_refused", "prompt_digest_mismatch"),
+    ("reply_bytes", "lineage_refused", "result_digest_mismatch"),
+    ("wrong_reply_parent", "invalid_reply_binding", "binding mismatch"),
+    ("wrong_record_parent", "lineage_refused", "proof does not match the retained parent"),
+    ("no_proof", "invalid_dispatch_binding", "requires its parent"),
+])
+def test_resume_round_refuses_unproven_predecessor_evidence(bundle, resume_evidence, case, code, detail):
+    _, _, packet_path, _, _ = bundle
+    resume, retain, _ = resume_evidence
+    attempt = _attempt(packet_path, {})
+    record = attempt["dispatch"]
+    if case == "wrong_reply_parent":
+        record["result"] = json.dumps({**json.loads(record["result"]), "parent_task": ADOPTING})
+    launch = retain(attempt)
+    if case in ("stream", "repository", "target-sha", "prompt-sha256"):
+        launch[case] = "different"
+    elif case == "reply_bytes":
+        record["result"] += "\n"
+    elif case == "wrong_record_parent":
+        record["parent_task_id"] = ADOPTING
+    elif case == "no_proof":
+        resume = None
+    with pytest.raises(builder.BatchRefusal, match=detail) as refused:
+        builder.merge_batches(packet_path, ADOPTING, [attempt], resume=resume)
+    assert refused.value.code == code
 
 
 def _reasons(packet_path):
