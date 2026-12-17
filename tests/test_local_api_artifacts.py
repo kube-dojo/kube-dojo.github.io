@@ -135,6 +135,9 @@ def test_excluded_agent_machinery_artifacts_and_handoff_dirs_return_404(tmp_path
         "AGENTS.md",
         "CLAUDE.md",
         "docs/agent-bridge-setup-guide.md",
+        "docs/decisions/2026-05-07-deliberation-ui-roadmap.md",
+        "docs/decisions/2026-05-07-persistent-listeners-architecture.md",
+        "docs/decisions/2026-05-21-quality-hooks-conservative-scope.md",
         "docs/session-state/handoff.md",
         "docs/sessions/session-1.md",
         "docs/dispatch-briefs/brief.md",
@@ -145,11 +148,22 @@ def test_excluded_agent_machinery_artifacts_and_handoff_dirs_return_404(tmp_path
         _write(tmp_path / rel, f"# {rel}\n")
     _write(tmp_path / "README.md", "# KubeDojo\n")
 
+    html_status, html_body, _ = local_api.route_request(tmp_path, "/artifacts")
+    assert html_status == 200
+    assert "/artifacts/README.md" in html_body
+
+    default_status, default_index, _ = local_api.route_request(tmp_path, "/api/artifacts")
+    assert default_status == 200
+    default_paths = {item["path"] for items in default_index.values() for item in items}
+    assert "README.md" in default_paths
+
     status, index, _ = local_api.route_request(tmp_path, "/api/artifacts?include=research")
     assert status == 200
     indexed_paths = {item["path"] for items in index.values() for item in items}
     assert "README.md" in indexed_paths
     for rel in excluded:
+        assert f"/artifacts/{rel}" not in html_body
+        assert rel not in default_paths
         assert rel not in indexed_paths
         route_status, _, _ = local_api.route_request(tmp_path, f"/artifacts/{rel}")
         assert route_status == 404, f"expected 404 for {rel}, got {route_status}"
