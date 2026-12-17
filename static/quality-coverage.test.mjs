@@ -62,8 +62,11 @@ assert.equal(details.tag, 'details');
 assert.equal(details.children[0].tag, 'summary');
 assert.equal(details.children[0].children[0].textContent, 'Stale <Hub> Title');
 assert.equal(details.children[0].children[1].textContent, '<img onerror=alert(1)>.mdx');
-// Defect class: unlabeled paired coverage/work badges in page-list rows become ambiguous (e.g. "Accepted" "Accepted").
-assert.match(details.children[0].children[2].textContent, /^Page:⟳StaleWork:◎In review/);
+// Defect class: unlabeled or ungrouped coverage/work badges in page-list rows become ambiguous or split across lines.
+assert.deepEqual(
+  details.children[0].children[2].children.slice(0, 2).map(g => [g.children[0]?.textContent.trim(), g.children[1]?.className]),
+  [['Page:', 'state-badge state-stale'], ['Work:', 'state-badge state-reviewing']],
+);
 assert.equal(details.className, 'cc-page state-stale');
 assert.equal(elements['cc-rows'].children[1].children[1].children[0].href, '/quality/uk/index');
 assert.equal(details.children.at(-1).children[0].textContent, 'javascript:alert(1)');
