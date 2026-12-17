@@ -867,7 +867,7 @@ kubectl get pods -l app=vllm
 ```
 
 ```bash
-kubectl describe pod -l app=vllm
+kubectl describe pod -l app=vllm --show-events=true
 ```
 
 ### Step 3: Create the Service
@@ -973,7 +973,7 @@ curl -s -X POST http://127.0.0.1:8080/v1/chat/completions \
 If the pod is stuck in `Pending`, the cluster may not have an available GPU or the node labels and taints may not match the workload. Check events for insufficient `nvidia.com/gpu`, then confirm that the device plugin or GPU operator components are running before changing model flags.
 
 ```bash
-kubectl describe pod -l app=vllm
+kubectl describe pod -l app=vllm --show-events=true
 ```
 
 ```bash
@@ -983,7 +983,7 @@ kubectl get pods -A | grep -i nvidia
 If the container restarts with `OOMKilled`, separate system RAM pressure from GPU initialization failure by reading pod events and previous logs. Try lowering `--gpu-memory-utilization` to `0.75`, reducing context length, choosing a smaller model, or moving to a larger GPU class if the model still fails.
 
 ```bash
-kubectl describe pod -l app=vllm
+kubectl describe pod -l app=vllm --show-events=true
 ```
 
 ```bash
