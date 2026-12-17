@@ -19,8 +19,6 @@ lab:
 >
 > **Prerequisites**: Module 5.1 (Services), understanding of HTTP and DNS
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#ckad-module-5.2) (6 units, browser-only progress, no analytics).
-
 ---
 
 ## Learning Outcomes
