@@ -412,7 +412,7 @@ spec:
     emptyDir: {}
   containers:
   - name: web-server
-    image: nginx:1.35
+    image: nginx:1.30.9
     ports:
     - containerPort: 80
     volumeMounts:
@@ -446,9 +446,9 @@ rm -f /tmp/multi-pod.yaml
 Create a Deployment running 3 replicas, update the container image with explicit surge parameters, inspect the rollout history, and execute an immediate rollback:
 
 ```bash
-kubectl create deployment rolling-drill --image=nginx:1.35 --replicas=3
+kubectl create deployment rolling-drill --image=nginx:1.30.9 --replicas=3
 kubectl patch deployment rolling-drill -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
-kubectl set image deployment/rolling-drill nginx=nginx:1.35-alpine
+kubectl set image deployment/rolling-drill nginx=nginx:1.30.9-alpine
 kubectl rollout status deployment/rolling-drill
 kubectl rollout history deployment/rolling-drill
 kubectl rollout undo deployment/rolling-drill
@@ -492,7 +492,7 @@ spec:
     spec:
       containers:
       - name: nginx
-        image: nginx:1.35
+        image: nginx:1.30.9
         ports:
         - containerPort: 80
 EOF

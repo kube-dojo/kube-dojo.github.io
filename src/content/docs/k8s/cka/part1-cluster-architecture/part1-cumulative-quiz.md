@@ -508,7 +508,7 @@ spec:
     spec:
       containers:
       - name: web
-        image: nginx:1.35
+        image: nginx:1.30.9
 EOF
 
 cat <<'EOF' > /tmp/kustomize-drill/base/kustomization.yaml
