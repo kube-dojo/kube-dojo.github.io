@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 15-20 minutes
 >
-> **Practice prerequisites**: Module 0.1, a Kubernetes v1.37 practice cluster and a working `kubectl` configuration on your workstation.
+> **Private lab prerequisites**: Module 0.1 with a working Kubernetes v1.35 or higher cluster and a functioning `kubectl` configuration. For exam rehearsal, match the live CKA version below.
 
 ## Learning Outcomes
 
@@ -31,11 +31,13 @@ Hypothetical scenario: you are halfway through a CKA-style troubleshooting block
 
 The same pattern appears outside exams whenever an operator has multiple terminals, namespaces, and kubeconfig contexts open during an incident. Speed helps only when it is paired with orientation. A fast command in the wrong namespace is worse than a slow command in the right one, because the fast command creates confident damage. This module treats the shell as an operational interface: completion reduces typos, short resource names reduce friction, context checks reduce cross-cluster mistakes, and dry-run generation turns imperative commands into editable manifests.
 
-**Live CKA (Kubernetes v1.37).** Start on `base`. Read the infobox for each task and run its exact SSH command. Check the hostname and the requested namespace before changing anything. When you finish, run `exit` to return to `base` before connecting to the next host. Nested SSH is unsupported.
+**Live CKA.** The exam environment runs Kubernetes {{exam-version cka}}. Start on `base`. Read the infobox for each task and run its exact SSH command. Check the hostname and the requested namespace before changing anything. When you finish, run `exit` to return to `base` before connecting to the next host. Nested SSH is unsupported.
 
 The [Linux Foundation’s exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) list `kubectl`, its `k` alias, Bash completion, `yq`, `curl`, `wget`, `man` and manual pages on the SSH hosts. These tools are absent from `base`. Skip installation and shell setup during the exam.
 
 **Private workstation.** The setup, dotfiles and kubeconfig switches below are for practice on a machine you control. For example, with a local context named `production-cluster`, compare typing the whole name with completing it.
+
+Even at the minimum lab version, you will not memorize every flag in Kubernetes v1.35, and you do not need to. You can use completion and command help to discover what your installed client supports.
 
 ```text
 Before: kubectl get pods --namespace kube-system --output wide
@@ -505,7 +507,7 @@ In an exam setting, the safest rhythm is generate, open, edit, validate, apply, 
 
 For example, generating a Deployment with three replicas gives you a useful object, but it does not prove those Pods will become Ready. After applying, you still inspect `kubectl get deploy`, `kubectl get rs`, `kubectl get po`, and events in the target namespace. If the Pods are Pending, the YAML generation step was not the problem; scheduling constraints, node resources, taints, or image pull behavior may be the issue. A strong shell loop keeps you moving from object creation to live-state diagnosis without changing tools.
 
-There is also a version-awareness benefit. Kubernetes v1.37 clients and servers expose current API behavior, and `kubectl` generated output reflects the command and version you are actually using. Copying a stale manifest from memory can smuggle in deprecated fields or old assumptions. Dry-run output is not a substitute for documentation, but it is anchored in the toolchain in front of you. That makes it a useful first draft when time is constrained and correctness matters.
+Generating YAML in your private lab has a version-awareness benefit. Kubernetes v1.35 clients and servers expose current behavior for that lab version. If your exam environment runs a different minor, generate the manifest again on the designated task host and validate it there.
 
 ### Recovery Habits When the Shell Is Not Yours
 
