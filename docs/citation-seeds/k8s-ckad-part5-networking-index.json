@@ -3,9 +3,9 @@
   "module_path": "src/content/docs/k8s/ckad/part5-networking/index.md",
   "module_key": "k8s/ckad/part5-networking/index",
   "page_sha256": "757c6fe334869e26be4173ef9a3b9eba0f1682a76c2125197499d4795d21bda8",
-  "page_commit": "258c298df7126209bab8cc34c5140b24369c535a",
+  "page_commit": "9e788ce67e222486963c7c8e0f4472ef142e7bed",
   "page_blob": "2a7cdad81e2d5a0a871fee8cdf165ee4bcfcd6d7",
-  "author": {"identity": "Claude Opus 4.6", "family": "anthropic", "evidence_ref": "git:6a957e1e0e49f68a4fbc73d53579a00010ed5558:src/content/docs/k8s/ckad/part5-networking/index.md#L8-L17"},
+  "author": {"identity": "Claude Opus 4.6", "family": "anthropic", "evidence_ref": "git:6a957e1e0e49f68a4fbc73d53579a00010ed5558:src/content/docs/k8s/ckad/part5-networking/index.md#L7-L16"},
   "claims": [
     {
       "claim_id": "C001",
@@ -56,7 +56,7 @@
     "https://kubernetes.io/docs/concepts/services-networking/service/": {
       "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
       "final_url": "https://kubernetes.io/docs/concepts/services-networking/service/",
-      "retrieved_at": "2026-12-17T22:06:30.002679+00:00",
+      "retrieved_at": "2026-12-17T23:08:38.831320+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:f04a9ba90f42159aa8aade9cd6dc85eef3056a187fbc23c422b0069ca0b96346",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -66,7 +66,7 @@
     "https://kubernetes.io/docs/concepts/services-networking/ingress/": {
       "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/ingress/",
       "final_url": "https://kubernetes.io/docs/concepts/services-networking/ingress/",
-      "retrieved_at": "2026-12-17T22:06:30.716835+00:00",
+      "retrieved_at": "2026-12-17T23:08:39.072099+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:54275f5ae474e00f4eb33bfac9227a44f0a4fa93e45cbc0c8d6ac885c201f648",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -76,7 +76,7 @@
     "https://kubernetes.io/docs/concepts/services-networking/network-policies/": {
       "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
       "final_url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
-      "retrieved_at": "2026-12-17T22:06:31.487418+00:00",
+      "retrieved_at": "2026-12-17T23:08:39.367073+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:85f19968dffc64b39c88a79baa0ea98097ee04ea1a9fb46f8223260ceb8c2c30",
       "capture_method": "scripts.fetch_citation._fetch_once",

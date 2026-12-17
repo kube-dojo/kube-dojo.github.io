@@ -3,9 +3,9 @@
   "module_path": "src/content/docs/k8s/ckad/part0-environment/index.md",
   "module_key": "k8s/ckad/part0-environment/index",
   "page_sha256": "ace07c89250008dfc25b3f7728ae5839e7e5fe2a9bf7bbee4bb72cfabff65284",
-  "page_commit": "258c298df7126209bab8cc34c5140b24369c535a",
+  "page_commit": "9e788ce67e222486963c7c8e0f4472ef142e7bed",
   "page_blob": "c7c9ccd584da7a495cd49eb4a702d824a9f2487c",
-  "author": {"identity": "Claude Opus 4.6", "family": "anthropic", "evidence_ref": "git:6a957e1e0e49f68a4fbc73d53579a00010ed5558:src/content/docs/k8s/ckad/part0-environment/index.md#L8-L16"},
+  "author": {"identity": "Claude Opus 4.6", "family": "anthropic", "evidence_ref": "git:6a957e1e0e49f68a4fbc73d53579a00010ed5558:src/content/docs/k8s/ckad/part0-environment/index.md#L7-L15"},
   "claims": [
     {
       "claim_id": "C001",
@@ -47,9 +47,9 @@
     "https://www.cncf.io/training/certification/ckad/": {
       "retrieval_uri": "https://www.cncf.io/training/certification/ckad/",
       "final_url": "https://www.cncf.io/training/certification/ckad/",
-      "retrieved_at": "2026-12-17T22:06:30.422055+00:00",
+      "retrieved_at": "2026-12-17T23:08:38.083160+00:00",
       "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:da358c52f048dd873ad893bfa975fc8a9ca562aeb0edfcc7d225a0fe75300fdc",
+      "snapshot_digest": "sha256:10ce7069bebbdfdca6748d060ecdc2a0d394469ba00495109728e01e35bbf1db",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "The Certified Kubernetes Application Developer (CKAD) program has been developed by the Cloud Native Computing Foundation (CNCF), in collaboration with The Linux Foundation, to help expand the Kubernetes ecosystem through standardized training and certification.\n\nAs one of the highest velocity projects in the history of open source, Kubernetes use is exploding. The Cloud Native Computing Foundation is committed to growing the community of Kubernetes-knowledgeable application developers, thereby enabling continued growth across the broad set of organizations using the technology.\n\nJoin The Training Mailing List\n\nStay up-to-date on all things Training + Certification by signing up for our mailing list:\n\n \n \n \n\n \n\nCertification is a key step in that process, allowing certified application developers to quickly establish their credibility and value in the job market, and also allowing companies to more quickly hire high-quality teams to support their growth.\n\nCost $445 | Online Exam\n\nregister for exam\n\nTRAIN FOR EXAM\n\n考试费 ¥3,648 (含税) | 中文监考官\n\n中文官方考试\n\n中国官网课程学习\n\n受験料$445 | オンラインでの試験\n\n日本語版認定試験の登録\n\n試験準備トレーニング（日本語版）\n\nAbout the program\n\nThe Certified Kubernetes Application Developer exam certifies that users can design, build, configure, and expose cloud native applications for Kubernetes. \n\nA Certified Kubernetes Application Developer can define application resources and use core primitives to build, monitor, and troubleshoot scalable applications and tools in Kubernetes.\n\nThe exam assumes working knowledge of container runtimes and microservice architecture. The successful candidate will be comfortable:\n\nworking with (OCI-compliant) container images\n\napplying Cloud Native application concepts and architectures\n\nworking with and validating Kubernetes resource definitions\n\nThe certification program allows users to demonstrate their competence in a hands-on, command-line environment. The purpose of the Certified Kubernetes Application Developer (CKAD) program is to provide assurance that CKADs have the skills, knowledge, and competency to perform the responsibilities of Kubernetes application developers.\n\nCNCF has open sourced the curriculum around which the CKAD exam has been created to guide candidates’ exam preparation and for the benefit of companies offering training.\n\nCNCF offers wholesale pricing on our exams to training companies purchasing in bulk. For more information, please contact trainingpartners@cncf.io.\n\nCKAD is part of the CARE program in order to simplify the Certification Maintenance.\n\nExam details\n\nThe online, proctored, performance-based test consists of a set of performance-based items (problems) to be solved in a command line and is expected to take approximately two (2) hours to complete.\n\nThis exam curriculum includes these general domains and their weights on the exam:\n\nDomainWeight\nApplication Design and Build20%\nApplication Deployment20%\nApplication Observability and Maintenance15%\nApplication Environment, Configuration and Security25%\nServices and Networking20%\n\nThe cost is $445 and includes one free retake. For questions on the exam, please reach out.\n\nQuarterly exam updates are planned to match Kubernetes releases. Please see the FAQ for the current exam environment version.\n\nExam resources\n\nCurriculum Overview\n\nCandidate Handbook\n\nCertification and Confidentiality Agreement\n\nVerify Certification\n\nExam Tips\n\nFrequently Asked Questions",
       "text_extraction": "html-main-v1"
@@ -57,7 +57,7 @@
     "https://kubernetes.io/docs/reference/kubectl/quick-reference/": {
       "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
       "final_url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-      "retrieved_at": "2026-12-17T22:06:31.178659+00:00",
+      "retrieved_at": "2026-12-17T23:08:38.266386+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:7c79b5e0e5bf1dfce45428810ea5f731f38a83b1ed5923d05a840213c3c2e83c",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -67,7 +67,7 @@
     "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks": {
       "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
       "final_url": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
-      "retrieved_at": "2026-12-17T22:07:17.423384+00:00",
+      "retrieved_at": "2026-12-17T23:08:38.612548+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:b1ec85722652f0bd5394bed8f74c9b6483158e0ddec91d2fde09f3e2f64bb6f3",
       "capture_method": "scripts.fetch_citation._fetch_once",
