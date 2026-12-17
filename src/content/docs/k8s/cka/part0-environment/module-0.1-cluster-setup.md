@@ -746,12 +746,13 @@ kubeadm token create --print-join-command
 # Back on the control plane, wait for worker-01 to return to Ready.
 kubectl get nodes
 ```
-# Repeat until kube-scheduler-cp-node disappears before creating the test pod.
-kubectl get pods -n kube-system
 
 ```bash
 # Setup: Run this to break the cluster (on control plane)
 sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/
+
+# Repeat until kube-scheduler-cp-node disappears before creating the test pod.
+kubectl get pods -n kube-system
 
 # Problem: New pods won't schedule
 kubectl run broken-test --image=nginx
