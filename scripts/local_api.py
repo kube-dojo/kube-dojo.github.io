@@ -4331,8 +4331,8 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     matched_path = str(module.get("path") or "")
     is_mdx = matched_path.endswith(".mdx")
     rel = module_key.removesuffix('.md').removesuffix('.mdx')
-    api_key = rel[3:] if rel.startswith("uk/") else rel
-    state = {} if is_mdx else build_module_state(repo_root, api_key)
+    canonical_key = rel[3:] if rel.startswith("uk/") else rel
+    state = {} if is_mdx else build_module_state(repo_root, canonical_key)
     diagnostics = state.get("diagnostics") if isinstance(state.get("diagnostics"), list) else []
     orchestration = state.get("orchestration") if isinstance(state.get("orchestration"), dict) else {}
     v2_orchestration = orchestration.get("v2") if isinstance(orchestration.get("v2"), dict) else {}
@@ -4420,11 +4420,11 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
             )
         )
     safe_key_display = html.escape(str(state.get("module_key") or rel))
-    safe_api_key = html.escape(api_key, quote=True)
+    safe_canonical_key = html.escape(canonical_key, quote=True)
     module_only_kvs = "" if is_mdx else (
         f'      <div class="module-kv"><span class="module-kv-label">V2 pipeline</span><span class="module-kv-value">{html.escape(str(module_state.get("phase") or "none"))} · {html.escape(str(module_state.get("queue_state") or "n/a"))}</span></div>\n'
         f'      <div class="module-kv"><span class="module-kv-label">Translation V2</span><span class="module-kv-value">{html.escape(str(translation_state.get("phase") or "none"))} · {html.escape(str(translation_state.get("queue_state") or "n/a"))}</span></div>\n'
-        f'      <div class="module-kv"><span class="module-kv-label">API</span><span class="module-kv-value"><a href="/api/module/{safe_api_key}/state">module state</a> · <a href="/api/module/{safe_api_key}/orchestration/latest">orchestration</a></span></div>\n'
+        f'      <div class="module-kv"><span class="module-kv-label">API</span><span class="module-kv-value"><a href="/api/module/{safe_canonical_key}/state">module state</a> · <a href="/api/module/{safe_canonical_key}/orchestration/latest">orchestration</a></span></div>\n'
     )
     gates_empty = "<li>MDX page (Markdown module gates not applicable)</li>" if is_mdx else "<li>No active gates</li>"
 
