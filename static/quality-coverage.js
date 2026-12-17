@@ -117,6 +117,7 @@
       clear.type = 'button'; clear.addEventListener('click', () => { selectedTrack = null; visibleLimit = PAGE_SIZE; updateSelection(); render(); });
       find('cc-count').append(clear);
     }
+    const badgePair = (label, badge) => { const item = text('span', '', 'cc-key'); item.append(text('span', label), badge); return item; };
     for (const page of shown) {
       const detail = document.createElement('details');
       detail.dataset.path = page.path;
@@ -132,7 +133,7 @@
         summaryEl.append(text('span', page.path, 'cc-page-title'));
       }
       const metaRow = document.createElement('span'); metaRow.className = 'cc-page-meta';
-      metaRow.append(buildStateBadge(document, covMeta), buildStateBadge(document, workMeta), text('span', `${page.locale.toUpperCase()} · process time: ${processTime(page.process_time)}`));
+      metaRow.append(badgePair('Page:', buildStateBadge(document, covMeta)), badgePair('Work:', buildStateBadge(document, workMeta)), text('span', `${page.locale.toUpperCase()} · process time: ${processTime(page.process_time)}`));
       summaryEl.append(metaRow);
       detail.append(summaryEl);
       const detailKey = page.path.replace(/\.(md|mdx)$/i, '');

@@ -209,7 +209,7 @@ footer.report-footer { margin-top: 40px; padding-top: 18px; border-top: 1px soli
 .state-uk_calque_pending { --state-color: #94a3b8; }
 
 .state-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--text); background: var(--surface-1); background: color-mix(in srgb, var(--state-color, var(--text-dim)) 16%, var(--surface-1)); border: 1px solid var(--state-color, var(--border)); white-space: nowrap; }
-.state-sign { color: var(--state-color, currentColor); font-weight: 700; }
+.state-sign { color: var(--state-color, currentColor); font-weight: 700; flex: none; }
 .state-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--state-color, var(--text-dim)); flex: none; }
 
 /* Canonical quality coverage */
@@ -219,10 +219,12 @@ footer.report-footer { margin-top: 40px; padding-top: 18px; border-top: 1px soli
 .cc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 12px; font-size: 12px; }
 .cc-key { display: inline-flex; align-items: center; gap: 5px; }
 .cc-track-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 18px; }
-.cc-track { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.cc-track-grid > * { min-width: 0; }
+.cc-track { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; text-align: left; padding: 12px; color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 .cc-track:hover, .cc-track:focus-visible { border-color: #60a5fa; outline: 2px solid #60a5fa; outline-offset: 1px; }
 .cc-track[aria-pressed="true"] { border-color: #60a5fa; box-shadow: inset 0 0 0 1px #60a5fa; }
-.cc-track-states, .cc-work-list { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.cc-track-states, .cc-work-list { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+.cc-track .state-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 12px; }
 .cc-clear, .cc-show-more { cursor: pointer; background: var(--surface-1); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
 .cc-clear { margin-left: 10px; }
 .cc-show-more { grid-column: 1 / -1; justify-self: start; padding: 8px 14px; }
