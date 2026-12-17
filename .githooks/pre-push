@@ -5,33 +5,25 @@
 # until it is registered on the checkout, it does not provide active push protection.
 set -euo pipefail
 
-tmp_root="${TMPDIR:-/tmp}"
-[[ "$tmp_root" == /* ]] || tmp_root="/tmp"
-updates_file="$(mktemp "$tmp_root/kubedojo-pre-push.XXXXXX")"
-trap 'rm -f "$updates_file"' EXIT
-cat >"$updates_file"
+# Never trust caller PATH or LU_OPSEC_REAL_GIT before host validation.
+export PATH="/usr/bin:/bin:/usr/local/bin"
+export LU_OPSEC_REAL_GIT="/usr/bin/git"
 
-git_bin="git"
-if [[ "${LU_OPSEC_REAL_GIT:-}" == /* && -x "${LU_OPSEC_REAL_GIT:-}" ]]; then
-  git_bin="$LU_OPSEC_REAL_GIT"
-fi
-
-worktree_root="$("$git_bin" rev-parse --show-toplevel)"
-git_common_dir="$("$git_bin" rev-parse --path-format=absolute --git-common-dir)"
-main_root="$(dirname "$git_common_dir")"
-
-# Use the primary checkout's venv interpreter; never trust a worktree-local .venv
-# or caller env vars to locate the host binding.
-project_python="$main_root/.venv/bin/python"
-if [[ ! -f "$project_python" || ! -x "$project_python" ]]; then
-  printf '%s\n' "OPSEC: repository interpreter unavailable ($project_python); push refused." >&2
+if [[ ! -x /usr/bin/git || ! -x /usr/bin/python3 ]]; then
+  printf '%s\n' 'OPSEC: required system binaries (/usr/bin/git, /usr/bin/python3) unavailable; push refused.' >&2
   exit 1
 fi
 
-# Read runtime.python from the system host binding file and validate all caller
-# interpreter overrides through lu_machinery.host_context (fail closed).
+tmp_root="${TMPDIR:-/tmp}"
+[[ "$tmp_root" == /* ]] || tmp_root="/tmp"
+updates_file="$(/usr/bin/mktemp "$tmp_root/kubedojo-pre-push.XXXXXX")"
+trap '/usr/bin/rm -f "$updates_file"' EXIT
+/usr/bin/cat >"$updates_file"
+
+# Read runtime.python from the system host binding file with /usr/bin/python3 -I -B,
+# never using PATH, LU_OPSEC_REAL_GIT, or checkout code before validation.
 host_binding="/etc/machinery/host.v1.json"
-host_python="$("$project_python" -I -B -c '
+host_python="$(/usr/bin/python3 -I -B -c '
 import json, os, stat, sys
 from pathlib import Path
 try:
@@ -62,25 +54,16 @@ if [[ "$machinery_python" != /* || ! -f "$machinery_python" || ! -x "$machinery_
   exit 1
 fi
 
-# 1. Scan outgoing ref updates via lu_machinery.opsec.git_push (skip if shim already ran it).
+worktree_root="$(/usr/bin/git rev-parse --show-toplevel)"
+git_common_dir="$(/usr/bin/git rev-parse --path-format=absolute --git-common-dir)"
+main_root="$(/usr/bin/dirname "$git_common_dir")"
+
+# 1. Always scan outgoing ref updates via lu_machinery.opsec.git_push.
 if [[ $# -ne 0 ]]; then
   "$machinery_python" -I -B -c '
-import os, sys
-from pathlib import Path
+import sys
 try:
-    from lu_machinery.opsec import git_push, prepublish
-    env = dict(os.environ)
-    repo = git_push.Repository(git_push.real_git(env), env, pin_hooks=False)
-    hooks = repo.run("rev-parse", "--path-format=absolute", "--git-path", "hooks")
-    sdir = Path(os.path.abspath(git_push.__file__)).parent
-    shooks = {
-        git_push.HOOKS.resolve(),
-        prepublish.primary_root().joinpath(sdir.parent.name, sdir.name, git_push.HOOKS.name).resolve(),
-    }
-    if hooks.returncode == 0 and Path(os.fsdecode(hooks.stdout).rstrip("\n")).resolve() in shooks:
-        raise SystemExit(0)
-except SystemExit:
-    raise
+    from lu_machinery.opsec import git_push
 except Exception:
     print("OPSEC: push scanner unavailable; push refused.", file=sys.stderr)
     raise SystemExit(1)
@@ -100,6 +83,11 @@ if [[ -n "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:-}" ]]; then
 fi
 
 # 3. Run KubeDojo site health check with the repository virtualenv interpreter.
+project_python="$main_root/.venv/bin/python"
+if [[ ! -f "$project_python" || ! -x "$project_python" ]]; then
+  printf '%s\n' "Site health check FAILED: repository interpreter unavailable ($project_python)." >&2
+  exit 1
+fi
 echo "Running KubeDojo site health check..."
 if ! (cd "$worktree_root" && "$project_python" scripts/check_site_health.py </dev/null); then
   printf '\n%s\n%s\n' 'Site health check FAILED. Fix errors before pushing.' \
