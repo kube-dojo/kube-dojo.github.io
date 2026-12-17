@@ -595,7 +595,7 @@ Assume the EndpointSlice shows no ready endpoints, while `kubectl get pods` show
 
 ```bash
 # Step 3: Confirm why the pods are not ready endpoints.
-kubectl describe pod -n shop -l app=inventory
+kubectl describe pod -n shop -l app=inventory --show-events=true
 kubectl logs -n shop -l app=inventory --tail=80
 ```
 

@@ -171,7 +171,7 @@ A similar pattern appears with readiness probes. If labels match but Pods are no
 
 ```bash
 kubectl -n observability-lab get pods
-kubectl -n observability-lab describe pod -l app=checkout-api
+kubectl -n observability-lab describe pod -l app=checkout-api --show-events=true
 kubectl -n observability-lab logs -l app=checkout-api --tail=40
 ```
 
@@ -589,7 +589,7 @@ Option C is correct because each check follows the changed probe through reconci
 kubectl rollout status deployment checkout-api
 kubectl get pods -l app=checkout-api
 kubectl describe pod -l app=checkout-api | sed -n '/Readiness:/,/Environment:/p'
-kubectl describe pod -l app=checkout-api | sed -n '/Events:/,$p'
+kubectl describe pod -l app=checkout-api --show-events=true | sed -n '/Events:/,$p'
 kubectl get endpoints checkout-svc
 ```
 

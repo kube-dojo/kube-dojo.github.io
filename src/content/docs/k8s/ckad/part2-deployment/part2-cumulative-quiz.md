@@ -80,7 +80,7 @@ kubectl get deploy api
 kubectl rollout status deploy/api
 kubectl get rs -l app=api
 kubectl get pods -l app=api -o wide
-kubectl describe pod -l app=api
+kubectl describe pod -l app=api --show-events=true
 kubectl get svc api -o yaml
 kubectl get endpointslice -l kubernetes.io/service-name=api
 ```
@@ -103,14 +103,14 @@ Next, inspect the ReplicaSets. The new ReplicaSet should have the current image 
 
 ```bash
 kubectl get rs -l app=api
-kubectl describe rs -l app=api
+kubectl describe rs -l app=api --show-events=true
 ```
 
 Then, inspect the new Pods. The fastest signal often appears in `READY`, `STATUS`, `RESTARTS`, events, and container logs. A readiness probe failure is different from an image pull failure, and both are different from a crash after start. Each points to a different fix, so do not collapse every failed rollout into the same rollback reflex.
 
 ```bash
 kubectl get pods -l app=api --sort-by=.metadata.creationTimestamp
-kubectl describe pod -l app=api
+kubectl describe pod -l app=api --show-events=true
 kubectl logs -l app=api --tail=80
 ```
 
@@ -452,7 +452,7 @@ spec:
 kubectl rollout status deploy/webapp
 kubectl get rs -l app=webapp
 kubectl get pods -l app=webapp
-kubectl describe pod -l app=webapp
+kubectl describe pod -l app=webapp --show-events=true
 ```
 
 The strategy preserves desired availability when possible, but failed readiness can prevent progress. The ReplicaSet and Pod evidence tells you whether the issue is the image, probes, scheduling, or another Pod-level failure.

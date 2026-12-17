@@ -266,7 +266,7 @@ Consider a Deployment whose Pods are in `ImagePullBackOff`. A weak approach is t
 # Worked troubleshooting example: inspect the Deployment, Pod state, and recent events.
 kubectl get deployment critical-app -n production
 kubectl get pods -l app=critical-app -n production
-kubectl describe pod -l app=critical-app -n production
+kubectl describe pod -l app=critical-app -n production --show-events=true
 kubectl get events -n production --sort-by='.lastTimestamp'
 ```
 
@@ -450,7 +450,7 @@ Pass 3 handles Q4 because the diagnostic path depends on evidence. The first com
 ```bash
 kubectl get deployment q4-broken
 kubectl get pods -l app=q4-broken
-kubectl describe pod -l app=q4-broken
+kubectl describe pod -l app=q4-broken --show-events=true
 kubectl get events --sort-by='.lastTimestamp'
 ```
 

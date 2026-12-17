@@ -56,7 +56,7 @@ The simplest collection pattern is to gather enough data to define change, sympt
 ```bash
 kubectl rollout status deployment/api -n payments
 kubectl get pods -n payments -l app=api -o wide
-kubectl describe pod -n payments -l app=api
+kubectl describe pod -n payments -l app=api --show-events=true
 kubectl get events -n payments --sort-by=.lastTimestamp
 kubectl diff -f deployment.yaml
 kubectl describe quota -n payments
@@ -201,7 +201,7 @@ Here is a practical compression prompt for event streams:
 ```bash
 kubectl get events -n payments --sort-by=.lastTimestamp > /tmp/payments-events.txt
 kubectl describe deployment api -n payments > /tmp/payments-deployment.txt
-kubectl describe replicaset -n payments -l app=api > /tmp/payments-replicasets.txt
+kubectl describe replicaset -n payments -l app=api --show-events=true > /tmp/payments-replicasets.txt
 ```
 
 After collecting the files, paste relevant excerpts rather than blindly uploading unrelated cluster state. Ask AI to group repeated messages, name the controller emitting each message when possible, and separate observations from interpretation. That request helps the model produce a compact timeline, while the operator still verifies the timeline against the raw output before making a production change.
@@ -251,7 +251,7 @@ Guardrails should also include command review. AI-generated commands can include
 kubectl get deployment api -n payments -o wide
 kubectl describe deployment api -n payments
 kubectl get pods -n payments -l app=api -o wide
-kubectl describe pod -n payments -l app=api
+kubectl describe pod -n payments -l app=api --show-events=true
 ```
 
 The examples use the full `kubectl` command because copy-paste runnable snippets should not depend on an interactive alias. Many engineers use a short alias at their own terminal, but module examples must work in a non-interactive shell, a runbook, or a pasted incident note. Small runnability details matter when the operator is tired and the incident clock is moving.
@@ -426,7 +426,7 @@ kubectl create namespace ai-triage-lab
 kubectl get deployment api -n ai-triage-lab -o yaml
 kubectl rollout status deployment/api -n ai-triage-lab --timeout=60s
 kubectl get pods -n ai-triage-lab -l app=api -o wide
-kubectl describe pod -n ai-triage-lab -l app=api
+kubectl describe pod -n ai-triage-lab -l app=api --show-events=true
 kubectl get events -n ai-triage-lab --sort-by=.lastTimestamp
 ```
 

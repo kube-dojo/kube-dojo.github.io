@@ -865,7 +865,7 @@ kubectl get pods -l app=drill6
 kubectl get endpoints drill6-svc
 
 # Describe pod for probe failure
-kubectl describe pod -l app=drill6 | grep -A5 Readiness
+kubectl describe pod -l app=drill6 --show-events=true | grep -A5 Readiness
 
 # Fix readiness probe
 kubectl patch deploy drill6 --type='json' -p='[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/path","value":"/"}]'

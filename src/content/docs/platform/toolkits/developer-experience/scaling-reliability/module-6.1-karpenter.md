@@ -433,14 +433,14 @@ First, inspect the pod events. This tells you whether the scheduler sees a resou
 
 ```bash
 kubectl get pods -l app=receipt-worker
-kubectl describe pod -l app=receipt-worker
+kubectl describe pod -l app=receipt-worker --show-events=true
 ```
 
 If you have the `k` alias configured, the same check is faster during an incident:
 
 ```bash
 k get pods -l app=receipt-worker
-k describe pod -l app=receipt-worker
+k describe pod -l app=receipt-worker --show-events=true
 ```
 
 Assume the event says no nodes match the pod's node selector and the pod is unschedulable. That alone does not prove Karpenter should create a node. Karpenter can only create nodes allowed by a matching `NodePool`. The next check is the `NodePool` requirements.
@@ -940,7 +940,7 @@ After the pods run, gather the evidence that explains what happened. This is the
 kubectl get nodes -L kubernetes.io/arch,node.kubernetes.io/instance-type,karpenter.sh/capacity-type,topology.kubernetes.io/zone
 kubectl get nodeclaims
 kubectl describe nodeclaim <nodeclaim-name>
-kubectl describe pod -l app=inflate
+kubectl describe pod -l app=inflate --show-events=true
 ```
 
 Write a short note that answers these questions in your own words. Which pod requirement forced new capacity? Which `NodePool` matched the workload? Which instance type or capacity type did Karpenter choose? Did the chosen node satisfy the labels and architecture you expected? If the answer is not clear from your evidence, collect more events before moving on.
@@ -979,7 +979,7 @@ Now inspect the pod events and verify that the failure is explainable from the m
 
 ```bash
 kubectl apply -f inflate.yaml
-kubectl describe pod -l app=inflate
+kubectl describe pod -l app=inflate --show-events=true
 kubectl get nodeclaims
 ```
 
