@@ -444,7 +444,7 @@ spec:
     spec:
       containers:
       - name: nginx
-        image: nginx:1.35
+        image: nginx:1.30.9
         ports:
         - containerPort: 80
 ---
@@ -519,7 +519,7 @@ Create a dedicated namespace with two pods. Apply one NetworkPolicy that selects
 
 ```bash
 kubectl create namespace net-drill
-kubectl run target-app -n net-drill --image=nginx:1.35 --labels=app=target --expose --port=80
+kubectl run target-app -n net-drill --image=nginx:1.30.9 --labels=app=target --expose --port=80
 kubectl run authorized-client -n net-drill --image=busybox:1.36 --labels=role=frontend -- sleep 3600
 kubectl wait --for=condition=Ready pod/target-app -n net-drill --timeout=30s
 kubectl wait --for=condition=Ready pod/authorized-client -n net-drill --timeout=30s

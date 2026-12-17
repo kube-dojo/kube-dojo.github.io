@@ -144,7 +144,7 @@ Notice that each row pairs a symptom with evidence rather than a memorized fix. 
 
 When you practice, deliberately say the target out loud or write it in a scratch note: context, namespace, resource, expected state. This habit can feel slow at first, but it compresses into a few seconds after repetition. The benefit is that every later command has a clear anchor.
 
-A reliable target statement might sound like this: "In context `cluster-a`, namespace `web`, Deployment `frontend` must run three ready replicas with image `nginx:1.35` and expose port eighty through a ClusterIP Service." That sentence gives you enough information to choose commands, generate YAML, and verify readiness without rereading the full prompt repeatedly.
+A reliable target statement might sound like this: "In context `cluster-a`, namespace `web`, Deployment `frontend` must run three ready replicas with image `nginx:1.30.9` and expose port eighty through a ClusterIP Service." That sentence gives you enough information to choose commands, generate YAML, and verify readiness without rereading the full prompt repeatedly.
 
 ---
 
@@ -156,7 +156,7 @@ Many learners define a shell helper named `do` for dry-run output during practic
 
 ```bash
 do="--dry-run=client -o yaml"
-k create deploy web --image=nginx:1.35 --replicas=3 $do > web-deploy.yaml
+k create deploy web --image=nginx:1.30.9 --replicas=3 $do > web-deploy.yaml
 ```
 
 The generated YAML still needs review. For example, a Deployment generated from the command line may not include probes, resource requests, custom labels, or environment variables required by the task. The value of generation is that it gives you valid structure and common defaults, not that it reads the question for you.
@@ -202,12 +202,12 @@ A good choice is to start with `k explain pod.spec.containers.readinessProbe` or
 
 </details>
 
-A worked example makes the pattern concrete. Suppose a task says: "In namespace `web`, create a Deployment named `portal` with three replicas using image `nginx:1.35`, then expose it on port eighty inside the cluster." A rushed candidate may type several commands from memory and assume success. A controlled candidate generates, applies, exposes, and verifies selectors and endpoints.
+A worked example makes the pattern concrete. Suppose a task says: "In namespace `web`, create a Deployment named `portal` with three replicas using image `nginx:1.30.9`, then expose it on port eighty inside the cluster." A rushed candidate may type several commands from memory and assume success. A controlled candidate generates, applies, exposes, and verifies selectors and endpoints.
 
 ```bash
 k config use-context <task-context>
 k create ns web
-k create deploy portal --image=nginx:1.35 --replicas=3 -n web
+k create deploy portal --image=nginx:1.30.9 --replicas=3 -n web
 k expose deploy portal --port=80 --target-port=80 -n web
 k rollout status deploy/portal -n web
 k get deploy,svc,endpoints -n web
@@ -579,10 +579,10 @@ k get ns part0-review
 
 ### Step 2: Create a Deployment From a Generated Skeleton
 
-Generate or directly create a Deployment named `portal` with three replicas and image `nginx:1.35` in the exercise namespace. If you generate YAML first, inspect it before applying so you can connect the command to the manifest structure.
+Generate or directly create a Deployment named `portal` with three replicas and image `nginx:1.30.9` in the exercise namespace. If you generate YAML first, inspect it before applying so you can connect the command to the manifest structure.
 
 ```bash
-k create deploy portal --image=nginx:1.35 --replicas=3 -n part0-review
+k create deploy portal --image=nginx:1.30.9 --replicas=3 -n part0-review
 k rollout status deploy/portal -n part0-review
 ```
 
@@ -613,7 +613,7 @@ Export the Deployment, add a readiness probe to the container, and reapply the m
 k get deploy portal -n part0-review -o yaml > portal.yaml
 ```
 
-Add this probe under the container that runs `nginx:1.35`, preserving two-space YAML indentation relative to nearby fields.
+Add this probe under the container that runs `nginx:1.30.9`, preserving two-space YAML indentation relative to nearby fields.
 
 ```yaml
 readinessProbe:
@@ -692,7 +692,7 @@ Failure layer: optimizing for scare and point weight instead of certainty. Next 
 
 - [ ] You created the `part0-review` namespace and verified that it existed before continuing.
 
-- [ ] You created a three-replica `portal` Deployment using image `nginx:1.35` in the correct namespace.
+- [ ] You created a three-replica `portal` Deployment using image `nginx:1.30.9` in the correct namespace.
 
 - [ ] You exposed the Deployment with a Service and verified that endpoints were populated.
 

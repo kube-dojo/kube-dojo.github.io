@@ -314,7 +314,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 500m
@@ -339,7 +339,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 250m
@@ -364,7 +364,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
 ```
 
 ```bash
@@ -776,7 +776,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 200m
@@ -796,7 +796,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 100m
@@ -816,7 +816,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
 EOF
 ```
 
@@ -865,7 +865,7 @@ EOF
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
 kubectl create deployment low-batch \
-  --image=nginx:1.35 \
+  --image=nginx:1.30.9 \
   --replicas=10 \
   -n scheduler-lab
 
@@ -889,7 +889,7 @@ spec:
   priorityClassName: high-priority
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 500m
@@ -935,7 +935,7 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 ```bash
 # Create a Deployment with multiple replicas.
 kubectl create deployment web-app \
-  --image=nginx:1.35 \
+  --image=nginx:1.30.9 \
   --replicas=3 \
   -n scheduler-lab
 
