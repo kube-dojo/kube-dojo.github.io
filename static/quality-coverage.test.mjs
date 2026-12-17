@@ -23,7 +23,8 @@ const data = {pages: [row, {...row, path: 'uk/index.md', title: undefined, local
     uk: {shared: {acceptance_recorded: 0, total: 1, review_recorded: 0, needs_revision: 0, unreviewed: 1, stale: 0, invalid: 0}}},
   parked_locales: ['uk'], status: 'needs_attention', coverage_health: 'unknown', caveat: 'Supplied assertion only', work_summary: {reviewing: 2, blocked: 0}, work_errors: []};
 let response = {ok: true, json: async () => data};
-const context = {URLSearchParams, window: {location: {search: ''}}, document: {getElementById: id => elements[id], createElement: tag => new Element(tag)},
+let pollTsCalls = 0;
+const context = {URLSearchParams, window: {location: {search: ''}, setPollTs(el, payload) { if (el === elements['last-updated'] && payload === data) pollTsCalls += 1; }}, document: {getElementById: id => elements[id], createElement: tag => new Element(tag)},
   fetch: async () => response, setInterval() {}, Date};
 vm.runInNewContext(readFileSync(new URL('./content-coverage.js', import.meta.url), 'utf8'), context);
 const corpus = {total: 1089, acceptance_recorded: 10, review_recorded: 41, needs_revision: 30, stale: 1, invalid: 0, unreviewed: 1048};
@@ -36,6 +37,7 @@ vm.runInNewContext(readFileSync(new URL('./quality-coverage.js', import.meta.url
 await new Promise(setImmediate);
 assert.match(elements['cc-summary'].textContent, /Needs attention.*Health: Unknown/);
 assert.match(elements['last-updated'].textContent, /Updated .* [A-Z]{2,5}/);
+assert.equal(pollTsCalls, 1);
 assert.equal(elements['cc-rows'].children.length, 2);
 assert.equal(elements['cc-tracks'].children.length, 2);
 assert.match(elements['cc-tracks'].children[1].children[0].textContent, /UK \(parked\)/);
@@ -61,6 +63,7 @@ assert.equal(details.children[0].tag, 'summary');
 assert.equal(details.children[0].children[0].textContent, 'Stale <Hub> Title');
 assert.equal(details.children[0].children[1].textContent, '<img onerror=alert(1)>.mdx');
 assert.equal(details.className, 'cc-page state-stale');
+assert.equal(elements['cc-rows'].children[1].children[1].children[0].href, '/quality/uk/index');
 assert.equal(details.children.at(-1).children[0].textContent, 'javascript:alert(1)');
 assert.equal(details.children.at(-1).children[0].tag, 'li');
 assert.match(elements['cc-work-summary'].textContent, /In review: 2/);
@@ -102,6 +105,9 @@ assert.equal(elements['cc-rows'].children.length, 1);
 elements['cc-status'].value = 'stale'; elements['cc-status'].events.input();
 assert.match(elements['cc-count'].textContent, /^0 pages shown/);
 elements['cc-locale'].value = ''; elements['cc-status'].value = 'unreviewed';
+elements['cc-search'].value = ''; elements['cc-search'].events.input();
+assert.match(elements['cc-count'].textContent, /^1 pages shown/);
+elements['cc-status'].value = 'stale';
 elements['cc-search'].value = '.mdx'; elements['cc-search'].events.input();
 assert.match(elements['cc-count'].textContent, /^1 pages shown/);
 response = {ok: false, status: 503};
@@ -109,7 +115,8 @@ const failed = elements.refresh.events.click();
 assert.match(elements['cc-summary'].textContent, /refreshing/);
 assert.equal(elements['cc-rows'].children.length, 1);
 await failed;
-assert.match(elements['cc-summary'].textContent, /unavailable \/ unknown: HTTP 503/);
+assert.equal(elements['cc-summary'].children[0].className, 'state-badge state-unavailable');
+assert.match(elements['cc-summary'].textContent, /✕Unavailable.*unavailable \/ unknown: HTTP 503/);
 assert.equal(elements['cc-count'].textContent, '');
 assert.equal(elements['cc-rows'].children.length, 0);
 assert.equal(elements['cc-tracks'].children.length, 0);
@@ -142,12 +149,14 @@ elements['cc-count'].children[0].events.click();
 elements['cc-search'].value = '.mdx'; elements['cc-search'].events.input();
 const unknown = {...data, pages: [{...row, path: 'extra/index.mdx', title: undefined, receipt_status: 'invalid', acceptance_recorded: true}],
   tracks: {...data.tracks, en: {extra: data.tracks.en.shared}}};
+elements['cc-status'].value = '';
 response = {ok: true, json: async () => unknown};
 await elements.refresh.events.click();
 elements['cc-tracks'].children[0].children[3].children[0].events.click();
 assert.equal(elements['cc-rows'].children[0].className, 'cc-page state-invalid');
 assert.match(elements['cc-rows'].children[0].children[0].textContent, /extra\/index.mdx.*✕Invalid.*EN/);
-assert.match(elements['cc-rows'].children[0].children[1].textContent, /extra\/index.mdx/);
+assert.equal(elements['cc-rows'].children[0].children[1].children[0].href, '/quality/extra/index');
+assert.match(elements['cc-rows'].children[0].children[2].textContent, /extra\/index.mdx/);
 elements['cc-count'].children[0].events.click();
 response = {ok: true, json: async () => ({...data, locales: {en: {...data.locales.en, total: -1}}})};
 await elements.refresh.events.click();

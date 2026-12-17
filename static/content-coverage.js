@@ -19,7 +19,7 @@ const WORK_STATES = {
   unknown: {key: 'unknown', label: 'Not recorded', sign: '?', color: '#9ca3af'},
 };
 const REPORT_STATUSES = {
-  ok: {key: 'ok', label: 'All accepted', sign: '✓', color: '#22c55e'},
+  ok: {key: 'ok', label: 'All English pages accepted', sign: '✓', color: '#22c55e'},
   needs_attention: {key: 'needs_attention', label: 'Needs attention', sign: '▲', color: '#fbbf24'},
   unavailable: {key: 'unavailable', label: 'Unavailable', sign: '✕', color: '#b91c1c'},
 };

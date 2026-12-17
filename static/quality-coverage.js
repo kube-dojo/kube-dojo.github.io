@@ -109,7 +109,7 @@
     const pages = (report?.pages || []).filter(page =>
       (!locale || page.locale === locale) && (!selectedTrack || (page.locale === selectedTrack.locale && pageTrack(page) === selectedTrack.name)) &&
       (!query || page.path.toLowerCase().includes(query) || (typeof page.title === 'string' && page.title.toLowerCase().includes(query))) &&
-      (!status || page.receipt_status === status || page[status] === true) && (!work || page.work.state === work));
+      (!status || COVERAGE_STATES[coverageStateIndex(page)].key === status) && (!work || page.work.state === work));
     const shown = pages.slice(0, visibleLimit);
     find('cc-count').textContent = pages.length > shown.length ? `Showing ${shown.length} of ${pages.length} pages` : `${pages.length} pages shown`;
     if (selectedTrack) {
@@ -135,6 +135,14 @@
       metaRow.append(buildStateBadge(document, covMeta), buildStateBadge(document, workMeta), text('span', `${page.locale.toUpperCase()} · process time: ${processTime(page.process_time)}`));
       summaryEl.append(metaRow);
       detail.append(summaryEl);
+      const detailKey = page.path.replace(/\.(md|mdx)$/i, '');
+      if (detailKey && detailKey.split('/').every(seg => /^[a-z0-9][a-z0-9._-]*$/.test(seg))) {
+        const detailLink = text('a', 'Open page detail & gates');
+        detailLink.href = `/quality/${detailKey.split('/').map(encodeURIComponent).join('/')}`;
+        const linkRow = document.createElement('p');
+        linkRow.append(detailLink);
+        detail.append(linkRow);
+      }
       detail.append(text('p', `${page.path} · ${page.type} · ${covMeta.label} · ${page.disposition || 'unreviewed'} · ${page.acceptance_recorded ? 'acceptance recorded' : 'acceptance not recorded'}`));
       detail.append(text('p', `Acceptance blockers: ${page.reasons.join('; ') || 'none recorded; see supplied assertion caveat'}`));
       detail.append(text('p', `Recorded work: ${workMeta.label} · ${page.work.summary || 'No current work record'} · Next: ${page.work.next_action || 'unknown'} · Updated: ${page.work.updated_at || 'unknown'} · Review calls: ${page.work.review.spent ?? 'unknown'}/${page.work.review.ceiling ?? 'unknown'} (recorded total, not launch permission)`));
@@ -205,7 +213,10 @@
       find('cc-tracks').replaceChildren();
       find('cc-count').textContent = '';
       find('cc-work-summary').replaceChildren();
-      find('cc-summary').textContent = `Canonical coverage unavailable / unknown: ${error.message}`;
+      find('cc-summary').replaceChildren(
+        buildStateBadge(document, reportStatusMeta('unavailable')),
+        text('span', ` · Canonical coverage unavailable / unknown: ${error.message}`),
+      );
       find('cc-note').textContent = 'No current canonical result.';
     }
   }

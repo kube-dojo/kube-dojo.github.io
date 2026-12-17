@@ -232,22 +232,15 @@ _CONTENT_COVERAGE_LOCK = threading.Lock()
 
 
 def _extract_page_title(docs_root: Path, rel_path: str) -> str | None:
+    from quality.content_inventory import _frontmatter
+
     try:
-        with (docs_root / rel_path).open("r", encoding="utf-8", errors="ignore") as f:
-            if f.readline().strip() != "---":
-                return None
-            for _ in range(80):
-                line = f.readline()
-                if not line or line.strip() == "---":
-                    return None
-                if line.startswith("title:"):
-                    raw = line.split(":", 1)[1].strip()
-                    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in {'"', "'"}:
-                        raw = raw[1:-1].replace("''", "'") if raw[0] == "'" else raw[1:-1].replace('\\"', '"').replace("\\\\", "\\")
-                    return raw.strip() or None
+        text = (docs_root / rel_path).read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return None
-    return None
+    fm, _ = _frontmatter(text)
+    title = fm.get("title")
+    return title.strip() if isinstance(title, str) and title.strip() else None
 
 
 def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
@@ -4012,7 +4005,7 @@ _UK_BOARD_PAGE_JS = r"""
     function esc(s) {
       const d = document.createElement('div');
       d.textContent = String(s ?? '');
-      return d.innerHTML;
+      return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function ukChip(status) {
@@ -4073,7 +4066,7 @@ _UK_BOARD_PAGE_JS = r"""
             ${ukCalqueReview(page)}
           </li>`).join('');
         return `<tbody>
-          <tr class="uk-track-row" data-track="${esc(track.track)}">
+          <tr class="uk-track-row">
             <td><strong>${esc(track.track)}</strong> <span class="uk-expand">▸ pages</span></td>
             <td class="uk-num">${track.total || 0}</td>
             <td class="uk-num">${track.current || 0}</td>
@@ -4084,7 +4077,7 @@ _UK_BOARD_PAGE_JS = r"""
             <td class="uk-num">${track.reviewed_pct || 0}%</td>
             <td><div class="uk-mini">${ukMiniBar(track)}</div></td>
           </tr>
-          <tr class="uk-pages-row" data-track="${esc(track.track)}" hidden>
+          <tr class="uk-pages-row" hidden>
             <td colspan="9" style="padding:0;border:0">
               <ul class="uk-page-list">${pages}</ul>
             </td>
@@ -4116,9 +4109,8 @@ _UK_BOARD_PAGE_JS = r"""
 
       for (const row of el.querySelectorAll('.uk-track-row')) {
         row.addEventListener('click', () => {
-          const track = row.dataset.track;
-          const pagesRow = el.querySelector(`.uk-pages-row[data-track="${track}"]`);
-          if (!pagesRow) return;
+          const pagesRow = row.nextElementSibling;
+          if (!pagesRow || !pagesRow.classList.contains('uk-pages-row')) return;
           const open = pagesRow.hidden;
           pagesRow.hidden = !open;
           const marker = row.querySelector('.uk-expand');
@@ -4204,6 +4196,7 @@ _PAGE_STATE_META: dict[str, tuple[str, str]] = {
     "accepted": ("✓", "Accepted"), "current_unaccepted": ("◐", "Reviewed, not accepted"),
     "needs_revision": ("✎", "Needs revision"), "stale": ("⟳", "Stale"),
     "invalid": ("✕", "Invalid"), "unreviewed": ("○", "No review recorded"),
+    "unavailable": ("✕", "Unavailable"),
     "preparing": ("⋯", "Preparing"), "prepared": ("◈", "Prepared"),
     "awaiting_review": ("◔", "Waiting for review"), "reviewing": ("◎", "In review"),
     "review_failed": ("!", "Review failed"), "blocked": ("⊘", "Blocked"),
@@ -4223,7 +4216,7 @@ def _coverage_state_for_page(page: dict[str, Any]) -> str:
 def _find_quality_board_module(repo_root: Path, module_key: str) -> dict[str, Any] | None:
     report = _content_coverage_report(repo_root)
     rel = module_key.removesuffix(".md").removesuffix(".mdx")
-    candidates = {f"{rel}.md", f"{rel}.mdx"}
+    candidates = (f"{rel}.md", f"{rel}.mdx")
     for page in report.get("pages", ()):
         if isinstance(page, dict) and page.get("path") in candidates:
             rel_path = str(page["path"])
@@ -4234,6 +4227,17 @@ def _find_quality_board_module(repo_root: Path, module_key: str) -> dict[str, An
                 "reasons": list(page.get("reasons") or ()), "layers": dict(page.get("layers") or {}),
                 "work": dict(page.get("work") or {}), "coverage_health": str(report.get("coverage_health") or "unknown"),
             }
+    if report.get("status") == "unavailable" and not report.get("pages"):
+        docs_root = repo_root / "src" / "content" / "docs"
+        for rel_path in candidates:
+            if (docs_root / rel_path).is_file():
+                return {
+                    "path": rel_path, "title": _extract_page_title(docs_root, rel_path) or rel,
+                    "track": _quality_track_label(Path(rel_path)), "status": "unavailable",
+                    "acceptance_recorded": False, "receipt_status": "unavailable", "disposition": None,
+                    "reasons": list(report.get("errors") or ("Coverage unavailable",)),
+                    "layers": {}, "work": {"state": "unknown"}, "coverage_health": "unknown",
+                }
     return None
 
 
@@ -4273,7 +4277,7 @@ def render_quality_board_page_html() -> str:
     <div class=\"qb-tools\">
       <input class=\"qb-input\" id=\"cc-search\" type=\"search\" aria-label=\"Search pages\" placeholder=\"Search titles or paths\">
       <select class=\"qb-select\" id=\"cc-locale\" aria-label=\"Locale\"><option value=\"\">All locales</option><option value=\"en\">English</option><option value=\"uk\">Ukrainian (parked)</option></select>
-      <select class=\"qb-select\" id=\"cc-status\" aria-label=\"Evidence status\"><option value=\"\">All page states</option><option value=\"acceptance_recorded\">Accepted</option><option value=\"current\">Current review</option><option value=\"needs_revision\">Needs revision</option><option value=\"stale\">Stale</option><option value=\"invalid\">Invalid</option><option value=\"unreviewed\">No review recorded</option></select>
+      <select class=\"qb-select\" id=\"cc-status\" aria-label=\"Evidence status\"><option value=\"\">All page states</option><option value=\"accepted\">Accepted</option><option value=\"current_unaccepted\">Reviewed, not accepted</option><option value=\"needs_revision\">Needs revision</option><option value=\"stale\">Stale</option><option value=\"invalid\">Invalid</option><option value=\"unreviewed\">No review recorded</option></select>
       <select class=\"qb-select\" id=\"cc-work\" aria-label=\"Recorded work state\"><option value=\"\">All work states</option><option value=\"preparing\">Preparing</option><option value=\"prepared\">Prepared</option><option value=\"awaiting_review\">Waiting for review</option><option value=\"reviewing\">In review</option><option value=\"review_failed\">Review failed</option><option value=\"blocked\">Blocked</option><option value=\"accepted\">Accepted</option><option value=\"parked\">Parked</option><option value=\"unknown\">Not recorded</option></select>
     </div>
     <p id=\"cc-count\"></p><div id=\"cc-rows\" style=\"max-height:600px;overflow:auto\"></div>
@@ -4323,8 +4327,10 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     if module is None:
         return None
 
-    state = build_module_state(repo_root, module_key)
-    rel = module_key.removesuffix('.md')
+    matched_path = str(module.get("path") or "")
+    is_mdx = matched_path.endswith(".mdx")
+    state = {} if is_mdx else build_module_state(repo_root, module_key)
+    rel = module_key.removesuffix('.md').removesuffix('.mdx')
     diagnostics = state.get("diagnostics") if isinstance(state.get("diagnostics"), list) else []
     orchestration = state.get("orchestration") if isinstance(state.get("orchestration"), dict) else {}
     v2_orchestration = orchestration.get("v2") if isinstance(orchestration.get("v2"), dict) else {}
@@ -4382,13 +4388,19 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     work = module.get("work") if isinstance(module.get("work"), dict) else {}
     work_badge = _badge(str(work.get("state") or "unknown"))
     acceptance_text = "Yes" if module.get("acceptance_recorded") else "No"
+    health_text = html.escape(str(module.get("coverage_health") or "unknown"))
     receipt_text = html.escape(str(module.get("receipt_status") or "missing"))
     disposition_text = html.escape(str(module.get("disposition") or "unreviewed"))
     blockers_html = "".join(f"<li>{html.escape(str(r))}</li>" for r in (module.get("reasons") or ())) or "<li>None recorded</li>"
     layers = module.get("layers") if isinstance(module.get("layers"), dict) else {}
     layers_text = html.escape(", ".join(f"{k}: {v}" for k, v in layers.items())) or "none"
-    english_path = _relative_path(state.get("english_path"))
-    ukrainian_path = _relative_path(state.get("ukrainian_path"))
+    if is_mdx:
+        english_path = _relative_path(repo_root / "src" / "content" / "docs" / matched_path)
+        uk_candidate = repo_root / "src" / "content" / "docs" / "uk" / matched_path
+        ukrainian_path = _relative_path(uk_candidate) if uk_candidate.is_file() else ""
+    else:
+        english_path = _relative_path(state.get("english_path"))
+        ukrainian_path = _relative_path(state.get("ukrainian_path"))
     source_links = (
         f'<a href="/{english_path}">english</a> / <a href="/{ukrainian_path}">ukrainian</a>'
         if english_path and ukrainian_path
@@ -4400,6 +4412,12 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     )
     safe_key_display = html.escape(str(state.get("module_key") or rel))
     safe_rel = html.escape(rel, quote=True)
+    module_only_kvs = "" if is_mdx else (
+        f'      <div class="module-kv"><span class="module-kv-label">V2 pipeline</span><span class="module-kv-value">{html.escape(str(module_state.get("phase") or "none"))} · {html.escape(str(module_state.get("queue_state") or "n/a"))}</span></div>\n'
+        f'      <div class="module-kv"><span class="module-kv-label">Translation V2</span><span class="module-kv-value">{html.escape(str(translation_state.get("phase") or "none"))} · {html.escape(str(translation_state.get("queue_state") or "n/a"))}</span></div>\n'
+        f'      <div class="module-kv"><span class="module-kv-label">API</span><span class="module-kv-value"><a href="/api/module/{safe_rel}/state">module state</a> · <a href="/api/module/{safe_rel}/orchestration/latest">orchestration</a></span></div>\n'
+    )
+    gates_empty = "<li>MDX page (Markdown module gates not applicable)</li>" if is_mdx else "<li>No active gates</li>"
 
     return f"""<!doctype html>
 <html lang=\"en\">
@@ -4431,15 +4449,13 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     </div>
     <div class=\"module-detail-summary\">
       <div class=\"module-kv\"><span class=\"module-kv-label\">Acceptance recorded</span><span class=\"module-kv-value\">{acceptance_text}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Coverage health</span><span class=\"module-kv-value\">{health_text}</span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Receipt</span><span class=\"module-kv-value\">{receipt_text}</span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Disposition</span><span class=\"module-kv-value\">{disposition_text}</span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Recorded work</span><span class=\"module-kv-value\">{work_badge}</span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Work updated</span><span class=\"module-kv-value\">{html.escape(str(work.get("updated_at") or "unknown"))}</span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Layers</span><span class=\"module-kv-value\">{layers_text}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">V2 pipeline</span><span class=\"module-kv-value\">{html.escape(str(module_state.get("phase") or "none"))} · {html.escape(str(module_state.get("queue_state") or "n/a"))}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Translation V2</span><span class=\"module-kv-value\">{html.escape(str(translation_state.get("phase") or "none"))} · {html.escape(str(translation_state.get("queue_state") or "n/a"))}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">API</span><span class=\"module-kv-value\"><a href=\"/api/module/{safe_rel}/state\">module state</a> · <a href=\"/api/module/{safe_rel}/orchestration/latest\">orchestration</a></span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Source</span><span class=\"module-kv-value\">{source_links}</span></div>
+{module_only_kvs}      <div class=\"module-kv\"><span class=\"module-kv-label\">Source</span><span class=\"module-kv-value\">{source_links}</span></div>
     </div>
   </section>
 
@@ -4451,7 +4467,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
   <section class=\"panel\" style=\"margin-top:18px;\">
     <div class=\"panel-header\"><div class=\"panel-title\">Gates</div></div>
     <div class=\"panel-body\">
-      <ul class=\"gate-list\">{''.join(gate_items) or '<li>No active gates</li>'}</ul>
+      <ul class=\"gate-list\">{''.join(gate_items) or gates_empty}</ul>
     </div>
   </section>
 </main>
