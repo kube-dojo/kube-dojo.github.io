@@ -114,18 +114,66 @@ def test_research_excluded_from_default_index(tmp_path: Path) -> None:
 
 def test_artifact_markdown_renders_with_html_content_type(tmp_path: Path) -> None:
     _write(
-        tmp_path / "STATUS.md",
-        "# Session Status\n\n- First item\n\n```python\nprint('ok')\n```",
+        tmp_path / "README.md",
+        "# KubeDojo Overview\n\n- First item\n\n```python\nprint('ok')\n```",
     )
 
-    status, body, content_type = local_api.route_request(tmp_path, "/artifacts/STATUS.md")
+    status, body, content_type = local_api.route_request(tmp_path, "/artifacts/README.md")
 
     assert status == 200
     assert content_type == "text/html; charset=utf-8"
-    assert "<h1>Session Status</h1>" in body
+    assert "<h1>KubeDojo Overview</h1>" in body
     assert "<li>First item</li>" in body
     assert "print" in body
     assert '<a class="navlink active" href="/artifacts"' in body
+
+
+def test_excluded_agent_machinery_artifacts_and_handoff_dirs_return_404(tmp_path: Path) -> None:
+    """Defect class: agent-machinery docs, removed handoff/session dirs, or symlink loops leak via /artifacts."""
+    excluded = (
+        "STATUS.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "docs/agent-bridge-setup-guide.md",
+        "docs/decisions/2026-05-07-deliberation-ui-roadmap.md",
+        "docs/decisions/2026-05-07-persistent-listeners-architecture.md",
+        "docs/decisions/2026-05-21-quality-hooks-conservative-scope.md",
+        "docs/session-state/handoff.md",
+        "docs/sessions/session-1.md",
+        "docs/dispatch-briefs/brief.md",
+        "docs/briefs/dispatch.md",
+        "docs/research/agent-delegation-matrix.md",
+    )
+    for rel in excluded:
+        _write(tmp_path / rel, f"# {rel}\n")
+    _write(tmp_path / "README.md", "# KubeDojo\n")
+
+    html_status, html_body, _ = local_api.route_request(tmp_path, "/artifacts")
+    assert html_status == 200
+    assert "/artifacts/README.md" in html_body
+
+    default_status, default_index, _ = local_api.route_request(tmp_path, "/api/artifacts")
+    assert default_status == 200
+    default_paths = {item["path"] for items in default_index.values() for item in items}
+    assert "README.md" in default_paths
+
+    status, index, _ = local_api.route_request(tmp_path, "/api/artifacts?include=research")
+    assert status == 200
+    indexed_paths = {item["path"] for items in index.values() for item in items}
+    assert "README.md" in indexed_paths
+    for rel in excluded:
+        assert f"/artifacts/{rel}" not in html_body
+        assert rel not in default_paths
+        assert rel not in indexed_paths
+        route_status, _, _ = local_api.route_request(tmp_path, f"/artifacts/{rel}")
+        assert route_status == 404, f"expected 404 for {rel}, got {route_status}"
+
+    loop_dir = tmp_path / "docs" / "audits"
+    loop_dir.mkdir(parents=True, exist_ok=True)
+    os.symlink("b.md", loop_dir / "a.md")
+    os.symlink("a.md", loop_dir / "b.md")
+    loop_status, _, _ = local_api.route_request(tmp_path, "/artifacts/docs/audits/a.md")
+    assert loop_status == 404
 
 
 def test_artifact_assets_serve_only_from_allowed_tree(tmp_path: Path) -> None:
