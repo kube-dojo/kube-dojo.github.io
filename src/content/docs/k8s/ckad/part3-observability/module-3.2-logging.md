@@ -667,7 +667,7 @@ kubectl delete pod -l app=drill4
 
 ### Drill 5: Previous Instance (Target: 3 minutes)
 
-This drill reinforces the previous-instance muscle memory. The container prints a line, runs for 30 seconds, and exits with failure. Poll until `restartCount` is at least 1, inspect the pod, and then read the previous logs rather than the current fresh attempt. A previous instance exists only after the first restart; before that, kubectl returns an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
+This drill reinforces the previous-instance muscle memory. The container prints a line, runs for 30 seconds, and exits with failure. Poll until `restartCount` is at least 1, inspect the pod, and then read the previous logs rather than the current fresh attempt. A previous instance exists only after the first restart; before that, kubectl can return an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
 
 ```bash
 # Create crashing pod
@@ -689,8 +689,11 @@ kubectl get pod drill5
 
 # After restart, get previous logs
 kubectl logs drill5 --previous
+```
 
-# Cleanup
+Clean up only after you have seen the `Run at` line of the previous instance:
+
+```bash
 kubectl delete pod drill5
 ```
 
@@ -721,21 +724,24 @@ spec:
         command: ['sh', '-c', 'echo "Starting app"; echo "ERROR: Database connection failed"; sleep 30; exit 1']
 EOF
 
-# Wait for pods to be created
-sleep 5
+# Wait until both replicas run
+kubectl rollout status deployment/drill6 --timeout=90s
 
 # Find pods
 kubectl get pods -l app=drill6
 
-# Check logs from one pod
+# Check current logs from both pods
 kubectl logs -l app=drill6 --tail=10
 
 # Get previous instance logs
 POD=$(kubectl get pods -l app=drill6 -o jsonpath='{.items[0].metadata.name}')
 until [ "$(kubectl get pod "$POD" -o jsonpath='{.status.containerStatuses[0].restartCount}')" -ge 1 ]; do sleep 2; done
 kubectl logs "$POD" --previous
+```
 
-# Cleanup
+Clean up only after you have seen the `ERROR` line of the previous instance:
+
+```bash
 kubectl delete deploy drill6
 ```
 

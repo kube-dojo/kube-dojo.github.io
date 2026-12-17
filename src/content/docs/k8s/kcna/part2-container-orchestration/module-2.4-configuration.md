@@ -190,7 +190,7 @@ Kubernetes lets a Pod consume ConfigMaps and Secrets in several ways: environmen
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The `envFrom` pattern is compact, but compactness has a cost. Every key becomes an environment variable, so accidental keys can enter the process environment, and the variable takes the key's name as written, even a name such as `app.properties` that a shell cannot expand. The explicit `env` pattern takes more YAML, but it lets you rename a key, choose only the values the container needs, and make the workload contract obvious during review.
+The `envFrom` pattern is compact, but compactness has a cost. Every `data` key becomes an environment variable, so accidental keys can enter the process environment, and the variable takes the key's name as written after any `prefix`, even a name such as `app.properties` that a shell cannot expand. The explicit `env` pattern takes more YAML, but it lets you rename a key, choose only the values the container needs, and make the workload contract obvious during review.
 
 Volume mounts are a better fit when the application already expects files. NGINX reads configuration files, Java applications often read properties files, and many TLS libraries expect certificate files on disk. Kubernetes projects each key as a file, and the file contents match the corresponding value. That projection makes a ConfigMap feel like a small, managed filesystem that is populated by the API server and kubelet.
 
