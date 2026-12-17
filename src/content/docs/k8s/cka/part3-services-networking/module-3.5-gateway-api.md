@@ -19,8 +19,6 @@ lab:
 >
 > **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation and release notes, the Gateway API v1.7.0 release and source, and the Envoy Gateway `v1.10.0` release and source on 2026-12-02; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-3.5) (8 units, browser-only progress, no analytics).
-
 ---
 
 ## What You'll Be Able to Do
