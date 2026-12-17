@@ -1,15 +1,107 @@
-#!/bin/bash
-# KubeDojo pre-push hook: runs site health check before pushing
+#!/usr/bin/env bash
+# KubeDojo pre-push hook:
+# 1. Runs the shared machinery OPSEC/secret push scanner (lu_machinery.opsec.git_push)
+#    on the Git-supplied outgoing ref updates (skipped only when the agent git shim
+#    already ran push_hooks/pre-push).
+# 2. Enforces dispatched task owned paths (lu_machinery.dispatcher.ownership) when
+#    LEARN_UKRAINIAN_DISPATCH_TASK_ID is set.
+# 3. Runs KubeDojo's site health check (scripts/check_site_health.py).
+#
 # Install: git config core.hooksPath .githooks
+set -euo pipefail
+
+tmp_root="${TMPDIR:-/tmp}"
+if [[ "$tmp_root" != /* ]]; then
+  tmp_root="/tmp"
+fi
+updates_file="$(mktemp "$tmp_root/kubedojo-pre-push.XXXXXX")"
+trap 'rm -f "$updates_file"' EXIT
+cat >"$updates_file"
+
+# Resolve the bound machinery interpreter without hardcoding host paths.
+machinery_python="${LU_PYTHON:-${LEARN_UKRAINIAN_PYTHON:-}}"
+if [[ "$machinery_python" != /* || ! -f "$machinery_python" || ! -x "$machinery_python" ]]; then
+  printf '%s\n' 'OPSEC: push scanner unavailable (LU_PYTHON or LEARN_UKRAINIAN_PYTHON must name an absolute executable); push refused.' >&2
+  exit 1
+fi
+
+git_bin="git"
+if [[ "${LU_OPSEC_REAL_GIT:-}" == /* && -x "${LU_OPSEC_REAL_GIT:-}" ]]; then
+  git_bin="$LU_OPSEC_REAL_GIT"
+fi
+
+worktree_root="$("$git_bin" rev-parse --show-toplevel)"
+git_common_dir="$("$git_bin" rev-parse --path-format=absolute --git-common-dir)"
+main_root="$(dirname "$git_common_dir")"
+
+# 1. Scan the exact Git-supplied ref updates with machinery's publication scanner.
+#    When the agent git shim already selected push_hooks/, skip the duplicate scan
+#    so a command-scoped override is never consumed twice.
+if [[ $# -ne 0 ]]; then
+  "$machinery_python" -I -B -c '
+import os
+import sys
+from pathlib import Path
+
+try:
+    from lu_machinery.opsec import git_push, prepublish
+except Exception:
+    print("OPSEC: push scanner unavailable; push refused.", file=sys.stderr)
+    raise SystemExit(1)
+
+try:
+    env = dict(os.environ)
+    repo = git_push.Repository(git_push.real_git(env), env, pin_hooks=False)
+    hooks = repo.run("rev-parse", "--path-format=absolute", "--git-path", "hooks")
+    scanner_dir = Path(os.path.abspath(git_push.__file__)).parent
+    scanner_hooks = {
+        git_push.HOOKS.resolve(),
+        prepublish.primary_root()
+        .joinpath(scanner_dir.parent.name, scanner_dir.name, git_push.HOOKS.name)
+        .resolve(),
+    }
+    if hooks.returncode == 0:
+        resolved_hooks = Path(os.fsdecode(hooks.stdout).rstrip("\n")).resolve()
+        if resolved_hooks in scanner_hooks:
+            raise SystemExit(0)
+except SystemExit:
+    raise
+except Exception:
+    print("OPSEC: push scanner unavailable; push refused.", file=sys.stderr)
+    raise SystemExit(1)
+
+raise SystemExit(git_push.main(sys.argv[1:], chain=lambda *_: 0))
+' "$@" <"$updates_file"
+fi
+
+# Neither ownership checks nor site-health checks publish; never pass an override downstream.
+unset LU_OPSEC_OVERRIDE
+
+# 2. Enforce dispatched write-task owned paths when running inside a task.
+if [[ -n "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:-}" ]]; then
+  if ! "$machinery_python" -I -B -c 'import lu_machinery.dispatcher.ownership' >/dev/null 2>&1; then
+    printf '%s\n' 'Git hook error: owned-path checker is not installed; refusing to skip enforcement.' >&2
+    exit 1
+  fi
+  "$machinery_python" -I -B -m lu_machinery.dispatcher.ownership --worktree "$worktree_root" push <"$updates_file"
+fi
+
+# 3. Run KubeDojo site health check with the repository virtualenv interpreter.
+project_python="$worktree_root/.venv/bin/python"
+if [[ ! -x "$project_python" ]]; then
+  project_python="$main_root/.venv/bin/python"
+fi
+if [[ ! -x "$project_python" ]]; then
+  printf '%s\n' "Site health check FAILED: .venv/bin/python not found in $worktree_root or $main_root." >&2
+  exit 1
+fi
 
 echo "Running KubeDojo site health check..."
-python3 scripts/check_site_health.py
-
-if [ $? -ne 0 ]; then
-    echo ""
-    echo "Site health check FAILED. Fix errors before pushing."
-    echo "Run: python scripts/check_site_health.py"
-    exit 1
+if ! (cd "$worktree_root" && "$project_python" scripts/check_site_health.py </dev/null); then
+  echo "" >&2
+  echo "Site health check FAILED. Fix errors before pushing." >&2
+  echo "Run: .venv/bin/python scripts/check_site_health.py" >&2
+  exit 1
 fi
 
 echo "Site health check passed."

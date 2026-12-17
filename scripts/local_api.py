@@ -1039,7 +1039,7 @@ def build_module_orchestration_latest(repo_root: Path, module_key: str) -> dict[
 
 # ============================================================
 # Phase C: leases, diagnostics, quality, pipeline events/stuck,
-# reviews, bridge messages
+# reviews
 # ============================================================
 
 
@@ -1062,7 +1062,7 @@ def _query_sqlite_rows(
         return [dict(row) for row in cursor.fetchmany(limit)]
     except sqlite3.OperationalError as exc:
         # "no such table" is an expected "feature not yet provisioned"
-        # state (e.g. bridge DB absent before first message). Anything
+        # state (e.g. a pipeline table absent before first write). Anything
         # else — "no such column", type mismatch, etc. — is a bug the
         # caller needs to see.
         if "no such table" in str(exc):
@@ -1571,9 +1571,6 @@ def build_module_reviews(
         **summary,
         "body": body,
     }
-
-
-# ---- bridge messages ----
 
 
 # ---- #388 dispatcher batch progress ----
@@ -2883,20 +2880,25 @@ def _render_top_nav(active: str) -> str:
 
 
 _ARTIFACT_ALLOWED_DIRS = (
-    ".agent/session-state",
     "audit",
     "docs/architecture",
     "docs/migrations",
-    "docs/session-state",
     "docs/decisions",
-    "docs/sessions",
     "docs/research",
     "docs/audits",
     "docs/references",
-    "docs/briefs",
     "docs/bug-autopsies",
-    "docs/dispatch-briefs",
 )
+_ARTIFACT_EXCLUDED_PATHS = frozenset({
+    "AGENTS.md",
+    "CLAUDE.md",
+    "feedback_v1_harness_following_too_easy.md",
+    "docs/agent-bridge-setup-guide.md",
+    "docs/astra-instructions.md",
+    "docs/codex-routing-smoke.md",
+    "docs/audits/2026-05-21-calibration-wave-ab-results.html",
+    "docs/audits/2026-05-21-calibration-wave-cd-results.html",
+})
 _ARTIFACT_ASSET_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
@@ -2916,7 +2918,6 @@ _ARTIFACT_SECTION_SPECS = (
     ("Research", "docs/research", ("**/*.html", "**/*.md")),
     ("Audits", "docs/audits", ("**/*.html", "**/*.md")),
     ("References", "docs/references", ("**/*.html", "**/*.md")),
-    ("Briefs", "docs/briefs", ("**/*.html", "**/*.md")),
     ("Bug autopsies", "docs/bug-autopsies", ("**/*.html", "**/*.md")),
     ("Docs", "docs", ("*.md",)),
     ("Repository root", ".", ("*.md",)),
@@ -2957,6 +2958,13 @@ def _resolve_artifact_path(repo_root: Path, rel_path: str) -> Path | None:
         return None
 
     candidate = (repo_root / rel_path).resolve()
+    repo = repo_root.resolve()
+    try:
+        canonical_rel = candidate.relative_to(repo).as_posix()
+    except ValueError:
+        return None
+    if canonical_rel in _ARTIFACT_EXCLUDED_PATHS or rel_path in _ARTIFACT_EXCLUDED_PATHS:
+        return None
     if _artifact_allowed_top_level_markdown(repo_root, candidate):
         return candidate
     for allowed_dir in _artifact_allowed_roots(repo_root):
@@ -3057,6 +3065,8 @@ def build_artifacts_index(repo_root: Path, *, include_deferred: bool = False) ->
                     rel = resolved.relative_to(repo_root.resolve()).as_posix()
                 except (OSError, ValueError):
                     continue
+                if rel in _ARTIFACT_EXCLUDED_PATHS:
+                    continue
                 items.append(
                     {
                         "title": _extract_artifact_display_title(resolved),
@@ -3068,7 +3078,7 @@ def build_artifacts_index(repo_root: Path, *, include_deferred: bool = False) ->
                         "category": category,
                     }
                 )
-        if items or category not in {"Briefs", "Bug autopsies"}:
+        if items or category != "Bug autopsies":
             grouped[category] = sorted(items, key=lambda item: item["mtime"], reverse=True)
     return grouped
 
