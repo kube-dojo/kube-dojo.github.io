@@ -49,7 +49,8 @@ def test_every_source_state_has_plain_name_and_unique_colour() -> None:
         "const out = vm.runInContext('({COVERAGE_STATES, WORK_STATES, REPORT_STATUSES, UK_STATES, UK_CALQUE_STATES})', ctx);"
         "console.log(JSON.stringify(out));"
     )
-    js_states = json.loads(subprocess.check_output(["node", "-e", node_script], cwd=REPO_ROOT, text=True))
+    js_states = json.loads(subprocess.check_output(["node", "-e", node_script], cwd=REPO_ROOT, text=True, timeout=15))
+    assert isinstance(js_states, dict)
 
     css_text = (REPO_ROOT / "static" / "design-system.css").read_text(encoding="utf-8")
     css_colours: dict[str, str] = {}
