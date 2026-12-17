@@ -131,7 +131,7 @@ sudo sed -i '/ swap / s/^/#/' /etc/fstab
 
 Exercise scenario: a worker joins successfully, but after the first reboot the kubelet never becomes healthy and the node never turns `Ready`. You check `journalctl -u kubelet` and see swap-related messages because the operator ran `swapoff -a` during setup but forgot to edit `/etc/fstab`. The fix is not to reinstall Kubernetes; the fix is to correct the host configuration that returns at boot.
 
-Linux bridge networking also needs explicit preparation. Kubernetes pods often send traffic through virtual Ethernet devices and Linux bridges, and the host must pass bridged packets through netfilter so iptables or nftables rules can enforce service routing and policy. Loading `overlay` and `br_netfilter` now, then persisting them under `/etc/modules-load.d`, keeps runtime behavior consistent after a reboot.
+This lab loads `overlay` for container storage and `br_netfilter` for bridge filtering. If your network plugin uses a Linux bridge and relies on netfilter for bridged traffic, check its requirements for the bridge sysctls below. Persisting the modules under `/etc/modules-load.d` keeps them available after reboot.
 
 ```bash
 # Load modules now
@@ -145,7 +145,7 @@ br_netfilter
 EOF
 ```
 
-The sysctl settings connect that kernel preparation to packet forwarding. `net.ipv4.ip_forward` lets the host route packets between interfaces, while the bridge netfilter settings make bridged IPv4 and IPv6 traffic visible to filtering rules. Without these settings, a pod can appear healthy from the API's point of view while traffic silently fails at the node boundary.
+IPv4 routing is a separate prerequisite. The host needs `net.ipv4.ip_forward=1` to route IPv4 packets between interfaces. The two bridge settings control whether bridged packets pass through IPv4 and IPv6 filtering rules.
 
 ```bash
 cat << EOF | sudo tee /etc/sysctl.d/k8s.conf
@@ -158,12 +158,14 @@ EOF
 sudo sysctl --system
 ```
 
-**Pause and predict:** before you run `kubeadm init`, which command would you expect to fail if packet forwarding or bridge netfilter is wrong?
+**Pause and predict:** With IPv4 forwarding disabled, how far will this lab's `kubeadm init` get? What if only bridge filtering is disabled?
 
 <details>
 <summary>Check your prediction</summary>
 
-The surprising answer is that bootstrap may still complete because those settings matter most when pods and services start sending traffic. That is why a cluster can look healthy at the control plane level while application connectivity fails during verification.
+On Linux, expect the first control plane's default preflight checks to stop init. kubeadm checks `/proc/sys/net/ipv4/ip_forward` for `1` when **any** service CIDR, pod CIDR, or the API server's advertise address is IPv4. The lab's `10.244.0.0/16` pod CIDR alone triggers it. The check does not test the bridge settings.
+
+For a worker using bootstrap token discovery, kubeadm adds this check when the API endpoint host is a literal IPv4 address. The hostname in `cp-node:6443` doesn't trigger it, even if DNS returns IPv4. Run `sysctl net.ipv4.ip_forward` on every node before bootstrap and confirm it prints `net.ipv4.ip_forward = 1`.
 
 </details>
 
@@ -640,17 +642,19 @@ Run the preparation commands on every node, run `kubeadm init` only on `cp-node`
 Deploy the nginx test workload, expose it as a NodePort, confirm that pods run on worker nodes, test the service from a node, and clean up the resources. This task proves that the cluster can move from control plane health to real workload behavior. If the pods do not distribute exactly like the sample output, focus on whether they are running and reachable rather than matching pod names.
 
 ```bash
-# All nodes ready?
-kubectl get nodes | grep -c "Ready"  # Should output: 3
+# Expect 3 of 3 before adding the optional worker.
+kubectl get nodes --no-headers | awk '$2 == "Ready" {ready++} END {print ready+0, "of", NR}'
 
-# Calico running?
-kubectl get pods -n kube-system | grep calico
+# Inspect Calico rows. Expect Running and all containers ready.
+kubectl get pods -n kube-system --no-headers | awk '$1 ~ /^calico-/'
 
 # Pods scheduling to workers?
 kubectl run test --image=nginx
 kubectl get pod test -o wide  # Should show worker node
 kubectl delete pod test
 ```
+
+Read the STATUS column exactly. A `NotReady` worker or a cordoned `Ready,SchedulingDisabled` worker fails this baseline. Missing Calico rows also need investigation. Repeat the nginx deployment, NodePort request, and cleanup in [Verify the Cluster With a Workload](#verify-the-cluster-with-a-workload) to test connectivity.
 
 ### Task 3: Practice Fast Health Checks
 
@@ -661,14 +665,21 @@ Time yourself while running a basic health check. The goal is not to memorize a 
 kubectl get nodes
 # Expected: 3 nodes, all STATUS=Ready
 
-# All system pods running?
-kubectl get pods -n kube-system | grep -v Running
-# Expected: No output (all pods Running)
+# Inspect the full list first. Expect the system components to be present.
+kubectl get pods -n kube-system
+# Show exceptions to Running with all containers ready.
+kubectl get pods -n kube-system --no-headers | awk '
+  { split($2, c, "/") }
+  $3 != "Running" || c[1] != c[2] || c[2] == 0
+'
+# Expect no exceptions for this lab's long-running components.
 
 # Can schedule workloads?
 kubectl run test --image=nginx --rm -it --restart=Never -- echo "Cluster healthy"
 # Expected: "Cluster healthy" then pod deleted
 ```
+
+Check that both queries succeeded. An empty list cannot prove health. A `Completed` row appears in the exceptions because the pod has stopped. For a one-off Job, verify that it succeeded. For a component that should stay up, investigate why it exited.
 
 ### Task 4: Simulate and Fix a `NotReady` Worker
 
@@ -680,15 +691,15 @@ sudo systemctl stop kubelet
 
 # On control plane, watch node status
 kubectl get nodes -w
-# Wait until worker-01 shows NotReady
+# Once worker-01 shows NotReady, press Ctrl+C.
 
 # Diagnose the issue
-kubectl describe node worker-01 | grep -A5 Conditions
+kubectl describe node worker-01  # Find Ready under Conditions and read its message.
 
 # Fix: Restart kubelet on worker-01
 sudo systemctl start kubelet
 
-# Verify recovery
+# Verify recovery on the control plane. Repeat Task 2's count.
 kubectl get nodes
 ```
 
@@ -705,7 +716,7 @@ kubectl get pod cni-test
 
 # If ContainerCreating, diagnose:
 kubectl describe pod cni-test | grep -A10 Events
-kubectl get pods -n kube-system | grep calico
+kubectl get pods -n kube-system --no-headers | awk '$1 ~ /^calico-/'
 
 # Common fix: Restart CNI pods
 kubectl delete pods -n kube-system -l k8s-app=calico-node
@@ -729,12 +740,14 @@ kubectl delete node worker-01
 # On control plane: Generate new join command
 kubeadm token create --print-join-command
 
-# On worker-01: Rejoin
-sudo kubeadm join <command-from-above>
+# On worker-01, type sudo and a space, paste the entire printed
+# command starting with kubeadm join, then press Enter once.
 
-# Verify
+# Back on the control plane, wait for worker-01 to return to Ready.
 kubectl get nodes
 ```
+# Repeat until kube-scheduler-cp-node disappears before creating the test pod.
+kubectl get pods -n kube-system
 
 ```bash
 # Setup: Run this to break the cluster (on control plane)
@@ -757,14 +770,14 @@ kubectl get pods -n kube-system
 # Notice: No scheduler pod!
 
 # Check manifest directory
-ls /etc/kubernetes/manifests/
+sudo ls /etc/kubernetes/manifests/
 # Notice: kube-scheduler.yaml is missing
 
 # Fix: Restore the scheduler
 sudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/
 
-# Wait for scheduler to restart
-kubectl get pods -n kube-system | grep scheduler
+# Watch for kube-scheduler-cp-node to be Running and 1/1 ready, then press Ctrl+C.
+kubectl get pods -n kube-system -w
 
 # Verify pod now schedules
 kubectl get pods  # Should transition to Running
@@ -786,12 +799,12 @@ Prepare a new VM with the same base setup, join it as `worker-03`, verify it bec
 
 </details>
 
-**Card A: `kubeadm init` must fail if forwarding is wrong.** Packet forwarding and bridge netfilter are mis-set. The team refuses to continue until `kubeadm init` exits non-zero, and they treat a completed bootstrap as proof those sysctls were fine.
+**Card A: Can a successful init prove the network is configured?** The first attempt stops at an IPv4 forwarding preflight error. A teammate suggests ignoring it and checking all networking after bootstrap. What do you do?
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: expecting bootstrap to enforce a traffic setting. Next action: finish init, then verify pod and service traffic. Those sysctls matter when packets move, not when the control plane processes start.
+On the failing host, correct `net.ipv4.ip_forward = 1` in `/etc/sysctl.d/k8s.conf`, run `sudo sysctl --system`, and verify with `sysctl net.ipv4.ip_forward`. If it still reads `0`, check for another sysctl file overriding it. Once it reads `1`, retry the command that failed preflight. Leave the check enabled. After bootstrap, verify any bridge settings required by your CNI and run the NodePort test. Passing preflight alone tells you nothing about service reachability.
 
 </details>
 
@@ -837,6 +850,9 @@ Failure layer: treating node readiness as proof of service traffic. Next action:
 - [Kubernetes: Creating a cluster with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 - [Kubernetes: Installing kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
 - [Kubernetes: Container runtimes](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+- kubeadm [init and join preflight selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/preflight/checks.go#L1008-L1133) and [Linux forwarding checks](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/preflight/checks_linux.go#L56-L69)
+- kubeadm [worker join template](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/util/join.go#L33-L42) and [static pod directory creation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/util/staticpod/utils.go#L193-L196)
+- [kubectl get options](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) and [node and pod table printers](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)
 - [Kubernetes: kubeadm init](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/)
 - [Kubernetes: kubeadm join](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/)
 - [Kubernetes: Bootstrap tokens](https://kubernetes.io/docs/reference/access-authn-authz/bootstrap-tokens/)
