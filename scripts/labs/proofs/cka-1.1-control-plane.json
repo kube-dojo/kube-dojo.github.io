@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "f70b7ac1e926343ca63e12ae7c3ee6c702f0cfc83e28da89c2dee83b38861e38",
+  "page_sha256": "91f401930ec8ffd4daddac1d388c34aa5a17fd511bb8da993ffbd7067db23665",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -123,7 +123,7 @@
         "No resources found in cplab-work namespace."
       ],
       "verify": [
-        "test -z \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}{.spec.nodeName}')\" = Pending"
+        "ids=$(cplab_node crictl ps --name kube-scheduler -q) && mirrors=$(cplab -n kube-system get pods -l component=kube-scheduler -o name) && [[ -z $ids && -z $mirrors ]] && test \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}{.spec.nodeName}')\" = Pending"
       ]
     },
     {
@@ -135,7 +135,8 @@
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "condition met",
+        "pod/kube-scheduler-",
+        "pod/drill-pod condition met",
         "Running"
       ],
       "verify": [
@@ -214,21 +215,22 @@
       "heading": "Task 7: Diagnose an Unannounced Break",
       "line": 1145,
       "lang": "bash",
-      "sha256": "924c62a1fd44ae3b3feb6bc995f822e705275439de9ee883c2bb9d655bbd9825",
+      "sha256": "e8efcab76a716316a14f7d1adff91f31069dfd2362c6685ad64511de8d78c7db",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "condition met",
-        "successfully rolled out"
+        "deployment \"drill-mystery\" successfully rolled out"
       ],
       "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2"
+        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && test -z \"$backup\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml"
       ]
     },
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1196,
+      "line": 1215,
       "lang": "bash",
       "sha256": "b9fb45d3cec0187b4ac54809c2888eea9b8cc5d262535736cf9c6447ca5b7ee3",
       "run": "skip",
@@ -237,16 +239,16 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1247,
+      "line": 1266,
       "lang": "bash",
-      "sha256": "f2c31089fa5f53e9aada58d23fbe7f55066948062aca78bcde8140dc2f662575",
+      "sha256": "ab82a1f90be2c43f6907c4315618b558c932d7d5de6a9d51f647d25b2ed6bb8a",
       "run": "skip",
-      "reason": "Drill 2's solution is the kubeadm form with sudo and the default kubectl. Task 4 already restores the scheduler on the lab cluster."
+      "reason": "Drill 2's solution uses sudo and the default kubectl on a kubeadm node. Task 4 checks the scheduler mirror and waits for drill-pod itself to become Ready on kind."
     },
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1274,
+      "line": 1294,
       "lang": "bash",
       "sha256": "9fd2e11095c3dfa251e2db6140b252fc0fa4521815f72dad895d1ce56a7e6627",
       "run": "skip",
@@ -255,7 +257,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1308,
+      "line": 1328,
       "lang": "bash",
       "sha256": "04f63086c03d16ef71f589de2c46eefafd9078211303075ec893fcca39af2154",
       "run": "skip",
@@ -264,7 +266,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1331,
+      "line": 1351,
       "lang": "bash",
       "sha256": "39e670e8fb7a2e8fab7df5db56c7d09b1691080f8e16eeb0dbe81b1a72572002",
       "run": "skip",
@@ -273,7 +275,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1354,
+      "line": 1374,
       "lang": "bash",
       "sha256": "39e63fab29fd52ddf1b7a0be1e36ae87b3a9b1b966cfaa76d11dfd13f67d770c",
       "run": "skip",
@@ -282,7 +284,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1377,
+      "line": 1397,
       "lang": "bash",
       "sha256": "fcd769eb86757563d8f466616d963f253646cdb82b70c9a9101ad4c9afedd9f7",
       "run": "skip",
@@ -291,18 +293,18 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1407,
+      "line": 1427,
       "lang": "bash",
-      "sha256": "ee1ad07fd10e0c0f53216af068a408c8eea804cbfa9fb2537739661c85660e77",
+      "sha256": "f31c218600c1e3f1fe666cb1b2c8853a9c6a2d1e7eca0a588ee2ac569bec0e6c",
       "run": "skip",
-      "reason": "Drill 7 restarts the scheduler static Pod with sudo and the default kubectl. Tasks 4 and 7 already move that manifest on the lab cluster and wait until the runtime container and the mirror Pod agree."
+      "reason": "Drill 7 uses sudo and the default kubectl on a kubeadm node. Task 4 checks scheduler absence and recovery through both runtime and mirror Pod queries on kind with a 60-attempt bound. It does not run this drill's 30-attempt absence check."
     },
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1495,
+      "line": 1513,
       "lang": "bash",
-      "sha256": "4b963651f4be4bd81bd45c849ba2bb0ec1e056f4f0a09b4a1464e3b5f7b33877",
+      "sha256": "41211eb67e03b6ff72cccd8d907a4aaef0e36c2332f2f404c99c94cd8a53e0f1",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -310,7 +312,7 @@
         "Removed kind cluster"
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}\" && ! declare -F cplab && ! declare -F cplab_node"
+        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod"
       ]
     }
   ]

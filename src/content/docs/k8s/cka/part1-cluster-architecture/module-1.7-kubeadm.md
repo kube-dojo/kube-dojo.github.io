@@ -1322,6 +1322,15 @@ klab get node "$KLAB_WORKER"
 
 Expected result: after uncordon succeeds, the worker no longer shows `SchedulingDisabled`. The output still reports its readiness separately.
 
+**Lesson advice.** Once you have verified both replacement Pods on the worker, remove this task's Deployment before continuing. Otherwise the next drain also evicts its two Pods. Use foreground deletion, then check for any remaining objects. If deletion times out, run the listing separately and resolve the delay before starting the drills.
+
+```bash
+klab -n kubeadm-lab delete deployment drain-test --cascade=foreground --wait=true --timeout=180s &&
+klab -n kubeadm-lab get deployment,replicaset,pods -l app=drain-test
+```
+
+Expected result: the listing shows no matching resources in `kubeadm-lab`.
+
 - [ ] Showed `SchedulingDisabled` and explained why the replacement Pods waited.
 - [ ] Uncordoned the worker and confirmed that no node stays cordoned.
 
@@ -1697,6 +1706,8 @@ Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the fina
 ---
 
 ## Sources
+
+- [kubectl delete](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/) and [foreground cascading deletion](https://kubernetes.io/docs/concepts/architecture/garbage-collection/#foreground-deletion) — waiting for deletion and how dependent objects can block removal of their owner.
 
 Each entry names what it backs. Kubernetes and kubeadm behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes; etcd behaviour against the etcd v3.7.0 tag; the etcd image contents against the `registry.k8s.io/etcd:3.7.0-0` image configuration. <!-- exam-version-literal: historical 1.35 1.37 -->
 
