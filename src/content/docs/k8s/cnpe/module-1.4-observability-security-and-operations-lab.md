@@ -122,7 +122,7 @@ Here is a worked example of reading a blocked rollout without changing anything.
 kubectl rollout status deploy/<app-name> -n <namespace> --timeout=60s
 kubectl get events -n <namespace> --sort-by=.lastTimestamp | tail -n 40
 kubectl auth can-i get secrets --as=system:serviceaccount:<namespace>:<service-account> -n <namespace>
-kubectl describe pod -n <namespace> -l app=<app-name>
+kubectl describe pod -n <namespace> -l app=<app-name> --show-events=true
 ```
 
 If the rollout status times out, events mention a missing secret, and the service account cannot read the referenced secret, the story is much stronger than any one line by itself. The fix may be to correct the secret reference, bind a narrowly scoped Role, or move to a workload identity mechanism depending on the platform design. What matters is that the chosen fix follows from the evidence chain and can be verified by the same signals that identified the failure.

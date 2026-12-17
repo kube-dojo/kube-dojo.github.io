@@ -673,7 +673,7 @@ If the run fails, inspect it as Kubernetes work first and Tekton work second. A 
 
 ```bash
 kubectl describe pipelinerun build-demo-run -n tekton-lab
-kubectl describe taskrun -n tekton-lab -l tekton.dev/pipelineRun=build-demo-run
+kubectl describe taskrun -n tekton-lab -l tekton.dev/pipelineRun=build-demo-run --show-events=true
 kubectl get events -n tekton-lab --sort-by=.lastTimestamp
 ```
 

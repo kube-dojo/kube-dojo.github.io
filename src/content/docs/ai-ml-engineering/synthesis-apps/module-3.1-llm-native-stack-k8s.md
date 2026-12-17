@@ -1014,7 +1014,7 @@ The third confirms that Qdrant remained available while vLLM restarted.
 
 ```bash
 kubectl get endpoints -n llm-system vllm -w
-kubectl describe pod -n llm-system -l app=vllm
+kubectl describe pod -n llm-system -l app=vllm --show-events=true
 kubectl exec -n llm-apps curl-client -- \
   curl -fsS http://qdrant.llm-system.svc.cluster.local:6333/readyz
 ```

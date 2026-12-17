@@ -505,7 +505,7 @@ kubectl get endpoints ready-demo
 When readiness is broken, use the same three-layer approach. If Pods are `Running` but not `Ready`, inspect `kubectl describe pod`. [If Pods are `Ready` but endpoints are missing, inspect Service selectors and Pod labels.](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/) If endpoints exist but traffic still fails, move on to Service ports, NetworkPolicy, application behavior, or node-level networking.
 
 ```bash
-kubectl describe pod -l app=ready-demo
+kubectl describe pod -l app=ready-demo --show-events=true
 kubectl get svc ready-demo -o yaml
 kubectl get pods -l app=ready-demo --show-labels
 ```

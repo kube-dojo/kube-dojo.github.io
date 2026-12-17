@@ -394,7 +394,7 @@ Evidence to confirm:
 - Check whether the referenced Secret or ConfigMap exists.
 
 Read-only commands:
-- kubectl describe pod -n payments -l app=payment-api
+- kubectl describe pod -n payments -l app=payment-api --show-events=true
 - kubectl logs -n payments deploy/payment-api --previous
 
 ```

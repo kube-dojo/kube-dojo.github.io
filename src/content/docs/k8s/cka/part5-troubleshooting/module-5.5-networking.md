@@ -251,7 +251,7 @@ kubectl -n kube-system get deployment coredns
 kubectl -n kube-system scale deployment coredns --replicas=2
 
 # Check for pod issues.
-kubectl -n kube-system describe pod -l k8s-app=kube-dns
+kubectl -n kube-system describe pod -l k8s-app=kube-dns --show-events=true
 ```
 
 The CoreDNS `loop` plugin sends a probe query to itself at startup; if the probe comes back more than twice, CoreDNS concludes it is forwarding to itself and halts the process, so Kubernetes restarts it and the Pod ends up in `CrashLoopBackOff`. The usual cause is the `forward . /etc/resolv.conf` line meeting a node whose resolver file names a local stub such as `127.0.0.53` from systemd-resolved. The permanent fix is a real upstream: point the kubelet's `resolvConf` at the full resolver file (`/run/systemd/resolve/resolv.conf` with systemd-resolved; kubeadm detects systemd-resolved and sets this for you), or forward to explicit upstream servers. Deleting the `loop` line only hides the loop.

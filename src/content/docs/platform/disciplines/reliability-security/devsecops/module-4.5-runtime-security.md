@@ -830,7 +830,7 @@ kubectl logs -n falco -l app.kubernetes.io/name=falco --tail=500 \
   > evidence/production-frontend/falco.log
 kubectl get pods -n production -l app=frontend -o yaml \
   > evidence/production-frontend/pods.yaml
-kubectl describe pod -n production -l app=frontend \
+kubectl describe pod -n production -l app=frontend --show-events=true \
   > evidence/production-frontend/describe.txt
 ```
 
