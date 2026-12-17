@@ -429,16 +429,17 @@ def test_route_request_serves_quality_board_and_module_detail(tmp_path: Path) ->
     status_code, html, content_type = local_api.route_request(repo_root, "/quality")
     assert status_code == 200
     assert content_type.startswith("text/html")
-    assert "Quality Board" in html
-    assert "<title>Quality Board - KubeDojo Local Monitor</title>" in html
+    assert "Curriculum" in html
+    assert "<title>Curriculum - KubeDojo Local Monitor</title>" in html
+    assert 'id="quality-board"' not in html
 
     status_code, html, content_type = local_api.route_request(
         repo_root, f"/quality/{module_key}"
     )
     assert status_code == 200
     assert content_type.startswith("text/html")
-    assert "Quality summary" in html
-    assert "← Quality Board" in html
+    assert "Recorded acceptance summary" in html
+    assert "← Curriculum" in html
 
 
 def test_quality_board_redirect_points_to_quality(tmp_path: Path) -> None:
@@ -1430,62 +1431,6 @@ def test_quality_scores_use_current_modules_not_stale_audit_markdown(tmp_path: P
     assert scores["CKA 2.8: Scheduler Lifecycle Theory"]["path"] == "k8s/cka/module-2.8-scheduler-lifecycle-theory.md"
 
 
-def test_quality_upgrade_plan_groups_modules_below_target(tmp_path: Path) -> None:
-    _init_repo(tmp_path)
-    _seed_quality_module(tmp_path, "ai/foundations/module-1.1-what-is-ai", title="What Is AI?", filler_lines=100, diagram=True)
-    _seed_quality_module(
-        tmp_path, "ai/foundations/module-1.2-llms", title="LLMs Explained", filler_lines=320, quiz=True, exercise=True, diagram=True
-    )
-    _seed_quality_module(
-        tmp_path, "ai/ai-building/module-1.1-from-chat-to-ai-systems", title="From Chat to AI Systems", filler_lines=320, quiz=True, exercise=True, diagram=True
-    )
-    with local_api._QUALITY_AUDIT_CACHE_LOCK:
-        local_api._QUALITY_AUDIT_CACHE.clear()
-
-    plan = local_api.build_quality_upgrade_plan(tmp_path, target=4.0)
-    assert plan["target"] == 4.0
-    assert plan["epic_issue"] == 180
-    assert plan["total_repo_modules"] == 3
-    assert plan["scored_count"] == 3
-    assert plan["needs_upgrade_count"] == 1
-    assert plan["coverage_pct"] == 100.0
-    assert plan["severity_counts"]["poor"] == 1
-    assert plan["tracks"][0]["track"] == "AI Foundations"
-    module = plan["tracks"][0]["modules"][0]
-    assert module["module"] == "AI Foundations: What Is AI?"
-    assert module["action"] == "Rewrite"
-    assert "thin" in module["primary_issue"]
-
-
-def test_route_request_serves_quality_upgrade_plan_and_target_5_maps_to_issue_181(tmp_path: Path) -> None:
-    _init_repo(tmp_path)
-    _seed_quality_module(tmp_path, "ai/foundations/module-1.1-what-is-ai", title="What Is AI?", filler_lines=320, quiz=True, diagram=True)
-    _seed_quality_module(tmp_path, "ai/foundations/module-1.2-llms", title="LLMs Explained", filler_lines=240, quiz=True)
-    with local_api._QUALITY_AUDIT_CACHE_LOCK:
-        local_api._QUALITY_AUDIT_CACHE.clear()
-
-    status_code, payload, content_type = local_api.route_request(
-        tmp_path,
-        "/api/quality/upgrade-plan?target=5.0",
-    )
-    assert status_code == 200
-    assert content_type == "application/json; charset=utf-8"
-    assert payload["target"] == 5.0
-    assert payload["epic_issue"] == 181
-    assert payload["needs_upgrade_count"] == 2
-    assert payload["top_worst"][0]["module"] == "AI Foundations: LLMs Explained"
-
-
-def test_route_request_rejects_invalid_quality_upgrade_target(tmp_path: Path) -> None:
-    _init_repo(tmp_path)
-    status_code, payload, _ = local_api.route_request(
-        tmp_path,
-        "/api/quality/upgrade-plan?target=bogus",
-    )
-    assert status_code == 400
-    assert payload["error"] == "invalid_target"
-
-
 def _diag_codes(diagnostics: list[dict[str, object]]) -> set[str]:
     """Helper: extract the stable ``code`` field from a diagnostics list."""
     return {str(entry.get("code")) for entry in diagnostics if isinstance(entry, dict)}
@@ -2017,7 +1962,6 @@ def test_schema_lists_phase_c_endpoints() -> None:
         "/api/pipeline/v2/stuck",
         "/api/reviews",
         "/api/quality/scores",
-        "/api/quality/upgrade-plan",
         "/api/module/{key}/lease",
     ):
         assert expected in paths, f"/api/schema missing {expected}"

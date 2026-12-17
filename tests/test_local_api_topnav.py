@@ -50,8 +50,9 @@ def test_secondary_pages_keep_navigation_and_current_location(tmp_path: Path) ->
         assert 'href="/operations"' in page and 'href="/quality"' in page
 
 
-def test_quality_retains_canonical_and_legacy_inspection(tmp_path: Path) -> None:
+def test_quality_retains_canonical_inspection_without_legacy_board(tmp_path: Path) -> None:
     page = _route(tmp_path, '/quality')
-    for key in ('cc-summary', 'cc-work-summary', 'cc-rows', 'quality-board'):
+    for key in ('cc-summary', 'cc-work-summary', 'cc-rows'):
         assert f'id="{key}"' in page
-    assert 'Legacy pipeline progress (secondary)' in page
+    assert 'id="quality-board"' not in page
+    assert 'Legacy pipeline progress' not in page

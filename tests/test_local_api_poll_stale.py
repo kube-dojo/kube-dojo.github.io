@@ -44,10 +44,11 @@ local_api = _load_module()
 ui_fragments = _load_ui_fragments()
 
 
-POLL_PAGES = ("/quality",)
+POLL_PAGES = ("/quality", "/uk")
 
 SET_POLL_TS_CALL_SITES = (
-    ("/quality", "setPollTs($('#last-updated'), board)"),
+    ("/uk", "setPollTs($('#last-updated'), board)"),
+    ("/static/quality-coverage.js", "window.setPollTs(lastUpdated, data)"),
 )
 
 
@@ -89,6 +90,10 @@ def test_auto_refresh_pages_include_poll_stale_assets(tmp_path: Path) -> None:
 def test_auto_refresh_page_wires_set_poll_ts_in_refresh_handler(
     tmp_path: Path, route: str, needle: str
 ) -> None:
-    status, body, _ = local_api.route_request(tmp_path, route)
+    status, body, _ = local_api.route_request(
+        Path(__file__).resolve().parent.parent if route.startswith("/static/") else tmp_path,
+        route,
+    )
     assert status == 200, route
-    assert needle in body, route
+    text = body.decode("utf-8") if isinstance(body, bytes) else body
+    assert needle in text, route

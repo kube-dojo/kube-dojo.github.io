@@ -9,7 +9,7 @@
   };
   const safeText = value => typeof value === 'string' && value.trim() ? value.slice(0, 1000) : 'unknown';
   const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
-  const timestamp = value => nonnegative(value) && Number.isFinite(new Date(value * 1000).getTime()) ? new Date(value * 1000).toLocaleString() : null;
+  const timestamp = value => nonnegative(value) && Number.isFinite(new Date(value * 1000).getTime()) ? formatDateTimeWithZone(new Date(value * 1000)) : null;
   const states = new Set(['preparing', 'prepared', 'awaiting_review', 'reviewing', 'review_failed', 'blocked']);
   const order = ['prerequisites', 'linux', 'k8s', 'cloud', 'platform', 'on-premises', 'ai', 'ai-ml-engineering', 'ai-history', 'shared'];
   const names = {prerequisites: 'Prerequisites', linux: 'Linux', k8s: 'Kubernetes', cloud: 'Cloud', platform: 'Platform', 'on-premises': 'On-Premises', ai: 'AI', 'ai-ml-engineering': 'AI/ML Engineering', 'ai-history': 'AI History', shared: 'Shared'};
@@ -47,10 +47,11 @@
       section.append(el(locale === 'uk' ? 'summary' : 'h3', locale === 'en' ? 'English' : 'Ukrainian (parked)'));
       section.append(el('p', `${total.acceptance_recorded} of ${total.total} pages accepted · ${total.review_recorded} current reviews`, 'monitor-total'));
       const legend = el('div', undefined, 'track-legend');
-      for (const [name, label] of [['accepted', 'Accepted'], ['current', 'Current unaccepted'], ['revision', 'Revision'], ['stale', 'Stale / invalid'], ['unreviewed', 'No current review']]) {
-        const item = el('span'), swatch = el('span', undefined, `legend-swatch bar-${name}`);
-        item.append(swatch, el('span', label)); legend.append(item);
-      }
+      coveragePartition(total).forEach((count, i) => {
+        const meta = COVERAGE_STATES[i], item = el('span', undefined, `state-${meta.key}`);
+        item.append(el('span', undefined, `state-swatch state-${meta.key}`), el('span', meta.sign, 'state-sign'), el('span', `${meta.label}: ${count}`));
+        legend.append(item);
+      });
       section.append(legend);
       const tracks = Object.entries(data.tracks[locale]).sort(([a], [b]) => {
         const index = name => order.includes(name) ? order.indexOf(name) : order.length;
@@ -59,13 +60,13 @@
       if (!tracks.length) section.append(el('p', 'No pages recorded in this locale.', 'monitor-note'));
       for (const [key, values] of tracks) {
         const row = el('div', undefined, 'track-row'), bar = el('div', undefined, 'track-bar');
-        const parts = coveragePartition(values), classes = ['accepted', 'current', 'revision', 'stale', 'invalid', 'unreviewed'];
-        const labels = ['accepted', 'current unaccepted', 'revision', 'stale', 'invalid', 'no current review'];
+        const parts = coveragePartition(values);
         bar.setAttribute('role', 'img');
-        bar.setAttribute('aria-label', labels.map((label, i) => `${label}: ${parts[i]}`).join(', '));
+        bar.setAttribute('aria-label', COVERAGE_STATES.map((s, i) => `${s.label}: ${parts[i]}`).join(', '));
         parts.forEach((count, i) => {
-          const segment = el('span', undefined, `bar-${classes[i]}`);
+          const meta = COVERAGE_STATES[i], segment = el('span', undefined, `state-${meta.key}${count ? ' cc-nonzero' : ''}`);
           segment.style.width = `${values.total ? count / values.total * 100 : 0}%`;
+          segment.title = `${meta.sign} ${meta.label}: ${count}`;
           bar.append(segment);
         });
         const link = el('a', names[key] || key);
@@ -78,19 +79,24 @@
     }
     coverage.append(el('p', 'A current review is evidence, not acceptance. No current review does not mean the page is missing.', 'monitor-note'));
     const english = data.pages.filter(page => page.locale === 'en');
-    const counts = ['accepted', ...states, 'unknown'].map(state => [state, english.filter(p => p.work.state === state).length]);
-    work.append(el('p', counts.filter(([, count]) => count > 0).map(([state, count]) => `${state.replaceAll('_', ' ')}: ${count}`).join(' · '), 'monitor-note'));
-    if (Array.isArray(data.work_errors) && data.work_errors.length) work.append(el('p', 'Some work records are invalid or stale. See Quality for details.', 'monitor-error'));
+    const counts = ['accepted', ...states, 'unknown'].map(state => [state, english.filter(p => p.work.state === state).length]).filter(([, count]) => count > 0);
+    const workCounts = el('div', undefined, 'work-counts');
+    counts.forEach(([state, count]) => workCounts.append(buildStateBadge(document, workStateMeta(state), count)));
+    work.append(workCounts);
+    if (Array.isArray(data.work_errors) && data.work_errors.length) work.append(el('p', 'Some work records are invalid or stale. See Curriculum for details.', 'monitor-error'));
     const queue = data.pages.filter(page => page.locale === 'en' && states.has(page.work.state));
     queue.sort((a, b) => severity[a.work.state] - severity[b.work.state] || safeText(b.work.updated_at).localeCompare(safeText(a.work.updated_at)) || a.path.localeCompare(b.path));
     if (!queue.length) work.append(el('p', 'No current work records. Unrecorded pages remain unknown.', 'monitor-note'));
     for (const page of queue) {
       const row = el('div', undefined, 'work-row'), top = el('div', undefined, 'work-top');
-      const label = page.work.state.replaceAll('_', ' '), link = el('a', page.path);
+      const titleText = typeof page.title === 'string' && page.title.trim() ? page.title.trim() : '';
+      const link = el('a', titleText || page.path);
       link.href = `/quality?locale=en&search=${encodeURIComponent(page.path)}`;
-      top.append(el('span', label, `work-state ${page.work.state}`), link);
+      top.append(buildStateBadge(document, workStateMeta(page.work.state)), link);
+      row.append(top);
+      if (titleText) row.append(el('p', page.path, 'cc-page-path'));
       const spent = page.work.review?.spent, ceiling = page.work.review?.ceiling;
-      row.append(top, el('p', safeText(page.work.summary)), el('p', `Next: ${safeText(page.work.next_action)}`),
+      row.append(el('p', safeText(page.work.summary)), el('p', `Next: ${safeText(page.work.next_action)}`),
         el('p', `Recorded ${safeText(page.work.updated_at)} · Review calls: ${nonnegative(spent) ? spent : 'unknown'}/${nonnegative(ceiling) ? ceiling : 'unknown'} total allowance; not launch permission`, 'work-date'));
       work.append(row);
     }
@@ -129,7 +135,7 @@
       const data = await response.json();
       if (request !== version) return;
       if (id === 'coverage') render(data); else body.replaceChildren(render(data));
-      stamp.textContent = `Fetched ${new Date().toLocaleTimeString()}`;
+      stamp.textContent = `Fetched ${formatTimeWithZone(new Date())}`;
     } catch (error) {
       if (request !== version) return;
       body.replaceChildren(el('p', `Unavailable: ${safeText(error.message)}`, 'monitor-error'));

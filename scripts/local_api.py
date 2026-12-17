@@ -231,6 +231,25 @@ _CONTENT_COVERAGE_CACHE: dict[str, tuple[tuple, dict]] = {}
 _CONTENT_COVERAGE_LOCK = threading.Lock()
 
 
+def _extract_page_title(docs_root: Path, rel_path: str) -> str | None:
+    try:
+        with (docs_root / rel_path).open("r", encoding="utf-8", errors="ignore") as f:
+            if f.readline().strip() != "---":
+                return None
+            for _ in range(80):
+                line = f.readline()
+                if not line or line.strip() == "---":
+                    return None
+                if line.startswith("title:"):
+                    raw = line.split(":", 1)[1].strip()
+                    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in {'"', "'"}:
+                        raw = raw[1:-1].replace("''", "'") if raw[0] == "'" else raw[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+                    return raw.strip() or None
+    except OSError:
+        return None
+    return None
+
+
 def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
     """Isolate optional coverage dependencies and reuse unchanged evidence scans."""
     try:
@@ -247,6 +266,12 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
             cached = _CONTENT_COVERAGE_CACHE.get(key)
             if cached is None or cached[0] != version:
                 report = build_coverage(repo_root)
+                docs_root = repo_root / "src" / "content" / "docs"
+                for page in report.get("pages", ()):
+                    if isinstance(page, dict) and isinstance(page.get("path"), str) and "title" not in page:
+                        title = _extract_page_title(docs_root, page["path"])
+                        if title:
+                            page["title"] = title
                 if len(_CONTENT_COVERAGE_CACHE) >= 8:
                     _CONTENT_COVERAGE_CACHE.pop(next(iter(_CONTENT_COVERAGE_CACHE)))
                 _CONTENT_COVERAGE_CACHE[key] = (version, report)
@@ -2027,89 +2052,6 @@ def build_quality_scores(repo_root: Path) -> dict[str, Any]:
     return data
 
 
-def build_quality_upgrade_plan(repo_root: Path, *, target: float = 4.0) -> dict[str, Any]:
-    """Return an upgrade-planning view for modules below a rubric target.
-
-    This turns the historical audit into an actionable queue for the
-    4/5 and 5/5 upgrade epics:
-
-    - target < 5.0  -> issue #180
-    - target >= 5.0 -> issue #181
-
-    Only scored modules can be classified precisely; the response also
-    reports how many repo modules remain unscored/unknown.
-    """
-    try:
-        quality = build_quality_scores(repo_root)
-    except Exception as exc:  # noqa: BLE001
-        return {
-            "exists": False,
-            "generated_at": int(time.time()),
-            "error": f"quality_scores_failed: {type(exc).__name__}",
-            "target": target,
-        }
-
-    docs_root = repo_root / "src" / "content" / "docs"
-    total_modules = 0
-    if docs_root.exists():
-        total_modules = sum(
-            1
-            for path in docs_root.glob("**/module-*.md")
-            if ".staging." not in path.name and not path.relative_to(docs_root).as_posix().startswith("uk/")
-        )
-
-    modules = list(quality.get("modules") or [])
-    scored_count = len(modules)
-    unscored_unknown_count = max(0, total_modules - scored_count)
-    needs_upgrade = [m for m in modules if float(m.get("score") or 0.0) < target]
-    needs_upgrade.sort(key=lambda m: (float(m.get("score") or 0.0), str(m.get("module") or "")))
-
-    by_track: dict[str, list[dict[str, Any]]] = {}
-    severity_counts: dict[str, int] = {}
-    for module in needs_upgrade:
-        track = str(module.get("track") or "Unknown")
-        by_track.setdefault(track, []).append(module)
-        sev = str(module.get("severity") or "unknown")
-        severity_counts[sev] = severity_counts.get(sev, 0) + 1
-
-    track_groups = [
-        {
-            "track": track,
-            "count": len(items),
-            "average_score": round(sum(float(i.get("score") or 0.0) for i in items) / len(items), 2),
-            "modules": items,
-        }
-        for track, items in sorted(
-            by_track.items(),
-            key=lambda kv: (
-                min(float(i.get("score") or 0.0) for i in kv[1]),
-                kv[0].lower(),
-            ),
-        )
-    ]
-
-    epic_issue = 181 if target >= 5.0 else 180
-    return {
-        "exists": bool(quality.get("exists")),
-        "generated_at": int(time.time()),
-        "source": quality.get("source"),
-        "target": target,
-        "epic_issue": epic_issue,
-        "epic_issue_url": f"https://github.com/kube-dojo/kube-dojo.github.io/issues/{epic_issue}",
-        "scored_count": scored_count,
-        "total_repo_modules": total_modules,
-        "unscored_unknown_count": unscored_unknown_count,
-        "coverage_pct": round(100.0 * scored_count / total_modules, 1) if total_modules else 0.0,
-        "needs_upgrade_count": len(needs_upgrade),
-        "severity_counts": severity_counts,
-        "tracks": track_groups,
-        "top_worst": needs_upgrade[:10],
-        "scope_note": (
-            "This plan is based on live heuristic scores from current English module content."
-        ),
-    }
-
-
 def build_citation_status(repo_root: Path) -> dict[str, Any]:
     """Return deterministic citation coverage for English module files."""
     from check_citations import check_file
@@ -2563,390 +2505,6 @@ def _section_for_key(module_key: str) -> str:
     if len(parts) < 3:
         return "_root"
     return parts[1]
-
-
-# ---- quality board (per-module status grid for the operator dashboard) ----
-
-
-_QUALITY_BOARD_IN_FLIGHT_STAGES = frozenset({
-    "WRITE_PENDING",
-    "WRITE_IN_PROGRESS",
-    "REVIEW_PENDING",
-    "REVIEW_IN_PROGRESS",
-    "CITATION_VERIFY",
-    "MERGE_PENDING",
-    "REVIEW_APPROVED",
-})
-_QUALITY_BOARD_DONE_STAGES = frozenset({"COMMITTED", "SKIPPED"})
-_QUALITY_BOARD_STATUS_KEYS = ("done", "needs_rewrite", "needs_review", "shipped_unreviewed", "both", "in_flight")
-_QUALITY_BOARD_REVISION_RE = re.compile(r"^revision_pending\s*:\s*true", re.MULTILINE)
-_QUALITY_BOARD_REVIEW_VERDICT_RE = re.compile(
-    r"^## .*?— `REVIEW`(?: — `(?P<verdict>APPROVE|REJECT)`)?.*?$",
-    re.MULTILINE,
-)
-
-
-def _quality_board_slug_for_path(rel_path: str) -> str:
-    """Slug used for ``.pipeline/quality-pipeline/<slug>.json`` files.
-
-    Mirrors the convention emitted by ``scripts/quality/queue.py``: drop
-    the ``.md`` suffix and replace ``/`` with ``-`` on the docs-relative
-    path. Example: ``ai/foundations/module-1.1-what-is-ai.md`` →
-    ``ai-foundations-module-1.1-what-is-ai``.
-    """
-    stem = rel_path.removesuffix(".md")
-    return stem.replace("/", "-")
-
-
-def _quality_board_has_revision_banner(text: str) -> bool:
-    """``revision_pending: true`` line inside the leading frontmatter
-    block (we only check the head so a literal banner string buried in
-    prose can't trigger it)."""
-    if not text.startswith("---\n"):
-        return False
-    end = text.find("\n---", 4)
-    head = text[: end + 4] if end >= 0 else text[:2000]
-    return bool(_QUALITY_BOARD_REVISION_RE.search(head))
-
-
-def _quality_board_load_states(repo_root: Path, *, exclude_slugs: set[str] | None = None) -> dict[str, dict[str, Any]]:
-    """Load every ``.pipeline/quality-pipeline/<slug>.json`` (skip
-    ``*.lock`` siblings). Indexed by slug. Malformed files are silently
-    skipped — the board has to keep rendering even if one state file is
-    half-written by an in-flight worker."""
-    state_dir = repo_root / ".pipeline" / "quality-pipeline"
-    out: dict[str, dict[str, Any]] = {}
-    if not state_dir.is_dir():
-        return out
-    for path in state_dir.glob("*.json"):
-        if path.name.endswith(".lock"):
-            continue
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(data, dict):
-            continue
-        slug = str(data.get("slug") or path.stem)
-        if exclude_slugs and slug in exclude_slugs:
-            continue
-        out[slug] = data
-    return out
-
-
-def _quality_board_load_post_review_queue(repo_root: Path) -> set[str]:
-    queue_path = repo_root / ".pipeline" / "quality-pipeline" / "post-review-queue.txt"
-    if not queue_path.is_file():
-        return set()
-    try:
-        text = queue_path.read_text(encoding="utf-8")
-    except OSError:
-        return set()
-    return {line.strip() for line in text.splitlines() if line.strip()}
-
-
-def _quality_board_count_revision_pending_docs(docs_root: Path) -> int:
-    if not docs_root.exists():
-        return 0
-    count = 0
-    for path in docs_root.rglob("*.md"):
-        if path.name == "index.md":
-            continue
-        try:
-            if _quality_board_has_revision_banner(path.read_text(encoding="utf-8")):
-                count += 1
-        except OSError:
-            continue
-    return count
-
-
-def _quality_board_latest_review_verdicts(repo_root: Path) -> dict[str, str]:
-    """Latest explicit REVIEW verdict from ``.pipeline/reviews`` logs.
-
-    The audit format is append-only markdown. Older entries may omit a
-    verdict in the heading, so only explicit APPROVE/REJECT markers are
-    returned.
-    """
-    reviews_dir = repo_root / _REVIEW_AUDIT_DIR
-    if not reviews_dir.is_dir():
-        return {}
-    verdicts: dict[str, str] = {}
-    for path in reviews_dir.glob("*.md"):
-        if path.name.endswith(".lock"):
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        explicit = [
-            match.group("verdict").lower()
-            for match in _QUALITY_BOARD_REVIEW_VERDICT_RE.finditer(text)
-            if match.group("verdict")
-        ]
-        if explicit:
-            verdicts[_review_filename_to_module_key(path.name)] = explicit[-1]
-    return verdicts
-
-
-def _quality_board_classify(
-    *,
-    score: float | None,
-    revision_pending: bool,
-    stage: str | None,
-    auto_approved: bool,
-    in_post_review_queue: bool,
-    latest_verdict: str | None,
-) -> str:
-    """Apply the precedence ladder from issue #389.
-
-    Order is mutually exclusive — first match wins:
-      in_flight > both > needs_review > shipped_unreviewed > needs_rewrite > done.
-
-    ``shipped_unreviewed`` separates ad-hoc-shipped modules
-    (stage=UNAUDITED + score>=4 + no banner) from active mid-pipeline
-    review queue items so the operator can tell bookkeeping debt apart
-    from in-flight reviews.
-    """
-    score_val = float(score) if score is not None else 0.0
-    needs_deferred_review = auto_approved and in_post_review_queue
-    if stage in _QUALITY_BOARD_IN_FLIGHT_STAGES:
-        return "in_flight"
-    if needs_deferred_review and (score_val < 4.0 or revision_pending):
-        return "both"
-    if needs_deferred_review:
-        return "needs_review"
-    if revision_pending or score_val < 3.0 or stage == "FAILED":
-        return "needs_rewrite"
-    if (
-        score_val >= 4.0
-        and not revision_pending
-        and (stage is None or stage in _QUALITY_BOARD_DONE_STAGES)
-        and (latest_verdict is None or latest_verdict == "approve")
-    ):
-        return "done"
-    # Ad-hoc-shipped modules: passed the structural rubric (score >= 4.0)
-    # and merged on main, but the pipeline state machine never recorded
-    # an independent-family review. Distinct from `needs_review` (which
-    # is mid-pipeline/awaiting-reviewer) so the operator can tell
-    # "shipped without review" apart from "review in flight". Same
-    # actionable category — needs cross-family review — but separates
-    # the bookkeeping debt from the active review queue.
-    if score_val >= 4.0 and not revision_pending and stage == "UNAUDITED":
-        return "shipped_unreviewed"
-    # Anything left over (e.g. score 3.0–3.9 with no banner, no review,
-    # no auto-approve, no FAILED) is a soft "needs_review" — surface it
-    # so the operator sees it instead of silently hiding modules from
-    # the board.
-    return "needs_review"
-
-
-def _quality_board_classify_book_chapter(*, latest_verdict: str | None) -> str:
-    """Classify narrative book chapters without applying module scoring.
-
-    AI History chapters are live site content but are not pipeline modules.
-    With no review log they are shipped-but-unreviewed, not structurally
-    ``done`` because there is no module rubric score or pipeline state.
-    """
-    if latest_verdict == "approve":
-        return "done"
-    if latest_verdict == "reject":
-        return "needs_rewrite"
-    return "shipped_unreviewed"
-
-
-def _quality_board_empty_totals() -> dict[str, int]:
-    return {**dict.fromkeys(_QUALITY_BOARD_STATUS_KEYS, 0), "total": 0}
-
-
-def build_quality_board(repo_root: Path) -> dict[str, Any]:
-    """Per-module status grid joining heuristic scores, pipeline state,
-    revision banners, the post-review queue, and review verdicts.
-
-    Status precedence (first match wins): ``in_flight`` >
-    ``both`` > ``needs_review`` > ``shipped_unreviewed`` >
-    ``needs_rewrite`` > ``done``.
-    See issue #389 for the contract.
-
-    ``shipped_unreviewed`` is for modules that passed the structural
-    rubric (score >= 4.0) and merged on main but have stage=UNAUDITED —
-    i.e. ad-hoc shipments the pipeline state machine never tracked.
-    Same actionable category as ``needs_review`` (cross-family review
-    pending) but separated so the operator can distinguish bookkeeping
-    debt from active in-flight reviews.
-    """
-    docs_root = repo_root / "src" / "content" / "docs"
-    if not docs_root.exists():
-        return {
-            "generated_at": int(time.time()),
-            "totals": _quality_board_empty_totals(),
-            "book_totals": _quality_board_empty_totals(),
-            "tracks": [],
-            "modules": [],
-        }
-
-    # Reuse heuristic scores so the rubric numbers stay consistent
-    # with /api/quality/scores. Index by docs-relative path.
-    quality = build_quality_scores(repo_root)
-    score_by_path: dict[str, dict[str, Any]] = {}
-    for entry in quality.get("modules") or []:
-        rel = str(entry.get("path") or "")
-        if rel:
-            score_by_path[rel] = entry
-
-    # Iterate every EN module on disk so we cover modules with no state
-    # file (e.g. UNAUDITED) and modules with no review log yet. AI
-    # History chapters are additive board entries, not quality-score
-    # modules, so they get a distinct content_type and separate totals.
-    module_paths = sorted(
-        path
-        for path in docs_root.glob("**/module-*.md")
-        if ".staging." not in path.name
-        and not path.relative_to(docs_root).as_posix().startswith("uk/")
-    )
-    book_paths = sorted(
-        path
-        for path in (docs_root / "ai-history").glob("ch-*.md")
-        if ".staging." not in path.name
-    )
-    board_paths: list[tuple[Path, str]] = [(path, "module") for path in module_paths] + [
-        (path, "book_chapter") for path in book_paths
-    ]
-    redirect_stub_slugs: set[str] = set()
-    for path, _content_type in board_paths:
-        rel_str = path.relative_to(docs_root).as_posix()
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        if _quality_is_redirect_stub(text):
-            redirect_stub_slugs.add(_quality_board_slug_for_path(rel_str))
-
-    states = _quality_board_load_states(repo_root, exclude_slugs=redirect_stub_slugs)
-    post_review_queue = _quality_board_load_post_review_queue(repo_root) - redirect_stub_slugs
-    latest_review_verdicts = _quality_board_latest_review_verdicts(repo_root)
-
-    modules: list[dict[str, Any]] = []
-    track_buckets: dict[str, dict[str, Any]] = {}
-    totals = _quality_board_empty_totals()
-    book_totals = _quality_board_empty_totals()
-    source_counts = {
-        "quality_pipeline_records": len(states),
-        "committed_full_review": sum(
-            1 for state in states.values() if state.get("stage") == "COMMITTED" and (state.get("review") or {}).get("auto_approved") is not True
-        ),
-        "committed_auto_approved": sum(
-            1 for state in states.values() if state.get("stage") == "COMMITTED" and (state.get("review") or {}).get("auto_approved") is True
-        ),
-        "revision_pending": _quality_board_count_revision_pending_docs(docs_root),
-        "english_module_revision_pending": 0,
-        "book_chapter_revision_pending": 0,
-        "english_book_chapters": 0,
-        "post_review_queue": len(post_review_queue),
-    }
-
-    for path, content_type in board_paths:
-        rel = path.relative_to(docs_root)
-        rel_str = rel.as_posix()
-        slug = _quality_board_slug_for_path(rel_str)
-        if slug in redirect_stub_slugs:
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError:
-            text = ""
-        revision_pending = _quality_board_has_revision_banner(text)
-        if revision_pending:
-            if content_type == "book_chapter":
-                source_counts["book_chapter_revision_pending"] += 1
-            else:
-                source_counts["english_module_revision_pending"] += 1
-        if content_type == "book_chapter":
-            source_counts["english_book_chapters"] += 1
-
-        score_entry = score_by_path.get(rel_str) if content_type == "module" else None
-        score = float(score_entry["score"]) if score_entry and score_entry.get("score") is not None else None
-
-        state = states.get(slug) or {}
-        stage_raw = state.get("stage")
-        stage = str(stage_raw) if stage_raw else ("none" if content_type == "book_chapter" else "UNAUDITED")
-        review = state.get("review") or {}
-        auto_approved = review.get("auto_approved") is True
-        verdict_raw = review.get("verdict")
-        latest_verdict = (
-            str(verdict_raw).strip().lower() if isinstance(verdict_raw, str) and verdict_raw else None
-        )
-
-        title, module_key_label = _quality_title_and_label(rel, text)
-        track = _quality_track_label(rel)
-
-        # Review-log lookup uses the docs-relative key without the .md
-        # suffix (matches _module_key_to_review_filename semantics).
-        review_key = rel_str.removesuffix(".md")
-        if latest_verdict is None:
-            latest_verdict = latest_review_verdicts.get(review_key)
-
-        if content_type == "book_chapter":
-            status = _quality_board_classify_book_chapter(latest_verdict=latest_verdict)
-        else:
-            status = _quality_board_classify(
-                score=score,
-                revision_pending=revision_pending,
-                stage=stage_raw if stage_raw else None,
-                auto_approved=auto_approved,
-                in_post_review_queue=slug in post_review_queue,
-                latest_verdict=latest_verdict,
-            )
-
-        module = {
-            "module_key": module_key_label,
-            "title": title,
-            "slug": slug,
-            "path": rel_str,
-            "track": track,
-            "status": status,
-            "score": score,
-            "revision_pending": revision_pending,
-            "stage": stage,
-            "auto_approved": auto_approved,
-            "in_post_review_queue": slug in post_review_queue,
-            "latest_review_verdict": latest_verdict,
-        }
-        if content_type == "book_chapter":
-            module["content_type"] = "book_chapter"
-        modules.append(module)
-
-        subtotal = book_totals if content_type == "book_chapter" else totals
-        subtotal[status] += 1
-        subtotal["total"] += 1
-        bucket = track_buckets.setdefault(
-            track,
-            {
-                **_quality_board_empty_totals(),
-                "modules": [],
-            },
-        )
-        bucket[status] += 1
-        bucket["total"] += 1
-        bucket["modules"].append(module)
-
-    tracks = [
-        {
-            "track": track,
-            "totals": {k: v for k, v in counts.items() if k != "modules"},
-            **counts,
-        }
-        for track, counts in sorted(track_buckets.items(), key=lambda item: item[0].lower())
-    ]
-
-    return {
-        "generated_at": int(time.time()),
-        "totals": totals,
-        "book_totals": book_totals,
-        "content_totals": {"module": totals, "book_chapter": book_totals},
-        "source_counts": source_counts,
-        "tracks": tracks,
-        "modules": modules,
-    }
 
 
 def build_tracks_readiness(repo_root: Path) -> dict[str, Any]:
@@ -4354,86 +3912,17 @@ _QUALITY_BOARD_PAGE_CSS = """
     .panel { background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
     .panel-header { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border); }
     .panel-title { display:flex; align-items:center; gap:10px; font-weight:700; }
-    .panel-icon { width:24px; height:24px; border-radius:var(--radius-sm); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; background:var(--accent-muted); color:var(--accent); }
     .panel-badge { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--accent-muted); color:var(--accent); }
     .panel-body { padding: 16px 18px; }
-
     .qb-wrap { padding: 14px 18px 18px; }
-    .qb-stack { display: flex; height: 14px; overflow: hidden; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--border); margin-bottom: 12px; }
-    .qb-seg { min-width: 2px; height: 100%; }
-    .qb-done { background: var(--green); }
-    .qb-needs_rewrite { background: var(--red); }
-    .qb-needs_review { background: var(--amber); }
-    .qb-shipped_unreviewed { background: #f97316; }
-    .qb-both { background: #c084fc; }
-    .qb-in_flight { background: var(--accent); }
-    .qb-legend {
-      display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px;
-      font-size: 11px; color: var(--text-secondary);
-    }
-    .qb-legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .qb-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-    .qb-tracks { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 8px; margin-bottom: 14px; }
-    .qb-track {
-      background: var(--surface-1); border: 1px solid var(--border);
-      border-radius: var(--radius-sm); padding: 8px 10px; min-width: 0;
-    }
-    .qb-track-head { display:flex; justify-content:space-between; gap:8px; margin-bottom: 7px; font-size: 12px; }
-    .qb-track-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .qb-track-total { color: var(--text-dim); font-variant-numeric: tabular-nums; }
-    .qb-mini { display:flex; height: 5px; overflow: hidden; border-radius: 999px; background: var(--border); margin-bottom: 7px; }
-    .qb-track-counts {
-      display: flex; gap: 7px; flex-wrap: wrap; font-size: 10px;
-      color: var(--text-dim); font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
-    }
     .qb-tools {
-      display: grid; grid-template-columns: minmax(180px, 1fr) 170px 170px;
+      display: grid; grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(150px, 180px));
       gap: 8px; margin-bottom: 10px;
     }
     .qb-input, .qb-select {
       width: 100%; background: var(--surface-1); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 12px; outline: none;
     }
     .qb-input:focus, .qb-select:focus { border-color: rgba(56,189,248,0.55); }
-    .qb-table-wrap { max-height: 430px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-    .qb-table { width: 100%; border-collapse: collapse; }
-    .qb-table th {
-      position: sticky; top: 0; z-index: 1; background: var(--surface-1); color: var(--text-dim);
-      text-align: left; padding: 8px 10px; font-size: 10px; text-transform: uppercase;
-      letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
-    }
-    .qb-table td { padding: 7px 10px; font-size: 12px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); }
-    .qb-table tr:last-child td { border-bottom: 0; }
-    .qb-table tr:hover td { background: rgba(255,255,255,0.02); }
-    .qb-module { color: var(--text); font-weight: 500; }
-    .qb-path { color: var(--text-dim); font-size: 11px; }
-    .qb-num { text-align: right; font-variant-numeric: tabular-nums; }
-    .qb-chip {
-      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px;
-      font-weight: 700; text-transform: uppercase; white-space: nowrap;
-    }
-    .qb-chip.done { background: var(--green-muted); color: var(--green); }
-    .qb-chip.needs_rewrite { background: var(--red-muted); color: var(--red); }
-    .qb-chip.needs_review { background: var(--amber-muted); color: var(--amber); }
-    .qb-chip.shipped_unreviewed { background: rgba(249,115,22,0.14); color: #f97316; }
-    .qb-chip.both { background: rgba(192,132,252,0.14); color: #c084fc; }
-    .qb-chip.in_flight { background: var(--accent-muted); color: var(--accent); }
-    .qb-module-link { color: var(--accent); text-decoration: none; font-size: 11px; }
-    .qb-module-link:hover { text-decoration: underline; }
-    .qb-detail {
-      margin-top: 10px;
-      background: var(--surface-1);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 10px;
-      display: grid;
-      grid-template-columns: 1.2fr repeat(5, auto);
-      gap: 10px;
-      align-items: center;
-      font-size: 12px;
-    }
-    .qb-detail-title { font-weight: 600; color: var(--text); min-width: 0; }
-    .qb-detail-kv { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
-    .qb-detail-kv strong { color: var(--text-secondary); font-weight: 600; }
     .empty-state { padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px; }
     .module-detail-summary {
       padding: 12px 18px; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:10px; border-top:1px solid var(--border);
@@ -4455,232 +3944,10 @@ _QUALITY_BOARD_PAGE_CSS = """
     .back-link:hover { color: var(--accent); }
     @media (max-width: 900px) {
       .qb-tools { grid-template-columns: 1fr; }
-      .qb-detail { grid-template-columns: 1fr 1fr; }
       .module-detail-summary { grid-template-columns: 1fr; }
       .page-head { flex-direction: column; }
       .page-actions { justify-content: flex-start; }
     }
-"""
-
-_QUALITY_BOARD_PAGE_JS = r"""
-    const $ = (sel) => document.querySelector(sel);
-
-    async function fetchJson(url) {
-      const r = await fetch(url);
-      if (!r.ok) return { error: `HTTP ${r.status}`, url };
-      return r.json();
-    }
-
-    function esc(s) {
-      const d = document.createElement('div');
-      d.textContent = String(s ?? '');
-      return d.innerHTML;
-    }
-
-    const QB_STATUS = ['done', 'needs_rewrite', 'needs_review', 'shipped_unreviewed', 'both', 'in_flight'];
-    const QB_LABEL = {
-      done: 'Done',
-      needs_rewrite: 'Rewrite',
-      needs_review: 'Review',
-      shipped_unreviewed: 'Shipped (unreviewed)',
-      both: 'Both',
-      in_flight: 'In flight',
-    };
-    let qualityBoardData = null;
-    let qualityBoardSelected = null;
-
-    function qbSegs(counts, total, mini = false) {
-      const denom = Math.max(1, total || 0);
-      return QB_STATUS.map(status => {
-        const n = counts?.[status] || 0;
-        if (!n) return '';
-        const pct = Math.max(mini ? 1.5 : 0.5, n / denom * 100);
-        return `<div class="qb-seg qb-${status}" title="${QB_LABEL[status]}: ${n}" style="width:${pct}%"></div>`;
-      }).join('');
-    }
-
-    function qbChip(status) {
-      return `<span class="qb-chip ${esc(status)}">${QB_LABEL[status] || status}</span>`;
-    }
-
-    function renderQualityBoardDetail(module) {
-      const el = $('#qb-detail');
-      if (!el) return;
-      if (!module) {
-        el.innerHTML = '<div class="qb-detail-title">No entry selected</div>';
-        return;
-      }
-      const typeLabel = module.content_type === 'book_chapter' ? 'Book chapter' : 'Module';
-      el.innerHTML = `
-        <div>
-          <div class="qb-detail-title">${esc(module.title || module.module_key || module.path)}</div>
-          <div class="qb-path mono">${esc(module.path || module.slug)}</div>
-        </div>
-        <div class="qb-detail-kv">Status<br><strong>${QB_LABEL[module.status] || module.status}</strong></div>
-        <div class="qb-detail-kv">Type<br><strong>${typeLabel}</strong></div>
-        <div class="qb-detail-kv">Score<br><strong>${module.score == null ? 'n/a' : Number(module.score).toFixed(1)}</strong></div>
-        <div class="qb-detail-kv">Banner<br><strong>${module.revision_pending ? 'pending' : 'clear'}</strong></div>
-        <div class="qb-detail-kv">Stage<br><strong>${esc(module.stage || 'none')}</strong></div>
-        <div class="qb-detail-kv">Review<br><strong>${esc(module.latest_review_verdict || (module.auto_approved ? 'auto' : 'none'))}</strong></div>
-        <div class="qb-detail-kv">Queue<br><strong>${module.in_post_review_queue ? 'yes' : 'no'}</strong></div>`;
-    }
-
-    function encodeQualityPath(relPath) {
-      return String(relPath || '')
-        .replace(/\\.md$/i, '')
-        .split('/')
-        .map(encodeURIComponent)
-        .join('/');
-    }
-
-    function renderQualityBoardTable() {
-      if (!qualityBoardData) return;
-      const modules = qualityBoardData.modules || [];
-      const q = ($('#qb-search')?.value || '').trim().toLowerCase();
-      const track = $('#qb-track')?.value || '';
-      const status = $('#qb-status')?.value || '';
-      const statusRank = Object.fromEntries(QB_STATUS.map((s, i) => [s, i]));
-
-      const rows = modules
-        .filter(m => !track || m.track === track)
-        .filter(m => !status || m.status === status)
-        .filter(m => {
-          if (!q) return true;
-          return String(m.title || '').toLowerCase().includes(q)
-            || String(m.module_key || '').toLowerCase().includes(q)
-            || String(m.path || '').toLowerCase().includes(q)
-            || String(m.slug || '').toLowerCase().includes(q);
-        })
-        .sort((a, b) => (statusRank[a.status] ?? 99) - (statusRank[b.status] ?? 99)
-          || String(a.track).localeCompare(String(b.track))
-          || String(a.title || a.path).localeCompare(String(b.title || b.path)));
-
-      $('#qb-count').textContent = `${rows.length} shown`;
-      const selected = rows.find(m => m.slug === qualityBoardSelected) || rows[0] || null;
-      qualityBoardSelected = selected?.slug || null;
-      const body = rows.map(m => {
-        const detailPath = encodeQualityPath(m.path || `${m.slug}.md`);
-        const typeLabel = m.content_type === 'book_chapter' ? 'Book chapter' : 'Module';
-        return `<tr data-slug="${esc(m.slug)}" class="${m.slug === qualityBoardSelected ? 'selected' : ''}">
-          <td>${qbChip(m.status)}</td>
-          <td>
-            <div class="qb-module"><a class="qb-module-link" href="/quality/${detailPath}">${esc(m.title || m.module_key)}</a></div>
-            <div class="qb-path mono">${esc(typeLabel)} · ${esc(m.path)}</div>
-          </td>
-          <td>${esc(m.track || '')}</td>
-          <td class="mono">${esc(m.stage || 'none')}</td>
-          <td class="qb-num">${m.score == null ? '' : Number(m.score).toFixed(1)}</td>
-        </tr>`;
-      }).join('');
-      $('#qb-table-body').innerHTML = body || '<tr><td colspan="5" class="empty-state">No entries match filters</td></tr>';
-      for (const tr of document.querySelectorAll('#qb-table-body tr[data-slug]')) {
-        tr.addEventListener('click', () => {
-          qualityBoardSelected = tr.dataset.slug;
-          const picked = modules.find(m => m.slug === qualityBoardSelected);
-          renderQualityBoardTable();
-          renderQualityBoardDetail(picked);
-        });
-      }
-      renderQualityBoardDetail(selected);
-    }
-
-    function renderQualityBoard(data) {
-      const el = $('#quality-board');
-      const badge = $('#qb-badge');
-
-      if (!data || data.error) {
-        el.innerHTML = `<div class="empty-state">${esc(data?.error || 'No data')}</div>`;
-        badge.textContent = 'Unknown';
-        return;
-      }
-
-      qualityBoardData = data;
-      const totals = data.totals || {};
-      const total = totals.total || 0;
-      const bookTotals = data.book_totals || {};
-      const bookTotal = bookTotals.total || 0;
-      const needs = (totals.needs_rewrite || 0) + (totals.needs_review || 0) + (totals.shipped_unreviewed || 0) + (totals.both || 0);
-      const bookNeeds = (bookTotals.needs_rewrite || 0) + (bookTotals.needs_review || 0) + (bookTotals.shipped_unreviewed || 0) + (bookTotals.both || 0);
-      const bookText = bookTotal ? ` · ${bookTotal} book chapters tracked` : '';
-      badge.textContent = `${totals.done || 0} / ${total} modules done · ${needs} left${bookText}`;
-      badge.style.background = (needs || bookNeeds) ? 'var(--amber-muted)' : 'var(--green-muted)';
-      badge.style.color = (needs || bookNeeds) ? 'var(--amber)' : 'var(--green)';
-
-      const tracks = data.tracks || [];
-      const trackOptions = tracks
-        .map(t => `<option value="${esc(t.track)}">${esc(t.track)} (${t.total || t.totals?.total || 0})</option>`)
-        .join('');
-
-      const legend = QB_STATUS.map(s => {
-        const n = totals[s] || 0;
-        return `<span><i class="qb-dot qb-${s}"></i>${QB_LABEL[s]} <strong>${n}</strong></span>`;
-      }).join('');
-
-      const trackCards = tracks.map(t => {
-        const c = t.totals || t;
-        const tTotal = c.total || 0;
-        const counts = QB_STATUS.map(s => c[s] ? `<span>${QB_LABEL[s]}:${c[s]}</span>` : '').filter(Boolean).join('');
-        return `<div class="qb-track">
-          <div class="qb-track-head">
-            <span class="qb-track-name">${esc(t.track)}</span>
-            <span class="qb-track-total">${c.done || 0}/${tTotal}</span>
-          </div>
-          <div class="qb-mini">${qbSegs(c, tTotal, true)}</div>
-          <div class="qb-track-counts">${counts || '<span>empty</span>'}</div>
-        </div>`;
-      }).join('');
-
-      el.innerHTML = `
-        <div class="qb-wrap">
-          <div class="qb-stack">${qbSegs(totals, total)}</div>
-          <div class="qb-legend">${legend}</div>
-          <div class="qb-tracks">${trackCards || '<div class="empty-state">No tracks</div>'}</div>
-          <div class="qb-tools">
-            <input class="qb-input" id="qb-search" type="search" placeholder="Search entries">
-            <select class="qb-select" id="qb-track"><option value="">All tracks</option>${trackOptions}</select>
-            <select class="qb-select" id="qb-status">
-              <option value="">All statuses</option>
-              ${QB_STATUS.map(s => `<option value="${s}">${QB_LABEL[s]}</option>`).join('')}
-            </select>
-          </div>
-          <div class="qb-table-wrap">
-            <table class="qb-table">
-              <thead><tr><th>Status</th><th>Entry</th><th>Track</th><th>Stage</th><th class="qb-num">Score</th></tr></thead>
-              <tbody id="qb-table-body"></tbody>
-            </table>
-          </div>
-          <div class="qb-detail" id="qb-detail"></div>
-          <div class="mono qb-path" id="qb-count" style="margin-top:8px"></div>
-        </div>`;
-
-      $('#qb-search').addEventListener('input', renderQualityBoardTable);
-      $('#qb-track').addEventListener('change', renderQualityBoardTable);
-      $('#qb-status').addEventListener('change', renderQualityBoardTable);
-      renderQualityBoardTable();
-    }
-
-    let refreshing = false;
-    async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
-      const btn = $('#refresh');
-      btn.classList.add('loading');
-      try {
-        const board = await fetchJson('/api/quality/board');
-        renderQualityBoard(board);
-        setPollTs($('#last-updated'), board);
-        $('#last-updated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
-      } catch (err) {
-        console.error('Quality board refresh failed:', err);
-      } finally {
-        refreshing = false;
-        btn.classList.remove('loading');
-      }
-    }
-
-    $('#refresh').addEventListener('click', refresh);
-    refresh();
-    setInterval(refresh, 60000);
 """
 
 _UK_BOARD_PAGE_CSS = """
@@ -4717,9 +3984,7 @@ _UK_BOARD_PAGE_CSS = """
     .uk-table tr:last-child td { border-bottom: 0; }
     .uk-num { text-align: right; font-variant-numeric: tabular-nums; }
     .uk-mini { display:flex; height: 6px; overflow: hidden; border-radius: 999px; background: var(--border); min-width: 72px; }
-    .uk-seg-current { background: var(--green); }
-    .uk-seg-stale { background: var(--amber); }
-    .uk-seg-missing { background: var(--red); }
+    .uk-mini > div { height: 100%; background: var(--state-color, var(--text-dim)); }
     .uk-track-row { cursor: pointer; }
     .uk-track-row:hover td { background: rgba(255,255,255,0.02); }
     .uk-expand { color: var(--text-dim); font-size: 11px; }
@@ -4727,18 +3992,7 @@ _UK_BOARD_PAGE_CSS = """
     .uk-page-item { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; color: var(--text-secondary); }
     .uk-page-path { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; color: var(--text-dim); font-size: 11px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .uk-page-words { font-variant-numeric: tabular-nums; color: var(--text-dim); font-size: 11px; white-space: nowrap; }
-    .uk-chip {
-      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px;
-      font-weight: 700; text-transform: uppercase; white-space: nowrap;
-    }
-    .uk-chip.current { background: var(--green-muted); color: var(--green); }
-    .uk-chip.stale { background: var(--amber-muted); color: var(--amber); }
-    .uk-chip.missing { background: var(--red-muted); color: var(--red); }
-    .uk-calque { font-size: 11px; white-space: nowrap; font-weight: 600; }
     .uk-calque small { font-weight: 500; opacity: 0.85; margin-left: 4px; }
-    .uk-calque.pending { color: var(--text-dim); }
-    .uk-calque.stale { color: var(--amber); }
-    .uk-calque.reviewed { color: var(--green); }
     .empty-state { padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px; }
     @media (max-width: 900px) {
       .page-head { flex-direction: column; }
@@ -4762,28 +4016,25 @@ _UK_BOARD_PAGE_JS = r"""
     }
 
     function ukChip(status) {
-      return `<span class="uk-chip ${esc(status)}">${esc(status)}</span>`;
+      const meta = UK_STATES.find(s => s.key === status) || {cssKey: 'unknown', label: status || 'Unknown', sign: '?'};
+      return `<span class="state-badge state-${esc(meta.cssKey)}"><span class="state-sign" aria-hidden="true">${esc(meta.sign)}</span><span>${esc(meta.label)}</span></span>`;
     }
 
     function ukCalqueReview(page) {
       const review = page.calque_review;
-      if (!review) return '<span class="uk-calque pending">⏳ pending</span>';
-      if (review.stale) return '<span class="uk-calque stale">⚠ stale</span>';
-      const version = review.detector_version ? `<small>${esc(review.detector_version)}</small>` : '';
-      return `<span class="uk-calque reviewed">✓ reviewed${version}</span>`;
+      const key = !review ? 'pending' : review.stale ? 'stale' : 'reviewed';
+      const meta = UK_CALQUE_STATES[key];
+      const version = key === 'reviewed' && review.detector_version ? `<small>${esc(review.detector_version)}</small>` : '';
+      return `<span class="state-badge uk-calque state-${esc(meta.cssKey)}"><span class="state-sign" aria-hidden="true">${esc(meta.sign)}</span><span>${esc(meta.label)}${version}</span></span>`;
     }
 
     function ukMiniBar(track) {
       const total = Math.max(1, track.total || 0);
-      const segments = [
-        { key: 'current', n: track.current || 0 },
-        { key: 'stale', n: track.stale || 0 },
-        { key: 'missing', n: track.missing || 0 },
-      ];
-      return segments.map(seg => {
-        if (!seg.n) return '';
-        const pct = Math.max(1.5, seg.n / total * 100);
-        return `<div class="uk-seg-${seg.key}" title="${seg.key}: ${seg.n}" style="width:${pct}%"></div>`;
+      return UK_STATES.map(meta => {
+        const n = track[meta.key] || 0;
+        if (!n) return '';
+        const pct = Math.max(1.5, n / total * 100);
+        return `<div class="state-${esc(meta.cssKey)}" title="${esc(meta.sign)} ${esc(meta.label)}: ${n}" style="width:${pct}%"></div>`;
       }).join('');
     }
 
@@ -4809,6 +4060,9 @@ _UK_BOARD_PAGE_JS = r"""
       badge.style.background = currentPct >= 60 ? 'var(--green-muted)' : 'var(--amber-muted)';
       badge.style.color = currentPct >= 60 ? 'var(--green)' : 'var(--amber)';
 
+      const legend = UK_STATES.map(meta =>
+        `<span class="cc-key state-${esc(meta.cssKey)}"><span class="state-swatch state-${esc(meta.cssKey)}"></span><span class="state-sign" aria-hidden="true">${esc(meta.sign)}</span><span>${esc(meta.label)}: ${totals[meta.key] || 0}</span></span>`
+      ).join('');
       const tracks = data.tracks || [];
       const rows = tracks.map(track => {
         const pages = (track.pages || []).map(page => `
@@ -4841,7 +4095,8 @@ _UK_BOARD_PAGE_JS = r"""
       el.innerHTML = `
         <div class="uk-wrap">
           <h2 class="uk-headline"><span>${currentPct}%</span> current — goal 100%</h2>
-          <div class="uk-subcounts">${current} current · ${stale} stale · ${missing} missing · ${total} pages · ${toGo} to go · calque-reviewed: ${reviewed} / ${total} (${reviewedPct}%)</div>
+          <div class="cc-legend">${legend}</div>
+          <div class="uk-subcounts">${total} pages · ${toGo} to go · calque-reviewed: ${reviewed} / ${total} (${reviewedPct}%)</div>
           <div class="uk-note">Currency measured by word-ratio (UK &lt; 60% of current EN = stale), not file existence.</div>
           <div class="uk-note">Calque review tracks human-reviewed calque fixes via frontmatter stamp; stale when page body changes after review.</div>
           <div class="uk-note">Nothing is excluded — every page will be translated. The AI tracks (ai / ai-ml-engineering / ai-history) and parts of platform / on-premises are translated LAST, after their English stabilizes, to avoid immediate re-staleness.</div>
@@ -4882,7 +4137,7 @@ _UK_BOARD_PAGE_JS = r"""
         const board = await fetchJson('/api/uk/board');
         renderUkBoard(board);
         setPollTs($('#last-updated'), board);
-        $('#last-updated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+        $('#last-updated').textContent = `Updated ${formatTimeWithZone(new Date())}`;
       } catch (err) {
         console.error('UK board refresh failed:', err);
       } finally {
@@ -4936,6 +4191,7 @@ def render_uk_board_page_html() -> str:
     <div class=\"panel-body-flush\" id=\"uk-board\"><div class=\"empty-state\">Loading&hellip;</div></div>
   </div>
 </main>
+<script src=\"/static/content-coverage.js\"></script>
 <script>
 {_UK_BOARD_PAGE_JS}
 </script>
@@ -4944,14 +4200,40 @@ def render_uk_board_page_html() -> str:
 </html>"""
 
 
+_PAGE_STATE_META: dict[str, tuple[str, str]] = {
+    "accepted": ("✓", "Accepted"), "current_unaccepted": ("◐", "Reviewed, not accepted"),
+    "needs_revision": ("✎", "Needs revision"), "stale": ("⟳", "Stale"),
+    "invalid": ("✕", "Invalid"), "unreviewed": ("○", "No review recorded"),
+    "preparing": ("⋯", "Preparing"), "prepared": ("◈", "Prepared"),
+    "awaiting_review": ("◔", "Waiting for review"), "reviewing": ("◎", "In review"),
+    "review_failed": ("!", "Review failed"), "blocked": ("⊘", "Blocked"),
+    "parked": ("⏸", "Parked"), "unknown": ("?", "Not recorded"),
+}
+
+
+def _coverage_state_for_page(page: dict[str, Any]) -> str:
+    receipt = page.get("receipt_status")
+    if receipt in {"stale", "invalid"}:
+        return str(receipt)
+    if page.get("acceptance_recorded"):
+        return "accepted"
+    return "needs_revision" if page.get("needs_revision") else ("current_unaccepted" if receipt == "current" else "unreviewed")
+
+
 def _find_quality_board_module(repo_root: Path, module_key: str) -> dict[str, Any] | None:
-    board = build_quality_board(repo_root)
-    rel = module_key.removesuffix(".md")
-    rel_file = f"{rel}.md"
-    slug = _quality_board_slug_for_path(rel)
-    for item in board.get("modules", []):
-        if item.get("path") == rel_file or item.get("slug") == slug or item.get("module_key") == module_key:
-            return item
+    report = _content_coverage_report(repo_root)
+    rel = module_key.removesuffix(".md").removesuffix(".mdx")
+    candidates = {f"{rel}.md", f"{rel}.mdx"}
+    for page in report.get("pages", ()):
+        if isinstance(page, dict) and page.get("path") in candidates:
+            rel_path = str(page["path"])
+            return {
+                "path": rel_path, "title": str(page.get("title") or rel), "track": _quality_track_label(Path(rel_path)),
+                "status": _coverage_state_for_page(page), "acceptance_recorded": bool(page.get("acceptance_recorded")),
+                "receipt_status": str(page.get("receipt_status") or "missing"), "disposition": page.get("disposition"),
+                "reasons": list(page.get("reasons") or ()), "layers": dict(page.get("layers") or {}),
+                "work": dict(page.get("work") or {}), "coverage_health": str(report.get("coverage_health") or "unknown"),
+            }
     return None
 
 
@@ -4961,7 +4243,7 @@ def render_quality_board_page_html() -> str:
 <head>
   <meta charset=\"utf-8\">
   <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-  <title>Quality Board - KubeDojo Local Monitor</title>
+  <title>Curriculum - KubeDojo Local Monitor</title>
   {_design_system_link()}
   <style>
 {_TOP_NAV_CSS}
@@ -4974,8 +4256,8 @@ def render_quality_board_page_html() -> str:
 <main class=\"main\">
   <div class=\"page-head\">
     <div>
-      <h1 class=\"page-title\">Quality Board</h1>
-      <div class=\"page-sub\">Canonical page evidence and legacy module pipeline progress.</div>
+      <h1 class=\"page-title\">Curriculum</h1>
+      <div class=\"page-sub\">Canonical page acceptance evidence and recorded work.</div>
     </div>
     <div class=\"page-actions\">
       <span class=\"status-pill\" id=\"conn-status\"><span class=\"dot\"></span> Connected</span>
@@ -4987,28 +4269,16 @@ def render_quality_board_page_html() -> str:
   <section class=\"panel qb-wrap\" style=\"margin-bottom:18px;overflow-wrap:anywhere\" aria-label=\"Canonical coverage\">
     <h2>Canonical page coverage</h2>
     <p id=\"cc-summary\" role=\"status\">Loading canonical coverage&hellip;</p><div id=\"cc-tracks\"></div>
-    <p id=\"cc-work-summary\"></p><details><summary>Coverage definitions</summary><p>Accepted: current acceptance recorded. Current unaccepted: current review without acceptance or revision. Revision: current review requests revision or expansion. Stale: receipt does not match the page. Invalid: invalid receipt. No review recorded means no current review, not a missing page.</p><p id=\"cc-note\"></p></details>
+    <p id=\"cc-work-summary\"></p><details><summary>Coverage definitions</summary><p>Accepted: current acceptance recorded. Reviewed, not accepted: current review without acceptance or revision. Needs revision: current review requests revision or expansion. Stale: receipt does not match the page. Invalid: invalid receipt. No review recorded means no current review, not a missing page.</p><p id=\"cc-note\"></p></details>
     <div class=\"qb-tools\">
-      <input class=\"qb-input\" id=\"cc-search\" type=\"search\" aria-label=\"Search page paths\" placeholder=\"Search page paths\">
-      <select class=\"qb-select\" id=\"cc-locale\" aria-label=\"Locale\"><option value=\"\">All locales</option><option value=\"en\">EN</option><option value=\"uk\">UK (parked)</option></select>
-      <select class=\"qb-select\" id=\"cc-status\" aria-label=\"Evidence status\"><option value=\"\">All evidence statuses</option><option>current</option><option>stale</option><option>invalid</option><option value=\"unreviewed\">Without current review</option><option value=\"needs_revision\">Needs revision</option><option value=\"acceptance_recorded\">Acceptance recorded</option></select>
-      <select class=\"qb-select\" id=\"cc-work\" aria-label=\"Recorded work state\"><option value=\"\">All work states</option><option>preparing</option><option>prepared</option><option>awaiting_review</option><option>reviewing</option><option>review_failed</option><option>blocked</option><option>accepted</option><option>parked</option><option>unknown</option></select>
+      <input class=\"qb-input\" id=\"cc-search\" type=\"search\" aria-label=\"Search pages\" placeholder=\"Search titles or paths\">
+      <select class=\"qb-select\" id=\"cc-locale\" aria-label=\"Locale\"><option value=\"\">All locales</option><option value=\"en\">English</option><option value=\"uk\">Ukrainian (parked)</option></select>
+      <select class=\"qb-select\" id=\"cc-status\" aria-label=\"Evidence status\"><option value=\"\">All page states</option><option value=\"acceptance_recorded\">Accepted</option><option value=\"current\">Current review</option><option value=\"needs_revision\">Needs revision</option><option value=\"stale\">Stale</option><option value=\"invalid\">Invalid</option><option value=\"unreviewed\">No review recorded</option></select>
+      <select class=\"qb-select\" id=\"cc-work\" aria-label=\"Recorded work state\"><option value=\"\">All work states</option><option value=\"preparing\">Preparing</option><option value=\"prepared\">Prepared</option><option value=\"awaiting_review\">Waiting for review</option><option value=\"reviewing\">In review</option><option value=\"review_failed\">Review failed</option><option value=\"blocked\">Blocked</option><option value=\"accepted\">Accepted</option><option value=\"parked\">Parked</option><option value=\"unknown\">Not recorded</option></select>
     </div>
     <p id=\"cc-count\"></p><div id=\"cc-rows\" style=\"max-height:600px;overflow:auto\"></div>
   </section>
-  <details class=\"panel\"><summary>Legacy pipeline progress (secondary)</summary>
-    <div class=\"panel-header\">
-      <div class=\"panel-title\">
-        <span class=\"panel-icon\" style=\"background:var(--accent-muted);color:var(--accent);\">Q</span>
-        Legacy pipeline progress (done does not mean page accepted)</div>
-      <span class=\"panel-badge\" id=\"qb-badge\" style=\"background:var(--accent-muted);color:var(--accent);\">&nbsp;</span>
-    </div>
-    <div class=\"panel-body-flush\" id=\"quality-board\"><div class=\"empty-state\">Loading&hellip;</div></div>
-  </details>
 </main>
-<script>
-{_QUALITY_BOARD_PAGE_JS}
-</script>
 <script src=\"/static/content-coverage.js\"></script>
 <script src=\"/static/quality-coverage.js\"></script>
 {_render_poll_stale_script()}
@@ -5017,13 +4287,13 @@ def render_quality_board_page_html() -> str:
 
 
 def render_quality_module_not_found_page_html(module_key: str) -> str:
-    safe_key = module_key.replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    safe_key = html.escape(module_key, quote=True)
     return f"""<!doctype html>
 <html lang=\"en\">
 <head>
   <meta charset=\"utf-8\">
   <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-  <title>Quality Module Not Found - KubeDojo Local Monitor</title>
+  <title>Page Not Found - KubeDojo Local Monitor</title>
   {_design_system_link()}
   <style>
     :root {{ --bg:#0a0f1a; --surface-0:#111827; --surface-1:#1a2332; --text:#e5e7eb; --text-secondary:#9ca3af; --text-dim:#6b7280; --accent:#38bdf8; --accent-muted:rgba(56,189,248,0.12); --green-muted:rgba(74,222,128,0.12); --border:rgba(255,255,255,0.06); --radius-sm:8px; --radius:12px; }}
@@ -5039,9 +4309,9 @@ def render_quality_module_not_found_page_html(module_key: str) -> str:
 {_render_top_nav("quality")}
 <main class=\"main\">
   <div class=\"panel\">
-    <h1>Quality module not found</h1>
-    <p>Could not locate quality data for <code>{safe_key}</code>.</p>
-    <p><a href=\"/quality\">← Back to Quality Board</a></p>
+    <h1>Curriculum page not found</h1>
+    <p>Could not locate coverage data for <code>{safe_key}</code>.</p>
+    <p><a href=\"/quality\">← Back to Curriculum</a></p>
   </div>
 </main>
 </body>
@@ -5065,7 +4335,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     translation_state = translation_orchestration.get("latest_job") or {}
 
     def _cls(item: Any) -> str:
-        return str(item.get("severity")) if isinstance(item, dict) else ""
+        return html.escape(str(item.get("severity")), quote=True) if isinstance(item, dict) else ""
 
     def _text(item: Any) -> str:
         if not isinstance(item, dict):
@@ -5075,7 +4345,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
             str(item.get("source") or ""),
             str(item.get("next_action") or ""),
         ]
-        return " · ".join(part for part in parts if part)
+        return html.escape(" · ".join(part for part in parts if part))
 
     def _relative_path(raw_path: Any) -> str:
         if not raw_path:
@@ -5102,11 +4372,21 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
             continue
         gate_items.append(f"<li class=\"{_cls(item)}\">{s}</li>")
 
-    title = str(module.get("title") or "Unknown module").replace("<", "&lt;").replace(">", "&gt;")
-    tracks = str(module.get("track") or "")
-    status = str(module.get("status") or "unknown")
-    score = module.get("score")
-    score_text = f"{float(score):.1f}" if isinstance(score, int | float) else "n/a"
+    def _badge(key: str) -> str:
+        sign, label = _PAGE_STATE_META.get(key, ("?", key))
+        return f'<span class="state-badge state-{html.escape(key, quote=True)}"><span class="state-sign" aria-hidden="true">{sign}</span><span>{html.escape(label)}</span></span>'
+
+    title = html.escape(str(module.get("title") or "Unknown page"))
+    tracks = html.escape(str(module.get("track") or ""))
+    badge_html = _badge(str(module.get("status") or "unreviewed"))
+    work = module.get("work") if isinstance(module.get("work"), dict) else {}
+    work_badge = _badge(str(work.get("state") or "unknown"))
+    acceptance_text = "Yes" if module.get("acceptance_recorded") else "No"
+    receipt_text = html.escape(str(module.get("receipt_status") or "missing"))
+    disposition_text = html.escape(str(module.get("disposition") or "unreviewed"))
+    blockers_html = "".join(f"<li>{html.escape(str(r))}</li>" for r in (module.get("reasons") or ())) or "<li>None recorded</li>"
+    layers = module.get("layers") if isinstance(module.get("layers"), dict) else {}
+    layers_text = html.escape(", ".join(f"{k}: {v}" for k, v in layers.items())) or "none"
     english_path = _relative_path(state.get("english_path"))
     ukrainian_path = _relative_path(state.get("ukrainian_path"))
     source_links = (
@@ -5115,16 +4395,18 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
         else (
             f'<a href="/{english_path}">english</a>'
             if english_path
-            else "<span class=\"dim\">not synced</span>"
+            else '<span class="dim">not synced</span>'
         )
     )
+    safe_key_display = html.escape(str(state.get("module_key") or rel))
+    safe_rel = html.escape(rel, quote=True)
 
     return f"""<!doctype html>
 <html lang=\"en\">
 <head>
   <meta charset=\"utf-8\">
   <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-  <title>Quality · {title} - KubeDojo Local Monitor</title>
+  <title>Curriculum · {title} - KubeDojo Local Monitor</title>
   {_design_system_link()}
   <style>
 {_TOP_NAV_CSS}
@@ -5137,27 +4419,33 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
   <div class=\"page-head\">
     <div>
       <h1 class=\"page-title\">{title}</h1>
-      <div class=\"page-sub\">{tracks} · {state.get('module_key', rel)}</div>
+      <div class=\"page-sub\">{tracks} · {safe_key_display}</div>
     </div>
-    <div class=\"page-actions\"><a href=\"/quality\" class=\"back-link\">← Quality Board</a></div>
+    <div class=\"page-actions\"><a href=\"/quality\" class=\"back-link\">← Curriculum</a></div>
   </div>
 
   <section class=\"panel\">
     <div class=\"panel-header\">
-      <div class=\"panel-title\">Quality summary</div>
-      <span class=\"panel-badge\">{status}</span>
+      <div class=\"panel-title\">Recorded acceptance summary</div>
+      {badge_html}
     </div>
     <div class=\"module-detail-summary\">
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Score</span><span class=\"module-kv-value\">{score_text}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Revision banner</span><span class=\"module-kv-value\">{"pending" if module.get("revision_pending") else "clear"}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Stage</span><span class=\"module-kv-value\">{module.get("stage", "none")}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Review</span><span class=\"module-kv-value\">{module.get("latest_review_verdict") or "none"}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Post-review queue</span><span class=\"module-kv-value\">{"yes" if module.get("in_post_review_queue") else "no"}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">V2 pipeline</span><span class=\"module-kv-value\">{module_state.get("phase", "none") or "n/a"} · {module_state.get("queue_state", "n/a")}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">Translation V2</span><span class=\"module-kv-value\">{translation_state.get("phase", "none") or "n/a"} · {translation_state.get("queue_state", "n/a")}</span></div>
-      <div class=\"module-kv\"><span class=\"module-kv-label\">API</span><span class=\"module-kv-value\"><a href=\"/api/module/{rel}/state\">module state</a> · <a href=\"/api/module/{rel}/orchestration/latest\">orchestration</a></span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Acceptance recorded</span><span class=\"module-kv-value\">{acceptance_text}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Receipt</span><span class=\"module-kv-value\">{receipt_text}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Disposition</span><span class=\"module-kv-value\">{disposition_text}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Recorded work</span><span class=\"module-kv-value\">{work_badge}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Work updated</span><span class=\"module-kv-value\">{html.escape(str(work.get("updated_at") or "unknown"))}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Layers</span><span class=\"module-kv-value\">{layers_text}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">V2 pipeline</span><span class=\"module-kv-value\">{html.escape(str(module_state.get("phase") or "none"))} · {html.escape(str(module_state.get("queue_state") or "n/a"))}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">Translation V2</span><span class=\"module-kv-value\">{html.escape(str(translation_state.get("phase") or "none"))} · {html.escape(str(translation_state.get("queue_state") or "n/a"))}</span></div>
+      <div class=\"module-kv\"><span class=\"module-kv-label\">API</span><span class=\"module-kv-value\"><a href=\"/api/module/{safe_rel}/state\">module state</a> · <a href=\"/api/module/{safe_rel}/orchestration/latest\">orchestration</a></span></div>
       <div class=\"module-kv\"><span class=\"module-kv-label\">Source</span><span class=\"module-kv-value\">{source_links}</span></div>
     </div>
+  </section>
+
+  <section class=\"panel\" style=\"margin-top:18px;\">
+    <div class=\"panel-header\"><div class=\"panel-title\">Acceptance blockers</div></div>
+    <div class=\"panel-body\"><ul class=\"gate-list\">{blockers_html}</ul></div>
   </section>
 
   <section class=\"panel\" style=\"margin-top:18px;\">
@@ -5391,11 +4679,6 @@ def build_api_schema() -> dict[str, Any]:
                 "desc": "UK translation queue",
                 "query": ["section=...", "freshness=1 (slow git walk)"],
             },
-            {
-                "path": "/api/translation/v2/enqueue",
-                "desc": "Enqueue done modules from quality board into translation queue",
-                "query": ["from_quality=done", "dry_run=1"],
-            },
             {"path": "/api/labs/status", "desc": "Labs summary"},
             {"path": "/api/ztt/status", "desc": "Zero-to-Terminal pilot status"},
             {"path": "/api/issue-watch/{n}", "desc": "Single watched GH issue state"},
@@ -5423,15 +4706,6 @@ def build_api_schema() -> dict[str, Any]:
                 "query": ["module=...", "fact_check_status=verified|unverified|failed|none"],
             },
             {"path": "/api/quality/scores", "desc": "Live heuristic rubric scores from current English module files"},
-            {
-                "path": "/api/quality/board",
-                "desc": "Per-module status grid (done / needs_rewrite / needs_review / both / in_flight) joining heuristic scores, pipeline state, revision banners, post-review queue, and review verdicts",
-            },
-            {
-                "path": "/api/quality/upgrade-plan",
-                "desc": "Upgrade queue derived from rubric scores for #180 (4/5) or #181 (5/5)",
-                "query": ["target=4.0|5.0"],
-            },
             {"path": "/api/citations/status", "desc": "Citation gate coverage and missing-source queue by track/module"},
             {
                 "path": "/api/388/batches",
@@ -5559,19 +4833,6 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
         from status import _build_status_report as build_v2_status_report
         from status import _enrich_v2_with_per_track
         return 200, _enrich_v2_with_per_track(build_v2_status_report(db_path)), "application/json; charset=utf-8"
-    if path == "/api/translation/v2/enqueue":
-        from_quality = query.get("from_quality", [None])[0]
-        if from_quality != "done":
-            return (
-                400,
-                {"error": "invalid_from_quality", "supported": ["done"]},
-                "application/json; charset=utf-8",
-            )
-        return (
-            410,
-            {"error": "legacy dispatcher removed"},
-            "application/json; charset=utf-8",
-        )
     if path == "/api/translation/v2/status":
         section = query.get("section", [None])[0]
         # Dashboard hot path skips the git-per-file freshness walk; callers
@@ -5647,20 +4908,10 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
         return 200, build_reviews_index(repo_root, fact_check_status=fact_check_status), "application/json; charset=utf-8"
     if path == "/api/quality/scores":
         return 200, build_quality_scores(repo_root), "application/json; charset=utf-8"
-    if path == "/api/quality/board":
-        return 200, build_quality_board(repo_root), "application/json; charset=utf-8"
     if path == "/api/uk/board":
         from translation_v2 import build_translation_board
 
         return 200, build_translation_board(repo_root), "application/json; charset=utf-8"
-    if path == "/api/quality/upgrade-plan":
-        try:
-            target = float(query.get("target", ["4.0"])[0])
-        except (TypeError, ValueError):
-            return 400, {"error": "invalid_target"}, "application/json; charset=utf-8"
-        if target <= 0:
-            return 400, {"error": "invalid_target"}, "application/json; charset=utf-8"
-        return 200, build_quality_upgrade_plan(repo_root, target=target), "application/json; charset=utf-8"
     if path == "/api/citations/status":
         return 200, build_citation_status(repo_root), "application/json; charset=utf-8"
     if path == "/api/388/batches":
@@ -5772,41 +5023,6 @@ def _v_uk_board(repo_root: Path) -> tuple:
     return ("uk_board", sig.hexdigest())
 
 
-def _v_quality_board(repo_root: Path) -> tuple:
-    docs_root = repo_root / "src" / "content" / "docs"
-    state_dir = repo_root / ".pipeline" / "quality-pipeline"
-    reviews_dir = repo_root / _REVIEW_AUDIT_DIR
-    sig = hashlib.sha1()
-
-    for base, pattern in (
-        # Count reconciliation scans all docs Markdown, so the ETag must too.
-        (docs_root, "**/*.md"),
-        (state_dir, "*.json"),
-        (reviews_dir, "*.md"),
-    ):
-        if not base.is_dir():
-            continue
-        for path in sorted(base.glob(pattern)):
-            try:
-                rel = path.relative_to(repo_root).as_posix()
-                stat = path.stat()
-            except OSError:
-                continue
-            sig.update(rel.encode("utf-8"))
-            sig.update(f":{stat.st_mtime_ns}:{stat.st_size}".encode())
-
-    queue_path = state_dir / "post-review-queue.txt"
-    try:
-        stat = queue_path.stat()
-    except OSError:
-        pass
-    else:
-        sig.update(queue_path.relative_to(repo_root).as_posix().encode("utf-8"))
-        sig.update(f":{stat.st_mtime_ns}:{stat.st_size}".encode())
-
-    return ("quality-board", sig.hexdigest())
-
-
 def _v_docs_frontmatter(repo_root: Path) -> tuple:
     docs_root = repo_root / "src" / "content" / "docs"
     from status import _iter_en_modules
@@ -5849,9 +5065,7 @@ CACHE_POLICY: dict[str, tuple[float, Callable[[Path], tuple] | None]] = {
     "/api/pipeline/v2/status": (5.0, _v_v2_db),
     "/api/translation/v2/status": (5.0, _v_translation_db),
     "/api/labs/status": (10.0, None),
-    "/api/quality/board": (30.0, _v_quality_board),
     "/api/uk/board": (30.0, _v_uk_board),
-    "/api/quality/upgrade-plan": (30.0, None),
     "/api/tracks/readiness": (5.0, _v_docs_frontmatter),
     "/api/citations/status": (30.0, None),
     "/api/ztt/status": (30.0, None),

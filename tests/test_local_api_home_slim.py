@@ -35,10 +35,11 @@ def test_home_stays_small_and_loads_the_visual_overview(tmp_path: Path) -> None:
     assert 'summary-card' not in page
 
 
-def test_quality_discloses_definitions_and_legacy_board() -> None:
+def test_quality_discloses_definitions_and_omits_legacy_board() -> None:
     page = local_api.render_quality_board_page_html()
     assert '<details><summary>Coverage definitions</summary>' in page
-    assert '<details class="panel"><summary>Legacy pipeline progress (secondary)</summary>' in page
+    assert 'Legacy pipeline progress' not in page
+    assert 'id="quality-board"' not in page
     assert page.index('/static/content-coverage.js') < page.index('/static/quality-coverage.js')
 
 

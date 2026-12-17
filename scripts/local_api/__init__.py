@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 _MONOLITH_EXPORTS = {
-    "build_quality_board",
     "build_quality_scores",
     "render_quality_board_page_html",
 }

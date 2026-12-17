@@ -1,17 +1,19 @@
 /* Canonical all-page reporting; acceptance is evaluated only by the server. */
 (() => {
   const find = id => document.getElementById(id);
-  const text = (tag, value) => {
+  const text = (tag, value, className) => {
     const element = document.createElement(tag);
     element.textContent = value;
+    if (className) element.className = className;
     return element;
   };
+  const PAGE_SIZE = 100;
   let report = null;
   let requestVersion = 0;
-  let summary = '';
+  let summaryParts = null;
   let selectedTrack = null, ukOpen = false;
+  let visibleLimit = PAGE_SIZE;
   let trackButtons = [];
-  const labels = ['Accepted', 'Current unaccepted', 'Revision', 'Stale', 'Invalid', 'No review recorded'];
   const order = ['prerequisites', 'linux', 'k8s', 'cloud', 'platform', 'on-premises', 'ai', 'ai-ml-engineering', 'ai-history', 'shared'];
   const names = {'prerequisites': 'Prerequisites', 'linux': 'Linux', 'k8s': 'Kubernetes', 'cloud': 'Cloud', 'platform': 'Platform', 'on-premises': 'On-Premises', 'ai': 'AI', 'ai-ml-engineering': 'AI/ML Engineering', 'ai-history': 'AI History', 'shared': 'Shared'};
   const params = new URLSearchParams(window.location.search);
@@ -26,13 +28,13 @@
   function meter(values, title) {
     const bar = document.createElement('div'), parts = coveragePartition(values);
     bar.className = 'cc-meter';
-    bar.setAttribute('aria-label', `${title}: ${labels.map((label, i) => `${label} ${parts[i]}`).join(', ')}`);
+    bar.setAttribute('aria-label', `${title}: ${COVERAGE_STATES.map((s, i) => `${s.label} ${parts[i]}`).join(', ')}`);
     bar.setAttribute('role', 'img');
     parts.forEach((count, i) => {
-      const segment = document.createElement('span');
-      segment.className = `cc-segment cc-s${i}`;
+      const meta = COVERAGE_STATES[i], segment = document.createElement('span');
+      segment.className = `cc-segment state-${meta.key}${count ? ' cc-nonzero' : ''}`;
       segment.style.width = `${values.total ? count / values.total * 100 : 0}%`;
-      segment.title = `${labels[i]}: ${count}`;
+      segment.title = `${meta.sign} ${meta.label}: ${count}`;
       bar.append(segment);
     });
     return bar;
@@ -62,16 +64,23 @@
       section.append(meter(totals, `${locale.toUpperCase()} all pages`));
       const legend = document.createElement('div'); legend.className = 'cc-legend';
       coveragePartition(totals).forEach((count, i) => {
-        const item = text('span', `${labels[i]}: ${count}`); item.className = `cc-key cc-k${i}`; legend.append(item);
+        const meta = COVERAGE_STATES[i], item = document.createElement('span');
+        item.className = `cc-key state-${meta.key}`;
+        item.append(text('span', '', `state-swatch state-${meta.key}`), text('span', meta.sign, 'state-sign'), text('span', `${meta.label}: ${count}`));
+        legend.append(item);
       });
       section.append(legend);
       const grid = document.createElement('div'); grid.className = 'cc-track-grid';
       const sorted = Object.entries(tracks).sort(([a], [b]) => (order.indexOf(a) < 0 ? order.length : order.indexOf(a)) - (order.indexOf(b) < 0 ? order.length : order.indexOf(b)) || a.localeCompare(b));
-      for (const [name, values] of sorted) {
+      for (const [name, trackValues] of sorted) {
         const card = document.createElement('button'); card.type = 'button'; card.className = 'cc-track';
-        card.append(text('strong', names[name] || name), text('span', `${values.acceptance_recorded}/${values.total} accepted`), meter(values, `${locale.toUpperCase()} ${name}`), text('small', `${values.review_recorded} reviews · ${values.needs_revision} need revision`));
+        const stateStrip = document.createElement('div'); stateStrip.className = 'cc-track-states';
+        coveragePartition(trackValues).forEach((count, i) => {
+          if (count > 0) stateStrip.append(buildStateBadge(document, COVERAGE_STATES[i], count));
+        });
+        card.append(text('strong', names[name] || name), text('span', `${trackValues.acceptance_recorded}/${trackValues.total} accepted`), meter(trackValues, `${locale.toUpperCase()} ${name}`), stateStrip);
         trackButtons.push({card, locale, name});
-        card.addEventListener('click', () => { selectedTrack = {locale, name}; find('cc-locale').value = locale; updateSelection(); render(); });
+        card.addEventListener('click', () => { selectedTrack = {locale, name}; visibleLimit = PAGE_SIZE; find('cc-locale').value = locale; updateSelection(); render(); });
         grid.append(card);
       }
       section.append(grid);
@@ -81,6 +90,11 @@
   }
   function updateSelection() {
     for (const item of trackButtons) item.card.setAttribute('aria-pressed', String(!!selectedTrack && item.locale === selectedTrack.locale && item.name === selectedTrack.name));
+  }
+  function renderSummary(refreshing) {
+    const el = find('cc-summary');
+    if (!summaryParts) { el.textContent = 'Loading canonical coverage…'; return; }
+    el.replaceChildren(buildStateBadge(document, summaryParts.status), text('span', ` · Health: ${summaryParts.health} · Fetched ${summaryParts.fetched}${refreshing ? ' · refreshing…' : ''}`));
   }
   function render() {
     if (!report) return;
@@ -93,24 +107,37 @@
     const status = find('cc-status').value;
     const work = find('cc-work').value;
     const pages = (report?.pages || []).filter(page =>
-      (!locale || page.locale === locale) && (!selectedTrack || (page.locale === selectedTrack.locale && pageTrack(page) === selectedTrack.name)) && (!query || page.path.toLowerCase().includes(query)) &&
+      (!locale || page.locale === locale) && (!selectedTrack || (page.locale === selectedTrack.locale && pageTrack(page) === selectedTrack.name)) &&
+      (!query || page.path.toLowerCase().includes(query) || (typeof page.title === 'string' && page.title.toLowerCase().includes(query))) &&
       (!status || page.receipt_status === status || page[status] === true) && (!work || page.work.state === work));
-    find('cc-count').textContent = `${pages.length} pages shown`;
+    const shown = pages.slice(0, visibleLimit);
+    find('cc-count').textContent = pages.length > shown.length ? `Showing ${shown.length} of ${pages.length} pages` : `${pages.length} pages shown`;
     if (selectedTrack) {
-      const clear = text('button', `Track: ${selectedTrack.locale.toUpperCase()} ${names[selectedTrack.name] || selectedTrack.name} · Clear`);
-      clear.type = 'button'; clear.className = 'cc-clear'; clear.addEventListener('click', () => { selectedTrack = null; updateSelection(); render(); });
+      const clear = text('button', `Track: ${selectedTrack.locale.toUpperCase()} ${names[selectedTrack.name] || selectedTrack.name} · Clear`, 'cc-clear');
+      clear.type = 'button'; clear.addEventListener('click', () => { selectedTrack = null; visibleLimit = PAGE_SIZE; updateSelection(); render(); });
       find('cc-count').append(clear);
     }
-    for (const page of pages) {
+    for (const page of shown) {
       const detail = document.createElement('details');
       detail.dataset.path = page.path;
       detail.open = opened.has(page.path);
-      const state = page.receipt_status === 'stale' ? 3 : page.receipt_status === 'invalid' ? 4 : page.acceptance_recorded ? 0 : page.needs_revision ? 2 : page.receipt_status === 'current' ? 1 : 5;
-      detail.className = `cc-page cc-page${state}`;
-      detail.append(text('summary', `${page.path} · ${page.locale.toUpperCase()} · ${labels[state]} · work: ${page.work.state} · process time: ${processTime(page.process_time)}`));
-      detail.append(text('p', `${page.path} · ${page.type} · ${page.receipt_status} · ${page.disposition || 'unreviewed'} · ${page.acceptance_recorded ? 'acceptance recorded' : 'acceptance not recorded'}`));
+      const covMeta = COVERAGE_STATES[coverageStateIndex(page)];
+      const workMeta = workStateMeta(page.work.state);
+      detail.className = `cc-page state-${covMeta.key}`;
+      const summaryEl = document.createElement('summary');
+      const titleText = typeof page.title === 'string' && page.title.trim() ? page.title.trim() : '';
+      if (titleText) {
+        summaryEl.append(text('span', titleText, 'cc-page-title'), text('small', page.path, 'cc-page-path'));
+      } else {
+        summaryEl.append(text('span', page.path, 'cc-page-title'));
+      }
+      const metaRow = document.createElement('span'); metaRow.className = 'cc-page-meta';
+      metaRow.append(buildStateBadge(document, covMeta), buildStateBadge(document, workMeta), text('span', `${page.locale.toUpperCase()} · process time: ${processTime(page.process_time)}`));
+      summaryEl.append(metaRow);
+      detail.append(summaryEl);
+      detail.append(text('p', `${page.path} · ${page.type} · ${covMeta.label} · ${page.disposition || 'unreviewed'} · ${page.acceptance_recorded ? 'acceptance recorded' : 'acceptance not recorded'}`));
       detail.append(text('p', `Acceptance blockers: ${page.reasons.join('; ') || 'none recorded; see supplied assertion caveat'}`));
-      detail.append(text('p', `Recorded work: ${page.work.state} · ${page.work.summary || 'No current work record'} · Next: ${page.work.next_action || 'unknown'} · Updated: ${page.work.updated_at || 'unknown'} · Review calls: ${page.work.review.spent ?? 'unknown'}/${page.work.review.ceiling ?? 'unknown'} (recorded total, not launch permission)`));
+      detail.append(text('p', `Recorded work: ${workMeta.label} · ${page.work.summary || 'No current work record'} · Next: ${page.work.next_action || 'unknown'} · Updated: ${page.work.updated_at || 'unknown'} · Review calls: ${page.work.review.spent ?? 'unknown'}/${page.work.review.ceiling ?? 'unknown'} (recorded total, not launch permission)`));
       detail.append(text('p', `Process time: ${processTime(page.process_time)}. Elapsed time includes waits and queue; active effort is not measured.`));
       detail.append(text('p', `Work evidence: ${page.work.evidence_refs.join('; ') || 'none recorded'}`));
       const layers = text('pre', Object.entries(page.layers).map(([key, value]) => `${key}: ${value}`).join('\n'));
@@ -125,12 +152,19 @@
       }
       rows.append(detail);
     }
+    if (pages.length > shown.length) {
+      const remaining = pages.length - shown.length;
+      const more = text('button', `Show more (${Math.min(PAGE_SIZE, remaining)} more, ${remaining} left)`, 'cc-show-more');
+      more.type = 'button';
+      more.addEventListener('click', () => { visibleLimit += PAGE_SIZE; render(); });
+      rows.append(more);
+    }
     if (!pages.length) rows.append(text('p', 'No pages match filters.'));
     rows.scrollTop = scroll;
   }
   async function refreshCoverage() {
     const version = ++requestVersion;
-    find('cc-summary').textContent = report ? `${summary} · refreshing…` : 'Loading canonical coverage…';
+    renderSummary(true);
     try {
       const response = await fetch('/api/content/coverage', {cache: 'no-store'});
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -147,24 +181,37 @@
       const visualsChanged = !report || JSON.stringify([report.locales, report.tracks]) !== JSON.stringify([data.locales, data.tracks]);
       renderVisuals(data, visualsChanged);
       report = data;
-      summary = `${data.status} · health ${data.coverage_health} · fetched ${new Date().toLocaleTimeString()}`;
-      find('cc-summary').textContent = summary;
-      find('cc-work-summary').textContent = `Recorded work: ${Object.entries(data.work_summary).map(([state, count]) => `${state} ${count}`).join(' · ')}`;
+      const fetched = formatTimeWithZone(new Date());
+      summaryParts = {status: reportStatusMeta(data.status), health: data.coverage_health === 'known' ? 'Known' : 'Unknown', fetched};
+      renderSummary(false);
+      const lastUpdated = find('last-updated');
+      if (lastUpdated) {
+        if (typeof window.setPollTs === 'function') window.setPollTs(lastUpdated, data);
+        lastUpdated.textContent = `Updated ${fetched}`;
+      }
+      const workEl = find('cc-work-summary');
+      workEl.className = 'cc-work-list';
+      const workBadges = Object.entries(data.work_summary || {})
+        .filter(([, count]) => count > 0)
+        .map(([state, count]) => buildStateBadge(document, workStateMeta(state), count));
+      workEl.replaceChildren(text('span', 'Recorded work:'), ...(workBadges.length ? workBadges : [text('span', 'None recorded')]));
       find('cc-note').textContent = [data.caveat, ...(data.errors || []), ...(data.receipt_errors || []), ...(data.work_errors || [])].join(' ');
       if (changed) render();
     } catch (error) {
       if (version !== requestVersion) return;
       report = null;
+      summaryParts = null;
       find('cc-rows').replaceChildren();
       find('cc-tracks').replaceChildren();
       find('cc-count').textContent = '';
-      find('cc-work-summary').textContent = '';
+      find('cc-work-summary').replaceChildren();
       find('cc-summary').textContent = `Canonical coverage unavailable / unknown: ${error.message}`;
-      find('cc-note').textContent = 'No current canonical result. Legacy pipeline progress below remains separate.';
+      find('cc-note').textContent = 'No current canonical result.';
     }
   }
   for (const id of ['cc-search', 'cc-locale', 'cc-status', 'cc-work']) find(id).addEventListener('input', () => {
     if (id === 'cc-locale') { selectedTrack = null; updateSelection(); }
+    visibleLimit = PAGE_SIZE;
     render();
   });
   find('refresh').addEventListener('click', refreshCoverage);
