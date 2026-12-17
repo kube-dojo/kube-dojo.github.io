@@ -348,8 +348,8 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
             if complete or len(listed) < 100:
                 break
         require(complete, "pending_deployment_previous_report_history_incomplete")
-        eligible.extend((utc_timestamp(run["updated_at"]), run) for run in runs.values())
-    eligible = [(stamp, run) for stamp, run in eligible if stamp >= merged_at and run["id"] != reporter_id]
+        eligible.extend((utc_timestamp(run["created_at"]), run) for run in runs.values()
+                        if utc_timestamp(run["updated_at"]) >= merged_at and run["id"] != reporter_id)
     main_history = main_first_parents(root, revision)
     for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
         run_id = run["id"]

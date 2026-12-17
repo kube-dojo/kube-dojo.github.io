@@ -1141,6 +1141,43 @@ def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
     assert previous() == [{"path": "reused"}]
 
 
+def test_previous_reports_does_not_resume_older_run_after_rerun(monkeypatch):
+    repo = acceptance_guard.PILOT_REPOSITORY
+    head = "b" * 40
+    landed = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+    older = "2026-12-07T12:10:00Z"
+    newest = "2026-12-07T12:20:00Z"
+    rerun = "2026-12-07T12:30:00Z"
+    base = {"path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule", "status": "completed",
+            "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": head}
+    runs = [
+        {**base, "id": 102, "created_at": newest, "updated_at": newest},
+        {**base, "id": 103, "created_at": newest, "updated_at": newest},
+        {**base, "id": 101, "created_at": older, "updated_at": rerun},
+    ]
+
+    def github(_command, endpoint):
+        if "/artifacts?" in endpoint:
+            run_id = int(endpoint.split("/")[-2])
+            return {"artifacts": [{"id": run_id, "name": record_deployed_smoke.REPORT_ARTIFACT,
+                                   "expired": False, "created_at": newest if run_id > 101 else older}]}
+        listed = runs if "&event=schedule&" in endpoint else []
+        return {"workflow_runs": listed, "total_count": len(listed)}
+
+    def download(_repository, artifact, archive):
+        with ZipFile(archive, "w") as archive_zip:
+            archive_zip.writestr("rebind-smoke-report.json", json.dumps({
+                "schema": record_deployed_smoke.REPORT_SCHEMA, "reconciled": True,
+                "records": [{"reporter_id": artifact["id"]}],
+            }))
+
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "download_artifact", download)
+    monkeypatch.setattr(record_deployed_smoke, "main_first_parents", lambda root, revision: {head})
+
+    assert record_deployed_smoke.previous_reports(None, "HEAD", repo, 104, landed) == [{"reporter_id": 103}]
+
+
 def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):
     """Changing recorded bytes after the row binds them invalidates the transition."""
     site, landed = landed_rollout(tmp_path, monkeypatch)
