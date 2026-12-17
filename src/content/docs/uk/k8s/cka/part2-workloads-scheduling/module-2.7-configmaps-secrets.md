@@ -7,11 +7,11 @@ revision_pending: false
 en_commit: "3ea60a01e572ac170996423909e86c2a73ead0ce"
 en_file: "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md"
 calque_review:
-  reviewed_at: "2026-06-22"
+  reviewed_at: "2026-12-17"
   detector_version: "v2"
   status: "reviewed"
   flags_resolved: 5
-  content_sha: "3d1f3c14169ccfd4362d35e0b5a50e25905732da164d4cbf3c0b7b9f74a864d0"
+  content_sha: "b3316aec8dbdeaab7b790d2b5a49fbbbb4a19d1b1436464c145a974a8207d600"
 ---
 > **Складність**: `[СЕРЕДНЯ]`
 >
@@ -236,7 +236,7 @@ spec:
           key: CACHE_TTL_SECONDS
 ```
 
-[Використовуйте `envFrom`, коли кожен валідний ключ у ConfigMap має стати змінною середовища.](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) Це швидко для іспитових завдань і чисто для простих застосунків, але в продакшені може бути занадто широким, бо кожен ключ стає частиною оточення процесу. Префікс зменшує конфлікти імен і робить зрозумілішим, що значення прийшло з конфігурації Kubernetes.
+[Використовуйте `envFrom`, коли кожен ключ із `data` у ConfigMap має стати змінною середовища.](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) Це швидко для іспитових завдань і чисто для простих застосунків, але в продакшені може бути занадто широким, бо кожен ключ стає частиною оточення процесу. Префікс зменшує конфлікти імен і робить зрозумілішим, що значення прийшло з конфігурації Kubernetes.
 
 ```yaml
 apiVersion: v1

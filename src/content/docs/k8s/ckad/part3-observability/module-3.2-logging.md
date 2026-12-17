@@ -550,7 +550,7 @@ spec:
   containers:
   - name: app
     image: busybox
-    command: ['sh', '-c', 'echo "Starting..."; echo "About to crash!"; exit 1']
+    command: ['sh', '-c', 'echo "Starting..."; echo "About to crash!"; sleep 30; exit 1']
 EOF
 
 # Wait until the container has restarted at least once, then check previous logs
@@ -561,7 +561,7 @@ kubectl logs crasher --previous
 
 <details><summary>Solution notes for Task 3</summary>
 
-After the restart, the pod should show evidence of failure or repeated starts, depending on timing. The previous logs should include "Starting..." and "About to crash!" from the terminated instance. If you run `--previous` before `restartCount` reaches 1, Kubernetes 1.35 returns an empty or error response; poll restart count instead of relying on a fixed sleep. This is the same habit you need for CrashLoopBackOff triage.
+The container runs for about 30 seconds before it exits, so expect the wait to take at least that long. After the restart, the pod should show `RESTARTS` of at least `1` and `STATUS` `Running` for about 30 seconds. If `--previous` prints `unable to retrieve container logs for containerd://...` instead of the logs, the pod is waiting to restart; rerun it once `STATUS` shows `Running` again. The previous logs should include "Starting..." and "About to crash!" from the terminated instance. If you run `--previous` before `restartCount` reaches 1, Kubernetes 1.35 returns an empty or error response; poll restart count instead of relying on a fixed sleep. This is the same habit you need for CrashLoopBackOff triage.
 
 </details>
 
@@ -667,7 +667,7 @@ kubectl delete pod -l app=drill4
 
 ### Drill 5: Previous Instance (Target: 3 minutes)
 
-This drill reinforces the previous-instance muscle memory. The container prints a line, sleeps briefly, and exits with failure. Poll until `restartCount` is at least 1, inspect the pod, and then read the previous logs rather than the current fresh attempt. If `--previous` is unavailable on a very fast crash, fall back to `kubectl logs drill5` (current) before the next restart erases the evidence.
+This drill reinforces the previous-instance muscle memory. The container prints a line, runs for 30 seconds, and exits with failure. Poll until `restartCount` is at least 1, inspect the pod, and then read the previous logs rather than the current fresh attempt. A previous instance exists only after the first restart; before that, kubectl can return an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
 
 ```bash
 # Create crashing pod
@@ -680,7 +680,7 @@ spec:
   containers:
   - name: app
     image: busybox
-    command: ['sh', '-c', 'echo "Run at $(date)"; sleep 5; exit 1']
+    command: ['sh', '-c', 'echo "Run at $(date)"; sleep 30; exit 1']
 EOF
 
 # Wait until the container has restarted at least once
@@ -689,14 +689,17 @@ kubectl get pod drill5
 
 # After restart, get previous logs
 kubectl logs drill5 --previous
+```
 
-# Cleanup
+Clean up only after you have seen the `Run at` line of the previous instance:
+
+```bash
 kubectl delete pod drill5
 ```
 
 ### Drill 6: Complete Logging Scenario (Target: 4 minutes)
 
-This drill combines Deployment pods, label selection, and previous logs. The Deployment creates two failing replicas, so a selector can show the recent error pattern across the workload, while a specific pod name lets you read a previous instance. Use both because they answer different questions.
+This drill combines Deployment pods, label selection, and previous logs. The Deployment creates two failing replicas, so a selector can show the recent error pattern across the workload, while a specific pod name lets you read a previous instance. Use both because they answer different questions. Each replica runs for about 30 seconds before it exits, so the wait for a restart takes at least that long; read the previous instance while `STATUS` shows `Running`, as in Drill 5.
 
 ```bash
 # Create "broken" deployment
@@ -718,24 +721,27 @@ spec:
       containers:
       - name: app
         image: busybox
-        command: ['sh', '-c', 'echo "Starting app"; echo "ERROR: Database connection failed"; exit 1']
+        command: ['sh', '-c', 'echo "Starting app"; echo "ERROR: Database connection failed"; sleep 30; exit 1']
 EOF
 
-# Wait for pods to be created
-sleep 5
+# Wait until both replicas run
+kubectl rollout status deployment/drill6 --timeout=90s
 
 # Find pods
 kubectl get pods -l app=drill6
 
-# Check logs from one pod
+# Check current logs from both pods
 kubectl logs -l app=drill6 --tail=10
 
 # Get previous instance logs
 POD=$(kubectl get pods -l app=drill6 -o jsonpath='{.items[0].metadata.name}')
 until [ "$(kubectl get pod "$POD" -o jsonpath='{.status.containerStatuses[0].restartCount}')" -ge 1 ]; do sleep 2; done
 kubectl logs "$POD" --previous
+```
 
-# Cleanup
+Clean up only after you have seen the `ERROR` line of the previous instance:
+
+```bash
 kubectl delete deploy drill6
 ```
 
