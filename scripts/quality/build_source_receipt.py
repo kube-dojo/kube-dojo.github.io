@@ -73,6 +73,7 @@ VERIFIER_SCHEMA = "kubedojo.source_verdicts.v1"
 BATCH_SCHEMA = "kubedojo.source_verdict_batch.v1"
 MAX_BATCH_CLAIMS = 12
 MAX_BATCH_REPLY_BYTES = 24 * 1024
+REDACTION_QUOTE_RULE = " Quote verbatim from one unredacted stretch without including or crossing any [redacted:<detector>] marker."
 ADJUDICATION_PACKET_SCHEMA = "kubedojo.source_adjudication_packet.v1"
 GUIDANCE_CENSUS = (
     " In batch 1, report omitted material claims, including unlabelled advice and factual assertions "
@@ -1402,7 +1403,7 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
             f"the selected claims; assess each in full page context. {census_text} "
             "Keep quotes, locators and rationales concise but sufficient. Reply in at most "
             f"{MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census
+        ) + REDACTION_QUOTE_RULE + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census
         + (LAB_INSTRUCTIONS if any(claim["kind"] == "lab_run" for claim in selected) else ""),
     }
 
@@ -1425,7 +1426,7 @@ def _adjudication_packet(current: dict, packet_digest: str, parent_task: str, cl
             "JSON object with the documented batch verdict schema, batch 0, the adjudicate "
             "claim ID copied, exactly one judgment and an empty omissions array. Reply in at "
             f"most {MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else "")
+        ) + REDACTION_QUOTE_RULE + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else "")
         + (LAB_INSTRUCTIONS if selected[0]["kind"] == "lab_run" else ""),
     }
 

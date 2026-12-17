@@ -334,6 +334,12 @@ task's evidence directory. Every batch includes full page context and the
 candidate sources for at most 12 claims. Batch 1 also carries the remaining
 census for the whole-page omission check.
 
+For `--pinned-head`, use the parent task's own branch and a commit on that
+branch. If it has no commits beyond the base, make an empty commit with the
+same tree as the base and pin that commit. A pin at the base tip can settle
+without a readable verifier reply, and a branch with no commits of its own
+can be refused as an empty review range.
+
 ```sh
 : "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"
 parent_task="$LEARN_UKRAINIAN_DISPATCH_TASK_ID"
@@ -373,7 +379,9 @@ the judgment shape below. Include an `omissions` array in every reply. In
 batch 1, use it for omitted material statements with page locators, or return
 an empty array after checking the whole page. All other batches return an empty
 array. Supply a rationale even for a negative verdict. Use contextual quotes
-and concise rationales so each reply fits within 24 KiB of UTF-8.
+and concise rationales so each reply fits within 24 KiB of UTF-8. Quote from
+one unredacted stretch of the capture. Leave out redaction markers and keep
+each quote on one side of any marker.
 
 Repeat for every batch through `batch_count`. Pass one saved attempt per batch
 to `merge-batches` to retain the complete page-wide verdict, including negative
@@ -637,7 +645,9 @@ come from a family other than the author's and the flipping verifier's. It
 judges the claim without seeing either earlier verdict, and its verdict replaces
 the batch verdict. A negative decision still fails the page.
 
-Run from the active parent dispatch, with the variables of section 2:
+Run from the active parent dispatch, with the variables of section 2. Use the
+parent's own branch and pin its tree-equal commit if the branch would otherwise
+have an empty review range. Apply the same quote rule to adjudications.
 
 ```sh
 : "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"

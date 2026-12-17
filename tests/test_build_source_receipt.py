@@ -833,6 +833,8 @@ def test_seed_redacts_example_credentials_and_receipt_rederives_them_from_raw_ca
     assert [span["detector"] for span in spans] == ["URI", "JDBC", "Docker", "Dockerhub"]
     assert [original["text"][span["offset"]:span["offset"] + span["length"]] for span in spans] == [values[span["detector"]] for span in spans]
     assert source["text"] == _apply(original["text"], spans)
+    batch = builder.batch_packet(packet_path, "fixture-parent", 1)
+    assert "without including or crossing any [redacted:<detector>] marker" in batch["instructions"]
     receipt = builder.receipt(root, seed_path, packet_path, verdicts, captures_dir)
     assert builder.check(root, seed_path, receipt, captures_dir)["accepted"] is True
     with pytest.raises(ValueError, match="pass --captures-dir"):
