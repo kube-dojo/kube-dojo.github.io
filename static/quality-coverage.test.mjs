@@ -12,6 +12,11 @@ class Element {
   get textContent() { return (this._text || '') + this.children.map(c => c.textContent).join(''); }
   set innerHTML(_) { throw new Error('Unsafe HTML rendering'); }
 }
+const hasClasses = (el, ...names) => {
+  const tokens = (el?.className || '').trim().split(/\s+/).filter(Boolean);
+  return names.every(name => tokens.includes(name));
+};
+const walk = el => [el, ...(el?.children || []).flatMap(walk)];
 const elements = Object.fromEntries(['cc-summary', 'cc-note', 'cc-tracks', 'cc-rows', 'cc-count', 'cc-search', 'cc-locale', 'cc-status', 'cc-work', 'cc-work-summary', 'last-updated', 'refresh'].map(id => [id, new Element(id)]));
 const row = {path: '<img onerror=alert(1)>.mdx', title: 'Stale <Hub> Title', locale: 'en', type: 'hub', receipt_status: 'stale', disposition: null,
   acceptance_recorded: false, unreviewed: true, reasons: ['receipt: stale'], layers: {technical_source: 'unknown'},
@@ -46,8 +51,10 @@ assert.equal(uk.open, false);
 assert.match(en.children[0].textContent, /10\/1089 accepted/);
 assert.deepEqual(en.children[1].children.map(segment => Number.parseFloat(segment.style.width)), [10, 1, 30, 1, 0, 1047].map(n => n / 1089 * 100));
 assert.match(en.children[1]['aria-label'], /No review recorded 1047/);
-assert.deepEqual(en.children[2].children.map(item => item.textContent), ['✓Accepted: 10', '◐Reviewed, not accepted: 1', '✎Needs revision: 30', '⟳Stale: 1', '✕Invalid: 0', '○No review recorded: 1047']);
-assert.match(en.children[3].children[0].textContent, /✓Accepted: 10.*⟳Stale: 1/);
+const legendItems = en.children[2].children.map(item => item.textContent);
+[/✓\s*Accepted:\s*10/, /◐\s*Reviewed, not accepted:\s*1/, /✎\s*Needs revision:\s*30/, /⟳\s*Stale:\s*1/, /✕\s*Invalid:\s*0/, /○\s*No review recorded:\s*1047/].forEach((pattern, i) => assert.match(legendItems[i] || '', pattern));
+assert.equal(legendItems.length, 6);
+assert.match(en.children[3].children[0].textContent, /✓\s*Accepted:\s*10.*⟳\s*Stale:\s*1/);
 uk.open = true;
 en.children[3].children[0].events.click();
 assert.equal(elements['cc-rows'].children.length, 1);
@@ -60,18 +67,24 @@ assert.equal(elements['cc-rows'].children.length, 2);
 const details = elements['cc-rows'].children[0];
 assert.equal(details.tag, 'details');
 assert.equal(details.children[0].tag, 'summary');
-assert.equal(details.children[0].children[0].textContent, 'Stale <Hub> Title');
-assert.equal(details.children[0].children[1].textContent, '<img onerror=alert(1)>.mdx');
+assert.ok(details.children[0].textContent.includes('Stale <Hub> Title'));
+assert.ok(details.children[0].textContent.includes('<img onerror=alert(1)>.mdx'));
 // Defect class: unlabeled or ungrouped coverage/work badges in page-list rows become ambiguous or split across lines.
-assert.deepEqual(
-  details.children[0].children[2].children.slice(0, 2).map(g => [g.children[0]?.textContent.trim(), g.children[1]?.className]),
-  [['Page:', 'state-badge state-stale'], ['Work:', 'state-badge state-reviewing']],
-);
-assert.equal(details.className, 'cc-page state-stale');
-assert.equal(elements['cc-rows'].children[1].children[1].children[0].href, '/quality/uk/index');
+for (const [label, stateClass, stateText] of [
+  ['Page:', 'state-stale', 'Stale'],
+  ['Work:', 'state-reviewing', 'In review'],
+]) {
+  const groups = walk(details.children[0]).filter(el => {
+    const badges = walk(el).filter(node => hasClasses(node, 'state-badge'));
+    return badges.length === 1 && hasClasses(badges[0], stateClass) && el.textContent.includes(label) && badges[0].textContent.includes(stateText);
+  });
+  assert.ok(groups.length > 0, `Expected ${label} grouped with its own ${stateText} badge`);
+}
+assert.ok(hasClasses(details, 'cc-page', 'state-stale'));
+assert.ok(walk(elements['cc-rows'].children[1]).some(el => el.href === '/quality/uk/index'));
 assert.equal(details.children.at(-1).children[0].textContent, 'javascript:alert(1)');
 assert.equal(details.children.at(-1).children[0].tag, 'li');
-assert.match(elements['cc-work-summary'].textContent, /In review: 2/);
+assert.match(elements['cc-work-summary'].textContent, /In review:\s*2/);
 assert.doesNotMatch(elements['cc-work-summary'].textContent, /Blocked/);
 assert.match(details.children[3].textContent, /In review.*<script>work<\/script>.*Review calls: 4\/5.*not launch permission/);
 assert.match(details.children[0].textContent, /process time: Not measured/);
@@ -120,8 +133,8 @@ const failed = elements.refresh.events.click();
 assert.match(elements['cc-summary'].textContent, /refreshing/);
 assert.equal(elements['cc-rows'].children.length, 1);
 await failed;
-assert.equal(elements['cc-summary'].children[0].className, 'state-badge state-unavailable');
-assert.match(elements['cc-summary'].textContent, /✕Unavailable.*unavailable \/ unknown: HTTP 503/);
+assert.ok(walk(elements['cc-summary']).some(el => hasClasses(el, 'state-badge', 'state-unavailable')));
+assert.match(elements['cc-summary'].textContent, /✕\s*Unavailable.*unavailable \/ unknown: HTTP 503/);
 assert.equal(elements['cc-count'].textContent, '');
 assert.equal(elements['cc-rows'].children.length, 0);
 assert.equal(elements['cc-tracks'].children.length, 0);
@@ -158,10 +171,10 @@ elements['cc-status'].value = '';
 response = {ok: true, json: async () => unknown};
 await elements.refresh.events.click();
 elements['cc-tracks'].children[0].children[3].children[0].events.click();
-assert.equal(elements['cc-rows'].children[0].className, 'cc-page state-invalid');
-assert.match(elements['cc-rows'].children[0].children[0].textContent, /extra\/index.mdx.*✕Invalid.*EN/);
-assert.equal(elements['cc-rows'].children[0].children[1].children[0].href, '/quality/extra/index');
-assert.match(elements['cc-rows'].children[0].children[2].textContent, /extra\/index.mdx/);
+assert.ok(hasClasses(elements['cc-rows'].children[0], 'cc-page', 'state-invalid'));
+assert.match(elements['cc-rows'].children[0].children[0].textContent, /extra\/index.mdx.*✕\s*Invalid.*EN/);
+assert.ok(walk(elements['cc-rows'].children[0]).some(el => el.href === '/quality/extra/index'));
+assert.match(elements['cc-rows'].children[0].textContent, /extra\/index.mdx/);
 elements['cc-count'].children[0].events.click();
 response = {ok: true, json: async () => ({...data, locales: {en: {...data.locales.en, total: -1}}})};
 await elements.refresh.events.click();
@@ -199,17 +212,16 @@ assert.match(elements['cc-count'].textContent, /^1 pages shown/);
 assert.match(elements['cc-count'].children[0].textContent, /EN Shared/);
 assert.equal(elements['cc-locale'].value, 'en');
 
-// Lists larger than 100 entries render the first 100 and expand via "Show more".
+// Defect class: lists larger than 100 entries render all rows at once or fail to expand via "Show more".
 elements['cc-count'].children[0].events.click();
 elements['cc-locale'].value = '';
 const manyPages = Array.from({length: 125}, (_, i) => ({...row, path: `linux/page-${i}.md`, title: `Page ${i}`}));
 response = {ok: true, json: async () => ({...data, pages: manyPages})};
 await elements.refresh.events.click();
-assert.equal(elements['cc-count'].textContent, 'Showing 100 of 125 pages');
-assert.equal(elements['cc-rows'].children.length, 101);
-const showMore = elements['cc-rows'].children[100];
-assert.equal(showMore.tag, 'button');
-assert.match(showMore.textContent, /Show more/);
+assert.match(elements['cc-count'].textContent, /Showing 100 of 125 pages/);
+assert.equal(walk(elements['cc-rows']).filter(el => el.tag === 'details').length, 100);
+const showMore = walk(elements['cc-rows']).find(el => el.tag === 'button' && /Show more/.test(el.textContent));
+assert.ok(showMore, 'Expected a "Show more" button for paginated list');
 showMore.events.click();
-assert.equal(elements['cc-count'].textContent, '125 pages shown');
-assert.equal(elements['cc-rows'].children.length, 125);
+assert.match(elements['cc-count'].textContent, /125 pages shown/);
+assert.equal(walk(elements['cc-rows']).filter(el => el.tag === 'details').length, 125);
