@@ -382,8 +382,8 @@ When you upgrade a release, Helm records a new release revision that includes ch
 
 Which values an upgrade uses depends on the flags you pass.
 
-- **No `-f` and no `--set`:** Helm copies the previous release's user-supplied values.
-- **Any `-f` or `--set`, and no reuse flag:** Helm starts again from the new chart's defaults plus only the values on this command line. Every custom value you do not repeat is dropped.
+- **No override keys after merging, with no reset or reuse flag:** Helm copies the previous release's user-supplied values. An empty values file contributes no keys.
+- **One or more override keys after merging, with no reset or reuse flag:** Helm starts from the new chart's defaults plus the merged overrides from this command. Previous user-supplied values you leave out are dropped.
 - **`--reuse-values`:** Helm merges your new values over the previous release's values. It also rebuilds the old release's merged values and uses them in place of the new chart's defaults, so a default that a newer chart version adds or changes is not picked up.
 - **`--reset-then-reuse-values`:** Helm starts from the new chart's defaults, applies the previous release's user-supplied values, then your new values.
 - **`--reset-values`:** Helm uses only the new chart's defaults and this command line.
@@ -405,7 +405,7 @@ helm upgrade --install web podinfo/podinfo --version 6.17.0 -n web --create-name
 helm upgrade web podinfo/podinfo --version 6.17.0 --reuse-values --set replicaCount=5
 ```
 
-In CI/CD, `helm upgrade --install` uses one command for the first install and later upgrades of the same named release. If the release does not exist, Helm prints `Release "web" does not exist. Installing it now.` and installs it; if it does exist, Helm upgrades it.
+In CI/CD, `helm upgrade --install` uses one command for installs and upgrades of the same named release. Helm v4.3.2 takes the install path when it finds no release history in the target namespace. With retained history, Helm checks the last revision returned by the history lookup and takes the install path if that revision is `uninstalled`. In both cases the default table output prints `Release "web" does not exist. Installing it now.` before Helm attempts the install. For a normally deployed release, Helm takes the upgrade path and reports any upgrade error.
 
 **Lesson advice.** Pass the intended namespace and chart version every time. Use `--reset-then-reuse-values` when you move to a new chart version and want its defaults with your previous overrides.
 
@@ -786,7 +786,7 @@ If Helm cannot find the release
 | Mistake | Why | Fix |
 |---------|----------------|---------------|
 | Forgetting `-n namespace` | Helm releases are namespace-scoped, so the default namespace may not contain the release you want | Use `helm list -A` to find the release, then repeat status, upgrade, rollback, or uninstall with the explicit namespace |
-| Upgrading with one `--set` and expecting the other custom values to stay | Any new `-f` or `--set` makes Helm drop the previous user-supplied values you do not repeat | Use `--reuse-values` (or `--reset-then-reuse-values` with a new chart version) for additive changes, or provide a complete values file |
+| Upgrading with one `--set` and expecting the other custom values to stay | In the default values mode, supplying at least one override key makes Helm drop the previous user-supplied values you do not repeat | Use `--reuse-values` (or `--reset-then-reuse-values` with a new chart version) for additive changes, or provide a complete values file |
 | Using the wrong repository URL or stale index | Local repo configuration is separate from the cluster and may differ between terminals | Check `helm repo list`, run `helm repo update`, and use the repository-qualified chart name |
 | Skipping the Part 3 render check | The chart renders resources you did not expect, such as a different Service type or resource name | Compare the rendered Service type and names with the intended values before a risky change |
 | Treating Helm success as workload readiness | Helm can create Kubernetes objects before Pods are scheduled, ready, or serving traffic | Follow `helm status` with `kubectl get pods`, rollout status, events, and Service checks, or install with `--wait` |
