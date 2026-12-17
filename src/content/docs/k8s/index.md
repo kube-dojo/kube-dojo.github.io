@@ -171,7 +171,7 @@ For hands-on exams (CKAD, CKA, CKS):
 - Practice with `kubectl` until it's muscle memory
 - Master vim/nano for YAML editing
 - Use `kubectl explain` and `--dry-run=client -o yaml`
-- [killer.sh](https://killer.sh) included with exam purchase — use it
+- Check your registration before planning [Killer.sh](https://killer.sh/) practice. CKA, CKAD and CKS registrations include simulator access **except for `CKA-SINGLE`, `CKAD-SINGLE` and `CKS-SINGLE`**. For eligible registrations, open “Preparing for the Exam” in your Exam Preparation Checklist. See the [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks).
 
 ## After This Track
 

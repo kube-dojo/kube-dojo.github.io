@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 15-20 minutes
 >
-> **Prerequisites**: Module 0.1 with a working Kubernetes v1.35 or higher cluster and a functioning `kubectl` configuration
+> **Practice prerequisites**: Module 0.1, a Kubernetes v1.37 practice cluster and a working `kubectl` configuration on your workstation.
 
 ## Learning Outcomes
 
@@ -31,7 +31,11 @@ Hypothetical scenario: you are halfway through a CKA-style troubleshooting block
 
 The same pattern appears outside exams whenever an operator has multiple terminals, namespaces, and kubeconfig contexts open during an incident. Speed helps only when it is paired with orientation. A fast command in the wrong namespace is worse than a slow command in the right one, because the fast command creates confident damage. This module treats the shell as an operational interface: completion reduces typos, short resource names reduce friction, context checks reduce cross-cluster mistakes, and dry-run generation turns imperative commands into editable manifests.
 
-You will not memorize every flag in Kubernetes v1.35, and you do not need to. You need a working loop for discovering valid commands, generating valid YAML, checking where you are, and verifying the result. The goal is not to create a clever dotfile collection; the goal is to build a boring, reproducible terminal routine that keeps working when you are tired, rushed, or connected to a cluster that matters.
+**Live CKA (Kubernetes v1.37).** Start on `base`. Read the infobox for each task and run its exact SSH command. Check the hostname and the requested namespace before changing anything. When you finish, run `exit` to return to `base` before connecting to the next host. Nested SSH is unsupported.
+
+The [Linux Foundation’s exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) list `kubectl`, its `k` alias, Bash completion, `yq`, `curl`, `wget`, `man` and manual pages on the SSH hosts. These tools are absent from `base`. Skip installation and shell setup during the exam.
+
+**Private workstation.** The setup, dotfiles and kubeconfig switches below are for practice on a machine you control. For example, with a local context named `production-cluster`, compare typing the whole name with completing it.
 
 ```text
 Before: kubectl get pods --namespace kube-system --output wide
@@ -61,7 +65,7 @@ The important answer is not merely "it fails." The useful diagnosis is that `/bi
 
 </details>
 
-The next commands install completion for an interactive Bash session, which is a setup step rather than a diagnosis of which program is parsing the line.
+On your own Debian or Ubuntu practice workstation, install Bash completion if needed.
 
 ```bash
 # Install bash-completion if it is not already present.
@@ -69,7 +73,7 @@ sudo apt-get update
 sudo apt-get install -y bash-completion
 ```
 
-The next command is intentionally for an interactive Bash startup file. It asks `kubectl` to print Bash completion code and asks Bash to source that generated code when a new interactive shell starts. This is convenient for a lab workstation and for a disposable exam terminal, but it is not a pattern for portable production scripts. If you write automation, call `kubectl` directly and keep shell startup customization out of the script body.
+For future interactive Bash sessions on your workstation, add the following line once. Keep shell startup customization out of portable scripts.
 
 ```bash
 # Enable kubectl completion for future interactive Bash shells.
@@ -190,7 +194,7 @@ kgd() { kubectl get deploy "$@"; }
 <details>
 <summary>Check your prediction</summary>
 
-In a private exam terminal, a function can be useful if you have practiced it. In documentation, incident notes, and scripts, the full command is the better default because it carries its meaning and prerequisites with it.
+In a private practice terminal, a function can be useful if you have practiced it. In documentation, incident notes, and scripts, the full command is the better default because it carries its meaning and prerequisites with it.
 
 </details>
 
@@ -215,7 +219,7 @@ Ctrl+W      Delete the previous word
 
 ## Context and Namespace Discipline
 
-Context is the cluster identity in your kubeconfig, while namespace is the default scope for namespaced resources inside that context. They solve different problems. A context mistake sends the request to the wrong API server. A namespace mistake sends the request to the right API server but the wrong logical space. Both can look like "Kubernetes is broken" when the real issue is that your terminal is pointed at a different target than the task describes.
+On a private workstation, a kubeconfig context selects a cluster, a user and optionally a default namespace. A namespace flag can narrow a request within that cluster, but it cannot correct a wrong cluster selection.
 
 ```bash
 # List every configured context and show the current one.
@@ -223,11 +227,11 @@ kubectl config get-contexts
 kubectl config current-context
 ```
 
-Switching context should be the first active step for any exam question or production procedure that names a cluster. Do not begin by listing pods and inferring from the output; that trains you to trust accidental state. Read the task, switch to the named context, confirm the current context, and only then inspect workloads. This routine feels slow for the first few repetitions and then becomes faster than recovering from one wrong-cluster command.
+For a local multi-cluster drill, choose a name from `get-contexts` and verify the switch before inspecting workloads. In the live CKA, follow the task’s SSH instructions. Changing a kubeconfig context cannot move you to the designated host.
 
 ```bash
-# Switch to the context named by the task, then confirm it.
-kubectl config use-context <context-name>
+# Local practice only. Replace the example name with a context you have.
+kubectl config use-context cluster-b
 kubectl config current-context
 ```
 
@@ -250,7 +254,8 @@ Explicit namespace flags are better when you are writing notes, teaching, or run
 # Self-documenting commands for shared notes and runbooks.
 kubectl get po -n kube-system -o wide
 kubectl describe deploy coredns -n kube-system
-kubectl get events -n kube-system --sort-by=.lastTimestamp
+# One snapshot sorted by Event object name.
+kubectl get events -n kube-system --sort-by=.metadata.name
 ```
 
 Hypothetical scenario: an operator finishes debugging a staging namespace and then joins a production bridge call. Their prompt shows only a working directory, so every command looks the same as the previous terminal. A context-aware prompt would not prevent every mistake, but it would put the active context into the operator's field of view before each command. This is why prompt design is not decoration; it is a low-friction safety signal.
@@ -326,7 +331,7 @@ kubectl apply -f deploy.yaml --dry-run=client
 kubectl apply -f svc.yaml --dry-run=client
 ```
 
-Force deletion belongs in a different mental category. The flags `--force --grace-period=0` tell Kubernetes to remove the API object without the usual graceful waiting behavior. That can be appropriate in a disposable exam lab when a Pod is stuck and the task requires moving forward, but it is dangerous for stateful workloads, finalizers, and production debugging. Always inspect the object and confirm context before using immediate deletion.
+For a Pod, `--force --grace-period=0` requests immediate deletion. The API server does not wait for the kubelet to confirm that the processes have stopped. The kubelet still gives them a short grace period before killing them. A replacement could start while the old process is still writing to storage. See [forced Pod termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/).
 
 ```bash
 # Optional interactive variable for a focused lab session.
@@ -340,10 +345,10 @@ kubectl describe po stuck-pod -n default
 kubectl delete po stuck-pod -n default --force --grace-period=0
 ```
 
-The fastest safe workflow is not "always force." It is "identify why normal deletion is not completing, decide whether the resource is disposable, and use the smallest action that solves the task." In production, a stuck finalizer may indicate an external controller or storage operation that needs attention. In an exam lab, the scoring object may simply need to disappear. The command is the same, but the operational judgment is not.
+Force deletion does not clear [finalizers](https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/). If `metadata.finalizers` still has entries, the object remains in `Terminating` until the responsible controllers finish cleanup and remove them. Inspect the Pod YAML and investigate the controller responsible for any outstanding finalizer before retrying deletion.
 
 ```bash
-# Save the interactive conveniences for future Bash sessions.
+# On your own workstation only, save the interactive conveniences for future Bash sessions.
 echo "export do='--dry-run=client -o yaml'" >> ~/.bashrc
 echo "export now='--force --grace-period=0'" >> ~/.bashrc
 source ~/.bashrc
@@ -358,11 +363,11 @@ Readline shortcuts help inside one command line, but incidents often require mul
 tmux new-session -s cka-practice
 ```
 
-A useful tmux layout keeps passive observation separate from mutating commands. Put `kubectl get events --sort-by=.lastTimestamp -A --watch` or a namespace-scoped watch in a pane where you will not accidentally type destructive commands. Keep editing and applying in a different pane. This is the terminal equivalent of separating a dashboard from a control switch: both are useful, but they should not invite the same muscle memory.
+Use separate panes for observation and changes. For a sorted snapshot, rerun the `--sort-by=.metadata.name` example above. The [watch command](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) below lists existing Events across namespaces, then prints changes as they arrive. `--sort-by` has no effect on incoming watch events.
 
 ```bash
-# In one pane, observe cluster activity.
-kubectl get events -A --sort-by=.lastTimestamp --watch
+# In one pane, list Events and watch for changes. Stop with Ctrl+C.
+kubectl get events -A --watch
 ```
 
 ```bash
@@ -379,11 +384,11 @@ disabled = false
 format = '[$context \($namespace\)](bold blue) '
 ```
 
-The complete Bash setup below keeps the original module's intent while avoiding a single-letter `kubectl` alias in runnable examples. It loads completion, defines readable optional helper functions, exports the dry-run and immediate-deletion variables, and leaves full `kubectl` commands as the canonical form for scripts and shared notes. Copy only what you have practiced; a startup file you do not understand becomes another source of failure.
+The following optional Bash setup is for a private practice workstation. The `kx` helper switches between contexts already present in your local kubeconfig. On the exam, use the SSH command in each task instead.
 
 ```bash
 # ============================================
-# Kubernetes CKA Exam Shell Configuration
+# Private workstation configuration for CKA practice
 # ============================================
 
 # kubectl completion for interactive Bash.
@@ -427,7 +432,7 @@ printf '%s\n' "$do"
 printf '%s\n' "$now"
 ```
 
-The speed comparison is still real even when you avoid single-letter aliases. Kubernetes-native short names, completion, history search, and dry-run variables remove most of the friction without hiding the command behind local magic. The point is not to type the fewest possible characters; the point is to type a command that is fast, accurate, and understandable when you reread your terminal history later.
+On your private workstation, compare the following commands using a local practice context named `production`. Only accept the completion if it selects the intended context.
 
 ```bash
 # Baseline commands.
@@ -437,7 +442,7 @@ kubectl config use-context production
 ```
 
 ```bash
-# Optimized but still portable commands.
+# Short names and interactive completion commands.
 kubectl get po -A -o wide
 kubectl describe po <pod-name> -n default
 kubectl config use-context prod<TAB>
@@ -484,7 +489,7 @@ kubectl expose --help
 
 Consider a focused troubleshooting exercise where the prompt says a workload in `payments` cannot reach its Service. A weak shell workflow begins with whatever command happens to be in history, maybe a cluster-wide pod listing, followed by a guess about the namespace. A stronger workflow begins by anchoring the terminal: confirm the context, confirm or explicitly name the namespace, list the Service and Pods with short Kubernetes resource names, then compare selectors and labels. The commands are not impressive by themselves; the sequence is the skill.
 
-The first useful move is to make the invisible target visible. If the question or ticket names a context, switch to it and confirm it. If it names a namespace, decide whether you will use `-n payments` on every command or set the namespace for the current context. In a teaching module, explicit `-n` flags are better because each command carries its target. In a timed terminal, setting the namespace can be fine if you verify it and reset it afterward.
+For this local exercise, select the context named in the lab and confirm it with `kubectl config current-context`. Use `-n payments` on each command so the namespace stays visible even when you copy a command into another terminal.
 
 Once the target is visible, use discovery commands that answer relationships rather than isolated facts. `kubectl get svc -n payments -o wide` tells you the Service selector shape, while `kubectl get po -n payments --show-labels` tells you whether any Pod labels can match that selector. If the labels do not match, restarting Pods is noise. The shell helped because completion and history made the commands quick, but the diagnostic value came from comparing two pieces of Kubernetes state.
 
@@ -500,11 +505,11 @@ In an exam setting, the safest rhythm is generate, open, edit, validate, apply, 
 
 For example, generating a Deployment with three replicas gives you a useful object, but it does not prove those Pods will become Ready. After applying, you still inspect `kubectl get deploy`, `kubectl get rs`, `kubectl get po`, and events in the target namespace. If the Pods are Pending, the YAML generation step was not the problem; scheduling constraints, node resources, taints, or image pull behavior may be the issue. A strong shell loop keeps you moving from object creation to live-state diagnosis without changing tools.
 
-There is also a version-awareness benefit. Kubernetes v1.35 clients and servers expose current API behavior, and `kubectl` generated output reflects the command and version you are actually using. Copying a stale manifest from memory can smuggle in deprecated fields or old assumptions. Dry-run output is not a substitute for documentation, but it is anchored in the toolchain in front of you. That makes it a useful first draft when time is constrained and correctness matters.
+There is also a version-awareness benefit. Kubernetes v1.37 clients and servers expose current API behavior, and `kubectl` generated output reflects the command and version you are actually using. Copying a stale manifest from memory can smuggle in deprecated fields or old assumptions. Dry-run output is not a substitute for documentation, but it is anchored in the toolchain in front of you. That makes it a useful first draft when time is constrained and correctness matters.
 
 ### Recovery Habits When the Shell Is Not Yours
 
-The CKA environment, a jump host, and a teammate's workstation may not have your dotfiles. That should not be frightening if you have practiced the underlying commands. The recovery sequence is short: identify the shell, load completion if Bash support is present, export optional variables if you want them, and continue with full `kubectl` commands. If a helper function is missing, your workflow slows down slightly but does not collapse. That is the difference between an optimization and a dependency.
+On a CKA task host, try the provided completion and continue with full `kubectl` commands if a shortcut fails. On your own workstation, you can also check which shell you are running and reload your completion rules.
 
 When a convenience fails, resist the urge to debug everything at once. If completion fails, check completion generation and shell loading. If a command cannot find a resource, check context and namespace before assuming the object is gone. If dry-run output differs from what you expected, check the exact `kubectl` subcommand and flags you used. Each failure class has a nearby diagnostic, and the shell stays calm when you handle one layer at a time.
 
@@ -514,7 +519,7 @@ Prompt tools deserve the same discipline. A prompt that shows Kubernetes context
 
 ### Building Muscle Memory Without Hiding the Mechanics
 
-Practice should make the reliable path feel natural. That means drilling command sequences rather than isolated commands. A useful drill is not "type the shortest possible pod listing"; it is "switch context, confirm namespace, list pods with wide output, describe one pod, read events, and decide the next diagnostic." The sequence trains attention. If you practice only speed, you may become fast at skipping the checks that protect your score and your cluster.
+On your own multi-context workstation, rehearse a sequence. Switch to a practice context, confirm the namespace, list Pods with wide output, describe one Pod, read Events and decide what to check next.
 
 Another useful drill is to alternate between explicit flags and configured defaults. Run a few commands with `-n kube-system`, then set the current namespace and run equivalent commands without the flag, then reset to default. This teaches you what state lives in the command line and what state lives in kubeconfig. People who never practice both styles often misread their own terminal history later, because they cannot tell whether a command carried its namespace explicitly or inherited it silently.
 
@@ -547,12 +552,12 @@ The strongest shell patterns are boring because they survive stress. They make t
 |--------------|-----------------|--------------------|
 | Relying on local aliases in shared scripts | The script fails or behaves differently on another machine | Use full `kubectl` commands in scripts and runbooks. |
 | Trusting the previous namespace | Objects look missing or changes land in the wrong scope | Use explicit `-n` flags or verify the current namespace. |
-| Force deleting as a first response | Stateful cleanup, finalizers, or controller behavior may be bypassed | Inspect, decide whether the object is disposable, then delete. |
+| Force deleting as a first response | Processes may still be running, and finalizers can still block removal | Inspect the Pod, its storage and pending cleanup first. |
 | Customizing a prompt without testing failure modes | A broken prompt can hide useful errors or slow shell startup | Keep the prompt simple and verify it in new shells. |
 
 ## When You'd Use This vs Alternatives
 
-Use interactive shell customization when the operator and the terminal are the same stable environment. Completion, helper functions, prompt context, and dry-run variables are excellent for personal practice and disposable exam shells because they reduce repetition while you keep control of the session. Do not make those conveniences prerequisites for a runbook, CI job, or production automation script unless the script explicitly installs and verifies them before use.
+Use interactive shell customization when the operator and the terminal are the same stable environment. Completion, helper functions, prompt context, and dry-run variables are excellent for personal practice because they reduce repetition while you keep control of the session. Do not make those conveniences prerequisites for a runbook, CI job, or production automation script unless the script explicitly installs and verifies them before use.
 
 | Situation | Prefer | Reason |
 |-----------|--------|--------|
@@ -576,7 +581,8 @@ A useful personal rule is to optimize the action you repeat, not the fact you st
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Starting a task without checking context | The previous question or terminal pane left kubeconfig pointed at a different cluster | Run `kubectl config use-context <name>` and confirm with `kubectl config current-context` before mutating commands. |
+| Reusing the previous exam session | The next task may target another host | Run `exit` to return to `base`, then use the new task’s SSH command. |
+| Reusing the wrong local context | A private workstation remembers the last cluster selected | Choose the intended practice context with `kubectl config use-context` and verify with `kubectl config current-context`. |
 | Searching only the default namespace | Many examples use `default`, so operators forget that system and app workloads often live elsewhere | Use `-n <namespace>` when the task names one, and use `-A` only for discovery across namespaces. |
 | Treating shell aliases as portable commands | Aliases are interactive shell features and are not guaranteed in scripts, CI, or another user's terminal | Write full `kubectl` in shared examples and reserve helper functions for your own shell. |
 | Hand-writing manifests from a blank file | The author tries to remember nested YAML fields under time pressure | Generate a client-side dry-run manifest, edit the specific fields, then validate before applying. |
@@ -586,15 +592,15 @@ A useful personal rule is to optimize the action you repeat, not the fact you st
 
 ## Quiz
 
-<details><summary>Question 1: You need to implement shell completion and kubectl command discovery in a fresh Bash terminal, but <code>&lt;TAB&gt;</code> does nothing after <code>kubectl get po</code>. What do you check first, and why?</summary>
+<details><summary>Question 1: You need to implement shell completion and kubectl command discovery in a fresh Bash terminal on your own workstation, but <code>&lt;TAB&gt;</code> does nothing after <code>kubectl get po</code>. What do you check first, and why?</summary>
 
 Check whether Bash completion is installed and whether the current shell loaded the `kubectl completion bash` output. The failure is in the shell interaction layer until proven otherwise, because the cluster can be healthy while the shell has no completion rules. Run `kubectl completion bash | head` to confirm `kubectl` can generate the script, then source it in Bash or add it to `.bashrc`. Only after completion rules load should you investigate live resource name completion and cluster access.
 
 </details>
 
-<details><summary>Question 2: A task names <code>cluster-b</code> and namespace <code>payments</code>, but <code>kubectl get po -n payments</code> shows healthy pods and the reported outage is missing. Diagnose the context and namespace drift risk.</summary>
+<details><summary>Question 2: Your private lab kubeconfig has contexts <code>cluster-a</code> and <code>cluster-b</code>. A drill names <code>cluster-b</code> and namespace <code>payments</code>, but <code>kubectl get po -n payments</code> shows healthy pods and the reported outage is missing. Diagnose the context and namespace drift risk.</summary>
 
-The first suspicion is that the terminal is still using the wrong context from a previous task. A namespace flag can be correct while the API server target is wrong, so the command may be listing `payments` in `cluster-a`. Run `kubectl config current-context`, switch with `kubectl config use-context cluster-b`, and confirm again before inspecting pods. This protects both the current score and any earlier work from accidental cross-cluster changes.
+Check `kubectl config current-context` on the practice workstation. If it shows `cluster-a`, the namespace flag selected `payments` on the wrong cluster. Run `kubectl config use-context cluster-b`, confirm the new context and repeat the query.
 
 </details>
 
@@ -606,7 +612,7 @@ Generate the base object with `kubectl create deployment web --image=nginx --dry
 
 <details><summary>Question 4: A Pod is stuck in <code>Terminating</code> during a disposable lab, and normal deletion does not complete. How do you decide whether to use immediate deletion?</summary>
 
-Inspect the Pod first with `kubectl get` and `kubectl describe` in the correct namespace, then decide whether the object is safe to remove without graceful shutdown. In a disposable exam lab, immediate deletion can be appropriate when the task is blocked and no durable state matters. In production, the same flags can hide finalizer, storage, or node problems that deserve diagnosis. The command is powerful, so the decision must be based on scope, context, and resource risk rather than impatience.
+Inspect the Pod and its YAML, including `metadata.finalizers`. Investigate pending cleanup and check whether another instance could safely run while the old process is still alive. Only consider force deletion if that overlap is safe. It cannot remove a finalizer or prove the old process has stopped.
 
 </details>
 
@@ -630,7 +636,7 @@ The `-A` discovery command found the object across all namespaces, but it did no
 
 ## Hands-On Exercise
 
-**Task**: Configure a shell workflow that supports completion, explicit context checks, YAML generation, and safe verification without relying on a single-letter `kubectl` alias. Use a disposable practice cluster or lab terminal, and keep every command readable enough that you could paste it into a runbook later.
+**Task**: Use a disposable practice cluster and your own Bash workstation for Tasks 1–4 and cleanup. Task 5 rehearses the separate live exam workflow.
 
 **Setup**:
 
@@ -719,22 +725,20 @@ The safe path is normal deletion after verifying that the Pod is the one you cre
 
 </details>
 
-### Task 5: Run a timed first-two-minutes exam routine
+### Task 5: Rehearse a CKA task handoff
 
-Start a timer and perform the terminal setup you would use at the beginning of an exam environment. Load completion, export the two optional variables, confirm context, list contexts, and run one harmless read-only command with a short Kubernetes resource name.
+Start a timer. If you have an SSH training lab, start on its base machine and use the connection command supplied by the lab. Otherwise, walk through the steps aloud. In the live exam, copy the exact SSH command from the task infobox on `base`.
 
 ```bash
-source <(kubectl completion bash)
-export do='--dry-run=client -o yaml'
-export now='--force --grace-period=0'
-kubectl config current-context
-kubectl config get-contexts
-kubectl get no
+# After connecting to the designated host, check the target.
+hostname
+# For a task that names kube-system, inspect that namespace.
+kubectl get po -n kube-system
 ```
 
 <details><summary>Solution</summary>
 
-The target is not a magic time; it is a smooth sequence with no guessing. You should finish with completion loaded, variables visible through `printf '%s\n' "$do"` and `printf '%s\n' "$now"`, a known current context, and a successful read-only node listing. If any step fails, fix the environment before beginning scored or production-impacting work.
+Compare the hostname with the task instructions before querying Pods. If the host is wrong, return to `base` and reconnect. When the task is complete, run `exit` and check that you are back on `base` before starting the next task.
 
 </details>
 
