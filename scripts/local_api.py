@@ -4217,28 +4217,29 @@ def _find_quality_board_module(repo_root: Path, module_key: str) -> dict[str, An
     report = _content_coverage_report(repo_root)
     rel = module_key.removesuffix(".md").removesuffix(".mdx")
     candidates = (f"{rel}.md", f"{rel}.mdx")
-    for page in report.get("pages", ()):
-        if isinstance(page, dict) and page.get("path") in candidates:
-            rel_path = str(page["path"])
-            return {
-                "path": rel_path, "title": str(page.get("title") or rel), "track": _quality_track_label(Path(rel_path)),
-                "status": _coverage_state_for_page(page), "acceptance_recorded": bool(page.get("acceptance_recorded")),
-                "receipt_status": str(page.get("receipt_status") or "missing"), "disposition": page.get("disposition"),
-                "reasons": list(page.get("reasons") or ()), "layers": dict(page.get("layers") or {}),
-                "work": dict(page.get("work") or {}), "coverage_health": str(report.get("coverage_health") or "unknown"),
-            }
-    if report.get("status") == "unavailable" and not report.get("pages"):
+    matched = next((p for p in report.get("pages", ()) if isinstance(p, dict) and p.get("path") in candidates), None)
+    if report.get("status") == "unavailable":
         docs_root = repo_root / "src" / "content" / "docs"
-        for rel_path in candidates:
-            if (docs_root / rel_path).is_file():
-                return {
-                    "path": rel_path, "title": _extract_page_title(docs_root, rel_path) or rel,
-                    "track": _quality_track_label(Path(rel_path)), "status": "unavailable",
-                    "acceptance_recorded": False, "receipt_status": "unavailable", "disposition": None,
-                    "reasons": list(report.get("errors") or ("Coverage unavailable",)),
-                    "layers": {}, "work": {"state": "unknown"}, "coverage_health": "unknown",
-                }
-    return None
+        rel_path = str(matched["path"]) if matched else next((c for c in candidates if (docs_root / c).is_file()), "")
+        if not rel_path:
+            return None
+        title = (str(matched.get("title") or "") if matched else "") or _extract_page_title(docs_root, rel_path) or rel
+        return {
+            "path": rel_path, "title": title, "track": _quality_track_label(Path(rel_path)), "status": "unavailable",
+            "acceptance_recorded": None, "receipt_status": "unavailable", "disposition": None,
+            "reasons": list(report.get("errors") or ("Coverage unavailable",)),
+            "layers": {}, "work": {"state": "unknown"}, "coverage_health": "unknown",
+        }
+    if matched is None:
+        return None
+    rel_path = str(matched["path"])
+    return {
+        "path": rel_path, "title": str(matched.get("title") or rel), "track": _quality_track_label(Path(rel_path)),
+        "status": _coverage_state_for_page(matched), "acceptance_recorded": bool(matched.get("acceptance_recorded")),
+        "receipt_status": str(matched.get("receipt_status") or "missing"), "disposition": matched.get("disposition"),
+        "reasons": list(matched.get("reasons") or ()), "layers": dict(matched.get("layers") or {}),
+        "work": dict(matched.get("work") or {}), "coverage_health": str(report.get("coverage_health") or "unknown"),
+    }
 
 
 def render_quality_board_page_html() -> str:
@@ -4329,8 +4330,9 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
 
     matched_path = str(module.get("path") or "")
     is_mdx = matched_path.endswith(".mdx")
-    state = {} if is_mdx else build_module_state(repo_root, module_key)
     rel = module_key.removesuffix('.md').removesuffix('.mdx')
+    api_key = rel[3:] if rel.startswith("uk/") else rel
+    state = {} if is_mdx else build_module_state(repo_root, api_key)
     diagnostics = state.get("diagnostics") if isinstance(state.get("diagnostics"), list) else []
     orchestration = state.get("orchestration") if isinstance(state.get("orchestration"), dict) else {}
     v2_orchestration = orchestration.get("v2") if isinstance(orchestration.get("v2"), dict) else {}
@@ -4387,7 +4389,8 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     badge_html = _badge(str(module.get("status") or "unreviewed"))
     work = module.get("work") if isinstance(module.get("work"), dict) else {}
     work_badge = _badge(str(work.get("state") or "unknown"))
-    acceptance_text = "Yes" if module.get("acceptance_recorded") else "No"
+    acceptance_val = module.get("acceptance_recorded")
+    acceptance_text = "Unknown" if acceptance_val is None else ("Yes" if acceptance_val else "No")
     health_text = html.escape(str(module.get("coverage_health") or "unknown"))
     receipt_text = html.escape(str(module.get("receipt_status") or "missing"))
     disposition_text = html.escape(str(module.get("disposition") or "unreviewed"))
@@ -4395,27 +4398,33 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     layers = module.get("layers") if isinstance(module.get("layers"), dict) else {}
     layers_text = html.escape(", ".join(f"{k}: {v}" for k, v in layers.items())) or "none"
     if is_mdx:
-        english_path = _relative_path(repo_root / "src" / "content" / "docs" / matched_path)
-        uk_candidate = repo_root / "src" / "content" / "docs" / "uk" / matched_path
-        ukrainian_path = _relative_path(uk_candidate) if uk_candidate.is_file() else ""
+        base_rel = matched_path[3:] if matched_path.startswith("uk/") else matched_path
+        en_file = repo_root / "src" / "content" / "docs" / base_rel
+        uk_file = repo_root / "src" / "content" / "docs" / "uk" / base_rel
+        en_disp = _relative_path(en_file) if en_file.is_file() else ""
+        uk_disp = _relative_path(uk_file) if uk_file.is_file() else ""
+        parts_src = [f"English: <code>{html.escape(en_disp)}</code>"] if en_disp else []
+        if uk_disp:
+            parts_src.append(f"Ukrainian: <code>{html.escape(uk_disp)}</code>")
+        source_links = " · ".join(parts_src) or '<span class="dim">not synced</span>'
     else:
         english_path = _relative_path(state.get("english_path"))
         ukrainian_path = _relative_path(state.get("ukrainian_path"))
-    source_links = (
-        f'<a href="/{english_path}">english</a> / <a href="/{ukrainian_path}">ukrainian</a>'
-        if english_path and ukrainian_path
-        else (
-            f'<a href="/{english_path}">english</a>'
-            if english_path
-            else '<span class="dim">not synced</span>'
+        source_links = (
+            f'<a href="/{english_path}">english</a> / <a href="/{ukrainian_path}">ukrainian</a>'
+            if english_path and ukrainian_path
+            else (
+                f'<a href="/{english_path}">english</a>'
+                if english_path
+                else '<span class="dim">not synced</span>'
+            )
         )
-    )
     safe_key_display = html.escape(str(state.get("module_key") or rel))
-    safe_rel = html.escape(rel, quote=True)
+    safe_api_key = html.escape(api_key, quote=True)
     module_only_kvs = "" if is_mdx else (
         f'      <div class="module-kv"><span class="module-kv-label">V2 pipeline</span><span class="module-kv-value">{html.escape(str(module_state.get("phase") or "none"))} · {html.escape(str(module_state.get("queue_state") or "n/a"))}</span></div>\n'
         f'      <div class="module-kv"><span class="module-kv-label">Translation V2</span><span class="module-kv-value">{html.escape(str(translation_state.get("phase") or "none"))} · {html.escape(str(translation_state.get("queue_state") or "n/a"))}</span></div>\n'
-        f'      <div class="module-kv"><span class="module-kv-label">API</span><span class="module-kv-value"><a href="/api/module/{safe_rel}/state">module state</a> · <a href="/api/module/{safe_rel}/orchestration/latest">orchestration</a></span></div>\n'
+        f'      <div class="module-kv"><span class="module-kv-label">API</span><span class="module-kv-value"><a href="/api/module/{safe_api_key}/state">module state</a> · <a href="/api/module/{safe_api_key}/orchestration/latest">orchestration</a></span></div>\n'
     )
     gates_empty = "<li>MDX page (Markdown module gates not applicable)</li>" if is_mdx else "<li>No active gates</li>"
 
