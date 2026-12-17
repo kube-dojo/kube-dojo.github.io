@@ -1142,7 +1142,24 @@ Write the owner down, then restore the one file the backup directory holds and p
 <summary>Solution</summary>
 
 ```bash
-cplab_node sh -c 'f=$(ls -A /etc/kubernetes/cplab-backup/); test -n "$f"; mv "/etc/kubernetes/cplab-backup/$f" /etc/kubernetes/manifests/' &&
+cplab_node sh -c '
+  backup=/etc/kubernetes/cplab-backup
+  manifests=/etc/kubernetes/manifests
+  entries=$(find "$backup" -mindepth 1 -maxdepth 1 -printf .) || exit 1
+  test "$entries" = . || exit 1
+  scheduler=kube-scheduler.yaml
+  controller=kube-controller-manager.yaml
+  if test -f "$backup/$scheduler"; then
+    f=$scheduler other=$controller
+  elif test -f "$backup/$controller"; then
+    f=$controller other=$scheduler
+  else
+    exit 1
+  fi
+  test ! -L "$backup/$f" && test -f "$manifests/$other" &&
+    test ! -e "$manifests/$f" && test ! -L "$manifests/$f" &&
+    mv "$backup/$f" "$manifests/"
+' &&
 cplab_wait_static_pod present kube-scheduler 60 &&
 cplab_wait_static_pod present kube-controller-manager 60 &&
 cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=180s &&
@@ -1152,6 +1169,8 @@ cplab_node ls -A /etc/kubernetes/cplab-backup/
 ```
 
 Expected results: both waits print `condition met`, then `deployment "drill-mystery" successfully rolled out`. The backup listing prints nothing, whichever file this run moved. The scheduler has recovered when the Pending Pods receive a node, and the controller manager has recovered when the missing ReplicaSet appears and the Deployment rolls out.
+
+**Lesson advice.** On a second run the empty directory fails the count check. The shell exits before the move and `&&` skips the waits. If recovery stops on the first run, inspect both directories. Even a hidden extra file makes the count ambiguous.
 
 </details>
 
@@ -1256,6 +1275,7 @@ drill_wait_static_pod present kube-scheduler 60 &&
 # Wait for the mirror to be Ready, then verify
 kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
 kubectl get pods -n kube-system -l component=kube-scheduler &&  # Running
+kubectl wait --for=condition=Ready pod/drill-pod --timeout=120s &&
 kubectl get pod drill-pod -o wide &&  # Running, with a node
 
 # Cleanup
@@ -1400,7 +1420,7 @@ Run the steps separately.
 Move the manifest back only after the container is gone and the mirror Pod is gone.
 Do not read either view on its own.
 
-After the runtime reports the container gone, the bounded wait checks both views before the block puts the manifest back. If it runs out of attempts, inspect the runtime and mirror Pod before proceeding.
+The helper makes up to 30 attempts to confirm absence. Both queries must succeed and return no matches on the same attempt. If the wait fails, the manifest stays in the backup directory. Check the runtime and mirror Pod, then resume at the absence check.
 
 **Lesson advice.**
 ```bash
@@ -1410,8 +1430,6 @@ sudo crictl ps --name kube-scheduler
 # 2. Move the manifest out. Wait until the runtime and the API agree it is gone, then move it back.
 sudo mkdir -p /etc/kubernetes/backup &&
 sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/ &&
-# Keep waiting while crictl fails: an error is not proof that the container is gone
-until ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]]; do sleep 2; done &&
 drill_wait_static_pod absent kube-scheduler 30 &&
 sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
 drill_wait_static_pod present kube-scheduler 60 &&
@@ -1517,7 +1535,7 @@ cplab_cleanup() {
   rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" || { printf '%s\n' "$recorded" > "$CPLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
   unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after
-  unset -f cplab cplab_node
+  unset -f cplab cplab_node cplab_wait_static_pod
 }
 if ! cplab_cleanup; then
   echo "cplab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
@@ -1534,6 +1552,8 @@ Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind
 
 This lesson uses the Kubernetes documentation and the Kubernetes v1.37.0 source tag. The kind and etcd references include kind v0.33.0 and etcd v3.7.0. Each entry names what it backs. <!-- exam-version-literal: example 1.37 -->
 
+- [POSIX Shell Command Language, §2.9.3](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) — a semicolon separates sequential commands, while `&&` runs the next command only after success.
+- [kubectl wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) — waiting for a named Pod's Ready condition with a timeout.
 - [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/) — the control plane and node components, with cloud-controller-manager and kube-proxy marked optional.
 - [Communication between Nodes and the Control Plane](https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/) — the hub-and-spoke pattern: nodes and components talk to the API server.
 - [Kubernetes API health endpoints](https://kubernetes.io/docs/reference/using-api/health-checks/) — `/livez` and `/readyz`, `/healthz` "deprecated (since Kubernetes v1.16)", the `verbose` and `exclude` parameters, individual checks such as `/livez/etcd`, and status codes for machines versus verbose text for humans. The output format (`[+]<check> ok`, `[-]<check> failed: reason withheld`, `readyz check passed` or HTTP 500 `readyz check failed`) is in [`staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go). <!-- exam-version-literal: historical 1.16 --> <!-- exam-version-literal: example 1.37 -->
