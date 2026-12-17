@@ -130,45 +130,7 @@ python scripts/translation_v2.py watchdog sweep
 
 End-to-end automation for the site-wide module rewrite (#388). Per item: codex (gpt-5.5, danger) writes → gemini cross-family review → auto-merge on APPROVE → cleanup. Held PRs (APPROVE_WITH_NITS / NEEDS CHANGES) surface for orchestrator triage.
 
-### Primary entry point: `run_388_batch.py`
-
-Single E2E command. Builds the bucket from the local API, dispatches, cleans up, prints summary.
-
-```bash
-# See available tracks + critical-mod counts
-python scripts/quality/run_388_batch.py --list-tracks
-
-# Run one fine-grained track (KCNA, KCSA, CKA, CKAD, CKS, "Platform Toolkits", ...)
-python scripts/quality/run_388_batch.py --track KCSA
-
-# Run a top-level alias (mirrors site-nav tab)
-python scripts/quality/run_388_batch.py --track certifications   # = k8s/
-python scripts/quality/run_388_batch.py --track platform-engineering  # = platform/
-
-# Use a curated module list (skip auto-build)
-python scripts/quality/run_388_batch.py --input scripts/quality/my-list.txt
-
-# Preview without dispatching anything
-python scripts/quality/run_388_batch.py --track CKAD --dry
-```
-
-**Top-level aliases** (map to filesystem prefixes):
-| Alias | Prefix |
-|------|------|
-| `certifications` | `k8s/` |
-| `platform-engineering` | `platform/` |
-| `fundamentals` | `prerequisites/` + `linux/` |
-| `cloud` | `cloud/` |
-| `on-premises` | `on-premises/` |
-| `ai` | `ai/` |
-| `ai-ml-engineering` | `ai-ml-engineering/` |
-
-**API integration** (replaces ad-hoc filters):
-- `/api/quality/upgrade-plan?target=5.0` — pre-bucketed candidates
-- `/api/quality/board` — filters out already-shipped modules
-- `/api/pipeline/leases` — skips modules currently leased by another worker (per CLAUDE.md "Before you claim work")
-
-### Building blocks (run_388_batch chains these; also runnable standalone)
+### Building blocks (standalone #388 tools)
 
 #### `verify_module.py` — the canonical contract
 
@@ -219,7 +181,7 @@ python scripts/quality/cleanup_388_pilot.py --input <file> --no-fetch
 
 ### Held-PR triage (manual, per C3 deliberation)
 
-Held PRs require orchestrator judgment — the C3 fix-up lane was deliberated in `ab discuss day3-388` (2026-05-02). The summary at the end of `run_388_batch.py` lists each held PR with its gemini review URL:
+Held PRs require orchestrator judgment — the C3 fix-up lane was deliberated in `ab discuss day3-388` (2026-05-02). Each held PR surfaces with its gemini review URL:
 
 - **APPROVE_WITH_NITS** (URL fix, redundant alias, typo, single-line removal) → fix inline on the branch + `gh pr merge --squash --delete-branch <num>`
 - **NEEDS CHANGES** (structural failure, missing section, or a reviewer-confirmed loss of needed explanation or added padding) → close PR, or re-dispatch codex on the existing branch with the gemini review as the brief:
@@ -231,5 +193,5 @@ Held PRs require orchestrator judgment — the C3 fix-up lane was deliberated in
 ### Operational risks (when running solo)
 
 1. **Codex auth expiry** — batch silently dies. Run `codex login` before launching.
-2. **Gemini 429** — under load `gemini-3.1-pro-preview` returns "no capacity." Fall back: `KUBEDOJO_GEMINI_REVIEW_MODEL=gemini-3-flash-preview python scripts/quality/run_388_batch.py ...`.
+2. **Gemini 429** — under load `gemini-3.1-pro-preview` returns "no capacity." Fall back via `KUBEDOJO_GEMINI_REVIEW_MODEL=gemini-3-flash-preview`.
 3. **Process death mid-batch** — no resume support today; manually edit the input file to skip already-merged modules and relaunch.

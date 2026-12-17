@@ -44,10 +44,10 @@ local_api = _load_module()
 ui_fragments = _load_ui_fragments()
 
 
-POLL_PAGES = ("/quality",)
+POLL_PAGES = ("/quality", "/uk")
 
 SET_POLL_TS_CALL_SITES = (
-    ("/quality", "setPollTs($('#last-updated'), board)"),
+    ("/uk", "setPollTs($('#last-updated'), board)"),
 )
 
 

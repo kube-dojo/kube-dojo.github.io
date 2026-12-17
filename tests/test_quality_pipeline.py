@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from scripts.quality import pipeline, run_388_batch, stages
+from scripts.quality import pipeline, stages
 
 
 def test_cmd_cleanup_banners_releases_state_lease_before_cleanup(monkeypatch, capsys: pytest.CaptureFixture):
@@ -54,39 +54,6 @@ def test_cmd_cleanup_banners_releases_state_lease_before_cleanup(monkeypatch, ca
     assert calls == [False]
     assert "Fixed: 0, Failed: 1" in out
     assert "Failed to clean banner for platform-module-1.9-foo" in out
-
-
-def test_run_388_batch_normalizes_lease_module_keys(monkeypatch):
-    payload = {
-        "active": [
-            {"path": "src/content/docs/platform/module-1.9-foo.md"},
-            {"module_key": "/platform/module-1.9-bar"},
-            {"module_path": "k8s/module-1.9-baz.md"},
-        ],
-    }
-    monkeypatch.setattr(run_388_batch, "api_get", lambda _path: payload)
-    leases = run_388_batch.fetch_active_leases()
-    assert leases == {
-        "platform/module-1.9-foo",
-        "platform/module-1.9-bar",
-        "k8s/module-1.9-baz",
-    }
-
-    plan = {
-        "tracks": [
-            {
-                "track": "platform",
-                "modules": [
-                    {"path": "platform/module-1.9-foo.md"},
-                    {"path": "platform/module-1.9-bar.md"},
-                ],
-            }
-        ]
-    }
-    selected, reasons = run_388_batch.select_modules("platform", plan, {}, leases, {})
-    assert selected == []
-    assert "  skip [leased]    platform/module-1.9-foo.md" in reasons[0]
-    assert "  skip [leased]    platform/module-1.9-bar.md" in reasons[1]
 
 
 def test_commit_ledger_row_restores_staged_and_worktree_on_commit_error(monkeypatch, tmp_path: Path):

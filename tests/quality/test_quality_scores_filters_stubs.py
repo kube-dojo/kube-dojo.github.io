@@ -111,21 +111,6 @@ def test_redirect_stub_excluded(tmp_path: Path) -> None:
     assert stub_path not in scored_paths
     assert scores["count"] == 1
 
-    board = local_api.build_quality_board(tmp_path)
-    board_paths = {module["path"] for module in board["modules"]}
-    assert real_path in board_paths
-    assert stub_path not in board_paths
-    assert board["totals"]["total"] == 1
-
-
-def test_upgrade_plan_has_generated_at(tmp_path: Path) -> None:
-    before = int(time.time()) - 5
-    plan = local_api.build_quality_upgrade_plan(tmp_path)
-    after = int(time.time()) + 5
-
-    assert isinstance(plan["generated_at"], int)
-    assert before <= plan["generated_at"] <= after
-
 
 def test_sample_back_catalog_stratification() -> None:
     eligible = [

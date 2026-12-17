@@ -65,9 +65,8 @@ curl -s http://127.0.0.1:8768/api/content/coverage
 # Legacy module frontmatter flags plus bound source counts, not full acceptance.
 curl -s http://127.0.0.1:8768/api/tracks/readiness
 
-# Live heuristic rubric scores and quality board.
+# Live heuristic rubric scores (not page acceptance).
 curl -s http://127.0.0.1:8768/api/quality/scores
-curl -s http://127.0.0.1:8768/api/quality/board
 
 # Zombie workers + stuck jobs + unresolved dead-letters in one call.
 curl -s http://127.0.0.1:8768/api/pipeline/v2/stuck
