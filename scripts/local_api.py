@@ -2898,6 +2898,12 @@ _ARTIFACT_EXCLUDED_PATHS = frozenset({
     "docs/codex-routing-smoke.md",
     "docs/audits/2026-05-21-calibration-wave-ab-results.html",
     "docs/audits/2026-05-21-calibration-wave-cd-results.html",
+    "docs/research/agent-activity-matrix-2026-05-18.html",
+    "docs/research/agent-delegation-matrix.md",
+    "docs/research/calibration-deepseek-flash-2026-05-18.html",
+    "docs/research/fact-grounding-calibration-2026-04-12.md",
+    "docs/research/writer-calibration-2026-04-12.md",
+    "docs/research/writer-calibration-RIGOROUS-2026-04-12.md",
 })
 _ARTIFACT_ASSET_TYPES = {
     ".css": "text/css; charset=utf-8",
@@ -2957,11 +2963,11 @@ def _resolve_artifact_path(repo_root: Path, rel_path: str) -> Path | None:
     if any(part in ("", ".", "..") for part in parts):
         return None
 
-    candidate = (repo_root / rel_path).resolve()
-    repo = repo_root.resolve()
     try:
+        candidate = (repo_root / rel_path).resolve()
+        repo = repo_root.resolve()
         canonical_rel = candidate.relative_to(repo).as_posix()
-    except ValueError:
+    except (OSError, RuntimeError, ValueError):
         return None
     if canonical_rel in _ARTIFACT_EXCLUDED_PATHS or rel_path in _ARTIFACT_EXCLUDED_PATHS:
         return None
