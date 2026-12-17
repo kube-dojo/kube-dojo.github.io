@@ -7,11 +7,11 @@ revision_pending: false
 en_commit: "7accae62a939aa38e509bb406d28245ff527f993"
 en_file: "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
 calque_review:
-  reviewed_at: "2026-06-22"
+  reviewed_at: "2026-12-17"
   detector_version: "v2"
   status: "reviewed"
   flags_resolved: 1
-  content_sha: "738e4cecf01f2730ea486d0e5480bf3a245d16412935539040bd507d364f671a"
+  content_sha: "46c1c65e363fb19f4e2ea93799fde4755324941ae84c0d0d476f2574e6b8f4c9"
 ---
 
 > **Складність**: `[СЕРЕДНЯ]` — основа для кожного завдання з усунення несправностей на CKA та для реальної роботи з реагування на інциденти у продакшені
@@ -497,7 +497,7 @@ spec:
     command:
     - sh
     - -c
-    - echo "starting demo"; sleep 2; echo "failing now"; exit 1
+    - echo "starting demo"; sleep 30; echo "failing now"; exit 1
 EOF
 ```
 
@@ -513,7 +513,7 @@ kubectl get pod crash-demo -n method-demo
 kubectl describe pod crash-demo -n method-demo
 ```
 
-Перейдіть до попередніх логів, бо поточний контейнер міг уже перезапуститися. [Прапорець `--previous` запитує логи останнього завершеного екземпляра](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), а саме там і живе повідомлення про крах. На швидких кластерах зачекайте кілька секунд після першого перезапуску, перш ніж запускати `--previous`; kubelet міг ще не скинути буфер логів попереднього екземпляра.
+Перейдіть до попередніх логів, бо поточний контейнер міг уже перезапуститися. [Прапорець `--previous` запитує логи останнього завершеного екземпляра](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), а саме там і живе повідомлення про крах. Попередній екземпляр з'являється лише після першого перезапуску, тож запускайте команду, коли `RESTARTS` показує щонайменше `1`, а `STATUS` — `Running`; до того kubectl поверне помилку замість логів. Поки под чекає на перезапуск (`STATUS` показує `Error` або `CrashLoopBackOff`), kubectl може вивести `unable to retrieve container logs for containerd://...` і завершитися з кодом `0`, так і не показавши логів. Тоді дочекайтеся, доки `STATUS` знову покаже `Running`, і повторіть команду: кожен екземпляр працює близько 30 секунд.
 
 ```bash
 kubectl logs crash-demo -n method-demo --previous
@@ -1159,11 +1159,13 @@ spec:
     command:
     - sh
     - -c
-    - echo "booting"; sleep 2; echo "configured failure"; exit 1
+    - echo "booting"; sleep 30; echo "configured failure"; exit 1
 EOF
 ```
 
 Використовуйте метод по порядку. Спостерігайте статус, інспектуйте `describe`, прочитайте попередні логи й підтвердьте код виходу. Потім вирішіть, яка зміна змусила б под припинити падати.
+
+Команді `logs --previous` потрібен попередній екземпляр контейнера, тож спершу дочекайтеся, доки `RESTARTS` покаже щонайменше `1`, а `STATUS` — `Running`. Поки под чекає на перезапуск (`STATUS` показує `Error` або `CrashLoopBackOff`), вона може вивести `unable to retrieve container logs for containerd://...` і завершитися з кодом `0`. Це не логи попереднього екземпляра, а код виходу з JSONPath тоді з'явиться в кінці того самого рядка. У такому разі повторіть команди, коли `STATUS` знову покаже `Running`: кожен екземпляр працює близько 30 секунд.
 
 ```bash
 kubectl get pod crash-pod -n troubleshoot-lab
