@@ -522,25 +522,22 @@ k get pod once
 k delete pod once
 ```
 
-When a Service test fails, do not jump straight to application debugging. Work from the network object backward. First confirm the Service exists in the namespace. Then confirm it has a selector. Then confirm endpoint slices exist for matching Pods. Then confirm the Pods are Ready. This sequence prevents you from reading logs for an application that the Service does not even select.
+Run these checks in the namespace of the `backend` Service. Compare its selector with the Pod labels, then use the [Service name label](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) to find all its EndpointSlices.
 
 ```bash
 k get svc backend
 k describe svc backend
-k get endpointslices -l kubernetes.io/service-name=backend
+k get endpointslices -l kubernetes.io/service-name=backend -o yaml
 k get pods --show-labels
 ```
 
-EndpointSlices are the modern way Kubernetes tracks Service backends. You may still see examples using `k get endpoints`, and that can be useful, but EndpointSlices give more current detail on newer clusters. In CKAD practice, either can reveal the most important fact: whether the Service currently has backends.
+Read the `endpoints` lists across all returned slices. If there are no entries, check whether any Pod matches every selector label. If matching Pods exist, check their IPs and whether the controller has updated the slices.
 
-```bash
-k get endpoints backend
-k get endpointslices -l kubernetes.io/service-name=backend -o wide
-```
+For each address, read [the endpoint conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions). An endpoint with `conditions.ready: false` is present but unready. Check for termination and inspect the Pod's readiness probe and events.
 
 > **Stop and think**: A Service exists, and DNS resolves, but `wget http://backend` times out. What should you inspect before changing the application image?
 
-Inspect the Service selector and the backend Pods' labels before changing the image. A selector mismatch creates a perfectly valid Service with no useful backends. [If EndpointSlices are empty, the request has nowhere to go. If endpoints exist but the request still fails, then check container ports, readiness, logs, and application behavior](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/).
+[Check the Service](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/) for a client-facing port of 80, then check selection and readiness as above. If an endpoint is ready, try its Pod IP and the port listed in the slice from the test Pod. A wrong numeric `targetPort` can send traffic to a port where the application isn't listening.
 
 ```bash
 k describe svc backend
@@ -910,7 +907,7 @@ The debugging principle is consistent: locate the layer that owns the behavior, 
    <details>
    <summary>Answer</summary>
 
-   Collect Service selector and endpoint evidence first. Run `k describe svc backend`, `k get pods --show-labels`, and `k get endpointslices -l kubernetes.io/service-name=backend -o wide`. If EndpointSlices are empty, the Service selector does not match ready Pods, so editing the image would not address the routing problem. If endpoints exist, then inspect target ports, readiness, and application logs with `k describe pod -l app=backend` and `k logs -l app=backend --tail=20`. The important reasoning step is separating Service routing from application behavior.
+   In the Service's namespace, run `k describe svc backend`, `k get pods --show-labels`, and `k get endpointslices -l kubernetes.io/service-name=backend -o yaml`. If there are no endpoint entries, compare the selector with Pod labels. If an address has `conditions.ready: false`, check termination and Pod readiness. For a ready address, compare the slice port with the application's listening port and test that address and port directly. A Running Pod can fail readiness, and a ready Pod can still receive traffic on the wrong port.
 
    </details>
 
