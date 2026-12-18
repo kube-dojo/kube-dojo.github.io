@@ -15,7 +15,7 @@ lab:
 >
 > **Time to Complete**: 20-30 minutes
 >
-> **Prerequisites**: CKA curriculum completed (recommended) or Kubernetes fundamentals. For local Kubernetes v{{exam-version ckad}} practice, have Bash, a running container provider such as Docker, kind v0.33.0 and `kubectl` v{{exam-version ckad}} ready.
+> **Prerequisites**: CKA curriculum completed (recommended) or Kubernetes fundamentals. For the local Kubernetes v1.37 kind image, have Bash, a running container provider such as Docker, kind v0.33.0 and `kubectl` v1.37 ready. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -25,7 +25,7 @@ After completing this module, you will be able to:
 
 - **Compare** CKAD and CKA responsibilities using exam domains, weights, and developer-facing resource patterns.
 - **Design** a weighted study plan that prioritizes environment, configuration, security, deployment, networking, observability, and design-build practice.
-- **Implement** a Kubernetes v{{exam-version ckad}} practice environment with kind, kubectl dry-run manifests, Jobs, CronJobs, probes, and context checks.
+- **Implement** a Kubernetes v1.37 practice environment with kind, kubectl dry-run manifests, Jobs, CronJobs, probes, and context checks. <!-- exam-version-literal: example 1.37 -->
 - **Debug** exam workflow pitfalls involving context switching, task triage, probes, multi-container pods, logs, and cleanup.
 
 ## Why This Module Matters
@@ -126,9 +126,9 @@ A useful four-block plan over two weeks uses the weights as guardrails rather th
 
 ### Local practice
 
-Use Kubernetes v{{exam-version ckad}} for these drills. The [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) list that minor for CKAD. Recheck the FAQ before your exam. The patch and digest below come from the [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and pin both local nodes to the same build.
+The CKAD exam runs Kubernetes v{{exam-version ckad}}. The [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) list that minor for CKAD. Recheck the FAQ before your exam. The patch and digest below come from the [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and pin both local nodes to the same build.
 
-Install and start Docker or another [kind provider](https://kind.sigs.k8s.io/docs/user/quick-start/), install kind v0.33.0 and `kubectl` v{{exam-version ckad}}, then run this in Bash. The worker gives your Pods somewhere to run while the control plane manages the cluster.
+Install and start Docker or another [kind provider](https://kind.sigs.k8s.io/docs/user/quick-start/), install kind v0.33.0 and a `kubectl` client matching the node image’s Kubernetes minor, then run this in Bash. The worker gives your Pods somewhere to run while the control plane manages the cluster.
 
 ```bash
 # Create a multi-node CKAD practice cluster
@@ -144,7 +144,7 @@ EOF
 kind create cluster --config ckad-cluster.yaml --name ckad-prep
 ```
 
-Run `kubectl config current-context` and expect `kind-ckad-prep`. If it differs, check `kubectl config get-contexts` and select the practice cluster before proceeding. Run `kubectl version` and check that **Server Version** starts with v{{exam-version ckad}}. A matching client alone tells you nothing about the cluster you reached.
+Run `kubectl config current-context` and expect `kind-ckad-prep`. If it differs, check `kubectl config get-contexts` and select the practice cluster before proceeding. Run `kubectl version` and check that **Server Version** starts with `v1.37.` for the pinned node image. A matching client alone tells you nothing about the cluster you reached.
 
 ### Your computer on exam day
 
@@ -484,7 +484,7 @@ The decision rule is simple: use this module to decide what to practice and how 
 - **CKA launched in 2017, and CKAD followed in May 2018.** CKAD was created for developers who design, build, configure, and expose applications on Kubernetes without necessarily managing the cluster itself.
 - **The current CNCF CKAD page lists five domains with weights of 20%, 20%, 15%, 25%, and 20%.** Those numbers are a planning tool because the largest domain is environment, configuration, and security.
 - **The CKAD exam is performance-based and runs for approximately two hours.** That format rewards command-line execution and verification, not just knowing resource definitions in theory.
-- **Practice on Kubernetes v{{exam-version ckad}}.** Check the server version when you reuse an existing cluster.
+- **Check the server version when reusing a practice cluster.** Compare it with the Kubernetes minor in the kind node image above.
 
 ## Common Mistakes
 
@@ -615,7 +615,7 @@ Now expand the same workflow with progressive tasks. Each task should produce ob
 
 **Success Criteria**: Confirm the CKAD job is application delivery, name three developer-weighted topics, and explain why a shared object name is not a shared exam task.
 
-- [ ] **Confirm `kind-ckad-prep` and a Kubernetes v{{exam-version ckad}} server locally. Explain how to reach the exam task host from `base` and return.**
+- [ ] **Confirm `kind-ckad-prep` and a Kubernetes v1.37 server locally. Explain how to reach the exam task host from `base` and return.** <!-- exam-version-literal: example 1.37 -->
 - [ ] **Create and expose the `ckad-test` Deployment, then verify the Service and selected Pods.**
 - [ ] **Generate dry-run YAML for a Pod, Deployment, and ClusterIP Service, then inspect the generated files before applying anything.**
 - [ ] **Create one Job and one CronJob, verify their resources, and explain why neither should be a Deployment.**
