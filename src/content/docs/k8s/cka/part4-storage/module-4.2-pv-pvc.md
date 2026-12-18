@@ -161,12 +161,14 @@ spec:
     storage: 10Gi
   accessModes:
     - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Delete
+  persistentVolumeReclaimPolicy: Retain
   storageClassName: manual
   hostPath:
     path: /mnt/data
     type: DirectoryOrCreate
 ```
+
+When the claim is deleted, `Retain` leaves the PV `Released` and the data on the node. The administrator must verify who owns the data and arrange recovery or approved cleanup before reuse. The test-only `hostPath` deleter refuses `/mnt/data`, so choosing `Delete` here would leave reclamation unfinished.
 
 An NFS PV demonstrates a shared network filesystem. Multiple nodes can reach the same export, so RWX becomes possible when the NFS server and export permissions are configured correctly. The tradeoff is that the NFS server becomes part of the application dependency chain. A Kubernetes manifest can request RWX, but it cannot make a slow, unavailable, or incorrectly exported NFS server behave like resilient storage.
 
@@ -187,7 +189,7 @@ spec:
     path: /exports/share
 ```
 
-A local PV is different from `hostPath` because it is an explicit PersistentVolume object with scheduling information. The required `nodeAffinity` tells Kubernetes where the storage exists, allowing the scheduler to place consuming Pods on the correct node. Without that affinity, a Pod could be scheduled to a node that does not have `/mnt/disks/ssd1`, and the mount failure would look like a storage problem even though the real issue is missing topology metadata.
+The API server rejects a `local` PV without `spec.nodeAffinity` at creation. Before submitting this manifest, verify that the node with `/mnt/disks/ssd1` has the label `kubernetes.io/hostname=worker-node-1`. The scheduler uses that label to place Pods that consume the volume. It cannot verify where you installed the disk.
 
 ```yaml
 apiVersion: v1
@@ -236,7 +238,7 @@ metadata:
   namespace: production              # PVCs are namespaced!
 spec:
   accessModes:
-    - ReadWriteOnce                  # Must match or be subset of PV
+    - ReadWriteMany                  # Listed by pv-nfs-data
   volumeMode: Filesystem
   resources:
     requests:
@@ -247,6 +249,8 @@ spec:
       type: nfs
       environment: production
 ```
+
+Compare `data-claim` with `pv-nfs-data` above. Both use the `manual` class and `Filesystem` mode, the two labels match, and 100Gi covers the 50Gi request. The PV must explicitly list every requested access mode. Asking for `ReadWriteOnce` would exclude this PV even though it advertises `ReadWriteMany`. To mount it, replace `nfs-server.example.com` with a reachable NFSv4.1 server that exports `/exports/data` read-write to the consuming nodes.
 
 Kubernetes binds a PVC to a PV when the class, requested access mode, volume mode, capacity, and selector constraints are compatible. A selector can narrow the eligible PV set by label, and `volumeName` can ask for one PV by name. If the requested PV is already bound to another claim, the new claim remains pending because PV/PVC binding is one-to-one. Kubernetes will not steal a PV just because a newer claim is more specific.
 
@@ -580,7 +584,7 @@ The matching anti-pattern is treating PVCs as magic shared folders. A PVC does n
 | One RWO PVC mounted by a scaled Deployment | Multi-attach errors or accidental single-node coupling | Use RWX storage or StatefulSet `volumeClaimTemplates` |
 | Omitted `storageClassName` for manual binding | Default class may trigger dynamic provisioning | Set `storageClassName: ""` on both no-class PV and PVC |
 | `Delete` reclaim policy on valuable data | Claim deletion can remove the backend storage | Use `Retain` and document the recovery workflow |
-| Local PV without node affinity | Pod can schedule where the disk does not exist | Declare required node affinity and prefer `WaitForFirstConsumer` |
+| Creating a `local` PV without `spec.nodeAffinity` | The API server rejects the PV | Verify the disk's node and specify its hostname label in the manifest before retrying creation |
 
 Scaling considerations follow directly from these patterns. Shared filesystems simplify multi-reader or multi-writer workloads, but they centralize performance and availability around a network service. Block volumes deliver strong performance for a single writer, but they rarely solve shared write semantics. Local disks can be fast, but they tie data availability to node health. A strong design names the tradeoff instead of hiding it behind a generic claim.
 
@@ -617,7 +621,7 @@ Use this mental flow during troubleshooting as well as design. If a claim is `Pe
 | Multi-replica Deployment fails with one RWO claim | RWO permits one node, not a shared multi-node writer design | Use RWX-capable storage or give each replica its own claim through a StatefulSet |
 | Valuable data disappears after claim deletion | The dynamically provisioned PV inherited `Delete` reclaim policy from the StorageClass | Use `Retain` for data that requires manual recovery, and document cleanup steps |
 | Released PV cannot bind to a new claim | The old `claimRef` still points at the deleted PVC identity | Verify data handling, then remove `claimRef` or recreate the PV around the backend |
-| Local PV causes mount failures on another node | The PV did not declare required node affinity for the physical disk location | Add `nodeAffinity` and use a StorageClass with `WaitForFirstConsumer` when appropriate |
+| Pod stays `Pending` with a bound local volume | The only node matching the PV's affinity is offline | Check Pod events, the PV's selector, and node readiness. Restore the node with its disk or involve the storage administrator in recovery |
 | Pod cannot find a claim that already exists elsewhere | PVCs are namespaced, while PVs are cluster-scoped | Create the Pod and PVC in the same namespace or create a separate claim for that namespace |
 
 ## Quiz
@@ -658,9 +662,9 @@ Omitting `storageClassName` lets defaulting assign the cluster's default Storage
 </details>
 
 <details>
-<summary>Question 6: A local PV points at <code>/mnt/disks/ssd1</code> on <code>worker-node-1</code>, but the Pod schedules to <code>worker-node-2</code> and fails to mount. What field is missing, and why is it not needed for NFS?</summary>
+<summary>Question 6: You submit a local PV for <code>/mnt/disks/ssd1</code> without <code>spec.nodeAffinity</code>. When does it fail? How would you target the disk on <code>worker-node-1</code>, and why can NFS work without this constraint?</summary>
 
-The local PV is missing required node affinity that tells the scheduler where the physical disk exists. NFS is network-accessible when correctly configured, so the storage path is not tied to one Kubernetes node in the same way. Add node affinity for `kubernetes.io/hostname=worker-node-1`, and prefer `WaitForFirstConsumer` for local storage classes so scheduling and binding happen with topology in mind.
+The API server rejects the create request with `Local volume requires node affinity`. No PV exists for a claim to bind to. An NFS export can be reached over the network from any node with access. For the local disk, verify the hostname label and include this block under `spec` before resubmitting the PV.
 
 ```yaml
 nodeAffinity:
@@ -672,6 +676,8 @@ nodeAffinity:
         values:
         - worker-node-1
 ```
+
+If that node later goes offline, a new Pod using the bound claim can stay `Pending`. The hostname constraint is immutable by default, and pointing it at another node would not move the data. Preserve the disk and coordinate recovery with the storage administrator.
 
 </details>
 
@@ -966,6 +972,9 @@ Before you delete a `Pending` PVC on a lab cluster, what two objects should you 
 
 ## Sources
 
+- [Kubernetes access-mode matching](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L346-L359)
+- [Kubernetes hostPath deletion check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L354-L359)
+- [Kubernetes local PV validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2215-L2225) and [node affinity update rules](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2316-L2319)
 - https://kubernetes.io/docs/concepts/storage/persistent-volumes/
 - https://v1-35.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/
 - https://kubernetes.io/docs/concepts/storage/storage-classes/
