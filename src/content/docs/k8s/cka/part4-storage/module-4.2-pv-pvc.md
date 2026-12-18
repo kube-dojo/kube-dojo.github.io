@@ -168,7 +168,7 @@ spec:
     type: DirectoryOrCreate
 ```
 
-When the claim is deleted, `Retain` leaves the PV `Released` and the data on the node. The administrator must verify who owns the data and arrange recovery or approved cleanup before reuse. Kubernetes v1.37's test-only `hostPath` deleter refuses `/mnt/data`, so choosing `Delete` here would leave reclamation unfinished.
+When the claim is deleted, `Retain` leaves the PV `Released` and the data on the node. The administrator must verify who owns the data and arrange recovery or approved cleanup before reuse. The test-only `hostPath` deleter refuses `/mnt/data`, so choosing `Delete` here would leave reclamation unfinished.
 
 An NFS PV demonstrates a shared network filesystem. Multiple nodes can reach the same export, so RWX becomes possible when the NFS server and export permissions are configured correctly. The tradeoff is that the NFS server becomes part of the application dependency chain. A Kubernetes manifest can request RWX, but it cannot make a slow, unavailable, or incorrectly exported NFS server behave like resilient storage.
 
@@ -972,9 +972,9 @@ Before you delete a `Pending` PVC on a lab cluster, what two objects should you 
 
 ## Sources
 
-- [Kubernetes v1.37 access-mode matching](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L346-L359)
-- [Kubernetes v1.37 hostPath deletion check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L354-L359)
-- [Kubernetes v1.37 local PV validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2215-L2225) and [node affinity update rules](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2316-L2319)
+- [Kubernetes access-mode matching](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L346-L359)
+- [Kubernetes hostPath deletion check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L354-L359)
+- [Kubernetes local PV validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2215-L2225) and [node affinity update rules](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2316-L2319)
 - https://kubernetes.io/docs/concepts/storage/persistent-volumes/
 - https://v1-35.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/
 - https://kubernetes.io/docs/concepts/storage/storage-classes/
