@@ -15,7 +15,7 @@ lab:
 >
 > **Time to Complete**: 20-30 minutes
 >
-> **Prerequisites**: CKA curriculum completed (recommended) or Kubernetes fundamentals
+> **Prerequisites**: CKA curriculum completed (recommended) or Kubernetes fundamentals. For the local Kubernetes v1.37 kind image, have Bash, a running container provider such as Docker, kind v0.33.0 and `kubectl` v1.37 ready. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -25,7 +25,7 @@ After completing this module, you will be able to:
 
 - **Compare** CKAD and CKA responsibilities using exam domains, weights, and developer-facing resource patterns.
 - **Design** a weighted study plan that prioritizes environment, configuration, security, deployment, networking, observability, and design-build practice.
-- **Implement** a Kubernetes 1.35+ practice environment with kind, kubectl dry-run manifests, Jobs, CronJobs, probes, and context checks.
+- **Implement** a Kubernetes v1.37 practice environment with kind, kubectl dry-run manifests, Jobs, CronJobs, probes, and context checks. <!-- exam-version-literal: example 1.37 -->
 - **Debug** exam workflow pitfalls involving context switching, task triage, probes, multi-container pods, logs, and cleanup.
 
 ## Why This Module Matters
@@ -49,7 +49,7 @@ The original comparison is still the right starting point because it separates s
 | **Exam Duration** | 2 hours | 2 hours |
 | **Passing Score** | 66% | 66% |
 | **Questions** | ~15-20 tasks | ~15-20 tasks |
-| **Clusters** | Multiple contexts | Multiple contexts |
+| **Task access** | SSH to the designated host | SSH to the designated host |
 
 If you completed CKA recently, you can carry over a meaningful base. You should not spend your first CKAD week relearning what a Pod is, how labels connect a Service to endpoints, or how a Deployment creates ReplicaSets. You should instead convert that knowledge into developer-speed workflows: generate a manifest quickly, edit the fields that matter, apply it, inspect status, read logs, and clean up. CKA gives you vocabulary; CKAD rewards how quickly you can turn that vocabulary into running application resources.
 
@@ -124,9 +124,11 @@ A useful four-block plan over two weeks uses the weights as guardrails rather th
 
 ## Practice Environment and Command Workflow
 
-You need a practice environment that is disposable, repeatable, and close enough to the exam to build useful habits. For this curriculum, use Kubernetes 1.35 or later and a current `kubectl` client. A local kind cluster is a good fit because you can create resources, break them, delete them, and rebuild the cluster without waiting on a shared environment. The point is not to reproduce every exam detail. The point is to make repetition cheap enough that you actually repeat.
+### Local practice
 
-The original module used kind for the practice cluster, and that remains the recommended baseline. A multi-node cluster is helpful even when most CKAD work happens at the application layer because it keeps your mental model honest. Pods schedule onto workers, Services select endpoints, and events report the same kinds of scheduling and image-pull problems you will see elsewhere. You do not need to tune control-plane internals for CKAD, but you do need an environment where Kubernetes behaves like Kubernetes.
+The CKAD exam runs Kubernetes v{{exam-version ckad}}. The [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) list that minor for CKAD. Recheck the FAQ before your exam. The patch and digest below come from the [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and pin both local nodes to the same build.
+
+Install and start Docker or another [kind provider](https://kind.sigs.k8s.io/docs/user/quick-start/), install kind v0.33.0 and a `kubectl` client matching the node image’s Kubernetes minor, then run this in Bash. The worker gives your Pods somewhere to run while the control plane manages the cluster.
 
 ```bash
 # Create a multi-node CKAD practice cluster
@@ -135,12 +137,30 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
 - role: control-plane
+  image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 - role: worker
+  image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 EOF
 kind create cluster --config ckad-cluster.yaml --name ckad-prep
 ```
 
-After the cluster exists, treat `kubectl` context as part of every exercise. The CKAD exam uses multiple contexts, and many wrong answers start with correct YAML applied to the wrong cluster or namespace. Your local drill should always include three checks before serious work: current context, target namespace, and the resource names already present. This sounds slow until you lose more time debugging a resource that was never created where you thought it was.
+Run `kubectl config current-context` and expect `kind-ckad-prep`. If it differs, check `kubectl config get-contexts` and select the practice cluster before proceeding. Run `kubectl version` and check that **Server Version** starts with `v1.37.` for the pinned node image. A matching client alone tells you nothing about the cluster you reached.
+
+### Your computer on exam day
+
+Run the [PSI system check](https://syscheck.bridge.psiexams.com/) on the computer you plan to use. Prepare one active monitor, a webcam and a microphone. You need permission to install applications and end processes. PSI provides the Secure Browser download at launch. Leave your local cluster and editor closed.
+
+### Inside the supplied exam desktop
+
+The [exam interface guide](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams) describes a remote Linux desktop with Firefox, a terminal emulator and VSCodium. You can use its integrated terminal too. Installing extensions is prohibited.
+
+1. Start on `base`. Follow the [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) and run the SSH command in each task’s infobox to reach its designated host. Switching a local context cannot do this.
+2. On that host, check the requested context and namespace, do the work and verify it there. The SSH hosts provide `kubectl`, the `k` alias, Bash completion, `yq`, `curl`, `wget` and `man`. The base system lacks this toolkit.
+3. Run `exit` to return to `base` before connecting for the next task. Nested SSH is unsupported.
+
+Use Firefox inside the exam desktop for the [allowed CKAD resources](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad) only. These include Kubernetes documentation and blog, Helm documentation and task-specific Quick Reference links. You may search the Kubernetes docs, but do not open external search results.
+
+### Local command practice
 
 The most valuable command pattern is `--dry-run=client -o yaml`. It gives you a syntactically valid starter object quickly, then lets you edit the fields that imperative commands cannot express cleanly. You should use imperative creation for simple resources, generated YAML for moderate resources, and hand-written YAML only when generation would take longer than writing the manifest. That is a pragmatic exam habit, not a philosophical preference.
 
@@ -183,7 +203,7 @@ livenessProbe:
 
 The key is to connect probe type to failure mode. If a container is healthy after boot but needs time to load caches, use startup protection rather than a generous liveness delay everywhere. If an application can run background tasks before it can serve requests, readiness is the gate that protects users. If a process wedges permanently, liveness is the restart signal. Exam tasks often provide just enough text to choose one of those meanings, so slow down long enough to read the symptom.
 
-Context switching is another workflow skill that should become automatic. The command sequence is simple, but the habit is what matters. List contexts when a task names a target cluster, switch to the requested context, confirm it, and set the namespace if the task gives one. Do this before creating resources, not after the first surprising result.
+Practice selecting the local cluster below. On an exam task host, switch contexts only as directed and use the namespace the task specifies.
 
 ```bash
 # List available contexts
@@ -304,7 +324,7 @@ head -10 /tmp/pod.yaml
 head -10 /tmp/deploy.yaml
 ```
 
-Drill three practices context switching. This should feel almost boring by exam day because the cost of boring is lower than the cost of repairing resources created in the wrong place. When a question names a context, switch first. When it names a namespace, set or pass the namespace before applying resources. When in doubt, verify current context before changing the cluster.
+Drill three practices context switching on your local cluster. Check the current context before changing anything. On the exam, connect to the designated SSH host first, follow any context instructions and set or pass the requested namespace before applying resources.
 
 ```bash
 # List available contexts
@@ -464,7 +484,7 @@ The decision rule is simple: use this module to decide what to practice and how 
 - **CKA launched in 2017, and CKAD followed in May 2018.** CKAD was created for developers who design, build, configure, and expose applications on Kubernetes without necessarily managing the cluster itself.
 - **The current CNCF CKAD page lists five domains with weights of 20%, 20%, 15%, 25%, and 20%.** Those numbers are a planning tool because the largest domain is environment, configuration, and security.
 - **The CKAD exam is performance-based and runs for approximately two hours.** That format rewards command-line execution and verification, not just knowing resource definitions in theory.
-- **CNCF states that quarterly exam updates are planned to match Kubernetes releases.** For this curriculum, practice with Kubernetes 1.35 or newer so your commands and API versions stay current.
+- **Check the server version when reusing a practice cluster.** Compare it with the Kubernetes minor in the kind node image above.
 
 ## Common Mistakes
 
@@ -475,7 +495,7 @@ The decision rule is simple: use this module to decide what to practice and how 
 | Not knowing probe syntax | Probe fields are precise, and learners often confuse liveness, readiness, and startup responsibilities | Memorize one minimal probe shape, then drill which probe type matches each failure mode. |
 | Skipping Jobs and CronJobs | Long-running web apps feel more familiar, so finite and scheduled workloads receive less repetition | Create one Job and one CronJob in every mixed drill until command generation and verification are automatic. |
 | Only using `kubectl apply` | Declarative habits are good in production but can be slow when the exam asks for a simple object | Use imperative creation and dry-run generation for starter manifests, then edit only the fields the task requires. |
-| Forgetting context and namespace checks | Multiple contexts make it possible to apply correct YAML to the wrong target | Start each task by confirming context and namespace, then verify resources in that same target before moving on. |
+| Forgetting context and namespace checks | Multiple contexts make it possible to apply correct YAML to the wrong target | On the designated SSH host, confirm context and namespace, then verify resources in that same target before moving on. |
 | Studying object kinds without resource relationships | Separate notes hide how labels, selectors, probes, endpoints, and policies interact | Build small scenarios that force one relationship at a time, then inspect the evidence with `kubectl get`, `describe`, and logs. |
 
 ## Quiz
@@ -595,7 +615,7 @@ Now expand the same workflow with progressive tasks. Each task should produce ob
 
 **Success Criteria**: Confirm the CKAD job is application delivery, name three developer-weighted topics, and explain why a shared object name is not a shared exam task.
 
-- [ ] **Implement a Kubernetes 1.35+ practice environment with kind and confirm the active `kubectl` context.**
+- [ ] **Confirm `kind-ckad-prep` and a Kubernetes v1.37 server locally. Explain how to reach the exam task host from `base` and return.** <!-- exam-version-literal: example 1.37 -->
 - [ ] **Create and expose the `ckad-test` Deployment, then verify the Service and selected Pods.**
 - [ ] **Generate dry-run YAML for a Pod, Deployment, and ClusterIP Service, then inspect the generated files before applying anything.**
 - [ ] **Create one Job and one CronJob, verify their resources, and explain why neither should be a Deployment.**
@@ -620,14 +640,19 @@ Before moving on, make sure you can explain why this drill command now works as 
 - https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
 - https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2
 - https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad
-- https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/
-- https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/
-- https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/job/
-- https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
-- https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
-- https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
-- https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/service/
-- https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/
+- https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment
+- https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/
+- https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams
+- https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad
+- https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0
+- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/
+- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/
+- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/
+- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+- https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+- https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+- https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/
+- https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/
 - https://kind.sigs.k8s.io/docs/user/quick-start/
 
 ## Next Module
