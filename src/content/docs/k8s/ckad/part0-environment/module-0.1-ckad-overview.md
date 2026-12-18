@@ -426,7 +426,17 @@ Next, choose the creation path. A plain Deployment with an image and replica cou
 
 After creation, inspect the Deployment before testing the Service. The useful evidence is not merely that the Deployment object exists. You want desired, updated, and available replicas to converge, or you want events that explain why they do not. If the Pods are pending, a Service test will fail for the wrong reason. If the Pods are running but not ready, a Service may have no ready endpoints. This is where CKAD starts to reward sequencing rather than raw command memory.
 
-Now inspect labels and selectors. A Deployment creates Pods with labels, and a Service routes to Pods whose labels match its selector. If you created the Service through `kubectl expose deployment`, the selector is usually correct, but "usually" is not evidence. A quick look at Pod labels, Service selector, and endpoints confirms the traffic path. If endpoints are empty, changing the Service port without checking labels is guesswork. If endpoints exist, the next failure is more likely to be container port, application response, DNS, or network policy.
+Check which Pods the `orders` Service selects in `apps`. Compare its `spec.selector` with the Pod labels, then read all the [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) for that Service.
+
+```bash
+kubectl get service orders -n apps -o yaml
+kubectl get pods -n apps --show-labels
+kubectl get endpointslices -n apps -l kubernetes.io/service-name=orders -o yaml
+```
+
+- **No endpoint entries across the slices.** If no Pod matches every selector label, correct the selector or Pod labels. If matching Pods exist, check whether they have Pod IPs and allow time for the controller to update the slices.
+- **An address with `conditions.ready: false`.** The endpoint exists. Check whether its Pod is terminating. For a non-terminating Pod in this exercise, inspect Pod readiness and probe events.
+- **An address with `conditions.ready: true`.** Check the slice's `ports[].port` against the port nginx actually listens on. Readiness alone cannot prove that a connection to that port will succeed.
 
 The ConfigMap value needs its own proof. A task might only require creating the ConfigMap, in which case `kubectl get configmap orders-config -o yaml` is enough. If the task requires the Deployment to consume the ConfigMap, existence is not enough; you must inspect the Pod spec or execute inside a container to verify the environment variable or mounted file. CKAD prompts often use precise wording. "Create a ConfigMap" and "configure the application to use a ConfigMap" are different jobs, and treating them as the same job creates silent partial credit risk.
 
@@ -434,7 +444,7 @@ The reachability test should come from inside the cluster because a ClusterIP Se
 
 Suppose the test fails with a DNS error. That points toward name, namespace, or cluster DNS, not toward the Deployment image. If the temporary Pod runs in `default` while the Service lives in `apps`, the short name `orders` may not resolve as expected. Use the fully qualified service name or run the test Pod in the same namespace. This is a developer-facing networking issue, and it appears simple only after you have trained yourself to separate DNS, selection, readiness, and application response.
 
-Suppose the test reaches the Service but returns a connection error. That shifts attention to endpoints and ports. The Service might expose port 80 but target a container port that does not listen, or it might have no endpoints because readiness is failing. A correct CKAD response is to inspect the Service and endpoints before rebuilding the Deployment. Kubernetes gives you enough state to narrow the failure, and the exam rewards candidates who read that state instead of thrashing.
+Suppose BusyBox resolves `orders` but the connection fails. Clients use [Service port](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) 80. If the slice lists port 8080, try the same Pod IP on ports 8080 and 80 from BusyBox. If nginx answers only on 80, correct the Service's numeric `targetPort` to 80, check the updated slice, then retry `http://orders` from `apps`.
 
 Suppose the Deployment has the wrong replica count because you typed quickly and missed the requested value. This is exactly why verification belongs in the workflow, not at the end of the exam. Scaling the Deployment is cheap if you notice immediately. Discovering the mismatch ten tasks later is expensive because you have to reconstruct what happened under time pressure. The habit is to compare the prompt against live state before you mark the task complete.
 
@@ -442,7 +452,7 @@ This worked example also shows why a study plan should include mixed drills. If 
 
 There is a useful scoring lesson here. A partially complete task can still earn value if the correct resources exist and the main relationship is clear, but a resource in the wrong namespace may be invisible to the grader for that task. A Service with no matching endpoints is often worse than no Service because it looks complete until someone tests traffic. A ConfigMap that exists but is not consumed may satisfy only part of the request. Verification tells you which kind of partial answer you have.
 
-When you review your attempt, classify every delay. If you forgot the command shape, add an imperative drill. If you wrote the object in the wrong namespace, add a context drill. If your Service had no endpoints, add a label-selector drill. If the ConfigMap existed but the Pod did not consume it, add an environment-injection drill. This classification turns failure into a study plan instead of a vague feeling that you need more practice.
+When you review your attempt, classify every delay. If you forgot the command shape, add an imperative drill. If you wrote the object in the wrong namespace, add a context drill. If your Service selector matched no Pods, add a label-selector drill. If the ConfigMap existed but the Pod did not consume it, add an environment-injection drill. This classification turns failure into a study plan instead of a vague feeling that you need more practice.
 
 The same analysis works for harder prompts. Replace the Deployment with a Job and the lifecycle decision changes. Add a readiness probe and the endpoint check becomes more important. Add a sidecar and container-specific logs become part of the proof. Add a NetworkPolicy and the reachability test must include both an allowed and a blocked source. The mechanics scale because the workflow is evidence-driven: identify the claim, create the smallest correct object, inspect the state, and prove the behavior.
 
@@ -515,7 +525,7 @@ Mark the task and move to faster work unless the fix is immediately obvious. Tha
 <details>
 <summary>Question 3: A Service object exists, but your test Pod cannot reach the web app through the Service name. The Deployment Pods are running. What do you inspect before changing the application image?</summary>
 
-Inspect the Service selector, the Pod labels, the endpoints, and the readiness state. A Service can exist without selecting any ready Pods, so the object alone does not prove traffic can flow. If labels do not match, update the selector or labels according to the task. If endpoints are empty because readiness fails, fix the readiness probe or application path before blaming the image.
+Compare the Service selector with Pod labels in the same namespace. If no Pods match, fix the label mismatch. Inspect the Service's EndpointSlices for addresses and their `conditions.ready` values. For an unready endpoint, check termination and Pod readiness. For a ready endpoint, test the listed backend port directly from the test Pod and compare it with the application's listening port.
 </details>
 
 <details>
@@ -625,14 +635,16 @@ Now expand the same workflow with progressive tasks. Each task should produce ob
 <details>
 <summary>Expanded solution guide</summary>
 
-Start by creating the kind cluster if it does not already exist, then run `kubectl config current-context` and confirm it points to `kind-ckad-prep`. Create the Deployment and Service with the baseline commands, then inspect `kubectl get pods --show-labels`, `kubectl get service ckad-test`, and `kubectl get endpoints ckad-test` so you see the label-selector relationship. Generate YAML files with `--dry-run=client -o yaml` and read the first lines before applying any generated object. For the Job and CronJob, use the preserved speed-drill commands and verify with `kubectl get job,cronjob`. For the probed Pod, apply the manifest from the drill and use `kubectl describe pod probed-app` to inspect probe sections. Clean up by deleting each named resource and confirm with a final `kubectl get pod,deploy,svc,job,cronjob,cm,secret`.
+Start by creating the kind cluster if it does not already exist, then run `kubectl config current-context` and confirm it points to `kind-ckad-prep`. Create the Deployment and Service with the baseline commands, then inspect `kubectl get pods --show-labels`, `kubectl get service ckad-test -o yaml`, and `kubectl get endpointslices -l kubernetes.io/service-name=ckad-test -o yaml` in the same practice namespace. Compare the selector with Pod labels and check each endpoint’s address and `conditions.ready` value. Generate YAML files with `--dry-run=client -o yaml` and read the first lines before applying any generated object. For the Job and CronJob, use the preserved speed-drill commands and verify with `kubectl get job,cronjob`. For the probed Pod, apply the manifest from the drill and use `kubectl describe pod probed-app` to inspect probe sections. Clean up by deleting each named resource and confirm with a final `kubectl get pod,deploy,svc,job,cronjob,cm,secret`.
 </details>
 
 ## Learner check
 
-Before moving on, make sure you can explain why this drill command now works as written — specifically why `--target-port` must match the container's listening port (nginx serves on 80), or the Service ends up with zero ready endpoints:
+Why could the `web` Service still show ready endpoints if you changed only `--target-port` to 8080 in this drill?
 
 > kubectl expose deployment web --port=80 --target-port=80
+
+Clients connect to `web` on `--port=80`. The Service forwards traffic to the Pod IP on `--target-port=80`, where nginx listens. With a [numeric target port](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L404-L405) of 8080, the controller records 8080 without checking for a listener. It [determines readiness separately](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48), so the same selected Pods can remain ready while connections fail.
 
 ## Sources
 
