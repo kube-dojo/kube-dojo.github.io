@@ -304,12 +304,12 @@ egress:
 
 `kubectl describe networkpolicy` prints a range as `To Port Range: 32000-32768/TCP` and a single port as `To Port: 80/TCP`, which is a quick way to confirm how the API server stored the rule.
 
-**Pause and predict:** if the `allow-web-ports` policy above changed `from` to `from: []`, what peer set would that HTTP rule describe? Then compare that answer with `from: - podSelector: {}`. This is the kind of tiny YAML difference that shows up in real reviews because both versions look short and both seem plausible at a glance. Decide before you open the explanation.
+**Pause and predict:** if the `allow-web-ports` policy above changed `from` to `from: []`, what peer set would that HTTP rule describe? Then compare that answer with `from: [{podSelector: {}}]`. This is the kind of tiny YAML difference that shows up in real reviews because both versions look short and both seem plausible at a glance. Decide before you open the explanation.
 
 <details>
 <summary>Check your prediction</summary>
 
-The reveal: `from: []` (an empty list) means allow from **any** source — any namespace and external IPs (`kubectl describe` shows `From: <any> (traffic not restricted by source)`). By contrast, `from: - podSelector: {}` allows only pods in the **policy's own namespace**. The CKA trap is the cross-namespace gap: an empty list is a wildcard, while an empty pod selector is same-namespace only.
+The reveal: `from: []` (an empty list) means allow from **any** source — any namespace and external IPs (`kubectl describe` shows `From: <any> (traffic not restricted by source)`). By contrast, `from: [{podSelector: {}}]` allows only pods in the **policy's own namespace**. The CKA trap is the cross-namespace gap: an empty list is a wildcard, while an empty pod selector is same-namespace only.
 
 </details>
 
@@ -320,17 +320,21 @@ The next section turns this prediction into selector structure, so settle the pe
 The highest-value syntax lesson in this module is the difference between separate list items and combined selector fields. Separate entries under `from` or `to` behave like OR. A single entry containing both `podSelector` and `namespaceSelector` behaves like AND. The visual clue is indentation and dashes: if the selectors sit under different `-` list items, they are alternatives; if they sit in the same list item, both must match.
 
 ```yaml
-# OR logic: from frontend pods OR from monitoring namespace
+# OR: local frontend pods or any pod in a namespace labeled name=monitoring
 ingress:
 - from:
   - podSelector:
       matchLabels:
         app: frontend
-- from:
   - namespaceSelector:
       matchLabels:
         name: monitoring
+  ports:
+  - protocol: TCP
+    port: 443
 ```
+
+Read `ports` alongside `from`. A pod labeled `app=frontend` in the policy's namespace and a collector in a namespace labeled `name=monitoring` both match this rule on TCP 443. Neither matches it on TCP 80.
 
 ```yaml
 # AND logic: from frontend pods IN monitoring namespace
@@ -1232,7 +1236,7 @@ Failure layer: confusing an empty peer list with a same-namespace pod selector. 
 
 </details>
 
-**Card D: `from: podSelector: {}` selects only pods that have no labels.** A learner sees a selector with no matchLabels under from and expects it to match only workloads created without labels.
+**Card D: `from: [{podSelector: {}}]` selects only pods that have no labels.** A learner sees a selector with no matchLabels under from and expects it to match only workloads created without labels.
 
 <details>
 <summary>Check your prediction</summary>
