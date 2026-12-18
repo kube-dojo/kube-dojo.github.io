@@ -166,7 +166,8 @@ helm install contour contour/contour \
   --create-namespace \
   --set contour.ingressClass.default=false
 
-# Local kind cluster with extraPortMappings (Option A in Task 2 only):
+# Optional: map host ports 80/443 to the kind worker for direct access from your host.
+# Task 2 sends requests from a Pod to Envoy's ClusterIP and needs no port mappings.
 # Run this INSTEAD of the install above after creating the kind cluster with kind-config.yaml:
 #   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --config kind-config.yaml \
 #     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
@@ -501,8 +502,8 @@ Ingress Not Working?
     │
     ├── kubectl get ingress (check ADDRESS)
     │       │
-    │       ├── No ADDRESS → Controller not processing
-    │       │                Check IngressClass
+    │       ├── No ADDRESS → Check IngressClass and the controller Service.
+    │       │                On kind, routing can work without an external IP.
     │       │
     │       └── Has ADDRESS → Continue debugging
     │
@@ -515,8 +516,9 @@ Ingress Not Working?
     │       │
     │       └── No endpoints? → Service has no ready pods
     │
-    ├── Check Ingress controller logs
-    │   kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
+    ├── Check Contour and Envoy logs using the matching pair below
+    │   ├── Static manifest (hands-on exercise) → app=contour or app=envoy
+    │   └── Helm chart → app.kubernetes.io/component=contour or app.kubernetes.io/component=envoy
     │
     └── Test from inside cluster
         kubectl run test --rm -i --restart=Never --image=curlimages/curl -- \
@@ -539,11 +541,21 @@ kubectl get ingressclass
 
 # Check Contour controller and Envoy data-plane pods
 kubectl get pods -n projectcontour
+```
 
-# View Contour controller logs
+Choose the pair for your install. Look for reconciliation errors in the Contour logs first, then check the Envoy proxy logs. A selector from the other install can match no Pods even when both components are running.
+
+**Static manifest (hands-on exercise).** After Task 1, use the Setup block's `inglab` helper to stay on the exercise cluster.
+
+```bash
+inglab logs -n projectcontour -l app=contour
+inglab logs -n projectcontour -l app=envoy -c envoy
+```
+
+**Helm chart.** Use the same kubectl context you used for the Helm installation.
+
+```bash
 kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
-
-# View Envoy data-plane proxy logs
 kubectl logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
 ```
 

@@ -145,7 +145,7 @@ While Services operate primarily at the transport layer (Layer 4), modern web ap
 
 An Ingress resource is a declarative API object that defines routing rules mapping incoming HTTP request hostnames and URL paths to backend Kubernetes Services. However, an Ingress resource possesses no active networking capability on its own. The core Kubernetes control plane merely validates and stores Ingress manifests inside the etcd datastore; it does not configure reverse proxies, allocate external IP addresses, or route network traffic. To make an Ingress functional, a cluster must run an Ingress controller, an autonomous daemon that continuously watches the API server for Ingress events and configures data-plane reverse proxies accordingly.
 
-Common Ingress controllers include ingress-nginx, Traefik, HAProxy, and Envoy-based implementations such as Contour and Emissary-ingress. When an Ingress controller detects a newly created or modified Ingress object, it parses the declared rules, validates the referenced backend Services and TLS Secrets, and updates its internal routing table dynamically. If the controller runs behind a cloud load balancer, it writes the provisioned public IP address or hostname into the .status.loadBalancer.ingress field of the Ingress resource, signalling to operators that external connectivity is established.
+[Project Contour](../module-3.4-ingress/) is a maintained Ingress controller. It watches Ingress objects for its class, checks the referenced Services and TLS Secrets, and configures Envoy to route requests. On a local kind cluster, Envoy can route requests inside the cluster even when the `ADDRESS` column is blank.
 
 **Pause and predict:** An administrator creates an Ingress resource defining routing rules for an application in a cluster where no Ingress controller has been deployed. What object is created in the API datastore, and which field in the Ingress resource status remains empty?
 
@@ -592,7 +592,7 @@ rm -f /tmp/netpol-egress.yaml
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: confusing declarative API resource registration with controller-driven data-plane reconciliation. Next action: deploy an active Ingress controller such as ingress-nginx or an Envoy-based gateway to watch the Ingress resource, configure routing infrastructure, and update the status address field.
+Failure layer: the API server stores the Ingress, but a controller must act on its rules. Next action: if no controller is installed, use [Contour as in Module 3.4](../module-3.4-ingress/) and set `spec.ingressClassName: contour` on the Ingress. Check that Envoy routes a request with the expected host and path. A Gateway API controller can use the existing Ingress only if it also watches the Ingress API. Otherwise, migrate the listener and routing rules to a `Gateway` and an `HTTPRoute`.
 
 </details>
 
