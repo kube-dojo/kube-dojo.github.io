@@ -3,11 +3,13 @@ title: "Networking"
 sidebar:
   order: 0
 ---
-> **The network stack that powers container and Kubernetes networking.**
+> **Trace a connection from a Linux process to a Kubernetes Service.**
 
 ## Overview
 
-Linux networking is the foundation for everything in Kubernetes—pod-to-pod communication, services, ingress, network policies. Understanding it helps you debug networking issues and understand how Kubernetes abstractions actually work.
+Suppose a Pod on a Linux node can't reach a Kubernetes Service with a cluster IP. Can the application resolve the Service name? If so, can it connect to that IP and port?
+
+You'll use Linux routes, network namespaces and packet filters to investigate those questions. How Pods connect on and across nodes depends on the node operating system and the cluster's networking implementation. The veth pairs and bridges in these lessons illustrate one Linux setup.
 
 ## Modules
 
@@ -22,29 +24,28 @@ These are planning estimates copied from the four module headers, not measured l
 
 ## Why This Section Matters
 
-Almost every Kubernetes issue eventually involves networking:
+Use the symptom to choose what to inspect first.
 
-- **Pod can't reach service?** Understand routing and iptables
-- **DNS resolution failing?** Know how Linux resolves names
-- **Network policy not working?** Understand how netfilter works
-- **Performance issues?** Could be network namespace or iptables overhead
+- **The Service name fails to resolve.** Compare the application's lookup with a direct query to cluster DNS for the Service's full name. Check the Pod's DNS policy and the nameservers and search domains in its `/etc/resolv.conf`.
+- **The name resolves, but the connection fails.** Check the route and identify what handles the Service's virtual IP. On Linux, kube-proxy can use modes such as `iptables` or `nftables`. Some clusters use a different Service proxy.
+- **Traffic passes despite a NetworkPolicy.** Check whether the network plugin enforces NetworkPolicy and whether the policy selects the intended Pods. Without an implementation that enforces it, creating the policy has no effect.
 
 ## Prerequisites
 
-- [System Essentials](../system-essentials/) — Processes, filesystem
-- [Container Primitives](../container-primitives/) — Namespaces concept
+- [System Essentials](../system-essentials/) — Review processes and the filesystem before inspecting a process's resolver configuration.
+- [Container Primitives](../container-primitives/) — Review namespaces before tracing traffic between them.
 
 ## Key Takeaways
 
 After completing this section, you'll understand:
 
 1. How TCP/IP works and how to troubleshoot connectivity
-2. How Linux resolves DNS and why containers have DNS issues
-3. How network namespaces create isolated network stacks (pod networking)
-4. How iptables/netfilter powers Kubernetes services and policies
+2. How to distinguish Linux application name resolution from a direct query to Kubernetes cluster DNS
+3. How Linux network namespaces isolate network stacks and how veth pairs connect them
+4. How to read netfilter rules in the lesson's kube-proxy `iptables` example
 
 ## Related Sections
 
 - **Previous**: [Container Primitives](../container-primitives/)
 - **Next**: [Security/Hardening](../../security/hardening/)
-- **Applies to**: Every network-related Kubernetes concept
+- **Applies to**: Troubleshooting name resolution and connectivity from Pods on Linux nodes
