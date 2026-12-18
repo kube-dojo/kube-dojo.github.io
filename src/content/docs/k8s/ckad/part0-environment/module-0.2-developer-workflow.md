@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 35-45 minutes
 >
-> **Prerequisites**: Module 0.1 (CKAD Overview), basic shell comfort, and enough Kubernetes vocabulary to recognize Pods, Deployments, Services, Jobs, ConfigMaps, Secrets, and namespaces
+> **Prerequisites**: Module 0.1 (CKAD Overview), basic shell comfort, and enough Kubernetes vocabulary to recognize Pods, Deployments, Services, Jobs, ConfigMaps, Secrets, and namespaces. For local drills, reuse its Kubernetes v1.37 kind cluster, running container provider, `kubectl` v1.37 and Bash.
 
 ---
 
@@ -28,7 +28,7 @@ After completing this module, you will be able to:
 - **Debug** common developer-resource failures using `kubectl describe`, `kubectl logs`, `kubectl exec`, events, JSONPath, and namespace checks.
 - **Compare** imperative commands, generated manifests, and direct YAML authoring so you can choose the fastest reliable path for each CKAD task.
 - **Evaluate** whether a resource was created in the right namespace, with the right container command, exposed through the right Service, and cleaned up after testing.
-- **Implement** multi-container Pod, Job, CronJob, ConfigMap, Secret, and connectivity checks using patterns that are runnable on Kubernetes 1.35+ clusters.
+- **Implement** multi-container Pod, Job, CronJob, ConfigMap, Secret, and connectivity checks using patterns that are runnable on Kubernetes v1.37 clusters.
 
 ---
 
@@ -50,7 +50,7 @@ This module treats `kubectl` as a developer workbench, not a command encyclopedi
 
 The developer workflow begins before you create anything. A CKAD prompt usually gives you a namespace, a resource type, a name, an image, ports, environment values, command behavior, and a verification requirement. If you start typing from the first noun you recognize, you risk solving only part of the task. Senior Kubernetes practitioners pause long enough to classify the task, because classification determines the safest path through `kubectl`.
 
-Use `kubectl` once in full when documenting or teaching commands, then use the alias `k` for speed after you have defined it. In this module, `k` means `kubectl`. You should still understand every expanded command, because aliases help only when they shorten correct behavior. An alias that hides confusion simply lets you be wrong faster.
+**Local practice.** Check that `kubectl config current-context` prints `kind-ckad-prep` and `kubectl version` shows a v1.37 server. If either differs, return to Module 0.1 before creating resources. Define `k` in your interactive Bash shell for the examples below.
 
 ```bash
 alias k='kubectl'
@@ -100,7 +100,9 @@ The rest of this module builds the workflow in layers. First you make your shell
 
 Aliases are not magic, and they are not required for Kubernetes. They are useful because CKAD is a performance exam where repeated commands create repeated opportunities for typos. The key is to alias complete, well-understood habits rather than inventing a private language that becomes unreadable under stress. Every alias should reduce friction for a command you already know how to expand.
 
-Add these to `~/.bashrc` or `~/.zshrc` in your practice environment. In the real exam terminal, confirm what is already configured before editing startup files. Some environments include `k` and completion, but you should be able to recreate your workflow quickly if the shell starts plain.
+**Exam workflow.** In the PSI remote desktop, start at `base` and use the SSH command in each task’s infobox. The [Linux Foundation instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) list `kubectl`, its `k` alias, Bash completion, `yq`, `curl`, `wget` and `man` on the designated SSH hosts. These tools are absent from `base`. Check the target context and namespace on the task host, work and verify there, then run `exit` to return to `base`. Never nest SSH sessions.
+
+**Local shortcuts.** Add the following to your practice `~/.bashrc` if useful. On each exam host, check any custom shortcut before relying on it. If `kdr` is missing, type `--dry-run=client -o yaml` in full.
 
 ```bash
 alias k='kubectl'
@@ -147,7 +149,7 @@ alias kctx='kubectl config use-context'
 alias kns='kubectl config set-context --current --namespace'
 ```
 
-Completion is also part of workflow quality. It reduces spelling mistakes for resource names and namespaces. Completion is not a substitute for understanding, but it is a valuable guardrail when a name is long or similar to another object. Configure it during practice so you can decide whether to configure it quickly in your exam environment.
+Completion reduces spelling mistakes when resource names are long or similar. Use this setup in your local Bash shell. The exam task hosts already provide Bash completion for `kubectl`.
 
 ```bash
 source <(kubectl completion bash)
@@ -178,7 +180,7 @@ The correct answer is that nothing about Kubernetes breaks. Only your shortcut i
 
 ## Namespace First: Prevent Correct Work in the Wrong Place
 
-Namespace mistakes are especially painful because the commands can all succeed. You create the Deployment, expose it, inspect Pods, and run tests, but the grader looks in another namespace. That is worse than an immediate error because success output builds false confidence. The fix is a workflow rule: every task starts with namespace handling before resource creation.
+Namespace mistakes are especially painful because the commands can all succeed. You create the Deployment, expose it, inspect Pods, and run tests, but the grader looks in another namespace. That is worse than an immediate error because success output builds false confidence. The fix is a workflow rule: on the designated host, check the namespace before resource creation.
 
 There are two safe namespace styles. You can [set the current namespace for the session, or you can pass `-n` on every command](https://kubernetes.io/docs/tasks/administer-cluster/namespaces/). Setting the namespace is faster for a multi-command task, but it creates risk when you move to the next task. Passing `-n` is explicit and slightly longer. Use one style deliberately, and do not drift between them without checking.
 
@@ -200,7 +202,7 @@ The fastest namespace check is not the prettiest command; it is the one you will
 k config view --minify | grep namespace || true
 ```
 
-A better exam habit is to set or pass the namespace at the start of every task, then verify the created object with the same namespace. This creates a closed loop: the command that creates the object and the command that proves it exists both point to the same place. If they disagree, you catch the issue immediately.
+A better exam habit is to set or pass the namespace once connected to the designated task host, then verify the created object with the same namespace. This creates a closed loop: the command that creates the object and the command that proves it exists both point to the same place. If they disagree, you catch the issue immediately.
 
 ```bash
 k create ns inventory
@@ -210,7 +212,7 @@ k get deploy api
 k get pods -l app=api
 ```
 
-When switching tasks, reset deliberately. Do not rely on memory. If task one used `payments` and task two uses `inventory`, the first command for task two should mention `inventory` either by setting the context or by passing `-n inventory`. The tiny cost of that command is much lower than debugging invisible resources.
+When moving from `payments` to `inventory` on the exam, return to `base` and follow the new task’s SSH instructions. On the designated host, set the namespace or pass `-n inventory` before creating resources.
 
 ```bash
 k config set-context --current --namespace=inventory
@@ -394,7 +396,7 @@ The verification step reveals another senior habit: verify the behavior that mat
 
 YAML editing is where many otherwise strong candidates lose time. Kubernetes manifests are indentation-sensitive, and the most common failure is not a Kubernetes concept failure; it is a field placed at the wrong level. Use generation to get the outer structure, then make small edits with clear before-and-after intent. You are not writing a novel in YAML. You are placing fields exactly where the API expects them.
 
-Vim configuration can remove friction if you use Vim. If you use another editor in practice, know the exam environment may still favor terminal editing. These settings make two-space YAML indentation predictable.
+These optional Vim settings help you practice two-space YAML indentation locally. The [exam desktop](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams) provides VSCodium with an integrated terminal as well as a separate terminal emulator. You cannot install extensions. Use the desktop’s Firefox browser only for [permitted documentation](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad) such as Kubernetes docs, the Kubernetes blog, Helm docs and task Quick Reference links. Stay within the allowed sites when searching Kubernetes docs.
 
 ```vim
 set tabstop=2
@@ -863,7 +865,7 @@ The debugging principle is consistent: locate the layer that owns the behavior, 
 
 | Mistake | Why It Hurts | Better Workflow |
 |---------|--------------|-----------------|
-| Forgetting to set or pass the namespace at the start of a task | Objects are created correctly but in the wrong namespace, which often looks like a mysterious grader failure | Start each task with `k config set-context --current --namespace=NAME` or use `-n NAME` consistently |
+| Forgetting to set or pass the namespace at the start of a task | Objects are created correctly but in the wrong namespace, which often looks like a mysterious grader failure | On the assigned SSH host, use `k config set-context --current --namespace=NAME` or use `-n NAME` consistently |
 | Using direct imperative commands for nested Pod requirements | Multi-container Pods, volumes, probes, and env references become awkward or impossible to express accurately | Generate a base manifest with dry-run, edit the nested fields, validate, then apply |
 | Forgetting `--restart=Never` on one-off test Pods | A command that should run once can restart or leave confusing Pod state behind | Use `k run test --image=... --rm -it --restart=Never -- COMMAND` for temporary checks |
 | Verifying only that a Service object exists | A Service without matching endpoints does not prove traffic reaches any backend Pods | Check selectors, Pod labels, and EndpointSlices after creating or debugging a Service |
@@ -1176,6 +1178,7 @@ k get ns
 
 Success criteria:
 
+- [ ] You confirmed the local context is `kind-ckad-prep` and the server runs Kubernetes v1.37. You can explain where `k` is provided on the exam and how to return to `base`.
 - [ ] You know whether `k` is configured.
 - [ ] You know whether `kdr` is configured.
 - [ ] You can continue with full flags if either shortcut is missing.
@@ -1393,6 +1396,12 @@ Success criteria:
 [Module 1.1: Container Images](/k8s/ckad/part1-design-build/module-1.1-container-images/) - Build, tag, inspect, and choose container images for CKAD application tasks.
 
 ## Sources
+
+- [Linux Foundation CKAD version](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment)
+- [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/)
+- [Task hosts and tools](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad)
+- [Exam desktop](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams)
+- [CKAD resources allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad)
 
 - [kubernetes.io: kubectl commands](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands/) — The official generated kubectl command reference shows the exact usage syntax for both `create job` and `create cronjob`, including the `--` boundary and CronJob schedule flag.
 - [kubernetes.io: namespaces](https://kubernetes.io/docs/tasks/administer-cluster/namespaces/) — The namespaces task page directly covers namespace scoping, `--namespace`, `kubectl config set-context --current --namespace=...`, and the `default` namespace behavior.
