@@ -138,15 +138,6 @@ files:
     - {literal: "1.36", context: "Release Radar and Kubernetes 1.36 pages for changes. :::", kind: example}
     - {literal: "v1.37", context: "Kubernetes v1.37 (Exam version policy)", kind: claim}
 
-  "src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md":
-    - {literal: "1.35", context: "Implement a Kubernetes 1.35+ practice environment with ki", kind: claim}
-    - {literal: "1.35", context: "is curriculum, use Kubernetes 1.35 or later and a current clien", kind: claim}
-    - {literal: "1.35", context: "lum, practice with Kubernetes 1.35 or newer so your commands and", kind: claim}
-    - {literal: "1.35", context: "Implement a Kubernetes 1.35+ practice environment with ki", kind: claim}
-
-  "src/content/docs/k8s/ckad/part0-environment/module-0.2-developer-workflow.md":
-    - {literal: "1.35", context: "at are runnable on Kubernetes 1.35+ clusters.", kind: claim}
-
   "src/content/docs/k8s/ckad/part0-environment/part0-cumulative-quiz.md":
     - {literal: "1.37", context: "KAD curriculum for Kubernetes 1.37", kind: claim}
 

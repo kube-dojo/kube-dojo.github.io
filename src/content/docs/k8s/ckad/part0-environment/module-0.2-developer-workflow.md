@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 35-45 minutes
 >
-> **Prerequisites**: Module 0.1 (CKAD Overview), basic shell comfort, and enough Kubernetes vocabulary to recognize Pods, Deployments, Services, Jobs, ConfigMaps, Secrets, and namespaces. For local drills, reuse its Kubernetes v1.37 kind cluster, running container provider, `kubectl` v1.37 and Bash.
+> **Prerequisites**: Module 0.1 (CKAD Overview), basic shell comfort, and enough Kubernetes vocabulary to recognize Pods, Deployments, Services, Jobs, ConfigMaps, Secrets, and namespaces. For local drills, reuse its Kubernetes v{{exam-version ckad}} kind cluster, running container provider, `kubectl` v{{exam-version ckad}} and Bash.
 
 ---
 
@@ -28,7 +28,7 @@ After completing this module, you will be able to:
 - **Debug** common developer-resource failures using `kubectl describe`, `kubectl logs`, `kubectl exec`, events, JSONPath, and namespace checks.
 - **Compare** imperative commands, generated manifests, and direct YAML authoring so you can choose the fastest reliable path for each CKAD task.
 - **Evaluate** whether a resource was created in the right namespace, with the right container command, exposed through the right Service, and cleaned up after testing.
-- **Implement** multi-container Pod, Job, CronJob, ConfigMap, Secret, and connectivity checks using patterns that are runnable on Kubernetes v1.37 clusters.
+- **Implement** multi-container Pod, Job, CronJob, ConfigMap, Secret, and connectivity checks using patterns that are runnable on Kubernetes v{{exam-version ckad}} clusters.
 
 ---
 
@@ -50,7 +50,7 @@ This module treats `kubectl` as a developer workbench, not a command encyclopedi
 
 The developer workflow begins before you create anything. A CKAD prompt usually gives you a namespace, a resource type, a name, an image, ports, environment values, command behavior, and a verification requirement. If you start typing from the first noun you recognize, you risk solving only part of the task. Senior Kubernetes practitioners pause long enough to classify the task, because classification determines the safest path through `kubectl`.
 
-**Local practice.** Check that `kubectl config current-context` prints `kind-ckad-prep` and `kubectl version` shows a v1.37 server. If either differs, return to Module 0.1 before creating resources. Define `k` in your interactive Bash shell for the examples below.
+**Local practice.** Check that `kubectl config current-context` prints `kind-ckad-prep` and `kubectl version` shows a v{{exam-version ckad}} server. If either differs, return to Module 0.1 before creating resources. Define `k` in your interactive Bash shell for the examples below.
 
 ```bash
 alias k='kubectl'
@@ -1178,7 +1178,7 @@ k get ns
 
 Success criteria:
 
-- [ ] You confirmed the local context is `kind-ckad-prep` and the server runs Kubernetes v1.37. You can explain where `k` is provided on the exam and how to return to `base`.
+- [ ] You confirmed the local context is `kind-ckad-prep` and the server runs Kubernetes v{{exam-version ckad}}. You can explain where `k` is provided on the exam and how to return to `base`.
 - [ ] You know whether `k` is configured.
 - [ ] You know whether `kdr` is configured.
 - [ ] You can continue with full flags if either shortcut is missing.
