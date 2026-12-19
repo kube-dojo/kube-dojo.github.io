@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Kubernetes and Cloud Native Associate** - Entry-level certification for cloud native fundamentals
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## About KCNA
 
 The KCNA is a **multiple-choice exam** (not hands-on) that validates foundational knowledge of Kubernetes and cloud native technologies. It's ideal for those new to cloud native or as preparation for CKA/CKAD.

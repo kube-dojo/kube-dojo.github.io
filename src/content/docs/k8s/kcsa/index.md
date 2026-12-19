@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Kubernetes and Cloud Native Security Associate** - Entry-level certification for cloud native security fundamentals
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## About KCSA
 
 The KCSA is a **multiple-choice exam** (not hands-on) that validates foundational knowledge of Kubernetes security and cloud native security concepts. It bridges the gap between general Kubernetes knowledge (KCNA/CKA) and specialist security skills (CKS).

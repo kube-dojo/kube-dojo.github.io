@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Performance-based exam** | 120 minutes | Passing score: 68% | $250 USD
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The ICA (Istio Certified Associate) validates your ability to install, configure, and operate Istio service mesh in Kubernetes environments. It's a **hands-on exam** — you'll configure real Istio resources on live clusters, not answer multiple-choice questions.

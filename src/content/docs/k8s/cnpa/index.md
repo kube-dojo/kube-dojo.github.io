@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 120 minutes | Passing score: 75% | $250 USD
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The CNPA (Certified Cloud Native Platform Engineering Associate) validates foundational knowledge of platform engineering concepts, practices, and tooling in the cloud native ecosystem. It's a **multiple-choice exam** — you need to understand concepts, not configure live clusters.

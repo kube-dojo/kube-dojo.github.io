@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **CNCF Certification**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The PCA (Prometheus Certified Associate) validates your understanding of Prometheus, PromQL, instrumentation, and the broader Prometheus monitoring ecosystem. This is a **knowledge-based exam** — multiple-choice questions, not hands-on tasks. But don't underestimate it: Domain 3 (PromQL) is 28% of the exam and requires you to read, write, and debug queries fluently.

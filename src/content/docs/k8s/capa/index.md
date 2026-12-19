@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **CNCF Certification**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The CAPA (Certified Argo Project Associate) validates knowledge of the four Argo projects: Argo Workflows, Argo CD, Argo Rollouts, and Argo Events. It's a **theory exam** — multiple-choice questions testing your understanding of Argo concepts, architecture, and usage patterns.

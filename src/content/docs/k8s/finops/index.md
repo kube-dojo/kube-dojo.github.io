@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 60 minutes | 50 questions | $325 USD | 75% passing score
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The FinOps Certified Practitioner (FOCP) validates your understanding of cloud financial management — the practice of bringing financial accountability to the variable spend model of cloud. It is a **conceptual exam**, not a hands-on lab. You will answer multiple-choice questions about FinOps principles, lifecycle phases, organizational models, and cloud billing.

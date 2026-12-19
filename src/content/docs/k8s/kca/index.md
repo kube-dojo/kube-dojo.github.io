@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **Launched 2024**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The KCA (Kyverno Certified Associate) validates your ability to use Kyverno for Kubernetes policy management. Unlike CKA/CKS which are performance-based, the KCA is a **multiple-choice exam** -- but don't let that fool you. The questions are scenario-heavy and expect you to read, write, and debug real Kyverno YAML policies.

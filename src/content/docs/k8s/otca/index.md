@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **CNCF Certification**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The OTCA (OpenTelemetry Certified Associate) validates your understanding of OpenTelemetry concepts, architecture, and the OTel ecosystem. Unlike CKA/CKS, this is a **knowledge-based exam** — multiple-choice questions, not hands-on tasks. But don't let that fool you: Domain 2 (API & SDK) is 46% of the exam and requires deep understanding of TracerProviders, MeterProviders, span processors, sampling strategies, and context propagation internals.

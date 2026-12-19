@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 66% | $250 USD | **Launched 2025**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The CBA (Certified Backstage Associate) validates your understanding of Backstage, the CNCF-incubating Internal Developer Portal created by Spotify. Unlike the Kubernetes certifications, CBA is **not a hands-on exam** -- it's multiple-choice. But don't be fooled: it tests real development knowledge. You need to understand TypeScript, React, plugin architecture, catalog YAML, and production deployment -- not just theory.

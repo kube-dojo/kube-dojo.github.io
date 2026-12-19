@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Performance-based exam** | 120 minutes | Passing score: TBD | $445 USD | **Launched November 2025**
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The CNPE (Certified Cloud Native Platform Engineer) validates skills in designing, building, and operating Internal Developer Platforms on Kubernetes. It's a **hands-on exam** — you'll configure real infrastructure, not answer multiple-choice questions.

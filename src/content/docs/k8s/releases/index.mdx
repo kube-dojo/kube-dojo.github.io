@@ -4,10 +4,49 @@ sidebar:
   order: 1
   label: "Release Radar"
 ---
+import { k8sReleaseFacts } from '../../../../data/k8s-release-facts';
+
+export const coreExams = ['cka', 'ckad', 'cks']
+  .map((key) => k8sReleaseFacts.exams[key])
+  .filter(Boolean);
+
+export const extraExams = ['ckne', 'cnpe', 'kcna', 'kcsa']
+  .map((key) => k8sReleaseFacts.exams[key])
+  .filter(Boolean);
 
 **Track upstream Kubernetes minors without confusing them with your exam pin.**
 
-Upstream currently supports three minors at a time — today that is **1.37, 1.36, and 1.35** ([Kubernetes Releases](https://kubernetes.io/releases/), verified 2026-11-28). KubeDojo teaches those deltas here. Certification exams stay on their verified per-exam **exam pin** (currently **1.37** for CKA, CKAD, CKS, CKNE, and CNPE; KCNA and KCSA are multiple-choice with no pinned cluster minor) — see [Exam version policy](/k8s/releases/exam-version-policy/).
+This Release Radar **covers up to Kubernetes {k8sReleaseFacts.newestCoveredRelease}** (supported minors: **{k8sReleaseFacts.supportedMinors.join(', ')}**, verified {k8sReleaseFacts.supportedAsOf} against [Kubernetes Releases]({k8sReleaseFacts.supportedSource})). KubeDojo teaches those deltas here.
+
+## Current exam versions
+
+Read directly from [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) (verified {k8sReleaseFacts.examVerifiedDate}) — see [Exam version policy](/k8s/releases/exam-version-policy/) for the full dual-track rules.
+
+<table>
+  <thead>
+    <tr>
+      <th>Exam</th>
+      <th>Format</th>
+      <th>Current exam version</th>
+    </tr>
+  </thead>
+  <tbody>
+    {coreExams.map((exam) => (
+      <tr>
+        <td><strong>{exam.key.toUpperCase()}</strong> — {exam.name}</td>
+        <td>{exam.format}</td>
+        <td>{exam.kubernetesMinor ? <strong>Kubernetes v{exam.kubernetesMinor}</strong> : 'No pinned cluster minor'}</td>
+      </tr>
+    ))}
+    {extraExams.map((exam) => (
+      <tr>
+        <td>{exam.name}</td>
+        <td>{exam.format}</td>
+        <td>{exam.kubernetesMinor ? `Kubernetes v${exam.kubernetesMinor}` : 'No pinned cluster minor'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
 
 ## Start here
 

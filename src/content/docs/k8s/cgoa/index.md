@@ -6,6 +6,8 @@ sidebar:
 ---
 > **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## Overview
 
 The CGOA (Certified GitOps Associate) validates your understanding of GitOps principles, patterns, and related practices. It's a **theory exam** — multiple-choice questions, no terminal access. Think of it as "KCNA for GitOps."

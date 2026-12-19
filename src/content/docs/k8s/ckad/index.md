@@ -10,6 +10,8 @@ sidebar:
 The exam now runs **Kubernetes 1.37**. These lessons were written for **Kubernetes 1.35** and are being updated module by module. Until a module states that it has been updated for 1.37, check the [Kubernetes 1.37 Release Radar](/k8s/releases/v1.37/) and [Kubernetes 1.36](/k8s/releases/v1.36/) pages for changes.
 :::
 
+> **Release Radar:** Track upstream Kubernetes minor releases and current exam versions on the [Release Radar](/k8s/releases/).
+
 ## About CKAD
 
 The CKAD is a **hands-on, performance-based exam** that validates your ability to design, build, configure, and expose cloud-native applications for Kubernetes.
