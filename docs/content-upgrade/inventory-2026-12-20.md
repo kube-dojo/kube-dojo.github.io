@@ -1,6 +1,6 @@
 # English Curriculum Inventory (2026-12-20)
 
-Generated for `#4775` AC-01 from commit `138146e73` (`src/content/docs/`, excluding `uk/`).
+Generated for `#4775` AC-01 from commit `6b8d9584d` (`src/content/docs/`, excluding `uk/`).
 Full row-level inventory: [`inventory-2026-12-20.csv`](inventory-2026-12-20.csv) (**1093** English pages).
 
 ## Snapshot Summary
@@ -9,8 +9,8 @@ Full row-level inventory: [`inventory-2026-12-20.csv`](inventory-2026-12-20.csv)
 - **Raw `git log -1` date range:** oldest `2026-03-25`, median `2026-11-30`, newest `2026-12-20`
 - **Non-sweep content-change date range:** oldest `2026-03-25`, median `2026-07-03`, newest `2026-12-20`
 - **Pages naming ≥1 tool from the extraction catalog:** 1041 / 1093
-- **Pages naming ≥1 Kubernetes minor:** 454 / 1093 (427 pages mention a minor `< 1.36`)
-- **Reference Kubernetes pins (`docs/pins/kubernetes.yaml`, 2026-12-20):** exam pin `1.37`; supported upstream minors `1.38`, `1.37`, `1.36`.
+- **Pages naming ≥1 Kubernetes minor:** 455 / 1093 (428 pages mention a minor `< 1.36`)
+- **Reference Kubernetes pins (`docs/pins/kubernetes.yaml`, 2026-12-20):** exam pin `1.37`; supported upstream minors `1.38`, `1.37`, `1.36`. Kubernetes `1.35` is outside the three-branch Release Radar window, with upstream EOL scheduled for `2027-02-28` (`src/content/docs/k8s/releases/v1.35.md`).
 
 > **Why two date columns?** Over half of English pages have their raw `git log -1` commit inside a late-Nov/Dec 2026 mechanical sweep (quiz Markdown rendering `c96b38854`, Mermaid timeline conversion `cba91429a`, or dead-link fixes `ad09ecc93` / `79c1db5de`). Both the unmodified raw date (`last_changed_date`) and the latest non-sweep date (`last_non_sweep_date`) are reported so true content age is visible alongside exact git metadata.
 
@@ -22,9 +22,9 @@ Ordered by `#4775` AC-03 review priority (AI/ML Engineering and AI first, then K
 | --- | ---: | --- | --- | --- | --- | --- | --- |
 | `ai-ml-engineering` | 142 | 2026-04-13 | 2026-11-29 | 2026-04-13 | 2026-06-20 | 1.35 (16), 1.36 (1), 1.33 (1) | python (124), bash (74), kubernetes (61), numpy (57), pip (48), pytorch (44), openai (40), scikit-learn (39) |
 | `ai` | 44 | 2026-04-18 | 2026-11-29 | 2026-04-18 | 2026-09-05 | 1.35 (17), 1.25 (1), 1.18 (1) | kubernetes (29), bash (26), openai (25), anthropic (20), python (19), kubectl (17), claude (10), git (10) |
-| `k8s` | 271 | 2026-04-08 | 2026-11-30 | 2026-03-25 | 2026-09-11 | 1.35 (181), 1.37 (54), 1.36 (44), 1.24 (17) | kubernetes (255), kubectl (215), bash (201), nginx (137), kubelet (136), helm (90), docker (88), kind (82) |
-| `platform` | 286 | 2026-04-08 | 2026-07-03 | 2026-03-29 | 2026-06-15 | 1.35 (73), 1.34 (7), 1.27 (2), 1.32 (2) | kubernetes (268), bash (214), kubectl (174), git (125), helm (119), prometheus (117), python (112), curl (103) |
-| `cloud` | 104 | 2026-04-08 | 2026-11-30 | 2026-03-29 | 2026-09-22 | 1.35 (38), 1.34 (7), 1.30 (3), 1.32 (3) | bash (93), kubernetes (90), azure (71), aws (69), gcp (60), aks (59), gke (58), kubectl (58) |
+| `k8s` | 271 | 2026-04-08 | 2026-11-30 | 2026-03-25 | 2026-09-11 | 1.35 (181), 1.37 (55), 1.36 (44), 1.24 (17) | kubernetes (255), kubectl (215), bash (201), nginx (137), kubelet (136), helm (90), docker (88), kind (79) |
+| `platform` | 286 | 2026-04-08 | 2026-07-03 | 2026-03-29 | 2026-06-15 | 1.35 (75), 1.34 (7), 1.27 (2), 1.32 (2) | kubernetes (268), bash (214), kubectl (174), git (125), helm (119), prometheus (117), python (112), curl (103) |
+| `cloud` | 104 | 2026-04-08 | 2026-11-30 | 2026-03-29 | 2026-09-22 | 1.35 (39), 1.34 (7), 1.30 (3), 1.32 (3) | bash (93), kubernetes (90), azure (71), aws (69), gcp (60), aks (59), gke (58), kubectl (58) |
 | `linux` | 49 | 2026-03-25 | 2026-11-30 | 2026-03-25 | 2026-09-18 | 1.35 (32), 1.25 (1) | kubernetes (43), bash (40), kubectl (39), systemd (31), docker (22), kubelet (19), nginx (18), selinux (17) |
 | `on-premises` | 67 | 2026-04-13 | 2026-11-29 | 2026-04-13 | 2026-06-11 | 1.35 (35), 1.34 (8), 1.30 (8), 1.31 (7) | kubernetes (66), bash (54), kubectl (52), etcd (39), kubelet (38), helm (38), kind (37), prometheus (34) |
 | `prerequisites` | 51 | 2026-10-28 | 2026-12-07 | 2026-10-28 | 2026-12-07 | 1.37 (17), 1.35 (5), 1.36 (1), 1.24 (1) | kubernetes (42), bash (40), git (30), docker (26), kubectl (25), kind (18), nginx (18), kubelet (15) |
@@ -56,11 +56,13 @@ Sorted by minor version (pages mentioning each minor; a single page may mention 
 | `1.32` | 11 | EOL / older than supported track |
 | `1.33` | 23 | EOL / older than supported track |
 | `1.34` | 33 | EOL / older than supported track |
-| `1.35` | 397 | EOL / older than supported track |
+| `1.35` | 400 | Outside Release Radar window; upstream EOL scheduled 2027-02-28 |
 | `1.36` | 53 | Supported upstream |
-| `1.37` | 72 | Supported upstream (exam pin) |
+| `1.37` | 73 | Supported upstream (exam pin) |
 | `1.38` | 8 | Supported upstream |
+| `1.39` | 1 | Future / planned minor (post-1.38) |
 | `1.40` | 6 | Future / planned minor (post-1.38) |
+| `1.43` | 6 | Future / planned minor (post-1.38) |
 
 ## Most-Named Tools Site-Wide (Top 25)
 
@@ -77,7 +79,7 @@ Sorted by minor version (pages mentioning each minor; a single page may mention 
 | 9 | `curl` | 291 |
 | 10 | `kubelet` | 288 |
 | 11 | `aws` | 264 |
-| 12 | `kind` | 259 |
+| 12 | `kind` | 256 |
 | 13 | `prometheus` | 251 |
 | 14 | `azure` | 218 |
 | 15 | `etcd` | 202 |
@@ -204,6 +206,8 @@ Useful for mapping to track issues (`#2278`–`#2287`, `#2290`, `#2300`, `#2542`
   - `ff4da3149` (2026-03-25 — Starlight migration broken links and slugs)
 - **Tool and version extraction:** Deterministic regex catalog with URLs and HTML comments stripped, frontmatter restricted to `title`/`description`/`tags`/`topics`/`keywords`, and negative lookbehinds for non-Kubernetes tools (e.g., Go, Istio, Envoy, Terraform, Cilium, Helm) before standalone `v1.xx` matches. Treat tool/version lists as high-signal heuristic inventory for `#4775` AC-02 gap review, not a semantic proof of every dependency or claim on a page.
 - **Known limitations:**
+  - Container image tags for `kindest/node` and `vllm/vllm-openai` are attributed to `kubernetes` and `vllm` respectively (not `kind` or `openai`).
+  - Explicit Python pin syntax (`package==version`, `>=`, `<=`, `~=`) is captured for cataloged packages including `transformers`, `peft`, `trl`, and `dvc`.
   - Uncataloged niche tools, proprietary product names, or prose-only version references without the tool name adjacent may be missed.
   - Historical/comparison mentions of older Kubernetes minors (e.g., Release Radar history, deprecation timelines, or migration notes) are counted alongside stale instructions; AC-02 must inspect each flagged page in context.
   - Some `last_non_sweep_date` values still reflect bulk content backfills (e.g., learning-outcome or citation passes in April 2026); the commit list above intentionally keeps content-adding commits.
