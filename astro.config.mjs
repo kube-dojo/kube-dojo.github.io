@@ -1,4 +1,5 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,12 +8,60 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { Window } from 'happy-dom';
 import { examPinFile, loadExamVersions, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
 import { remarkTimeline } from './src/components/timeline.ts';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+const GOOGLE_SITE_VERIFICATION_NAME = 'google-site-verification';
+const GOOGLE_SITE_VERIFICATION_TOKEN = '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU';
+const SITE_VERIFICATION_CHECK_PAGES = ['index.html', 'uk/index.html', 'prerequisites/index.html'];
+
+/**
+ * Returns true if the HTML document's `<head>` contains a real `<meta>` element
+ * matching the Google Search Console verification name and token.
+ * @param {string} html
+ * @returns {boolean}
+ */
+export function hasSiteVerificationMeta(html) {
+  const win = new Window({
+    settings: {
+      disableJavaScriptEvaluation: true,
+      disableCSSFileLoading: true,
+      disableJavaScriptFileLoading: true,
+      disableIframePageLoading: true,
+    },
+  });
+  try {
+    const doc = new win.DOMParser().parseFromString(html, 'text/html');
+    return [...doc.head.querySelectorAll(':scope > meta')].some(
+      (el) =>
+        (el.getAttribute('name') ?? '').toLowerCase() === GOOGLE_SITE_VERIFICATION_NAME
+        && el.getAttribute('content') === GOOGLE_SITE_VERIFICATION_TOKEN,
+    );
+  } finally {
+    win.close();
+  }
+}
+
+function googleSiteVerificationCheckIntegration() {
+  return {
+    name: 'kubedojo-google-site-verification-check',
+    hooks: {
+      /** @param {{ dir: URL }} ctx */
+      'astro:build:done': ({ dir }) => {
+        for (const rel of SITE_VERIFICATION_CHECK_PAGES) {
+          const html = readFileSync(fileURLToPath(new URL(rel, dir)), 'utf8');
+          if (!hasSiteVerificationMeta(html)) {
+            throw new Error(`Missing ${GOOGLE_SITE_VERIFICATION_NAME} meta tag in built <head> of ${rel}`);
+          }
+        }
+      },
+    },
+  };
+}
 
 // src/layouts/Homepage.astro bypasses Starlight's layout but needs its base CSS
 // (layers.css, props.css, util.css). Starlight's package.json "exports" map
@@ -1894,6 +1943,13 @@ export default defineConfig({
       // dependency, matching the repo's posture for Mermaid and the content scripts.
       head: [
         {
+          tag: 'meta',
+          attrs: {
+            name: GOOGLE_SITE_VERIFICATION_NAME,
+            content: GOOGLE_SITE_VERIFICATION_TOKEN,
+          },
+        },
+        {
           tag: 'script',
           attrs: {
             'data-goatcounter': 'https://kube-dojo.goatcounter.com/count',
@@ -2498,5 +2554,6 @@ export default defineConfig({
     }),
     routeManifestIntegration(),
     progressIntegration(),
+    googleSiteVerificationCheckIntegration(),
   ],
 });
