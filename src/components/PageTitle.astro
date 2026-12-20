@@ -31,6 +31,10 @@ const isModulePage = pathname.includes('/module-');
 const trackKey = Object.keys(labTrackMap).find(k => pathname.includes(k));
 const labTrack = !isModulePage && trackKey ? labTrackMap[trackKey] : null;
 const isUk = Astro.url.pathname.startsWith('/uk/') || Astro.url.pathname === '/uk';
+// Every first-level Kubernetes index is a certification track except these topic hubs.
+const nonCertificationHubs = ['k8s/bridges', 'k8s/extending', 'k8s/releases'];
+const isCertificationIndex = !isUk && isIndexPage && /^k8s\/[^/]+$/.test(pathname) &&
+  !nonCertificationHubs.includes(pathname);
 const dailyBanner = resolveDailyBanner({
   pathname: Astro.url.pathname,
   entryFilePath,
@@ -63,6 +67,7 @@ if (parts.length > 1) {
   </nav>
 )}
 <h1 id={PAGE_TITLE_ID} class="kd-title">{title}</h1>
+{isCertificationIndex && <p><a href="/k8s/releases/">Kubernetes Release Radar</a></p>}
 
 {revisionPending && <RevisionBanner />}
 {qaPending && !revisionPending && <QaBanner />}
