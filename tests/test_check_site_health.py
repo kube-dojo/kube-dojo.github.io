@@ -1115,3 +1115,31 @@ def test_built_html_base_href_explicit_index_chain_and_empty_dir(tmp_path, monke
     monkeypatch.setattr(csh, "_results", csh._Results())
     csh.check_dist_links(empty_dir, "https://example.org")
     assert csh._results.errors == [f"Built-HTML link check found no HTML pages in {empty_dir}"]
+
+
+def test_built_html_normalized_origin_and_offsite_redirect_hop(tmp_path):
+    """Defect classes (#4770 R2 F1, F4): default port / uppercase host in <base href> bypassing
+    same-origin check, and a meta-refresh hop through a page redirecting offsite going unreported.
+    """
+    (tmp_path / "port-base.html").write_text(
+        '<base href="HTTPS://EXAMPLE.ORG:443/"><a href="/missing-after-port/">bad</a>'
+    )
+    (tmp_path / "other-port.html").write_text(
+        '<base href="https://example.org:8443/"><a href="/different-origin/">ok</a>'
+    )
+    (tmp_path / "hop-a").mkdir()
+    (tmp_path / "hop-a" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/hop-b/index.html">'
+    )
+    (tmp_path / "hop-b").mkdir()
+    (tmp_path / "hop-b" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=https://other.example/">'
+    )
+
+    problems, checked, pages = csh.find_broken_dist_links(tmp_path, "https://example.org")
+    assert pages == 4
+    assert checked == 2
+    assert problems == [
+        "dist/port-base.html:1 /missing-after-port/ -> /missing-after-port/ (on /port-base.html)",
+        "dist/hop-a/index.html:1 redirect /hop-a/ -> /hop-b/index.html chains through another redirect",
+    ]

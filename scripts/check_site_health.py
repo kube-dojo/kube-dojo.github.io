@@ -609,6 +609,21 @@ class _DistLinkParser(HTMLParser):
                 self.links.append((lineno, "meta-refresh", target))
 
 
+def _normalized_origin(parsed) -> tuple[str, str, int] | None:
+    """Return ``(scheme, hostname, effective_port)`` for an http(s) URL, or None if invalid/other."""
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        return None
+    try:
+        port = parsed.port
+    except ValueError:
+        return None
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return None
+    return (scheme, host, port if port is not None else (443 if scheme == "https" else 80))
+
+
 def _resolve_dist_href(href: str, base_url: str, origin: str, *, has_base: bool) -> str | None:
     """Resolve ``href`` against the full document ``base_url`` before checking ``origin``."""
     href = href.strip()
@@ -616,11 +631,15 @@ def _resolve_dist_href(href: str, base_url: str, origin: str, *, has_base: bool)
         return None
     if not has_base and (not href or href.startswith("#")):
         return None
-    scheme = urlsplit(href).scheme
-    if scheme and scheme not in ("http", "https"):
+    try:
+        scheme = urlsplit(href).scheme
+        if scheme and scheme.lower() not in ("http", "https"):
+            return None
+        resolved = urlsplit(urljoin(base_url, href))
+        origin_key = _normalized_origin(urlsplit(origin))
+    except ValueError:
         return None
-    resolved = urlsplit(urljoin(base_url, href))
-    if resolved.scheme not in ("http", "https") or f"{resolved.scheme}://{resolved.netloc}" != origin:
+    if origin_key is None or _normalized_origin(resolved) != origin_key:
         return None
     path = unquote(resolved.path) or "/"
     if "/." in path:
@@ -663,6 +682,8 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
     problems: list[str] = []
     checked = 0
     # Keyed by canonical built file path so /dir/, /dir and /dir/index.html share one entry.
+    # meta_redirect_files also records offsite http(s) refreshes so they count as hops.
+    meta_redirect_files: set[str] = set()
     meta_redirects: dict[str, tuple[str, int, str]] = {}
 
     for page_route, rel_file, html_path in html_files:
@@ -681,6 +702,12 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
             base_depends_on_url = True
 
         for line_no, kind, href in parser.links:
+            if kind == "meta-refresh":
+                try:
+                    if _normalized_origin(urlsplit(urljoin(base_url, href.strip()))) is not None:
+                        meta_redirect_files.add(rel_file)
+                except ValueError:
+                    pass
             if (
                 page_route == NOT_FOUND_PAGE
                 and kind != "meta-refresh"
@@ -707,7 +734,7 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
         target_file = file_for_route.get(target) or (
             file_for_route.get(target + "/") if not target.endswith("/") else None
         )
-        if target_file is not None and target_file in meta_redirects:
+        if target_file is not None and target_file in meta_redirect_files:
             problems.append(
                 f"dist/{rel_file}:{line_no} redirect {source_route} -> {target} chains through another redirect"
             )
