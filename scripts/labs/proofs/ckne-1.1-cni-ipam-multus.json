@@ -1,0 +1,72 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
+  "page_sha256": "4feefe90d77e172187f7479021d3307d70b29d3bd4e63c5725768ccc33b9e310",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 15,
+      "lang": "bash",
+      "sha256": "167912843e3fc88d4c36e42d3b831bf21c8b31889dae0a4a5aebdba2c548ba57",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install Cilium with Helm",
+      "line": 68,
+      "lang": "bash",
+      "sha256": "8861cd5dd7c2a6a6d66f80d664ba422083f3d00dcfe39f8f070b0cc0677089b1",
+      "statements": 18,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Break and Repair the CNI Configuration",
+      "line": 97,
+      "lang": "bash",
+      "sha256": "a78bc68abae1e06bdeee3e238fbde06f8dcb8181a74adec32b285fe705da7074",
+      "statements": 19,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Exhaust and Diagnose the Node Pod CIDR",
+      "line": 126,
+      "lang": "bash",
+      "sha256": "983e08417e19d8be2cc446304b75b1af2ac35bf2e1223f70b1aa4cddc48db853",
+      "statements": 15,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
+      "line": 167,
+      "lang": "bash",
+      "sha256": "6782a2135376534d42d036f0d2c15368d4d01400b86e552fd4746fd1b11b5740",
+      "statements": 29,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Triage Packets on the Node",
+      "line": 278,
+      "lang": "bash",
+      "sha256": "55752c77045a74a53a7354bfecc7c74010033c7e9e2692dad7e8d2414c604827",
+      "statements": 46,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Cleanup",
+      "line": 335,
+      "lang": "bash",
+      "sha256": "587d143144758d70ccc459625018684803849a2b83d56b760f33756076bbf15c",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
