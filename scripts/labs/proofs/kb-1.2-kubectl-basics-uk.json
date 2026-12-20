@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/uk/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
-  "page_sha256": "3401cfc23da4faa8bd941499f72e3ff47a63bed2651239e801986365c0cddb7e",
+  "page_sha256": "51251c43513b8b001508390bc129351d95b6538acf52b5dcccb4bfa4a2ebdd42",
   "section": "## Практична вправа",
   "timeout_seconds": 900,
   "blocks": [
@@ -62,7 +62,7 @@
       "heading": "Крок 3: Навмисно щось зламайте, а потім налагодьте",
       "line": 709,
       "lang": "bash",
-      "sha256": "5d3ab8fed870a838704e29e96e4166f6ee6ed407dbbc020b664c6a980e3c8a80",
+      "sha256": "ec8ee27154e5d5b20dae049aa2ff3257285c7e8b56e6299fd2cb05830c67e8c6",
       "statements": 6,
       "run": "required",
       "expect_failures": [
@@ -83,7 +83,7 @@
     {
       "n": 5,
       "heading": "Крок 4: Попрактикуйтеся у витяганні інформації",
-      "line": 734,
+      "line": 735,
       "lang": "bash",
       "sha256": "59ace23b1485de9e1bd3ec1caa9e51a6e6af68d1a982a7c1b2c29e0154b40f1e",
       "statements": 3,
@@ -98,7 +98,7 @@
     {
       "n": 6,
       "heading": "Крок 5: Зайдіть у Pod за допомогою exec та перевірте внутрішній стан",
-      "line": 753,
+      "line": 754,
       "lang": "bash",
       "sha256": "41a10aeb4681c5b6ff27285a1944d611d402830a2bceb87e9d6de11e57ed1d9f",
       "statements": 1,
@@ -113,7 +113,7 @@
     {
       "n": 7,
       "heading": "Крок 6. Перевірте доступ до Pod через port-forward",
-      "line": 771,
+      "line": 772,
       "lang": "bash",
       "sha256": "3234e2ba40d02c94ce1be51aac9f71be3c0c2b080be1eeb8b273e1779cc8d827",
       "statements": 2,
@@ -127,7 +127,7 @@
     {
       "n": 8,
       "heading": "Крок 7. Видаліть ресурси вправи",
-      "line": 806,
+      "line": 807,
       "lang": "bash",
       "sha256": "121e120239d44730170d5903fbdcfd14097e73f92502b43f9f56e5e76695218c",
       "statements": 2,
@@ -144,7 +144,7 @@
     {
       "n": 9,
       "heading": "Крок 7. Видаліть ресурси вправи",
-      "line": 845,
+      "line": 846,
       "lang": "bash",
       "sha256": "9637bcd78d052e8276ff255138e158573c97e557a9cbb88296a49b359126db56",
       "statements": 2,

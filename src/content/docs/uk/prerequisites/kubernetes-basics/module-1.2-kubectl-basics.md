@@ -706,16 +706,17 @@ labctl -n "$LAB_NAMESPACE" get deploy,rs,pod -o wide
 ### Крок 3: Навмисно щось зламайте, а потім налагодьте
 
 ```bash
-# Push a bad image tag. This should fail.
+# Set a bad image tag and watch the rollout time out.
 labctl -n "$LAB_NAMESPACE" set image deployment/imperative-web nginx=nginx:does-not-exist
 labctl -n "$LAB_NAMESPACE" rollout status deployment/imperative-web --timeout=30s
 # Expected: timeout, deployment stuck
 
 # Diagnose
 labctl -n "$LAB_NAMESPACE" get pods -l app=imperative-web
-# Look for ImagePullBackOff
-labctl -n "$LAB_NAMESPACE" describe pod -l app=imperative-web | tail -30
-# Read the Events at the bottom
+LAB_BROKEN_POD=$(labctl -n "$LAB_NAMESPACE" get pods -l app=imperative-web \
+  -o jsonpath='{.items[?(@.spec.containers[0].image=="nginx:does-not-exist")].metadata.name}') &&
+  [[ -n $LAB_BROKEN_POD ]] &&
+  labctl -n "$LAB_NAMESPACE" describe pod "$LAB_BROKEN_POD"
 
 # Fix it
 labctl -n "$LAB_NAMESPACE" set image deployment/imperative-web nginx=nginx:1.27.0
@@ -725,7 +726,7 @@ labctl -n "$LAB_NAMESPACE" rollout status deployment/imperative-web --timeout=12
 <details>
 <summary>Примітки до рішення</summary>
 
-Шукайте стан `ImagePullBackOff` або `ErrImagePull` і повідомлення про відсутній тег образу в подіях. Виправлення завершено, коли `labctl rollout status` повідомить про успіх, а `labctl get pods` покаже готові Pod у просторі імен вправи.
+Перевірте Pod, який запитує образ `nginx:does-not-exist`. Попередня версія розгортання може ще обслуговувати запити. Шукайте стан `ImagePullBackOff` або `ErrImagePull` і повідомлення про відсутній тег образу в подіях. Виправлення завершено, коли `labctl rollout status` повідомить про успіх, а `labctl get pods` покаже готові Pod у просторі імен вправи.
 </details>
 
 ### Крок 4: Попрактикуйтеся у витяганні інформації
