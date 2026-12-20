@@ -639,9 +639,10 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
     result = subprocess.run(
         ["node", "-e", RESOLVE_LINKS_JS],
         input=json.dumps({"origin": origin, "pages": pages}),
-        capture_output=True,
+        stdout=subprocess.PIPE,
         check=True,
         encoding="utf-8",
+        timeout=300,
     )
     problems: list[str] = []
     checked = 0
