@@ -39,6 +39,7 @@ the merge base with ``origin/main``).
 import argparse
 import bisect
 import html
+import ipaddress
 import posixpath
 import re
 import subprocess
@@ -609,6 +610,21 @@ class _DistLinkParser(HTMLParser):
                 self.links.append((lineno, "meta-refresh", target))
 
 
+_FORBIDDEN_HOST_CHARS = frozenset("#/:<>?@[\\]^|")
+
+
+def _is_valid_host(host: str) -> bool:
+    if not host:
+        return False
+    if ":" in host:
+        try:
+            ipaddress.IPv6Address(host)
+        except ValueError:
+            return False
+        return True
+    return not any(ord(ch) <= 0x20 or ord(ch) == 0x7F or ch in _FORBIDDEN_HOST_CHARS for ch in host)
+
+
 def _normalized_origin(parsed) -> tuple[str, str, int] | None:
     """Return ``(scheme, hostname, effective_port)`` for an http(s) URL, or None if invalid/other."""
     scheme = parsed.scheme.lower()
@@ -619,7 +635,7 @@ def _normalized_origin(parsed) -> tuple[str, str, int] | None:
     except ValueError:
         return None
     host = (parsed.hostname or "").lower()
-    if not host:
+    if not _is_valid_host(host):
         return None
     return (scheme, host, port if port is not None else (443 if scheme == "https" else 80))
 
@@ -691,15 +707,19 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
         parser.feed(html_path.read_text(encoding="utf-8", errors="replace"))
         parser.close()
 
+        base_url = origin + page_route
+        has_base = False
+        base_depends_on_url = True
         base_raw = parser.base_href.strip() if parser.base_href is not None else None
         if base_raw:
-            base_url = urljoin(origin + page_route, base_raw)
-            has_base = True
-            base_depends_on_url = _is_relative_href(base_raw) or base_raw.startswith("#")
-        else:
-            base_url = origin + page_route
-            has_base = False
-            base_depends_on_url = True
+            try:
+                candidate_url = urljoin(origin + page_route, base_raw)
+                if _normalized_origin(urlsplit(candidate_url)) is not None:
+                    base_url = candidate_url
+                    has_base = True
+                    base_depends_on_url = _is_relative_href(base_raw) or base_raw.startswith("#")
+            except ValueError:
+                pass
 
         for line_no, kind, href in parser.links:
             if kind == "meta-refresh":

@@ -1143,3 +1143,31 @@ def test_built_html_normalized_origin_and_offsite_redirect_hop(tmp_path):
         "dist/port-base.html:1 /missing-after-port/ -> /missing-after-port/ (on /port-base.html)",
         "dist/hop-a/index.html:1 redirect /hop-a/ -> /hop-b/index.html chains through another redirect",
     ]
+
+
+def test_built_html_invalid_base_falls_back_and_invalid_offsite_host_is_not_a_hop(tmp_path):
+    """Defect classes (#4770 R3 F1, F5): invalid <base href> suppressing link checks or crashing,
+    and an unparseable offsite meta-refresh hostname (space) falsely counting as a redirect hop.
+    """
+    (tmp_path / "bad-port-base.html").write_text(
+        '<base href="https://example.org:abc/"><a href="/missing-after-bad-base/">bad</a>'
+    )
+    (tmp_path / "bad-ipv6-base.html").write_text(
+        '<base href="https://[bad"><a href="/missing-after-ipv6-base/">bad</a>'
+    )
+    (tmp_path / "ok-hop").mkdir()
+    (tmp_path / "ok-hop" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/bad-offsite/">'
+    )
+    (tmp_path / "bad-offsite").mkdir()
+    (tmp_path / "bad-offsite" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=https://other example/">'
+    )
+
+    problems, checked, pages = csh.find_broken_dist_links(tmp_path, "https://example.org")
+    assert pages == 4
+    assert checked == 3
+    assert problems == [
+        "dist/bad-ipv6-base.html:1 /missing-after-ipv6-base/ -> /missing-after-ipv6-base/ (on /bad-ipv6-base.html)",
+        "dist/bad-port-base.html:1 /missing-after-bad-base/ -> /missing-after-bad-base/ (on /bad-port-base.html)",
+    ]
