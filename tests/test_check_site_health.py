@@ -1171,3 +1171,39 @@ def test_built_html_invalid_base_falls_back_and_invalid_offsite_host_is_not_a_ho
         "dist/bad-ipv6-base.html:1 /missing-after-ipv6-base/ -> /missing-after-ipv6-base/ (on /bad-ipv6-base.html)",
         "dist/bad-port-base.html:1 /missing-after-bad-base/ -> /missing-after-bad-base/ (on /bad-port-base.html)",
     ]
+
+
+def test_built_html_encoded_hostname_and_non_http_base(tmp_path):
+    """Defect classes (#4770 R4 F1, F6): percent-encoded forbidden domain chars (%20) or valid
+    encoded same-origin hostnames (%2e) misclassified before UTF-8 host decoding, and valid
+    non-HTTP document bases (ftp://) discarded as invalid.
+    """
+    (tmp_path / "encoded-space-base.html").write_text(
+        '<base href="https://other%20example/"><a href="/absent/">bad</a>'
+    )
+    (tmp_path / "encoded-dot-base.html").write_text(
+        '<base href="https://example%2eorg/"><a href="/absent-dot/">bad</a>'
+    )
+    (tmp_path / "encoded-pct-base.html").write_text(
+        '<base href="https://example%25org/"><a href="/absent-pct/">bad</a>'
+    )
+    (tmp_path / "ftp-base.html").write_text(
+        '<base href="ftp://other.example/docs/"><a href="/external/">ok</a>'
+    )
+    (tmp_path / "ok-enc-hop").mkdir()
+    (tmp_path / "ok-enc-hop" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/bad-enc-offsite/">'
+    )
+    (tmp_path / "bad-enc-offsite").mkdir()
+    (tmp_path / "bad-enc-offsite" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=https://other%20example/">'
+    )
+
+    problems, checked, pages = csh.find_broken_dist_links(tmp_path, "https://example.org")
+    assert pages == 6
+    assert checked == 4
+    assert problems == [
+        "dist/encoded-dot-base.html:1 /absent-dot/ -> /absent-dot/ (on /encoded-dot-base.html)",
+        "dist/encoded-pct-base.html:1 /absent-pct/ -> /absent-pct/ (on /encoded-pct-base.html)",
+        "dist/encoded-space-base.html:1 /absent/ -> /absent/ (on /encoded-space-base.html)",
+    ]

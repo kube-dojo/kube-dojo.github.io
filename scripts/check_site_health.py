@@ -610,19 +610,42 @@ class _DistLinkParser(HTMLParser):
                 self.links.append((lineno, "meta-refresh", target))
 
 
-_FORBIDDEN_HOST_CHARS = frozenset("#/:<>?@[\\]^|")
+_FORBIDDEN_DOMAIN_CHARS = frozenset("#/:<>?@[\\]^|%")
+_SPECIAL_SCHEMES = frozenset({"http", "https", "ws", "wss", "ftp"})
 
 
-def _is_valid_host(host: str) -> bool:
+def _normalize_host(host: str) -> str | None:
+    """Validate and normalize an IPv6 literal or percent-encoded UTF-8 domain hostname."""
     if not host:
-        return False
+        return None
     if ":" in host:
+        if "%" in host:
+            return None
         try:
-            ipaddress.IPv6Address(host)
+            return str(ipaddress.IPv6Address(host))
+        except ValueError:
+            return None
+    try:
+        decoded = unquote(host, errors="strict").lower()
+    except UnicodeDecodeError:
+        return None
+    if not decoded or any(ord(ch) <= 0x20 or ord(ch) == 0x7F or ch in _FORBIDDEN_DOMAIN_CHARS for ch in decoded):
+        return None
+    return decoded
+
+
+def _is_valid_base_url(parsed) -> bool:
+    """True when ``parsed`` is a valid document base URL (HTTP(S), FTP, WS(S), or other scheme)."""
+    scheme = parsed.scheme.lower()
+    if not scheme:
+        return False
+    if scheme in _SPECIAL_SCHEMES:
+        try:
+            _ = parsed.port
         except ValueError:
             return False
-        return True
-    return not any(ord(ch) <= 0x20 or ord(ch) == 0x7F or ch in _FORBIDDEN_HOST_CHARS for ch in host)
+        return _normalize_host(parsed.hostname or "") is not None
+    return True
 
 
 def _normalized_origin(parsed) -> tuple[str, str, int] | None:
@@ -634,8 +657,8 @@ def _normalized_origin(parsed) -> tuple[str, str, int] | None:
         port = parsed.port
     except ValueError:
         return None
-    host = (parsed.hostname or "").lower()
-    if not _is_valid_host(host):
+    host = _normalize_host(parsed.hostname or "")
+    if host is None:
         return None
     return (scheme, host, port if port is not None else (443 if scheme == "https" else 80))
 
@@ -714,7 +737,7 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
         if base_raw:
             try:
                 candidate_url = urljoin(origin + page_route, base_raw)
-                if _normalized_origin(urlsplit(candidate_url)) is not None:
+                if _is_valid_base_url(urlsplit(candidate_url)):
                     base_url = candidate_url
                     has_base = True
                     base_depends_on_url = _is_relative_href(base_raw) or base_raw.startswith("#")
