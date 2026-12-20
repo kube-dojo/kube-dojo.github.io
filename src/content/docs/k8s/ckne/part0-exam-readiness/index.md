@@ -1,0 +1,44 @@
+---
+title: "Part 0: Exam Readiness"
+sidebar:
+  order: 10
+  label: "Part 0: Exam Readiness"
+---
+
+Part 0 prepares you for the way CKNE works before you study its topics. You will plan your time, practise moving between exam hosts, and learn where the allowed documentation holds the answers you need.
+
+## Modules
+
+| Module | Description | Status |
+|---|---|---|
+| Module 0.1: CKNE Exam Strategy, Environment & Allowed Docs | Fault triage by network layer, the host workflow, pacing and documentation lookup | In progress |
+
+The module becomes a link here when it is published. Until then, use [Module 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/) for pacing and [Module 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) for searching the Kubernetes documentation. Both were written for CKA and are not yet accepted, so use the rules below where the two exams differ.
+
+## What Is Different About CKNE
+
+> **As of 2026-12-20.** Recheck the [official instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) before exam day.
+
+- **You work on designated hosts.** Each task tells you which host to reach with `ssh`. Finish the task, then `exit` to the base system before you start the next one. Nested SSH is not supported.
+- **The base system has no task tools.** `kubectl` with its `k` alias, `yq`, `curl`, `wget` and `man` are on the SSH hosts.
+- **You may read more than the Kubernetes documentation.** The allowed list is the [Kubernetes documentation](https://kubernetes.io/docs/) and [blog](https://kubernetes.io/blog/), the [Cilium documentation](https://docs.cilium.io/), the [Istio documentation](https://istio.io/latest/docs/), and the links in each task's Quick Reference box. Do not open external search results.
+- **Time is short.** You have 2 hours for 15-20 tasks, which is 6 to 8 minutes per task on average.
+
+## Readiness Checklist
+
+Start Part 1 when you can do each of these without a lesson open:
+
+- [ ] Say which layer a fault belongs to: Pod network, Service, DNS, policy or gateway.
+- [ ] Reach a node, become root, and show its interfaces, routes and `iptables` rules.
+- [ ] Create a Deployment, a Service and a NetworkPolicy, then prove which traffic is allowed.
+- [ ] Find a working example in the Kubernetes, Cilium and Istio documentation in about a minute each.
+- [ ] Stop working on a stuck task, note where you were, and move on.
+
+The one-minute lookup is our practice target, not an exam rule. If the second or third item is hard, return to [CKA Part 3](/k8s/cka/part3-services-networking/) first. Go back to the [CKNE study map](/k8s/ckne/) to choose lessons by domain.
+
+## Sources
+
+Both pages were checked on 2026-12-20.
+
+- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): "You must complete each task in this exam on a designated host."; "Nested ssh is not supported"; the tools on each host; task count and duration.
+- [Linux Foundation: Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne): the CKNE documentation list, the Quick Reference box and the rule on external search results.

@@ -88,7 +88,7 @@ The security specialist wants to harden clusters, workloads, supply chains, runt
 - `Kubernetes -> platform`: `KCNA or CKA -> CNPA -> CNPE`
 - `GitOps / platform specialist`: `KCNA or CKA -> CGOA / CNPA / CNPE`
 - `Observability specialist`: `CKAD or CKA -> PCA / OTCA`
-- `Networking specialist`: `CKA -> CCA / ICA`
+- `Networking specialist`: `CKA -> CKNE`, with `CCA` or `ICA` as optional tool depth. The [CKNE study map](/k8s/ckne/) is open; its lessons are in progress
 
 Specialist certifications are not a better first move than learning the core Kubernetes path. They make the most sense after you already understand how clusters, workloads, and operations fit together.
 
@@ -103,7 +103,8 @@ Specialist certifications are not a better first move than learning the core Kub
 | [CKAD](/k8s/ckad/) | Certified Kubernetes Application Developer | Hands-on lab | Kubernetes v1.37 ([policy](/k8s/releases/exam-version-policy/)) | 24 | [Details](/k8s/ckad/) |
 | [CKA](/k8s/cka/) | Certified Kubernetes Administrator | Hands-on lab | Kubernetes v1.37 ([policy](/k8s/releases/exam-version-policy/)) | 41 | [Details](/k8s/cka/) |
 | [CKS](/k8s/cks/) | Certified Kubernetes Security Specialist | Hands-on lab | Kubernetes v1.37 ([policy](/k8s/releases/exam-version-policy/)) | 30 | [Details](/k8s/cks/) |
-| | **Total** | | | **149** | |
+| [CKNE](/k8s/ckne/) | Certified Kubernetes Network Engineer | Hands-on lab | Kubernetes v{{exam-version ckne}} ([policy](/k8s/releases/exam-version-policy/)) | In progress | [Study map](/k8s/ckne/) |
+| | **Total published** | | | **149** | |
 
 ---
 
@@ -155,7 +156,7 @@ These are best treated as specialization tracks, not replacements for a first Ku
 
 Match your practice to the exam format and its resource policy:
 - **KCNA / KCSA** — Multiple-choice exams; documentation lookup and other external resources are not permitted during the exam.
-- **CKA / CKAD / CKS** — Hands-on exams; use only the documentation and tools permitted for that specific exam, through the exam environment.
+- **CKA / CKAD / CKS / CKNE** — Hands-on exams; use only the documentation and tools permitted for that specific exam, through the exam environment.
 - **Proctoring and timing** — Prepare for the proctored environment and practice completing work within the exam's time limit.
 
 The [Linux Foundation's exam-specific allowed-resources policy](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) distinguishes these rules. Use documentation freely while learning, then rehearse the resource constraints of your target exam.
