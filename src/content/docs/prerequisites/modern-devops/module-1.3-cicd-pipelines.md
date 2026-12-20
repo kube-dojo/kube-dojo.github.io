@@ -70,7 +70,7 @@ Production pipelines rely on three separate verification mechanisms that beginne
 
 1. **Byte-identity verification (digest or checksum comparison)** confirms that the bytes in hand hash to the exact value recorded earlier. It catches silent rebuilds or tampering, but it says nothing about software vulnerabilities or who built the artifact.
 2. **Security scanning (such as Trivy)** inspects a target for known security issues at the time of the scan ([Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)). A clean scan does not prove that a later artifact contains the same bytes as an earlier build or that a trusted identity signed it.
-3. **Cryptographic signing and verification (such as Cosign)** signs OCI containers and other artifacts using Sigstore and verifies those signatures against a signing key or certificate identity ([Cosign v3.1.7 README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/README.md), [cosign verify](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/doc/cosign_verify.md)). Cosign cautions to sign images by digest (`@sha256:...`) rather than by tag (`:latest`), because signing a mutable tag risks signing unintended bytes. Signature verification proves cryptographic origin for a digest, not that the image is free of vulnerabilities or misconfigurations.
+3. **Cryptographic signing and verification (such as Cosign)** signs OCI containers and other artifacts using Sigstore and verifies those signatures against a signing key or certificate identity ([Cosign v3.1.7 README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/README.md), [cosign verify](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/doc/cosign_verify.md)). Cosign cautions to sign images by digest (`@sha256:...`) rather than by tag (`:latest`), because signing a mutable tag risks signing unintended bytes. Signature verification confirms that the expected key or certificate identity signed that digest; it does not prove which builder or source produced the image, nor that the image is free of vulnerabilities or misconfigurations.
 
 The diagram below illustrates the byte-identity promotion gate — the specific check you will rehearse on local files in the Hands-On Exercise:
 
@@ -132,7 +132,7 @@ A Deployment's `.spec.strategy.type` controls how old Pods are replaced by new o
 - **Recreate** terminates all existing Pods immediately on an upgrade and awaits successful removal before creating any Pod of the new revision. That guarantees old and new revisions never overlap during an upgrade, at the cost of a service availability gap. **Critical exception:** this termination-before-creation guarantee applies only to upgrades. If someone manually deletes a Pod, the ReplicaSet controls its lifecycle and creates a replacement immediately, even while the deleted Pod is still `Terminating`. If your workload requires a strict "at most" Pod guarantee, consider a `StatefulSet` instead.
 - **RollingUpdate** gradually scales down old ReplicaSets while scaling up the new one so both revisions overlap during the rollout. Two optional fields bound that overlap, and each defaults to `25%`:
   - `maxUnavailable` caps how many Pods can be unavailable during the update (percentages round **down**). At `30%`, the old ReplicaSet can scale down immediately to `70%` of desired Pods, keeping at least `70%` available.
-  - `maxSurge` caps how many Pods can exist above the desired count (percentages round **up**). At `30%`, the new ReplicaSet can scale up immediately so old plus new Pods never exceed `130%` of desired Pods.
+  - `maxSurge` caps how many Pods can exist above the desired count (percentages round **up**). At `30%`, the new ReplicaSet can scale up immediately so old plus new non-terminating Pods do not exceed `130%` of desired Pods. Kubernetes does not count terminating Pods in that bound, so total Pods and resource consumption can temporarily exceed `replicas + maxSurge` until terminating Pods finish their termination grace period.
   - **Mutual-zero refusal:** `maxUnavailable` cannot be `0` when `maxSurge` is `0` (and vice versa). If neither old capacity can shrink nor new Pods can surge above the desired count, the rollout has no opening to replace even one Pod.
 
 **Pause and predict:** A Deployment runs 10 desired Pods using `RollingUpdate` with `maxUnavailable: 30%` and `maxSurge: 30%`. At the start of a rollout, what is the minimum number of available Pods Kubernetes keeps, and what is the maximum total of old plus new Pods allowed during the update?
@@ -140,7 +140,7 @@ A Deployment's `.spec.strategy.type` controls how old Pods are replaced by new o
 <details>
 <summary>Availability floor and surge ceiling during the rollout</summary>
 
-With `maxUnavailable` at `30%`, the old ReplicaSet can scale down immediately to `70%` of desired Pods, keeping at least `7` Pods available at all times. With `maxSurge` at `30%`, the new ReplicaSet can scale up immediately so old plus new Pods never exceed `130%` of desired Pods — at most `13` Pods running at once. When a percentage does not yield a whole number, `maxUnavailable` rounds down and `maxSurge` rounds up.
+With `maxUnavailable` at `30%`, the old ReplicaSet can scale down immediately to `70%` of desired Pods, keeping at least `7` Pods available at all times. With `maxSurge` at `30%`, the new ReplicaSet can scale up immediately so old plus new non-terminating Pods do not exceed `130%` of desired Pods — at most `13` non-terminating Pods at once (terminating Pods are excluded from that bound and can temporarily push total Pods higher until their termination grace period expires). When a percentage does not yield a whole number, `maxUnavailable` rounds down and `maxSurge` rounds up.
 
 </details>
 
@@ -567,12 +567,12 @@ fi
 
 This card practices the fifth learning outcome: deciding whether a container image tag or an immutable digest is the identity to promote.
 
-**Hypothetical scenario:** A production cluster runs an image deployed using the tag `login-service:1`, with no shared filesystem to your local exercise. Overnight, someone pushes a rebuild to `login-service:1`. You have yesterday's promoted image digest (`sha256:...`) and can inspect the digest of the image currently running in the cluster. What two values do you compare, what do you do if they differ, and what extra checks would Trivy and Cosign perform beyond that digest comparison?
+**Hypothetical scenario:** A production cluster runs an image deployed using the tag `login-service:1`, with no shared filesystem to your local exercise. Overnight, someone pushes a rebuild to `login-service:1`. You have yesterday's promoted image digest (`sha256:...`) and can inspect the digest of the image currently running in the cluster. What must you verify about the two digests before comparing them, what do you do if matching-object digests still differ, and what extra checks would Trivy and Cosign perform beyond that digest comparison?
 
 <details>
 <summary>How to verify the running production image</summary>
 
-Compare the running image's digest (`sha256:...`) against yesterday's promoted digest. Because a tag can be moved while a digest stays fixed, seeing `login-service:1` proves nothing about the bytes running in the cluster. If the digests differ, the cluster is not running yesterday's promoted bytes — do not re-pull the mutable tag as a fix; roll out or pin the exact promoted digest instead. Unlike the local `sha256sum` rehearsal, an OCI image digest uses an algorithm prefix (`sha256:`), and digest equality alone still does not replace Trivy (scanning the image for CVEs, misconfigurations, or secrets) or Cosign (verifying a cryptographic signature over that digest).
+First confirm both digests identify the same OCI object: a multi-platform [OCI image index](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/image-index.md) points to separate platform-specific image manifests, each with its own digest, so if promotion recorded an index digest, resolve it to the manifest digest for the Pod's platform before comparing. Once both digests refer to the same OCI object, compare the running image's digest (`sha256:...`) against yesterday's promoted digest. Because a tag can be moved while a digest stays fixed, seeing `login-service:1` proves nothing about the running bytes. If those same-object digests differ, the cluster is not running yesterday's promoted bytes — do not re-pull the mutable tag as a fix; roll out or pin the exact promoted digest instead. Unlike the local `sha256sum` rehearsal, an OCI image digest uses an algorithm prefix (`sha256:`), and digest equality alone still does not replace Trivy (scanning the image for CVEs, misconfigurations, or secrets) or Cosign (verifying that an expected key or certificate identity signed that digest).
 
 </details>
 
@@ -591,6 +591,7 @@ Compare the running image's digest (`sha256:...`) against yesterday's promoted d
 - [CNCF glossary: continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)
 - [Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)
 - [OCI image descriptor v1.1.1](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md)
+- [OCI image index v1.1.1](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/image-index.md)
 - [Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)
 - [Cosign v3.1.7 README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/README.md)
 - [Cosign v3.1.7 cosign verify](https://raw.githubusercontent.com/sigstore/cosign/v3.1.7/doc/cosign_verify.md)
