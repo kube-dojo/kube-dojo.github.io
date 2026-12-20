@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
-  "page_sha256": "38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+  "page_sha256": "5f07b36ba0dc129524bf207f230a8296db7e91d6507c681f603af1601b363a8c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 300,
+      "line": 285,
       "lang": "bash",
       "sha256": "516c49a4c715031a333d56ca7d12aa7a1556efd6939d64cdf7ba711b2269581d",
       "statements": 1,
@@ -19,15 +19,16 @@
         "test \"$(pwd)\" = \"$LAB_DIR\"",
         "test -f artifact.txt",
         "cmp -s artifact.txt <(printf 'login-service v1\\n')",
+        "test -d store && test -z \"$(ls -A store)\"",
         "test -d promoted && test -z \"$(ls -A promoted)\""
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1. Store the original bytes under the checksum",
-      "line": 347,
+      "heading": "Task 1. Store the original bytes under their checksum",
+      "line": 332,
       "lang": "bash",
-      "sha256": "ae6f55f2f3862ed699289f0846ce7cc70d70aa2e4344a17afbd7ca1bab09c373",
+      "sha256": "9c09e4dc4212176b7d2d616089413d86f6c772fa86f146299e385bf4d7f8e64b",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -36,73 +37,77 @@
       "verify": [
         "test -n \"$digest\"",
         "test -f \"store/$digest/artifact.txt\"",
-        "test \"$(cut --delimiter=' ' --fields=1 checksum.txt)\" = \"$digest\"",
+        "test \"$(cut --delimiter=' ' --fields=1 expected.sha256)\" = \"$digest\"",
         "test \"$(cut --delimiter=' ' --fields=1 <(sha256sum \"store/$digest/artifact.txt\"))\" = \"$digest\"",
         "cmp -s artifact.txt \"store/$digest/artifact.txt\"",
-        "test ! -e promoted/current",
+        "test ! -e promoted/promotion.marker",
         "test ! -e promoted/artifact.txt"
       ]
     },
     {
       "n": 3,
-      "heading": "Task 2. Refuse a changed file",
-      "line": 394,
+      "heading": "Task 2. Refuse a distinct mismatch file",
+      "line": 379,
       "lang": "bash",
-      "sha256": "96cbc771eda2218533cc43fefaae732340f658fec44d6c7476603e9ead7f67e9",
+      "sha256": "f1d7c531ca42b876fdfcbc190a3abca1f9ef31dd387a62037fc46c27ff935baf",
       "statements": 4,
       "run": "required",
       "expect_output": [
         "promotion refused"
       ],
       "verify": [
-        "test \"$changed\" != \"$digest\"",
+        "test -f mismatch.txt",
+        "cmp -s mismatch.txt <(printf 'login-service v2\\n')",
+        "cmp -s artifact.txt <(printf 'login-service v1\\n')",
+        "test \"$candidate\" != \"$digest\"",
         "test ! -e promoted/artifact.txt",
-        "test -f \"store/$digest/artifact.txt\"",
+        "test ! -e promoted/promotion.marker",
         "cmp -s \"store/$digest/artifact.txt\" <(printf 'login-service v1\\n')"
       ]
     },
     {
       "n": 4,
-      "heading": "Task 3. Promote the stored bytes",
-      "line": 447,
+      "heading": "Task 3. Promote the stored bytes and write the promotion marker",
+      "line": 431,
       "lang": "bash",
-      "sha256": "4689f43e3baf41c87dee9f7961d26108f4b0324ed52f1ff40d3c26325b8111b1",
+      "sha256": "c78b7e9e723ea778cee8a3337b85c1694de0b505f3cc272cd0328b9ecf782628",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "promoted stored bytes"
       ],
       "verify": [
-        "test \"$same\" = \"$digest\"",
+        "test \"$promoted_sum\" = \"$digest\"",
         "test -f promoted/artifact.txt",
+        "test -f promoted/promotion.marker",
         "cmp -s \"store/$digest/artifact.txt\" promoted/artifact.txt",
-        "test \"$(<promoted/current)\" = \"$digest\""
+        "test \"$(<promoted/promotion.marker)\" = \"$digest\""
       ]
     },
     {
       "n": 5,
-      "heading": "Task 4. Restore the promoted bytes and the pointer",
-      "line": 491,
+      "heading": "Task 4. Detect tampering and restore bytes and marker",
+      "line": 484,
       "lang": "bash",
-      "sha256": "4d04457efd3fb7c4eac90ce706e30aa0f259511db18dd37b59f7e17d3570ddf2",
+      "sha256": "c40002b28a9f4af1a90e4b74b53be7951f665c69c5406de3279c2f74dc7cb43f",
       "statements": 5,
       "run": "required",
       "expect_output": [
         "bytes restored"
       ],
       "verify": [
-        "test \"$broken\" != \"$digest\"",
-        "test \"$again\" = \"$digest\"",
+        "test \"$tampered\" != \"$digest\"",
+        "test \"$restored\" = \"$digest\"",
         "cmp -s \"store/$digest/artifact.txt\" promoted/artifact.txt",
-        "test \"$(<promoted/current)\" = \"$digest\""
+        "test \"$(<promoted/promotion.marker)\" = \"$digest\""
       ]
     },
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 557,
+      "line": 550,
       "lang": "bash",
-      "sha256": "9dbc4b44fc7dcbd8f1f98f889bc45250d5152467c687566cc0589f3e78808ffd",
+      "sha256": "898e567d4e6f3c8dbd353d28c5ed080516e5d11215cfd79bacaac4e775a823e9",
       "statements": 1,
       "run": "required",
       "expect_output": [
