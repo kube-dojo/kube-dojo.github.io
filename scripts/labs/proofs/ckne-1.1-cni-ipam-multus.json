@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "d2e185f90f17038b641c42a8dbb10844d96bce450a90ba4085c622ce8fb87726",
+  "page_sha256": "6c0a63f71b8d425ab113497380b95cb4cf600ede6e59d2d93b95552368b80f56",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -136,12 +136,14 @@
       "heading": "Task 3: Exhaust and Diagnose the Node's Pod CIDR",
       "line": 661,
       "lang": "bash",
-      "sha256": "8fe7d733a25f4e45f1f4cd540c9497dfa040645e0a4f1ab0e6fabe502430d48f",
-      "statements": 7,
+      "sha256": "16921e14eb0f97e60cf8e31ec730d22e32967bb397e83e1d57e5176f594d074c",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "ContainerCreating",
         "Running",
+        "fill Pods Running: ",
+        "addresses the agent allocated to fill Pods: ",
         "stuck pod: fill-",
         "plugin type=\"cilium-cni\" failed (add): unable to allocate IP via local cilium agent: [POST /ipam][502] postIpamFailure \"range is full\"",
         "(router)",
@@ -150,14 +152,14 @@
       "verify": [
         "[[ $(netlab get ciliumnode \"$NETLAB_WORKER\" -o jsonpath='{.spec.ipam.podCIDRs[0]}') == 10.200.0.*/27 ]]",
         "[[ $(netlab get pods -l app=fill --field-selector status.phase=Pending --no-headers | wc -l) -gt 0 ]]",
-        "(( netlab_running > 0 && netlab_running == netlab_with_ip ))",
+        "(( netlab_running > 0 && netlab_running == netlab_alloc ))",
         "[[ $(netlab get pods -l app=fill --no-headers | wc -l) -eq 40 ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Exhaust and Diagnose the Node's Pod CIDR",
-      "line": 687,
+      "line": 688,
       "lang": "bash",
       "sha256": "30ce639dbe472aac7eb2560d844787ac1e564438a06b539abdf66dd855e57188",
       "statements": 5,
@@ -175,7 +177,7 @@
     {
       "n": 9,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 712,
+      "line": 713,
       "lang": "bash",
       "sha256": "96626f84bf2ccafefc0a8738c2b022a7f9696dc4ab41406304cff3935c5661f8",
       "statements": 11,
@@ -202,7 +204,7 @@
     {
       "n": 10,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 749,
+      "line": 750,
       "lang": "bash",
       "sha256": "856ea6bbbe4ad8ea20d458caccb407cb2a71af76b0be3348e03fcce73b18dfe3",
       "statements": 2,
@@ -221,7 +223,7 @@
     {
       "n": 11,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 765,
+      "line": 766,
       "lang": "bash",
       "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
       "statements": 9,
@@ -248,7 +250,7 @@
     {
       "n": 12,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 831,
+      "line": 832,
       "lang": "bash",
       "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
       "statements": 5,
@@ -264,7 +266,7 @@
     {
       "n": 13,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 868,
+      "line": 869,
       "lang": "bash",
       "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
       "statements": 10,
@@ -290,7 +292,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 893,
+      "line": 894,
       "lang": "bash",
       "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
       "statements": 9,
@@ -314,7 +316,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 914,
+      "line": 915,
       "lang": "bash",
       "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
       "statements": 13,
@@ -337,7 +339,7 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 1004,
+      "line": 1005,
       "lang": "bash",
       "sha256": "8135e668054db11b13bee7bbafe0cb3469bcc6656798a589d5793224b0d25251",
       "statements": 2,
