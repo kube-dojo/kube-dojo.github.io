@@ -22,9 +22,9 @@ import { parse } from 'yaml';
 export const EXAM_PIN_ENV = 'KUBEDOJO_EXAM_PIN_FILE';
 export const DEFAULT_EXAM_PIN_FILE = fileURLToPath(new URL('../../docs/pins/kubernetes.yaml', import.meta.url));
 
-const MARKER = /\{\{\s*exam-version\s+([a-z][a-z0-9-]*)\s*\}\}/g;
+const MARKER = /\{\{\s*(?:exam-version\s+([a-z][a-z0-9-]*)|kubernetes-latest-stable)\s*\}\}/g;
 // Anything that starts like a marker; text still matching after replacement is malformed.
-const MARKER_START = /\{\{\s*exam-version\b/;
+const MARKER_START = /\{\{\s*(?:exam-version|kubernetes-latest-stable)\b/;
 const MINOR = /^[1-9]\d*\.\d+$/;
 
 export function examPinFile(env = process.env) {
@@ -37,7 +37,10 @@ export function examPinFile(env = process.env) {
  * fails, naming the exam key.
  */
 export function loadExamVersions(pinFile = examPinFile()) {
-  const doc = parse(readFileSync(pinFile, 'utf8'));
+  return readExamVersions(parse(readFileSync(pinFile, 'utf8')), pinFile);
+}
+
+function readExamVersions(doc, pinFile) {
   const exams = doc?.exam_pin?.exams;
   if (!exams || typeof exams !== 'object' || Array.isArray(exams)) {
     throw new Error(`${pinFile}: exam_pin.exams must map exam keys to entries`);
@@ -56,6 +59,18 @@ export function loadExamVersions(pinFile = examPinFile()) {
     throw new Error(`${pinFile}: exam_pin.exams has no exam with a pinned kubernetes_minor`);
   }
   return versions;
+}
+
+/** Load the options included in Astro's Markdown cache hash from one pin file. */
+export function loadKubernetesVersionMarkers(pinFile = examPinFile()) {
+  const doc = parse(readFileSync(pinFile, 'utf8'));
+  const versions = readExamVersions(doc, pinFile);
+  const minors = doc?.latest_stable_track?.supported_minors;
+  if (!Array.isArray(minors) || !minors.length || minors.some((minor) => typeof minor !== 'string' || !MINOR.test(minor))) {
+    throw new Error(`${pinFile}: latest_stable_track.supported_minors must be a non-empty list of quoted Kubernetes minors`);
+  }
+  const [latestStable] = minors.toSorted((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+  return { versions, latestStable };
 }
 
 const HTML_CODE_OPEN = /<(pre|code)\b[^>]*>/gi;
@@ -77,8 +92,12 @@ function markerInHtmlCode(value) {
   return false;
 }
 
-function resolveMarkers(value, versions, where) {
+function resolveMarkers(value, versions, latestStable, where) {
   const replaced = value.replace(MARKER, (_marker, key) => {
+    if (!key) {
+      if (!latestStable) throw new Error(`${where}: kubernetes-latest-stable requires a latest-stable pin`);
+      return latestStable;
+    }
     if (!Object.hasOwn(versions, key)) {
       const known = Object.keys(versions).filter((k) => versions[k] !== null).join(', ');
       throw new Error(`${where}: unknown exam key "${key}" in {{exam-version ${key}}}; known keys: ${known}`);
@@ -89,7 +108,7 @@ function resolveMarkers(value, versions, where) {
     return versions[key];
   });
   if (MARKER_START.test(replaced)) {
-    throw new Error(`${where}: malformed exam-version marker; write {{exam-version <exam key>}}, for example {{exam-version cka}}`);
+    throw new Error(`${where}: malformed exam-version marker or latest-stable marker; use {{exam-version cka}} or {{kubernetes-latest-stable}}`);
   }
   return replaced;
 }
@@ -101,7 +120,7 @@ function resolveMarkers(value, versions, where) {
  * Code and inline code are separate node types and are never touched.
  */
 export function remarkExamVersion(options = {}) {
-  const { versions } = options;
+  const { versions, latestStable } = options;
   if (!versions || typeof versions !== 'object') {
     throw new Error('remarkExamVersion: options.versions is required (see loadExamVersions)');
   }
@@ -125,7 +144,7 @@ export function remarkExamVersion(options = {}) {
         if (node.type === 'html' && markerInHtmlCode(node.value)) {
           throw new Error(`${here}: exam-version markers are not allowed in raw HTML code; use Markdown prose`);
         }
-        node.value = resolveMarkers(node.value, versions, here);
+        node.value = resolveMarkers(node.value, versions, latestStable, here);
       }
       for (const child of node.children ?? []) visit(child, inHeading || node.type === 'heading');
     };

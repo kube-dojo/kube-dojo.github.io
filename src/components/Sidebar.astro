@@ -174,10 +174,14 @@ function findBreadcrumbs(entries: any[], trail: { label: string; href?: string }
 const breadcrumbs = findBreadcrumbs(sidebar) || [];
 const currentBranch = findActiveBranch(sidebar);
 const section = currentBranch?.label || '';
-const entriesToRender = currentBranch ? currentBranch.entries : sidebar;
+const radarPath = '/k8s/releases/';
+const radarUrl = new URL(radarPath, Astro.site).href;
+const radarLink = sidebar.find((entry) => entry.type === 'link' && entry.href === radarUrl);
+const entriesToRender = currentBranch ? currentBranch.entries : sidebar.filter((entry) => entry !== radarLink);
 ---
 
 <div class="kd-sb">
+  {radarLink && <Fragment set:html={renderLink({ ...radarLink, href: radarPath, isCurrent: Astro.url.pathname === radarPath })} />}
   {breadcrumbs.length > 1 && (
     <nav class="kd-bc" aria-label="Breadcrumb">
       {breadcrumbs.slice(0, -1).map((crumb) => (

@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-20 — Find the [Kubernetes Release Radar](https://kube-dojo.github.io/k8s/releases/) from any page.** The home page and certification track indexes also link to the Radar. Its index shows the newest Kubernetes minor it covers and the current CKA, CKAD and CKS exam versions.
+
 - **2026-12-20 — Kubernetes exam versions re-verified.** The Linux Foundation still lists Kubernetes 1.37 for CKA, CKAD, CKS, CKNE, and CNPE. See the [exam version policy](https://kube-dojo.github.io/k8s/releases/exam-version-policy/).
 - **2026-12-20 — Kubernetes 1.38 on the [Release Radar](https://kube-dojo.github.io/k8s/releases/).** [The Lotus of the Heart](https://kube-dojo.github.io/k8s/releases/v1.38/) covers Pod resource budgets and in-place resizing, kubectl preferences and streaming, removed APIs and upgrade checks. The Radar now tracks 1.38, 1.37 and 1.36. [Timbernetes](https://kube-dojo.github.io/k8s/releases/v1.35/) stays in the archive for older labs. The [kind matrix](https://kube-dojo.github.io/k8s/releases/practice-kind-matrix/) keeps its existing images while a published 1.38 digest is pending. CKA, CKAD and CKS [exam practice](https://kube-dojo.github.io/k8s/releases/exam-version-policy/) stays on 1.37.
 

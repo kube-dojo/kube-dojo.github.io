@@ -9,7 +9,7 @@ import starlight from '@astrojs/starlight';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { Window } from 'happy-dom';
-import { examPinFile, loadExamVersions, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
+import { loadKubernetesVersionMarkers, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
 import { remarkTimeline } from './src/components/timeline.ts';
@@ -1899,7 +1899,7 @@ export default defineConfig({
     // remarkTimeline renders each ```timeline fence at build time and fails the
     // build on malformed event data (docs/timeline-component.md).
     processor: unified({
-      remarkPlugins: [remarkMath, [remarkExamVersion, { versions: loadExamVersions(examPinFile()) }], remarkTimeline],
+      remarkPlugins: [remarkMath, [remarkExamVersion, loadKubernetesVersionMarkers()], remarkTimeline],
       rehypePlugins: [rehypeKatex],
     }),
   },
@@ -2550,6 +2550,8 @@ export default defineConfig({
 
         { label: "What's New", link: '/changelog/' },
         { label: 'Glossary', link: '/glossary/' },
+        // Absolute so Starlight does not prefix the English-only Radar with /uk/.
+        { label: 'Release Radar', link: 'https://kube-dojo.github.io/k8s/releases/' },
       ],
     }),
     routeManifestIntegration(),
