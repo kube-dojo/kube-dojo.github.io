@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "0dffeb8ac252261028e6f9e2d1ed57fbe9220fa67e2c23e75d37bba686abad57",
+  "page_sha256": "16e14050acffdb8e04d5c446df841759f0d50e161d27acef783d8e73d8c56006",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
