@@ -6,8 +6,8 @@ Each check below targets one defect class:
 * stale page reference: a row names a lesson page that does not exist (for example after a split
   or rename), so its card points at nothing;
 * unsourced row: an affected-page row has no anchor that resolves to an entry of the pinned 1.38
-  changelog, a heading of the 1.38 release blog or the Kubernetes releases page, or it cites a PR
-  that is not the one on the cited changelog line, so the impact claim cannot be traced upstream;
+  changelog or a heading of the 1.38 release blog, or it cites a PR that is not the one on the
+  cited changelog line, so the impact claim cannot be traced upstream;
 * missed page: an English lesson still names a surface that 1.38 removed (feature gate, kubectl
   environment variable, API version or `kubectl explain` output), yet no row maps it, so no card
   upgrades it;
@@ -34,7 +34,6 @@ CHANGELOG_PIN = (
     "https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/"
     "CHANGELOG/CHANGELOG-1.38.md#L"
 )
-RELEASES_URL = "https://kubernetes.io/releases/"
 
 # Every top-level bullet in lines 200-917 of the pinned changelog, as "line:PR" ("-" when the
 # bullet names no kubernetes/kubernetes PR, as in the Dependencies lists).
@@ -222,8 +221,6 @@ def unsourced_rows(text: str) -> list[str]:
                 anchors += 1
             else:
                 bad.append(f"{row['id']} unknown blog heading {heading!r}")
-        if f"]({RELEASES_URL})" in source:
-            anchors += 1
         if not anchors:
             bad.append(f"{row['id']} has no upstream anchor")
     return bad
@@ -321,9 +318,8 @@ def test_unsourced_row_check_rejects_unusable_citations(source):
     [
         GOOD_CL,
         'blog "Streaming list for informers"',
-        f"[Kubernetes releases]({RELEASES_URL})",
     ],
-    ids=["changelog", "blog", "releases"],
+    ids=["changelog", "blog"],
 )
 def test_unsourced_row_check_accepts_each_anchor_kind(source):
     assert unsourced_rows(_fixture_row("k8s/mapped.md", source)) == []
