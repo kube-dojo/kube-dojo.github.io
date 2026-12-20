@@ -660,7 +660,8 @@ Expected results: `deployment.apps/fill created`, then the agent's line `IPAM: I
 ```bash
 for netlab_try in {1..60}; do
   netlab_running=$(netlab get pods -l app=fill --field-selector status.phase=Running --no-headers | wc -l)
-  netlab_alloc=$(netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose | grep -c '(net-lab/fill-') || netlab_alloc=0
+  netlab_alloc=$(netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose |
+    sed -n '/^Allocated addresses/,/^[A-Z]/p' | grep -c '(net-lab/fill-') || netlab_alloc=0
   (( netlab_running > 0 && netlab_running == netlab_alloc )) && break
   sleep 2
 done
