@@ -982,3 +982,99 @@ def test_quiz_html_markdown_is_refused_until_fixed(markdown, expected):
     """Raw-HTML Markdown regressions slipping past site health: code spans, emphasis, unseparated answers,
     and multi-line summaries, comments or <pre>/<code> elements read across lines (refused, never paired)."""
     assert csh.find_quiz_html_markdown(_page(body=markdown)) == [(line + 4, kind) for line, kind in expected]
+
+
+def test_redirect_chain_and_loop_are_reported():
+    """Defect class: redirect chain (>1 hop) or loop in astro.config.mjs."""
+    docs = {"final.md": _page()}
+    model = _model(
+        docs,
+        ("/a/", "/b/"),
+        ("/b/", "/final/"),
+        ("/loop1/", "/loop2/"),
+        ("/loop2/", "/loop1/"),
+    )
+    problems, _ = csh.find_broken_links(model, docs)
+    assert problems == [
+        "astro.config.mjs redirect /a/ -> /b/ chains through another redirect",
+        "astro.config.mjs redirect /loop1/ -> /loop2/ chains through another redirect",
+        "astro.config.mjs redirect /loop2/ -> /loop1/ chains through another redirect",
+    ]
+
+
+def test_broken_sidebar_link_is_reported():
+    """Defect class: astro.config.mjs sidebar link points to a missing page (EN or localized /uk/)."""
+    docs = {
+        "guide/index.md": _page(),
+        "uk/guide/index.md": _page(),
+        "ok/index.md": _page(),
+    }
+    config_text = _config().replace(
+        "      locales: {",
+        "      sidebar: [\n"
+        "        { label: 'OK', link: '/ok/' },\n"
+        "        { label: 'Missing', link: '/missing/' },\n"
+        "        { label: 'External', link: 'https://example.org/missing/' },\n"
+        "      ],\n"
+        "      locales: {",
+    )
+    config = csh.parse_site_config(config_text)
+    model = csh.build_route_model(docs, [], [], config)
+    problems, checked = csh.find_broken_links(model, docs)
+    assert checked == 3
+    assert problems == [
+        "astro.config.mjs sidebar link /missing/ -> /missing/ points to a missing page",
+        "astro.config.mjs sidebar link /missing/ -> /uk/missing/ (on /uk/) points to a missing page",
+        "astro.config.mjs sidebar link https://example.org/missing/ -> /missing/ points to a missing page",
+    ]
+
+
+def test_built_html_internal_link_to_nonexistent_page_is_reported(tmp_path):
+    """Defect class: internal link in built HTML (dist/) points to a non-existent page (#4770).
+
+    Covers relative and root-absolute <a> links, same-origin absolute URLs, meta-refresh
+    redirect targets and chains, relative links on /404.html, and valid/external links.
+    """
+    (tmp_path / "index.html").write_text(
+        '<a href="/guide/">ok</a>'
+        '<a href="/guide">ok-no-slash</a>'
+        '<a href="https://example.org/missing-abs/">abs</a>'
+        '<a href="https://other.example/anything/">ext</a>'
+        '<a href="#section">frag</a>'
+        '<a href="mailto:team@example.org">mail</a>'
+        '<a href="/assets/app.js">asset</a>'
+    )
+    (tmp_path / "guide").mkdir()
+    (tmp_path / "guide" / "index.html").write_text(
+        '<a href="../nope/">rel</a>'
+        '<a href="/guide/?q=1#top">self</a>'
+        '<script>const x = "<a href=\\"/ignored/\\">js</a>";</script>'
+    )
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("console.log('ok');")
+    (tmp_path / "old-ok").mkdir()
+    (tmp_path / "old-ok" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/guide/">'
+    )
+    (tmp_path / "old-chain").mkdir()
+    (tmp_path / "old-chain" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/old-ok/">'
+    )
+    (tmp_path / "old-broken").mkdir()
+    (tmp_path / "old-broken" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/gone/">'
+    )
+    (tmp_path / "404.html").write_text(
+        '<a href="/guide/">ok</a><a href="guide/">rel404</a>'
+    )
+
+    problems, checked, pages = csh.find_broken_dist_links(tmp_path, "https://example.org")
+    assert pages == 6
+    assert checked == 11
+    assert problems == [
+        "dist/404.html:1 guide/ -> relative link on the 404 page, which GitHub Pages serves at every missing URL; use a root-absolute path",
+        "dist/guide/index.html:1 ../nope/ -> /nope/ (on /guide/)",
+        "dist/index.html:1 https://example.org/missing-abs/ -> /missing-abs/ (on /)",
+        "dist/old-broken/index.html:1 redirect /old-broken/ -> /gone/ points to a missing page",
+        "dist/old-chain/index.html:1 redirect /old-chain/ -> /old-ok/ chains through another redirect",
+    ]

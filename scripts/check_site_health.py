@@ -46,6 +46,7 @@ import sys
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -129,6 +130,8 @@ LOCALES_BLOCK_RE = re.compile(r"^\s*locales:\s*\{(.*?)^\s*\},", re.MULTILINE | r
 LOCALE_KEY_RE = re.compile(r"^\s*(?:(['\"])([\w-]+)\1|([\w-]+))\s*:\s*\{", re.MULTILINE)
 REDIRECTS_BLOCK_RE = re.compile(r"^\s*redirects:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
 REDIRECT_PAIR_RE = re.compile(r"(['\"])(/[^'\"\n]*)\1\s*:\s*(['\"])(/[^'\"\n]*)\3\s*,?")
+SIDEBAR_LINK_RE = re.compile(r"\blink\s*:\s*(['\"])([^'\"\n]+)\1")
+META_REFRESH_URL_RE = re.compile(r"^\s*\d+(?:\.\d+)?\s*[;,]\s*url\s*=\s*(.+?)\s*$", re.IGNORECASE)
 NOT_FOUND_PAGE = "/404.html"
 
 
@@ -141,6 +144,7 @@ class SiteConfig:
     origin: str
     locales: tuple[str, ...]
     redirects: dict[str, str]
+    sidebar_links: tuple[str, ...] = ()
 
 
 @dataclass
@@ -254,7 +258,13 @@ def parse_site_config(config_text: str) -> SiteConfig:
             )
         for _, source, _, target in REDIRECT_PAIR_RE.findall(body):
             redirects[_normalize_site_path(source)] = _normalize_site_path(target)
-    return SiteConfig(origin=f"{origin.scheme}://{origin.netloc}", locales=locales, redirects=redirects)
+    sidebar_links = tuple(link for _, link in SIDEBAR_LINK_RE.findall(config_text))
+    return SiteConfig(
+        origin=f"{origin.scheme}://{origin.netloc}",
+        locales=locales,
+        redirects=redirects,
+        sidebar_links=sidebar_links,
+    )
 
 
 def _slugify_segment(segment: str) -> str:
@@ -537,9 +547,161 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
                 where = "; ".join(f"{path} (on {route})" for path, route in missing.items())
                 problems.append(f"{DOCS_PREFIX}{rel}:{line_no} {href} -> {where}")
     for source, target in sorted(model.config.redirects.items()):
-        if not model.resolves(target):
+        if target in model.config.redirects:
+            problems.append(
+                f"{CONFIG_PATH} redirect {source} -> {target} chains through another redirect"
+            )
+        elif target not in model.routes and target not in model.files:
             problems.append(f"{CONFIG_PATH} redirect {source} -> {target} points to a missing page")
+    for link in model.config.sidebar_links:
+        path = resolve_internal_href(link, "/", origin)
+        if path is None:
+            continue
+        checked += 1
+        if not model.resolves(path):
+            problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
+        # Starlight prefixes root-relative internal sidebar links with each locale;
+        # absolute URLs (e.g. https://kube-dojo.github.io/k8s/releases/) stay unprefixed.
+        if link.strip().startswith("/"):
+            first = path.strip("/").split("/", 1)[0]
+            if first not in model.config.locales:
+                for locale in model.config.locales:
+                    localized = f"/{locale}{path}" if path != "/" else f"/{locale}/"
+                    if not model.resolves(localized):
+                        problems.append(
+                            f"{CONFIG_PATH} sidebar link {link} -> {localized} (on /{locale}/) points to a missing page"
+                        )
     return problems, checked
+
+
+# ── Built-HTML link check (--dist-dir / --dist-only) ─────────────────────────
+
+def _extract_meta_refresh_url(content: str) -> str | None:
+    match = META_REFRESH_URL_RE.match(content)
+    if not match:
+        return None
+    target = match.group(1).strip()
+    if len(target) >= 2 and target[0] == target[-1] and target[0] in ("'", '"'):
+        target = target[1:-1].strip()
+    return target or None
+
+
+class _DistLinkParser(HTMLParser):
+    """Collect clickable links and meta-refresh redirects from one built HTML file."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.base_href: str | None = None
+        self.links: list[tuple[int, str, str]] = []  # (line, kind, href)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {name.lower(): value for name, value in attrs if value is not None}
+        tag_lower = tag.lower()
+        lineno = self.getpos()[0]
+        if tag_lower == "base" and self.base_href is None and "href" in attr_map:
+            self.base_href = attr_map["href"]
+        elif tag_lower in ("a", "area") and "href" in attr_map:
+            self.links.append((lineno, tag_lower, attr_map["href"]))
+        elif tag_lower == "meta" and attr_map.get("http-equiv", "").strip().lower() == "refresh":
+            content = attr_map.get("content", "")
+            target = _extract_meta_refresh_url(content)
+            if target:
+                self.links.append((lineno, "meta-refresh", target))
+
+
+def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int, int]:
+    """Check every internal link and meta-refresh redirect in built HTML under ``dist_dir``.
+
+    Returns ``(problems, links_checked, html_pages)``.
+    """
+    routes: set[str] = set()
+    files: set[str] = set()
+    html_files: list[tuple[str, Path]] = []
+
+    for path in sorted(dist_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(dist_dir).as_posix()
+        files.add("/" + rel)
+        if path.suffix.lower() != ".html":
+            continue
+        if rel == "index.html":
+            route = "/"
+        elif rel.endswith("/index.html"):
+            route = "/" + rel[: -len("index.html")]
+        else:
+            route = "/" + rel
+        routes.add(route)
+        html_files.append((route, path))
+
+    def resolves(site_path: str) -> bool:
+        if site_path in routes or site_path in files:
+            return True
+        return not site_path.endswith("/") and (site_path + "/") in routes
+
+    problems: list[str] = []
+    checked = 0
+    meta_redirects: dict[str, tuple[str, int, str]] = {}  # source_route -> (rel_file, line, target_path)
+
+    for page_route, html_path in html_files:
+        rel_file = html_path.relative_to(dist_dir).as_posix()
+        parser = _DistLinkParser()
+        parser.feed(html_path.read_text(encoding="utf-8", errors="replace"))
+        parser.close()
+
+        base_route = page_route
+        if parser.base_href is not None:
+            resolved_base = resolve_internal_href(parser.base_href, page_route, origin)
+            if resolved_base is not None:
+                base_route = resolved_base
+
+        for line_no, kind, href in parser.links:
+            if page_route == NOT_FOUND_PAGE and kind != "meta-refresh" and _is_relative_href(href):
+                checked += 1
+                problems.append(
+                    f"dist/{rel_file}:{line_no} {href} -> relative link on the 404 page, which "
+                    "GitHub Pages serves at every missing URL; use a root-absolute path"
+                )
+                continue
+            target = resolve_internal_href(href, base_route, origin)
+            if target is None:
+                continue
+            checked += 1
+            if kind == "meta-refresh":
+                meta_redirects[page_route] = (rel_file, line_no, target)
+            elif not resolves(target):
+                problems.append(f"dist/{rel_file}:{line_no} {href} -> {target} (on {page_route})")
+
+    for source_route, (rel_file, line_no, target) in sorted(meta_redirects.items()):
+        normalized = target if target.endswith("/") or target in files else target + "/"
+        if normalized in meta_redirects:
+            problems.append(
+                f"dist/{rel_file}:{line_no} redirect {source_route} -> {target} chains through another redirect"
+            )
+        elif not resolves(target):
+            problems.append(
+                f"dist/{rel_file}:{line_no} redirect {source_route} -> {target} points to a missing page"
+            )
+
+    return problems, checked, len(html_files)
+
+
+def check_dist_links(dist_dir: Path, origin: str) -> None:
+    """Every internal link and redirect in built HTML must resolve to a real built page."""
+    print(f"\n20. Built-HTML internal links resolve in {dist_dir}...")
+    if not dist_dir.is_dir():
+        error(f"Built-HTML link check cannot run: {dist_dir} is not a directory")
+        print(f"    ✗ {dist_dir} is not a directory")
+        return
+    problems, checked, pages = find_broken_dist_links(dist_dir, origin)
+    _results.links_checked = (_results.links_checked or 0) + checked
+    for problem in problems:
+        error(f"Broken built-HTML internal link: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(f"    {len(problems)} of {checked} built-HTML internal links 404 or chain ({pages} HTML pages)")
+    else:
+        print(f"    {checked} built-HTML internal links resolve on {pages} HTML pages")
 
 
 # ── Base-ref routes (removed-route check) ────────────────────────────────────
@@ -2652,6 +2814,18 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             f"Default: the merge base of HEAD and {DEFAULT_BASE_REMOTE_REF}"
         ),
     )
+    parser.add_argument(
+        "--dist-dir",
+        type=Path,
+        metavar="DIR",
+        help="also verify every internal link and meta-refresh redirect in built HTML under DIR",
+    )
+    parser.add_argument(
+        "--dist-only",
+        type=Path,
+        metavar="DIR",
+        help="run only the built-HTML internal link and redirect check against DIR (used after astro build)",
+    )
     return parser.parse_args(argv)
 
 
@@ -2660,6 +2834,26 @@ def main(argv: list[str] | None = None):
     print("=" * 60)
     print("KubeDojo Site Health Check (Comprehensive)")
     print("=" * 60)
+
+    if args.dist_only is not None:
+        if not CONFIG_FILE.exists():
+            error(f"{CONFIG_PATH} not found")
+            print(f"\nERROR: {CONFIG_PATH} not found")
+            sys.exit(1)
+        try:
+            config = parse_site_config(CONFIG_FILE.read_text(errors="replace"))
+        except RouteModelError as exc:
+            error(f"Site config unavailable, built-HTML link check did not run: {exc}")
+            print(f"\nERROR: {exc}")
+            sys.exit(1)
+        check_dist_links(args.dist_only, config.origin)
+        e_count = len(_results.errors)
+        print("\n" + "=" * 60)
+        print(f"RESULTS: {e_count} errors, 0 warnings")
+        if _results.links_checked is not None:
+            print(f"STATS:   {_results.links_checked} built-HTML links checked")
+        print("=" * 60)
+        sys.exit(1 if e_count else 0)
 
     if not DOCS_DIR.exists():
         print(f"\nERROR: Content directory not found: {DOCS_DIR}")
@@ -2693,6 +2887,8 @@ def main(argv: list[str] | None = None):
     check_kind_cleanup_kubeconfig(lab_docs)
     check_kind_cleanup_docker_daemon(lab_docs)
     check_lab_refusal_and_recorded_daemon(lab_docs)
+    if args.dist_dir is not None and model is not None:
+        check_dist_links(args.dist_dir, model.config.origin)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
