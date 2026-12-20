@@ -361,7 +361,7 @@ CNPA (Certified Cloud Native Platform Engineering Associate) підтвердж�
 └── CNPE (Platform Engineer) — практична платформна інженерія
 
 Спеціаліст:
-└── CKNE (K8s Network Engineer) — поглиблені мережі
+└── CKNE (K8s Network Engineer) — поглиблене вивчення мереж
 ```
 
 Іспит CKNE вже доступний. [Трек CKNE](/k8s/ckne/) англійською зіставляє його компетенції з наявними уроками, доки власні модулі треку готуються.

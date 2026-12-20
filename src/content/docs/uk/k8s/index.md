@@ -108,7 +108,7 @@ en_commit: c3f114f7916e540ed03c3ee92fc03b50ca3e4629
 | [CKAD](/k8s/ckad/) | Certified Kubernetes Application Developer | Практична лабораторна | 30 | [Деталі](/k8s/ckad/) |
 | [CKA](/k8s/cka/) | Certified Kubernetes Administrator | Практична лабораторна | 47 | [Деталі](/k8s/cka/) |
 | [CKS](/k8s/cks/) | Certified Kubernetes Security Specialist | Практична лабораторна | 30 | [Деталі](/k8s/cks/) |
-| [CKNE](/k8s/ckne/) | Certified Kubernetes Network Engineer | Практична лабораторна | Готується | [Англійською](/k8s/ckne/) |
+| [CKNE](/k8s/ckne/) | Certified Kubernetes Network Engineer | Практична лабораторна | Готуються | [Англійською](/k8s/ckne/) |
 | | **Усього** | | **161** | |
 
 ---
