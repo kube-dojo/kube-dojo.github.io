@@ -753,8 +753,11 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
     const PAGE_OWNS_TARGET = ['part', 'lesson', 'lab', 'finish', 'daily'].includes(page);
     document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
 
+    let entryTarget = null;
+
     function pinEntryTarget(pIdx, lIdx) {
       if (!PAGE_OWNS_TARGET) return;
+      entryTarget = { part: pIdx, lesson: lIdx };
       try {
         window.history.replaceState({ kdProtoPart: pIdx, kdProtoLesson: lIdx }, '');
       } catch {
@@ -767,7 +770,12 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
       const hs = window.history.state;
       if (hs && Number.isInteger(hs.kdProtoPart) && PARTS[hs.kdProtoPart]) {
         const lIdx = Number.isInteger(hs.kdProtoLesson) && PARTS[hs.kdProtoPart].lessons[hs.kdProtoLesson] ? hs.kdProtoLesson : 0;
-        return { part: hs.kdProtoPart, lesson: lIdx };
+        entryTarget = { part: hs.kdProtoPart, lesson: lIdx };
+        return entryTarget;
+      }
+      if (entryTarget && PARTS[entryTarget.part]) {
+        pinEntryTarget(entryTarget.part, entryTarget.lesson);
+        return entryTarget;
       }
       return null;
     }
@@ -815,9 +823,22 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
     window.addEventListener('popstate', () => {
       state = refreshSharedState();
       render();
+      window.scrollTo(0, 0);
+      document.getElementById('main')?.focus({ preventScroll: true });
     });
 
     document.addEventListener('click', (e) => {
+      const skip = e.target.closest('a.skip');
+      if (skip) {
+        e.preventDefault();
+        const main = document.getElementById('main');
+        if (main) {
+          main.scrollIntoView({ block: 'start' });
+          main.focus({ preventScroll: true });
+        }
+        return;
+      }
+
       const link = e.target.closest('a[data-set-mode], a[data-select-part], a[data-select-lesson]');
       if (link) {
         const next = loadState();
@@ -831,15 +852,21 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           if (PARTS[p] && PARTS[p].lessons[l]) { next.part = p; next.lesson = l; next.last = [p, l]; }
         }
         commitState(next);
-        try {
-          if (new URL(link.href, window.location.href).pathname === window.location.pathname) {
-            e.preventDefault();
-            state = next;
-            window.history.pushState({ kdProtoPart: state.part, kdProtoLesson: state.lesson }, '', link.href);
-            render();
+        const unmodified = !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !link.target;
+        if (unmodified) {
+          try {
+            if (new URL(link.href, window.location.href).pathname === window.location.pathname) {
+              e.preventDefault();
+              state = next;
+              entryTarget = PAGE_OWNS_TARGET ? { part: state.part, lesson: state.lesson } : null;
+              window.history.pushState({ kdProtoPart: state.part, kdProtoLesson: state.lesson }, '', link.href);
+              render();
+              window.scrollTo(0, 0);
+              document.getElementById('main')?.focus({ preventScroll: true });
+            }
+          } catch {
+            // Fall through to standard navigation.
           }
-        } catch {
-          // Fall through to standard navigation.
         }
         return;
       }
