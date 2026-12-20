@@ -30,6 +30,7 @@ Checks:
       step fails. On every English page whose fenced `kind delete cluster --name "$X"`
       deletes a name derived from a run directory's suffix, Cleanup derives that name
       itself or compares the supplied one with it and refuses on a mismatch.
+  20. Internal links in the built HTML resolve (only with --dist-only, after a build)
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -40,6 +41,7 @@ the merge base with ``origin/main``).
 import argparse
 import bisect
 import html
+import json
 import posixpath
 import re
 import subprocess
@@ -47,8 +49,9 @@ import sys
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 REPO_ROOT = Path(__file__).parent.parent
 DOCS_DIR = REPO_ROOT / "src" / "content" / "docs"
@@ -559,18 +562,113 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
         checked += 1
         if not model.resolves(path):
             problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
-        # Starlight prefixes root-relative internal sidebar links with each locale;
-        # absolute URLs (e.g. https://kube-dojo.github.io/k8s/releases/) stay unprefixed.
-        if link.strip().startswith("/"):
-            first = path.strip("/").split("/", 1)[0]
-            if first not in model.config.locales:
-                for locale in model.config.locales:
-                    localized = f"/{locale}{path}" if path != "/" else f"/{locale}/"
-                    if not model.resolves(localized):
-                        problems.append(
-                            f"{CONFIG_PATH} sidebar link {link} -> {localized} (on /{locale}/) points to a missing page"
-                        )
+        # Starlight prepends the locale to every sidebar link without a URL scheme, even
+        # one that already starts with a locale.
+        for locale in () if urlsplit(link).scheme else model.config.locales:
+            localized = f"/{locale}{path}"
+            if not model.resolves(localized):
+                problems.append(
+                    f"{CONFIG_PATH} sidebar link {link} -> {localized} (on /{locale}/) points to a missing page"
+                )
     return problems, checked
+
+
+# ── Built-HTML link check (--dist-only) ──────────────────────────────────────
+
+# Resolves every link as a browser does, with the WHATWG URL parser in Node. Reads
+# {origin, pages: [{url, base, hrefs}]} on stdin; writes, per page and href, the
+# same-origin URL path, or null for a link that leaves the site or stays on the page.
+# A data: or javascript: <base href> is ignored, as the HTML Standard requires.
+# https://html.spec.whatwg.org/multipage/semantics.html#set-the-frozen-base-url
+RESOLVE_LINKS_JS = """
+const { origin, pages } = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const parse = (href, base) => { try { return new URL(href, base); } catch { return null; } };
+const bare = (url) => url.href.split('#', 1)[0];
+const results = pages.map(({ url, base, hrefs }) => {
+  const page = new URL(url);
+  const candidate = base === null ? null : parse(base, page);
+  const ignored = !candidate || ['data:', 'javascript:'].includes(candidate.protocol);
+  const documentBase = ignored ? page : candidate;
+  return hrefs.map((href) => {
+    const target = parse(href, documentBase);
+    if (!target || target.origin !== origin || bare(target) === bare(page)) return null;
+    return target.pathname;
+  });
+});
+process.stdout.write(JSON.stringify(results));
+"""
+META_REFRESH_URL_RE = re.compile(r"^\s*[\d.]+\s*[;,]\s*url\s*=\s*(['\"]?)(.+?)\1\s*$", re.IGNORECASE)
+# GitHub Pages serves 404.html at every missing URL, so its links are resolved from one.
+MISSING_PAGE_URL_PATH = "/no-such-section/no-such-page"
+
+
+class _BuiltLinkParser(HTMLParser):
+    """Collect the links, meta-refresh targets and <base href> of one built HTML page."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.base: str | None = None
+        self.links: dict[str, int] = {}  # href -> first line
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value or "" for name, value in attrs}
+        href = values.get("href")
+        if tag == "base" and self.base is None:
+            self.base = href
+        elif tag == "meta" and values.get("http-equiv", "").lower() == "refresh":
+            match = META_REFRESH_URL_RE.match(values.get("content", ""))
+            href = match.group(2) if match else None
+        elif tag not in ("a", "area"):
+            return
+        if href is not None and tag != "base":
+            self.links.setdefault(href, self.getpos()[0])
+
+
+def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int, int]:
+    """Return one message per built link that 404s, the link count and the page count."""
+    files = {"/" + path.relative_to(dist_dir).as_posix() for path in dist_dir.rglob("*") if path.is_file()}
+    sources: list[tuple[str, dict[str, int]]] = []
+    pages = []
+    for name in sorted(file for file in files if file.endswith(".html")):
+        parser = _BuiltLinkParser()
+        parser.feed((dist_dir / name[1:]).read_text(encoding="utf-8"))
+        parser.close()
+        url_path = MISSING_PAGE_URL_PATH if name == NOT_FOUND_PAGE else name.removesuffix("index.html")
+        sources.append((name, parser.links))
+        pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
+    result = subprocess.run(
+        ["node", "-e", RESOLVE_LINKS_JS],
+        input=json.dumps({"origin": origin, "pages": pages}),
+        stdout=subprocess.PIPE,
+        check=True,
+        encoding="utf-8",
+        timeout=300,
+    )
+    problems: list[str] = []
+    checked = 0
+    for (name, links), targets in zip(sources, json.loads(result.stdout), strict=True):
+        for (href, line_no), target in zip(links.items(), targets, strict=True):
+            if target is None:
+                continue
+            checked += 1
+            path = unquote(target)
+            if path not in files and path.rstrip("/") + "/index.html" not in files:
+                problems.append(f"{name[1:]}:{line_no} {href} -> {path}")
+    return problems, checked, len(pages)
+
+
+def check_built_links(dist_dir: Path) -> None:
+    """Every internal link in the built HTML must reach a built page or file."""
+    print(f"\n20. Internal links in the built HTML under {dist_dir} resolve...")
+    origin = parse_site_config(CONFIG_FILE.read_text()).origin
+    problems, checked, pages = find_broken_built_links(dist_dir, origin)
+    if not checked:
+        error(f"No internal links found in the HTML under {dist_dir}; build the site first")
+    for problem in problems:
+        error(f"Broken link in built HTML: {problem}")
+    print(f"    {len(problems)} of {checked} internal links on {pages} built pages are broken")
+    for message in _results.errors:
+        print(f"  ✗ {message}")
 
 
 # ── Base-ref routes (removed-route check) ────────────────────────────────────
@@ -2651,7 +2749,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "and removals of that file that write the id back when a later step fails, and "
             "kind deletes that use the cluster name derived from the run directory.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
-            "working tree and git, never the network or a built dist/."
+            "working tree and git, never the network. Only --dist-only reads a built site."
         ),
         epilog=(
             "Examples:\n"
@@ -2683,6 +2781,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             f"Default: the merge base of HEAD and {DEFAULT_BASE_REMOTE_REF}"
         ),
     )
+    parser.add_argument(
+        "--dist-only",
+        type=Path,
+        metavar="DIR",
+        help="check only the internal links in the HTML built under DIR, e.g. dist (needs node)",
+    )
     return parser.parse_args(argv)
 
 
@@ -2691,6 +2795,10 @@ def main(argv: list[str] | None = None):
     print("=" * 60)
     print("KubeDojo Site Health Check (Comprehensive)")
     print("=" * 60)
+
+    if args.dist_only is not None:
+        check_built_links(args.dist_only)
+        sys.exit(1 if _results.errors else 0)
 
     if not DOCS_DIR.exists():
         print(f"\nERROR: Content directory not found: {DOCS_DIR}")

@@ -1027,3 +1027,69 @@ def test_broken_sidebar_link_is_reported():
         "astro.config.mjs sidebar link /missing/ -> /uk/missing/ (on /uk/) points to a missing page",
         "astro.config.mjs sidebar link https://example.org/missing/ -> /missing/ points to a missing page",
     ]
+
+
+def test_sidebar_link_that_already_has_a_locale_is_checked_with_the_prefix_starlight_adds():
+    """Defect class: a sidebar link /uk/x/ that works in English but 404s as /uk/uk/x/ in Ukrainian."""
+    docs = {"uk/guide/index.md": _page()}
+    config_text = _config().replace(
+        "      locales: {", "      sidebar: [{ label: 'G', link: '/uk/guide/' }],\n      locales: {"
+    )
+    model = csh.build_route_model(docs, [], [], csh.parse_site_config(config_text))
+    problems, _ = csh.find_broken_links(model, docs)
+    assert problems == [
+        "astro.config.mjs sidebar link /uk/guide/ -> /uk/uk/guide/ (on /uk/) points to a missing page"
+    ]
+
+
+def _built_link_problems(dist: Path, pages: dict[str, str]) -> list[str]:
+    for name, markup in pages.items():
+        path = dist / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(markup)
+    problems, _, _ = csh.find_broken_built_links(dist, "https://example.org")
+    return problems
+
+
+def test_built_page_link_to_a_missing_page_is_reported(tmp_path):
+    """Defect class: a link or redirect in built HTML that 404s, which the Markdown checks cannot see."""
+    assert _built_link_problems(
+        tmp_path,
+        {
+            "index.html": '<a href="/guide">ok</a><a href="/app.js">ok</a><a href="#top">ok</a>'
+            '<a href="https://other.example/gone/">ok</a><a href="mailto:a@example.org">ok</a>'
+            '<a href="https://example.org/gone-absolute/">bad</a>',
+            "app.js": "",
+            "guide/index.html": '<a href="../">ok</a>\n<a href="../gone-relative/?q=1#top">bad</a>',
+            "old/index.html": '<meta http-equiv="refresh" content="0;url=/gone-redirect/">',
+            "404.html": '<a href="#top">ok</a><a href="/guide/">ok</a><a href="guide/">bad</a>',
+        },
+    ) == [
+        "404.html:1 guide/ -> /no-such-section/guide/",
+        "guide/index.html:2 ../gone-relative/?q=1#top -> /gone-relative/",
+        "index.html:1 https://example.org/gone-absolute/ -> /gone-absolute/",
+        "old/index.html:1 /gone-redirect/ -> /gone-redirect/",
+    ]
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        "data:text/html,x",
+        "javascript:void(0)",
+        "https://example.org:bad/",
+        "https://other%20example/",
+        "https://example%E3%80%82org/",
+        "HTTPS://EXAMPLE.ORG:443/",
+    ],
+)
+def test_built_page_base_href_does_not_hide_a_broken_link(tmp_path, base):
+    """Defect class: a <base href> that browsers ignore, or read as this site, hides a broken link (#4774 F1, F7)."""
+    markup = f'<base href="{base}"><a href="/gone/">bad</a>'
+    assert _built_link_problems(tmp_path, {"index.html": markup}) == ["index.html:1 /gone/ -> /gone/"]
+
+
+def test_built_page_base_href_on_another_site_is_followed(tmp_path):
+    """Defect class: a link that a valid off-site <base href> sends elsewhere is reported as broken here."""
+    markup = '<base href="https://other.example/docs/"><a href="/gone/">ok</a>'
+    assert _built_link_problems(tmp_path, {"index.html": markup}) == []
