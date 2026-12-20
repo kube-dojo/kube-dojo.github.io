@@ -42,7 +42,7 @@ The lab in this module runs on kind, so some of its steps exist only to imitate 
 
 | You will see | What it is | On the exam |
 |---|---|---|
-| `docker exec <node> ...` | kind's way to run a command on a node, because a kind node is a container | `ssh <host>`, then `sudo -i` where the task needs root, as [Part 0](/k8s/ckne/part0-exam-readiness/) describes |
+| `docker exec <node> ...` | kind's way to run a command on a node, because a kind node is a container | `ssh <host>`, then `sudo -i` where the task needs root, following [Part 0](/k8s/ckne/part0-exam-readiness/) and the LF Important Instructions |
 | The `netlab` and `netlab_helm` helpers | Wrappers that pin this run's kubeconfig, context and namespace | Plain `kubectl` (or `k`) and `helm` on the task host, against the context the task names |
 | Downloading CNI plugin binaries and Multus manifests | Lab setup, because kind's node image ships only four CNI plugins | The task tells you what is installed; you may still need to put a plugin binary in place |
 | `nicolaka/netshoot` Pods and a host-network capture Pod | Illustrative tooling that brings `ip`, `ping`, `curl` and `tcpdump` into the lab | Use the tools on the host; the LF instructions also allow packages that are part of the distribution |
@@ -417,7 +417,7 @@ No. In `cluster-pool` mode the Cilium operator assigns each node's CIDR through 
 <details>
 <summary>5. Two Pods request the same macvlan NetworkAttachmentDefinition. The one on the worker has net1; the one on the control-plane node has only eth0 and no error events. Both were created a few seconds after the Multus DaemonSet reported rolled out. What is the most likely cause, and how do you prove it?</summary>
 
-The Multus configuration was not yet on the control-plane node when that Pod's sandbox was created. A DaemonSet reports ready when its Pods are ready, and in the lab the Multus daemon wrote `00-multus.conflist` some seconds later, so the runtime set the Pod up with Cilium's configuration alone and never read the annotation. Prove it by listing `/etc/cni/net.d/` on that node with full timestamps, comparing the Multus file's time with the Pod's creation time, and checking which network containerd loaded with `crictl info`. Recreate the Pod once the file exists on every node, and in a script wait for the file, not for the DaemonSet.
+The Multus configuration was not yet on the control-plane node when that Pod's sandbox was created. A DaemonSet reports ready when its Pods are ready, and in the lab the Multus daemon wrote `00-multus.conflist` shortly after, so the runtime set the Pod up with Cilium's configuration alone and never read the annotation. Prove it by listing `/etc/cni/net.d/` on that node with full timestamps, comparing the Multus file's time with the Pod's creation time, and checking which network containerd loaded with `crictl info`. Recreate the Pod once the file exists on every node, and in a script wait for the file, not for the DaemonSet.
 
 </details>
 
@@ -446,7 +446,7 @@ Inside the Pod, read `/sys/class/net/eth0/iflink`, which gives the interface ind
 
 ## Hands-On Exercise
 
-This exercise builds the module's whole path on a disposable two-node kind cluster: install Cilium with Helm, break and repair its configuration, exhaust a node's Pod CIDR, attach a second network with Multus, and trace packets on a node. Each task states the result observed when the repository's lab harness ran every block of this exercise on a hosted Linux runner with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and Helm 3.22.1. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
+This exercise builds the module's whole path on a disposable two-node kind cluster: install Cilium with Helm, break and repair its configuration, exhaust a node's Pod CIDR, attach a second network with Multus, and trace packets on a node. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm (3.22.1 when this page was written). Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -548,7 +548,7 @@ Expected results:
 <details>
 <summary>Solution notes for Task 1</summary>
 
-The agent wrote the configuration file only when it was ready, which is why the nodes turned Ready only once the agents ran, about half a minute after Helm returned in the hosted run. The 2 in the IPAM count is the agent's own router and health addresses. On the exam, the same checks run on the task host with plain `kubectl` and `helm`; `ssh` to a node replaces `docker exec`.
+The agent wrote the configuration file only when it was ready, which is why the nodes turned Ready only once the agent Pods were running, not when Helm returned. The 2 in the IPAM count is the agent's own router and health addresses. On the exam, the same checks run on the task host with plain `kubectl` and `helm`; `ssh` to a node replaces `docker exec`.
 
 </details>
 
@@ -735,9 +735,9 @@ netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 ```
 
-Expected results: the node architecture (`x86_64` on the hosted run), three `OK` lines from `sha256sum` plus one for the plugins archive, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
+Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node a few seconds after the rollout reported success. Wait for the file on both nodes, then ask containerd which network it loaded:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success. Wait for the file on both nodes, then ask containerd which network it loaded:
 
 ```bash
 for netlab_node in "${NETLAB_CP:?run the Setup block first}" "$NETLAB_WORKER"; do
@@ -898,7 +898,7 @@ docker exec "$NETLAB_WORKER" sh -c 'iptables-save -t nat | grep -F "net-lab/web"
 docker exec "$NETLAB_WORKER" conntrack -L -p tcp -d "$NETLAB_SVC"
 ```
 
-Expected results: `iptables v1.8.11 (nf_tables)` and non-zero counts of `CILIUM_*` and `KUBE-*` NAT chains. The Service request ends with `HTTP status: 200` (the first attempt can fail while the new Service is still being programmed; the loop retries for up to 30 seconds). kube-proxy's rules for `net-lab/web` are present, including a `KUBE-SERVICES` rule for the ClusterIP and a `DNAT --to-destination 10.200.0.x:80`. Yet `conntrack` reports `0 flow entries have been shown`: netfilter's connection tracking never saw this Pod's connection to the ClusterIP, so kube-proxy's NAT rules did not translate it. Something before netfilter did, and Module 1.2 takes that question further.
+Expected results: `iptables v1.8.11 (nf_tables)` and non-zero counts of `CILIUM_*` and `KUBE-*` NAT chains. The Service request ends with `HTTP status: 200` (the first attempt can fail while the new Service is still being programmed; the loop makes up to 15 attempts, two seconds apart, each with a five-second limit). kube-proxy's rules for `net-lab/web` are present, including a `KUBE-SERVICES` rule for the ClusterIP and a `DNAT --to-destination 10.200.0.x:80`. Yet `conntrack` reports `0 flow entries have been shown`: netfilter's connection tracking never saw this Pod's connection to the ClusterIP, so kube-proxy's NAT rules did not translate it. Something before netfilter did, and Module 1.2 takes that question further.
 
 Finally, capture. A host-network Pod on the worker brings `tcpdump`; every capture is bounded by a packet count and a timeout, runs in the background, and is read after the traffic it waits for.
 
@@ -1036,7 +1036,7 @@ Expected: kind prints `Deleting cluster "ckne-netlab-..."`, then the `Removed ki
 
 ## Sources
 
-All sources were checked on 2026-12-20. Lab observations come from the hosted run of this module's proof, `scripts/labs/proofs/ckne-1.1-cni-ipam-multus.json`, through the repository's lab harness.
+All sources were checked on 2026-12-20. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-1.1-cni-ipam-multus.json`, checks the stated results on every run.
 
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — the five domains and weights (Core Infrastructure and CNI 15%), the Domain 1 competencies this module covers, and the assumption of CKA-level skills.
 - [LF Certification Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — the allowed sites (`kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io`, `istio.io/latest/docs`, Quick Reference), documents under `/usr/share`, and distribution packages.
@@ -1065,8 +1065,8 @@ All sources were checked on 2026-12-20. Lab observations come from the hosted ru
 - [`conntrack(8)`, Debian trixie](https://manpages.debian.org/trixie/conntrack/conntrack.8.en.html) — `-L` lists the connection tracking table; `-d` matches the destination address in the original direction.
 - [sysfs-class-net ABI](https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-net) — `/sys/class/net/<iface>/iflink` is the index of the interface it is linked to.
 - [crictl user guide](https://github.com/kubernetes-sigs/cri-tools/blob/master/docs/crictl.md) — `crictl inspectp` displays the status of Pod sandboxes.
-- [RFC 7348, VXLAN](https://www.rfc-editor.org/rfc/rfc7348) — the 8-byte VXLAN header after the outer UDP header, and the encapsulated inner Ethernet frame. [RFC 791, Internet Protocol](https://www.rfc-editor.org/rfc/rfc791) — the protocol field at byte 9 of the IP header; ICMP is protocol 1.
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest, also recorded in `docs/pins/kubernetes.yaml`.
+- [RFC 7348, VXLAN](https://www.rfc-editor.org/rfc/rfc7348) — the 8-byte VXLAN header after the outer UDP header, and the encapsulated inner Ethernet frame. [RFC 791, Internet Protocol](https://www.rfc-editor.org/rfc/rfc791) — the protocol field at byte 9 of the IP header. [RFC 792, ICMP](https://www.rfc-editor.org/rfc/rfc792) — `Protocol` `ICMP = 1`.
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest, also recorded in `docs/pins/kubernetes.yaml`. kind's [`create.go` at v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go) deletes the nodes after a failed step unless `Retain` is set, ignoring an error from that delete (`_ = delete.Cluster(...)`), and returns without deleting when only the final `kubeconfig.Export` fails; [`read.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go) returns an empty configuration for a missing kubeconfig file.
 
 ## Next Module
 
