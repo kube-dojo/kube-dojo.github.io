@@ -4,6 +4,567 @@
   "superseded": {"reason": "Workflow change", "order": "OO-KD-REREVIEW-1102 / C-4156", "date": "2026-11-02", "history": "Reviews, receipts, acceptance references and findings remain valid history and are not deleted."},
   "pages": [
     {
+      "path": "linux/foundations/networking/index.md",
+      "page_digest": "sha256:41ad248b2f65b0e8712cf2e7f276ae1c236511aa2cec832fab932ad9c5964c7a",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/2279#issuecomment-7837914854",
+        "Editorial review turn-0c81-kd-54-linux-hub-live-editorial by gemini-4-neon-high (Google, AGY). APPROVE_WITH_NITS, 33/40, no material findings. Sealed result sha256:ed86a3503862b5d497f60e56aa69264050bbb19a85a9249111e584b77e6defbf",
+        "verifier-run:kd-opus1-linuxhub batches:kd-opus1-linuxhub-b1,kd-opus1-linuxhub-b2,kd-opus1-linuxhub-b3,kd-opus1-linuxhub-b4 model:gemini-4-neon-high family:google harness:agy status:complete SUPPORTED:46/46 omissions:0"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/4759",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/4761",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/50666344418",
+        "https://kube-dojo.github.io/linux/foundations/networking/ HTTP 200 on 2026-12-20T19:04:08.550951+00:00, seven content checks passed, eight links to seven working destinations. HTML sha256:7f426064b0cecc90374c001f6019e58f4c36e86882c1814a62779faaf0b4cf48",
+        "Retained artifact kd-opus1-linuxhub/records/2026-12-20-linux-networking-deployed-smoke.json sha256:4dcea46646b73bd2f7c629be79897acc31421e387d13e05602b596d4f8d723f4",
+        "Retained artifact kd-opus1-linuxhub/records/2026-12-20-linux-networking-round.md sha256:139253e07bf9372fa6384760c82936e7282da396dc3d9d1ba8672d964a1a34c2",
+        "Retained artifact kd-opus1-linuxhub/records/2026-12-20-linux-networking-source-acceptance.json sha256:09c84bc049fc52be3c235ea13c477402784e2420d725578927d31f174d0f4494",
+        "Retained artifact kd-opus1-linuxhub/records/2026-12-20-linux-networking-source-verdicts.json sha256:e380a0b4e178f87e9c081a54e7fa1cecc3815b28d95d057cc0613b387ec71f85",
+        "The four modules own the hands-on tasks and assessments. The hub's prerequisite list, module table and onward navigation were checked against the linked pages. The module verifier flagged lesson-only structure, order and outcome checks."
+      ],
+      "independent_statuses": {
+        "page_presence": "pass",
+        "structural_checks": "pass",
+        "technical_source": "pass",
+        "editorial_review": "pass",
+        "lab_execution": "not_applicable",
+        "deployed_smoke": "pass"
+      },
+      "source_acceptance": {
+        "schema": "kubedojo.source_acceptance.v1",
+        "schema_version": 1,
+        "disposition": "applicable",
+        "page_digest": "sha256:41ad248b2f65b0e8712cf2e7f276ae1c236511aa2cec832fab932ad9c5964c7a",
+        "seed_digest": "sha256:667bab0d4ddf5af11be68f8d0172a193499caa23ff47f817ef353ec705e6982e",
+        "coverage": {
+          "material_claim_ids": ["C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009", "C010", "C011", "C012", "C013", "C014", "C015", "C016", "C017", "C018", "C019", "C020", "C021", "C022", "C023", "C024", "C025", "C026", "C027", "C028", "C029", "C030", "C031", "C032", "C033", "C034", "C035", "C036", "C037", "C038", "C039", "C040", "C041", "C042", "C043", "C044", "C045", "C046"],
+          "reviewed_claim_ids": ["C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009", "C010", "C011", "C012", "C013", "C014", "C015", "C016", "C017", "C018", "C019", "C020", "C021", "C022", "C023", "C024", "C025", "C026", "C027", "C028", "C029", "C030", "C031", "C032", "C033", "C034", "C035", "C036", "C037", "C038", "C039", "C040", "C041", "C042", "C043", "C044", "C045", "C046"],
+          "uncovered_claim_ids": []
+        },
+        "claims": [
+          {
+            "claim_id": "C001",
+            "verdict": "SUPPORTED",
+            "rationale": "The Networking section spans diagnosing failing Linux connections from host routes in 3.1 through DNS and network namespaces to iptables/netfilter firewalling in 3.4.",
+            "source": {"retrieval_uri": "git-object://88315d3f1f3e489a091d3a8d6f1b766a03598ae5", "snapshot_digest": "sha256:570c9f457fb9c8c8460b1a27acd0a6374277ac872d90b68a79eb64bb88eeda58", "quote": "| [Networking](networking/) | TCP/IP, DNS, network namespaces, and iptables/netfilter |", "locator": "Sections table, line 16"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "1. **Analyze** a failing host connection by separating link, neighbor, route, transport, conntrack, DNS, and application evidence", "locator": "What You'll Be Able to Do, line 42"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "- **Diagnose** netfilter packet paths by mapping a symptom to the correct table, chain, hook point, counter, and rule order.", "locator": "Learning Outcomes, line 34"}
+            ]
+          },
+          {
+            "claim_id": "C002",
+            "verdict": "SUPPORTED",
+            "rationale": "Hypothetical diagnostic framing grounded in upstream Linux behavior and Modules 3.1-3.3: ip route get returns kernel route selection for an IP, getent queries NSS host resolution (which can differ from DNS), and network namespaces isolate devices, routing tables, sockets, and firewall rules.",
+            "source": {"retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html", "snapshot_digest": "sha256:f14247f231bc7c9896e9da82874b1626c249a0c7669b5e8cb6f7f2527b5e4ea8", "quote": "Network namespaces provide isolation of the system resources\n associated with networking: network devices, IPv4 and IPv6\n protocol stacks, IP routing tables, firewall rules", "locator": "DESCRIPTION, lines 54-56"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "ip route get, lines 877-878"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man1/getent.1.html", "snapshot_digest": "sha256:e5e1f9614bc07e1744c753d53efc011e158ae0a565de993693c6af9bd4bcf075", "quote": "The getent command displays entries from databases supported by\n the Name Service Switch libraries, which are configured in\n /etc/nsswitch.conf.", "locator": "DESCRIPTION, lines 57-59"},
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "The route lookup selects the egress device (`eth0`), the next-hop gateway (`192.168.10.1`), and the source address in one atomic answer.", "locator": "First Look: One Host, One Route, line 82"},
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "A command such as `dig example.com` talks like a DNS specialist, while an application often talks through `getaddrinfo`, Name Service Switch, `/etc/hosts`, and `/etc/resolv.conf`.", "locator": "The Pillars of Linux DNS Resolution, line 57"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "When you run `ip netns exec red ip addr`, you are asking the same `ip` tool to inspect a different network stack.", "locator": "Core: A Network Namespace Is a Full Stack, line 61"}
+            ]
+          },
+          {
+            "claim_id": "C003",
+            "verdict": "SUPPORTED",
+            "rationale": "The Linux track lists Modules 3.1-3.4 sequentially, each chains to the next via prerequisites and Next Module links, and all four run on Linux.",
+            "source": {"retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc", "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35", "quote": "| 3.1 | [TCP/IP Essentials](/linux/foundations/networking/module-3.1-tcp-ip-essentials/) | 80–110 min |\n| 3.2 | [DNS in Linux](/linux/foundations/networking/module-3.2-dns-linux/) | 80–110 min |\n| 3.3 | [Network Namespaces & veth](/linux/foundations/networking/module-3.3-network-namespaces/) | 140–170 min |\n| 3.4 | [iptables & netfilter](/linux/foundations/networking/module-3.4-iptables-netfilter/) | 80–110 min |", "locator": "Sections / Networking table, lines 69-72"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "Next, continue to [Module 3.2: DNS in Linux](../module-3.2-dns-linux/)", "locator": "Next Module, line 594"},
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/)", "locator": "Prerequisites, line 26"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> **Prerequisites**: [Module 2.1: Linux Namespaces](/linux/foundations/container-primitives/module-2.1-namespaces/), [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/), and [Module 3.2: DNS in Linux](../module-3.2-dns-linux/)", "locator": "Header prerequisites, line 20"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "This module assumes you already know TCP/IP packet structure, DNS resolution, and Linux network namespaces", "locator": "Header, line 18"}
+            ]
+          },
+          {
+            "claim_id": "C004",
+            "verdict": "SUPPORTED",
+            "rationale": "All four modules confirm no live Kubernetes cluster is needed for host exercises; 3.1, 3.2, and 3.4 explicitly state prior Kubernetes vocabulary is not required for the host-only path, and 3.3 requires only Linux host prerequisites and completes all host exercises without kubectl.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "- Kubernetes Basics (pod, Service, and ClusterIP vocabulary). The module explains these as it goes; the host-only path below works without them.", "locator": "Prerequisites, line 31"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "A running Kubernetes cluster is **not** required for most of this module. Tasks 0–2 and Task 5 in the Hands-On Exercise run on any Linux host.", "locator": "Prerequisites, line 34"},
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- Kubernetes Basics (pod, Service, and ClusterIP vocabulary). The module explains cluster DNS concepts as it goes; the host-only path below works without them.\n\nA running Kubernetes cluster is **not** required for most of this module. Tasks 1–3 and Task 5 in the Hands-On Exercise run on any Linux host.", "locator": "Prerequisites, lines 30-32"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "A running Kubernetes cluster is **not** required for this module. Every hands-on exercise — including all host Success Criteria — completes on the Killercoda Ubuntu host or any local Linux VM without `kubectl`.", "locator": "Header, line 25"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "- Kubernetes Basics (pod, Service, ClusterIP, and kube-proxy vocabulary). The module explains generated Service chains as it goes; the host-only path below works without them.\n\nA running Kubernetes cluster is **not** required for most of this module. Parts 1–3 and Part 5 in the Hands-On Exercise run on any Linux host.", "locator": "Prerequisites, lines 28-30"}
+            ]
+          },
+          {
+            "claim_id": "C005",
+            "verdict": "SUPPORTED",
+            "rationale": "All four modules treat cluster/Service tasks as optional worked examples or follow-up and sequence Linux host/namespace/datapath checks ahead of Kubernetes Service abstractions.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "Only after east-west pod IP traffic works would you investigate Services, NetworkPolicy, or DNS. If the symptom were internet egress instead of same-node pod IP, you would add the forwarding and NAT checks from the operator checklist. That ordering is the core professional habit this module reinforces: namespace first, host datapath second, cluster abstractions third.", "locator": "Core: End-to-End Troubleshooting Narrative, line 554"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "- **Or skip the cluster tasks.** Read Tasks 3–4 as worked examples and treat cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.", "locator": "Hands-On Exercise, line 483"},
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- **Or skip the cluster task.** Read Task 4 as a worked example and treat the cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.", "locator": "Hands-On Exercise, line 660"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "- **Or skip the cluster part.** Read Part 4 as a worked example and treat the cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.", "locator": "Hands-On Exercise, line 595"}
+            ]
+          },
+          {
+            "claim_id": "C006",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 requires Linux shell and process troubleshooting comfort and cites System Essentials (Module 1.1) as helpful, System Essentials covers processes and links Everyday Use for shell basics, and Module 3.3 requires Module 2.1: Linux Namespaces from Container Primitives.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "- Basic comfort with Linux shells and process troubleshooting — enough to run `ip`, `ss`, and `dig` on a host and read their output.", "locator": "Prerequisites, line 26"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://1db3b64a74c130716ca907822e0b794b7f17b45b", "snapshot_digest": "sha256:c67d99c068dc39c808b51b710e7bd40100e8866efed65ef18e28a9b6b35d1e1b", "quote": "| 1.2 | [Module 1.2: Processes & systemd](module-1.2-processes-systemd/) | PIDs, process lifecycle, signals, systemctl, units | 90–120 min |", "locator": "Modules table, line 17"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> **Prerequisites**: [Module 2.1: Linux Namespaces](/linux/foundations/container-primitives/module-2.1-namespaces/), [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/), and [Module 3.2: DNS in Linux](../module-3.2-dns-linux/)", "locator": "Header prerequisites, line 20"},
+              {"retrieval_uri": "git-object://df8bc5e38b9479b05a8871773abd644a9d4dada0", "snapshot_digest": "sha256:8d90d5e32da5241ae1fd1e68ae1c721652603d10cf34237ea3952eb6b9ac9b9c", "quote": "| 2.1 | [Module 2.1: Linux Namespaces](module-2.1-namespaces/) | PID, network, mount, UTS, user isolation | 120–150 min |", "locator": "Modules table, line 22"}
+            ]
+          },
+          {
+            "claim_id": "C007",
+            "verdict": "SUPPORTED",
+            "rationale": "Modules 3.3 and 3.4 both instruct running their labs in a disposable Linux VM or lab host.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "Run this lab in a disposable Ubuntu 24.04 VM.", "locator": "Hands-On Exercise, line 644"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "Run these commands only on a disposable lab host or training environment, because firewall changes affect live packet handling immediately and can interrupt remote access.", "locator": "Hands-On Exercise, line 587"}
+            ]
+          },
+          {
+            "claim_id": "C008",
+            "verdict": "SUPPORTED",
+            "rationale": "Modules 3.1 and 3.2 run basic route and DNS lookup exercises without sudo (3.1 explicitly illustrates $ ip route get 1.1.1.1 as uid 1000, and 3.2 runs dig and getent hosts unprivileged), matching ip-route(8) read-only route lookups and section-1 user commands getent(1) and dig(1).",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "$ ip route get 1.1.1.1\n1.1.1.1 via 192.168.10.1 dev eth0 src 192.168.10.25 uid 1000", "locator": "First Look: One Host, One Route, lines 76-77"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- [ ] Run `dig example.com`, `dig +short example.com`, and `getent hosts example.com` on the same Linux host.", "locator": "Hands-On Exercise, Task 1, line 664"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "ip route get, lines 877-878"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man1/getent.1.html", "snapshot_digest": "sha256:e5e1f9614bc07e1744c753d53efc011e158ae0a565de993693c6af9bd4bcf075", "quote": "getent(1) General Commands Manual getent(1)", "locator": "Header, line 48"},
+              {"retrieval_uri": "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html", "snapshot_digest": "sha256:93d99dc95dbd3ec597cb183b9a8e308a87904cb610bbe79f34a853523ac5640f", "quote": "It is possible to set per-user defaults for dig via\n ${HOME}/.digrc.", "locator": "DESCRIPTION, lines 158-159"}
+            ]
+          },
+          {
+            "claim_id": "C009",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 uses sudo for packet capture (sudo tcpdump in Task 4) and Module 3.2 uses sudo for the optional/conditional DNS cache flush (sudo resolvectl flush-caches in Task 3).",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "sudo tcpdump -ni any port 53 -c 10", "locator": "Hands-On Exercise, Task 4, line 529"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- [ ] If safe in your lab, run `sudo resolvectl flush-caches` and then `resolvectl statistics`.", "locator": "Hands-On Exercise, Task 3, line 690"}
+            ]
+          },
+          {
+            "claim_id": "C010",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 explicitly requires a Linux host with sudo, and Module 3.4 runs its hands-on iptables and iptables-save commands with sudo across Setup and Parts 1-5.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> - **Required**: a Linux host with `sudo`", "locator": "Header prerequisites, line 22"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "sudo iptables -L -n -v\n\n# 2. View NAT rules\nsudo iptables -t nat -L -n -v", "locator": "Hands-On Exercise, Part 1, lines 611-614"}
+            ]
+          },
+          {
+            "claim_id": "C011",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3's Hands-On Exercise directly specifies running its numbered walkthrough in a disposable Ubuntu 24.04 VM and states it modifies host forwarding (net.ipv4.ip_forward).",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "Run this lab in a disposable Ubuntu 24.04 VM. It uses realistic pod CIDR addresses in `10.244.0.0/16`, modifies host forwarding and a single scoped NAT rule, and requires cleanup at the end. Read the numbered walkthrough first so you know which namespace owns each object before you paste the script.", "locator": "Hands-On Exercise, line 644"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C012",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 explicitly warns that firewall changes affect live packet handling immediately and can interrupt remote access (e.g., SSH self-lockout from INPUT DROP or flush), backed by iptables(8) describing filter INPUT packet dropping and chain policy.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "Run these commands only on a disposable lab host or training environment, because firewall changes affect live packet handling immediately and can interrupt remote access.", "locator": "Hands-On Exercise, line 587"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "ACCEPT means to let the packet through. DROP means to drop the\n packet on the floor.", "locator": "TARGETS, lines 103-104"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "It contains the built-in chains INPUT (for packets\n destined to local sockets), FORWARD (for packets being\n routed through the box), and OUTPUT (for locally-\n generated packets).", "locator": "TABLES / filter, lines 126-129"}
+            ]
+          },
+          {
+            "claim_id": "C013",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 frontmatter confirms the exact title and slug matching the relative link from the networking hub.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "title: \"Module 3.1: TCP/IP Essentials\"\nslug: linux/foundations/networking/module-3.1-tcp-ip-essentials", "locator": "frontmatter lines 4-5"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C014",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 header states a Time to Complete of 80–110 minutes, matching 80–110 min in the hub table.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C015",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.2 frontmatter confirms the exact title and slug matching the relative link from the networking hub.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "title: \"Module 3.2: DNS in Linux\"\nslug: linux/foundations/networking/module-3.2-dns-linux", "locator": "frontmatter lines 4-5"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C016",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.2 header states a Time to Complete of 80–110 minutes, matching 80–110 min in the hub table.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C017",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 frontmatter confirms the exact title and slug matching the relative link from the networking hub.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "title: \"Module 3.3: Network Namespaces & veth\"\nslug: linux/foundations/networking/module-3.3-network-namespaces", "locator": "frontmatter lines 4-5"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C018",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 header states a Time to Complete of 140–170 minutes, matching 140–170 min in the hub table.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> **Time to Complete**: 140–170 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C019",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 frontmatter confirms the exact title and slug matching the relative link from the networking hub.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "title: \"Module 3.4: iptables & netfilter\"\nslug: linux/foundations/networking/module-3.4-iptables-netfilter", "locator": "frontmatter lines 4-5"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C020",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 header states a Time to Complete of 80–110 minutes, matching 80–110 min in the hub table.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 16"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C021",
+            "verdict": "SUPPORTED",
+            "rationale": "All four module headers list unmeasured round Time to Complete ranges (80–110, 80–110, 140–170, 80–110 minutes) copied verbatim into the hub table, with no empirical learner timing measurements reported in any module.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> **Time to Complete**: 140–170 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 16"}
+            ]
+          },
+          {
+            "claim_id": "C022",
+            "verdict": "SUPPORTED",
+            "rationale": "Summing the four module header ranges yields 80+80+140+80 = 380 minutes (6 hours 20 minutes) to 110+110+170+110 = 500 minutes (8 hours 20 minutes), and each header scopes the estimate to reading plus hands-on exercise.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "> **Time to Complete**: 140–170 minutes (long-form read + hands-on exercise)", "locator": "header line 18"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)", "locator": "header line 16"}
+            ]
+          },
+          {
+            "claim_id": "C023",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 uses ip -br addr to inspect host addresses, ip(8) documents -br/-brief tabular output for ip addr show, and ip-address(8) documents ip address show (with show omittable) displaying IPv4 and IPv6 addresses assigned to all network interfaces.",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "| Which addresses and links exist | `ip -br addr`, `ip -s link` | Interface state, MTU, counters | Remote reachability |", "locator": "diagnostic table line 378"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip.8.html", "snapshot_digest": "sha256:9b3dcf2d5b720c7736bf9d076e3f313db399246a9ce68c453f511e746ec683d0", "quote": "-br, -brief\n Print only basic information in a tabular format for better\n readability. This option is currently only supported by ip\n addr show , ip link show & ip neigh show commands.", "locator": "OPTIONS lines 173-176"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-address.8.html", "snapshot_digest": "sha256:a31306e11fe13f17957ee43f645d92e635a0060663f23623ad2daad432d5d92f", "quote": "ip address show\n Shows IPv4 and IPv6 addresses assigned to all network\n interfaces. The 'show' subcommand can be omitted.", "locator": "EXAMPLES lines 348-350"}
+            ]
+          },
+          {
+            "claim_id": "C024",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.1 teaches using ip route get to identify route, source address, and outgoing device for a destination, and ip-route(8) documents ip route get as resolving a single route to a destination and printing its kernel contents (which include dev output device and preferred src address).",
+            "source": {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "| Which next hop Linux will use | `ip route get <ip>` | Route, source, device, gateway | Firewall or listener state |", "locator": "diagnostic table line 379"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "ip route get\n get a single route\n this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "DESCRIPTION ip route get lines 875-878"}
+            ]
+          },
+          {
+            "claim_id": "C025",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.2 Task 1 and toolkit sections compare `getent hosts` with `dig`; upstream `getent(1)` confirms NSS-based host lookups and `dig(1)` confirms direct DNS server queries.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "### Task 1: Compare direct DNS with system resolver behavior\n\n- [ ] Run `dig example.com`, `dig +short example.com`, and `getent hosts example.com` on the same Linux host.\n- [ ] Record the responding DNS server from full `dig` output and the address returned by `getent`.\n- [ ] Explain whether the direct DNS answer and application-style resolver answer agree.", "locator": "Hands-On Exercise, Task 1 (L662-L666)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man1/getent.1.html", "snapshot_digest": "sha256:e5e1f9614bc07e1744c753d53efc011e158ae0a565de993693c6af9bd4bcf075", "quote": "The getent command displays entries from databases supported by\n the Name Service Switch libraries, which are configured in\n /etc/nsswitch.conf.", "locator": "DESCRIPTION (L57-L59)"},
+              {"retrieval_uri": "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html", "snapshot_digest": "sha256:93d99dc95dbd3ec597cb183b9a8e308a87904cb610bbe79f34a853523ac5640f", "quote": "dig is a flexible tool for interrogating DNS name servers.\n It performs DNS lookups and displays the answers that are returned from the\n name server(s) that were queried.", "locator": "DESCRIPTION (L137-L139)"}
+            ]
+          },
+          {
+            "claim_id": "C026",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.2 directs inspecting `/etc/nsswitch.conf` and `/etc/hosts` when `dig` and `getent hosts` disagree; `nsswitch.conf(5)` governs host lookup order and `hosts(5)` defines static local hostname mappings.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "If results differ, inspect `/etc/nsswitch.conf`, `/etc/hosts`, and local resolver services.", "locator": "Hands-On Exercise, Task 1 Solution notes (L670)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html", "snapshot_digest": "sha256:75565aab36bd430d3c6689a2ed4eeb58ff28f8825ab5d8a28efa60cb4edc615d", "quote": "The Name Service Switch (NSS) configuration file,\n /etc/nsswitch.conf, is used by the GNU C Library and certain other\n applications to determine the sources from which to obtain name-\n service information in a range of categories, and in what order.", "locator": "DESCRIPTION (L54-L57)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man5/hosts.5.html", "snapshot_digest": "sha256:a850f017609fe84fd1f9303f9d70c39b44e1b6ba2364d390da1c26e7cc337f63", "quote": "This manual page describes the format of the /etc/hosts file.\n This file is a simple text file that associates IP addresses with\n hostnames, one line per IP address.", "locator": "DESCRIPTION (L57-L59)"}
+            ]
+          },
+          {
+            "claim_id": "C027",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 teaches checking routes inside a network namespace with `ip route show` and `ip route get`; `network_namespaces(7)` confirms isolated IP routing tables per namespace and `ip-route(8)` documents inspecting routes.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "| `ip netns exec NS ip route get DST` | Kernel forwarding plan for `DST` | That the remote host replied |", "locator": "Worked example table (L164)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html", "snapshot_digest": "sha256:f14247f231bc7c9896e9da82874b1626c249a0c7669b5e8cb6f7f2527b5e4ea8", "quote": "Network namespaces provide isolation of the system resources\n associated with networking: network devices, IPv4 and IPv6\n protocol stacks, IP routing tables, firewall rules", "locator": "DESCRIPTION (L54-L56)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "ip route get\n get a single route\n this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "ip route get (L875-L878)"}
+            ]
+          },
+          {
+            "claim_id": "C028",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 covers tracing veth pairs (`peer_ifindex`) and confirming host-end bridge membership (`bridge link show master ...`); upstream `veth(4)`, `bridge(8)`, and `ip-link(8)` establish veth pairs across namespaces and bridge master inspection.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "`ip -d link show` for the host veth peer reports `master cni0` and a valid `peer_ifindex`. `bridge link show master cni0` includes the veth port.", "locator": "Core: End-to-End Troubleshooting Narrative (L552)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man4/veth.4.html", "snapshot_digest": "sha256:da5dece9a326493c7cf16ac0a7c509f3aae78192aa9279dc1f801b852af939be", "quote": "veth devices are always created in interconnected pairs.", "locator": "DESCRIPTION (L59)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/bridge.8.html", "snapshot_digest": "sha256:e0730a82d81191588b64c80ff4d961915a0703608fe589ca35a2c3212120a854", "quote": "master DEVICE\n only display ports of the bridge named DEVICE. This is\n similar to \"ip link show master <bridge_device>\" command.", "locator": "bridge link show (L495-L497)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-link.8.html", "snapshot_digest": "sha256:46993b013671da70634ba20edbda56f729ce0ae31599a02d4380bcacae32767c", "quote": "master DEVICE\n set master device of the device (enslave device).", "locator": "ip link set (L1576-L1577)"}
+            ]
+          },
+          {
+            "claim_id": "C029",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 teaches inspecting `iptables` rules and packet/byte counters (`-L -n -v`) to determine which rules match traffic; `iptables(8)` documents verbose rule listing with packet/byte counters incremented on rule matches.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "`-L -n -v` lists rules without DNS lookups and includes packet and byte counters.", "locator": "iptables Rule Evaluation (L155)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "-v, --verbose\n Verbose output. This option makes the list command show\n the interface name, the rule options (if any), and the TOS\n masks. The packet and byte counters are also listed", "locator": "OTHER OPTIONS (L398-L401)"}
+            ]
+          },
+          {
+            "claim_id": "C030",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 teaches DNAT/REDIRECT and tracing ClusterIP destination translation in the `nat` table (Parts 3 and 4); `iptables(8)` documents the `nat` table for altering connection packets and Kubernetes `virtual-ips` documents destination NAT to backend endpoints.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "DNAT and REDIRECT change the destination instead, which is why they normally happen before routing or for local output traffic.", "locator": "Practical iptables: Filtering, NAT, and Rule Management (L210)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "nat:\n This table is consulted when a packet that creates a\n new connection is encountered. It consists of four\n built-ins: PREROUTING (for altering packets as soon as\n they come in), INPUT (for altering packets destined for\n local sockets), OUTPUT (for altering locally-generated\n packets before routing), and POSTROUTING (for altering\n packets as they are about to go out).", "locator": "TABLES (L131-L138)"},
+              {"retrieval_uri": "https://kubernetes.io/docs/reference/networking/virtual-ips/", "snapshot_digest": "sha256:183ccfdd4c5d010a24e55d868ec067d8c968de8627e85981df94b229ee7fabfa", "quote": "The per-Service rules link to further rules for each backend endpoint, and the per-\nendpoint rules redirect traffic (using destination NAT) to the backends.", "locator": "iptables proxy mode, Example (L81-L82)"}
+            ]
+          },
+          {
+            "claim_id": "C031",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 presents this exact same-subnet failure mode where a host veth is `UP` while omitted from the bridge; `veth(4)` confirms veth pairs work standalone with link state determined by the two ends, and `ip-link(8)` treats `up`/`down` and `master` enslavement separately.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "If the host veth is `UP` but missing from `bridge link`, frames never enter the L2 domain.", "locator": "Core: Reading Node Evidence Without Guessing (L428)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man4/veth.4.html", "snapshot_digest": "sha256:da5dece9a326493c7cf16ac0a7c509f3aae78192aa9279dc1f801b852af939be", "quote": "The veth devices are virtual Ethernet devices. They can act as\n tunnels between network namespaces to create a bridge to a\n physical network device in another namespace, but can also be used\n as standalone network devices.", "locator": "DESCRIPTION (L54-L57)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-link.8.html", "snapshot_digest": "sha256:46993b013671da70634ba20edbda56f729ce0ae31599a02d4380bcacae32767c", "quote": "up and down\n change the state of the device to UP or DOWN.", "locator": "ip link set (L1346-L1347)"}
+            ]
+          },
+          {
+            "claim_id": "C032",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 uses `bridge link` to check bridge enslavement in its operator checklist to fix before opening iptables tools; `bridge(8)` confirms `bridge link` (defaulting to `show`) lists bridge port membership.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "### Operator checklist before you escalate to netfilter\n\nUse this table during a live incident to keep namespace work bounded. If any row fails, fix it before opening the iptables module's tools.", "locator": "Operator checklist before you escalate to netfilter (L513-L515)"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "| 6 | `bridge link` / `bridge fdb` on host | Host veth is enslaved and learns peer MAC after ping |", "locator": "Operator checklist table (L524)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/bridge.8.html", "snapshot_digest": "sha256:e0730a82d81191588b64c80ff4d961915a0703608fe589ca35a2c3212120a854", "quote": "bridge link [ show ] [ dev DEV ] [ master DEVICE ]", "locator": "SYNOPSIS (L76)"}
+            ]
+          },
+          {
+            "claim_id": "C033",
+            "verdict": "SUPPORTED",
+            "rationale": "Both Module 3.2 Task 4 and Module 3.4 Part 4 offer reading as worked examples or running live checks with `kubectl` against a running cluster (with line 40 noting Part 4's additional node access requirement), consistent with upstream Kubernetes debugging prerequisites.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "> **Cluster fork:** This task needs `kubectl` access to a running cluster (Killercoda lab, `kind`, or an existing cluster). Without one, skip it or read it as a worked example — see the forks above.", "locator": "Hands-On Exercise, Task 4 (L700)"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "> **Cluster fork:** This part needs `kubectl` access to a running cluster (Killercoda lab, `kind`, or an existing cluster). Without one, skip it or read it as a worked example — see the forks above.", "locator": "Hands-On Exercise, Part 4 (L685)"},
+              {"retrieval_uri": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/", "snapshot_digest": "sha256:bc3d93144028d3f349b3d3bb2db2b82eb437ecba8c19624b69638e3f4034a4ae", "quote": "You need to have a Kubernetes cluster, and the kubectl command-line tool must\nbe configured to communicate with your cluster.", "locator": "Before you begin (L10-L11)"}
+            ]
+          },
+          {
+            "claim_id": "C034",
+            "verdict": "SUPPORTED",
+            "rationale": "Upstream Kubernetes documentation establishes that external pod network implementations (typically CNI plugins on Linux) implement the pod network, with varying service-proxy and NetworkPolicy support across clusters.",
+            "source": {"retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/", "snapshot_digest": "sha256:2b32027fc264b95a3c919e4a99347b8099da7b83d5e40aa65edcbbf6f7d384c9", "quote": "The pod network itself is managed by a\npod network implementation.\nOn Linux, most container runtimes use the\nContainer Networking Interface (CNI)\nto interact with the pod network implementation, so these\nimplementations are often called CNI plugins.", "locator": "The Kubernetes network model (L81-L86)"},
+            "additional_sources": []
+          },
+          {
+            "claim_id": "C035",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.3 builds a veth-pair and Linux bridge (`kd-br0`) lab and explicitly states it models one node-local bridge CNI pattern while other clusters may not use a bridge; `veth(4)` and `bridge(8)` document these Linux mechanisms.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "The bridge `kd-br0` plays the role of `cni0` or another node-local L2 domain. The host-side veth ends are the switch ports.", "locator": "Mapping lab objects to Kubernetes node objects (L538)"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "That mapping is intentionally imperfect. A Calico VXLAN setup may not use a Linux bridge at all. A Cilium cluster may forward with eBPF programs instead of `bridge fdb`.", "locator": "Mapping lab objects to Kubernetes node objects (L540)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man4/veth.4.html", "snapshot_digest": "sha256:da5dece9a326493c7cf16ac0a7c509f3aae78192aa9279dc1f801b852af939be", "quote": "A particularly\n interesting use case is to place one end of a veth pair in one\n network namespace and the other end in another network namespace,\n thus allowing communication between network namespaces.", "locator": "DESCRIPTION (L72-L75)"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/bridge.8.html", "snapshot_digest": "sha256:e0730a82d81191588b64c80ff4d961915a0703608fe589ca35a2c3212120a854", "quote": "link objects correspond to the port devices of the bridge.", "locator": "bridge link - bridge port (L232)"}
+            ]
+          },
+          {
+            "claim_id": "C036",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.2 Task 4 resolves Service names (`kubernetes`, `kubernetes.default.svc.cluster.local`) from a temporary Pod and reads its `/etc/resolv.conf`; upstream Kubernetes DNS debugging docs follow the same Pod `nslookup` and `/etc/resolv.conf` inspection sequence.",
+            "source": {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "- [ ] Start a temporary BusyBox pod and resolve `kubernetes` and `kubernetes.default.svc.cluster.local`.\n- [ ] Read the pod's `/etc/resolv.conf`, compare its nameserver to the `kube-dns` Service ClusterIP, and check whether a node-local cache is configured; record any access limits.", "locator": "Hands-On Exercise, Task 4 (L703-L704)"},
+            "additional_sources": [
+              {"retrieval_uri": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/", "snapshot_digest": "sha256:bc3d93144028d3f349b3d3bb2db2b82eb437ecba8c19624b69638e3f4034a4ae", "quote": "If the nslookup command fails, check the following:\nCheck the local DNS configuration first\nTake a look inside the resolv.conf file.\n(See Customizing DNS Service and\nKnown issues below for more information)\nkubectl exec -ti dnsutils -- cat /etc/resolv.conf", "locator": "Create a simple Pod to use as a test environment (L59-L64)"}
+            ]
+          },
+          {
+            "claim_id": "C037",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 Part 4 inspects the node nat table KUBE-SERVICES chain, looks up the Service ClusterIP in iptables-save, and views nat DNAT rules; upstream Kubernetes docs confirm kube-proxy installs node iptables rules redirecting the Service virtual IP to endpoints via destination NAT.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "# 2. View service chains\nsudo iptables -t nat -L KUBE-SERVICES -n | head -20\n\n# 3. Trace a specific service\n# Find your service's ClusterIP\nkubectl get svc my-service -o wide\n\n# Find iptables rules for it\nCLUSTER_IP=$(kubectl get svc my-service -o jsonpath='{.spec.clusterIP}')\nsudo iptables-save | grep -- \"$CLUSTER_IP\"\n\n# 4. View DNAT rules\nsudo iptables -t nat -L -n | grep DNAT | head -10", "locator": "Hands-On Exercise > Part 4: Kubernetes iptables, lines 694-706"},
+            "additional_sources": [
+              {"retrieval_uri": "https://kubernetes.io/docs/reference/networking/virtual-ips/", "snapshot_digest": "sha256:183ccfdd4c5d010a24e55d868ec067d8c968de8627e85981df94b229ee7fabfa", "quote": "When kube-proxy on a node sees a new Service, it installs a series of iptables rules\nwhich redirect from the virtual IP address to more iptables rules, defined per Service.\nThe per-Service rules link to further rules for each backend endpoint, and the per-\nendpoint rules redirect traffic (using destination NAT) to the backends.", "locator": "iptables proxy mode > Example"}
+            ]
+          },
+          {
+            "claim_id": "C038",
+            "verdict": "SUPPORTED",
+            "rationale": "Module 3.4 Part 4 runs local sudo iptables/iptables-save commands on the node and notes generated service chains and DNAT rules appear only if the node runs kube-proxy in iptables mode; upstream docs confirm iptables proxy mode exists only on Linux nodes.",
+            "source": {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "If a cluster is present and kube-proxy uses iptables mode, you should see generated service chains and DNAT rules. If the command returns no `KUBE` rules, your cluster may use nftables, IPVS, eBPF, a different chain prefix, or a node that does not run kube-proxy in the expected mode.", "locator": "Hands-On Exercise > Part 4: Kubernetes iptables > Solution notes, line 711"},
+            "additional_sources": [
+              {"retrieval_uri": "https://kubernetes.io/docs/reference/networking/virtual-ips/", "snapshot_digest": "sha256:183ccfdd4c5d010a24e55d868ec067d8c968de8627e85981df94b229ee7fabfa", "quote": "iptables proxy mode\nThis proxy mode is only available on Linux nodes.\nIn this mode, kube-proxy configures packet forwarding rules using the\niptables API of the kernel netfilter subsystem.", "locator": "iptables proxy mode"}
+            ]
+          },
+          {
+            "claim_id": "C039",
+            "verdict": "SUPPORTED",
+            "rationale": "Kubernetes Virtual IPs documentation states clusters may deploy an alternative component instead of kube-proxy and lists distinct kube-proxy modes (iptables, ipvs, nftables on Linux; kernelspace on Windows) that program different packet forwarding/filtering rule systems.",
+            "source": {"retrieval_uri": "https://kubernetes.io/docs/reference/networking/virtual-ips/", "snapshot_digest": "sha256:183ccfdd4c5d010a24e55d868ec067d8c968de8627e85981df94b229ee7fabfa", "quote": "On Linux nodes, the available modes for kube-proxy are:iptablesA mode where the kube-proxy configures packet forwarding rules using iptables.ipvsa mode where the kube-proxy configures packet forwarding rules using ipvs.nftablesa mode where the kube-proxy configures packet forwarding rules using nftables.", "locator": "Proxy modes"},
+            "additional_sources": [
+              {"retrieval_uri": "https://kubernetes.io/docs/reference/networking/virtual-ips/", "snapshot_digest": "sha256:183ccfdd4c5d010a24e55d868ec067d8c968de8627e85981df94b229ee7fabfa", "quote": "Every node in a Kubernetes\ncluster runs a\nkube-proxy\n(unless you have deployed your own alternative component in place of kube-proxy).", "locator": "Virtual IPs and Service Proxies intro"}
+            ]
+          },
+          {
+            "claim_id": "C040",
+            "verdict": "SUPPORTED",
+            "rationale": "ip-route(8) documents that kernel routing table entries describe real paths to destination prefixes and ip route get returns the single route to a destination as the kernel sees it.",
+            "source": {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "unicast - the route entry describes real paths to the\n destinations covered by the route prefix.", "locator": "DESCRIPTION > Route types, lines 137-138"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "ip route get\n get a single route\n this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "DESCRIPTION > ip route get, lines 875-878"}
+            ]
+          },
+          {
+            "claim_id": "C041",
+            "verdict": "SUPPORTED",
+            "rationale": "dig(1) documents performing DNS lookups (defaulting to an A record) to display name server answers, and the Kubernetes DNS debugging task illustrates resolving a service name to its IP address.",
+            "source": {"retrieval_uri": "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html", "snapshot_digest": "sha256:93d99dc95dbd3ec597cb183b9a8e308a87904cb610bbe79f34a853523ac5640f", "quote": "It performs DNS lookups and displays the answers that are returned from the\n name server(s) that were queried.", "locator": "DESCRIPTION, lines 138-139"},
+            "additional_sources": [
+              {"retrieval_uri": "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html", "snapshot_digest": "sha256:93d99dc95dbd3ec597cb183b9a8e308a87904cb610bbe79f34a853523ac5640f", "quote": "If no type argument is\n supplied, dig performs a lookup for an A record.", "locator": "SIMPLE USAGE, lines 197-198"},
+              {"retrieval_uri": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/", "snapshot_digest": "sha256:bc3d93144028d3f349b3d3bb2db2b82eb437ecba8c19624b69638e3f4034a4ae", "quote": "kubectl exec -i -t dnsutils -- nslookup kubernetes.default\nServer: 10.0.0.10\nAddress 1: 10.0.0.10\n\nName: kubernetes.default\nAddress 1: 10.0.0.1", "locator": "Create a simple Pod to use as a test environment, lines 52-57"}
+            ]
+          },
+          {
+            "claim_id": "C042",
+            "verdict": "SUPPORTED",
+            "rationale": "ip route get only inspects the kernel route and dig only queries DNS name servers; bridge port membership/forwarding (bridge(8)) and packet filtering rules that ACCEPT or DROP traffic (iptables(8)) are separate stages, as Module 3.3 also states when noting resolved DNS and routing still require traversing the bridge and forwarding policy.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "The YAML may look fine, DNS may resolve, and the Service may have endpoints, yet the packet still has to cross ordinary Linux machinery on the node. It must leave the pod network namespace, traverse a virtual Ethernet peer, enter a bridge or routing path, pass forwarding policy, and return through a path that the kernel can match to the original flow.", "locator": "Why This Module Matters, line 43"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "DESCRIPTION > ip route get, lines 877-878"},
+              {"retrieval_uri": "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html", "snapshot_digest": "sha256:93d99dc95dbd3ec597cb183b9a8e308a87904cb610bbe79f34a853523ac5640f", "quote": "It performs DNS lookups and displays the answers that are returned from the\n name server(s) that were queried.", "locator": "DESCRIPTION, lines 138-139"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/bridge.8.html", "snapshot_digest": "sha256:e0730a82d81191588b64c80ff4d961915a0703608fe589ca35a2c3212120a854", "quote": "bridge link show - list ports configuration for all bridges.", "locator": "bridge link, line 488"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "ACCEPT means to let the packet through. DROP means to drop the\n packet on the floor.", "locator": "TARGETS, lines 103-104"}
+            ]
+          },
+          {
+            "claim_id": "C043",
+            "verdict": "SUPPORTED",
+            "rationale": "Network namespaces isolate IP routing tables (network_namespaces(7)), so routes must be checked in the application namespace (ip-route(8), Module 3.3), followed by veth/bridge link checks (bridge(8), Module 3.3) and iptables packet/byte rule counters (iptables(8), Module 3.4).",
+            "source": {"retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html", "snapshot_digest": "sha256:f14247f231bc7c9896e9da82874b1626c249a0c7669b5e8cb6f7f2527b5e4ea8", "quote": "Network namespaces provide isolation of the system resources\n associated with networking: network devices, IPv4 and IPv6\n protocol stacks, IP routing tables, firewall rules", "locator": "DESCRIPTION"},
+            "additional_sources": [
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/ip-route.8.html", "snapshot_digest": "sha256:dc306d93c503d36b62f15e175ead994a9409153614180c24bf7bea216cf7529e", "quote": "this command gets a single route to a destination and\n prints its contents exactly as the kernel sees it.", "locator": "DESCRIPTION > ip route get, lines 877-878"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/bridge.8.html", "snapshot_digest": "sha256:e0730a82d81191588b64c80ff4d961915a0703608fe589ca35a2c3212120a854", "quote": "link objects correspond to the port devices of the bridge.", "locator": "bridge link - bridge port, line 232"},
+              {"retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables.8.html", "snapshot_digest": "sha256:e4d4632deb325e611b43ce012ab9677957ed37b7e624e8af9d4eda70294fec44", "quote": "The packet and byte counters are also listed", "locator": "OTHER OPTIONS > -v, --verbose, line 401"},
+              {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "Namespace and veth debugging tells you whether the packet reached the host forwarding path. Netfilter debugging tells you what the host did with the packet after it arrived there.", "locator": "Why This Module Matters, line 49"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "Counters are especially valuable because they tell you not only what the policy says, but whether live traffic is touching that policy.", "locator": "iptables Rule Evaluation, line 155"}
+            ]
+          },
+          {
+            "claim_id": "C044",
+            "verdict": "SUPPORTED",
+            "rationale": "The Container Primitives hub exists at ../container-primitives/, lists Networking as its Next section, and the Linux track index places Container Primitives immediately before Networking.",
+            "source": {"retrieval_uri": "git-object://df8bc5e38b9479b05a8871773abd644a9d4dada0", "snapshot_digest": "sha256:8d90d5e32da5241ae1fd1e68ae1c721652603d10cf34237ea3952eb6b9ac9b9c", "quote": "- **Next**: [Networking](../networking/)", "locator": "Related Sections, line 54"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc", "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35", "quote": "Everyday Use → System Essentials → Container Primitives → Networking → Security → Operations", "locator": "Suggested Order, line 128"}
+            ]
+          },
+          {
+            "claim_id": "C045",
+            "verdict": "SUPPORTED",
+            "rationale": "The Security Hardening hub exists at ../../security/hardening/, lists Networking as its Previous section, and the Linux track index places Security (/linux/security/hardening/) immediately after Networking.",
+            "source": {"retrieval_uri": "git-object://26e6c958f10a40a476e12681a96f6129731dc718", "snapshot_digest": "sha256:37def840cf2a9cd2f638cbc142451838d2a45e5f6329e21af1fc7b3db3060e55", "quote": "- **Previous**: [Networking](../../foundations/networking/)", "locator": "Related Sections, line 50"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc", "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35", "quote": "### [Security](/linux/security/hardening/) — 4 modules", "locator": "Sections, line 74"}
+            ]
+          },
+          {
+            "claim_id": "C046",
+            "verdict": "SUPPORTED",
+            "rationale": "All four child modules target Linux host troubleshooting without requiring a cluster, Module 3.3 specifically covers Linux network namespaces, and all four include optional cluster/Pod paths on Linux nodes.",
+            "source": {"retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853", "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b", "quote": "- **Diagnose** Kubernetes pod networking failures by mapping CNI plugin actions to manual `ip netns`, veth, bridge, route, and sysctl checks on a node running Kubernetes 1.35+ (cluster path — optional for host-only learners).", "locator": "What You'll Be Able to Do, line 36"},
+            "additional_sources": [
+              {"retrieval_uri": "git-object://bb2bc617e79444e1931f7036b77eb38df674dc4a", "snapshot_digest": "sha256:ea4c98c4505b14ad3c79b0c41995d73704d21720b6b0f53fe85e8ca9afc58347", "quote": "A running Kubernetes cluster is **not** required for most of this module. Tasks 0–2 and Task 5 in the Hands-On Exercise run on any Linux host. Tasks 3–4 include `kubectl` and cluster-DNS work, so they need a cluster — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.", "locator": "Prerequisites, line 34"},
+              {"retrieval_uri": "git-object://d286c65b5b9eae54722bcf444356d8fbc08fc570", "snapshot_digest": "sha256:82af2fe4e25cdb9cfaf344edbd83f29029daf6ceae3431a34f2080959f2d0c54", "quote": "A running Kubernetes cluster is **not** required for most of this module. Tasks 1–3 and Task 5 in the Hands-On Exercise run on any Linux host. Task 4 tests cluster DNS from a pod and needs `kubectl` access — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.", "locator": "Prerequisites, line 32"},
+              {"retrieval_uri": "git-object://18775a5e980f947616fec7d4da7e0ba8e5d7758b", "snapshot_digest": "sha256:59b0faabe71314d1d5366a2a1acfabd8558a39077226afb2852bd526407998c3", "quote": "A running Kubernetes cluster is **not** required for most of this module. Parts 1–3 and Part 5 in the Hands-On Exercise run on any Linux host. Part 4 inspects kube-proxy Service and ClusterIP rules and needs `kubectl` access — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.", "locator": "Prerequisites, line 30"}
+            ]
+          }
+        ],
+        "author": {
+          "identity": "gpt-6.3-astra",
+          "family": "openai",
+          "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/4761 and https://github.com/kube-dojo/kube-dojo.github.io/pull/4759"
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "run": {
+          "identity": "kd-opus1-linuxhub",
+          "status": "complete",
+          "batches": [
+            {
+              "batch": 1,
+              "task": "kd-opus1-linuxhub-b1",
+              "run_nonce": "79d2403164ec452d8c3819b5c5162adf",
+              "timing": {
+                "started_at": "2026-12-20T19:10:08.615153+00:00",
+                "finished_at": "2026-12-20T19:17:37.927372+00:00",
+                "duration_s": 445.101
+              },
+              "verifier": {
+                "identity": "gemini-4-neon-high",
+                "family": "google"
+              },
+              "claim_ids": ["C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009", "C010", "C011", "C012"]
+            },
+            {
+              "batch": 2,
+              "task": "kd-opus1-linuxhub-b2",
+              "run_nonce": "a9b60a3d1c0d42f7b29a5874243204e4",
+              "timing": {
+                "started_at": "2026-12-20T19:18:47.881397+00:00",
+                "finished_at": "2026-12-20T19:22:38.667406+00:00",
+                "duration_s": 226.063
+              },
+              "verifier": {
+                "identity": "gemini-4-neon-high",
+                "family": "google"
+              },
+              "claim_ids": ["C013", "C014", "C015", "C016", "C017", "C018", "C019", "C020", "C021", "C022", "C023", "C024"]
+            },
+            {
+              "batch": 3,
+              "task": "kd-opus1-linuxhub-b3",
+              "run_nonce": "4f26055cc2c74c39bb70ebd3857e4616",
+              "timing": {
+                "started_at": "2026-12-20T19:23:49.268542+00:00",
+                "finished_at": "2026-12-20T19:29:22.088349+00:00",
+                "duration_s": 328.054
+              },
+              "verifier": {
+                "identity": "gemini-4-neon-high",
+                "family": "google"
+              },
+              "claim_ids": ["C025", "C026", "C027", "C028", "C029", "C030", "C031", "C032", "C033", "C034", "C035", "C036"]
+            },
+            {
+              "batch": 4,
+              "task": "kd-opus1-linuxhub-b4",
+              "run_nonce": "d65909c14b064a2ab43ed4f7c5b89882",
+              "timing": {
+                "started_at": "2026-12-20T19:31:13.960650+00:00",
+                "finished_at": "2026-12-20T19:36:18.852023+00:00",
+                "duration_s": 299.211
+              },
+              "verifier": {
+                "identity": "gemini-4-neon-high",
+                "family": "google"
+              },
+              "claim_ids": ["C037", "C038", "C039", "C040", "C041", "C042", "C043", "C044", "C045", "C046"]
+            }
+          ]
+        }
+      },
+      "acceptance_refs": [
+        "lead:turn-kd-opus1:ACCEPT 2026-12-20T20:07:15Z message_4905137a799940f58e3c37286bfb5c78 decision sha256:94f0395e474ef8712d1334e9d02530df247ad05470d6743fb62d513ff9c6bf48 page sha256:41ad248b2f65b0e8712cf2e7f276ae1c236511aa2cec832fab932ad9c5964c7a seed sha256:667bab0d4ddf5af11be68f8d0172a193499caa23ff47f817ef353ec705e6982e receipt sha256:09c84bc049fc52be3c235ea13c477402784e2420d725578927d31f174d0f4494",
+        "lead:turn-kd-opus1:message_4905137a799940f58e3c37286bfb5c78 lab_execution:not_applicable: The Networking hub has no hands-on exercise of its own. It directs learners to Modules 3.1–3.4 for host exercises."
+      ]
+    },
+    {
       "path": "k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
       "page_digest": "sha256:8cec52dab2245acd3b1d31da900b8ae566d6d58409c5075322ab0e1a1c223769",
       "disposition": "retain",
