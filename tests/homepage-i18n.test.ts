@@ -25,11 +25,6 @@ const SAMPLE_COUNTS: HomepageCounts = computeHomepageCounts([
 describe('Homepage translations', () => {
   const locales: readonly HomepageLocale[] = SUPPORTED_LOCALES;
 
-  it('has at least en and uk locales', () => {
-    expect(locales).toContain('en');
-    expect(locales).toContain('uk');
-  });
-
   it('all locales have the same keys', () => {
     const enKeys = Object.keys(getHomepageStrings('en', SAMPLE_COUNTS)).sort();
     for (const locale of locales) {

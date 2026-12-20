@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { transform } from '@astrojs/compiler-rs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
+import { createServer } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { getHomepageStrings } from '../src/i18n/homepage';
 import {
@@ -75,6 +79,107 @@ function makeSyntheticCounts(values: {
       ckadAndCks: values.ckadAndCks,
     },
   };
+}
+
+function buildControlledFixture(): DocsEntryLike[] {
+  const entries: DocsEntryLike[] = [];
+  const addTrack = (dir: string, enCount: number, ukCount: number) => {
+    for (let i = 1; i <= enCount; i += 1) {
+      entries.push({ filePath: `src/content/docs/${dir}/module-${i}-topic.md` });
+      if (i <= ukCount) {
+        entries.push({ filePath: `src/content/docs/uk/${dir}/module-${i}-topic.md` });
+      }
+    }
+  };
+  addTrack('prerequisites/ztt', 21, 1);
+  addTrack('linux/foundations', 12, 3);
+  addTrack('cloud/aws', 4, 2);
+  addTrack('k8s/cka/part1', 3, 2);
+  addTrack('k8s/ckad/part1', 2, 1);
+  addTrack('k8s/cks/part1', 4, 2);
+  addTrack('platform/toolkits/gitops', 5, 1);
+  addTrack('platform/foundations', 2, 0);
+  addTrack('on-premises/rack', 6, 0);
+  addTrack('ai/foundations', 3, 2);
+  addTrack('ai-ml-engineering/rag', 11, 4);
+  // Non-module noise that must not enter rendered counts
+  entries.push(
+    { filePath: 'src/content/docs/prerequisites/index.md' },
+    { filePath: 'src/content/docs/k8s/cka/part1/part1-cumulative-quiz.md' },
+    { filePath: 'src/content/docs/k8s/releases/v1.38.md' },
+    { filePath: 'src/content/docs/ai-history/ch-01-intro.md' },
+    { filePath: 'src/content/docs/changelog.md' },
+    { filePath: 'src/content/docs/linux/foundations/module-99-draft.md', data: { draft: true } },
+    { filePath: 'src/content/docs/linux/foundations/module-98-wip.staging.md' },
+    { filePath: 'src/content/docs/uk/linux/foundations/module-97-orphan.md' },
+  );
+  return entries;
+}
+
+async function renderHomepagesWithFixture(fixtureEntries: readonly DocsEntryLike[]) {
+  const server = await createServer({
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'homepage-route-render-harness',
+        enforce: 'pre',
+        resolveId(id) {
+          if (id === 'astro:content') return '\0virtual:astro-content';
+          if (id.startsWith('~starlight-style/') || id.includes('?astro&type=style')) return '\0virtual:empty-css';
+          if (id === '@astrojs/starlight/components/ThemeProvider.astro') return '\0virtual:noop-component';
+          if (id.endsWith('/components/Header.astro') || id === '../components/Header.astro') {
+            return '\0virtual:noop-component';
+          }
+          return null;
+        },
+        load(id) {
+          if (id === '\0virtual:astro-content') {
+            return `export async function getCollection(name) { if (name !== 'docs') throw new Error('Unexpected collection: ' + name); return ${JSON.stringify(fixtureEntries)}; }`;
+          }
+          if (id === '\0virtual:empty-css') return '';
+          if (id === '\0virtual:noop-component') {
+            return 'import { createComponent, render } from "@astrojs/runtime/compiler-runtime"; export default createComponent(() => render``);';
+          }
+          if (id.endsWith('.astro')) {
+            const source = readFileSync(id, 'utf8');
+            const compiled = transform(source, {
+              filename: id,
+              internalURL: '@astrojs/runtime/compiler-runtime',
+              resultScopedSlot: true,
+              resolvePath: (specifier: string) => specifier,
+            });
+            return compiled.code;
+          }
+          return null;
+        },
+      },
+    ],
+  });
+
+  try {
+    const enPage = await server.ssrLoadModule(join(REPO_ROOT, 'src', 'pages', 'index.astro'));
+    const ukPage = await server.ssrLoadModule(join(REPO_ROOT, 'src', 'pages', 'uk', 'index.astro'));
+    const container = await AstroContainer.create();
+    const enHtml = await container.renderToString(enPage.default);
+    const ukHtml = await container.renderToString(ukPage.default);
+    return { enHtml, ukHtml };
+  } finally {
+    await server.close();
+  }
+}
+
+function parseHtml(html: string) {
+  const win = new Window({
+    settings: {
+      disableJavaScriptEvaluation: true,
+      disableCSSFileLoading: true,
+      disableJavaScriptFileLoading: true,
+      disableIframePageLoading: true,
+    },
+  });
+  const doc = new win.DOMParser().parseFromString(html, 'text/html');
+  return { doc, close: () => win.close() };
 }
 
 describe('Homepage build-time counts', () => {
@@ -279,5 +384,121 @@ describe('Homepage build-time counts', () => {
     });
     expect(counts831.totalModules).toBe(831);
     expect(getHomepageStrings('uk', counts831).statModules).toBe('Модуль');
+  });
+
+  it('renders controlled docs-collection counts, Ukrainian plurals, and terminal EN/UK rows on both / and /uk/ routes (defect class: hard-coded or swapped bindings in rendered Astro homepage routes)', async () => {
+    const { enHtml, ukHtml } = await renderHomepagesWithFixture(buildControlledFixture());
+
+    const expectedTerminalRows = [
+      'fundamentals 21 1',
+      'linux 12 3',
+      'cloud 4 2',
+      'certifications 9 5',
+      'platform 7 1',
+      'on-premises 6 0',
+      'ai 3 2',
+      'ai-ml-engineering 11 4',
+    ];
+
+    const en = parseHtml(enHtml);
+    try {
+      expect(en.doc.head.querySelector('meta[name="google-site-verification"]')?.getAttribute('content')).toBe(
+        '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU',
+      );
+      expect(en.doc.querySelector('.hero-cta a[href="/k8s/releases/"]')?.textContent?.trim()).toBe('Release Radar');
+      expect(
+        [...en.doc.querySelectorAll('.hero-stats > div')].map(
+          (div) => `${div.querySelector('.stat-num')?.textContent?.trim()}|${div.querySelector('.stat-label')?.textContent?.trim()}`,
+        ),
+      ).toEqual([
+        '73|Modules',
+        '8|Tracks',
+        '9|K8s track modules',
+        '18|Ukrainian modules',
+      ]);
+      const enTermLines = [...en.doc.querySelectorAll('.term-line')].map((el) =>
+        el.textContent?.trim().replace(/\s+/g, ' '),
+      );
+      expect(enTermLines).toEqual([
+        '$ kubectl get tracks',
+        'NAME MODULES UK',
+        ...expectedTerminalRows,
+        '$ kubectl get summary',
+        'total=73 tracks=8 uk=18',
+      ]);
+      expect([...en.doc.querySelectorAll('.track .track-meta')].map((el) => el.textContent?.trim())).toEqual([
+        '📚 21 modules',
+        '📚 12 modules',
+        '📚 4 modules',
+        '📚 9 modules',
+        '📚 7 modules',
+        '📚 6 modules',
+        '📚 3 modules',
+        '📚 11 modules',
+      ]);
+      expect(en.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('5 toolkit modules.');
+      expect([...en.doc.querySelectorAll('.step .step-mod')].map((el) => el.textContent?.trim())).toEqual([
+        '21 modules',
+        '3 modules',
+        '6 modules',
+        '4 / 3 / 11 modules',
+        '7 modules',
+        '6+ modules',
+      ]);
+      expect(en.doc.querySelector('.hero-terminal')?.textContent).not.toMatch(/\bReady\b/i);
+      expect(enHtml).not.toMatch(/April 17/i);
+    } finally {
+      en.close();
+    }
+
+    const uk = parseHtml(ukHtml);
+    try {
+      expect(uk.doc.head.querySelector('meta[name="google-site-verification"]')?.getAttribute('content')).toBe(
+        '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU',
+      );
+      expect(
+        [...uk.doc.querySelectorAll('.hero-stats > div')].map(
+          (div) => `${div.querySelector('.stat-num')?.textContent?.trim()}|${div.querySelector('.stat-label')?.textContent?.trim()}`,
+        ),
+      ).toEqual([
+        '73|Модулі',
+        '8|Треків',
+        '9|Модулів K8s-треку',
+        '18|Українських модулів',
+      ]);
+      const ukTermLines = [...uk.doc.querySelectorAll('.term-line')].map((el) =>
+        el.textContent?.trim().replace(/\s+/g, ' '),
+      );
+      expect(ukTermLines).toEqual([
+        '$ kubectl get tracks',
+        'NAME MODULES UK',
+        ...expectedTerminalRows,
+        '$ kubectl get summary',
+        'total=73 tracks=8 uk=18',
+      ]);
+      expect([...uk.doc.querySelectorAll('.track .track-meta')].map((el) => el.textContent?.trim())).toEqual([
+        '📚 21 модуль',
+        '📚 12 модулів',
+        '📚 4 модулі',
+        '📚 9 модулів',
+        '📚 7 модулів',
+        '📚 6 модулів',
+        '📚 3 модулі',
+        '📚 11 модулів',
+      ]);
+      expect(uk.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('5 модулів інструментарію.');
+      expect([...uk.doc.querySelectorAll('.step .step-mod')].map((el) => el.textContent?.trim())).toEqual([
+        '21 модуль',
+        '3 модулі',
+        '6 модулів',
+        '4 / 3 / 11 модулів',
+        '7 модулів',
+        '6+ модулів',
+      ]);
+      expect(uk.doc.querySelector('.hero-terminal')?.textContent).not.toMatch(/\bReady\b/i);
+      expect(ukHtml).not.toMatch(/17 квітня/i);
+    } finally {
+      uk.close();
+    }
   });
 });
