@@ -636,9 +636,10 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
         url_path = re.sub(r"/index\.html$", "/", name)
         if name == NOT_FOUND_PAGE:
             # GitHub Pages serves this page at every missing URL, so no link on it may depend
-            # on that URL. Each ".." takes two characters or more, so from a URL with more
-            # segments than the longest link has characters, a relative link always misses.
-            url_path = "/x" * (max(map(len, parser.links), default=0) + len(parser.base or "")) + "/x"
+            # on that URL. This one has more segments than the longest link has characters, so
+            # no link can climb out of it, and a last segment too long for any link to spell.
+            longest = max(map(len, parser.links), default=0) + len(parser.base or "")
+            url_path = "/no-such-section" * longest + "/" + "x" * (longest + 1)
         sources.append((name, parser.links))
         pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
     result = subprocess.run(
