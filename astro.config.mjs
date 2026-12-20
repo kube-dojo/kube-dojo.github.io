@@ -30,11 +30,13 @@ export function hasSiteVerificationMeta(html) {
     '',
   );
   const head = sanitized.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? '';
-  const metaTags = head.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
+  // Use \x22/\x27/\x60 escapes so scripts/check_site_health.py's strip_js_comments
+  // (which does not tokenize JS regex literals) stays in sync with quotes.
+  const metaTags = head.match(/<meta\b(?:\x22[^\x22]*\x22|\x27[^\x27]*\x27|[^\x22\x27>])*>/gi) ?? [];
   return metaTags.some((tag) => {
     const attrs = new Map();
     const attrSource = tag.slice('<meta'.length, -1);
-    for (const match of attrSource.matchAll(/([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+    for (const match of attrSource.matchAll(/([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:\x22([^\x22]*)\x22|\x27([^\x27]*)\x27|([^\s\x22\x27=<>\x60]+)))?/g)) {
       const key = match[1].toLowerCase();
       if (!attrs.has(key)) attrs.set(key, match[2] ?? match[3] ?? match[4] ?? '');
     }
