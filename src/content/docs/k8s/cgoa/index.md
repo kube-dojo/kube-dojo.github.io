@@ -235,8 +235,10 @@ Professional Level:
 ├── CKS (K8s Security Specialist) — Security hardening
 └── CNPE (Platform Engineer) — Full platform skills
 
-Specialist (Coming):
+Specialist:
 └── CKNE (K8s Network Engineer) — Advanced networking
 ```
+
+The CKNE exam is available now. The [CKNE track](/k8s/ckne/) has a study map of existing lessons while its own modules are in progress.
 
 The CGOA pairs naturally with the KCNA — together they cover Kubernetes fundamentals and GitOps delivery. If you're pursuing the full Kubestronaut path, CGOA knowledge directly supports the CKA (deployments, rollouts) and CNPE (GitOps is 25% of that exam).

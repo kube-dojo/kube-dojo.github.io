@@ -356,8 +356,10 @@ Professional Level:
 ├── CKS (K8s Security Specialist) — Security hardening
 └── CNPE (Platform Engineer) — Hands-on platform engineering
 
-Specialist (Coming):
+Specialist:
 └── CKNE (K8s Network Engineer) — Advanced networking
 ```
+
+The CKNE exam is available now. The [CKNE track](/k8s/ckne/) has a study map of existing lessons while its own modules are in progress.
 
 The CNPA is the natural stepping stone to CNPE. CNPA tests your conceptual understanding of platform engineering; CNPE tests your ability to build and operate platforms hands-on. If you pass CNPA, continue with KubeDojo's platform toolkit modules to build hands-on skills for CNPE.

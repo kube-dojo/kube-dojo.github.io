@@ -260,7 +260,7 @@ Professional Level:
 └── CNPE (Platform Engineer) -- Platform engineering
 
 Specialist:
-└── CKNE (K8s Network Engineer) -- Advanced networking (covers Cilium at depth)
+└── CKNE (K8s Network Engineer) -- Advanced networking (Cilium is one featured tool)
 ```
 
-The CCA pairs well with KCNA (general K8s knowledge) and KCSA (security foundations). If you plan to pursue CKNE later, CCA gives you a strong head start on the Cilium-specific portions.
+The CCA pairs well with KCNA (general K8s knowledge) and KCSA (security foundations). If you plan to take CKNE next, CCA gives you practice with Cilium, one of the tools that the Linux Foundation lists for that exam. The [CKNE track](/k8s/ckne/) maps its competencies to existing lessons while its own modules are in progress.
