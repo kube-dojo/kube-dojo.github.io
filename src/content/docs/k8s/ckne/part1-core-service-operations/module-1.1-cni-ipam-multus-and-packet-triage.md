@@ -658,6 +658,12 @@ Expected results: `deployment.apps/fill created`, then the agent's line `IPAM: I
 <summary>Commands for the evidence</summary>
 
 ```bash
+for netlab_try in {1..60}; do
+  netlab_running=$(netlab get pods -l app=fill --field-selector status.phase=Running --no-headers | wc -l)
+  netlab_with_ip=$(netlab get pods -l app=fill -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | grep -c .) || netlab_with_ip=0
+  (( netlab_running > 0 && netlab_running == netlab_with_ip )) && break
+  sleep 2
+done
 netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
 NETLAB_STUCK=$(netlab get pods -l app=fill --field-selector status.phase=Pending -o jsonpath='{.items[0].metadata.name}') &&
   echo "stuck pod: $NETLAB_STUCK"
@@ -673,7 +679,7 @@ netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status 
 
 </details>
 
-Expected results: the counts show some `fill` Pods `Running` and the rest `ContainerCreating`. Right after the loop, Pods that already have an address can still be starting, so the Running count grows for a while (the final hosted run printed 4 Running and 36 ContainerCreating at this point). It stops at 28 minus one for each system Pod on the worker: a trial run that waited a minute showed 28 Running and 12 stuck. The stuck Pod's event reads `... plugin type="cilium-cni" failed (add): unable to allocate IP via local cilium agent: [POST /ipam][502] postIpamFailure "range is full"`. The `CiliumNode` shows the same `/27` as the status line. The verbose allocation list, with the `fill` Pods filtered out, shows `(router)` and `(health)` and any system Pods on that node.
+Expected results: the counts show `fill` Pods `Running` and the rest `ContainerCreating`. A Pod that already has an address can still be starting when the IPAM counter reaches 30/30, so the first loop waits until every `fill` Pod with an address is Running before it counts. Hosted runs that counted straight after the 30/30 line caught as few as 0 Running. The Running count ends at 28 minus one for each system Pod on the worker: a run with no system Pods there showed 28 Running and 12 stuck. The stuck Pod's event reads `... plugin type="cilium-cni" failed (add): unable to allocate IP via local cilium agent: [POST /ipam][502] postIpamFailure "range is full"`. The `CiliumNode` shows the same `/27` as the status line. The verbose allocation list, with the `fill` Pods filtered out, shows `(router)` and `(health)` and any system Pods on that node.
 
 Relieve the node and watch the addresses come back:
 
