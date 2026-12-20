@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-20 — Scoped rewrite of [Module 1.3: CI/CD Pipelines](https://kube-dojo.github.io/prerequisites/modern-devops/module-1.3-cicd-pipelines/).** Preserves all five learning outcomes while separating production-stage pipeline reasoning from the executed local checksum exercise, adding Jenkins's `Jenkinsfile` pipeline run shape alongside GitHub Actions, GitLab CI, Tekton, and Argo Workflows, sharpening the distinction between digest identity, Trivy scanning, and Cosign signing/verification, and updating the local exercise to use a distinct mismatch file (`mismatch.txt`) and promotion marker (`promoted/promotion.marker`).
+
 - **2026-12-20 — Home page counts now come from the curriculum at build time.** Both the [English](https://kube-dojo.github.io/) and [Ukrainian](https://kube-dojo.github.io/uk/) home pages compute module totals, per-track counts, Kubernetes certification counts, recommended-path totals, and Ukrainian module counts directly from the published content collection instead of hand-typed numbers, with locale-aware Ukrainian pluralization. The hero terminal panel now shows per-track English and Ukrainian module counts rather than blanket Ready labels, and the unused stale updated-date string was removed.
 
 - **2026-12-20 — Find the [Kubernetes Release Radar](https://kube-dojo.github.io/k8s/releases/) from any page.** The home page and certification track indexes also link to the Radar. Its index shows the newest Kubernetes minor it covers and the current CKA, CKAD and CKS exam versions.
