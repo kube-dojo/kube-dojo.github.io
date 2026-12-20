@@ -1892,7 +1892,18 @@ export default defineConfig({
       // src/components/Head.astro override, which renders <Default>). The loader is
       // self-hosted at /count.js (public/count.js) to avoid a third-party CDN script
       // dependency, matching the repo's posture for Mermaid and the content scripts.
+      //
+      // Google Search Console site-ownership verification: a public token, not a
+      // secret. tests/site-verification-tag.mjs (run in the build-check workflow)
+      // fails if the built home page loses it.
       head: [
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'google-site-verification',
+            content: '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU',
+          },
+        },
         {
           tag: 'script',
           attrs: {

@@ -60,6 +60,10 @@ jobs:
       - name: Build site (fails on schema or render errors)
         run: npm run build
 
+      # Google Search Console ownership tag must stay in the built home page.
+      - name: Check google-site-verification tag in built home page
+        run: node tests/site-verification-tag.mjs
+
       # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
       # requests, the answer flow and saved progress in two time zones, and no serious or
       # critical axe-core violation at 360/1280 px in light and dark. Uses the runner's
