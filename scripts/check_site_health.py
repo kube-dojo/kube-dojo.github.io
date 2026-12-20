@@ -4,7 +4,8 @@
 Checks:
   1. Frontmatter (title, sidebar.order)
   2. Slug fields for dotted filenames
-  3. Internal links resolve on the built site (every locale route)
+  3. Internal links and sidebar links resolve on the built site (every locale route);
+     each redirect reaches a real page in one hop (no chain, loop or missing target)
   4. No .md extension in internal links
   5. No README.md files
   6. Ukrainian file placement
@@ -129,6 +130,7 @@ LOCALES_BLOCK_RE = re.compile(r"^\s*locales:\s*\{(.*?)^\s*\},", re.MULTILINE | r
 LOCALE_KEY_RE = re.compile(r"^\s*(?:(['\"])([\w-]+)\1|([\w-]+))\s*:\s*\{", re.MULTILINE)
 REDIRECTS_BLOCK_RE = re.compile(r"^\s*redirects:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
 REDIRECT_PAIR_RE = re.compile(r"(['\"])(/[^'\"\n]*)\1\s*:\s*(['\"])(/[^'\"\n]*)\3\s*,?")
+SIDEBAR_LINK_RE = re.compile(r"\blink\s*:\s*(['\"])([^'\"\n]+)\1")
 NOT_FOUND_PAGE = "/404.html"
 
 
@@ -141,6 +143,7 @@ class SiteConfig:
     origin: str
     locales: tuple[str, ...]
     redirects: dict[str, str]
+    sidebar_links: tuple[str, ...] = ()
 
 
 @dataclass
@@ -254,7 +257,13 @@ def parse_site_config(config_text: str) -> SiteConfig:
             )
         for _, source, _, target in REDIRECT_PAIR_RE.findall(body):
             redirects[_normalize_site_path(source)] = _normalize_site_path(target)
-    return SiteConfig(origin=f"{origin.scheme}://{origin.netloc}", locales=locales, redirects=redirects)
+    sidebar_links = tuple(link for _, link in SIDEBAR_LINK_RE.findall(config_text))
+    return SiteConfig(
+        origin=f"{origin.scheme}://{origin.netloc}",
+        locales=locales,
+        redirects=redirects,
+        sidebar_links=sidebar_links,
+    )
 
 
 def _slugify_segment(segment: str) -> str:
@@ -537,8 +546,30 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
                 where = "; ".join(f"{path} (on {route})" for path, route in missing.items())
                 problems.append(f"{DOCS_PREFIX}{rel}:{line_no} {href} -> {where}")
     for source, target in sorted(model.config.redirects.items()):
-        if not model.resolves(target):
+        if target in model.config.redirects:
+            problems.append(
+                f"{CONFIG_PATH} redirect {source} -> {target} chains through another redirect"
+            )
+        elif not model.resolves(target):
             problems.append(f"{CONFIG_PATH} redirect {source} -> {target} points to a missing page")
+    for link in model.config.sidebar_links:
+        path = resolve_internal_href(link, "/", origin)
+        if path is None:
+            continue
+        checked += 1
+        if not model.resolves(path):
+            problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
+        # Starlight prefixes root-relative internal sidebar links with each locale;
+        # absolute URLs (e.g. https://kube-dojo.github.io/k8s/releases/) stay unprefixed.
+        if link.strip().startswith("/"):
+            first = path.strip("/").split("/", 1)[0]
+            if first not in model.config.locales:
+                for locale in model.config.locales:
+                    localized = f"/{locale}{path}" if path != "/" else f"/{locale}/"
+                    if not model.resolves(localized):
+                        problems.append(
+                            f"{CONFIG_PATH} sidebar link {link} -> {localized} (on /{locale}/) points to a missing page"
+                        )
     return problems, checked
 
 
