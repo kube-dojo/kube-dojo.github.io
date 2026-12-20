@@ -1894,6 +1894,13 @@ export default defineConfig({
       // dependency, matching the repo's posture for Mermaid and the content scripts.
       head: [
         {
+          tag: 'meta',
+          attrs: {
+            name: 'google-site-verification',
+            content: '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU',
+          },
+        },
+        {
           tag: 'script',
           attrs: {
             'data-goatcounter': 'https://kube-dojo.goatcounter.com/count',
