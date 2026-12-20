@@ -593,14 +593,13 @@ const results = pages.map(({ url, base, hrefs }) => {
 });
 process.stdout.write(JSON.stringify(results));
 """
-# `0;url=/x/`, `0; /x/` and `0 /x/` all redirect; `5` alone reloads the page.
+# The HTML Standard's refresh steps: a delay, an optional separator, an optional `url=`, then
+# the URL, which a leading quote ends at the next such quote. `5` alone reloads the page.
 # https://html.spec.whatwg.org/multipage/semantics.html#shared-declarative-refresh-steps
 META_REFRESH_URL_RE = re.compile(
-    r"\s*[\d.]++(?=[\s;,])\s*+[;,]?+\s*+(?:url\s*+=\s*+)?+(['\"]?)(.+?)\1\s*$", re.IGNORECASE
+    r"\s*[\d.]++(?=[\s;,])\s*+[;,]?+\s*+(?:url\s*+=\s*+)?+(?:(['\"])(.*?)(?:\1|\Z)|(.+))",
+    re.IGNORECASE | re.DOTALL | re.ASCII,
 )
-# GitHub Pages serves 404.html at every missing URL, so no link on it may depend on that
-# URL. Resolved from this deep one, a relative link misses however far it climbs.
-MISSING_PAGE_URL_PATH = "/no-such-section" * 20 + "/no-such-page"
 
 
 class _BuiltLinkParser(HTMLParser):
@@ -618,7 +617,7 @@ class _BuiltLinkParser(HTMLParser):
             self.base = href
         elif tag == "meta" and values.get("http-equiv", "").lower() == "refresh":
             match = META_REFRESH_URL_RE.match(values.get("content", ""))
-            href = match.group(2) if match else None
+            href = match.group(2) or match.group(3) if match else None
         elif tag not in ("a", "area"):
             return
         if href is not None and tag != "base":
@@ -634,7 +633,12 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
         parser = _BuiltLinkParser()
         parser.feed((dist_dir / name[1:]).read_text(encoding="utf-8"))
         parser.close()
-        url_path = MISSING_PAGE_URL_PATH if name == NOT_FOUND_PAGE else re.sub(r"/index\.html$", "/", name)
+        url_path = re.sub(r"/index\.html$", "/", name)
+        if name == NOT_FOUND_PAGE:
+            # GitHub Pages serves this page at every missing URL, so no link on it may depend
+            # on that URL. Each ".." takes two characters or more, so from a URL with more
+            # segments than the longest link has characters, a relative link always misses.
+            url_path = "/x" * (max(map(len, parser.links), default=0) + len(parser.base or "")) + "/x"
         sources.append((name, parser.links))
         pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
     result = subprocess.run(
