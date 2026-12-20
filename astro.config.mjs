@@ -8,6 +8,7 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { Window } from 'happy-dom';
 import { examPinFile, loadExamVersions, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
@@ -25,24 +26,24 @@ const SITE_VERIFICATION_CHECK_PAGES = ['index.html', 'uk/index.html', 'prerequis
  * @returns {boolean}
  */
 export function hasSiteVerificationMeta(html) {
-  const sanitized = html.replace(
-    /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,
-    '',
-  );
-  const head = sanitized.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? '';
-  // Use \x22/\x27/\x60 escapes so scripts/check_site_health.py's strip_js_comments
-  // (which does not tokenize JS regex literals) stays in sync with quotes.
-  const metaTags = head.match(/<meta\b(?:\x22[^\x22]*\x22|\x27[^\x27]*\x27|[^\x22\x27>])*>/gi) ?? [];
-  return metaTags.some((tag) => {
-    const attrs = new Map();
-    const attrSource = tag.slice('<meta'.length, -1);
-    for (const match of attrSource.matchAll(/([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:\x22([^\x22]*)\x22|\x27([^\x27]*)\x27|([^\s\x22\x27=<>\x60]+)))?/g)) {
-      const key = match[1].toLowerCase();
-      if (!attrs.has(key)) attrs.set(key, match[2] ?? match[3] ?? match[4] ?? '');
-    }
-    return (attrs.get('name') ?? '').toLowerCase() === GOOGLE_SITE_VERIFICATION_NAME
-      && attrs.get('content') === GOOGLE_SITE_VERIFICATION_TOKEN;
+  const win = new Window({
+    settings: {
+      disableJavaScriptEvaluation: true,
+      disableCSSFileLoading: true,
+      disableJavaScriptFileLoading: true,
+      disableIframePageLoading: true,
+    },
   });
+  try {
+    const doc = new win.DOMParser().parseFromString(html, 'text/html');
+    return [...doc.head.querySelectorAll(':scope > meta')].some(
+      (el) =>
+        (el.getAttribute('name') ?? '').toLowerCase() === GOOGLE_SITE_VERIFICATION_NAME
+        && el.getAttribute('content') === GOOGLE_SITE_VERIFICATION_TOKEN,
+    );
+  } finally {
+    win.close();
+  }
 }
 
 function googleSiteVerificationCheckIntegration() {

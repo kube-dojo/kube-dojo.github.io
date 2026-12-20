@@ -43,18 +43,22 @@ describe('Google Search Console verification build check', () => {
     expect(hasSiteVerificationMeta(htmlPage(`<meta name="google-site-verification" content="${TOKEN}" />`))).toBe(true);
     expect(hasSiteVerificationMeta(htmlPage(`<meta content='${TOKEN}' name='google-site-verification'>`))).toBe(true);
     expect(hasSiteVerificationMeta(htmlPage(`<meta NAME="GOOGLE-SITE-VERIFICATION" CONTENT="${TOKEN}">`))).toBe(true);
+    expect(hasSiteVerificationMeta(htmlPage(`<meta data-x="</head>">${VALID_HEAD}`))).toBe(true);
   });
 
-  it('rejects missing, altered, commented-out, body-only, script-embedded, and data-prefixed tags (defect class: false pass when built head lacks the verification meta element)', () => {
+  it('rejects missing, altered, commented-out, body-only, script-embedded, template-inert, and non-matching attributes (defect class: false pass when built head lacks the verification meta element)', () => {
     expect(hasSiteVerificationMeta(htmlPage(''))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage('<meta name="google-site-verification" content="wrong">'))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage(`<!-- ${VALID_HEAD} -->`))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage('', VALID_HEAD))).toBe(false);
-    expect(hasSiteVerificationMeta(htmlPage(`<script>const x = '${VALID_HEAD}';</script>`))).toBe(false);
+    expect(hasSiteVerificationMeta(htmlPage(`<script>const x = '${VALID_HEAD}';</script\t\n bar>`))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage(`<style>/* ${VALID_HEAD} */</style>`))).toBe(false);
+    expect(hasSiteVerificationMeta(htmlPage(`<template>${VALID_HEAD}</template>`))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage(`<meta data-name="google-site-verification" content="${TOKEN}">`))).toBe(false);
+    expect(hasSiteVerificationMeta(htmlPage(`<meta -name="google-site-verification" content="${TOKEN}">`))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage(`<meta name="google-site-verification" data-content="${TOKEN}">`))).toBe(false);
     expect(hasSiteVerificationMeta(htmlPage(`<meta data-note='name="google-site-verification" content="${TOKEN}"'>`))).toBe(false);
+    expect(hasSiteVerificationMeta(htmlPage(`<meta name="other" name="google-site-verification" content="${TOKEN}">`))).toBe(false);
   });
 
   it('fails the astro:build:done hook if any checked built page loses or comments out the verification tag (defect class: silent omission on built homepage or Starlight page)', () => {
