@@ -21,7 +21,7 @@ The module becomes a link here when it is published. Until then, use [Module 0.5
 
 - **You work on designated hosts.** Each task tells you which host to reach with `ssh`. Finish the task, then `exit` to the base system before you start the next one. Nested SSH is not supported.
 - **The base system has no task tools.** `kubectl` with its `k` alias, `yq`, `curl`, `wget` and `man` are on the SSH hosts.
-- **You may read more than the Kubernetes documentation.** The allowed list is the [Kubernetes documentation](https://kubernetes.io/docs/) and [blog](https://kubernetes.io/blog/), the [Cilium documentation](https://docs.cilium.io/), the [Istio documentation](https://istio.io/latest/docs/), and the links in each task's Quick Reference box. Do not open external search results.
+- **You may read more than the Kubernetes documentation, but only in the exam's own browser.** Open the allowed sites in the browser inside the exam's remote desktop, never in a browser on your own computer: no other applications or browser windows may run. The allowed sites are the [Kubernetes documentation](https://kubernetes.io/docs/) and [blog](https://kubernetes.io/blog/), the [Cilium documentation](https://docs.cilium.io/), the [Istio documentation](https://istio.io/latest/docs/), and the links in each task's Quick Reference box. Do not open external search results.
 - **Time is short.** You have 2 hours for 15-20 tasks, which is 6 to 8 minutes per task on average.
 
 ## Readiness Checklist
@@ -40,5 +40,5 @@ The one-minute lookup is our practice target, not an exam rule. If the second or
 
 Both pages were checked on 2026-12-20.
 
-- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): "You must complete each task in this exam on a designated host."; "Nested ssh is not supported"; the tools on each host; task count and duration.
-- [Linux Foundation: Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne): the CKNE documentation list, the Quick Reference box and the rule on external search results.
+- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): "You must complete each task in this exam on a designated host."; "Once you have completed a task, exit the SSH session to return to the base system (hostname base)."; "Nested ssh is not supported"; "all SSH hosts have the following additional command-line tools pre-installed and pre-configured"; "The base system (hostname base) does not have any of the above tools pre-installed"; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."; "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."
+- [Linux Foundation: Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne): "Use the browser within the VM to access the following"; the CKNE documentation list; "Task-specific documentation provided in the Quick Reference box"; "you must not open external search results".

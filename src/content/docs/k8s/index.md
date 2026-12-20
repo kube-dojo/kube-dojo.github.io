@@ -104,7 +104,7 @@ Specialist certifications are not a better first move than learning the core Kub
 | [CKA](/k8s/cka/) | Certified Kubernetes Administrator | Hands-on lab | Kubernetes v1.37 ([policy](/k8s/releases/exam-version-policy/)) | 41 | [Details](/k8s/cka/) |
 | [CKS](/k8s/cks/) | Certified Kubernetes Security Specialist | Hands-on lab | Kubernetes v1.37 ([policy](/k8s/releases/exam-version-policy/)) | 30 | [Details](/k8s/cks/) |
 | [CKNE](/k8s/ckne/) | Certified Kubernetes Network Engineer | Hands-on lab | Kubernetes v{{exam-version ckne}} ([policy](/k8s/releases/exam-version-policy/)) | In progress | [Study map](/k8s/ckne/) |
-| | **Total published** | | | **149** | |
+| | **Total** | | | **149** | |
 
 ---
 

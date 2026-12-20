@@ -108,10 +108,10 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
-| Optimizing LLM Traffic | **Gap.** Background only: [Serving LLMs at Scale](/platform/disciplines/data-ai/ai-infrastructure/module-1.5-llm-serving/) explains the workload, not its network routing | 2.1, unpublished |
+| Optimizing LLM Traffic | **Partial gap.** [Serving LLMs at Scale](/platform/disciplines/data-ai/ai-infrastructure/module-1.5-llm-serving/) covers why long LLM requests change timeouts, retries and draining, and why model variants need explicit routes. No lesson yet practises routing that reacts to inference load | 2.1, unpublished |
 | Implementing Routing to Expose Networks | [BGP & Routing for Kubernetes](/on-premises/networking/module-3.2-bgp-routing/), [MetalLB](/platform/toolkits/infrastructure-networking/networking/module-5.4-metallb/) | 2.2, unpublished |
 | Configuring Egress Gateways for Cluster Exit Traffic | Egress sections in [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) and [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) | 2.2, unpublished |
-| Implementing Cross Cluster Service Discovery and Load Balancing | [Multi-Cluster & Hybrid Networking](/platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking/), [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) | 2.3, unpublished |
+| Implementing Cross Cluster Service Discovery and Load Balancing | [Multi-Cluster & Hybrid Networking](/platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking/), [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/), [Cross-Cluster & Cross-Region Networking](/cloud/advanced-operations/module-8.3-cross-cluster-networking/) | 2.3, unpublished |
 
 ### Domain 4: Network Security and Policy (25%)
 
@@ -159,8 +159,8 @@ The Linux Foundation suggests earning CKA first or alongside CKNE, and says that
 All pages were checked on 2026-12-20.
 
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md): domains, weights, competency names and "It assumes CKA-level Kubernetes administration skills."
-- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): "The exams consist of 15-20 performance-based tasks."; "The CKNE environment is currently running Kubernetes v{{exam-version ckne}}"; the version alignment window; the featured tools.
-- [Linux Foundation: Frequently Asked Questions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne): "a score of 67% or above must be earned to pass"; "CKNE Certification is valid for 2 years."; exam language and simulator access.
-- [Linux Foundation: CKNE product page](https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/): "There are no pre-requisites for this exam."; exam format; advice on CKA, CCA and ICA.
+- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; "The CKNE environment is currently running Kubernetes v{{exam-version ckne}}"; "The CKNE exam environment will be aligned with the most recent K8s minor version within approximately 4 to 8 weeks of the K8s release date."; the featured tools list, introduced as "examples of what may be included in the CKNE exam".
+- [Linux Foundation: Frequently Asked Questions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne): "a score of 67% or above must be earned to pass"; "CKNE Certification is valid for 2 years."; "CKNE Exam tasks are available in English."; "Candidates will have two simulation attempts (per exam registration). Each attempt grants 36 hours of access starting from the time of activation."
+- [Linux Foundation: CKNE product page](https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/): "There are no pre-requisites for this exam."; "This exam is an online, proctored, performance-based test that requires solving multiple tasks from within a Linux-based remote desktop"; "CKNE assumes CKA-level Kubernetes administration skills, so earning your CKA first, or alongside, builds a strong foundation. Pairing CKNE with CCA or ICA deepens your networking and service mesh specialization."
 - [CNCF: Kubestronaut FAQ](https://www.cncf.io/training/kubestronaut/kubestronaut-faq/): "Starting February 15, 2027, CKNE will be added to the Kubestronaut eligibility requirement."
 - [CNCF: Kubestronaut program](https://www.cncf.io/training/kubestronaut/): "will be required to earn Kubestronaut or Golden Kubestronaut status".
