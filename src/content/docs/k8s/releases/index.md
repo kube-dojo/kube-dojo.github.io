@@ -7,17 +7,21 @@ sidebar:
 
 **Track upstream Kubernetes minors without confusing them with your exam pin.**
 
-Upstream currently supports three minors at a time — today that is **1.37, 1.36, and 1.35** ([Kubernetes Releases](https://kubernetes.io/releases/), verified 2026-11-28). KubeDojo teaches those deltas here. Certification exams stay on their verified per-exam **exam pin** (currently **1.37** for CKA, CKAD, CKS, CKNE, and CNPE; KCNA and KCSA are multiple-choice with no pinned cluster minor) — see [Exam version policy](/k8s/releases/exam-version-policy/).
+**Supported now (2026-12-20)** — Kubernetes maintains release branches for **1.38, 1.37 and 1.36**. Check [Kubernetes releases](https://kubernetes.io/releases/) before upgrading. For exam practice, follow the [exam version policy](/k8s/releases/exam-version-policy/). CKA, CKAD and CKS stay on **1.37**.
 
 ## Start here
 
 | Page | Use it when |
 |------|-------------|
 | [Exam version policy](/k8s/releases/exam-version-policy/) | You need the dual-track rules and per-exam verified versions |
-| [Kubernetes 1.37 — Garhwal](/k8s/releases/v1.37/) | Newest supported minor (GA 2026-08-26) **and** current 1.37 exam pin (CKA/CKAD/CKS/CKNE/CNPE) |
-| [Kubernetes 1.36 — Haru](/k8s/releases/v1.36/) | Middle supported minor |
-| [Kubernetes 1.35 — Timbernetes](/k8s/releases/v1.35/) | Oldest supported minor (prior exam-pin baseline) |
-| [kind practice matrix](/k8s/releases/practice-kind-matrix/) | Local labs across the three minors |
+| [Kubernetes 1.38 — The Lotus of the Heart](/k8s/releases/v1.38/) | Plan an upgrade, resize Pod resources or update kubectl scripts |
+| [Kubernetes 1.37 — Garhwal](/k8s/releases/v1.37/) | Practise on the exam minor for CKA, CKAD, CKS, CKNE and CNPE |
+| [Kubernetes 1.36 — Haru](/k8s/releases/v1.36/) | Check image volumes, admission policies and the gitRepo migration |
+| [kind practice matrix](/k8s/releases/practice-kind-matrix/) | Find local lab images with verified digests |
+
+## Archive
+
+[Kubernetes 1.35 — Timbernetes](/k8s/releases/v1.35/) has left the three-branch window. We keep it for older labs and upgrade comparisons. [Upstream](https://kubernetes.io/releases/1.35/) lists its end of life as **2027-02-28**.
 
 ## How to read a release page
 

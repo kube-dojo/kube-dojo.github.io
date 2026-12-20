@@ -75,8 +75,8 @@ exam_pin:
 
 latest_stable_track:
   policy: "tracks upstream supported minor branches (typically three)"
-  supported_minors: ["1.37", "1.36", "1.35"]
-  as_of: "2026-11-28"
+  supported_minors: ["1.38", "1.37", "1.36"]
+  as_of: "2026-12-20"
   source: "https://kubernetes.io/releases/"
 
 # Each image is pinned by tag and digest. The digests are the ones the kind
