@@ -5,7 +5,9 @@
  * To add a new language: add translations in src/i18n/homepage.ts,
  * then create src/pages/<locale>/index.astro with one line.
  */
-import type { HomepageStrings } from '../i18n/homepage';
+import { getCollection } from 'astro:content';
+import { getHomepageStrings, type HomepageLocale } from '../i18n/homepage';
+import { computeHomepageCounts } from '../lib/homepage-counts';
 import Header from '../components/Header.astro';
 import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro';
@@ -15,10 +17,12 @@ import '~starlight-style/props.css';
 import '~starlight-style/util.css';
 
 interface Props {
-  t: HomepageStrings;
+  locale: HomepageLocale;
 }
 
-const { t } = Astro.props;
+const { locale } = Astro.props;
+const counts = computeHomepageCounts(await getCollection('docs'));
+const t = getHomepageStrings(locale, counts);
 const p = t.prefix; // URL prefix: '' or '/uk'
 const aiHref = t.lang === 'uk' ? '/ai/' : `${p}/ai/`;
 const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineering/`;
@@ -78,7 +82,6 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .hero h1 { font-size: 3rem; font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; margin-bottom: 1rem; }
     .hero h1 .accent { color: var(--blue-on-dark); }
     .hero .subtitle { font-size: 1.125rem; color: rgba(255,255,255,0.7); max-width: 36rem; line-height: 1.6; margin-bottom: 2rem; }
-    .hero-meta { font-size: 0.8rem; color: rgba(255,255,255,0.55); font-family: var(--mono); margin: -1rem 0 1.75rem; }
     .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
     .btn-primary { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: var(--kube-blue); color: white; border: none; border-radius: 0.625rem; font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: all 0.2s; }
     .btn-primary:hover { background: #2858c7; transform: translateY(-1px); text-decoration: none; }
@@ -93,6 +96,8 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; } .dot-r { background: #FF5F56; } .dot-y { background: #FFBD2E; } .dot-g { background: #27C93F; }
     .term-title { margin-left: 0.5rem; color: var(--g400); font-size: 0.7rem; }
     .term-body { padding: 0.875rem 1rem; line-height: 1.8; color: var(--g400); }
+    .term-line { white-space: pre; }
+    .term-gap { margin-top: 0.75rem; }
     .tp { color: var(--terminal-green); } .tc { color: white; } .th { color: var(--blue-on-dark); } .ts { color: var(--terminal-green); }
     @media (max-width: 72rem) { .hero-terminal { display: none; } }
     @media (max-width: 50rem) { .hero h1 { font-size: 2rem; } .hero-stats { gap: 1.5rem; } }
@@ -196,27 +201,22 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
       {t.lang === 'en' && <a class="btn-secondary" href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a>}
     </div>
     <div class="hero-stats">
-      <div><span class="stat-num">824</span><span class="stat-label">{t.statModules}</span></div>
-      <div><span class="stat-num">8</span><span class="stat-label">{t.statTracks}</span></div>
-      <div><span class="stat-num">195</span><span class="stat-label">{t.statCerts}</span></div>
-      <div><span class="stat-num">312</span><span class="stat-label">{t.statTranslations}</span></div>
+      <div><span class="stat-num">{counts.totalModules}</span><span class="stat-label">{t.statModules}</span></div>
+      <div><span class="stat-num">{counts.trackCount}</span><span class="stat-label">{t.statTracks}</span></div>
+      <div><span class="stat-num">{counts.k8sModules}</span><span class="stat-label">{t.statCerts}</span></div>
+      <div><span class="stat-num">{counts.ukModules}</span><span class="stat-label">{t.statTranslations}</span></div>
     </div>
   </div>
   <div class="hero-terminal">
     <div class="term-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="term-title">kubectl — kubedojo</span></div>
     <div class="term-body">
-      <span class="tp">$</span> <span class="tc">kubectl get tracks</span><br/>
-      <span class="to">NAME              MODULES   STATUS</span><br/>
-      <span class="th">fundamentals</span>      <span class="ts">44</span>        Ready<br/>
-      <span class="th">linux</span>             <span class="ts">37</span>        Ready<br/>
-      <span class="th">cloud</span>             <span class="ts">92</span>        Ready<br/>
-      <span class="th">certifications</span>    <span class="ts">195</span>       Ready<br/>
-      <span class="th">platform</span>          <span class="ts">241</span>       Ready<br/>
-      <span class="th">on-premises</span>       <span class="ts">57</span>        Ready<br/>
-      <span class="th">ai</span>                <span class="ts">37</span>        Ready<br/>
-      <span class="th">ai-ml-engineering</span> <span class="ts">121</span>       Ready<br/><br/>
-      <span class="tp">$</span> <span class="tc">kubectl get status ztt ai-ml certs</span><br/>
-      <span class="ts">&#10003;</span> <span class="to">ztt=ready  ai=ready  ai-ml=expanded  cert-prep=live</span>
+      <div class="term-line"><span class="tp">$</span> <span class="tc">kubectl get tracks</span></div>
+      <div class="term-line"><span class="to">{'NAME'.padEnd(19)}{'MODULES'.padEnd(10)}UK</span></div>
+      {counts.orderedTracks.map((track) => (
+        <div class="term-line"><span class="th">{track.terminalName.padEnd(19)}</span><span class="ts">{String(track.enModules).padEnd(10)}</span>{track.ukModules}</div>
+      ))}
+      <div class="term-line term-gap"><span class="tp">$</span> <span class="tc">kubectl get summary</span></div>
+      <div class="term-line"><span class="to">total={counts.totalModules}  tracks={counts.trackCount}  uk={counts.ukModules}</span></div>
     </div>
   </div>
 </div>

@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-20 — Home page counts now come from the curriculum at build time.** Both the [English](https://kube-dojo.github.io/) and [Ukrainian](https://kube-dojo.github.io/uk/) home pages compute module totals, per-track counts, Kubernetes certification counts, recommended-path totals, and Ukrainian module counts directly from the published content collection instead of hand-typed numbers, with locale-aware Ukrainian pluralization. The hero terminal panel now shows per-track English and Ukrainian module counts rather than blanket Ready labels, and the unused stale updated-date string was removed.
+
 - **2026-12-20 — Find the [Kubernetes Release Radar](https://kube-dojo.github.io/k8s/releases/) from any page.** The home page and certification track indexes also link to the Radar. Its index shows the newest Kubernetes minor it covers and the current CKA, CKAD and CKS exam versions.
 
 - **2026-12-20 — Kubernetes exam versions re-verified.** The Linux Foundation still lists Kubernetes 1.37 for CKA, CKAD, CKS, CKNE, and CNPE. See the [exam version policy](https://kube-dojo.github.io/k8s/releases/exam-version-policy/).
