@@ -275,10 +275,31 @@
 <div class="stat"><span><b>${c.readDone} of ${c.total}</b> lessons read</span>${c.labsTotal ? `<span><b>${c.labsDone} of ${c.labsTotal}</b> labs done${c.labsInProg ? ` · ${c.labsInProg} in progress` : ''}</span>` : ''}</div>`;
   }
 
+  function quizIndexForPart(pIdx) {
+    return QUIZZES.findIndex((q) => q.part === pIdx);
+  }
+
+  function hasSavedDailyForPart(state, pIdx) {
+    const qIdx = quizIndexForPart(pIdx);
+    return qIdx >= 0 && Boolean(state.daily[qIdx]);
+  }
+
+  function resolveLabTarget(state) {
+    const pIdx = state.part;
+    const part = PARTS[pIdx];
+    if (!part) return null;
+    let lIdx = state.lesson;
+    if (!part.lessons[lIdx] || !part.lessons[lIdx].lab) {
+      lIdx = part.lessons.findIndex((l) => Boolean(l.lab));
+      if (lIdx < 0) return null;
+    }
+    return { pIdx, lIdx, part, les: part.lessons[lIdx], key: `${pIdx}-${lIdx}` };
+  }
+
   function renderIslandScene(state, pIdx, compact) {
     const part = PARTS[pIdx];
     const c = partCounts(state, pIdx);
-    const hasWhale = Boolean(state.daily[pIdx === 1 ? 1 : 0]);
+    const hasWhale = hasSavedDailyForPart(state, pIdx);
     const skyCls = c.readDone === c.total ? 'night' : c.readDone > 0 ? 'sunset' : '';
     const litCount = Math.min(c.readDone, 10);
     const buoyCount = Math.min(c.labsDone, 8);
@@ -389,8 +410,12 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
     const resume = nextAction(state);
     const part = PARTS[resume.pIdx];
     const les = part.lessons[resume.lIdx];
-    const qIdx = resume.pIdx === 1 ? 1 : 0;
+    const partQIdx = quizIndexForPart(resume.pIdx);
+    const qIdx = partQIdx >= 0 ? partQIdx : 0;
     const solved = Boolean(state.daily[qIdx]);
+    const resumeAttr = resume.href === 'part.html'
+      ? `data-select-part="${resume.pIdx}"`
+      : `data-select-lesson="${resume.pIdx}:${resume.lIdx}"`;
     return `<section class="hero">
       <div class="flow">
         <div class="over">Pick up where you left off</div>
@@ -398,7 +423,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         <p class="lead">${esc(part.track)} · ${esc(part.name)}. ${esc(resume.note)}</p>
         ${renderMeter(state, resume.pIdx)}
         <div class="actions">
-          <a class="btn" href="${resume.href}">${esc(resume.cta)} ${ARROW_SVG}</a>
+          <a class="btn" href="${resume.href}" ${resumeAttr}>${esc(resume.cta)} ${ARROW_SVG}</a>
           <a class="plain" href="part.html" data-select-part="${resume.pIdx}">View part outline</a>
           <a class="plain" href="map.html">Course map</a>
         </div>
@@ -427,9 +452,9 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
       <div class="flow">
         <div class="over">Daily Dojo · ${solved ? 'Saved outcome recorded' : '4 min check'}</div>
         <h2 id="daily-heading">${esc(QUIZZES[qIdx].name)}</h2>
-        <p>${solved ? 'Eligible saved outcome recorded. In Kube Isles mode, the whale is spotted on the chart.' : 'Zero analytics. Separate from lesson reading and lab credit.'}</p>
+        <p>${solved ? 'Eligible saved outcome recorded. In Kube Isles mode, the whale is spotted on this part.' : 'Zero analytics. Separate from lesson reading and lab credit.'}</p>
       </div>
-      <a class="btn" href="daily.html">${solved ? 'Review check' : 'Try Daily Dojo'} ${ARROW_SVG}</a>
+      <a class="btn" href="daily.html" data-select-part="${QUIZZES[qIdx].part}">${solved ? 'Review check' : 'Try Daily Dojo'} ${ARROW_SVG}</a>
     </section>`;
   }
 
@@ -437,7 +462,8 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
     const sel = state.selectedPort;
     const part = PARTS[sel];
     const c = partCounts(state, sel);
-    const hasWhale = Boolean(state.daily[sel === 1 ? 1 : 0]);
+    const qIdx = quizIndexForPart(sel);
+    const hasWhale = qIdx >= 0 && Boolean(state.daily[qIdx]);
     return `<div class="flow">
       <div class="over">Course map · ${state.mode === 'isles' ? 'Kube Isles archipelago' : 'Cloud Atlas overview'}</div>
       <h1>Navigate by part, keep your place.</h1>
@@ -466,7 +492,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         ${renderMeter(state, sel)}
         <div class="chips">
           ${c.labsInProg ? '<span class="chip prog">Interrupted lab waiting</span>' : ''}
-          ${hasWhale ? '<span class="chip ok">Daily Dojo outcome saved · Whale spotted</span>' : '<span class="chip">Daily Dojo not yet saved</span>'}
+          ${qIdx < 0 ? '<span class="chip">No Daily Dojo sample for this part</span>' : hasWhale ? '<span class="chip ok">Daily Dojo outcome saved · Whale spotted</span>' : '<span class="chip">Daily Dojo not yet saved</span>'}
         </div>
         <div class="actions">
           <a class="btn" href="part.html" data-select-part="${sel}">Open part ${ARROW_SVG}</a>
@@ -588,27 +614,49 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
   }
 
   function renderLab(state) {
-    const pIdx = state.part;
-    let lIdx = state.lesson;
-    const part = PARTS[pIdx];
-    if (!part.lessons[lIdx].lab) {
-      const firstLab = part.lessons.findIndex((l) => Boolean(l.lab));
-      if (firstLab >= 0) lIdx = firstLab;
+    const target = resolveLabTarget(state);
+    if (!target) {
+      const part = PARTS[state.part];
+      return `<nav class="crumb" aria-label="Breadcrumb"><a href="part.html" data-select-part="${state.part}">← ${esc(part.track)} · ${esc(part.name)}</a><span>/</span><span>Lab panel (#kd-lab)</span></nav>
+      <div class="split">
+        <div class="flow">
+          <div class="over">${esc(part.track)} · ${esc(part.name)}</div>
+          <h1>No hands-on lab in this part</h1>
+          <section class="panel flow" id="kd-lab">
+            <div class="chip">No lab assigned</div>
+            <h2>This part has reading lessons only</h2>
+            <p>None of the lessons in ${esc(part.name)} define a Killercoda lab, so no lab progress can be recorded here.</p>
+            <div class="actions">
+              <a class="btn" href="part.html" data-select-part="${state.part}">Back to ${esc(part.name)}</a>
+              <a class="plain" href="lab.html" data-select-lesson="1:0">Preview CKA Pods lab ${ARROW_SVG}</a>
+            </div>
+          </section>
+        </div>
+        <aside class="rail">
+          <div class="print">
+            <div class="atlas-only">${ATLAS_PLATE}</div>
+            <div class="isle-only">${renderIslandScene(state, state.part, true)}</div>
+          </div>
+          <div class="panel flow">
+            <div class="over">${esc(part.name)}</div>
+            ${renderMeter(state, state.part)}
+          </div>
+        </aside>
+      </div>`;
     }
-    const les = part.lessons[lIdx];
-    const k = `${pIdx}-${lIdx}`;
+    const { pIdx, lIdx, part, les, key: k } = target;
     const labState = state.labs[k] || 0;
     const body = labState === 2
       ? `<div class="chip ok">✓ Lab complete</div>
          <h2>${state.mode === 'isles' ? `Pier built at ${esc(part.island)}` : 'Lab completion recorded'}</h2>
          <p>You explicitly marked this lab complete. ${state.read[k] ? 'The lesson is also marked read.' : 'The lesson remains unread until you mark it separately.'}</p>
-         <div class="actions"><button type="button" class="btn secondary" data-action="lab-undo">Undo lab completion</button><a class="plain" href="finish.html">Continue to finish summary</a></div>`
+         <div class="actions"><button type="button" class="btn secondary" data-action="lab-undo">Undo lab completion</button><a class="plain" href="finish.html" data-select-lesson="${pIdx}:${lIdx}">Continue to finish summary</a></div>`
       : labState === 1
         ? `<div class="chip prog">◔ Lab in progress</div>
            <h2>Did you finish the Killercoda scenario?</h2>
            <p>Killercoda runs externally and restarts a fresh cluster when reopened. Opening the lab never awards credit — mark it complete only when you finish.</p>
            <div class="actions"><button type="button" class="btn" data-action="lab-done">Mark lab complete</button><button type="button" class="btn secondary" data-action="lab-reset">Clear in-progress state</button></div>`
-        : `<div class="chip">▷ Lab available · ${esc(les.lab || 'Hands-on')}</div>
+        : `<div class="chip">▷ Lab available · ${esc(les.lab)}</div>
            <h2>Before you launch Killercoda</h2>
            <p>The live environment opens in a new tab on Killercoda and resets between sessions. Return to this module page to record your result; launching gives no credit by itself.</p>
            <div class="actions"><button type="button" class="btn" data-action="lab-start">Simulate lab launch ↗</button></div>`;
@@ -616,7 +664,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
     return `<nav class="crumb" aria-label="Breadcrumb"><a href="lesson.html" data-select-lesson="${pIdx}:${lIdx}">← ${esc(les.code)}: ${esc(les.title)}</a><span>/</span><span>Lab panel (#kd-lab)</span></nav>
     <div class="split">
       <div class="flow">
-        <div class="over">Hands-on lab · ${esc(les.lab || 'Preview')}</div>
+        <div class="over">Hands-on lab · ${esc(les.lab)}</div>
         <h1>${esc(les.title)}</h1>
         <section class="panel flow" id="kd-lab">${body}</section>
         ${les.goals ? `<section class="panel flow"><h2>Learning objectives</h2><ul>${les.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></section>` : ''}
@@ -664,7 +712,8 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
   }
 
   function renderDaily(state) {
-    const qIdx = state.part === 1 ? 1 : 0;
+    const partQIdx = quizIndexForPart(state.part);
+    const qIdx = partQIdx >= 0 ? partQIdx : 0;
     const q = QUIZZES[qIdx];
     const solved = Boolean(state.daily[qIdx]);
     return `<div class="split">
@@ -724,9 +773,17 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
       }
     }
 
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        state = loadState();
+        render();
+      }
+    });
+
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-set-mode], a[data-select-part], a[data-select-lesson]');
       if (link) {
+        state = loadState();
         const next = Object.assign({}, state);
         if (link.dataset.setMode && MODES.includes(link.dataset.setMode)) next.mode = link.dataset.setMode;
         if (link.dataset.selectPart !== undefined) {
@@ -743,6 +800,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
 
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
+      state = loadState();
       const action = btn.dataset.action;
       const next = Object.assign({}, state, {
         read: Object.assign({}, state.read),
@@ -759,7 +817,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           state = next;
           render();
           announce(val === 'isles' ? 'Kube Isles mode active.' : 'Cloud Atlas mode active.');
-          document.querySelector(`button[data-action="mode"][data-val="${val}"]`)?.focus();
+          document.querySelector(`button[data-action="mode"][data-val="${val}"]`)?.focus({ preventScroll: true });
         }
       } else if (action === 'theme') {
         next.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -767,7 +825,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           state = next;
           render();
           announce(next.theme === 'dark' ? 'Dark theme active.' : 'Light theme active.');
-          document.querySelector('button[data-action="theme"]')?.focus();
+          document.querySelector('button[data-action="theme"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'reset') {
         const fresh = defaultState();
@@ -784,7 +842,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           state = next;
           render();
           announce(`Selected ${PARTS[idx].name}.`);
-          document.querySelector(`button[data-action="port"][data-val="${idx}"]`)?.focus();
+          document.querySelector(`button[data-action="port"][data-val="${idx}"]`)?.focus({ preventScroll: true });
         }
       } else if (action === 'filter') {
         next.labsOnly = !state.labsOnly;
@@ -792,7 +850,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           state = next;
           render();
           announce(next.labsOnly ? 'Showing lessons with labs only.' : 'Showing all lessons.');
-          document.querySelector('button[data-action="filter"]')?.focus();
+          document.querySelector('button[data-action="filter"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'toggle-read') {
         const k = `${state.part}-${state.lesson}`;
@@ -802,35 +860,44 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           state = next;
           render();
           announce(state.read[k] ? 'Lesson marked read.' : 'Read mark removed.');
-          document.querySelector('button[data-action="toggle-read"]')?.focus();
+          document.querySelector('button[data-action="toggle-read"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'lab-start' || action === 'lab-undo') {
-        const k = `${state.part}-${state.lesson}`;
-        next.labs[k] = 1;
-        next.last = [state.part, state.lesson];
+        const target = resolveLabTarget(next);
+        if (!target) return;
+        next.part = target.pIdx;
+        next.lesson = target.lIdx;
+        next.labs[target.key] = 1;
+        next.last = [target.pIdx, target.lIdx];
         if (commitState(next)) {
           state = next;
           render();
           announce('Lab marked in progress.');
-          document.querySelector('button[data-action="lab-done"]')?.focus();
+          document.querySelector('button[data-action="lab-done"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'lab-done') {
-        const k = `${state.part}-${state.lesson}`;
-        next.labs[k] = 2;
+        const target = resolveLabTarget(next);
+        if (!target) return;
+        next.part = target.pIdx;
+        next.lesson = target.lIdx;
+        next.labs[target.key] = 2;
         if (commitState(next)) {
           state = next;
           render();
           announce('Lab marked complete.');
-          document.querySelector('button[data-action="lab-undo"]')?.focus();
+          document.querySelector('button[data-action="lab-undo"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'lab-reset') {
-        const k = `${state.part}-${state.lesson}`;
-        delete next.labs[k];
+        const target = resolveLabTarget(next);
+        if (!target) return;
+        next.part = target.pIdx;
+        next.lesson = target.lIdx;
+        delete next.labs[target.key];
         if (commitState(next)) {
           state = next;
           render();
           announce('Lab progress cleared.');
-          document.querySelector('button[data-action="lab-start"]')?.focus();
+          document.querySelector('button[data-action="lab-start"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'replay') {
         const glow = document.querySelector('.beacon-glow');
@@ -841,14 +908,19 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         }
         announce('Replayed lighthouse cue.');
       } else if (action === 'swap-quiz') {
-        next.part = state.part === 1 ? 0 : 1;
+        const curQ = quizIndexForPart(state.part);
+        const nextQ = curQ === 1 ? 0 : 1;
+        next.part = QUIZZES[nextQ].part;
+        next.lesson = QUIZZES[nextQ].lesson;
         if (commitState(next)) {
           state = next;
           render();
           announce('Switched Daily Dojo sample check.');
+          document.querySelector('button[data-action="swap-quiz"]')?.focus({ preventScroll: true });
         }
       } else if (action === 'answer') {
-        const qIdx = state.part === 1 ? 1 : 0;
+        const partQIdx = quizIndexForPart(state.part);
+        const qIdx = partQIdx >= 0 ? partQIdx : 0;
         const optIdx = Number(btn.dataset.val);
         const opt = QUIZZES[qIdx].options[optIdx];
         if (!opt) return;
