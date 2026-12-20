@@ -982,3 +982,48 @@ def test_quiz_html_markdown_is_refused_until_fixed(markdown, expected):
     """Raw-HTML Markdown regressions slipping past site health: code spans, emphasis, unseparated answers,
     and multi-line summaries, comments or <pre>/<code> elements read across lines (refused, never paired)."""
     assert csh.find_quiz_html_markdown(_page(body=markdown)) == [(line + 4, kind) for line, kind in expected]
+
+
+def test_redirect_chain_and_loop_are_reported():
+    """Defect class: redirect chain (>1 hop) or loop in astro.config.mjs."""
+    docs = {"final.md": _page()}
+    model = _model(
+        docs,
+        ("/a/", "/b/"),
+        ("/b/", "/final/"),
+        ("/loop1/", "/loop2/"),
+        ("/loop2/", "/loop1/"),
+    )
+    problems, _ = csh.find_broken_links(model, docs)
+    assert problems == [
+        "astro.config.mjs redirect /a/ -> /b/ chains through another redirect",
+        "astro.config.mjs redirect /loop1/ -> /loop2/ chains through another redirect",
+        "astro.config.mjs redirect /loop2/ -> /loop1/ chains through another redirect",
+    ]
+
+
+def test_broken_sidebar_link_is_reported():
+    """Defect class: astro.config.mjs sidebar link points to a missing page (EN or localized /uk/)."""
+    docs = {
+        "guide/index.md": _page(),
+        "uk/guide/index.md": _page(),
+        "ok/index.md": _page(),
+    }
+    config_text = _config().replace(
+        "      locales: {",
+        "      sidebar: [\n"
+        "        { label: 'OK', link: '/ok/' },\n"
+        "        { label: 'Missing', link: '/missing/' },\n"
+        "        { label: 'External', link: 'https://example.org/missing/' },\n"
+        "      ],\n"
+        "      locales: {",
+    )
+    config = csh.parse_site_config(config_text)
+    model = csh.build_route_model(docs, [], [], config)
+    problems, checked = csh.find_broken_links(model, docs)
+    assert checked == 3
+    assert problems == [
+        "astro.config.mjs sidebar link /missing/ -> /missing/ points to a missing page",
+        "astro.config.mjs sidebar link /missing/ -> /uk/missing/ (on /uk/) points to a missing page",
+        "astro.config.mjs sidebar link https://example.org/missing/ -> /missing/ points to a missing page",
+    ]
