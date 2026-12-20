@@ -91,17 +91,21 @@ function buildControlledFixture(): DocsEntryLike[] {
       }
     }
   };
+  // Pairwise-distinct EN/summary/sub-count slots (14 unique values, none matching live totals):
+  // total=103, tracks=8, k8s=10, ukTotal=43, fund=21, linux=12, cloud=4, plat=14,
+  // onPrem=9, ai=11, aiml=22, platToolkits=6, cka=3, ckadAndCks=7.
+  // Per-track UK counts [1, 5, 2, 6, 4, 0, 7, 18] are also pairwise distinct and differ from their EN counts.
   addTrack('prerequisites/ztt', 21, 1);
-  addTrack('linux/foundations', 12, 3);
+  addTrack('linux/foundations', 12, 5);
   addTrack('cloud/aws', 4, 2);
   addTrack('k8s/cka/part1', 3, 2);
   addTrack('k8s/ckad/part1', 2, 1);
-  addTrack('k8s/cks/part1', 4, 2);
-  addTrack('platform/toolkits/gitops', 5, 1);
-  addTrack('platform/foundations', 2, 0);
-  addTrack('on-premises/rack', 6, 0);
-  addTrack('ai/foundations', 3, 2);
-  addTrack('ai-ml-engineering/rag', 11, 4);
+  addTrack('k8s/cks/part1', 5, 3);
+  addTrack('platform/toolkits/gitops', 6, 4);
+  addTrack('platform/foundations', 8, 0);
+  addTrack('on-premises/rack', 9, 0);
+  addTrack('ai/foundations', 11, 7);
+  addTrack('ai-ml-engineering/rag', 22, 18);
   // Non-module noise that must not enter rendered counts
   entries.push(
     { filePath: 'src/content/docs/prerequisites/index.md' },
@@ -387,17 +391,33 @@ describe('Homepage build-time counts', () => {
   });
 
   it('renders controlled docs-collection counts, Ukrainian plurals, and terminal EN/UK rows on both / and /uk/ routes (defect class: hard-coded or swapped bindings in rendered Astro homepage routes)', async () => {
-    const { enHtml, ukHtml } = await renderHomepagesWithFixture(buildControlledFixture());
+    const fixture = buildControlledFixture();
+    const expectedCounts = computeHomepageCounts(fixture);
+    const renderedSlots = [
+      expectedCounts.totalModules,
+      expectedCounts.trackCount,
+      expectedCounts.k8sModules,
+      expectedCounts.ukModules,
+      ...expectedCounts.orderedTracks.map((track) => track.enModules),
+      expectedCounts.subcounts.platformToolkits,
+      expectedCounts.subcounts.cka,
+      expectedCounts.subcounts.ckadAndCks,
+    ];
+    // Every EN/summary/sub-count slot is distinct (except certifications === k8sModules, which is the same field)
+    expect(new Set(renderedSlots).size).toBe(14);
+    expect(new Set(expectedCounts.orderedTracks.map((track) => track.ukModules)).size).toBe(8);
+
+    const { enHtml, ukHtml } = await renderHomepagesWithFixture(fixture);
 
     const expectedTerminalRows = [
       'fundamentals 21 1',
-      'linux 12 3',
+      'linux 12 5',
       'cloud 4 2',
-      'certifications 9 5',
-      'platform 7 1',
-      'on-premises 6 0',
-      'ai 3 2',
-      'ai-ml-engineering 11 4',
+      'certifications 10 6',
+      'platform 14 4',
+      'on-premises 9 0',
+      'ai 11 7',
+      'ai-ml-engineering 22 18',
     ];
 
     const en = parseHtml(enHtml);
@@ -411,10 +431,10 @@ describe('Homepage build-time counts', () => {
           (div) => `${div.querySelector('.stat-num')?.textContent?.trim()}|${div.querySelector('.stat-label')?.textContent?.trim()}`,
         ),
       ).toEqual([
-        '73|Modules',
+        '103|Modules',
         '8|Tracks',
-        '9|K8s track modules',
-        '18|Ukrainian modules',
+        '10|K8s track modules',
+        '43|Ukrainian modules',
       ]);
       const enTermLines = [...en.doc.querySelectorAll('.term-line')].map((el) =>
         el.textContent?.trim().replace(/\s+/g, ' '),
@@ -424,26 +444,26 @@ describe('Homepage build-time counts', () => {
         'NAME MODULES UK',
         ...expectedTerminalRows,
         '$ kubectl get summary',
-        'total=73 tracks=8 uk=18',
+        'total=103 tracks=8 uk=43',
       ]);
       expect([...en.doc.querySelectorAll('.track .track-meta')].map((el) => el.textContent?.trim())).toEqual([
         '📚 21 modules',
         '📚 12 modules',
         '📚 4 modules',
+        '📚 10 modules',
+        '📚 14 modules',
         '📚 9 modules',
-        '📚 7 modules',
-        '📚 6 modules',
-        '📚 3 modules',
         '📚 11 modules',
+        '📚 22 modules',
       ]);
-      expect(en.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('5 toolkit modules.');
+      expect(en.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('6 toolkit modules.');
       expect([...en.doc.querySelectorAll('.step .step-mod')].map((el) => el.textContent?.trim())).toEqual([
         '21 modules',
         '3 modules',
-        '6 modules',
-        '4 / 3 / 11 modules',
         '7 modules',
-        '6+ modules',
+        '4 / 11 / 22 modules',
+        '14 modules',
+        '9+ modules',
       ]);
       expect(en.doc.querySelector('.hero-terminal')?.textContent).not.toMatch(/\bReady\b/i);
       expect(enHtml).not.toMatch(/April 17/i);
@@ -461,10 +481,10 @@ describe('Homepage build-time counts', () => {
           (div) => `${div.querySelector('.stat-num')?.textContent?.trim()}|${div.querySelector('.stat-label')?.textContent?.trim()}`,
         ),
       ).toEqual([
-        '73|Модулі',
+        '103|Модулі',
         '8|Треків',
-        '9|Модулів K8s-треку',
-        '18|Українських модулів',
+        '10|Модулів K8s-треку',
+        '43|Українські модулі',
       ]);
       const ukTermLines = [...uk.doc.querySelectorAll('.term-line')].map((el) =>
         el.textContent?.trim().replace(/\s+/g, ' '),
@@ -474,26 +494,26 @@ describe('Homepage build-time counts', () => {
         'NAME MODULES UK',
         ...expectedTerminalRows,
         '$ kubectl get summary',
-        'total=73 tracks=8 uk=18',
+        'total=103 tracks=8 uk=43',
       ]);
       expect([...uk.doc.querySelectorAll('.track .track-meta')].map((el) => el.textContent?.trim())).toEqual([
         '📚 21 модуль',
         '📚 12 модулів',
         '📚 4 модулі',
+        '📚 10 модулів',
+        '📚 14 модулів',
         '📚 9 модулів',
-        '📚 7 модулів',
-        '📚 6 модулів',
-        '📚 3 модулі',
         '📚 11 модулів',
+        '📚 22 модулі',
       ]);
-      expect(uk.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('5 модулів інструментарію.');
+      expect(uk.doc.querySelector('.t-plat p')?.textContent?.trim()).toContain('6 модулів інструментарію.');
       expect([...uk.doc.querySelectorAll('.step .step-mod')].map((el) => el.textContent?.trim())).toEqual([
         '21 модуль',
         '3 модулі',
-        '6 модулів',
-        '4 / 3 / 11 модулів',
         '7 модулів',
-        '6+ модулів',
+        '4 / 11 / 22 модулі',
+        '14 модулів',
+        '9+ модулів',
       ]);
       expect(uk.doc.querySelector('.hero-terminal')?.textContent).not.toMatch(/\bReady\b/i);
       expect(ukHtml).not.toMatch(/17 квітня/i);
