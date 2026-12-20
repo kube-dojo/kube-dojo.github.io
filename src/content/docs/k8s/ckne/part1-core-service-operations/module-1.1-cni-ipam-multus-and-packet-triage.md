@@ -179,7 +179,7 @@ Do not read the cluster-wide range and conclude there is room. The `10.200.0.0/1
 
 ### Choosing a fix the IPAM mode allows
 
-The immediate relief is capacity on that node: reduce the Pods there, or let them schedule elsewhere. In the lab, scaling the Deployment from 40 to 20 released the addresses within seconds, and the counter fell to `24/30`: 20 Pods plus the router, the health endpoint, a CoreDNS replica and the local-path-provisioner Pod that also ran on that node.
+The immediate relief is capacity on that node: reduce the Pods there, or let them schedule elsewhere. In the lab, scaling the Deployment from 40 to 20 released the addresses within seconds. The counter fell to `22/30` in one hosted run (20 Pods, the router and the health endpoint) and to `24/30` in another, where a CoreDNS replica and the local-path-provisioner Pod also ran on that node.
 
 The lasting fix depends on the mode, and the Cilium documentation is direct about what you must not do in `cluster-pool` mode:
 
@@ -689,7 +689,7 @@ echo "$netlab_ipam"
 netlab delete deployment fill
 ```
 
-Expected results: `deployment.apps/fill scaled`, `deployment "fill" successfully rolled out`, and an IPAM line below 30, such as `24/30` in the hosted run: 20 `fill` Pods plus the router, the health endpoint, and the CoreDNS and local-path-provisioner Pods that ran on the worker. The addresses came back within seconds of the scale-down.
+Expected results: `deployment.apps/fill scaled`, `deployment "fill" successfully rolled out`, and an IPAM line below 30: `22/30` for the 20 `fill` Pods, the router and the health endpoint, plus one for each system Pod on the worker (`24/30` in a hosted run where a CoreDNS replica and the local-path-provisioner Pod ran there). The addresses came back within seconds of the scale-down.
 
 <details>
 <summary>Solution notes for Task 3</summary>
