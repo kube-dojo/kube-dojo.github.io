@@ -750,8 +750,40 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
 
   function init() {
     const page = document.body.dataset.page || 'home';
+    const PAGE_OWNS_TARGET = ['part', 'lesson', 'lab', 'finish', 'daily'].includes(page);
     document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
-    let state = loadState();
+
+    function pinEntryTarget(pIdx, lIdx) {
+      if (!PAGE_OWNS_TARGET) return;
+      try {
+        window.history.replaceState({ kdProtoPart: pIdx, kdProtoLesson: lIdx }, '');
+      } catch {
+        // Ignore restricted history API environments.
+      }
+    }
+
+    function readEntryTarget() {
+      if (!PAGE_OWNS_TARGET) return null;
+      const hs = window.history.state;
+      if (hs && Number.isInteger(hs.kdProtoPart) && PARTS[hs.kdProtoPart]) {
+        const lIdx = Number.isInteger(hs.kdProtoLesson) && PARTS[hs.kdProtoPart].lessons[hs.kdProtoLesson] ? hs.kdProtoLesson : 0;
+        return { part: hs.kdProtoPart, lesson: lIdx };
+      }
+      return null;
+    }
+
+    function refreshSharedState() {
+      const fresh = loadState();
+      const pinned = readEntryTarget();
+      if (pinned) {
+        fresh.part = pinned.part;
+        fresh.lesson = pinned.lesson;
+      }
+      return fresh;
+    }
+
+    let state = refreshSharedState();
+    pinEntryTarget(state.part, state.lesson);
     if (page === 'lesson') {
       const k = `${state.part}-${state.lesson}`;
       if (!state.read[k] && !state.reading[k]) {
@@ -775,16 +807,20 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
 
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
-        state = loadState();
+        state = refreshSharedState();
         render();
       }
+    });
+
+    window.addEventListener('popstate', () => {
+      state = refreshSharedState();
+      render();
     });
 
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a[data-set-mode], a[data-select-part], a[data-select-lesson]');
       if (link) {
-        state = loadState();
-        const next = Object.assign({}, state);
+        const next = loadState();
         if (link.dataset.setMode && MODES.includes(link.dataset.setMode)) next.mode = link.dataset.setMode;
         if (link.dataset.selectPart !== undefined) {
           const p = Number(link.dataset.selectPart);
@@ -795,12 +831,22 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
           if (PARTS[p] && PARTS[p].lessons[l]) { next.part = p; next.lesson = l; next.last = [p, l]; }
         }
         commitState(next);
+        try {
+          if (new URL(link.href, window.location.href).pathname === window.location.pathname) {
+            e.preventDefault();
+            state = next;
+            window.history.pushState({ kdProtoPart: state.part, kdProtoLesson: state.lesson }, '', link.href);
+            render();
+          }
+        } catch {
+          // Fall through to standard navigation.
+        }
         return;
       }
 
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
-      state = loadState();
+      state = refreshSharedState();
       const action = btn.dataset.action;
       const next = Object.assign({}, state, {
         read: Object.assign({}, state.read),
@@ -831,6 +877,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         const fresh = defaultState();
         if (commitState(fresh)) {
           state = fresh;
+          pinEntryTarget(state.part, state.lesson);
           render();
           announce('Demo state reset.');
         }
@@ -871,6 +918,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         next.last = [target.pIdx, target.lIdx];
         if (commitState(next)) {
           state = next;
+          pinEntryTarget(state.part, state.lesson);
           render();
           announce('Lab marked in progress.');
           document.querySelector('button[data-action="lab-done"]')?.focus({ preventScroll: true });
@@ -883,6 +931,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         next.labs[target.key] = 2;
         if (commitState(next)) {
           state = next;
+          pinEntryTarget(state.part, state.lesson);
           render();
           announce('Lab marked complete.');
           document.querySelector('button[data-action="lab-undo"]')?.focus({ preventScroll: true });
@@ -895,6 +944,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         delete next.labs[target.key];
         if (commitState(next)) {
           state = next;
+          pinEntryTarget(state.part, state.lesson);
           render();
           announce('Lab progress cleared.');
           document.querySelector('button[data-action="lab-start"]')?.focus({ preventScroll: true });
@@ -914,6 +964,7 @@ ${hasWhale ? '<use href="#whale" transform="translate(220 308) scale(0.76)"/>' :
         next.lesson = QUIZZES[nextQ].lesson;
         if (commitState(next)) {
           state = next;
+          pinEntryTarget(state.part, state.lesson);
           render();
           announce('Switched Daily Dojo sample check.');
           document.querySelector('button[data-action="swap-quiz"]')?.focus({ preventScroll: true });
