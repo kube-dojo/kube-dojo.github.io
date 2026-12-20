@@ -1,7 +1,91 @@
 /**
- * Homepage translations — add a new locale by adding a key here.
- * The homepage template (src/layouts/Homepage.astro) reads from this.
+ * Homepage translations — add a new locale by adding a builder case here.
+ * The homepage template (src/layouts/Homepage.astro) reads from this with
+ * build-time counts from src/lib/homepage-counts.ts.
  */
+import type { HomepageCounts } from '../lib/homepage-counts';
+
+export const SUPPORTED_LOCALES = ['en', 'uk'] as const;
+export type HomepageLocale = (typeof SUPPORTED_LOCALES)[number];
+
+export interface UkPluralForms {
+  one: string;
+  few: string;
+  many: string;
+  other: string;
+}
+
+const enPluralRules = new Intl.PluralRules('en');
+const ukPluralRules = new Intl.PluralRules('uk');
+
+export function pluralizeEn(count: number, one: string, other: string): string {
+  return enPluralRules.select(count) === 'one' ? one : other;
+}
+
+export function pluralizeUk(count: number, forms: UkPluralForms): string {
+  const category = ukPluralRules.select(count);
+  if (category === 'one' || category === 'few' || category === 'many') {
+    return forms[category];
+  }
+  return forms.other;
+}
+
+const UK_MODULE_LOWER: UkPluralForms = {
+  one: 'модуль',
+  few: 'модулі',
+  many: 'модулів',
+  other: 'модуля',
+};
+
+const UK_MODULE_TITLE: UkPluralForms = {
+  one: 'Модуль',
+  few: 'Модулі',
+  many: 'Модулів',
+  other: 'Модуля',
+};
+
+const UK_TRACK_TITLE: UkPluralForms = {
+  one: 'Трек',
+  few: 'Треки',
+  many: 'Треків',
+  other: 'Треку',
+};
+
+const UK_K8S_MODULE_TITLE: UkPluralForms = {
+  one: 'Модуль K8s-треку',
+  few: 'Модулі K8s-треку',
+  many: 'Модулів K8s-треку',
+  other: 'Модуля K8s-треку',
+};
+
+const UK_TRANSLATION_TITLE: UkPluralForms = {
+  one: 'Український модуль',
+  few: 'Українські модулі',
+  many: 'Українських модулів',
+  other: 'Українського модуля',
+};
+
+const UK_STRUCTURED_TRACK: UkPluralForms = {
+  one: 'структурований трек',
+  few: 'структуровані треки',
+  many: 'структурованих треків',
+  other: 'структурованого треку',
+};
+
+const UK_TOOLKIT_MODULE: UkPluralForms = {
+  one: 'модуль інструментарію',
+  few: 'модулі інструментарію',
+  many: 'модулів інструментарію',
+  other: 'модуля інструментарію',
+};
+
+function formatEnModules(count: number): string {
+  return `${count} ${pluralizeEn(count, 'module', 'modules')}`;
+}
+
+function formatUkModules(count: number): string {
+  return `${count} ${pluralizeUk(count, UK_MODULE_LOWER)}`;
+}
 
 export interface HomepageStrings {
   lang: string;
@@ -25,7 +109,6 @@ export interface HomepageStrings {
 
   // Hero
   heroBadge: string;
-  heroUpdated: string;
   heroTitle1: string; // before accent
   heroAccent: string;
   heroTitle2: string; // after accent
@@ -113,8 +196,18 @@ export interface HomepageStrings {
   quoteText: string;
 }
 
-export const translations: Record<string, HomepageStrings> = {
-  en: {
+export function getHomepageStrings(locale: HomepageLocale, counts: HomepageCounts): HomepageStrings {
+  const fund = counts.tracks.fundamentals.enModules;
+  const linux = counts.tracks.linux.enModules;
+  const cloud = counts.tracks.cloud.enModules;
+  const certs = counts.tracks.certifications.enModules;
+  const plat = counts.tracks.platform.enModules;
+  const onPrem = counts.tracks.onPremises.enModules;
+  const ai = counts.tracks.ai.enModules;
+  const aiml = counts.tracks.aiMlEngineering.enModules;
+
+  const byLocale: Record<HomepageLocale, HomepageStrings> = {
+    en: {
     lang: 'en',
     dir: 'ltr',
     prefix: '',
@@ -134,7 +227,6 @@ export const translations: Record<string, HomepageStrings> = {
     langSwitchHref: '/uk/',
 
     heroBadge: 'Free & Open Source',
-    heroUpdated: 'Updated April 17, 2026',
     heroTitle1: 'Master ',
     heroAccent: 'Cloud Native',
     heroTitle2: 'from Zero to Production',
@@ -142,52 +234,52 @@ export const translations: Record<string, HomepageStrings> = {
     ctaStart: 'Start Learning →',
     ctaWhatsNew: "What's New",
     ctaProgress: 'My Progress',
-    statModules: 'Modules',
-    statTracks: 'Tracks',
-    statCerts: 'K8s track modules',
-    statTranslations: 'Ukrainian modules',
+    statModules: pluralizeEn(counts.totalModules, 'Module', 'Modules'),
+    statTracks: pluralizeEn(counts.trackCount, 'Track', 'Tracks'),
+    statCerts: pluralizeEn(counts.k8sModules, 'K8s track module', 'K8s track modules'),
+    statTranslations: pluralizeEn(counts.ukModules, 'Ukrainian module', 'Ukrainian modules'),
 
     tracksTitle: 'Learning Tracks',
-    tracksDesc: 'Eight structured tracks from absolute beginner to production systems, AI literacy, private infrastructure, and AI/ML engineering.',
+    tracksDesc: `${counts.trackCount} structured ${pluralizeEn(counts.trackCount, 'track', 'tracks')} from absolute beginner to production systems, AI literacy, private infrastructure, and AI/ML engineering.`,
     trackFundTitle: 'Fundamentals',
     trackFundDesc: "Zero to Terminal, Cloud Native 101, K8s Basics. Start here if you're new.",
-    trackFundMeta: '📚 44 modules · ⏱ ~55h',
+    trackFundMeta: `📚 ${formatEnModules(fund)}`,
     trackLinuxTitle: 'Linux',
     trackLinuxDesc: 'Everyday Use + Deep Dive. From basic commands to kernel internals.',
-    trackLinuxMeta: '📚 37 modules · ⏱ ~50h',
+    trackLinuxMeta: `📚 ${formatEnModules(linux)}`,
     trackCloudTitle: 'Cloud',
     trackCloudDesc: 'AWS, GCP, Azure essentials. EKS/GKE/AKS deep dives. Architecture patterns.',
-    trackCloudMeta: '📚 92 modules · ⏱ ~130h',
+    trackCloudMeta: `📚 ${formatEnModules(cloud)}`,
     trackCertTitle: 'Certifications',
     trackCertDesc: 'Core Kubernetes certs plus specialist and platform-oriented learning paths.',
-    trackCertMeta: '📚 195 modules · ⏱ ~250h',
+    trackCertMeta: `📚 ${formatEnModules(certs)}`,
     trackPlatTitle: 'Platform Engineering',
-    trackPlatDesc: 'SRE, GitOps, DevSecOps, MLOps, FinOps, Chaos Engineering. 112 toolkit modules.',
-    trackPlatMeta: '📚 241 modules · ⏱ ~320h',
+    trackPlatDesc: `SRE, GitOps, DevSecOps, MLOps, FinOps, Chaos Engineering. ${counts.subcounts.platformToolkits} toolkit ${pluralizeEn(counts.subcounts.platformToolkits, 'module', 'modules')}.`,
+    trackPlatMeta: `📚 ${formatEnModules(plat)}`,
     trackPremTitle: 'On-Premises',
     trackPremDesc: 'Bare metal K8s from rack to cluster. Networking, storage, operations.',
-    trackPremMeta: '📚 57 modules · ⏱ ~80h',
+    trackPremMeta: `📚 ${formatEnModules(onPrem)}`,
     trackAiTitle: 'AI',
     trackAiDesc: 'AI foundations, prompting, verification, privacy, and AI-native work from zero.',
-    trackAiMeta: '📚 37 modules · ⏱ ~80h',
+    trackAiMeta: `📚 ${formatEnModules(ai)}`,
     trackAimlTitle: 'AI/ML Engineering',
     trackAimlDesc: 'Local-first AI, RAG, MLOps, inference, fine-tuning, and AI platform paths.',
-    trackAimlMeta: '📚 121 modules · ⏱ ~160h',
+    trackAimlMeta: `📚 ${formatEnModules(aiml)}`,
 
     pathTitle: 'Recommended Path',
     pathDesc: 'Not sure where to start? Follow this progression.',
     pathStep1: 'Fundamentals',
-    pathStep1Mod: '44 modules',
+    pathStep1Mod: formatEnModules(fund),
     pathStep2: 'CKA Certification',
-    pathStep2Mod: '41 modules',
+    pathStep2Mod: formatEnModules(counts.subcounts.cka),
     pathStep3: 'CKAD + CKS',
-    pathStep3Mod: '54 modules',
+    pathStep3Mod: formatEnModules(counts.subcounts.ckadAndCks),
     pathStep4: 'Cloud, AI, or AI/ML Route',
-    pathStep4Mod: '92 / 37 / 121 modules',
+    pathStep4Mod: `${cloud} / ${ai} / ${aiml} ${pluralizeEn(aiml, 'module', 'modules')}`,
     pathStep5: 'Platform Engineering',
-    pathStep5Mod: '241 modules',
+    pathStep5Mod: formatEnModules(plat),
     pathStep6: 'On-Prem / Specialization',
-    pathStep6Mod: '57+ modules',
+    pathStep6Mod: `${onPrem}+ modules`,
 
     whereTitle: 'Where to Start',
     whereYouAre: 'You are...',
@@ -251,7 +343,7 @@ Remember also me.`,
     quoteText: '"In the dojo, everyone starts as a white belt. What matters is showing up to train."',
   },
 
-  uk: {
+    uk: {
     lang: 'uk',
     dir: 'ltr',
     prefix: '/uk',
@@ -271,7 +363,6 @@ Remember also me.`,
     langSwitchHref: '/',
 
     heroBadge: 'Безкоштовний та відкритий код',
-    heroUpdated: 'Оновлено 17 квітня 2026',
     heroTitle1: 'Опануйте ',
     heroAccent: 'Cloud Native',
     heroTitle2: 'від нуля до продакшну',
@@ -279,52 +370,54 @@ Remember also me.`,
     ctaStart: 'Почати навчання →',
     ctaWhatsNew: 'Що нового',
     ctaProgress: 'Мій прогрес',
-    statModules: 'Модулів',
-    statTracks: 'Треків',
-    statCerts: 'Модулів K8s-треку',
-    statTranslations: 'Українських модулів',
+    statModules: pluralizeUk(counts.totalModules, UK_MODULE_TITLE),
+    statTracks: pluralizeUk(counts.trackCount, UK_TRACK_TITLE),
+    statCerts: pluralizeUk(counts.k8sModules, UK_K8S_MODULE_TITLE),
+    statTranslations: pluralizeUk(counts.ukModules, UK_TRANSLATION_TITLE),
 
     tracksTitle: 'Навчальні треки',
-    tracksDesc: 'Вісім структурованих треків від абсолютного початківця до продакшн-систем, AI literacy, приватної інфраструктури та AI/ML.',
+    tracksDesc: `${counts.trackCount} ${pluralizeUk(counts.trackCount, UK_STRUCTURED_TRACK)} від абсолютного початківця до продакшн-систем, AI literacy, приватної інфраструктури та AI/ML.`,
     trackFundTitle: 'Основи',
     trackFundDesc: 'Від нуля до терміналу, Cloud Native 101, основи K8s. Починайте тут, якщо ви новачок.',
-    trackFundMeta: '📚 44 модулі · ⏱ ~55 год',
+    trackFundMeta: `📚 ${formatUkModules(fund)}`,
     trackLinuxTitle: 'Linux',
     trackLinuxDesc: 'Повсякденне використання + глибоке занурення. Від базових команд до внутрішньої будови ядра.',
-    trackLinuxMeta: '📚 37 модулів · ⏱ ~50 год',
+    trackLinuxMeta: `📚 ${formatUkModules(linux)}`,
     trackCloudTitle: 'Хмара',
     trackCloudDesc: 'Основи AWS, GCP, Azure. Глибоке занурення в EKS/GKE/AKS. Архітектурні патерни.',
-    trackCloudMeta: '📚 92 модулі · ⏱ ~130 год',
+    trackCloudMeta: `📚 ${formatUkModules(cloud)}`,
     trackCertTitle: 'Сертифікації',
     trackCertDesc: 'Базові Kubernetes-сертифікації плюс спеціалізовані та платформні навчальні шляхи.',
-    trackCertMeta: '📚 195 модулів · ⏱ ~250 год',
+    trackCertMeta: `📚 ${formatUkModules(certs)}`,
     trackPlatTitle: 'Платформна інженерія',
-    trackPlatDesc: 'SRE, GitOps, DevSecOps, MLOps, FinOps, Chaos Engineering. 112 модулів інструментарію.',
-    trackPlatMeta: '📚 241 модуль · ⏱ ~320 год',
+    trackPlatDesc: `SRE, GitOps, DevSecOps, MLOps, FinOps, Chaos Engineering. ${counts.subcounts.platformToolkits} ${pluralizeUk(counts.subcounts.platformToolkits, UK_TOOLKIT_MODULE)}.`,
+    trackPlatMeta: `📚 ${formatUkModules(plat)}`,
     trackPremTitle: 'On-Premises',
     trackPremDesc: 'K8s на bare metal від стійки до кластера. Мережі, сховища, операції.',
-    trackPremMeta: '📚 57 модулів · ⏱ ~80 год',
+    trackPremMeta: `📚 ${formatUkModules(onPrem)}`,
     trackAiTitle: 'AI',
     trackAiDesc: 'Основи AI, prompting, verification, privacy та AI-native work з нуля.',
-    trackAiMeta: '📚 37 модулів · ⏱ ~80 год',
+    trackAiMeta: `📚 ${formatUkModules(ai)}`,
     trackAimlTitle: 'AI/ML Engineering',
     trackAimlDesc: 'Local-first AI, RAG, MLOps, inference, fine-tuning та AI platform-шляхи.',
-    trackAimlMeta: '📚 121 модуль · ⏱ ~160 год',
+    trackAimlMeta: `📚 ${formatUkModules(aiml)}`,
 
     pathTitle: 'Рекомендований шлях',
     pathDesc: 'Не знаєте, з чого почати? Дотримуйтесь цієї послідовності.',
     pathStep1: 'Основи',
-    pathStep1Mod: '44 модулі',
+    pathStep1Mod: formatUkModules(fund),
     pathStep2: 'Сертифікація CKA',
-    pathStep2Mod: '41 модуль',
+    pathStep2Mod: formatUkModules(counts.subcounts.cka),
     pathStep3: 'CKAD + CKS',
-    pathStep3Mod: '54 модулі',
+    pathStep3Mod: formatUkModules(counts.subcounts.ckadAndCks),
     pathStep4: 'Хмара, AI або AI/ML',
-    pathStep4Mod: '92 / 37 / 121 модулів',
+    // Coordinated numerals preceding one noun agree with the nearest (final) numeral.
+    pathStep4Mod: `${cloud} / ${ai} / ${aiml} ${pluralizeUk(aiml, UK_MODULE_LOWER)}`,
     pathStep5: 'Платформна інженерія',
-    pathStep5Mod: '241 модуль',
+    pathStep5Mod: formatUkModules(plat),
     pathStep6: 'On-Prem / Спеціалізація',
-    pathStep6Mod: '57+ модулів',
+    // "N+" reads as "N і більше", which governs genitive plural ("модулів").
+    pathStep6Mod: `${onPrem}+ ${UK_MODULE_LOWER.many}`,
 
     whereTitle: 'З чого почати',
     whereYouAre: 'Ви...',
@@ -387,4 +480,7 @@ Remember also me.`,
     licenseText: 'Матеріали: CC BY-SA 4.0. Код: MIT. Вільне використання, поширення та адаптація.',
     quoteText: '"У доджо кожен починає як білий пояс. Головне — приходити на тренування."',
   },
-};
+  };
+
+  return byLocale[locale];
+}
