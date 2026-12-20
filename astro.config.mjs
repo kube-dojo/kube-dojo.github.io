@@ -1,4 +1,5 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,51 @@ import { progressIntegration } from './scripts/progress-integration.mjs';
 import { remarkTimeline } from './src/components/timeline.ts';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+const GOOGLE_SITE_VERIFICATION_NAME = 'google-site-verification';
+const GOOGLE_SITE_VERIFICATION_TOKEN = '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU';
+const SITE_VERIFICATION_CHECK_PAGES = ['index.html', 'uk/index.html', 'prerequisites/index.html'];
+
+/**
+ * Returns true if the HTML document's `<head>` contains a real `<meta>` element
+ * matching the Google Search Console verification name and token.
+ * @param {string} html
+ * @returns {boolean}
+ */
+export function hasSiteVerificationMeta(html) {
+  const sanitized = html.replace(
+    /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,
+    '',
+  );
+  const head = sanitized.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? '';
+  const metaTags = head.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
+  return metaTags.some((tag) => {
+    const attrs = new Map();
+    const attrSource = tag.slice('<meta'.length, -1);
+    for (const match of attrSource.matchAll(/([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+      const key = match[1].toLowerCase();
+      if (!attrs.has(key)) attrs.set(key, match[2] ?? match[3] ?? match[4] ?? '');
+    }
+    return (attrs.get('name') ?? '').toLowerCase() === GOOGLE_SITE_VERIFICATION_NAME
+      && attrs.get('content') === GOOGLE_SITE_VERIFICATION_TOKEN;
+  });
+}
+
+function googleSiteVerificationCheckIntegration() {
+  return {
+    name: 'kubedojo-google-site-verification-check',
+    hooks: {
+      /** @param {{ dir: URL }} ctx */
+      'astro:build:done': ({ dir }) => {
+        for (const rel of SITE_VERIFICATION_CHECK_PAGES) {
+          const html = readFileSync(fileURLToPath(new URL(rel, dir)), 'utf8');
+          if (!hasSiteVerificationMeta(html)) {
+            throw new Error(`Missing ${GOOGLE_SITE_VERIFICATION_NAME} meta tag in built <head> of ${rel}`);
+          }
+        }
+      },
+    },
+  };
+}
 
 // src/layouts/Homepage.astro bypasses Starlight's layout but needs its base CSS
 // (layers.css, props.css, util.css). Starlight's package.json "exports" map
@@ -1896,8 +1942,8 @@ export default defineConfig({
         {
           tag: 'meta',
           attrs: {
-            name: 'google-site-verification',
-            content: '6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU',
+            name: GOOGLE_SITE_VERIFICATION_NAME,
+            content: GOOGLE_SITE_VERIFICATION_TOKEN,
           },
         },
         {
@@ -2505,5 +2551,6 @@ export default defineConfig({
     }),
     routeManifestIntegration(),
     progressIntegration(),
+    googleSiteVerificationCheckIntegration(),
   ],
 });
