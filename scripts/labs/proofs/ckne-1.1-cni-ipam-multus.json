@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "e902b34cfea6aa6894dd92a1f5c25395d9ceeb85372e616cd2dee8c9ab531a87",
+  "page_sha256": "1281c56113441d5e84b72ffc5895f3a862739a512c352d491a1d4703746ec65f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -46,14 +46,14 @@
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
       "line": 173,
       "lang": "bash",
-      "sha256": "d01f419712441a92a4c34d3291306d7bb4035fce00cdd21b8e5e4ae2fa73b47c",
-      "statements": 38,
+      "sha256": "afd0a0c55ae29471916ad392806d5f8b438a7c0a0e2cfd715e554994a6aae5e3",
+      "statements": 39,
       "run": "required"
     },
     {
       "n": 6,
       "heading": "Task 5: Triage Packets on the Node",
-      "line": 291,
+      "line": 292,
       "lang": "bash",
       "sha256": "1ff6510ecc1d955e6b26f7ab1ef4af2e71ea10c666193ef9b60894b596c9aed3",
       "statements": 47,
@@ -62,7 +62,7 @@
     {
       "n": 7,
       "heading": "Cleanup",
-      "line": 348,
+      "line": 349,
       "lang": "bash",
       "sha256": "587d143144758d70ccc459625018684803849a2b83d56b760f33756076bbf15c",
       "statements": 2,

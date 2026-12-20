@@ -197,12 +197,13 @@ netlab -n kube-system apply -f "$NETLAB_DIR/files/whereabouts.yaml"
 netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 date -u +%T
-docker exec "$NETLAB_WORKER" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/ && cat /etc/cni/net.d/00-multus.conflist; echo; ls /etc/cni/net.d/whereabouts.d/ /etc/cni/net.d/multus.d/'
-docker exec "$NETLAB_CP" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/ && cat /etc/cni/net.d/00-multus.conflist; echo'
+for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do for netlab_try in {1..60}; do docker exec "$netlab_node" test -s /etc/cni/net.d/00-multus.conflist && break; sleep 2; done; echo "$(date -u +%T) $netlab_node try $netlab_try"; done
+docker exec "$NETLAB_CP" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/; cat /etc/cni/net.d/00-multus.conflist; echo'
+docker exec "$NETLAB_WORKER" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/; ls /etc/cni/net.d/whereabouts.d/ /etc/cni/net.d/multus.d/'
 docker exec "$NETLAB_CP" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort | uniq -c'
 docker exec "$NETLAB_WORKER" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort | uniq -c'
+docker exec "$NETLAB_WORKER" sh -c 'crictl info | grep -c "\"type\": \"multus\""' || true
 netlab -n kube-system get pods -o wide -l app=multus
-netlab -n kube-system logs -l app=multus --all-containers --prefix --tail=20 || true
 netlab apply -f - <<'EOF'
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
