@@ -2,7 +2,7 @@
 title: "kind practice matrix"
 description: "Local kind node images for Kubernetes 1.35, 1.36, and 1.37 Release Radar labs."
 sidebar:
-  order: 6
+  order: 7
   label: "kind practice matrix"
 ---
 
@@ -14,9 +14,11 @@ Pinned by tag and digest in `docs/pins/kubernetes.yaml` (the digests the kind v0
 
 | Minor | kind node image | Notes |
 |-------|-----------------|-------|
-| 1.35 | `kindest/node:v1.35.8` | Oldest supported minor (prior exam-pin baseline; legacy fixtures) |
-| 1.36 | `kindest/node:v1.36.4` | Middle supported minor |
-| 1.37 | `kindest/node:v1.37.0` | Newest supported minor (Garhwal) — matches current **1.37 exam pin** (CKA/CKAD/CKS/CKNE/CNPE) |
+| 1.35 | `kindest/node:v1.35.8` | Archived baseline for older labs |
+| 1.36 | `kindest/node:v1.36.4` | Compare admission and volume behavior |
+| 1.37 | `kindest/node:v1.37.0` | Exam practice for CKA, CKAD, CKS, CKNE and CNPE |
+
+As of 2026-12-20, [kind releases](https://github.com/kubernetes-sigs/kind/releases) have no 1.38 node image with a digest. Check [1.38 practice](/k8s/releases/v1.38/#practice-with-kind) for what you can compare in the meantime.
 
 Create separate clusters per minor (do not skew control plane vs workers beyond the [version skew policy](https://kubernetes.io/releases/version-skew-policy/)):
 

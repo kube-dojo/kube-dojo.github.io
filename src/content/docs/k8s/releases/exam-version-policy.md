@@ -90,7 +90,7 @@ Existing occurrences are grandfathered one by one in `scripts/quality/exam-versi
 
 | Field | Value |
 |-------|-------|
-| Supported minors | **1.37, 1.36, 1.35** (upstream three-branch window) |
+| Supported minors | **1.38, 1.37, 1.36** as of 2026-12-20 ([check upstream branches](https://kubernetes.io/releases/)) |
 | Home | [Release Radar](/k8s/releases/) |
 | Source of truth | `docs/pins/kubernetes.yaml` → `latest_stable_track` |
 
