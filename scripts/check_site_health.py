@@ -609,20 +609,41 @@ class _DistLinkParser(HTMLParser):
                 self.links.append((lineno, "meta-refresh", target))
 
 
+def _resolve_dist_href(href: str, base_url: str, origin: str, *, has_base: bool) -> str | None:
+    """Resolve ``href`` against the full document ``base_url`` before checking ``origin``."""
+    href = href.strip()
+    if "{{" in href:
+        return None
+    if not has_base and (not href or href.startswith("#")):
+        return None
+    scheme = urlsplit(href).scheme
+    if scheme and scheme not in ("http", "https"):
+        return None
+    resolved = urlsplit(urljoin(base_url, href))
+    if resolved.scheme not in ("http", "https") or f"{resolved.scheme}://{resolved.netloc}" != origin:
+        return None
+    path = unquote(resolved.path) or "/"
+    if "/." in path:
+        normalized = posixpath.normpath(path)
+        path = normalized + "/" if path.endswith("/") and normalized != "/" else normalized
+    return path
+
+
 def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int, int]:
     """Check every internal link and meta-refresh redirect in built HTML under ``dist_dir``.
 
     Returns ``(problems, links_checked, html_pages)``.
     """
-    routes: set[str] = set()
     files: set[str] = set()
-    html_files: list[tuple[str, Path]] = []
+    file_for_route: dict[str, str] = {}
+    html_files: list[tuple[str, str, Path]] = []
 
     for path in sorted(dist_dir.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(dist_dir).as_posix()
         files.add("/" + rel)
+        file_for_route["/" + rel] = rel
         if path.suffix.lower() != ".html":
             continue
         if rel == "index.html":
@@ -631,54 +652,66 @@ def find_broken_dist_links(dist_dir: Path, origin: str) -> tuple[list[str], int,
             route = "/" + rel[: -len("index.html")]
         else:
             route = "/" + rel
-        routes.add(route)
-        html_files.append((route, path))
+        file_for_route[route] = rel
+        html_files.append((route, rel, path))
 
     def resolves(site_path: str) -> bool:
-        if site_path in routes or site_path in files:
+        if site_path in file_for_route or site_path in files:
             return True
-        return not site_path.endswith("/") and (site_path + "/") in routes
+        return not site_path.endswith("/") and (site_path + "/") in file_for_route
 
     problems: list[str] = []
     checked = 0
-    meta_redirects: dict[str, tuple[str, int, str]] = {}  # source_route -> (rel_file, line, target_path)
+    # Keyed by canonical built file path so /dir/, /dir and /dir/index.html share one entry.
+    meta_redirects: dict[str, tuple[str, int, str]] = {}
 
-    for page_route, html_path in html_files:
-        rel_file = html_path.relative_to(dist_dir).as_posix()
+    for page_route, rel_file, html_path in html_files:
         parser = _DistLinkParser()
         parser.feed(html_path.read_text(encoding="utf-8", errors="replace"))
         parser.close()
 
-        base_route = page_route
-        if parser.base_href is not None:
-            resolved_base = resolve_internal_href(parser.base_href, page_route, origin)
-            if resolved_base is not None:
-                base_route = resolved_base
+        base_raw = parser.base_href.strip() if parser.base_href is not None else None
+        if base_raw:
+            base_url = urljoin(origin + page_route, base_raw)
+            has_base = True
+            base_depends_on_url = _is_relative_href(base_raw) or base_raw.startswith("#")
+        else:
+            base_url = origin + page_route
+            has_base = False
+            base_depends_on_url = True
 
         for line_no, kind, href in parser.links:
-            if page_route == NOT_FOUND_PAGE and kind != "meta-refresh" and _is_relative_href(href):
+            if (
+                page_route == NOT_FOUND_PAGE
+                and kind != "meta-refresh"
+                and base_depends_on_url
+                and _is_relative_href(href)
+            ):
                 checked += 1
                 problems.append(
                     f"dist/{rel_file}:{line_no} {href} -> relative link on the 404 page, which "
                     "GitHub Pages serves at every missing URL; use a root-absolute path"
                 )
                 continue
-            target = resolve_internal_href(href, base_route, origin)
+            target = _resolve_dist_href(href, base_url, origin, has_base=has_base)
             if target is None:
                 continue
             checked += 1
             if kind == "meta-refresh":
-                meta_redirects[page_route] = (rel_file, line_no, target)
+                meta_redirects[rel_file] = (page_route, line_no, target)
             elif not resolves(target):
                 problems.append(f"dist/{rel_file}:{line_no} {href} -> {target} (on {page_route})")
 
-    for source_route, (rel_file, line_no, target) in sorted(meta_redirects.items()):
-        normalized = target if target.endswith("/") or target in files else target + "/"
-        if normalized in meta_redirects:
+    for source_route, line_no, target in sorted(meta_redirects.values(), key=lambda x: (x[0], x[1])):
+        rel_file = file_for_route[source_route]
+        target_file = file_for_route.get(target) or (
+            file_for_route.get(target + "/") if not target.endswith("/") else None
+        )
+        if target_file is not None and target_file in meta_redirects:
             problems.append(
                 f"dist/{rel_file}:{line_no} redirect {source_route} -> {target} chains through another redirect"
             )
-        elif not resolves(target):
+        elif target_file is None and target not in files:
             problems.append(
                 f"dist/{rel_file}:{line_no} redirect {source_route} -> {target} points to a missing page"
             )
@@ -694,6 +727,10 @@ def check_dist_links(dist_dir: Path, origin: str) -> None:
         print(f"    ✗ {dist_dir} is not a directory")
         return
     problems, checked, pages = find_broken_dist_links(dist_dir, origin)
+    if pages == 0:
+        error(f"Built-HTML link check found no HTML pages in {dist_dir}")
+        print(f"    ✗ No HTML pages found in {dist_dir}")
+        return
     _results.links_checked = (_results.links_checked or 0) + checked
     for problem in problems:
         error(f"Broken built-HTML internal link: {problem}")

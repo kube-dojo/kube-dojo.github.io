@@ -1078,3 +1078,40 @@ def test_built_html_internal_link_to_nonexistent_page_is_reported(tmp_path):
         "dist/old-broken/index.html:1 redirect /old-broken/ -> /gone/ points to a missing page",
         "dist/old-chain/index.html:1 redirect /old-chain/ -> /old-ok/ chains through another redirect",
     ]
+
+
+def test_built_html_base_href_explicit_index_chain_and_empty_dir(tmp_path, monkeypatch):
+    """Defect classes (#4770 R1 F1-F3): <base href> ignored for fragments or external origins,
+    meta-refresh chain through explicit index.html missed, and empty dist dir passing silently.
+    """
+    base_dir = tmp_path / "site"
+    base_dir.mkdir()
+    (base_dir / "missing-base.html").write_text(
+        '<base href="/missing/"><a href="#section">frag</a>'
+    )
+    (base_dir / "ext-base.html").write_text(
+        '<base href="https://other.example/docs/"><a href="/external-page/">ext</a>'
+    )
+    (base_dir / "old-a").mkdir()
+    (base_dir / "old-a" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/old-b/index.html">'
+    )
+    (base_dir / "old-b").mkdir()
+    (base_dir / "old-b" / "index.html").write_text(
+        '<meta http-equiv="refresh" content="0;url=/">'
+    )
+    (base_dir / "index.html").write_text('<a href="/">home</a>')
+
+    problems, checked, pages = csh.find_broken_dist_links(base_dir, "https://example.org")
+    assert pages == 5
+    assert checked == 4
+    assert problems == [
+        "dist/missing-base.html:1 #section -> /missing/ (on /missing-base.html)",
+        "dist/old-a/index.html:1 redirect /old-a/ -> /old-b/index.html chains through another redirect",
+    ]
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    monkeypatch.setattr(csh, "_results", csh._Results())
+    csh.check_dist_links(empty_dir, "https://example.org")
+    assert csh._results.errors == [f"Built-HTML link check found no HTML pages in {empty_dir}"]
