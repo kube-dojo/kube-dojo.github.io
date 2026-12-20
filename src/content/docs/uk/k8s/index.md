@@ -93,7 +93,7 @@ en_commit: c3f114f7916e540ed03c3ee92fc03b50ca3e4629
 - `Kubernetes -> платформа`: `KCNA або CKA -> CNPA -> CNPE`
 - `GitOps / платформний фахівець`: `KCNA або CKA -> CGOA / CNPA / CNPE`
 - `Фахівець зі спостережуваності`: `CKAD або CKA -> PCA / OTCA`
-- `Фахівець із мереж`: `CKA -> CCA / ICA`
+- `Фахівець із мереж`: `CKA -> CKNE`; `CCA` чи `ICA` — необов'язково. [Трек CKNE](/k8s/ckne/) доступний лише англійською; його уроки ще готуються.
 
 Спеціалізовані сертифікації не є кращим першим кроком, ніж вивчення основного шляху Kubernetes. Вони мають найбільший сенс після того, як ви вже розумієте, як поєднуються кластери, робочі навантаження та операції.
 
@@ -108,6 +108,7 @@ en_commit: c3f114f7916e540ed03c3ee92fc03b50ca3e4629
 | [CKAD](/k8s/ckad/) | Certified Kubernetes Application Developer | Практична лабораторна | 30 | [Деталі](/k8s/ckad/) |
 | [CKA](/k8s/cka/) | Certified Kubernetes Administrator | Практична лабораторна | 47 | [Деталі](/k8s/cka/) |
 | [CKS](/k8s/cks/) | Certified Kubernetes Security Specialist | Практична лабораторна | 30 | [Деталі](/k8s/cks/) |
+| [CKNE](/k8s/ckne/) | Certified Kubernetes Network Engineer | Практична лабораторна | Готуються | [Англійською](/k8s/ckne/) |
 | | **Усього** | | **161** | |
 
 ---

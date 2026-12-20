@@ -2982,6 +2982,7 @@ export default defineConfig({
                 { label: 'CKA: K8s Administrator', collapsed: true, items: [{ autogenerate: { directory: 'k8s/cka', collapsed: true } }] },
                 { label: 'CKAD: App Developer', collapsed: true, items: [{ autogenerate: { directory: 'k8s/ckad', collapsed: true } }] },
                 { label: 'CKS: Security Specialist', collapsed: true, items: [{ autogenerate: { directory: 'k8s/cks', collapsed: true } }] },
+                { label: 'CKNE: K8s Network Engineer', collapsed: true, items: [{ autogenerate: { directory: 'k8s/ckne', collapsed: true } }] },
               ],
             },
             { label: 'Extending Kubernetes', collapsed: true, items: [{ autogenerate: { directory: 'k8s/extending', collapsed: true } }] },
