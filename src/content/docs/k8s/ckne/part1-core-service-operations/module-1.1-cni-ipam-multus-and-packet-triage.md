@@ -150,13 +150,16 @@ EOF
 sleep 60
 netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
 netlab get pods -l app=fill -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | grep -c . || true
-netlab get events --field-selector reason=FailedCreatePodSandBox -o jsonpath='{range .items[*]}{.message}{"\n"}{end}' | head -3
+NETLAB_STUCK=$(netlab get pods -l app=fill --field-selector status.phase=Pending -o jsonpath='{.items[0].metadata.name}') && echo "stuck pod $NETLAB_STUCK"
+netlab get events --field-selector involvedObject.name="$NETLAB_STUCK" -o jsonpath='{range .items[*]}{.reason}{": "}{.message}{"\n"}{end}'
+netlab describe pod "$NETLAB_STUCK" | sed -n '/^Events:/,$p'
+netlab -n kube-system logs "$NETLAB_AGENT" -c cilium-agent --since=2m | grep -i -m5 -E 'ipam|allocat|range is full' || echo "TRIAL: no ipam line in agent log"
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep -E 'IPAM'
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose | sed -n '/^Allocated addresses/,/^[A-Z]/p' | head -8
 netlab get ciliumnode "$NETLAB_WORKER" -o jsonpath='{.spec.ipam.podCIDRs}{"\n"}{.status.ipam}{"\n"}'
 netlab scale deployment fill --replicas=20
 netlab rollout status deployment/fill --timeout=180s
-netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
+for netlab_try in {1..30}; do [[ $(netlab get pods -l app=fill --no-headers | wc -l) -eq 20 ]] && break; sleep 2; done; netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep -E 'IPAM'
 netlab delete deployment fill --wait=true
 ```
@@ -172,11 +175,9 @@ case $netlab_arch in
 esac
 curl -fsSLo "$NETLAB_DIR/files/cni-plugins.tgz" "https://github.com/containernetworking/plugins/releases/download/v1.10.0/cni-plugins-linux-$netlab_arch-v1.10.0.tgz" &&
   echo "${netlab_sum:?no checksum for this architecture}  $NETLAB_DIR/files/cni-plugins.tgz" | sha256sum -c -
-docker cp "$NETLAB_DIR/files/cni-plugins.tgz" "$NETLAB_CP:/tmp/cni-plugins.tgz" &&
-  docker exec "$NETLAB_CP" sh -c 'tar -xzf /tmp/cni-plugins.tgz -C /opt/cni/bin ./macvlan && rm /tmp/cni-plugins.tgz' &&
-  docker cp "$NETLAB_DIR/files/cni-plugins.tgz" "$NETLAB_WORKER:/tmp/cni-plugins.tgz" &&
-  docker exec "$NETLAB_WORKER" sh -c 'tar -xzf /tmp/cni-plugins.tgz -C /opt/cni/bin ./macvlan && rm /tmp/cni-plugins.tgz' &&
-  docker exec "$NETLAB_WORKER" ls /opt/cni/bin/
+docker exec -i "$NETLAB_CP" tar -xzf - -C /opt/cni/bin ./macvlan < "$NETLAB_DIR/files/cni-plugins.tgz" &&
+  docker exec -i "$NETLAB_WORKER" tar -xzf - -C /opt/cni/bin ./macvlan < "$NETLAB_DIR/files/cni-plugins.tgz" &&
+  docker exec "$NETLAB_WORKER" ls -la /opt/cni/bin/
 curl -fsSLo "$NETLAB_DIR/files/multus.yml" https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/v4.3.2/deployments/multus-daemonset.yml &&
   echo "801f63ecb8891a24a48116570b843dfdae6472478cf943f57bb620c2f8399a43  $NETLAB_DIR/files/multus.yml" | sha256sum -c - &&
   sed -i.orig 's#ghcr.io/k8snetworkplumbingwg/multus-cni:snapshot#ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2@sha256:82310e48db2eddf8c2329c1199d5693dc54532c773081a319bf19290a4ce6f73#' "$NETLAB_DIR/files/multus.yml" &&
