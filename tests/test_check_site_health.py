@@ -1051,6 +1051,10 @@ def _built_link_problems(dist: Path, pages: dict[str, str]) -> list[str]:
     return problems
 
 
+# 404.html links resolve under a top-level name one longer than "search-index.html".
+PROBE = "/" + "x" * 18
+
+
 def test_built_page_link_to_a_missing_page_is_reported(tmp_path):
     """Defect class: a link or redirect in built HTML that 404s, which the Markdown checks cannot see."""
     assert _built_link_problems(
@@ -1067,11 +1071,13 @@ def test_built_page_link_to_a_missing_page_is_reported(tmp_path):
             "quoted/index.html": """<meta http-equiv="refresh" content="0; '/guide/' trailing">""",
             "reload/index.html": '<meta http-equiv="refresh" content="30">',
             "search-index.html": '<a href="?q=filter">ok</a>',
-            "404.html": '<a href="#top">ok</a><a href="/guide/">ok</a><a href="./x">bad</a><a href="' + "../" * 40 + '">bad</a>',
+            "no-such-section/index.html": "",
+            "404.html": '<a href="#top">ok</a><a href="/guide/">ok</a><a href=".">bad</a><a href="./x">bad</a><a href="' + "../" * 40 + '">bad</a>',
         },
     ) == [
-        "404.html:1 ./x -> " + "/no-such-section" * 120 + "/x",
-        "404.html:1 " + "../" * 40 + " -> " + "/no-such-section" * 80 + "/",
+        "404.html:1 . -> " + PROBE * 120 + "/",
+        "404.html:1 ./x -> " + PROBE * 120 + "/x",
+        "404.html:1 " + "../" * 40 + " -> " + PROBE * 80 + "/",
         "guide/index.html:2 ../gone-relative/?q=1#top -> /gone-relative/",
         "index.html:1 https://example.org/gone-absolute/ -> /gone-absolute/",
         "multiline/index.html:1 /gone-multiline/\n?q=1 -> /gone-multiline/",

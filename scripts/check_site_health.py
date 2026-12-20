@@ -627,6 +627,8 @@ class _BuiltLinkParser(HTMLParser):
 def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int, int]:
     """Return one message per built link that 404s, the link count and the page count."""
     files = {"/" + path.relative_to(dist_dir).as_posix() for path in dist_dir.rglob("*") if path.is_file()}
+    # A top-level name longer than every built one, so nothing exists under it.
+    absent = "x" * (1 + max((len(file.split("/")[1]) for file in files), default=0))
     sources: list[tuple[str, dict[str, int]]] = []
     pages = []
     for name in sorted(file for file in files if file.endswith(".html")):
@@ -636,10 +638,11 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
         url_path = re.sub(r"/index\.html$", "/", name)
         if name == NOT_FOUND_PAGE:
             # GitHub Pages serves this page at every missing URL, so no link on it may depend
-            # on that URL. This one has more segments than the longest link has characters, so
-            # no link can climb out of it, and a last segment too long for any link to spell.
+            # on that URL. This one lies under an absent top-level name, has more segments than
+            # the longest link has characters, so no link can climb out of it, and ends in a
+            # segment too long for any link to spell.
             longest = max(map(len, parser.links), default=0) + len(parser.base or "")
-            url_path = "/no-such-section" * longest + "/" + "x" * (longest + 1)
+            url_path = f"/{absent}" * longest + "/" + "x" * (longest + 1)
         sources.append((name, parser.links))
         pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
     result = subprocess.run(
