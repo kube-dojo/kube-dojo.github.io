@@ -161,6 +161,8 @@ netlab scale deployment fill --replicas=20
 netlab rollout status deployment/fill --timeout=180s
 for netlab_try in {1..30}; do [[ $(netlab get pods -l app=fill --no-headers | wc -l) -eq 20 ]] && break; sleep 2; done; netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep -E 'IPAM'
+for netlab_try in {1..45}; do netlab_ipam=$(netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep IPAM); echo "$(date -u +%T) $netlab_ipam"; [[ $netlab_ipam == *" 22/30 "* ]] && break; sleep 4; done
+netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose | sed -n '/^Allocated addresses/,/^[A-Z]/p' | grep -v fill
 netlab delete deployment fill --wait=true
 ```
 
@@ -187,10 +189,10 @@ curl -fsSLo "$NETLAB_DIR/files/whereabouts.yaml" https://raw.githubusercontent.c
   sed -i.orig 's#ghcr.io/k8snetworkplumbingwg/whereabouts:latest#ghcr.io/k8snetworkplumbingwg/whereabouts:v0.9.4@sha256:f279fd7dc1124d7819330fb2e07357990b2b4c5d8733aef1b028573c29f05e14#' "$NETLAB_DIR/files/whereabouts.yaml" &&
   grep -c 'whereabouts:v0.9.4@sha256' "$NETLAB_DIR/files/whereabouts.yaml"
 date -u +%T
-netlab apply -f "$NETLAB_DIR/files/multus.yml"
+netlab -n kube-system apply -f "$NETLAB_DIR/files/multus.yml"
 netlab apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/v0.9.4/doc/crds/whereabouts.cni.cncf.io_ippools.yaml \
   -f https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/v0.9.4/doc/crds/whereabouts.cni.cncf.io_overlappingrangeipreservations.yaml
-netlab apply -f "$NETLAB_DIR/files/whereabouts.yaml"
+netlab -n kube-system apply -f "$NETLAB_DIR/files/whereabouts.yaml"
 netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 date -u +%T

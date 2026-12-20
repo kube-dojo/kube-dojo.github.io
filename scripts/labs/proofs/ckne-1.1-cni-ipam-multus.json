@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "13939c83720daf6406b3ebd455c35b1d602224ffc86a714a9f9f7da88e81a137",
+  "page_sha256": "81feeaafba968efd0da4677124f19bb79d4185b0493d4194b7cdaf11e75c6f7d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -37,23 +37,23 @@
       "heading": "Task 3: Exhaust and Diagnose the Node Pod CIDR",
       "line": 126,
       "lang": "bash",
-      "sha256": "b4820f02fa8774e4ab5e7dcac7ef60b8c80cc3108ec302ec4fc228cd2dd8a4db",
-      "statements": 19,
+      "sha256": "d66cb68c2ea79f993d9298cfd9cf49fc9a587d54cd192386c475060e06f0d3f6",
+      "statements": 21,
       "run": "required"
     },
     {
       "n": 5,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 170,
+      "line": 172,
       "lang": "bash",
-      "sha256": "f911344e93c9bb4f615f6ce6ba8935bb906cadc84d6fc493e82687903ac58478",
+      "sha256": "ca0d43d8016874340b989820c8f688c50904de2076735d98b7923f26e32a4717",
       "statements": 29,
       "run": "required"
     },
     {
       "n": 6,
       "heading": "Task 5: Triage Packets on the Node",
-      "line": 279,
+      "line": 281,
       "lang": "bash",
       "sha256": "55752c77045a74a53a7354bfecc7c74010033c7e9e2692dad7e8d2414c604827",
       "statements": 46,
@@ -62,7 +62,7 @@
     {
       "n": 7,
       "heading": "Cleanup",
-      "line": 336,
+      "line": 338,
       "lang": "bash",
       "sha256": "587d143144758d70ccc459625018684803849a2b83d56b760f33756076bbf15c",
       "statements": 2,
