@@ -15,6 +15,15 @@ The exam runs Kubernetes {{exam-version ckne}}. The modules assume CKA-level adm
 | 1.1 | [CNI Configuration, IPAM, Multus & Packet-Level Triage](module-1.1-cni-ipam-multus-and-packet-triage/) | Installing and configuring CNI plugins; managing IPAM and Pod CIDR allocation; Linux tools for packet-level issues; troubleshooting Pod connectivity; multi-interface Pods | 60-75 min | Published |
 | 1.2 | kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API | L4 Services; kube-proxy and its alternatives; CoreDNS customization; Service troubleshooting; Pod endpoint availability; Gateway API | 60-75 min | In progress |
 
+Until Module 1.2 is published, study Domain 2 from these existing lessons:
+
+- [CKA 3.1: Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/) for L4 Services.
+- [CKA 3.8: Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/) for kube-proxy and how a Service is translated.
+- [CKA 3.3: DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/) for CoreDNS.
+- [CKA 5.6: Service Troubleshooting](/k8s/cka/part5-troubleshooting/module-5.6-services/) for Service traffic.
+- [CKA 3.2: Endpoints & EndpointSlices](/k8s/cka/part3-services-networking/module-3.2-endpoints/) and [CKAD 3.1: Application Probes](/k8s/ckad/part3-observability/module-3.1-probes/) for endpoint availability.
+- [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) for Gateway and HTTPRoute.
+
 ## Before you start
 
 - [CKA 3.7: CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/) for the CNI contract and the runtime's configuration directory.
