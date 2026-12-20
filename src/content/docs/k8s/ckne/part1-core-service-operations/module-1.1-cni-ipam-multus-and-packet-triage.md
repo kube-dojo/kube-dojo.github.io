@@ -161,7 +161,8 @@ netlab scale deployment fill --replicas=20
 netlab rollout status deployment/fill --timeout=180s
 for netlab_try in {1..30}; do [[ $(netlab get pods -l app=fill --no-headers | wc -l) -eq 20 ]] && break; sleep 2; done; netlab get pods -l app=fill --no-headers | awk '{print $3}' | sort | uniq -c
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep -E 'IPAM'
-for netlab_try in {1..45}; do netlab_ipam=$(netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep IPAM); echo "$(date -u +%T) $netlab_ipam"; [[ $netlab_ipam == *" 22/30 "* ]] && break; sleep 4; done
+for netlab_try in {1..15}; do netlab_ipam=$(netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status | grep IPAM); echo "$(date -u +%T) $netlab_ipam"; [[ $netlab_ipam != *" 30/30 "* ]] && break; sleep 2; done
+netlab get pods -A -o wide --field-selector spec.nodeName="$NETLAB_WORKER" | grep -v fill
 netlab -n kube-system exec "$NETLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose | sed -n '/^Allocated addresses/,/^[A-Z]/p' | grep -v fill
 netlab delete deployment fill --wait=true
 ```
@@ -196,7 +197,12 @@ netlab -n kube-system apply -f "$NETLAB_DIR/files/whereabouts.yaml"
 netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
 netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 date -u +%T
-docker exec "$NETLAB_WORKER" sh -c 'ls -la /etc/cni/net.d/ && cat /etc/cni/net.d/00-multus.conf; echo; ls /etc/cni/net.d/whereabouts.d/'
+docker exec "$NETLAB_WORKER" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/ && cat /etc/cni/net.d/00-multus.conflist; echo; ls /etc/cni/net.d/whereabouts.d/ /etc/cni/net.d/multus.d/'
+docker exec "$NETLAB_CP" sh -c 'ls -la --time-style=full-iso /etc/cni/net.d/ && cat /etc/cni/net.d/00-multus.conflist; echo'
+docker exec "$NETLAB_CP" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort | uniq -c'
+docker exec "$NETLAB_WORKER" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort | uniq -c'
+netlab -n kube-system get pods -o wide -l app=multus
+netlab -n kube-system logs -l app=multus --all-containers --prefix --tail=20 || true
 netlab apply -f - <<'EOF'
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
@@ -253,6 +259,10 @@ date -u +%T
 netlab exec mnet-a -- ip -br addr
 netlab exec mnet-b -- ip -br addr
 netlab get pod mnet-b -o jsonpath='{.metadata.annotations.k8s\.v1\.cni\.cncf\.io/network-status}{"\n"}'
+netlab get pod mnet-a -o jsonpath='{.metadata.annotations}{"\n"}'
+docker exec "$NETLAB_CP" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort | uniq -c'
+docker exec "$NETLAB_CP" sh -c 'journalctl -u containerd --no-pager | grep -i -E "cni|multus" | tail -15'
+docker exec "$NETLAB_WORKER" sh -c 'journalctl -u containerd --no-pager | grep -i -E "cni|multus" | tail -15'
 NETLAB_NET1_A=$(netlab exec mnet-a -- ip -4 -o addr show dev net1 | awk '{print $4}' | cut -d/ -f1) && echo "mnet-a net1 $NETLAB_NET1_A"
 netlab exec mnet-b -- ping -c 3 -W 2 -I net1 "$NETLAB_NET1_A" || echo "TRIAL: macvlan ping across nodes failed rc=$?"
 netlab -n kube-system get ippools.whereabouts.cni.cncf.io -o yaml | sed -n '/allocations/,/range:/p'
@@ -295,7 +305,7 @@ netlab create deployment web --image=nginx:1.30
 netlab expose deployment web --port=80
 netlab rollout status deployment/web --timeout=180s
 NETLAB_SVC=$(netlab get svc web -o jsonpath='{.spec.clusterIP}') && echo "svc $NETLAB_SVC"
-netlab exec mnet-b -- curl -sS -o /dev/null -w '%{http_code}\n' --max-time 5 "http://$NETLAB_SVC"
+for netlab_try in {1..15}; do netlab_code=$(netlab exec mnet-b -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$NETLAB_SVC") && [[ $netlab_code == 200 ]] && break; echo "$(date -u +%T) attempt $netlab_try: ${netlab_code:-none}"; sleep 2; done; echo "final code ${netlab_code:-none}"
 docker exec "$NETLAB_WORKER" conntrack -L -p tcp -d "$NETLAB_SVC" || echo "TRIAL: conntrack rc=$?"
 docker exec "$NETLAB_WORKER" sh -c 'iptables-save -t nat | grep -F "net-lab/web" | head'
 netlab apply -f - <<EOF
