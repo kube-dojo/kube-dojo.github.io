@@ -1024,22 +1024,22 @@ def test_broken_sidebar_link_is_reported():
     assert checked == 3
     assert problems == [
         "astro.config.mjs sidebar link /missing/ -> /missing/ points to a missing page",
-        "astro.config.mjs sidebar link /missing/ -> /uk/missing/ (on /uk/) points to a missing page",
+        "astro.config.mjs sidebar link /missing/ -> /uk/missing/ points to a missing page",
         "astro.config.mjs sidebar link https://example.org/missing/ -> /missing/ points to a missing page",
     ]
 
 
-def test_sidebar_link_that_already_has_a_locale_is_checked_with_the_prefix_starlight_adds():
-    """Defect class: a sidebar link /uk/x/ that works in English but 404s as /uk/uk/x/ in Ukrainian."""
+@pytest.mark.parametrize("link", ["/uk/guide/", "uk/guide/", "//other.example/guide/"])
+def test_sidebar_link_is_checked_with_the_prefix_starlight_adds(link):
+    """Defect class: a sidebar link that works in English but 404s once Starlight prepends /uk to it."""
     docs = {"uk/guide/index.md": _page()}
     config_text = _config().replace(
-        "      locales: {", "      sidebar: [{ label: 'G', link: '/uk/guide/' }],\n      locales: {"
+        "      locales: {", "      sidebar: [{ label: 'G', link: 'LINK' }],\n      locales: {"
     )
-    model = csh.build_route_model(docs, [], [], csh.parse_site_config(config_text))
+    model = csh.build_route_model(docs, [], [], csh.parse_site_config(config_text.replace("LINK", link)))
     problems, _ = csh.find_broken_links(model, docs)
-    assert problems == [
-        "astro.config.mjs sidebar link /uk/guide/ -> /uk/uk/guide/ (on /uk/) points to a missing page"
-    ]
+    emitted = "/uk/" + link.removeprefix("/")
+    assert problems == [f"astro.config.mjs sidebar link {link} -> {emitted} points to a missing page"]
 
 
 def _built_link_problems(dist: Path, pages: dict[str, str]) -> list[str]:
@@ -1062,13 +1062,17 @@ def test_built_page_link_to_a_missing_page_is_reported(tmp_path):
             "app.js": "",
             "guide/index.html": '<a href="../">ok</a>\n<a href="../gone-relative/?q=1#top">bad</a>',
             "old/index.html": '<meta http-equiv="refresh" content="0;url=/gone-redirect/">',
-            "404.html": '<a href="#top">ok</a><a href="/guide/">ok</a><a href="guide/">bad</a>',
+            "older/index.html": '<meta http-equiv="refresh" content="0; /gone-short-form/">',
+            "reload/index.html": '<meta http-equiv="refresh" content="30">',
+            "search-index.html": '<a href="?q=filter">ok</a>',
+            "404.html": '<a href="#top">ok</a><a href="/guide/">ok</a><a href="../../">bad</a>',
         },
     ) == [
-        "404.html:1 guide/ -> /no-such-section/guide/",
+        "404.html:1 ../../ -> " + "/no-such-section" * 18 + "/",
         "guide/index.html:2 ../gone-relative/?q=1#top -> /gone-relative/",
         "index.html:1 https://example.org/gone-absolute/ -> /gone-absolute/",
         "old/index.html:1 /gone-redirect/ -> /gone-redirect/",
+        "older/index.html:1 /gone-short-form/ -> /gone-short-form/",
     ]
 
 

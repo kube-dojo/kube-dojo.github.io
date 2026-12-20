@@ -556,20 +556,16 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
         elif not model.resolves(target):
             problems.append(f"{CONFIG_PATH} redirect {source} -> {target} points to a missing page")
     for link in model.config.sidebar_links:
-        path = resolve_internal_href(link, "/", origin)
-        if path is None:
-            continue
-        checked += 1
-        if not model.resolves(path):
-            problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
-        # Starlight prepends the locale to every sidebar link without a URL scheme, even
-        # one that already starts with a locale.
-        for locale in () if urlsplit(link).scheme else model.config.locales:
-            localized = f"/{locale}{path}"
-            if not model.resolves(localized):
-                problems.append(
-                    f"{CONFIG_PATH} sidebar link {link} -> {localized} (on /{locale}/) points to a missing page"
-                )
+        hrefs = [link]
+        if not urlsplit(link).scheme:
+            # Starlight adds a leading slash, then the locale, whatever the link starts with.
+            rooted = link if link.startswith("/") else f"/{link}"
+            hrefs = [rooted, *(f"/{locale}{rooted}" for locale in model.config.locales)]
+        paths = [path for href in hrefs if (path := resolve_internal_href(href, "/", origin)) is not None]
+        checked += bool(paths)
+        for path in paths:
+            if not model.resolves(path):
+                problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
     return problems, checked
 
 
@@ -597,9 +593,14 @@ const results = pages.map(({ url, base, hrefs }) => {
 });
 process.stdout.write(JSON.stringify(results));
 """
-META_REFRESH_URL_RE = re.compile(r"^\s*[\d.]+\s*[;,]\s*url\s*=\s*(['\"]?)(.+?)\1\s*$", re.IGNORECASE)
-# GitHub Pages serves 404.html at every missing URL, so its links are resolved from one.
-MISSING_PAGE_URL_PATH = "/no-such-section/no-such-page"
+# `0;url=/x/`, `0; /x/` and `0 /x/` all redirect; `5` alone reloads the page.
+# https://html.spec.whatwg.org/multipage/semantics.html#shared-declarative-refresh-steps
+META_REFRESH_URL_RE = re.compile(
+    r"\s*[\d.]++(?=[\s;,])\s*+[;,]?+\s*+(?:url\s*+=\s*+)?+(['\"]?)(.+?)\1\s*$", re.IGNORECASE
+)
+# GitHub Pages serves 404.html at every missing URL, so no link on it may depend on that
+# URL. Resolved from this deep one, a relative link misses however far it climbs.
+MISSING_PAGE_URL_PATH = "/no-such-section" * 20 + "/no-such-page"
 
 
 class _BuiltLinkParser(HTMLParser):
@@ -633,7 +634,7 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
         parser = _BuiltLinkParser()
         parser.feed((dist_dir / name[1:]).read_text(encoding="utf-8"))
         parser.close()
-        url_path = MISSING_PAGE_URL_PATH if name == NOT_FOUND_PAGE else name.removesuffix("index.html")
+        url_path = MISSING_PAGE_URL_PATH if name == NOT_FOUND_PAGE else re.sub(r"/index\.html$", "/", name)
         sources.append((name, parser.links))
         pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
     result = subprocess.run(
