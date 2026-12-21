@@ -157,6 +157,22 @@ ka -n web wait --for=condition=Ready pod/client --timeout=300s
 C23_REMOTE_IP=$(kb -n web get service echo -o jsonpath='{.spec.clusterIP}') && echo "cluster-b ClusterIP: $C23_REMOTE_IP"
 c23_resolves() { [[ $(ka -n web exec client -- dig +short echo.web.svc.clusterset.local 2>/dev/null) == "$C23_REMOTE_IP" ]]; }
 c23_wait 180 "echo.web.svc.clusterset.local resolves to cluster-b's ClusterIP" c23_resolves || { ka -n web exec client -- dig echo.web.svc.clusterset.local; ka -n kube-system get configmap coredns -o yaml; c23_diag; }
+c23_per_replica() {  # ask each CoreDNS replica on cluster-a for the cluster-set name
+  local ip
+  for ip in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
+    echo "CoreDNS $ip: $(ka -n web exec client -- dig +short @"$ip" echo.web.svc.clusterset.local A | tr '\n' ' ')"
+  done
+}
+c23_per_replica
+c23_remote_stable() {  # five consecutive answers through the cluster-set name
+  local i answer
+  for i in 1 2 3 4 5; do
+    answer=$(ka -n web exec client -- curl -sS --max-time 10 http://echo.web.svc.clusterset.local:8080/hostname 2>&1) || { echo "attempt $i: $answer"; return 1; }
+    [[ $answer == echo-b-* ]] || { echo "attempt $i: $answer"; return 1; }
+  done
+}
+c23_wait 180 "five consecutive answers through echo.web.svc.clusterset.local" c23_remote_stable || { c23_per_replica; false; }
+c23_per_replica
 C23_ANSWER=$(ka -n web exec client -- curl -sS --max-time 10 http://echo.web.svc.clusterset.local:8080/hostname) && echo "answer: $C23_ANSWER"
 [[ $C23_ANSWER == echo-b-* && $(kb -n web get pod "$C23_ANSWER" -o jsonpath='{.metadata.name}') == "$C23_ANSWER" ]] && echo "remote answer from cluster-b pod $C23_ANSWER"
 c23_mem
