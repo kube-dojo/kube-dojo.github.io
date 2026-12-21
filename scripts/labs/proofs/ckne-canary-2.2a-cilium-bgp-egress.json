@@ -1,0 +1,137 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/proofs/ckne-canary-2.2a-cilium-bgp-egress.md",
+  "page_sha256": "c1916f4f629c73e28efb815940102433001292d61d86d91fe3be665b0a8e2bfc",
+  "section": "## Canary",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 23,
+      "lang": "bash",
+      "sha256": "c15944452d6ea8d4bd6245247a1e675099ec624a8c852acfe830230ccc0cac3d",
+      "statements": 23,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Install Cilium with kube-proxy replacement, BGP and Egress Gateway",
+      "line": 84,
+      "lang": "bash",
+      "sha256": "02f840761e7a6375331fd89101c578ea245338613a8e3e26097edbc4015cf26a",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "enable-bgp-control-plane=true",
+        "enable-ipv4-egress-gateway=true"
+      ],
+      "verify": [
+        "k -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -Eq '^KubeProxyReplacement:[[:space:]]+True'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Start an FRR router on kind's Docker network",
+      "line": 105,
+      "lang": "bash",
+      "sha256": "570cea633e4140f5727f2c5ec272aa36bb80821b35b88ddd42a746b10afd6db7",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "bgpd=yes",
+        "bgp listen range"
+      ],
+      "verify": [
+        "docker exec \"$C22_FRR\" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Peer Cilium with the router",
+      "line": 136,
+      "lang": "bash",
+      "sha256": "7a0edbf24375e069a0203fd58ec1de793c02af3a9dc3d49d1d8819db42646cfd",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "[[ $(c22_established) == 2 ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Expose a Service and read its route on the router",
+      "line": 204,
+      "lang": "bash",
+      "sha256": "1f800b34e1321c9b9b928b9b0031d7b2936c5a4450440299b5fc200c4548b752",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "[[ -n $C22_LB && $(c22_paths | wc -w) -eq 2 ]] && c22_paths | grep -qwF \"$C22_CP_IP\" && c22_paths | grep -qwF \"$C22_WORKER_IP\"",
+        "docker exec \"$C22_FRR\" ip route show \"$C22_LB\" | grep -q nexthop"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Source IP with externalTrafficPolicy: Cluster",
+      "line": 262,
+      "lang": "bash",
+      "sha256": "7f9abeed02bf89ce4771360c3167d98744a8d9d0d587456d33b0a2acab0d9bd9",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "[[ $(grep -c . \"$C22_DIR/cluster-lb.txt\") -eq 6 ]]",
+        "seen=$(cut -d: -f1 \"$C22_DIR/cluster-cp-nodeport.txt\") && [[ -n $seen && $seen != \"$C22_FRR_IP\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Source IP with externalTrafficPolicy: Local",
+      "line": 275,
+      "lang": "bash",
+      "sha256": "73d34b34ce3bdf16df1a640f59a0f39756fbabdb8d1894d761582eeae1bed753",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "[[ $(c22_paths) == \"$C22_WORKER_IP\" ]]",
+        "[[ $(grep -c . \"$C22_DIR/local-lb.txt\") -eq 6 && $(cut -d: -f1 \"$C22_DIR/local-lb.txt\" | sort -u) == \"$C22_FRR_IP\" ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Egress Gateway: pin a Pod's exit address to the control-plane node",
+      "line": 288,
+      "lang": "bash",
+      "sha256": "a46bdb27aee89d29b6bcd7b5bdbd552bfd3433b1cead74c6be0fecf96434f273",
+      "statements": 11,
+      "run": "required",
+      "verify": [
+        "[[ $C22_BEFORE == \"$C22_WORKER_IP\" ]]",
+        "[[ $(grep -c . \"$C22_DIR/egress-after.txt\") -eq 5 && $(sort -u \"$C22_DIR/egress-after.txt\") == \"$C22_CP_IP\" ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Record what ran",
+      "line": 337,
+      "lang": "bash",
+      "sha256": "8385de69bd7268ebbaee8eacad7d46ac9f664181b184c40f581df1be3d1b9059",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Cleanup",
+      "line": 345,
+      "lang": "bash",
+      "sha256": "43c53aa4808716dee268b25286df3be11e28b3db699c03ed2b59857f028a0bd1",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "[[ ! -e $C22_DIR ]]",
+        "! docker ps -a --format '{{.Names}}' | grep -qF \"$C22_CLUSTER\""
+      ]
+    }
+  ]
+}
