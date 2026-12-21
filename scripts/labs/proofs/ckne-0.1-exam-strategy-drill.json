@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "37509e7d95ee84bdee7cadab5fe50dde9c43fefb089529c3700b2c8698d03ee4",
+  "page_sha256": "e858c41f0bc90c9095baf49e54ada24c4784513cfc3dd04aaf60fd1b118f7062",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -31,8 +31,8 @@
       "heading": "Task 1: Deploy the Service and Write the Contract",
       "line": 445,
       "lang": "bash",
-      "sha256": "0a35e0668175082d179c845c6c38d0a686d5f780cd05502cddbb8d74f31c53ea",
-      "statements": 6,
+      "sha256": "252a7441a8d8fde7e87c7b5fdfd7afb41d26c5409ff811e1cf8aa796a109f879",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "deployment.apps/web created",
@@ -51,15 +51,15 @@
     {
       "n": 3,
       "heading": "Task 2: Inject Three Faults",
-      "line": 532,
+      "line": 533,
       "lang": "bash",
-      "sha256": "da1b4280e88111c12b2dc7e47cf76982ec335fcd27fd3e6d1a6bfe757f634bf6",
-      "statements": 6,
+      "sha256": "0b5758d221dd6069ad06a8e82142373ce06f13b16603bd273b3203932b976a1a",
+      "statements": 8,
       "run": "required",
       "expect_output": [
+        "service/web patched",
         "configmap/coredns replaced",
-        "successfully rolled out",
-        "service/web patched"
+        "successfully rolled out"
       ],
       "verify": [
         "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.lokal '",
@@ -70,7 +70,7 @@
     {
       "n": 4,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 549,
+      "line": 552,
       "lang": "bash",
       "sha256": "dbafe934cd195db8528f9010c888f87d7e93f05e40cd7f98f97a76f0721be377",
       "statements": 1,
@@ -79,19 +79,21 @@
         {
           "statement": 1,
           "output": [
-            "curl: (6) Could not resolve host: web",
-            "command terminated with exit code 6"
+            "command terminated with exit code"
           ]
         }
+      ],
+      "verify": [
+        "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ ( $rc -eq 6 || $rc -eq 28 ) && $out != *Trying* ]]"
       ]
     },
     {
       "n": 5,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 555,
+      "line": 558,
       "lang": "bash",
-      "sha256": "5979a7876136e58778f278a0a1b9ab989775cc4493a03e6a26fa9ca7cb8f91dd",
-      "statements": 4,
+      "sha256": "dbec92575a02405e4cfb34e67d2bc690aed6af066ee7f0e31dbf516e91a090d0",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "search drill.svc.cluster.local",
@@ -99,6 +101,7 @@
         "kubernetes cluster.lokal in-addr.arpa ip6.arpa"
       ],
       "verify": [
+        "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ ( $rc -eq 6 || $rc -eq 28 ) && $out != *Trying* ]]",
         "[[ $(drill -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}{\"\\n\"}{end}' | grep -c '^true$') -ge 1 ]]",
         "[[ $(drill -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -ge 1 ]]"
       ]
@@ -106,9 +109,9 @@
     {
       "n": 6,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 573,
+      "line": 577,
       "lang": "bash",
-      "sha256": "9396beacdc5ff12bdb05b4ec053dfef7b4243d18c83c6fbb817b949ef09990dc",
+      "sha256": "b2c82f8cd1a82da6ba68d7b754977287d45ec8634c7fb4ef85c4a9d3d81a6987",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -133,7 +136,7 @@
     {
       "n": 7,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 587,
+      "line": 591,
       "lang": "bash",
       "sha256": "9fc749a8f1a6d5063b05c5072564564649cc12bcfb565c88e124c7fd2f61a6b6",
       "statements": 5,
@@ -147,14 +150,14 @@
         "-j REJECT"
       ],
       "verify": [
-        "[[ -z $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints}') ]]",
+        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 0 ]]",
         "[[ $(drill get pods -l app=web --no-headers | grep -c ' Running ') -eq 2 ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 599,
+      "line": 603,
       "lang": "bash",
       "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
       "statements": 4,
@@ -179,7 +182,7 @@
     {
       "n": 9,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 612,
+      "line": 616,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -201,7 +204,7 @@
     {
       "n": 10,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 620,
+      "line": 624,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -217,7 +220,7 @@
     {
       "n": 11,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 635,
+      "line": 639,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -234,7 +237,7 @@
     {
       "n": 12,
       "heading": "Task 8: Host Routine on Paper",
-      "line": 697,
+      "line": 701,
       "lang": "text",
       "sha256": "bd5d9fbdf178b0d38c4b18f6e2240acd294c4e008cec4bd73d7f5534d1447f67",
       "run": "skip",
@@ -243,7 +246,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 730,
+      "line": 734,
       "lang": "bash",
       "sha256": "bfdb3c0f48277c16b6648c1fa484d517f99063102bb60c3755f4ce2d573b1019",
       "statements": 2,
