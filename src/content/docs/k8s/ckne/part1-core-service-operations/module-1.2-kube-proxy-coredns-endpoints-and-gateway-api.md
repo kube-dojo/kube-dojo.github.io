@@ -611,7 +611,8 @@ svclab -n kube-system rollout restart daemonset/kube-proxy
 svclab -n kube-system rollout status daemonset/kube-proxy --timeout=180s
 for svclab_node in "${SVCLAB_CP:?run the Setup block first}" "$SVCLAB_WORKER"; do
   for svclab_try in $(seq 1 30); do
-    docker exec "$svclab_node" nft list map ip kube-proxy service-ips 2>/dev/null | grep -q -F -- "$SVCLAB_SVC" && break
+    [[ $(docker exec "$svclab_node" nft list tables | grep -c ' kube-proxy$') -eq 2 ]] &&
+      docker exec "$svclab_node" nft list map ip kube-proxy service-ips 2>/dev/null | grep -q -F -- "$SVCLAB_SVC" && break
     sleep 2
   done
   echo "$svclab_node: $(docker exec "$svclab_node" nft list tables | grep -c ' kube-proxy$') kube-proxy tables"
@@ -622,7 +623,7 @@ docker exec "$SVCLAB_WORKER" iptables-save -t nat | awk '/^:KUBE-SVC-/ {n++} END
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 ```
 
-Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes. The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node for the Service to appear in kube-proxy's map; then each node reports `2 kube-proxy tables` (`ip` and `ip6`). Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`.
+Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes. The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node until both kube-proxy tables, `ip` and `ip6`, exist and the Service is in the `ip` table's map (in one hosted run the `ip6` table appeared a moment after the `ip` one); then each node reports `2 kube-proxy tables`. Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`.
 
 <details>
 <summary>Solution notes for Task 2</summary>
