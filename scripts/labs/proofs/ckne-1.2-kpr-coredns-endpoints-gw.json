@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "a80f617974e61e3f6d7d156119f50ab325fef87d8be73a4614a5e81bf3631d7c",
+  "page_sha256": "38ddd780fd5d4d5acc881b839cdba594f1c7183d8bb8a72c060aadb88d2748ff",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -131,126 +131,325 @@
       "heading": "Task 3: Replace kube-proxy with Cilium",
       "line": 639,
       "lang": "bash",
-      "sha256": "a7112fcb9ea618a991b8dc8dc8f7d2191da8ce8d8dbc9d8faecabebd24830454",
-      "statements": 17,
-      "run": "required"
+      "sha256": "0de07f09f5b91a32a646585cda675414ad0d067f291ba52089ab6979d3543d56",
+      "statements": 18,
+      "run": "required",
+      "expect_output": [
+        "daemonset.apps \"kube-proxy\" deleted from kube-system namespace",
+        "configmap \"kube-proxy\" deleted from kube-system namespace",
+        "kube-proxy tables removed on ckne-svclab-",
+        "Release \"cilium\" has been upgraded",
+        "daemon set \"cilium\" successfully rolled out",
+        "deployment \"cilium-operator\" successfully rolled out",
+        "worker agent: cilium-",
+        "Status:               True",
+        "Socket LB:            Enabled",
+        "Mode:                 SNAT",
+        "NodePort:       Enabled (Range: 30000-32767)",
+        "LoadBalancer:   Enabled",
+        "answered from the Pod: 3 of 3",
+        "answered from the node: 3 of 3",
+        "0 flow entries have been shown"
+      ],
+      "verify": [
+        "[[ $(docker exec \"$SVCLAB_CP\" nft list tables | grep -c kube-proxy) -eq 0 && $(docker exec \"$SVCLAB_WORKER\" nft list tables | grep -c kube-proxy) -eq 0 ]]",
+        "! svclab -n kube-system get daemonset kube-proxy",
+        "[[ $svclab_ok -eq 3 ]]",
+        "[[ $(svclab -n kube-system get configmap cilium-config -o jsonpath='{.data.kube-proxy-replacement}') == true ]]"
+      ]
     },
     {
       "n": 7,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 666,
+      "line": 667,
       "lang": "bash",
       "sha256": "56e15965cf67472defdbe3e608db92d62ddff5a5731080551f9bbe2e8b9813a5",
       "statements": 7,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "ciliumloadbalancerippool.cilium.io/lab-pool created",
+        "deployment.apps/solo created",
+        "service/solo created",
+        "deployment \"solo\" successfully rolled out",
+        "service/solo condition met",
+        "solo: load balancer 10.250.0.",
+        "-control-plane: 503 {\"service\":{\"namespace\":\"net-lab\",\"name\":\"solo\"},\"localEndpoints\":0}",
+        "-worker: 200 {\"service\":{\"namespace\":\"net-lab\",\"name\":\"solo\"},\"localEndpoints\":1}",
+        "solo-"
+      ],
+      "verify": [
+        "[[ $SVCLAB_LB =~ ^10\\.250\\.0\\.(1[0-9]|20)$ && -n $SVCLAB_HCNP ]]",
+        "[[ $(svclab exec client -- curl -s --max-time 5 \"http://$SVCLAB_LB/hostname\") == solo-* ]]"
+      ]
     },
     {
       "n": 8,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 730,
+      "line": 731,
       "lang": "bash",
       "sha256": "60917178e11adcec326c446e0e6e0caa3b86e6bcd26d9d30cd9732e8dbb7842d",
       "statements": 10,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "saved 23 lines",
+        "CoreDNS image: registry.k8s.io/coredns/coredns:v1.14.6",
+        "configmap/corp-dns created",
+        "pod/corp-dns created",
+        "service/corp-dns created",
+        "pod/corp-dns condition met",
+        "corp-dns answers app.corp.example: 10.99.0.42",
+        ">     hosts {",
+        ">         192.0.2.10 legacy.lab.internal",
+        ">         fallthrough",
+        ">     rewrite name exact db.lab.internal web.net-lab.svc.cluster.local answer auto",
+        "> corp.example:53 {",
+        ">     forward . 10.96."
+      ],
+      "verify": [
+        "[[ $svclab_r == 10.99.0.42 ]]",
+        "declare -F svclab_dns_wait >/dev/null"
+      ]
     },
     {
       "n": 9,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 809,
+      "line": 810,
       "lang": "bash",
       "sha256": "5a68d2cf78e7a37226f48d41bd2da85874ada8d47b2f8a847eb5a052b6e99c8c",
       "statements": 5,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "configmap/coredns configured",
+        ": 1 x Reloading complete",
+        "192.0.2.10",
+        "db.lab.internal.",
+        "10.99.0.42"
+      ],
+      "verify": [
+        "[[ $(svclab exec client -- dig +short legacy.lab.internal) == 192.0.2.10 ]]",
+        "[[ $(svclab exec client -- dig +short db.lab.internal) == \"$SVCLAB_SVC\" ]]",
+        "svclab exec client -- dig +noall +answer db.lab.internal | grep -q '^db\\.lab\\.internal\\.'",
+        "[[ $(svclab exec client -- dig +short app.corp.example) == 10.99.0.42 ]]",
+        "[[ $(for p in $(svclab -n kube-system get pods -l k8s-app=kube-dns -o name); do svclab -n kube-system logs \"$p\" | grep -c -F 'Reloading complete'; done | sort -u) == 1 ]]"
+      ]
     },
     {
       "n": 10,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 822,
+      "line": 823,
       "lang": "bash",
       "sha256": "579674d91bd07eae061ef7c2041ad69f196476c7938188fce7c033dcae92e7ad",
       "statements": 11,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        ">     hostz",
+        "configmap/coredns configured",
+        ": 1 x Corefile changed but reload failed",
+        "[ERROR] plugin/reload: Corefile changed but reload failed:",
+        "Unknown directive 'hostz'",
+        "192.0.2.10",
+        "Running",
+        "configmap/corefile-check created",
+        "pod/corefile-check created",
+        "pod/corefile-check condition met",
+        "/etc/coredns/Corefile:32 - Error during parsing: Unknown directive 'hostz'"
+      ],
+      "verify": [
+        "[[ $(svclab -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.status.containerStatuses[0].restartCount}{\"\\n\"}{end}' | sort -u) == 0 ]]",
+        "[[ $(svclab get pod corefile-check -o jsonpath='{.status.phase}') == Failed ]]",
+        "[[ $(svclab exec client -- dig +short legacy.lab.internal) == 192.0.2.10 ]]"
+      ]
     },
     {
       "n": 11,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 856,
+      "line": 857,
       "lang": "bash",
       "sha256": "6826dd38bb859e1469d88a4b48f77f13bd48fcb2acab75f76c7bf2672e35f117",
       "statements": 8,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "configmap/coredns configured",
+        ": 2 x Reloading complete",
+        "legacy.lab.internal: ''",
+        "deployment.apps/coredns restarted",
+        "deployment \"coredns\" successfully rolled out",
+        "pod \"corefile-check\" deleted",
+        "configmap \"corefile-check\" deleted"
+      ],
+      "verify": [
+        "[[ $(svclab exec client -- dig +short web.net-lab.svc.cluster.local) == \"$SVCLAB_SVC\" ]]",
+        "[[ -z $(svclab exec client -- dig +short legacy.lab.internal) ]]",
+        "cmp -s <(svclab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}') \"$SVCLAB_DIR/files/Corefile.orig\""
+      ]
     },
     {
       "n": 12,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 881,
+      "line": 882,
       "lang": "bash",
       "sha256": "0debe0d37f937dff925f87f79b5039d40d84abf8d8a37b348e70d02ac622e316",
       "statements": 9,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/avail created",
+        "service/avail created",
+        "service/avail-peers created",
+        "condition met",
+        "0/1",
+        "ContainersReady=True Ready=False",
+        "zone=zone-a ready=false serving=false terminating=false",
+        "zone=zone-b ready=false serving=false terminating=false",
+        "zone=zone-a ready=true serving=false terminating=false",
+        "zone=zone-b ready=true serving=false terminating=false",
+        "avail: no ready endpoint answered"
+      ],
+      "verify": [
+        "[[ $(svclab exec client -- dig +short avail-peers.net-lab.svc.cluster.local | wc -l) -eq 2 ]]",
+        "[[ $(svclab get pods -l app=avail -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u | wc -l) -eq 2 ]]"
+      ]
     },
     {
       "n": 13,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 948,
+      "line": 949,
       "lang": "bash",
-      "sha256": "e81b8af48833eba44320c8401ce5e2bfd74f7fb4ac4b33034ef48f606e376bd4",
-      "statements": 7,
-      "run": "required"
+      "sha256": "3157e9a4f3e60d95ab89fbc733ace0d4f794503c5ac79f182c73df6580a56816",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "patched",
+        "condition met",
+        "zone=zone-b ready=true serving=true terminating=false forZones=zone-b",
+        "zone=zone-a ready=true serving=true terminating=false forZones=zone-a",
+        "avail Pod in zone-b: avail-",
+        "      8 avail-",
+        "service/avail patched",
+        "forZones=zone-b forNodes=ckne-svclab-",
+        "forZones=zone-a forNodes=ckne-svclab-"
+      ],
+      "verify": [
+        "svclab_slices avail | grep -q \"forNodes=$SVCLAB_WORKER\" && svclab_slices avail | grep -q \"forNodes=$SVCLAB_CP\"",
+        "[[ $(for i in 1 2 3 4 5 6; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort -u) == \"$SVCLAB_LOCAL\" ]]"
+      ]
     },
     {
       "n": 14,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 966,
+      "line": 967,
       "lang": "bash",
       "sha256": "783e65b7f8edcff3091ec9b747db67ab20d96ef8c6a1543b63c00d7658d761ec",
       "statements": 5,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "deleted from net-lab namespace",
+        "zone=zone-b ready=false serving=true terminating=true",
+        "zone=zone-a ready=true serving=true terminating=false",
+        "zone=zone-b ready=false serving=false terminating=false",
+        "      6 avail-",
+        "Terminating"
+      ]
     },
     {
       "n": 15,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 987,
+      "line": 988,
       "lang": "bash",
       "sha256": "a33c8acb8f9d65bf2642313aad9b2bff7311614bf001b0860b8be2c31db40958",
       "statements": 9,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "deployment.apps/envoy-gateway condition met",
+        "v1.6.1 experimental",
+        "gateway.networking.k8s.io/v1   true         ReferenceGrant",
+        "gateway.networking.k8s.io/v1   true         HTTPRoute",
+        "gateway.networking.k8s.io/v1   true         GRPCRoute",
+        "namespace/gw-infra created",
+        "namespace/shop created",
+        "deployment.apps/catalog created",
+        "service/catalog exposed",
+        "deployment \"catalog\" successfully rolled out"
+      ]
     },
     {
       "n": 16,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1004,
+      "line": 1005,
       "lang": "bash",
       "sha256": "3f6c26e1548160fbcdaa48a83dcff1b92d70d7f7a5668a916cd491fc69a4e9cf",
       "statements": 9,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "gatewayclass.gateway.networking.k8s.io/lab-eg created",
+        "gateway.gateway.networking.k8s.io/lab-gw created",
+        "httproute.gateway.networking.k8s.io/app created",
+        "gatewayclass.gateway.networking.k8s.io/lab-eg condition met",
+        "gateway.gateway.networking.k8s.io/lab-gw condition met",
+        "lab-gw   lab-eg   10.250.0.",
+        "Accepted=False NotAllowedByListeners",
+        "ResolvedRefs=False RefNotPermitted"
+      ],
+      "verify": [
+        "declare -F svclab_route >/dev/null"
+      ]
     },
     {
       "n": 17,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1070,
+      "line": 1071,
       "lang": "bash",
-      "sha256": "308122b1d801b289447643e498c23cd0af5a9d0615221a87cfa301aaa44ed0a4",
-      "statements": 5,
-      "run": "required"
+      "sha256": "965e242cbc982b32a5f85777d7f293f20da16fee763741e5d66ff1e689f5f37f",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "namespace/net-lab labeled",
+        "Accepted=True Accepted",
+        "ResolvedRefs=False RefNotPermitted",
+        "Gateway address: 10.250.0.",
+        "/hostname -> 200",
+        "/shop/hostname -> 500"
+      ]
     },
     {
       "n": 18,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1083,
+      "line": 1086,
       "lang": "bash",
       "sha256": "af1e987e78aeffa9c59ca6466633a25587f85a3b1d87fb8c9cd50270473880e7",
       "statements": 12,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "referencegrant.gateway.networking.k8s.io/allow-net-lab-routes created",
+        "Accepted=True Accepted",
+        "ResolvedRefs=True ResolvedRefs",
+        "/shop/hostname -> 200",
+        "catalog-",
+        "shop",
+        "web-",
+        "other host -> 404"
+      ],
+      "verify": [
+        "[[ $(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' \"http://$SVCLAB_GW/shop/header?key=X-Lab-Route\") == shop ]]",
+        "[[ $(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' \"http://$SVCLAB_GW/shop/hostname\") == catalog-* ]]",
+        "[[ $(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' \"http://$SVCLAB_GW/hostname\") == web-* ]]"
+      ]
     },
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1150,
+      "line": 1153,
       "lang": "bash",
-      "sha256": "0e0124c562b20c72213bbc0d000a56abd6dde71c585e9ddc4f08703f2eea5751",
+      "sha256": "a27f2ed0e162aa098bfc842c90a8d8b8fc150527a301fea656ebe303b097216f",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckne-svclab-",
+        "Removed kind cluster ckne-svclab-"
+      ],
+      "verify": [
+        "[[ -z ${SVCLAB_DIR:-} && -z ${SVCLAB_CLUSTER:-} ]]"
+      ]
     }
   ]
 }

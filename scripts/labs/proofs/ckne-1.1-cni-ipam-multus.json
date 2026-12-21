@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "0e694a012d4ec068f24c97f88978d1edbfc1008b245a6b774320ba2bec706c32",
+  "page_sha256": "209b4b24876643f39a57eba76be43051c30e2c87ed0126ce99d77a81ecd9a77c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -341,7 +341,7 @@
       "heading": "Cleanup",
       "line": 1006,
       "lang": "bash",
-      "sha256": "8135e668054db11b13bee7bbafe0cb3469bcc6656798a589d5793224b0d25251",
+      "sha256": "f050ed1ccba1ff12ec5f7e5e36949e98537c1631f327efbc680abbbf5a9fac40",
       "statements": 2,
       "run": "required",
       "expect_output": [

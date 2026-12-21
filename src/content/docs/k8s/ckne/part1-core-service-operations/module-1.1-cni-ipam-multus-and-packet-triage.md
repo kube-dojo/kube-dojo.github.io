@@ -1030,7 +1030,7 @@ netlab_cleanup() {
   unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_CP NETLAB_WORKER NETLAB_AGENT NETLAB_STUCK \
     NETLAB_NET1_A NETLAB_IP_A NETLAB_IP_B NETLAB_SANDBOX NETLAB_PID NETLAB_IFLINK NETLAB_VETH NETLAB_SVC \
     netlab_minor netlab_helm_version netlab_seen netlab_ev netlab_try netlab_ipam netlab_arch netlab_sum netlab_node \
-    netlab_code netlab_cap_pid netlab_cap_out
+    netlab_code netlab_cap_pid netlab_cap_out netlab_alloc netlab_running
   unset -f netlab netlab_helm netlab_get netlab_capture netlab_capture_read
 }
 if ! netlab_cleanup; then
@@ -1078,4 +1078,4 @@ All sources were checked on 2026-12-20. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 1.2 (in progress) covers kube-proxy and its eBPF replacement, CoreDNS customization, endpoint availability and the Gateway API, starting from the question this module's lab left open: where the Service translation happened. Until it is published, the [Part 1 overview](/k8s/ckne/part1-core-service-operations/) lists the existing lessons that cover those competencies.
+[Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) covers kube-proxy and its eBPF replacement, CoreDNS customization, endpoint availability and the Gateway API, starting from the question this module's lab left open: where the Service translation happened.

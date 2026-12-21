@@ -8,7 +8,7 @@ sidebar:
 >
 > **Time to Complete**: 60-75 minutes for the reading; allow about 45 minutes more for the hands-on exercise. Both are unmeasured planning estimates; cluster creation and image pulls are excluded.
 >
-> **Prerequisites**: [Module 1.1: CNI Configuration, IPAM, Multus & Packet-Level Triage](../module-1.1-cni-ipam-multus-and-packet-triage/), [CKA 3.1: Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/), [CKA 3.3: DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/) and [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/)
+> **Prerequisites**: [Module 1.1: CNI Configuration, IPAM, Multus & Packet-Level Triage](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), [CKA 3.1: Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/), [CKA 3.3: DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/) and [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/)
 >
 > **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on lab pins the Kubernetes 1.37 kind node image that matches that version on 2026-12-20. <!-- exam-version-literal: example 1.37 -->
 
@@ -190,9 +190,9 @@ corp.example:53 {
 
 ### Reload, per replica
 
-The `reload` plugin checks the Corefile every 30 seconds, with up to 15 seconds of jitter, and applies a changed file without a restart. Before that, the kubelet has to update the ConfigMap's file inside each CoreDNS Pod, which takes its own time; the Kubernetes page says to allow two minutes. In the lab's hosted runs, the first query that saw the change came about 50 seconds after the edit.
+The `reload` plugin checks the Corefile every 30 seconds, with up to 15 seconds of jitter, and applies a changed file without a restart. Before that, the kubelet has to update the ConfigMap's file inside each CoreDNS Pod, which takes its own time; the Kubernetes page says to allow two minutes. In the lab's first trial run, the first query that saw the change came 47 seconds after the edit.
 
-Each CoreDNS replica reloads on its own schedule. While one has the new Corefile and another has the old one, the Service spreads queries across both, and answers disagree. In the lab's first trial run, `dig` returned the new `hosts` answer while a resolver lookup of the rewritten name, sent to the other replica, still failed. Prove a change from each replica's log, not from one lucky query. Each successful reload logs `Reloading` and then `Reloading complete`.
+Each CoreDNS replica reloads on its own schedule. While one has the new Corefile and another has the old one, the Service spreads queries across both, and answers can disagree. In the lab's first trial run, that first successful query came while only one of the two replicas had logged the reload. Prove a change from each replica's log, not from one lucky query. Each successful reload logs `Reloading` and then `Reloading complete`.
 
 ### A Corefile that does not parse
 
@@ -346,8 +346,8 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 
 - **Cilium translates ClusterIP traffic even when you leave kube-proxy in place.** With `kubeProxyReplacement=false`, its agent still load-balances ClusterIP traffic from Pods, per packet, in eBPF. In the lab, kube-proxy's `KUBE-SVC-*` counters stayed at zero for six requests from a Pod and counted five requests from the node.
 - **kube-proxy cleans up after its other modes.** In the lab, switching kube-proxy to `nftables` and restarting it left no `KUBE-SVC-*` chain in iptables, because kube-proxy removes the other modes' rules when it starts.
-- **One healthy DNS answer proves one replica.** CoreDNS replicas reload independently, and in the lab's first trial run, two queries made after the change, which landed on different replicas, disagreed for several seconds.
-- **The health check node port is a plain HTTP endpoint you can curl.** In the lab, Cilium answered `{"service":{"namespace":"net-lab","name":"solo"},"localEndpoints":1}` with 200 on the node that runs the backend, and the same body with `localEndpoints":0` and 503 on the other node.
+- **One healthy DNS answer proves one replica.** CoreDNS replicas reload independently. In the lab's first trial run, `dig` already returned the new answer while only one of the two replicas had logged `Reloading complete`.
+- **The health check node port is a plain HTTP endpoint you can curl.** In the lab, Cilium answered `{"service":{"namespace":"net-lab","name":"solo"},"localEndpoints":1}` with 200 on the node that runs the backend, and the same body with `"localEndpoints":0` and 503 on the other node.
 
 ---
 
@@ -622,7 +622,7 @@ docker exec "$SVCLAB_WORKER" iptables-save -t nat | awk '/^:KUBE-SVC-/ {n++} END
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 ```
 
-Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes. The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node for the Service to appear in kube-proxy's map; then each node reports `2 kube-proxy tables` (`ip` and `ip6`). Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`. In the hosted runs each kube-proxy Pod also logged `Failed to list existing sets` errors at start; the table, the map and the requests show that it programmed the rules anyway.
+Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes. The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node for the Service to appear in kube-proxy's map; then each node reports `2 kube-proxy tables` (`ip` and `ip6`). Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`.
 
 <details>
 <summary>Solution notes for Task 2</summary>
@@ -653,12 +653,13 @@ SVCLAB_AGENT=$(svclab -n kube-system get pods -l k8s-app=cilium --field-selector
   echo "worker agent: $SVCLAB_AGENT"
 svclab -n kube-system exec "$SVCLAB_AGENT" -c cilium-agent -- cilium-dbg status --verbose | sed -n '/^KubeProxyReplacement Details:/,/^  Annotations:/p'
 svclab_ok=0; for svclab_try in 1 2 3; do svclab exec client -- curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the Pod: $svclab_ok of 3"
+docker exec "$SVCLAB_WORKER" conntrack -D -p tcp -d "$SVCLAB_SVC" || echo "no earlier entries to delete"
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 docker exec "$SVCLAB_WORKER" nft list tables
 ```
 
-Expected results: both `delete` commands report the object `deleted from kube-system namespace`, and each node prints `kube-proxy tables removed on <node>`. Helm reports `Release "cilium" has been upgraded`, and both rollouts complete. The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod and from the node both succeed, `3 of 3`, and `conntrack` finds `0 flow entries` for the ClusterIP even for the node's own requests: socket-level load balancing connected those sockets straight to a backend. `nft list tables` no longer lists a `kube-proxy` table.
+Expected results: both `delete` commands report the object `deleted from kube-system namespace`, and each node prints `kube-proxy tables removed on <node>`. Helm reports `Release "cilium" has been upgraded`, and both rollouts complete. The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries the node's requests in Tasks 1 and 2 left behind (they stay in `TIME_WAIT` for up to two minutes; on a slow machine they may have expired already, and the block says so). The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP: socket-level load balancing connected those sockets straight to a backend, so no packet addressed to the ClusterIP reached netfilter. `nft list tables` no longer lists a `kube-proxy` table.
 
 Next, give `LoadBalancer` Services addresses with Cilium's LB IPAM, and read the health check node port of a Service with `externalTrafficPolicy: Local` whose only backend runs on the worker.
 
@@ -801,7 +802,7 @@ svclab_dns_wait() {  # usage: svclab_dns_wait <log text> <count>
 }
 ```
 
-Expected results: `saved 22 lines` and the CoreDNS image, `registry.k8s.io/coredns/coredns:v1.14.6` on the pinned node image. The `corp-dns` objects are created and its Pod is Ready, and `corp-dns answers app.corp.example: 10.99.0.42`. The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. The first direct query can fail with `host unreachable` while the new Service is being programmed; the loop retries for up to 30 seconds.
+Expected results: `saved 23 lines` and the CoreDNS image, `registry.k8s.io/coredns/coredns:v1.14.6` on the pinned node image. The `corp-dns` objects are created and its Pod is Ready, and `corp-dns answers app.corp.example: 10.99.0.42`. The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. The first direct query can fail with `host unreachable` while the new Service is being programmed; the loop retries for up to 30 seconds.
 
 Apply the new Corefile, wait for every replica, and test the three names.
 
@@ -950,15 +951,15 @@ for svclab_p in $(svclab get pods -l app=avail -o name); do
     -p='[{"op":"add","path":"/status/conditions/-","value":{"type":"lab.kubedojo.io/registered","status":"True","reason":"LabRegistered"}}]'
 done
 svclab wait --for=condition=Ready pod -l app=avail --timeout=60s
-svclab_slices avail
+for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c 'ready=true serving=true terminating=false forZones=zone-') -eq 2 ]] && break; sleep 2; done; svclab_slices avail
 SVCLAB_LOCAL=$(svclab get pods -l app=avail --field-selector spec.nodeName="${SVCLAB_WORKER:?run the Setup block first}" -o jsonpath='{.items[0].metadata.name}') &&
   echo "avail Pod in zone-b: $SVCLAB_LOCAL"
 for svclab_try in 1 2 3 4 5 6 7 8; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort | uniq -c
 svclab patch service avail -p '{"spec":{"trafficDistribution":"PreferSameNode"}}'
-svclab_slices avail
+for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c "forNodes=$SVCLAB_CLUSTER-") -eq 2 ]] && break; sleep 2; done; svclab_slices avail
 ```
 
-Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client`, on the worker, reach the zone-b Pod. The endpoint slice controller is asynchronous: if a line still shows the old hints, run `svclab_slices avail` again. After the patch to `PreferSameNode`, each endpoint carries `forNodes` with its own node's name instead.
+Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client`, on the worker, reach the zone-b Pod. After the patch to `PreferSameNode`, each endpoint also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so each loop waits up to 20 seconds for them before printing.
 
 Finally, delete the zone-b Pod, and read the endpoints during its 20-second `preStop` sleep.
 
@@ -1062,7 +1063,7 @@ svclab_route() {  # usage: svclab_route: print the app route's conditions for it
 for svclab_try in $(seq 1 30); do svclab_route | grep -q '^Accepted=' && break; sleep 2; done; svclab_route
 ```
 
-Expected results: the class, the Gateway and the route are created. The class reports `condition met` for `Accepted`, and the Gateway for `Programmed`, with an `ADDRESS` from the lab pool. The route's status shows `Accepted=False NotAllowedByListeners`: `net-lab` does not carry the label the listener selects.
+Expected results: the class, the Gateway and the route are created. The class reports `condition met` for `Accepted`, and the Gateway for `Programmed`, with an `ADDRESS` from the lab pool. The route's status shows two problems at once: `Accepted=False NotAllowedByListeners`, because `net-lab` does not carry the label the listener selects, and `ResolvedRefs=False RefNotPermitted`, because nothing permits the reference to `shop`.
 
 Fix the attachment, then test both rules.
 
@@ -1070,12 +1071,14 @@ Fix the attachment, then test both rules.
 svclab label namespace net-lab gateway-access=true
 for svclab_try in $(seq 1 30); do svclab_route | grep -q '^Accepted=True' && break; sleep 2; done; svclab_route
 SVCLAB_GW=$(svclab -n gw-infra get gateway lab-gw -o jsonpath='{.status.addresses[0].value}') && echo "Gateway address: $SVCLAB_GW"
-for svclab_path in /hostname /shop/hostname; do
-  echo "$svclab_path -> $(svclab exec client -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW$svclab_path")"
-done
+for svclab_try in $(seq 1 15); do
+  svclab_code=$(svclab exec client -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/hostname") && [[ $svclab_code == 200 ]] && break
+  sleep 2
+done; echo "/hostname -> $svclab_code"
+echo "/shop/hostname -> $(svclab exec client -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/shop/hostname")"
 ```
 
-Expected results: `namespace/net-lab labeled`, then `Accepted=True Accepted` and `ResolvedRefs=False RefNotPermitted`. The route attached, but its reference to a Service in `shop` is not permitted. `/hostname -> 200` reaches `web`, and `/shop/hostname -> 500`: the data plane answers the forbidden backend's requests with an error.
+Expected results: `namespace/net-lab labeled`, then `Accepted=True Accepted` while `ResolvedRefs=False RefNotPermitted` remains. The route attached, but its reference to a Service in `shop` is still not permitted. `/hostname -> 200` reaches `web` (the loop waits up to 30 seconds while the proxy receives the route), and `/shop/hostname -> 500`: the data plane answers the forbidden backend's requests with an error.
 
 Grant the reference in the `shop` namespace, and test the filters.
 
@@ -1120,7 +1123,7 @@ Use these cards to practise the troubleshooting outcome on cases the tasks did n
 <details>
 <summary>Check what the health check node port answers</summary>
 
-Both nodes answer 200 with `localEndpoints":1`, because each node runs one `web` Pod. Scale the Deployment to one replica and the node without a Pod switches to 503 with `localEndpoints":0`. A load balancer polling the port would follow the Pods.
+Both nodes answer 200 with `"localEndpoints":1`, because each node runs one `web` Pod. Scale the Deployment to one replica and the node without a Pod switches to 503 with `"localEndpoints":0`. A load balancer polling the port would follow the Pods.
 
 </details>
 
@@ -1174,7 +1177,7 @@ svclab_cleanup() {
   unset SVCLAB_CREATED SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_CP SVCLAB_WORKER SVCLAB_AGENT SVCLAB_SVC \
     SVCLAB_LB SVCLAB_HCNP SVCLAB_COREDNS_IMG SVCLAB_CORP SVCLAB_LOCAL SVCLAB_GW \
     svclab_minor svclab_helm_version svclab_chain svclab_ok svclab_try svclab_node svclab_ip svclab_r svclab_p \
-    svclab_path svclab_code
+    svclab_code
   unset -f svclab svclab_helm svclab_dns_wait svclab_slices svclab_route
 }
 if ! svclab_cleanup; then
