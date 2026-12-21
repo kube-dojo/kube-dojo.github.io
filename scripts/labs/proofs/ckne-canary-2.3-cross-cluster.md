@@ -160,10 +160,21 @@ c23_wait 180 "echo.web.svc.clusterset.local resolves to cluster-b's ClusterIP" c
 c23_per_replica() {  # ask each CoreDNS replica on cluster-a for the cluster-set name
   local ip
   for ip in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
-    echo "CoreDNS $ip: $(ka -n web exec client -- dig +short @"$ip" echo.web.svc.clusterset.local A | tr '\n' ' ')"
+    echo "CoreDNS $ip: $(ka -n web exec client -- dig @"$ip" echo.web.svc.clusterset.local A +noall +comments +answer | grep -oE 'status: [A-Z]+|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | tr '\n' ' ')"
   done
 }
 c23_per_replica
+ka -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -E 'clusterset|forward|cache|reload'
+for p in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].metadata.name}'); do echo "== $p"; ka -n kube-system logs "$p" | grep -iE 'reload' | tail -3 || true; done
+c23_all_replicas() {  # every CoreDNS replica on cluster-a answers with cluster-b's ClusterIP
+  local ip
+  for ip in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
+    [[ $(ka -n web exec client -- dig +short @"$ip" echo.web.svc.clusterset.local A) == "$C23_REMOTE_IP" ]] || return 1
+  done
+}
+c23_wait 240 "every CoreDNS replica on cluster-a answers the cluster-set name" c23_all_replicas || { c23_per_replica; false; }
+c23_per_replica
+for p in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].metadata.name}'); do echo "== $p"; ka -n kube-system logs "$p" | grep -iE 'reload' | tail -3 || true; done
 c23_remote_stable() {  # five consecutive answers through the cluster-set name
   local i answer
   for i in 1 2 3 4 5; do
