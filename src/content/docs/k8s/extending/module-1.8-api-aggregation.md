@@ -98,6 +98,8 @@ flowchart TD
     end
 ```
 
+The diagram uses the `metrics.k8s.io/v1beta1` path. That version is still available in Kubernetes 1.38, which [removed only the deprecated and unused `metrics.k8s.io/v1alpha1` types](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L367). [`metrics.k8s.io/v1` went Stable in Kubernetes 1.37](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#removal-of-the-metrics-k8s-io-v1alpha1-and-apidiscovery-k8s-io-v2beta1-apis), so it is the Stable version to target in new clients. Run `kubectl api-versions | grep metrics.k8s.io` to see which versions the metrics server in your cluster registers.
+
 The diagram also hints at the main security boundary. Your backend is not trusted simply because it is a Service in the cluster, and incoming identity headers are not trustworthy unless your server verifies that the request came from the aggregator front proxy. A direct call from another pod must not be able to forge `X-Remote-User: cluster-admin` and receive privileged data. That is why TLS, request-header authentication, auth delegation, network exposure, and RBAC are part of the design rather than deployment details you can bolt on later.
 
 Notice that the aggregator does not make the backend magically stateless or safe. It gives the backend a place in the Kubernetes request path and a way to participate in discovery. Your server still owns its storage error handling, timeout budget, response size, and resource model. A slow backend query can become a slow Kubernetes API call for this group, so design timeouts and cache boundaries before users build automation that assumes the API responds like a native object store.
@@ -178,7 +180,9 @@ This staged approach mirrors how native API features depend on one another. Disc
 | `/apis/{group}/{version}/namespaces/{ns}/{resource}` | List namespaced resources | If namespaced |
 | `/apis/{group}/{version}/namespaces/{ns}/{resource}/{name}` | Get single resource | Yes |
 | `/healthz` | Health check | Yes |
-| `/openapi/v2` or `/openapi/v3` | OpenAPI schema | Recommended |
+| `/openapi/v3` | OpenAPI schema | Recommended (kubectl 1.38 reads only v3 by default) |
+
+Serve `/openapi/v3` natively. Since Kubernetes 1.38, kubectl no longer downloads `/openapi/v2`: [client-side validation stopped using it](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L742), and [`kubectl explain` no longer falls back to v2 when v3 is unavailable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L760). Only the deprecated `kubectl explain --output=plaintext-openapiv2` option still reads v2 ([release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#kubectl-stops-using-the-openapi-v2-schema)). kubectl therefore reads schemas from the main API server's `/openapi/v3`. If your extension server returns 404 for `/openapi/v3`, kube-aggregator [downloads its `/openapi/v2` document, converts it to v3 and publishes the result](https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/kube-aggregator/pkg/controllers/openapiv3/aggregator/aggregator.go#L165-L195). A v2-only backend still shows up in `kubectl explain`, but the converted schema can carry only what OpenAPI v2 can express. Treat `/openapi/v2` as a legacy fallback, not as the contract you design.
 
 The project structure separates the concerns you would expect in a small API server. Types define the JSON shape clients see, storage defines how records are found, handlers translate HTTP paths into Kubernetes-style responses, and the main entry point wires TLS and routing together. In a production server you would probably use the Kubernetes generic apiserver libraries or a framework, but a small direct HTTP implementation is useful because it reveals the exact protocol obligations that frameworks otherwise hide.
 
@@ -1332,6 +1336,11 @@ kind delete cluster --name aggregation-lab
 - [Kubernetes API Aggregation Layer](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/) — Best high-level reference for what the aggregation layer is, how APIService registration works, and the discovery latency requirement.
 - [Configure the Aggregation Layer](https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/) — Covers the real authn/authz flow, proxy client certificates, request headers, and delegated authorization.
 - [sample-apiserver](https://github.com/kubernetes/sample-apiserver) — Concrete upstream example of an extension apiserver implementation and manifests that match the aggregation model.
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L367
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L742
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L760
+- https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#kubectl-stops-using-the-openapi-v2-schema
+- https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/kube-aggregator/pkg/controllers/openapiv3/aggregator/aggregator.go#L165-L195
 
 ## Next Module
 

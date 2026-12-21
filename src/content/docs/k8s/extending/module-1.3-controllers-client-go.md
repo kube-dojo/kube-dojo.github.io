@@ -107,7 +107,7 @@ Stop and think: if your `syncHandler` function blindly calls `Create` on a Deplo
 
 ### 1.4 Worked Reconciliation Trace
 
-Imagine a user creates a `WebApp` named `demo-app` with image `nginx:1.27`, three replicas, and port `80`. The API server persists the object and the dynamic Informer eventually observes it through the LIST/watch stream. The event handler does not create anything; it computes the key `default/demo-app`, places that key on the workqueue, and returns so observation can continue.
+Imagine a user creates a `WebApp` named `demo-app` with image `nginx:1.27`, three replicas, and port `80`. The API server persists the object and the dynamic Informer eventually observes it through its watch stream. The event handler does not create anything; it computes the key `default/demo-app`, places that key on the workqueue, and returns so observation can continue.
 
 A worker later dequeues `default/demo-app` and starts the real reconciliation. It splits the key into namespace and name, reads the current `WebApp` from the Informer cache, applies defaults for optional fields, and then uses typed Listers to check whether a Deployment and Service already exist. At this point the controller is still only observing and analyzing; no write should happen until it has enough information to know which action is necessary.
 
@@ -230,7 +230,9 @@ Notice that `handleOwnedResource` also handles tombstones. A delete event may ar
 
 ### 2.3 Cache Boundaries and Event Pressure
 
-The Informer cache is a boundary between the API server and your reconciliation code. Instead of every worker issuing a live GET for every parent and child, the shared cache performs watches and stores objects locally. That design reduces API server pressure, but it also means the controller must respect cache synchronization and eventual consistency. A cached read is fast and scalable, but it is only trustworthy after the Informer has completed its initial LIST.
+The Informer cache is a boundary between the API server and your reconciliation code. Instead of every worker issuing a live GET for every parent and child, the shared cache performs watches and stores objects locally. That design reduces API server pressure, but it also means the controller must respect cache synchronization and eventual consistency. A cached read is fast and scalable, but it is only trustworthy after the Informer has completed its initial sync.
+
+How that initial sync happens changed in Kubernetes 1.38. The classic path fills the cache with a LIST request that pages through the whole collection, then opens a watch from the resource version the LIST returned. In 1.38, [streaming list for informers is Stable and the `WatchList` and `WatchListClient` feature gates are locked on](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L465). With 1.38 client libraries and a 1.38 API server, the Informer skips the LIST: it opens a watch, the API server streams the existing objects from its watch cache, and a bookmark event marks the end of the initial state ([release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#streaming-list-for-informers)). The motivation is API server memory: large LIST requests are expensive in big clusters. Your controller code does not change. The Informer still reports synced only after the complete initial state has arrived, so `WaitForCacheSync` remains mandatory.
 
 Queue keys are the second boundary. They intentionally throw away event payload details because the payload may be stale by the time a worker sees it. If a `WebApp` is updated repeatedly while one key is already waiting, the queue can collapse the burst into one future reconciliation. The worker then reads the latest object from the cache and makes a decision based on the final state that matters.
 
@@ -1058,7 +1060,7 @@ The subtle part is that graceful shutdown and idempotency support each other. If
 
 The most common shutdown bug is starting new work after cancellation has begun. If Informers stop but workers continue to make decisions from stale caches for too long, the controller can act on an increasingly old view of the cluster. Passing the same context through client calls and worker loops helps the process stop making writes once Kubernetes has asked the Pod to terminate.
 
-Another subtle bug is assuming that queue shutdown means every desired state has been reconciled. The in-memory queue is not durable, and that is acceptable because the API server remains the durable source of desired state. After a restart, the Informer LIST can rediscover parents and children, and level-triggered reconciliation can repair anything unfinished. This is why correctness should come from cluster state, not from draining every historical queue item.
+Another subtle bug is assuming that queue shutdown means every desired state has been reconciled. The in-memory queue is not durable, and that is acceptable because the API server remains the durable source of desired state. After a restart, the Informer's initial sync (a LIST on older versions, a streamed watch on Kubernetes 1.38) can rediscover parents and children, and level-triggered reconciliation can repair anything unfinished. This is why correctness should come from cluster state, not from draining every historical queue item.
 
 Event broadcasters and log flushing also matter during shutdown. A controller that exits immediately after a failure may lose the human-visible clue that would have explained the next retry. In a production deployment, combine graceful process handling with Kubernetes readiness, sensible termination grace periods, and leader election callbacks so the active reconciler steps down cleanly.
 
@@ -1191,7 +1193,7 @@ Finally, design your controller's feedback surfaces before incidents force the d
 
 - **The kube-controller-manager runs many controllers in one binary**, and each follows the same broad observe, queue, reconcile, and retry pattern you are practicing here. The exact set changes across Kubernetes releases, but the architectural idea is stable: specialized loops continuously converge different resource relationships.
 
-- **The Kubernetes watch protocol is paired with LIST for correctness**, so controllers do not need a perfect memory of every historical event. On startup or relist, the Informer establishes current state, then watch updates keep the local cache fresh from that resource version forward.
+- **The Kubernetes watch protocol is paired with a full initial state for correctness**, so controllers do not need a perfect memory of every historical event. On startup or relist, the Informer establishes current state, then watch updates keep the local cache fresh from that resource version forward. Before Kubernetes 1.38 that initial state usually came from a LIST; [in 1.38 it streams over the watch itself and ends with a bookmark event](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#streaming-list-for-informers).
 
 - **The coordination.k8s.io `Lease` API became the standard lightweight primitive for leader election**, replacing older patterns that used heavier resources for the same coordination job. A Lease is small, fast to update, and easy for controllers to renew on a short cadence.
 
@@ -1218,7 +1220,7 @@ Finally, design your controller's feedback surfaces before incidents force the d
 <details>
 <summary>Scenario: Your controller has been down for ten minutes due to a node failure. During this time, users created many <code>WebApp</code> resources and deleted several others. When your controller restarts, it does not receive the historical stream of <code>ADDED</code> and <code>DELETED</code> events. How does it still manage to converge the cluster to the correct state?</summary>
 
-Kubernetes controllers use level-triggered reconciliation rather than edge-triggered logic, meaning they react to the current state difference rather than individual change events. When the controller restarts, its Informers perform a LIST operation to populate the local cache with the current state of all `WebApp` resources. The controller then compares this desired state against the actual state of existing Deployments and Services. Because it does not rely on historical event replays, it self-heals and processes the net result of all changes that occurred during downtime.
+Kubernetes controllers use level-triggered reconciliation rather than edge-triggered logic, meaning they react to the current state difference rather than individual change events. When the controller restarts, its Informers repopulate the local cache with the current state of all `WebApp` resources, through a LIST on older versions or through a streamed watch on Kubernetes 1.38. The controller then compares this desired state against the actual state of existing Deployments and Services. Because it does not rely on historical event replays, it self-heals and processes the net result of all changes that occurred during downtime.
 </details>
 
 <details>
@@ -1443,6 +1445,8 @@ If the controller starts but no child resources appear, check cache sync first, 
 - https://pkg.go.dev/k8s.io/client-go/util/workqueue
 - https://pkg.go.dev/k8s.io/client-go/tools/leaderelection
 - https://pkg.go.dev/k8s.io/client-go/tools/record
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L465
+- https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#streaming-list-for-informers
 
 ---
 
