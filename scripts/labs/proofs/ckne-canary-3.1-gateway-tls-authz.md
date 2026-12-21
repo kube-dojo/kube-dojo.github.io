@@ -475,7 +475,15 @@ k31 -n edge exec -i edge-client -- sh -c 'cat > /tmp/lab-ca.crt' < "$C31_DIR/lab
 c31_gw() {  # usage: c31_gw <host> <path>; prints body and code
   k31 -n edge exec edge-client -- curl -sS --max-time 10 --cacert /tmp/lab-ca.crt --resolve "$1:443:$C31_GW_IP" -w ' (HTTP %{http_code})\n' "https://$1$2"
 }
-k31 -n edge exec edge-client -- curl -sS -v -o /dev/null --max-time 10 --cacert /tmp/lab-ca.crt --resolve "gw.ckne.test:443:$C31_GW_IP" https://gw.ckne.test/hostname 2>&1 | grep -E 'subject:|issuer:|SSL certificate verify ok|< HTTP/'
+c31_handshake() {
+  k31 -n edge exec edge-client -- curl -sS -v -o /dev/null --max-time 10 --cacert /tmp/lab-ca.crt \
+    --resolve "gw.ckne.test:443:$C31_GW_IP" https://gw.ckne.test/hostname > "$C31_DIR/handshake.txt" 2>&1
+  grep -qE 'SSL certificate verify ok' "$C31_DIR/handshake.txt"
+}
+c31_wait 120 "verified TLS handshake with the gateway for gw.ckne.test" c31_handshake || {
+  cat "$C31_DIR/handshake.txt"; k31 -n edge get gateway edge -o yaml; k31 -n edge get httproute backend -o yaml
+  k31 -n edge get service edge-istio -o yaml; k31 -n edge logs deploy/edge-istio --tail=60; c31_diag; }
+grep -E 'subject:|issuer:|SSL certificate verify ok|< HTTP/' "$C31_DIR/handshake.txt"
 { c31_gw gw.ckne.test /hostname || echo "curl exit $?"; } | tee "$C31_DIR/no-backend-tls.txt"
 ! grep -q '(HTTP 200)' "$C31_DIR/no-backend-tls.txt" && echo "plain HTTP to the TLS backend fails, as expected before BackendTLSPolicy"
 ```

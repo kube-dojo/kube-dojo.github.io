@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
-  "page_sha256": "af33f2b0839ce7c5bbd6525cc2112f6aa33721701857abe31f6f127155afba10",
+  "page_sha256": "6a3364c4a98434511557616b4e78641b488950e2090003c3840978847430ce61",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -80,18 +80,20 @@
       "heading": "Task 5: Terminate TLS at a Gateway with a cert-manager certificate",
       "line": 324,
       "lang": "bash",
-      "sha256": "852545b80adc4ff5f90d1f9b0fe4fb835aab994ea60d7dfbb6483223d5e89f0f",
-      "statements": 18,
+      "sha256": "fe5f0bd34ab3b690fd8e37061e26eb9733e2535600626d2c7dc2ce01f7849e0a",
+      "statements": 20,
       "run": "required",
       "expect_output": [
         "certificate.cert-manager.io/edge-gw-tls condition met",
+        "SSL certificate verify ok",
+        "issuer: CN=ckne-lab-root-ca",
         "plain HTTP to the TLS backend fails"
       ]
     },
     {
       "n": 7,
       "heading": "Task 6: Encrypt the gateway-to-backend hop with BackendTLSPolicy",
-      "line": 486,
+      "line": 494,
       "lang": "bash",
       "sha256": "aa2bbfaf445748f9d3152ed4b15cb3df2c653f2d69ea3a1ebcaa957d93e0b2bd",
       "statements": 12,
@@ -105,7 +107,7 @@
     {
       "n": 8,
       "heading": "Task 7: Reference a certificate in another namespace with ReferenceGrant",
-      "line": 520,
+      "line": 528,
       "lang": "bash",
       "sha256": "573c8681f7542e9edaa8186a85c5cb2446b46b36f2f105ef60b837f3792c1e80",
       "statements": 12,
@@ -119,7 +121,7 @@
     {
       "n": 9,
       "heading": "Task 8: Require mTLS and authorize Pods by identity with Istio",
-      "line": 552,
+      "line": 560,
       "lang": "bash",
       "sha256": "c4f6ddc99be5e81d1e54f7940e80f7e7cb049bb73593a9c0524d27b078a7008c",
       "statements": 23,
@@ -134,7 +136,7 @@
     {
       "n": 10,
       "heading": "Task 9: Validate end-user JWTs with RequestAuthentication",
-      "line": 706,
+      "line": 714,
       "lang": "bash",
       "sha256": "03a740668f11ea0f3114e4e521380bdf7d3c67b9afdf54ea405fd1da45b23cad",
       "statements": 13,
@@ -148,7 +150,7 @@
     {
       "n": 11,
       "heading": "Task 10: Record the image digests that ran",
-      "line": 753,
+      "line": 761,
       "lang": "bash",
       "sha256": "b86cc9ca72f7558491b8914fa6e16b2afee948e6ba490a8c8dcc30b88643a80e",
       "statements": 1,
@@ -157,7 +159,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 759,
+      "line": 767,
       "lang": "bash",
       "sha256": "3a940ad59a644e996bce1a39483d0c06294c77fb177896ccaf6462cd6d9b4c32",
       "statements": 4,

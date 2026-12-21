@@ -344,10 +344,12 @@ echo "istio-failover elapsed: ${SECONDS}s"
 
 ```bash
 kb -n web delete serviceexport echo
-c23_unimported() { ! ka -n web get serviceimport echo >/dev/null 2>&1; }
+c23_unimported() { ka -n web get serviceimport echo 2>&1 | grep -q 'NotFound'; }
 c23_wait 180 "ServiceImport web/echo withdrawn from cluster-a after the export was deleted" c23_unimported || { ka get serviceimports -A; c23_diag; }
-c23_noname() { [[ -z $(ka -n web exec client -- dig +short echo.web.svc.clusterset.local 2>/dev/null) ]]; }
-c23_wait 120 "echo.web.svc.clusterset.local stops resolving on cluster-a" c23_noname || { ka -n web exec client -- dig echo.web.svc.clusterset.local; false; }
+ka -n web get serviceimport echo 2>&1 | grep NotFound
+c23_noname() { ka -n web exec client -- dig echo.web.svc.clusterset.local > "$C23_DIR/dig-after.txt" 2>&1; grep -q 'status: NXDOMAIN' "$C23_DIR/dig-after.txt"; }
+c23_wait 120 "echo.web.svc.clusterset.local answers NXDOMAIN on cluster-a" c23_noname || { cat "$C23_DIR/dig-after.txt"; false; }
+grep -E 'status:|ANSWER:' "$C23_DIR/dig-after.txt"
 ```
 
 ### Task 7: Record the image digests that ran
