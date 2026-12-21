@@ -377,7 +377,7 @@ Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task num
 <details>
 <summary>8. A task's kube-proxy logs a deprecation warning at startup, and the task asks you to say which proxy mode the cluster runs and whether that mode is deprecated. Which two allowed sources answer this together, and what does each contribute?</summary>
 
-The Virtual IPs and Service Proxies reference page describes each proxy mode; for ipvs, its feature-state note says since which minor the mode has been deprecated, and its text gives a plan for disabling and removing it. Remember that it documents the newest minor, which may be ahead of the exam's, and that a later blog post can revise such a plan: the Version Snapshot shows a post that moved the removal earlier than the reference page said on the day we checked. A release announcement on the Kubernetes Blog adds what the reference page does not: the announcement in the Version Snapshot explains why ipvs mode was deprecated, says that clusters running it "now log a deprecation warning on startup", which explains the warning in the task, and shows how to confirm the mode from the `kube-proxy` ConfigMap. Use both, then answer from the cluster itself: `k -n kube-system get configmap kube-proxy -o yaml` shows the configured `mode`.
+The Virtual IPs and Service Proxies reference page describes each proxy mode; for ipvs, its feature-state note says since which minor the mode has been deprecated, and its text gives a plan for disabling and removing it. Remember that it documents the newest minor, which may be ahead of the exam's, and that a later blog post can revise such a plan: the Version Snapshot shows a post that moved the removal earlier than the plan the announcement gave. A release announcement on the Kubernetes Blog adds what the reference page does not: the announcement in the Version Snapshot explains why ipvs mode was deprecated, says that clusters running it "now log a deprecation warning on startup", which explains the warning in the task, and shows how to confirm the mode from the `kube-proxy` ConfigMap. Use both, then answer from the cluster itself: `k -n kube-system get configmap kube-proxy -o yaml` shows the configured `mode`.
 
 </details>
 
@@ -542,7 +542,7 @@ drill_t0=$SECONDS
 
 </details>
 
-Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by `pod/coredns-... condition met` for each old CoreDNS Pod that was still terminating, or no output if they were already gone, as in the hosted run. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
+Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by `pod/coredns-... condition met` for each old CoreDNS Pod that was still terminating, or no output if they were already gone; hosted runs have shown both. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
 
 ### Task 3: Round 1 - Read the First Error
 
@@ -553,7 +553,7 @@ drill_contract; drill_rc=$?
 echo "Round 1 contract exit code: $drill_rc"
 ```
 
-The block keeps the exit code in `drill_rc` and prints it. Expected: the contract fails either with exit code `6` (`curl: (6) Could not resolve host: web`), if the lookups come back quickly as names that do not exist, or within about five seconds with exit code `28` and a timeout message, if they do not finish in time. A hosted run on 2026-12-21 gave exit code `28` with `curl: (28) Connection timeout after 5002 ms`. Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
+The block keeps the exit code in `drill_rc` and prints it. Expected: the contract fails either with exit code `6` (`curl: (6) Could not resolve host: web`), if the lookups come back quickly as names that do not exist, or within about five seconds with exit code `28` and a timeout message, if they do not finish in time. The hosted runs on 2026-12-21 gave exit code `28` with `curl: (28) Connection timeout after 5001 ms` (the milliseconds vary slightly from run to run). Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
 
 ```bash
 drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep -E 'Trying|timeout|timed out|resolve'
