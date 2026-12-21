@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.2a-cilium-bgp-egress.md",
-  "page_sha256": "c1916f4f629c73e28efb815940102433001292d61d86d91fe3be665b0a8e2bfc",
+  "page_sha256": "5c2063e6f5f055196fa0a15f104b56fb06358fb7a3e15bbde88173c24fae38fb",
   "section": "## Canary",
   "timeout_seconds": 1200,
   "blocks": [
@@ -19,13 +19,13 @@
       "heading": "Install Cilium with kube-proxy replacement, BGP and Egress Gateway",
       "line": 84,
       "lang": "bash",
-      "sha256": "02f840761e7a6375331fd89101c578ea245338613a8e3e26097edbc4015cf26a",
+      "sha256": "98fab472a334969c9a1fb66c3a596772c620bf7b6b9e090b9e1f9144e793d57d",
       "statements": 6,
       "run": "required",
       "expect_output": [
         "STATUS: deployed",
         "enable-bgp-control-plane=true",
-        "enable-ipv4-egress-gateway=true"
+        "enable-egress-gateway=true"
       ],
       "verify": [
         "k -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -Eq '^KubeProxyReplacement:[[:space:]]+True'"
@@ -36,23 +36,24 @@
       "heading": "Start an FRR router on kind's Docker network",
       "line": 105,
       "lang": "bash",
-      "sha256": "570cea633e4140f5727f2c5ec272aa36bb80821b35b88ddd42a746b10afd6db7",
-      "statements": 9,
+      "sha256": "d3145fc2073577d01f1c9d5071cf2066690e1d5d0b53296fb3854cb31d4192fe",
+      "statements": 10,
       "run": "required",
       "expect_output": [
         "bgpd=yes",
         "bgp listen range"
       ],
       "verify": [
-        "docker exec \"$C22_FRR\" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null"
+        "docker exec \"$C22_FRR\" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null",
+        "! docker exec \"$C22_FRR\" vtysh -c 'show version' 2>&1 | grep -q 'processing failure'"
       ]
     },
     {
       "n": 4,
       "heading": "Peer Cilium with the router",
-      "line": 136,
+      "line": 138,
       "lang": "bash",
-      "sha256": "7a0edbf24375e069a0203fd58ec1de793c02af3a9dc3d49d1d8819db42646cfd",
+      "sha256": "0519c9f004fdd864ee881982ece070edc14f502d77e5ac467feeca47fbbf6cbc",
       "statements": 6,
       "run": "required",
       "verify": [
@@ -62,12 +63,13 @@
     {
       "n": 5,
       "heading": "Expose a Service and read its route on the router",
-      "line": 204,
+      "line": 207,
       "lang": "bash",
       "sha256": "1f800b34e1321c9b9b928b9b0031d7b2936c5a4450440299b5fc200c4548b752",
       "statements": 10,
       "run": "required",
       "verify": [
+        "[[ $C22_LB =~ ^10[.]250[.]0[.](1[0-9]|20)$ ]]",
         "[[ -n $C22_LB && $(c22_paths | wc -w) -eq 2 ]] && c22_paths | grep -qwF \"$C22_CP_IP\" && c22_paths | grep -qwF \"$C22_WORKER_IP\"",
         "docker exec \"$C22_FRR\" ip route show \"$C22_LB\" | grep -q nexthop"
       ]
@@ -75,33 +77,34 @@
     {
       "n": 6,
       "heading": "Source IP with externalTrafficPolicy: Cluster",
-      "line": 262,
+      "line": 265,
       "lang": "bash",
-      "sha256": "7f9abeed02bf89ce4771360c3167d98744a8d9d0d587456d33b0a2acab0d9bd9",
-      "statements": 5,
+      "sha256": "57c119a06bb23d8de7b2b0d6d4cfbc317fc7956b861ded2b82ec8a1e11f7e9e2",
+      "statements": 6,
       "run": "required",
       "verify": [
         "[[ $(grep -c . \"$C22_DIR/cluster-lb.txt\") -eq 6 ]]",
-        "seen=$(cut -d: -f1 \"$C22_DIR/cluster-cp-nodeport.txt\") && [[ -n $seen && $seen != \"$C22_FRR_IP\" ]]"
+        "seen=$(cut -d: -f1 \"$C22_DIR/cluster-cp-nodeport.txt\") && [[ -n $seen && $seen != \"$C22_FRR_IP\" && $seen == \"$C22_CP_ROUTER\" ]]"
       ]
     },
     {
       "n": 7,
       "heading": "Source IP with externalTrafficPolicy: Local",
-      "line": 275,
+      "line": 279,
       "lang": "bash",
       "sha256": "73d34b34ce3bdf16df1a640f59a0f39756fbabdb8d1894d761582eeae1bed753",
       "statements": 8,
       "run": "required",
       "verify": [
         "[[ $(c22_paths) == \"$C22_WORKER_IP\" ]]",
+        "[[ $c22_cp_rc != 0 ]]",
         "[[ $(grep -c . \"$C22_DIR/local-lb.txt\") -eq 6 && $(cut -d: -f1 \"$C22_DIR/local-lb.txt\" | sort -u) == \"$C22_FRR_IP\" ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Egress Gateway: pin a Pod's exit address to the control-plane node",
-      "line": 288,
+      "line": 292,
       "lang": "bash",
       "sha256": "a46bdb27aee89d29b6bcd7b5bdbd552bfd3433b1cead74c6be0fecf96434f273",
       "statements": 11,
@@ -114,7 +117,7 @@
     {
       "n": 9,
       "heading": "Record what ran",
-      "line": 337,
+      "line": 341,
       "lang": "bash",
       "sha256": "8385de69bd7268ebbaee8eacad7d46ac9f664181b184c40f581df1be3d1b9059",
       "statements": 3,
@@ -123,7 +126,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 345,
+      "line": 349,
       "lang": "bash",
       "sha256": "43c53aa4808716dee268b25286df3be11e28b3db699c03ed2b59857f028a0bd1",
       "statements": 5,

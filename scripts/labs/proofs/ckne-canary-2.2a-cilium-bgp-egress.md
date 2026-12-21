@@ -93,7 +93,7 @@ k -n kube-system rollout status daemonset/cilium --timeout=300s
 k -n kube-system rollout status deployment/cilium-operator --timeout=300s
 k wait --for=condition=Ready node --all --timeout=300s
 k -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -E 'KubeProxyReplacement|Masquerading|Routing'
-k -n kube-system get configmap cilium-config -o jsonpath='enable-bgp-control-plane={.data.enable-bgp-control-plane}{"\n"}enable-ipv4-egress-gateway={.data.enable-ipv4-egress-gateway}{"\n"}'
+k -n kube-system get configmap cilium-config -o jsonpath='enable-bgp-control-plane={.data.enable-bgp-control-plane}{"\n"}enable-egress-gateway={.data.enable-egress-gateway}{"\n"}'
 ```
 
 ### Start an FRR router on kind's Docker network
@@ -121,9 +121,11 @@ router bgp 65000
  exit-address-family
 !
 EOF
-chmod 0644 "$C22_DIR/frr/daemons" "$C22_DIR/frr/frr.conf"
+printf '%s\n' 'service integrated-vtysh-config' > "$C22_DIR/frr/vtysh.conf"
+chmod 0644 "$C22_DIR/frr/daemons" "$C22_DIR/frr/frr.conf" "$C22_DIR/frr/vtysh.conf"
 docker run -d --name "$C22_FRR" --network kind --privileged \
   -v "$C22_DIR/frr/daemons:/etc/frr/daemons:ro" -v "$C22_DIR/frr/frr.conf:/etc/frr/frr.conf:ro" \
+  -v "$C22_DIR/frr/vtysh.conf:/etc/frr/vtysh.conf:ro" \
   quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
 C22_FRR_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$C22_FRR") && echo "FRR $C22_FRR_IP"
 for c22_try in {1..30}; do docker exec "$C22_FRR" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null 2>&1 && break; sleep 2; done
@@ -183,7 +185,8 @@ metadata:
   name: canary-pool
 spec:
   blocks:
-  - cidr: 10.250.0.0/28
+  - start: 10.250.0.10
+    stop: 10.250.0.20
 EOF
 c22_established() {
   docker exec "$C22_FRR" vtysh -c 'show bgp ipv4 unicast summary json' |
@@ -267,6 +270,7 @@ c22_curl() {
 for c22_i in 1 2 3 4 5 6; do c22_curl "http://$C22_LB/clientip"; echo; done | tee "$C22_DIR/cluster-lb.txt"
 c22_curl "http://$C22_CP_IP:$C22_NODEPORT/clientip" | tee "$C22_DIR/cluster-cp-nodeport.txt"; echo
 echo "client is $C22_FRR_IP; via control-plane NodePort the Pod saw $(cut -d: -f1 "$C22_DIR/cluster-cp-nodeport.txt")"
+C22_CP_ROUTER=$(k get ciliumnode "$C22_CP" -o jsonpath='{.spec.addresses[?(@.type=="CiliumInternalIP")].ip}') && echo "control-plane CiliumInternalIP (cilium_host) $C22_CP_ROUTER"
 ```
 
 ### Source IP with externalTrafficPolicy: Local
