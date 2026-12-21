@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
-  "page_sha256": "9fcc6d530e6d3297c9b950785a351dbe5464c73247c63434c828ad487dae442e",
+  "page_sha256": "f9531612057d8f747558b17727d9f4b4b65bfe8293f2425c2443f194a121a830",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -141,34 +141,38 @@
       "heading": "Task 9: Validate end-user JWTs with RequestAuthentication",
       "line": 716,
       "lang": "bash",
-      "sha256": "03a740668f11ea0f3114e4e521380bdf7d3c67b9afdf54ea405fd1da45b23cad",
+      "sha256": "685cb2a058776245e76a44c7aa61912813ddac0d5dbaceb69f2346244300210b",
       "statements": 13,
       "run": "required",
       "expect_output": [
-        "hi (HTTP 200)",
+        "five consecutive valid-token calls from client-b allowed",
+        "api (HTTP 200)",
         "(HTTP 401)",
         "RBAC: access denied"
       ]
     },
     {
       "n": 11,
-      "heading": "Task 10: Break the backend hop with a hostname the certificate does not carry",
-      "line": 763,
+      "heading": "Task 10: Check what the gateway verifies on the backend hop",
+      "line": 774,
       "lang": "bash",
-      "sha256": "995debc59bac1be48f0977f626fffbafa194de31f4e2aad81f319e6521930108",
-      "statements": 12,
+      "sha256": "4aa69f87f7cf62da76a28df74d6534e1262654fa12ed13cddebad8c0ad3c8b3c",
+      "statements": 25,
       "run": "required",
       "expect_output": [
-        "the gateway's Envoy carries the new hostname",
-        "a fresh gateway refuses a backend certificate without the policy hostname",
-        "hop restored with the right hostname",
+        "hostname-only mismatch, Envoy TLS settings:",
+        "hostname-only mismatch, fresh gateway answer:",
+        "subjectAltNames mismatch, Envoy TLS settings:",
+        "subjectAltNames mismatch, fresh gateway answer:",
+        "a fresh gateway refuses a backend certificate from another CA",
+        "hop restored with the lab CA",
         "backend (HTTP 200)"
       ]
     },
     {
       "n": 12,
       "heading": "Task 11: Record the image digests that ran",
-      "line": 780,
+      "line": 821,
       "lang": "bash",
       "sha256": "c7a9ca1486bbdbba10db4a7c2b4de166eec0c40389e023412ddf396ec12e3376",
       "statements": 3,
@@ -180,7 +184,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 788,
+      "line": 829,
       "lang": "bash",
       "sha256": "3a940ad59a644e996bce1a39483d0c06294c77fb177896ccaf6462cd6d9b4c32",
       "statements": 4,

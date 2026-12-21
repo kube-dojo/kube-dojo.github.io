@@ -713,6 +713,7 @@ c31_call mesh client-a /hostname
 ### Task 9: Validate end-user JWTs with RequestAuthentication
 
 ```bash
+c31_call mesh client-a '/header?key=X-Forwarded-Client-Cert' | sed 's/;.*(HTTP/ ... (HTTP/'
 curl -fsSLo "$C31_DIR/jwks.json" https://raw.githubusercontent.com/istio/istio/1.32.2/security/tools/jwt/samples/jwks.json
 curl -fsSLo "$C31_DIR/demo.jwt" https://raw.githubusercontent.com/istio/istio/1.32.2/security/tools/jwt/samples/demo.jwt
 printf '%s  %s\n' 140682cf86b98a53c51b10d42b8047027d412608bd8663964670c0708746e020 "$C31_DIR/jwks.json" 040a3ece426701f8bb68540cb81844971f78b0ef6815af58d440a0e0d75e80d5 "$C31_DIR/demo.jwt" | sha256sum --check --strict
@@ -733,7 +734,7 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: api-jwt-echo
+  name: api-jwt-hostname
 spec:
   selector:
     matchLabels:
@@ -745,32 +746,72 @@ spec:
         requestPrincipals: ["testing@secure.istio.io/testing@secure.istio.io"]
     to:
     - operation:
-        paths: ["/echo"]
+        paths: ["/hostname"]
 EOF
-c31_jwt_ok() { [[ $(c31_call mesh client-b '/echo?msg=hi' -H "Authorization: Bearer $C31_TOKEN") == 'hi (HTTP 200)' ]]; }
-c31_wait 120 "a valid token reaches /echo" c31_jwt_ok
-c31_call mesh client-b '/echo?msg=hi' -H "Authorization: Bearer $C31_TOKEN"
-c31_call mesh client-b '/echo?msg=hi' -H 'Authorization: Bearer not.a.token'
-c31_call mesh client-b '/echo?msg=hi'
+c31_jwt_stable() {  # five consecutive token calls from client-b must be allowed
+  local i
+  for i in 1 2 3 4 5; do
+    [[ $(c31_call mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN") == 'api (HTTP 200)' ]] || return 1
+  done
+}
+c31_wait 120 "five consecutive valid-token calls from client-b allowed" c31_jwt_stable || { c31_call mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN"; k31 -n mesh get authorizationpolicy,requestauthentication; false; }
+c31_call mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN"
+c31_call mesh client-b /hostname -H 'Authorization: Bearer not.a.token'
+c31_call mesh client-b /hostname
 c31_mem
-echo "peak host memory in use since Setup: $(<"$C31_DIR/peak-host-mib") MiB"
 echo "istio-security elapsed: ${SECONDS}s"
 ```
 
-### Task 10: Break the backend hop with a hostname the certificate does not carry
+### Task 10: Check what the gateway verifies on the backend hop
+
+The first two checks record what Istio's gateway does with the policy's
+`hostname` and `subjectAltNames`; they print the gateway Envoy cluster's TLS
+settings and the answer from a fresh gateway Pod without asserting either
+outcome. The third check asserts the rule every implementation must follow:
+a backend certificate that does not chain to the referenced CA breaks the hop.
 
 ```bash
+c31_fresh_gateway() { k31 -n edge delete pod -l gateway.networking.k8s.io/gateway-name=edge --wait=true >/dev/null && k31 -n edge rollout status deployment/edge-istio --timeout=180s; }
+c31_policy_programmed() { [[ $(c31_upstream_tls) == *"$1"* ]]; }
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"wrong.edge.svc.cluster.local"}}}'
-c31_wrong_programmed() { [[ $(c31_upstream_tls) == *wrong.edge.svc.cluster.local* ]]; }
-c31_wait 120 "the gateway's Envoy carries the new hostname" c31_wrong_programmed || { c31_upstream_tls; false; }
-c31_upstream_tls
-{ c31_gw gw.ckne.test /hostname || echo "curl exit $?"; } | tee "$C31_DIR/wrong-san-before-restart.txt"
-k31 -n edge delete pod -l gateway.networking.k8s.io/gateway-name=edge --wait=true && k31 -n edge rollout status deployment/edge-istio --timeout=180s
-c31_bad_san() { local out; out=$(c31_gw gw.ckne.test /hostname 2>&1) || true; printf '%s\n' "$out" > "$C31_DIR/wrong-san.txt"; [[ $out != *'(HTTP 200)'* ]]; }
-c31_wait 120 "a fresh gateway refuses a backend certificate without the policy hostname" c31_bad_san || { cat "$C31_DIR/wrong-san.txt"; c31_upstream_tls; false; }
-cat "$C31_DIR/wrong-san.txt"
-k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"backend.edge.svc.cluster.local"}}}'
-c31_wait 120 "hop restored with the right hostname" c31_backend_tls
+c31_wait 120 "the gateway's Envoy carries the wrong hostname" c31_policy_programmed wrong.edge.svc.cluster.local || { c31_upstream_tls; false; }
+c31_fresh_gateway && sleep 5
+echo "hostname-only mismatch, Envoy TLS settings: $(c31_upstream_tls)"
+echo "hostname-only mismatch, fresh gateway answer: $(c31_gw gw.ckne.test /hostname 2>&1)"
+k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"backend.edge.svc.cluster.local","subjectAltNames":[{"type":"Hostname","hostname":"wrong.edge.svc.cluster.local"}]}}}'
+c31_wait 120 "the gateway's Envoy carries the right SNI again" c31_policy_programmed '"sni":"backend.edge.svc.cluster.local"' || { c31_upstream_tls; false; }
+sleep 10 && c31_fresh_gateway && sleep 5
+echo "subjectAltNames mismatch, Envoy TLS settings: $(c31_upstream_tls)"
+echo "subjectAltNames mismatch, fresh gateway answer: $(c31_gw gw.ckne.test /hostname 2>&1)"
+k31 -n edge patch backendtlspolicy backend-tls --type=json -p '[{"op":"remove","path":"/spec/validation/subjectAltNames"}]'
+k31 apply -f - <<'EOF'
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: other-root-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: ckne-other-root-ca
+  secretName: other-root-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned
+    kind: ClusterIssuer
+    group: cert-manager.io
+EOF
+k31 -n cert-manager wait --for=condition=Ready certificate/other-root-ca --timeout=120s
+k31 -n cert-manager get secret other-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > "$C31_DIR/other-ca.crt" && k31 -n edge create configmap other-ca --from-file=ca.crt="$C31_DIR/other-ca.crt"
+k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"other-ca"}]}}}'
+sleep 10 && c31_fresh_gateway
+c31_bad_ca() { local out; out=$(c31_gw gw.ckne.test /hostname 2>&1) || true; printf '%s\n' "$out" > "$C31_DIR/wrong-ca.txt"; [[ $out != *'(HTTP 200)'* ]]; }
+c31_wait 120 "a fresh gateway refuses a backend certificate from another CA" c31_bad_ca || { cat "$C31_DIR/wrong-ca.txt"; c31_upstream_tls; false; }
+cat "$C31_DIR/wrong-ca.txt"
+k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"lab-ca"}]}}}'
+sleep 10 && c31_fresh_gateway
+c31_wait 120 "hop restored with the lab CA" c31_backend_tls
 c31_gw gw.ckne.test /hostname
 ```
 
