@@ -1,0 +1,81 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
+  "page_sha256": "7ea150c878c141ff79cfa70ab2b6bb7e1e2202cbf2ef12a862139e502a764b6b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 2400,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 15,
+      "lang": "bash",
+      "sha256": "54ad61496a0cd244ed90a3d08ca436ffaec864a9d87b6367a656c6bfbba7f131",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Trial 1: Cilium without kube-proxy replacement",
+      "line": 57,
+      "lang": "bash",
+      "sha256": "62dae84899186a1fa0ead6bb0258580d8b91ad32dcc7b9891e2b8e183b1acc42",
+      "statements": 27,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Trial 2: kube-proxy nftables mode",
+      "line": 131,
+      "lang": "bash",
+      "sha256": "c2632df61ee256c594ea1baf6f9cc6bf2f16fa84c86cc470b300f2af68811444",
+      "statements": 16,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Trial 3: Cilium kube-proxy replacement",
+      "line": 152,
+      "lang": "bash",
+      "sha256": "805acab7a4e4f438efe9c0303373eb601aa843b1c73cbc5b0014ce18a1d4eb76",
+      "statements": 34,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Trial 4: CoreDNS",
+      "line": 226,
+      "lang": "bash",
+      "sha256": "07b76f62dcd92af39d6999184bfb181b81bb78939e16429e40861875cb779303",
+      "statements": 39,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Trial 5: Endpoint availability",
+      "line": 325,
+      "lang": "bash",
+      "sha256": "3083f9b08caf7a7be7a1584cab59df9a8a745e534b809c842912af4778183daa",
+      "statements": 25,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Trial 6: Gateway API with Envoy Gateway",
+      "line": 404,
+      "lang": "bash",
+      "sha256": "ea5b6093bb83f5e29e1bd1342ee0c64cfe398ea6ef3756e1349df7fe8e4d4e8d",
+      "statements": 31,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 501,
+      "lang": "bash",
+      "sha256": "8f5140a55d28fc6a6f74b17cf09fdd11cb3f889897e7c96b0e8a918b422cdbcd",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
