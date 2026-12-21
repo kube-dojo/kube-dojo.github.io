@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "74528466843bf717a32cca7e65c450ed61fb8d31fd8a04e73962b8af0b3f04b9",
+  "page_sha256": "a82db56b547f4841dd98082fc4b61daab504451fbbf497ed7dc4c6478a79b716",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -206,7 +206,7 @@
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
       "line": 751,
       "lang": "bash",
-      "sha256": "0f726c79e262e662c3635cc1d2b8e9fc2eaf152999f10e5cb7e07c057114ad11",
+      "sha256": "436ab25e4271393f0785178e8c969fc992584b8bb1dc909fee98cafa3d67b87f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -223,7 +223,7 @@
     {
       "n": 11,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 774,
+      "line": 778,
       "lang": "bash",
       "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
       "statements": 9,
@@ -250,7 +250,7 @@
     {
       "n": 12,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 840,
+      "line": 844,
       "lang": "bash",
       "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
       "statements": 5,
@@ -266,7 +266,7 @@
     {
       "n": 13,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 877,
+      "line": 881,
       "lang": "bash",
       "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
       "statements": 10,
@@ -292,7 +292,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 902,
+      "line": 906,
       "lang": "bash",
       "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
       "statements": 9,
@@ -316,7 +316,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 923,
+      "line": 927,
       "lang": "bash",
       "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
       "statements": 13,
@@ -339,7 +339,7 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 1013,
+      "line": 1017,
       "lang": "bash",
       "sha256": "0dda0f255179f28dc4bcddf29c5052e0edd545444d3f576cb5bf6a3fd971fc68",
       "statements": 2,
