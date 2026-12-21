@@ -607,23 +607,27 @@ Change kube-proxy's mode in its ConfigMap, restart it, and read the result in th
 ```bash
 svclab -n kube-system get configmap kube-proxy -o yaml | sed 's/^    mode: iptables$/    mode: nftables/' | svclab -n kube-system replace -f -
 svclab -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:'
-for svclab_try in $(seq 1 40); do svclab_rs=$(svclab -n kube-system get pods -l k8s-app=kube-proxy -o jsonpath='{range .items[*]}{.status.containerStatuses[0].restartCount}{" "}{end}'); [[ $svclab_rs == *[1-9]* ]] && break; sleep 3; done; echo "TRIAL kube-proxy restart counts after the edit: $svclab_rs after about $((svclab_try * 3))s"
-svclab -n kube-system logs -l k8s-app=kube-proxy --tail=-1 --prefix --previous | tail -n 5 || echo TRIAL-INFO no-previous
 svclab -n kube-system rollout restart daemonset/kube-proxy
 svclab -n kube-system rollout status daemonset/kube-proxy --timeout=180s
-svclab -n kube-system logs -l k8s-app=kube-proxy --tail=-1 --prefix | grep -F 'Proxier'
-docker exec "${SVCLAB_WORKER:?run the Setup block first}" nft list tables
+for svclab_node in "${SVCLAB_CP:?run the Setup block first}" "$SVCLAB_WORKER"; do
+  for svclab_try in $(seq 1 30); do
+    docker exec "$svclab_node" nft list map ip kube-proxy service-ips 2>/dev/null | grep -q -F -- "$SVCLAB_SVC" && break
+    sleep 2
+  done
+  echo "$svclab_node: $(docker exec "$svclab_node" nft list tables | grep -c ' kube-proxy$') kube-proxy tables"
+done
+for svclab_p in $(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name); do svclab -n kube-system logs "$svclab_p" | grep -F 'Proxier'; done
 docker exec "$SVCLAB_WORKER" nft list map ip kube-proxy service-ips | grep -F -- "$SVCLAB_SVC"
 docker exec "$SVCLAB_WORKER" iptables-save -t nat | awk '/^:KUBE-SVC-/ {n++} END {print "KUBE-SVC chains left in iptables:", n + 0}'
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 ```
 
-Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes, and each kube-proxy Pod logs `"Using nftables Proxier"`. `nft list tables` now includes `table ip kube-proxy` and `table ip6 kube-proxy`, and the `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`. In the hosted runs each kube-proxy Pod also logged `Failed to list existing sets` errors at start; the table, the map and the requests show that it programmed the rules anyway.
+Expected results: `configmap/kube-proxy replaced`, then `mode: nftables`. The rollout completes. The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node for the Service to appear in kube-proxy's map; then each node reports `2 kube-proxy tables` (`ip` and `ip6`). Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`. In the hosted runs each kube-proxy Pod also logged `Failed to list existing sets` errors at start; the table, the map and the requests show that it programmed the rules anyway.
 
 <details>
 <summary>Solution notes for Task 2</summary>
 
-The ConfigMap edit alone changed nothing in the kernel; the restart did. kube-proxy removed its own iptables chains at start because it was now running a mode that does not use them, so you never see both modes' rules on one node. On an exam node you edit the ConfigMap with `kubectl -n kube-system edit configmap kube-proxy` instead of `sed`; the restart and the three proofs are the same.
+The ConfigMap edit alone changed nothing in the kernel; the restart did. In a trial run of this lab, neither kube-proxy Pod had restarted two minutes after the edit. kube-proxy removed its own iptables chains at start because it was now running a mode that does not use them, so you never see both modes' rules on one node. On an exam node you edit the ConfigMap with `kubectl -n kube-system edit configmap kube-proxy` instead of `sed`; the restart and the three proofs are the same.
 
 </details>
 
