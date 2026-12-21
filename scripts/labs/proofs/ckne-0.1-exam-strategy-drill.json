@@ -1,0 +1,249 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
+  "page_sha256": "f649da62453d9cd7302bcf6bdc771e4ad0a69ac0f2ae542c9ad068f4f9287f19",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 396,
+      "lang": "bash",
+      "sha256": "ba66a4afd94aea8bdbcb37553b1cc6fee584a272cd2f9ad32020b3075522d545",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "DRILL_DIR=/tmp/ckne-drill.",
+        "DRILL_CLUSTER=ckne-drill-",
+        "DRILL_DOCKER_ID=$(<\"$DRILL_DIR/docker-id\")",
+        "namespace/drill created",
+        "condition met",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $DRILL_CREATED == true && -f $DRILL_DIR/docker-id && $(<\"$DRILL_DIR/docker-id\") == \"$DRILL_DOCKER_ID\" ]]",
+        "[[ $(drill get nodes --no-headers | grep -c ' Ready ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Deploy the Service and Write the Contract",
+      "line": 435,
+      "lang": "bash",
+      "sha256": "e2d939da9b8bfe1ec13aff215c2ceb92ea1897e626ef76e6859063ff02e67824",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web created",
+        "service/web created",
+        "pod/client created",
+        "successfully rolled out",
+        "condition met",
+        "web-"
+      ],
+      "verify": [
+        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]",
+        "[[ $(drill get pod client -o jsonpath='{.spec.nodeName}') == \"$DRILL_CP\" ]]",
+        "[[ $(drill_contract 2>/dev/null) == web-* ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Inject Three Faults",
+      "line": 520,
+      "lang": "bash",
+      "sha256": "da1b4280e88111c12b2dc7e47cf76982ec335fcd27fd3e6d1a6bfe757f634bf6",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "configmap/coredns replaced",
+        "successfully rolled out",
+        "service/web patched"
+      ],
+      "verify": [
+        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.lokal '",
+        "[[ $(drill get service web -o jsonpath='{.spec.selector.app}') == web-v2 ]]",
+        "docker exec \"$DRILL_WORKER\" iptables -C FORWARD -p tcp --dport 8080 -j DROP"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Round 1 - Read the First Error",
+      "line": 537,
+      "lang": "bash",
+      "sha256": "dbafe934cd195db8528f9010c888f87d7e93f05e40cd7f98f97a76f0721be377",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "curl: (6) Could not resolve host: web",
+            "command terminated with exit code 6"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Round 1 - Read the First Error",
+      "line": 543,
+      "lang": "bash",
+      "sha256": "5979a7876136e58778f278a0a1b9ab989775cc4493a03e6a26fa9ca7cb8f91dd",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "search drill.svc.cluster.local",
+        "Running",
+        "kubernetes cluster.lokal in-addr.arpa ip6.arpa"
+      ],
+      "verify": [
+        "[[ $(drill -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}{\"\\n\"}{end}' | grep -c '^true$') -ge 1 ]]",
+        "[[ $(drill -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -ge 1 ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Round 1 - Read the First Error",
+      "line": 561,
+      "lang": "bash",
+      "sha256": "9396beacdc5ff12bdb05b4ec053dfef7b4243d18c83c6fbb817b949ef09990dc",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "configmap/coredns replaced",
+        "successfully rolled out",
+        "Round 1 finished at"
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "curl: (7) Failed to connect to web port 80",
+            "command terminated with exit code 7"
+          ]
+        }
+      ],
+      "verify": [
+        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.local in-addr.arpa ip6.arpa'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Round 2 - The Service Layer",
+      "line": 575,
+      "lang": "bash",
+      "sha256": "44f9d0c31e46f58710feca087669b6319dc42a7856cd7381743597b6d23999ca",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "app=web-v2",
+        "<unset>",
+        "app=web,",
+        "drill/web has no endpoints",
+        "-j REJECT"
+      ],
+      "verify": [
+        "[[ -z $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints}') ]]",
+        "[[ $(drill get pods -l app=web --no-headers | grep -c ' Running ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Round 2 - The Service Layer",
+      "line": 586,
+      "lang": "bash",
+      "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "service/web patched",
+        "Round 2 finished at"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "curl: (28)",
+            "command terminated with exit code 28"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Round 3 - Narrow It to a Node",
+      "line": 599,
+      "lang": "bash",
+      "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "curl: (28)",
+            "command terminated with exit code 28"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $DRILL_POD_IP =~ ^[0-9.]+$ ]]",
+        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Round 3 - Narrow It to a Node",
+      "line": 607,
+      "lang": "bash",
+      "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "DROP",
+        "tcp dpt:8080"
+      ],
+      "verify": [
+        "docker exec \"$DRILL_WORKER\" iptables -L FORWARD -n -v --line-numbers | awk '$1 == \"1\" { found = 1; ok = ($4 == \"DROP\" && $2 + 0 > 0) } END { exit !(found && ok) }'"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Round 3 - Narrow It to a Node",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "web-",
+        "Round 3 finished at"
+      ],
+      "verify": [
+        "! docker exec \"$DRILL_WORKER\" iptables -C FORWARD -p tcp --dport 8080 -j DROP 2>/dev/null",
+        "[[ $(drill_contract 2>/dev/null) == web-* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Cleanup",
+      "line": 685,
+      "lang": "bash",
+      "sha256": "bfdb3c0f48277c16b6648c1fa484d517f99063102bb60c3755f4ce2d573b1019",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckne-drill-",
+        "Removed kind cluster ckne-drill-"
+      ],
+      "verify": [
+        "[[ -z ${DRILL_DIR:-} && -z ${DRILL_CLUSTER:-} ]]"
+      ]
+    }
+  ]
+}
