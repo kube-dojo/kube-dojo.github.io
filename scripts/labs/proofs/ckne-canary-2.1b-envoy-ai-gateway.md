@@ -88,16 +88,23 @@ k get crd gateways.gateway.networking.k8s.io -o jsonpath='Gateway API bundle {.m
 
 ### Install Envoy Gateway with the InferencePool add-on, then the AI Gateway controller
 
+With the add-on, Envoy Gateway watches `InferencePool` objects, and it does not
+become ready until its service account may list them. The `ai-gateway-helm` chart
+grants that, so Envoy Gateway is installed without waiting and checked after the
+AI Gateway charts.
+
 ```bash
 h install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
   --namespace envoy-gateway-system --create-namespace --skip-crds \
-  -f "$C21B_DIR/eg-values.yaml" -f "$C21B_DIR/eg-inferencepool-addon.yaml" --wait --timeout 5m
-k -n envoy-gateway-system wait --timeout=180s deployment/envoy-gateway --for=condition=Available
+  -f "$C21B_DIR/eg-values.yaml" -f "$C21B_DIR/eg-inferencepool-addon.yaml"
+k auth can-i watch inferencepools.inference.networking.k8s.io --all-namespaces \
+  --as=system:serviceaccount:envoy-gateway-system:envoy-gateway || echo "envoy-gateway may not watch InferencePools yet"
 h install aieg-crd oci://docker.io/envoyproxy/ai-gateway-crds-helm --version v1.3.0 \
   --namespace envoy-ai-gateway-system --create-namespace --wait --timeout 5m
 h install aieg oci://docker.io/envoyproxy/ai-gateway-helm --version v1.3.0 \
   --namespace envoy-ai-gateway-system --wait --timeout 5m
 k -n envoy-ai-gateway-system wait --timeout=180s deployment/ai-gateway-controller --for=condition=Available
+k -n envoy-gateway-system wait --timeout=300s deployment/envoy-gateway --for=condition=Available
 k auth can-i watch inferencepools.inference.networking.k8s.io --all-namespaces \
   --as=system:serviceaccount:envoy-gateway-system:envoy-gateway
 ```

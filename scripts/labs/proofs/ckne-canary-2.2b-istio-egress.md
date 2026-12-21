@@ -128,7 +128,8 @@ for c22b_try in {1..30}; do [[ $(c22b_code external.lab) == 200 ]] && break; sle
 C22B_CODE_SE=$(c22b_code external.lab) && echo "external.lab with a ServiceEntry: HTTP $C22B_CODE_SE"
 C22B_CODE_OTHER=$(c22b_code other.lab) && echo "other.lab, still unregistered: HTTP $C22B_CODE_OTHER"
 k -n app exec client -c client -- curl -sS --max-time 10 --resolve "external.lab:8080:$C22B_EXT_IP" http://external.lab:8080/hostname; echo
-k -n app logs client -c istio-proxy --tail=5
+sleep 3
+k -n app logs client -c istio-proxy --tail=4
 ```
 
 ### Send the host through the egress gateway

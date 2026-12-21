@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.2b-istio-egress.md",
-  "page_sha256": "030c009d27d053f879e1f578fb0280b26167ef53c6fdac224281b2518d00c961",
+  "page_sha256": "ecf95398183c9d5970264fb9f91d596cdd971a6185687ab26dd42a6df38463b7",
   "section": "## Canary",
   "timeout_seconds": 900,
   "blocks": [
@@ -63,8 +63,8 @@
       "heading": "Register the host with a ServiceEntry",
       "line": 110,
       "lang": "bash",
-      "sha256": "2442db9d63240fd071f59b7a9d292c1db88db0644f8ecef9a0f9c55a14bd8075",
-      "statements": 7,
+      "sha256": "42219279782a623482e5485c5a91f065f3cb40c33f06ebb9694dd2aa4dd36baa",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "serviceentry.networking.istio.io/external-lab created",
@@ -79,7 +79,7 @@
     {
       "n": 6,
       "heading": "Send the host through the egress gateway",
-      "line": 137,
+      "line": 138,
       "lang": "bash",
       "sha256": "7bcc4adb63770c321d1559d71e529c57d572658dc4845bcd0b709a20036a1666",
       "statements": 7,
@@ -93,7 +93,7 @@
     {
       "n": 7,
       "heading": "Remove the egress gateway and watch the route fail",
-      "line": 210,
+      "line": 211,
       "lang": "bash",
       "sha256": "fca76016d89aff624600f1854a62abb85be6435c8791acff78858528b66a9e36",
       "statements": 4,
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "A Pod without a sidecar bypasses the mesh until a NetworkPolicy closes the path",
-      "line": 225,
+      "line": 226,
       "lang": "bash",
       "sha256": "a68ca40cf9410d519d4ded90d60083d83d26834634874a13c05d5ffbe10cf4bf",
       "statements": 12,
@@ -123,7 +123,7 @@
     {
       "n": 9,
       "heading": "Record what ran",
-      "line": 272,
+      "line": 273,
       "lang": "bash",
       "sha256": "0dd0b393235731a7fe4312f2507942ebea26bef8d2d31cd7af468d0729dc7512",
       "statements": 3,
@@ -132,7 +132,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 280,
+      "line": 281,
       "lang": "bash",
       "sha256": "560a6f00010368b4fa78faf23f9ec150ba8eaff70d23090c3954af3c4138eead",
       "statements": 5,

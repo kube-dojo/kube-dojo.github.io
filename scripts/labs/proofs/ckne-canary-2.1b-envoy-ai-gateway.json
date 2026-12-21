@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.1b-envoy-ai-gateway.md",
-  "page_sha256": "b84692877d869f10fd1aa77d24b001998eac40eb3d3463d63cb1a78549299747",
+  "page_sha256": "5e0fe273d1be3436cde583f9a9a9a2267bea367af1b0ab08ec3f2d87d2f0a80e",
   "section": "## Canary",
   "timeout_seconds": 1200,
   "blocks": [
@@ -34,10 +34,10 @@
     {
       "n": 3,
       "heading": "Install Envoy Gateway with the InferencePool add-on, then the AI Gateway controller",
-      "line": 92,
+      "line": 97,
       "lang": "bash",
-      "sha256": "a2d0ee54077eb8b8f43ce08a350fe098e59c03baf550d674516337e20b7479c8",
-      "statements": 6,
+      "sha256": "4b12529172b7ed889667723977c492a8f13df0b993d7ffcfdfa509cec5b92d4c",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "STATUS: deployed"
@@ -49,7 +49,7 @@
     {
       "n": 4,
       "heading": "Run two simulated model servers",
-      "line": 108,
+      "line": 115,
       "lang": "bash",
       "sha256": "667eedc323dcc6df12bce3475b2141be3ffdcbe08b17fab0f2e624f693d095c7",
       "statements": 4,
@@ -61,7 +61,7 @@
     {
       "n": 5,
       "heading": "Install the Endpoint Picker and its InferencePool",
-      "line": 155,
+      "line": 162,
       "lang": "bash",
       "sha256": "232afe94a0a12a10e3c6430c3736da7567478efd04a0af4500f51ac9412415cd",
       "statements": 3,
@@ -77,7 +77,7 @@
     {
       "n": 6,
       "heading": "Route an Envoy Gateway to the InferencePool and prove the reference resolves",
-      "line": 173,
+      "line": 180,
       "lang": "bash",
       "sha256": "5663031db265060b9cb7baa3fec7a144271f652055bfb936a7bf19266618ce27",
       "statements": 11,
@@ -93,7 +93,7 @@
     {
       "n": 7,
       "heading": "Send requests through the Gateway and record which pod served each",
-      "line": 245,
+      "line": 252,
       "lang": "bash",
       "sha256": "fd527d79dbf7647c2afedaca6522b3e50a44c39a62b3ed9e45929336bd078455",
       "statements": 7,
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Load one pod and watch the Endpoint Picker avoid it",
-      "line": 271,
+      "line": 278,
       "lang": "bash",
       "sha256": "d78aff508a9dafe77daa99b945611e5795445a9540338f906cb836cb2e4b164f",
       "statements": 10,
@@ -121,7 +121,7 @@
     {
       "n": 9,
       "heading": "Swap the load and watch the traffic follow",
-      "line": 290,
+      "line": 297,
       "lang": "bash",
       "sha256": "9793dcefdfe4b2e2d5b15dcf65f086e7903a73c59257f2e84b47669b6d5bcf30",
       "statements": 5,
@@ -133,7 +133,7 @@
     {
       "n": 10,
       "heading": "Stop the Endpoint Picker and observe the failure mode",
-      "line": 300,
+      "line": 307,
       "lang": "bash",
       "sha256": "8f1b600c270ea58e685f4ef7297fd2bfe50770334f6220acc4a8294f4a45b7df",
       "statements": 7,
@@ -146,7 +146,7 @@
     {
       "n": 11,
       "heading": "Record what ran",
-      "line": 315,
+      "line": 322,
       "lang": "bash",
       "sha256": "3bea5c452d8f94832d5acb0cbb17fd68ec5ebb05ba815553fb939f8b09654584",
       "statements": 2,
@@ -155,7 +155,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 322,
+      "line": 329,
       "lang": "bash",
       "sha256": "c8c0ffeb1558d20f221e65fd4cbd015b5af50203fcab4644dad26903c28c159d",
       "statements": 4,
