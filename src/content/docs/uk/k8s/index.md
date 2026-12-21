@@ -11,14 +11,16 @@ calque_review:
   content_sha: "0885f56c803f4831332dc42100d68157f35b58a1145439a46925214882f688ea"
 en_commit: c3f114f7916e540ed03c3ee92fc03b50ca3e4629
 ---
-**Шлях Kubestronaut** — усі 5 сертифікацій, потрібних для статусу [Kubestronaut](https://www.cncf.io/training/kubestronaut/), відзнаки CNCF за складання KCNA, KCSA, CKAD, CKA та CKS.
+**Шлях Kubestronaut.** До 14 лютого 2027 року включно для здобуття статусу Kubestronaut потрібні п’ять чинних сертифікацій: KCNA, KCSA, CKAD, CKA та CKS. З **15 лютого 2027 року** для здобуття статусу Kubestronaut або Golden Kubestronaut потрібна також сертифікація Certified Kubernetes Network Engineer (CKNE). Див. [поширені запитання CNCF](https://www.cncf.io/training/kubestronaut/kubestronaut-faq/) і [сторінку програми Linux Foundation](https://training.linuxfoundation.org/resources/kubestronaut-program/).
+
+Для вивчення окремих мережевих тем скористайтеся уроками CKA про [DNS і CoreDNS](/uk/k8s/cka/part3-services-networking/module-3.3-dns/), [мережеві політики](/uk/k8s/cka/part3-services-networking/module-3.6-network-policies/) та [CNI й мережу кластера](/uk/k8s/cka/part3-services-networking/module-3.7-cni/). Повний перелік тем іспиту наведено в [офіційній програмі CKNE](https://www.cncf.io/training/certification/ckne/).
 
 ---
 
 ## Огляд
 
 ```
-                        ШЛЯХ KUBESTRONAUT
+                 ШЛЯХ KUBESTRONAUT ІЗ П’ЯТИ СЕРТИФІКАЦІЙ
     ════════════════════════════════════════════════════════
 
     ПОЧАТКОВИЙ РІВЕНЬ (з вибором відповіді, 90 хв)
@@ -168,7 +170,7 @@ en_commit: c3f114f7916e540ed03c3ee92fc03b50ca3e4629
 - `KCNA` / `KCSA`: 4–8 тижнів, якщо ви вже в програмі, орієнтовно `5–8 год/тиждень`
 - `CKAD` / `CKA`: 2–4 місяці за приблизно `8–10 год/тиждень`
 - `CKS` після `CKA`: зазвичай ще `4–8 тижнів`
-- повний шлях Kubestronaut: зазвичай `3–6 місяців` для вже технічно підкованих, орієнтовно `10 год/тиждень`
+- шлях до п’яти сертифікацій: зазвичай `3–6 місяців` для тих, хто вже має технічний досвід, орієнтовно `10 год/тиждень`
 
 Для практичних іспитів (CKAD, CKA, CKS):
 - Практикуйте `kubectl`, доки він не дійде до автоматизму

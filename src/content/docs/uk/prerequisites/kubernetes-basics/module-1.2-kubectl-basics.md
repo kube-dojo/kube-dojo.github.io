@@ -24,7 +24,7 @@ calque_review:
 >
 > **Час на проходження**: 60-75 хвилин.
 >
-> **Передумови**: Модуль 1.1 (робочий кластер kind або minikube), базове знайомство з оболонкою Linux та бінарний файл `kubectl` у вашому `$PATH`, [який відповідає вашому кластеру Kubernetes 1.35+ з точністю до однієї мінорної версії](https://kubernetes.io/releases/version-skew-policy/).
+> **Передумови**: модуль 1.1 і базове знайомство з оболонкою Linux. Для локальної вправи потрібні Bash 4 або новіший, kind v0.33.0, локальний Docker Engine для контейнерів Linux, `curl` і `kubectl` [із допустимою різницею версій](https://kubernetes.io/releases/version-skew-policy/) відносно Kubernetes v1.37.0.
 
 ---
 
@@ -624,90 +624,122 @@ kubectl ns kubectl-practice
 
 ## Практична вправа
 
-Сценарій вправи: ви створите простір імен, розгорнете два невеликих робочих навантаження, навмисно зламаєте одне розгортання образу, діагностуєте збій, відновите його, попрактикуєтеся у витяганні структурованого виводу, відкриєте тимчасовий `port-forward` та виконаєте очищення. Використовуйте локальний кластер kind або minikube, а не спільне середовище. Мета не в тому, щоб запам'ятати кожен прапорець; вона полягає в тому, щоб відрепетирувати повний цикл операцій з явними перевірками цілі, безпечним оглядом, точними змінами, верифікацією та очищенням.
+Ви створите простір імен у новому кластері kind, розгорнете два робочі навантаження, діагностуєте й виправите збій розгортання, перевірите доступ до Pod через тимчасовий тунель і видалите ресурси вправи.
 
-Перш ніж почати, переконайтеся, що ваш `kubeconfig` вказує на неробочий (non-production) кластер. Якщо наступна команда повертає щось інше, крім локального тренувального кластера, зупиніться і змініть контексти, перш ніж продовжити. Кожен наступний крок створює або видаляє ресурси, тому ця передпольотна перевірка є частиною вправи, а не необов'язковою формальністю.
+### Підготовка
 
-Тримайте короткі нотатки біля терміналу, поки працюєте над лабораторною. Для кожного кроку запишіть питання, на яке відповіла команда, а не просто чи була вона успішною. Наприклад, крок із простором імен відповідає на питання "куди за замовчуванням потраплять мої об'єкти?", тоді як крок із помилковим образом відповідає на питання "чи можу я відрізнити збій реєстру чи тегу від аварійного завершення роботи застосунку?". Ця звичка перетворює послідовність команд на посібник із усунення несправностей, який ви зможете використовувати повторно.
+Відкрийте окремий термінал із Bash і використовуйте локальний Docker Engine, яким керуєте лише ви. Залиште цей термінал відкритим до завершення очищення. Запустіть увесь блок. Він створить кластер Kubernetes v1.37.0 з окремим файлом kubeconfig у тимчасовому каталозі. Функція `labctl` передає цей файл і контекст кластера в кожну команду `kubectl`.
 
 ```bash
-# Pre-flight check: build this habit before destructive work
-kubectl config current-context
-# Expected: something like "kind-kind" or "minikube"
+lab_setup() {
+  LAB_NODE=
+  LAB_NAMESPACE_UID=
+  LAB_CLEANED=no
+  LAB_POD=
+  LAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $LAB_DOCKER_ID ]] || return 1
+  LAB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/kubectl-basics.XXXXXXXX") || return 1
+  local suffix=${LAB_DIR##*.} clusters
+  LAB_CLUSTER=kubectl-basics-${suffix,,}
+  LAB_KUBECONFIG=$LAB_DIR/config
+  LAB_NAMESPACE=kubectl-practice
+  printf 'Lab cluster: %s\nLab workspace: %s\n' "$LAB_CLUSTER" "$LAB_DIR"
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$LAB_CLUSTER" <<<"$clusters"; then
+    printf 'Cluster name is already in use. Stop here.\n' >&2
+    return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
+    --kubeconfig "$LAB_KUBECONFIG" --wait 180s \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  LAB_NODE=$(docker inspect --type container --format '{{.Id}}' "$LAB_CLUSTER-control-plane") || return 1
+  [[ $LAB_NODE =~ ^[0-9a-f]{64}$ ]]
+}
+labctl() {
+  if [[ ! ${LAB_NODE:-} =~ ^[0-9a-f]{64}$ ]]; then
+    printf 'Complete setup first.\n' >&2
+    return 1
+  fi
+  command kubectl --kubeconfig "$LAB_KUBECONFIG" --context "kind-$LAB_CLUSTER" "$@"
+}
+lab_setup && labctl version && labctl config current-context
 ```
 
-### Крок 1: Налаштуйте робочий простір імен і зробіть його типовим для цієї оболонки
+Перевірте, чи версія сервера — `v1.37.0`, а назва контексту — `kind-` із назвою щойно створеного кластера. Якщо підготовка завершилася помилкою, зупиніться. Збережіть назви кластера й каталогу з виводу команди. Якщо назва кластера вже зайнята або команді не вдалося записати ідентифікатор контейнера вузла, спершу з’ясуйте, кому належить цей кластер.
+
+### Крок 1. Створіть робочий простір імен
 
 ```bash
-kubectl create namespace kubectl-practice
-kubectl config set-context --current --namespace=kubectl-practice
-kubectl config view --minify | grep namespace:
-# Expected: namespace: kubectl-practice
+LAB_NAMESPACE_UID=$(labctl create namespace "$LAB_NAMESPACE" -o jsonpath='{.metadata.uid}') &&
+  [[ -n $LAB_NAMESPACE_UID ]] &&
+  labctl get namespace "$LAB_NAMESPACE"
 ```
 
 <details>
 <summary>Примітки до рішення</summary>
 
-Простір імен має з'явитися у виводі `kubectl get namespaces`, а мінімізований вигляд конфігурації має показати `namespace: kubectl-practice`. Якщо рядок із простором імен відсутній, повторіть команду `set-context --current --namespace=kubectl-practice` і переконайтеся, що ви не змінили контексти в іншому терміналі.
+`labctl get namespace` має показати `kubectl-practice`. Збережений UID ідентифікує саме той простір імен, який ви створили. У наступних командах параметр `-n "$LAB_NAMESPACE"` явно зазначає простір імен.
 </details>
 
-### Крок 2: Розгорніть два робочих навантаження, одне імперативно, а інше декларативно
+### Крок 2. Розгорніть два робочі навантаження, одне імперативно, а друге декларативно
 
 ```bash
 # Imperative
-kubectl create deployment imperative-web --image=nginx:1.27.0 --replicas=2
+labctl -n "$LAB_NAMESPACE" create deployment imperative-web --image=nginx:1.27.0 --replicas=2
 
 # Generate a manifest declaratively, then apply it
-kubectl create deployment declarative-web --image=httpd:2.4 --replicas=2 \
-  --dry-run=client -o yaml > declarative-web.yaml
-kubectl apply -f declarative-web.yaml
+labctl -n "$LAB_NAMESPACE" create deployment declarative-web --image=httpd:2.4 --replicas=2 \
+  --dry-run=client -o yaml > "${LAB_DIR:?Complete setup first}/declarative-web.yaml" &&
+  labctl -n "$LAB_NAMESPACE" apply -f "$LAB_DIR/declarative-web.yaml"
 
 # Inspect both
-kubectl get deploy,rs,pod -o wide
+labctl -n "$LAB_NAMESPACE" rollout status deployment/imperative-web --timeout=120s
+labctl -n "$LAB_NAMESPACE" rollout status deployment/declarative-web --timeout=120s
+labctl -n "$LAB_NAMESPACE" get deploy,rs,pod -o wide
 ```
 
 <details>
 <summary>Примітки до рішення</summary>
 
-Ви маєте побачити два Deployment'и, два ReplicaSet'и та чотири Pod'и після завершення обох розгортань. Важливе порівняння полягає не в тому, що обидва робочих навантаження запущені, а в тому, що `declarative-web.yaml` дає вам файл, який можна переглянути, відредагувати, зафіксувати у системі контролю версій (commit) і застосувати знову.
+Після завершення обох розгортань у списку мають бути два об’єкти Deployment, два ReplicaSet і чотири Pod. Маніфест `declarative-web.yaml` можна переглянути, відредагувати, зберегти в системі контролю версій і застосувати повторно.
 </details>
 
 ### Крок 3: Навмисно щось зламайте, а потім налагодьте
 
 ```bash
-# Push a bad image tag. This should fail.
-kubectl set image deployment/imperative-web nginx=nginx:does-not-exist
-kubectl rollout status deployment/imperative-web --timeout=30s
+# Set a bad image tag and watch the rollout time out.
+labctl -n "$LAB_NAMESPACE" set image deployment/imperative-web nginx=nginx:does-not-exist
+labctl -n "$LAB_NAMESPACE" rollout status deployment/imperative-web --timeout=30s
 # Expected: timeout, deployment stuck
 
 # Diagnose
-kubectl get pods -l app=imperative-web
-# Look for ImagePullBackOff
-kubectl describe pod -l app=imperative-web | tail -30
-# Read the Events at the bottom
+labctl -n "$LAB_NAMESPACE" get pods -l app=imperative-web
+LAB_BROKEN_POD=$(labctl -n "$LAB_NAMESPACE" get pods -l app=imperative-web \
+  -o jsonpath='{.items[?(@.spec.containers[0].image=="nginx:does-not-exist")].metadata.name}') &&
+  [[ -n $LAB_BROKEN_POD ]] &&
+  labctl -n "$LAB_NAMESPACE" describe pod "$LAB_BROKEN_POD"
 
 # Fix it
-kubectl set image deployment/imperative-web nginx=nginx:1.27.0
-kubectl rollout status deployment/imperative-web
+labctl -n "$LAB_NAMESPACE" set image deployment/imperative-web nginx=nginx:1.27.0
+labctl -n "$LAB_NAMESPACE" rollout status deployment/imperative-web --timeout=120s
 ```
 
 <details>
 <summary>Примітки до рішення</summary>
 
-Збій розгортання має спричинити подію `ImagePullBackOff` або `ErrImagePull`, у якій вказано відсутній тег образу. Виправлення вважається завершеним лише після того, як `kubectl rollout status` повідомить про успіх, а `kubectl get pods -l app=imperative-web` покаже готові Pod'и.
+Перевірте Pod, який запитує образ `nginx:does-not-exist`. Попередня версія розгортання може ще обслуговувати запити. Шукайте стан `ImagePullBackOff` або `ErrImagePull` і повідомлення про відсутній тег образу в подіях. Виправлення завершено, коли `labctl rollout status` повідомить про успіх, а `labctl get pods` покаже готові Pod у просторі імен вправи.
 </details>
 
 ### Крок 4: Попрактикуйтеся у витяганні інформації
 
 ```bash
 # Get just pod names, one per line
-kubectl get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+labctl -n "$LAB_NAMESPACE" get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
 
 # Custom columns view
-kubectl get pods -o custom-columns=NAME:.metadata.name,STATUS:.status.phase,NODE:.spec.nodeName,IP:.status.podIP
+labctl -n "$LAB_NAMESPACE" get pods -o custom-columns=NAME:.metadata.name,STATUS:.status.phase,NODE:.spec.nodeName,IP:.status.podIP
 
 # Sort by age
-kubectl get pods --sort-by=.metadata.creationTimestamp
+labctl -n "$LAB_NAMESPACE" get pods --sort-by=.metadata.creationTimestamp
 ```
 
 <details>
@@ -719,8 +751,11 @@ kubectl get pods --sort-by=.metadata.creationTimestamp
 ### Крок 5: Зайдіть у Pod за допомогою exec та перевірте внутрішній стан
 
 ```bash
-POD=$(kubectl get pod -l app=imperative-web -o jsonpath='{.items[0].metadata.name}')
-kubectl exec -it "$POD" -- sh -c 'nginx -v && hostname && cat /etc/hostname'
+LAB_POD=$(labctl -n "$LAB_NAMESPACE" get pod -l app=imperative-web \
+  -o 'jsonpath={.items[?(@.status.containerStatuses[0].ready==true)].metadata.name}') &&
+  LAB_POD=${LAB_POD%% *} &&
+  [[ -n $LAB_POD ]] &&
+  labctl -n "$LAB_NAMESPACE" exec "$LAB_POD" -- sh -c 'nginx -v && hostname && cat /etc/hostname'
 ```
 
 <details>
@@ -729,49 +764,108 @@ kubectl exec -it "$POD" -- sh -c 'nginx -v && hostname && cat /etc/hostname'
 Команда має вивести версію nginx та ім'я хоста, яке відповідає внутрішньому імені хоста Pod'а. Якщо вона завершується помилкою через те, що Pod не готовий, спочатку перевірте статус Pod'а; якщо помилка виникає через відсутність оболонки (shell), образ є занадто мінімальним для цього конкретного прикладу з `exec`.
 </details>
 
-### Крок 6: Налаштуйте port-forward та перевірте підключення з вашого ноутбука
+### Крок 6. Перевірте доступ до Pod через port-forward
+
+Запустіть увесь блок у тому самому терміналі. `kubectl` вибере вільний локальний порт і повідомить його номер. Після HTTP-запиту блок закриє тунель.
 
 ```bash
-kubectl port-forward deployment/imperative-web 8080:80 &
-sleep 2
-curl -s http://localhost:8080 | head -5
-# You should see HTML from nginx
-kill %1
+lab_tunnel() (
+  local line pid status=0
+  [[ ${LAB_NODE:-} =~ ^[0-9a-f]{64}$ && -n ${LAB_POD:-} ]] || return 1
+  coproc TUNNEL { exec kubectl --kubeconfig "$LAB_KUBECONFIG" --context "kind-$LAB_CLUSTER" \
+    -n "$LAB_NAMESPACE" port-forward --address 127.0.0.1 "pod/$LAB_POD" :80; }
+  pid=$TUNNEL_PID
+  trap 'kill "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :' EXIT
+  if ! IFS= read -r -t 20 line <&"${TUNNEL[0]}" ||
+    [[ ! $line =~ ^Forwarding\ from\ 127\.0\.0\.1:([0-9]+)\ -\>\ 80$ ]]; then
+    printf 'No loopback bind confirmed. Check the port-forward error.\n' >&2
+    return 1
+  fi
+  printf '%s\n' "$line"
+  curl --noproxy '*' --fail --silent --show-error --max-time 5 \
+    "http://127.0.0.1:${BASH_REMATCH[1]}/" || return 1
+  kill "$pid" || return 1
+  wait "$pid" 2>/dev/null || status=$?
+  [[ $status = 0 || $status = 143 ]] || return 1
+  trap - EXIT
+  printf 'Port-forward stopped.\n'
+)
+lab_tunnel
 ```
 
 <details>
 <summary>Примітки до рішення</summary>
 
-Вивід `curl` має починатися з HTML від nginx, що доводить здатність вашого ноутбука дістатися до Pod'а через тунель, підтримуваний API-сервером. Завершення фонового завдання закриває тунель, тому після цього не залишається жодного Service, Ingress, правила брандмауера чи хмарного ресурсу.
+Після рядка `Forwarding from 127.0.0.1:` ви маєте побачити HTML від nginx, а потім повідомлення `Port-forward stopped.`. Адреса `127.0.0.1` обмежує доступ до тунелю тим комп’ютером, на якому ви запустили `kubectl`.
 </details>
 
-### Крок 7: Виконайте очищення
+### Крок 7. Видаліть ресурси вправи
+
+Виконайте очищення в тому самому терміналі й на тому самому Docker Engine. Блок перевіряє ідентифікатори Docker Engine та контейнера вузла. Якщо простір імен ще існує, блок видаляє його лише за збігу UID. Якщо перевірка не пройшла, збережіть термінал і тимчасовий каталог, щоб з’ясувати причину.
 
 ```bash
-kubectl config set-context --current --namespace=default
-kubectl delete namespace kubectl-practice
-# Wait for it to fully terminate before moving on
-kubectl get namespace kubectl-practice 2>&1 | grep NotFound
+lab_cleanup() {
+  local daemon node uid clusters
+  if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != "$LAB_DOCKER_ID" ]]; then
+    printf 'Use the same Docker daemon as setup before retrying.\n' >&2
+    return 1
+  fi
+  if ! node=$(docker inspect --type container --format '{{.Id}}' "$LAB_CLUSTER-control-plane") ||
+    [[ -z $LAB_NODE || $node != "$LAB_NODE" ]]; then
+    printf 'The recorded lab node could not be verified. Stop cleanup.\n' >&2
+    return 1
+  fi
+  uid=$(labctl get namespace "$LAB_NAMESPACE" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
+  if [[ -n $uid ]]; then
+    if [[ -z $LAB_NAMESPACE_UID || $uid != "$LAB_NAMESPACE_UID" ]]; then
+      printf 'The namespace UID does not match this run. Stop cleanup.\n' >&2
+      return 1
+    fi
+    labctl delete namespace "$LAB_NAMESPACE" --wait=true --timeout=120s || return 1
+    uid=$(labctl get namespace "$LAB_NAMESPACE" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
+    [[ -z $uid ]] || return 1
+  fi
+  printf 'Practice namespace absent.\n'
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" \
+    --kubeconfig "$LAB_KUBECONFIG" || return 1
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$LAB_CLUSTER" <<<"$clusters"; then return 1; fi
+  LAB_CLEANED=yes
+  printf 'Lab cluster absent.\n'
+}
+lab_cleanup
 ```
 
 <details>
 <summary>Примітки до рішення</summary>
 
-Видалення простору імен може зайняти деякий час, оскільки Kubernetes спочатку видаляє ресурси всередині нього, перш ніж видалити сам об'єкт простору імен. Очищення завершено, коли остання команда повідомляє про `NotFound`, а ваш поточний контекст знову вказує на простір імен `default`.
+Дочекайтеся повідомлень `Practice namespace absent.` і `Lab cluster absent.`. Тоді видаліть файли вправи й тимчасовий каталог.
 </details>
+
+```bash
+lab_remove_workspace() {
+  local file
+  [[ ${LAB_CLEANED:-} = yes && ${LAB_DIR:-} =~ ^.*/kubectl-basics\.[a-zA-Z0-9]{8}$ ]] || return 1
+  for file in "$LAB_KUBECONFIG" "$LAB_KUBECONFIG.lock" "$LAB_DIR/declarative-web.yaml"; do
+    if [[ -f $file ]]; then rm -- "$file" || return 1; fi
+  done
+  rmdir -- "$LAB_DIR"
+}
+lab_remove_workspace
+```
 
 ### Критерії успіху
 
-- [ ] Ви виконали `kubectl config current-context` перед будь-якими деструктивними діями і підтвердили, що перебуваєте в локальному кластері.
-- [ ] Ви створили простір імен `kubectl-practice` і встановили його як типовий для вашої оболонки.
-- [ ] Ви використовували перевірку лише для читання (`kubectl get`, `kubectl describe`, `kubectl logs --previous`) перед кроком відновлення в лабораторній роботі.
-- [ ] Ви розгорнули `imperative-web` за допомогою імперативної команди `kubectl create deployment`, а `declarative-web` — зі згенерованого YAML-маніфесту.
-- [ ] Ви зламали `imperative-web`, вказавши тег образу, якого не існує, спостерігали відповідний `ImagePullBackOff` та використали події у `kubectl describe`, щоб підтвердити причину.
-- [ ] Ви полагодили зламаний Deployment, наново встановивши правильний образ, і підтвердили через `kubectl rollout status`, що розгортання було успішним.
+- [ ] Ви перевірили версію сервера й контекст окремого кластера за допомогою `labctl`.
+- [ ] Ви створили простір імен `kubectl-practice`, зберегли його UID і явно зазначали простір імен у командах.
+- [ ] Перед відновленням ви переглянули стан Pod і події за допомогою `labctl get` та `labctl describe`.
+- [ ] Ви розгорнули `imperative-web` за допомогою `labctl create deployment`, а `declarative-web` — зі згенерованого YAML-маніфесту.
+- [ ] Ви вказали для `imperative-web` тег образу, якого не існує, побачили `ImagePullBackOff` або `ErrImagePull` і підтвердили причину за подіями з `labctl describe`.
+- [ ] Ви повернули правильний образ і підтвердили через `labctl rollout status`, що розгортання завершилося успішно.
 - [ ] Ви витягнули імена Pod'ів за допомогою `-o jsonpath` із блоком `range`, отримавши по одному імені на рядок.
-- [ ] Ви використали `kubectl exec -it` для запуску багатокомандного фрагмента оболонки всередині Pod'а.
-- [ ] Ви використали `kubectl port-forward` для доступу до робочого навантаження з вашого ноутбука на порту `localhost:8080` і побачили справжню HTTP-відповідь.
-- [ ] Ви виконали очищення, видаливши простір імен, і підтвердили, що він більше не існує.
+- [ ] Ви виконали команди всередині Pod за допомогою `labctl exec`.
+- [ ] Ви отримали HTTP-відповідь від nginx через локальний тунель і закрили його.
+- [ ] Ви підтвердили видалення простору імен та кластера вправи й видалили тимчасовий каталог.
 
 
 ## Джерела

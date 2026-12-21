@@ -6,14 +6,16 @@ sidebar:
 ---
 > **Release Radar:** Onboard Kubernetes **1.38 / 1.37 / 1.36** (and future minors) without mixing them into exam lessons — start at [Release Radar](/k8s/releases/) and the [exam version policy](/k8s/releases/exam-version-policy/).
 
-**The Kubestronaut Path** — All 5 certifications required for [Kubestronaut](https://www.cncf.io/training/kubestronaut/) status, CNCF's recognition for passing KCNA, KCSA, CKAD, CKA, and CKS.
+**The Kubestronaut Path** requires five active certifications through 14 February 2027: KCNA, KCSA, CKAD, CKA, and CKS. From **15 February 2027**, Certified Kubernetes Network Engineer (CKNE) is also required to earn Kubestronaut or Golden Kubestronaut status. See the [CNCF Kubestronaut FAQ](https://www.cncf.io/training/kubestronaut/kubestronaut-faq/) and the [Linux Foundation program page](https://training.linuxfoundation.org/resources/kubestronaut-program/).
+
+For related study, see the CKA lessons on [DNS and CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/), [Network Policies](/k8s/cka/part3-services-networking/module-3.6-network-policies/), and [CNI and Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/). These lessons cover selected networking topics. Use the [official CKNE curriculum](https://www.cncf.io/training/certification/ckne/) for the full exam scope.
 
 ---
 
 ## Overview
 
 ```
-                        KUBESTRONAUT PATH
+                FIVE-CERTIFICATION KUBESTRONAUT PATH
     ════════════════════════════════════════════════════════
 
     ENTRY LEVEL (multiple choice, 90 min)
@@ -166,7 +168,7 @@ Illustrative study budgets, to adjust using practice-test or self-assessment res
 - `CKAD` or `CKA`: `2-4 months per exam` at about `8-10 h/week`
 - `CKS` after `CKA`: another `4-8 weeks`
 
-Plan the full Kubestronaut route individually rather than treating these examples as a guaranteed total. Shared fundamentals, prior experience and the need to keep all five certifications active affect the schedule.
+Plan the full Kubestronaut route individually. Shared fundamentals, prior experience and the need to keep the required certifications active affect the schedule. These estimates cover the five certifications listed above.
 
 For hands-on exams (CKAD, CKA, CKS):
 - Practice with `kubectl` until it's muscle memory
