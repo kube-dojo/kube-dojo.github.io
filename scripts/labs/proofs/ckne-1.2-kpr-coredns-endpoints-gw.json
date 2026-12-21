@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "38ddd780fd5d4d5acc881b839cdba594f1c7183d8bb8a72c060aadb88d2748ff",
+  "page_sha256": "51e3cd2c01c91458e05092e9ed5caccd26734a504c5d3c6ff2c7e31b5ac3370f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -187,7 +187,7 @@
       "heading": "Task 4: Customize and Roll Back CoreDNS",
       "line": 731,
       "lang": "bash",
-      "sha256": "60917178e11adcec326c446e0e6e0caa3b86e6bcd26d9d30cd9732e8dbb7842d",
+      "sha256": "6ff100dc0ab3d46f15a5585d9ac103787660df9efc1b476375c7494cfa628cb3",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -201,7 +201,7 @@
         ">     hosts {",
         ">         192.0.2.10 legacy.lab.internal",
         ">         fallthrough",
-        ">     rewrite name exact db.lab.internal web.net-lab.svc.cluster.local answer auto",
+        ">     rewrite name exact db.lab.internal web.net-lab.svc.cluster.local",
         "> corp.example:53 {",
         ">     forward . 10.96."
       ],

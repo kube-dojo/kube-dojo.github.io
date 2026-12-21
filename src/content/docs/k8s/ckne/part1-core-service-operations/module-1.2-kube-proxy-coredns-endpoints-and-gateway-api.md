@@ -69,10 +69,10 @@ On Linux, kube-proxy has three modes. The Kubernetes documentation describes the
 | Mode | How it translates | Status and notes |
 |---|---|---|
 | `iptables` | NAT chains in the kernel's netfilter, one `KUBE-SVC-*` chain per Service and one `KUBE-SEP-*` chain per endpoint, chosen with a random-probability match | The default on Linux; kind uses it unless its configuration says otherwise |
-| `nftables` | The kernel's nftables API: one `ip kube-proxy` table, with a `service-ips` map from address, protocol and port to each Service's chain | Needs kernel 5.13 or later; the documentation calls the nftables API the successor to iptables and notes behaviour differences, such as NodePorts listening only on the node's primary addresses by default |
+| `nftables` | The kernel's nftables API: one `ip kube-proxy` table, with a `service-ips` map from address, protocol and port to each Service's chain | Needs kernel 5.13 or later; the documentation calls the nftables API the successor to iptables and notes behaviour differences, such as accepting NodePort traffic only on the node's primary addresses by default (`--nodeport-addresses primary`) |
 | `ipvs` | The kernel's IP Virtual Server load balancer | Deprecated since Kubernetes 1.35; the documentation says it will be disabled by default from 1.40 and removed in 1.43 <!-- exam-version-literal: historical 1.35 1.40 1.43 --> |
 
-The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts, so a change takes effect when its Pods restart. At start, kube-proxy also removes the rules of modes it is not running: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in an iptables-based mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
+The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts, so restart its Pods after a change. (The 1.37 source also watches the file and exits when it is written, but in a trial run of this lab neither kube-proxy Pod had restarted two minutes after the ConfigMap edit.) At start, kube-proxy also removes the rules of modes it is not running: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in an iptables-based mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
 
 Each mode has its own evidence:
 
@@ -89,9 +89,9 @@ conntrack -L -p tcp -d <cluster-ip>
 
 ### Cilium with and without kube-proxy replacement
 
-Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF program on the Pod's interface rewrote the destination of the Pod's packets from the ClusterIP to a backend before they reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself, which has no Cilium-managed interface in front of it, still goes through kube-proxy. The lab proves both halves with kube-proxy's packet counters.
+Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF datapath, which handles the Pod's traffic as it leaves the Pod, rewrote the destination from the ClusterIP to a backend before the packets reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself, which has no Cilium-managed interface in front of it, still goes through kube-proxy. The lab proves both halves with kube-proxy's packet counters.
 
-With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` and on each `sendmsg()` and `recvmsg()`, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". Two Helm values become mandatory: `k8sServiceHost` and `k8sServicePort`, the API server's real address and port. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly.
+With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` and on each `sendmsg()` and `recvmsg()`, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly: set `k8sServiceHost` and `k8sServicePort`, as the Cilium guide does, or use `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
 
 Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `kube-proxy` DaemonSet and its ConfigMap (so a kubeadm upgrade does not reinstall it), remove kube-proxy's leftover rules on every node, and install or upgrade Cilium with the replacement on. The guide's rule removal, `iptables-save | grep -v KUBE | iptables-restore`, is for the iptables mode; for the nftables mode, deleting the `kube-proxy` tables removes its rules. The guide warns that removing kube-proxy breaks existing Service connections and stops Service traffic until Cilium's replacement is running. On the exam, read the task: it may ask for exactly this migration, or for evidence of which mode a cluster runs.
 
@@ -109,7 +109,7 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf lb list 
 
 When a request arrives at a NodePort or LoadBalancer address on one node and its backend runs on another, the first node forwards it. By default, Cilium does this in SNAT mode, rewriting the source to the node's address, so the backend sees the node, not the client. Two features change that:
 
-- **`externalTrafficPolicy: Local`** sends external traffic only to endpoints on the node that received it, so no forwarding and no source rewrite happens. A node without a local endpoint does not forward the traffic. For `LoadBalancer` Services with this policy, Kubernetes allocates a `healthCheckNodePort`; each node answers on it with HTTP 200 when it has a local endpoint and 503 when it has none, so an external load balancer sends traffic only to nodes that can serve it. kube-proxy and Cilium's replacement both answer this port; the lab reads Cilium's answer from both nodes.
+- **`externalTrafficPolicy: Local`** sends external traffic only to endpoints on the node that received it, so no forwarding and no source rewrite happens. A node without a local endpoint does not forward the traffic. For `LoadBalancer` Services with this policy, Kubernetes allocates a `healthCheckNodePort`. kube-proxy answers it with HTTP 200 on a node that has a local endpoint; in the lab, Cilium answered 200 on such a node and 503 on a node without one. An external load balancer that polls the port sends traffic only to nodes that can serve it. kube-proxy and Cilium's replacement both answer this port; the lab reads Cilium's answer from both nodes.
 - **DSR (direct server return)**, Cilium's `loadBalancer.mode=dsr`, forwards the request with the original client address and lets the backend's node reply to the client directly. The Cilium documentation lists the client source address preservation as an advantage and states the cost: the IP-option and IPIP dispatch methods need native routing and do not work in encapsulation mode, and the Geneve dispatch works with Geneve tunnelling, not VXLAN. A `hybrid` mode uses DSR for TCP and SNAT for UDP.
 
 The lab runs Cilium in its default VXLAN tunnel mode, so it does not enable DSR. Know which knob preserves the source address, and what each requires.
@@ -173,7 +173,7 @@ These are the edits the CKNE's Domain 2 names, as they appear in the lab:
         192.0.2.10 legacy.lab.internal
         fallthrough
     }
-    rewrite name exact db.lab.internal web.net-lab.svc.cluster.local answer auto
+    rewrite name exact db.lab.internal web.net-lab.svc.cluster.local
     kubernetes cluster.local in-addr.arpa ip6.arpa {
     ...
 }
@@ -185,8 +185,8 @@ corp.example:53 {
 ```
 
 - **`hosts`** answers `legacy.lab.internal` from an inline entry. `fallthrough` keeps every other name working.
-- **`rewrite name exact`** rewrites the query name before the `kubernetes` plugin sees it, so `db.lab.internal` resolves to the `web` Service's ClusterIP. `answer auto` rewrites the names in the response back, so the client sees an answer for the name it asked about. Without it, the answer section names `web.net-lab.svc.cluster.local`, which some resolvers reject.
-- **A stub domain** is a second server block for one zone, here `corp.example`, whose `forward` plugin sends those queries to another DNS server. The Kubernetes page on customizing DNS uses the same shape for a Consul domain, and notes that CoreDNS does not accept a host name as the `forward` target: use an IP address. In the lab, the target is the ClusterIP of a second CoreDNS Pod that plays the company DNS server.
+- **`rewrite name exact`** rewrites the query name before the `kubernetes` plugin sees it, so `db.lab.internal` resolves to the `web` Service's ClusterIP. For an `exact` rule, CoreDNS also rewrites the answer back to the name the client asked about. The other match types (`prefix`, `suffix`, `substring`, `regex`) need an `answer` option such as `answer auto` for that, and the CoreDNS documentation warns that some resolvers treat an answer that does not match the question as an attack.
+- **A stub domain** is a second server block for one zone, here `corp.example`, whose `forward` plugin sends those queries to another DNS server. The Kubernetes page on customizing DNS uses the same shape for a Consul domain, and notes that CoreDNS does not support FQDNs, such as `ns.foo.com`, for stub domains and nameservers: give the server's IP address. In the lab, the target is the ClusterIP of a second CoreDNS Pod that plays the company DNS server.
 
 ### Reload, per replica
 
@@ -217,13 +217,13 @@ Two habits close that gap:
 | `terminating` | The endpoint is terminating | The Pod has a deletion timestamp |
 | `ready` | A shortcut for `serving` and not `terminating` | Always `true` when the Service sets `publishNotReadyAddresses: true` |
 
-Service proxies normally send traffic only to `ready` endpoints. The documentation adds one exception: they may use endpoints that are both `serving` and `terminating` when every available endpoint is terminating, so a Deployment whose Pods are all being replaced does not drop traffic outright.
+Service proxies normally ignore endpoints that are `terminating`, and use the `serving` ones that are left, which are the `ready` ones. The documentation adds one exception: they may route to endpoints that are both `serving` and `terminating` if all available endpoints are terminating, so a Service whose Pods are all being replaced does not drop traffic outright.
 
 Each of these inputs moves the conditions:
 
 - **A readiness probe** sets the container's readiness, which feeds the Pod's `Ready` condition. While it fails, the endpoint is `serving=false` and `ready=false`.
 - **A readiness gate** adds a condition of your own to `spec.readinessGates`. The Pod is `Ready` only when all containers are ready and every gate condition is `True`; a missing condition counts as `False`. Something outside the Pod, such as a load-balancer controller, sets the condition through the Pod's `status` subresource. `kubectl get pod -o wide` shows the gates in a `READINESS GATES` column, such as `0/1`, and the Pod's conditions show `ContainersReady=True` beside `Ready=False`.
-- **`publishNotReadyAddresses: true`** on a Service marks every selected endpoint `ready`, whatever the Pod says. It is meant for headless Services whose peers must find each other before they are ready, such as a database cluster forming a quorum. The lab shows its DNS name returning a Pod that the normal Service refuses to route to.
+- **`publishNotReadyAddresses: true`** on a Service marks every selected endpoint `ready`, whatever the Pod says. The Service API reference names its primary use: a StatefulSet's headless Service that publishes SRV DNS records for its Pods so that peers can discover each other. The lab shows its DNS name returning a Pod that the normal Service refuses to route to.
 - **A `preStop` hook** runs when the Pod is deleted, before the container receives `SIGTERM`. During it, the endpoint is `terminating=true`, `ready=false`, and still `serving=true` while the Pod passes its readiness probe, so proxies stop sending new connections while the application finishes those in flight. The grace period countdown starts before the hook runs, so the hook and the shutdown share `terminationGracePeriodSeconds`. The lab uses the `sleep` handler, which the kubelet runs, so the image needs no `sleep` binary.
 
 ### Traffic distribution
@@ -312,7 +312,7 @@ Read status before you read logs. Each object reports what its controller made o
 | Object | Condition | Look for |
 |---|---|---|
 | `GatewayClass` | `Accepted` | `False` or missing: no controller claims this `controllerName` |
-| `Gateway` | `Accepted`, `Programmed` | `Programmed=False` with `AddressNotAssigned`: the controller could not get an address, for example a `LoadBalancer` Service with no load balancer |
+| `Gateway` | `Accepted`, `Programmed` | `Programmed=False` with `AddressNotAssigned`: the controller could not assign the Gateway an address |
 | `Gateway` listeners | `attachedRoutes`, per-listener conditions | `0` attached routes while you expect one |
 | Route, per parent | `Accepted` | `NotAllowedByListeners`, `NoMatchingListenerHostname`, `NoMatchingParent` |
 | Route, per parent | `ResolvedRefs` | `RefNotPermitted` (no grant), `BackendNotFound` (no such Service), `InvalidKind` |
@@ -357,11 +357,11 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 |---|---|---|
 | Reading kube-proxy's rules to debug a Service on a Cilium cluster | kube-proxy is running and its rules exist | Check `cilium-dbg status` first: with any replacement mode, Cilium translates Pod traffic before netfilter |
 | Editing the kube-proxy ConfigMap and expecting a new mode | The ConfigMap looks like live configuration | Restart the kube-proxy DaemonSet, then confirm `Using nftables Proxier` (or the mode you chose) in its log |
-| Deleting kube-proxy before Cilium knows the API server's address | `k8sServiceHost` looks optional on a cluster that had kube-proxy | Set `k8sServiceHost` and `k8sServicePort` to the API server's real address in the same change |
+| Deleting kube-proxy before Cilium knows the API server's address | `k8sServiceHost` looks optional on a cluster that had kube-proxy | Set `k8sServiceHost` and `k8sServicePort` to the API server's real address (or `k8sServiceHost=auto`) in the same change |
 | Testing a Corefile change with one query | The first answer is correct | Check that every CoreDNS Pod logged `Reloading complete`, or query each Pod's IP |
 | Trusting a Corefile because DNS still works after the edit | `reload` keeps the old configuration when the new one fails | Read the log for `reload failed`, validate the file in a throwaway Pod, and keep the previous Corefile to roll back |
 | `hosts` without `fallthrough` in the main server block | The entry answers correctly in testing | Add `fallthrough`, or `hosts` answers `SERVFAIL` for every name it does not know, Service names included |
-| A `forward` to a DNS server's host name in a stub domain | It works in `/etc/resolv.conf` | Use an IP address; the Kubernetes page notes CoreDNS does not accept a host name there |
+| A `forward` to a DNS server's host name in a stub domain | Host names work almost everywhere else | Use an IP address; the Kubernetes page notes CoreDNS does not support FQDNs for stub-domain nameservers |
 | Patching a readiness gate condition with plain `kubectl patch pod` | The condition is in `status` | Patch the `status` subresource (`kubectl patch --subresource=status`), as the lab does |
 | Setting `trafficDistribution` on a Cilium cluster without topology support | The field validates and the hints appear | Enable `loadBalancer.serviceTopology=true`, then prove it from the client side |
 | An `HTTPRoute` pointing at a Service in another namespace with no grant | The route reports `Accepted=True` | Read `ResolvedRefs`; add a `ReferenceGrant` in the Service's namespace |
@@ -387,7 +387,7 @@ kube-proxy reads its configuration file when it starts, so nothing changes until
 <details>
 <summary>3. You enabled Cilium's replacement with <code>kubeProxyReplacement=true</code> and deleted kube-proxy, but left out <code>k8sServiceHost</code>. The new agent Pods do not become ready. Why?</summary>
 
-Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium's own service handling is running, and Cilium needs the API server to start. The agent would reach the API server through an address only it can translate. Setting `k8sServiceHost` and `k8sServicePort` to the API server's real address and port breaks that circle. The Cilium kube-proxy-free guide sets both for this reason.
+Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium's own service handling is running, and Cilium needs the API server to start. The agent would reach the API server through an address only it can translate. Setting `k8sServiceHost` and `k8sServicePort` to the API server's real address and port breaks that circle; the Cilium kube-proxy-free guide sets both for this reason, and the Helm reference also offers `k8sServiceHost=auto`, which looks the address up in the `cluster-info` ConfigMap.
 
 </details>
 
@@ -780,7 +780,7 @@ done; echo "corp-dns answers app.corp.example: ${svclab_r:-nothing}"
 awk -v corp="$SVCLAB_CORP" '
   /^ *kubernetes cluster\.local/ && !done {
     print "    hosts {"; print "        192.0.2.10 legacy.lab.internal"; print "        fallthrough"; print "    }"
-    print "    rewrite name exact db.lab.internal web.net-lab.svc.cluster.local answer auto"; done = 1 }
+    print "    rewrite name exact db.lab.internal web.net-lab.svc.cluster.local"; done = 1 }
   { print }
   END { print "corp.example:53 {"; print "    errors"; print "    cache 30"; print "    forward . " corp; print "}" }
 ' "$SVCLAB_DIR/files/Corefile.orig" > "$SVCLAB_DIR/files/Corefile.new"
@@ -870,7 +870,7 @@ Expected results: each CoreDNS Pod reports `2 x Reloading complete`, `legacy.lab
 <details>
 <summary>Solution notes for Task 4</summary>
 
-`answer auto` is why `dig` showed `db.lab.internal.` in the answer: CoreDNS rewrote the query to the Service's name and the answer back. The broken edit is the dangerous kind: every running replica refused it and kept serving, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with. Restarting CoreDNS after the rollback, not after the broken edit, is the safe order. On the exam, `kubectl -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+`dig` showed `db.lab.internal.` in the answer because an `exact` rewrite maps the answer back to the asked name: CoreDNS rewrote the query to the Service's name and the answer back. The broken edit is the dangerous kind: every running replica refused it and kept serving, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with. Restarting CoreDNS after the rollback, not after the broken edit, is the safe order. On the exam, `kubectl -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
 
 </details>
 
@@ -1198,16 +1198,16 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 - [LF Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — the Kubernetes version of the exam environment (recorded in `docs/pins/kubernetes.yaml`) and the SSH host workflow.
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy's `iptables`, `ipvs` and `nftables` modes; `iptables` as the Linux default; the `ipvs` deprecation since 1.35, default-off from 1.40 and removal in 1.43; nftables' kernel 5.13 requirement, its description as the successor to iptables and its `--nodeport-addresses primary` default; `externalTrafficPolicy: Local` health checks; `trafficDistribution` values and the precedence of a `Local` traffic policy. <!-- exam-version-literal: historical 1.35 1.40 1.43 -->
 - [kube-proxy reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/) — `--proxy-mode` values and the configuration file. [kube-proxy source, v1.37.0, `cmd/kube-proxy/app/server_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go) — `platformCleanup` removes iptables and ipvs rules when starting in nftables mode, and nftables rules when starting in an iptables-based mode. <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes: Service](https://kubernetes.io/docs/concepts/services-networking/service/) — `externalTrafficPolicy`, `internalTrafficPolicy` and `trafficDistribution` as preferences.
+- [Kubernetes: Service](https://kubernetes.io/docs/concepts/services-networking/service/) — `externalTrafficPolicy`, `internalTrafficPolicy` and `trafficDistribution` as preferences. [Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) — `healthCheckNodePort` for `LoadBalancer` Services with `externalTrafficPolicy: Local`, and `publishNotReadyAddresses` with its primary use case, a StatefulSet's headless Service for peer discovery.
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `serving`, `terminating` and `ready` conditions, `ready` always `true` with `publishNotReadyAddresses`, and proxies' use of serving and terminating endpoints.
 - [Kubernetes: Topology Aware Routing](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) — `trafficDistribution` as the recommended way to enable it, `PreferSameZone` and `PreferSameNode`, and hints.
 - [Kubernetes: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — readiness gates, the condition defaulting to `False`, Ready only when containers are ready and all gate conditions are `True`, the `ContainersReady` condition, and the 30-second default grace period.
 - [Kubernetes: Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) — the `sleep` handler run by the kubelet, and the grace period countdown starting before `PreStop`.
 - [`kubectl patch` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/) — the `--subresource` flag for patching `status`.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile and its plugins, allowing two minutes for a ConfigMap change, the stub-domain example with `forward`, and no host names as `forward` targets.
-- [CoreDNS manual](https://coredns.io/manual/toc/) — the Corefile's plugin order does not determine the chain; `plugin.cfg` does. CoreDNS plugin pages: [`reload`](https://coredns.io/plugins/reload/) (30-second interval, 15-second jitter, an error keeps the old configuration), [`hosts`](https://coredns.io/plugins/hosts/) (inline entries, `fallthrough`), [`rewrite`](https://coredns.io/plugins/rewrite/) (`name`, `answer auto`), [`forward`](https://coredns.io/plugins/forward/) (`forward FROM TO`). [CoreDNS source, v1.14.6, `plugin/reload/reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go) — the `Corefile changed but reload failed` message.
+- [CoreDNS manual](https://coredns.io/manual/toc/) — the Corefile's plugin order does not determine the chain; `plugin.cfg` does. CoreDNS plugin pages: [`reload`](https://coredns.io/plugins/reload/) (30-second interval, 15-second jitter, an error keeps the old configuration), [`hosts`](https://coredns.io/plugins/hosts/) (inline entries, `fallthrough`), [`rewrite`](https://coredns.io/plugins/rewrite/) (`name` rewrites, answers for `exact` rules always rewritten back, `answer auto` for other match types, and resolvers that reject a mismatched answer), [`forward`](https://coredns.io/plugins/forward/) (`forward FROM TO`). [CoreDNS source, v1.14.6, `plugin/reload/reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go) — the `Corefile changed but reload failed` message.
 - [Cilium: Kubernetes Without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) — `kubeProxyReplacement`, its `false` default enabling only per-packet ClusterIP load balancing, `k8sServiceHost` and `k8sServicePort`, removing kube-proxy from a running cluster and its warnings, `cilium-dbg status --verbose` and `cilium-dbg service list`, socket-LB, SNAT and DSR modes and their routing requirements, hybrid mode, `externalTrafficPolicy=Local`, and `loadBalancer.serviceTopology`.
-- [Cilium Helm reference](https://docs.cilium.io/en/stable/helm-reference/) — `kubeProxyReplacement` (default `"false"`), `socketLB.enabled`, `loadBalancer.serviceTopology`, `nodePort.enableHealthCheck`.
+- [Cilium Helm reference](https://docs.cilium.io/en/stable/helm-reference/) — `kubeProxyReplacement` (default `"false"`), `k8sServiceHost` (with `auto` for a lookup from the `cluster-info` ConfigMap), `socketLB.enabled`, `loadBalancer.serviceTopology`, `nodePort.enableHealthCheck`.
 - [Cilium: LoadBalancer IP Address Management](https://docs.cilium.io/en/stable/network/lb-ipam/) — `CiliumLoadBalancerIPPool` (`cilium.io/v2`), `blocks` with `start` and `stop`, always enabled but dormant until a pool exists, and BGP or L2 announcements for advertising the addresses.
 - [Cilium: Gateway API support](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) — Cilium's own Gateway API implementation and its prerequisites, and `healthCheckNodePort` set by Kubernetes for `externalTrafficPolicy: Local`.
 - [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
