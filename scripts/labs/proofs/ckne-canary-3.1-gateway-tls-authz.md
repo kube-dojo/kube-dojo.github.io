@@ -478,12 +478,12 @@ c31_gw() {  # usage: c31_gw <host> <path>; prints body and code
 c31_handshake() {
   k31 -n edge exec edge-client -- curl -sS -v -o /dev/null --max-time 10 --cacert /tmp/lab-ca.crt \
     --resolve "gw.ckne.test:443:$C31_GW_IP" https://gw.ckne.test/hostname > "$C31_DIR/handshake.txt" 2>&1
-  grep -qE 'SSL certificate verify ok' "$C31_DIR/handshake.txt"
+  grep -qE 'OpenSSL verify result: 0|SSL certificate verify ok' "$C31_DIR/handshake.txt"
 }
 c31_wait 120 "verified TLS handshake with the gateway for gw.ckne.test" c31_handshake || {
   cat "$C31_DIR/handshake.txt"; k31 -n edge get gateway edge -o yaml; k31 -n edge get httproute backend -o yaml
   k31 -n edge get service edge-istio -o yaml; k31 -n edge logs deploy/edge-istio --tail=60; c31_diag; }
-grep -E 'subject:|issuer:|SSL certificate verify ok|< HTTP/' "$C31_DIR/handshake.txt"
+grep -E 'subjectAltName:|issuer:|OpenSSL verify result|SSL certificate verif|< HTTP/' "$C31_DIR/handshake.txt"
 { c31_gw gw.ckne.test /hostname || echo "curl exit $?"; } | tee "$C31_DIR/no-backend-tls.txt"
 ! grep -q '(HTTP 200)' "$C31_DIR/no-backend-tls.txt" && echo "plain HTTP to the TLS backend fails, as expected before BackendTLSPolicy"
 ```
@@ -549,7 +549,7 @@ c31_resolved() { [[ $(c31_ref_reason) == ResolvedRefs ]]; }
 c31_wait 120 "listener https-shared resolves its certificate" c31_resolved || { k31 -n edge get gateway edge -o yaml; false; }
 c31_shared() { [[ $(c31_gw shared.ckne.test /hostname) == 'backend (HTTP 200)' ]]; }
 c31_wait 120 "shared.ckne.test served with the certs namespace certificate" c31_shared
-k31 -n edge exec edge-client -- curl -sS -v -o /dev/null --max-time 10 --cacert /tmp/lab-ca.crt --resolve "shared.ckne.test:443:$C31_GW_IP" https://shared.ckne.test/hostname 2>&1 | grep -E 'subject:|< HTTP/'
+k31 -n edge exec edge-client -- curl -sS -v -o /dev/null --max-time 10 --cacert /tmp/lab-ca.crt --resolve "shared.ckne.test:443:$C31_GW_IP" https://shared.ckne.test/hostname 2>&1 | grep -E 'subjectAltName:|issuer:|< HTTP/'
 c31_mem
 echo "gateway-tls elapsed: ${SECONDS}s"
 ```

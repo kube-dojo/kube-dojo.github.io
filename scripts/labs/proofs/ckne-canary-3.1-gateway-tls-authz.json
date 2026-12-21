@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
-  "page_sha256": "6a3364c4a98434511557616b4e78641b488950e2090003c3840978847430ce61",
+  "page_sha256": "1780ea446066be50bdd4b9d59cd5a75c16b678b18cfceb21e76e4adaa1b97312",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -80,12 +80,13 @@
       "heading": "Task 5: Terminate TLS at a Gateway with a cert-manager certificate",
       "line": 324,
       "lang": "bash",
-      "sha256": "fe5f0bd34ab3b690fd8e37061e26eb9733e2535600626d2c7dc2ce01f7849e0a",
+      "sha256": "382f5117ffb8236cf25f97af108eb43d581a7a57a095a3abebd93ba24e1007ef",
       "statements": 20,
       "run": "required",
       "expect_output": [
         "certificate.cert-manager.io/edge-gw-tls condition met",
-        "SSL certificate verify ok",
+        "OpenSSL verify result: 0",
+        "subjectAltName: \"gw.ckne.test\" matches",
         "issuer: CN=ckne-lab-root-ca",
         "plain HTTP to the TLS backend fails"
       ]
@@ -109,13 +110,14 @@
       "heading": "Task 7: Reference a certificate in another namespace with ReferenceGrant",
       "line": 528,
       "lang": "bash",
-      "sha256": "573c8681f7542e9edaa8186a85c5cb2446b46b36f2f105ef60b837f3792c1e80",
+      "sha256": "e533e4f9a3bd9f3dd6318f5d29d0ecbdf088e066306d49204376937a8d88f166",
       "statements": 12,
       "run": "required",
       "expect_output": [
         "RefNotPermitted",
         "resolves its certificate",
-        "served with the certs namespace certificate"
+        "served with the certs namespace certificate",
+        "subjectAltName: \"shared.ckne.test\" matches"
       ]
     },
     {
