@@ -180,7 +180,7 @@ The documentation you are allowed to read may therefore describe a newer release
 
 ### Where the Kubernetes Blog earns its place
 
-The Kubernetes Blog is allowed for CKNE, and it answers a question the reference pages answer only in part: what changed in a release, and why. A reference page's feature-state note tells you in which version a feature reached its current state. Each minor release also has an announcement post that lists the release's enhancements; the one in the Version Snapshot below has a section on graduations, deprecations and removals, with a kube-proxy item among them. Feature posts explain a behavior in depth, such as "NFTables mode for kube-proxy" (2025-02-28). When behavior on the exam cluster differs from what a reference page leads you to expect, read the announcement for the exam's minor, and for the newer minor the docs site documents: a deprecation or a changed default is spelled out there. Use the reference documentation for the YAML itself.
+The Kubernetes Blog is allowed for CKNE, and it answers a question the reference pages answer only in part: what changed in a release, and why. A reference page's feature-state note tells you in which version a feature reached its current state. Each minor release also has an announcement post that lists the release's enhancements; the one in the Version Snapshot below has a section on deprecations and removals, with a kube-proxy item in it. Feature posts explain a behavior in depth, such as "NFTables mode for kube-proxy" (2025-02-28). When behavior on the exam cluster differs from what a reference page leads you to expect, read the announcement for the exam's minor, and for the newer minor the docs site documents: a deprecation or a changed default is spelled out there. Then read forward by date, because a later post can revise the plan an announcement gave; the Version Snapshot shows one that did. Use the reference documentation for the YAML itself.
 
 ### What is not on the list
 
@@ -290,7 +290,7 @@ Two CKNE-specific costs belong in the budget. Each task has its own SSH round tr
 > |---|---|
 > | Exam cluster | Kubernetes {{exam-version ckne}} (Linux Foundation Important Instructions) |
 > | `kubernetes.io/docs` | Documents Kubernetes {{kubernetes-latest-stable}}; older minors on `vX-YY.docs.kubernetes.io` |
-> | Kubernetes Blog | The announcement for the exam's minor is "Kubernetes v1.37: Garhwal" (2026-08-26); its section "Graduations, deprecations, and removals in v1.37" includes "Deprecation of kube-dns" (the older DNS add-on that CoreDNS replaced; CoreDNS still answers behind the Service named `kube-dns`) and "Deprecating kube-proxy's support for ipvs mode" <!-- exam-version-literal: example 1.37 --> |
+> | Kubernetes Blog | The announcement for the exam's minor is "Kubernetes v1.37: Garhwal" (2026-08-26); its section "Deprecations, removals and community updates" includes "Deprecation of kube-dns" (the older DNS add-on that CoreDNS replaced; CoreDNS still answers behind the Service named `kube-dns`) and "Deprecating kube-proxy's support for ipvs mode", which expects ipvs mode disabled by default by v1.40 and removed by v1.43. A later post, "Scheduling the removal of the kube-proxy IPVS backend" (2026-11-16), revises that: SIG Network "now plan to remove it in Kubernetes 1.40" <!-- exam-version-literal: example 1.37 1.40 1.43 --> |
 > | Istio `latest` docs | Istio 1.32 <!-- exam-version-literal: example 1.32 --> |
 > | Cilium docs | The allowed link opens `/en/stable`, titled "Cilium 1.20.6 documentation" <!-- exam-version-literal: example 1.20 --> |
 > | Drill images | kind v0.33.0 with `kindest/node:v1.37.0`, `registry.k8s.io/e2e-test-images/agnhost:2.68.0`, `curlimages/curl:8.24.0`, each pinned by digest |
@@ -533,29 +533,29 @@ Run the next block without studying it; the point of the drill is to find the fa
 drill patch service web -p '{"spec":{"selector":{"app":"web-v2"}}}'
 docker exec "$DRILL_WORKER" iptables -I FORWARD 1 -p tcp --dport 8080 -j DROP
 drill -n kube-system get configmap coredns -o yaml | sed 's/kubernetes cluster\.local /kubernetes cluster.lokal /' | drill -n kube-system replace -f -
-drill_old=$(drill -n kube-system get pods -l k8s-app=kube-dns -o name)
+mapfile -t drill_old < <(drill -n kube-system get pods -l k8s-app=kube-dns -o name)
 drill -n kube-system rollout restart deployment/coredns
 drill -n kube-system rollout status deployment/coredns --timeout=180s
-drill -n kube-system wait --for=delete $drill_old --timeout=120s
+drill -n kube-system wait --for=delete "${drill_old[@]}" --timeout=120s
 drill_t0=$SECONDS
 ```
 
 </details>
 
-Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by the old CoreDNS Pods reported as deleted. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
+Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by `pod/coredns-... condition met` for each old CoreDNS Pod that was still terminating, or no output if they were already gone, as in the hosted run. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
 
 ### Task 3: Round 1 - Read the First Error
 
 Run the contract and read the error and the exit code before you do anything else.
 
 ```bash
-drill_contract
+drill_contract; drill_rc=$?
 ```
 
-Expected: the contract fails with exit code `6` (`curl: (6) Could not resolve host: web`) or, within about five seconds, with exit code `28` and a timeout message. Which one you get depends on how quickly the upstream resolver answers for names that do not exist, which is outside the cluster. Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
+The second statement keeps the exit code in `drill_rc`, so you can still read it after the next commands. Expected: the contract fails with exit code `6` (`curl: (6) Could not resolve host: web`) or, within about five seconds, with exit code `28` and a timeout message. Both have appeared in hosted runs of this drill (exit code `28` with `Connection timeout after 5002 ms` in the most recent one); timing outside your control decides which, for example how quickly the upstream resolver answers for names that do not exist. Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
 
 ```bash
-drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep -E 'Trying|timeout|resolve'
+drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep -E 'Trying|timeout|timed out|resolve'
 drill exec client -- cat /etc/resolv.conf
 drill -n kube-system get pods -l k8s-app=kube-dns -o wide
 drill -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
@@ -646,7 +646,7 @@ Expected: the contract passes and prints the name of a `web-...` Pod, followed b
 <details>
 <summary>Solution notes for Tasks 3 to 5</summary>
 
-The order came from the errors, not from a fixed checklist. Exit code `6` blocked everything below DNS, so no Service or node evidence could matter until the name resolved. Exit code `7` with no endpoints pointed at the Service's selector, not at the Pods, which were ready all along. Exit code `28` on both the ClusterIP and the Pod IP placed the fault on the path to the worker's Pods, and the DROP rule's counter confirmed it. In each round the fix went to the owner: the `coredns` ConfigMap, the `web` Service and the worker's netfilter rules.
+The order came from the errors, not from a fixed checklist. Exit code `6`, or `28` with no `Trying` line, blocked everything below DNS, so no Service or node evidence could matter until the name resolved. Exit code `7` with no endpoints pointed at the Service's selector, not at the Pods, which were ready all along. Exit code `28` on both the ClusterIP and the Pod IP placed the fault on the path to the worker's Pods, and the DROP rule's counter confirmed it. In each round the fix went to the owner: the `coredns` ConfigMap, the `web` Service and the worker's netfilter rules.
 
 </details>
 
@@ -678,7 +678,7 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 
 1. [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/): the `reload` plugin; "allow two minutes for your changes to take effect".
 2. [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/): `ready`, which the page calls "essentially a shortcut for checking "`serving` and not `terminating`"".
-3. The answer depends on the exam's minor; work back through the blog's posts by date to its announcement. For the announcement in the Version Snapshot, the section "Graduations, deprecations, and removals in v1.37" includes "Deprecating kube-proxy's support for ipvs mode" and "Deprecation of kube-dns", which concerns the older DNS add-on, not the `kube-dns` Service that CoreDNS answers behind. <!-- exam-version-literal: example 1.37 -->
+3. The answer depends on the exam's minor; work back through the blog's posts by date to its announcement. For the announcement in the Version Snapshot, the section "Deprecations, removals and community updates" includes "Deprecating kube-proxy's support for ipvs mode" and "Deprecation of kube-dns", which concerns the older DNS add-on, not the `kube-dns` Service that CoreDNS answers behind.
 4. [Cilium Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/): `cilium-dbg status`, run in the agent Pod.
 5. [Istio Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/): "Diagnose your Configuration with Istioctl Analyze", which uses `istioctl analyze`.
 6. "Operation timeout", in the exit-code section of the man page.
@@ -697,20 +697,19 @@ Write every command you would type from the moment Task 4 starts on `base` until
 <details>
 <summary>Compare your routine</summary>
 
-```text
-base$ ssh cluster1-node1                     # from Task 4's infobox
-cluster1-node1$ hostname                     # confirm the host
-cluster1-node1$ sudo iptables -L FORWARD -n -v --line-numbers | sudo tee /opt/ckne/forward.txt
-cluster1-node1$ sudo head -3 /opt/ckne/forward.txt     # verify the saved result
-cluster1-node1$ exit                         # back to base; never ssh onward
-base$ hostname                               # prints base
-base$ ssh cluster2-controlplane              # from Task 5's infobox
-cluster2-controlplane$ hostname
-cluster2-controlplane$ k -n shop exec client -- curl -sS --connect-timeout 5 http://web/   # contract first
-cluster2-controlplane$ ...                   # triage from the error, fix, rerun the contract
-cluster2-controlplane$ exit
-base$
-```
+| Where you are | Command | Why |
+|---|---|---|
+| `base` | `ssh cluster1-node1` | From Task 4's infobox |
+| `cluster1-node1` | `hostname` | Confirm the host |
+| `cluster1-node1` | `sudo iptables -L FORWARD -n -v --line-numbers \| sudo tee /opt/ckne/forward.txt` | Root reads the rules and writes the file |
+| `cluster1-node1` | `sudo head -3 /opt/ckne/forward.txt` | Verify the saved result |
+| `cluster1-node1` | `exit` | Back to `base`; never `ssh` onward |
+| `base` | `hostname` | Prints `base` |
+| `base` | `ssh cluster2-controlplane` | From Task 5's infobox |
+| `cluster2-controlplane` | `hostname` | Confirm the host |
+| `cluster2-controlplane` | `k -n shop exec client -- curl -sS --connect-timeout 5 http://web/` | The contract, first |
+| `cluster2-controlplane` | ... | Triage from the error, fix, rerun the contract |
+| `cluster2-controlplane` | `exit` | Back to `base` |
 
 Two commands need root on Task 4: reading the netfilter rules and writing under `/opt`, if your user cannot write there. `sudo <command>` covers both without a root shell, which keeps your user's `k` alias for later. Task 5 needs no root at all. The hostnames and the output path here are invented for the exercise; on the exam, copy them from the task.
 
@@ -759,7 +758,7 @@ drill_cleanup() {
   fi
   rm -f -- "$DRILL_DIR/docker-id" && rmdir -- "$DRILL_DIR" || { printf '%s\n' "$recorded" > "$DRILL_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $DRILL_CLUSTER and $DRILL_DIR."
-  unset DRILL_CREATED DRILL_CLUSTER DRILL_DIR DRILL_DOCKER_ID DRILL_CP DRILL_WORKER DRILL_POD_IP drill_minor drill_t0
+  unset DRILL_CREATED DRILL_CLUSTER DRILL_DIR DRILL_DOCKER_ID DRILL_CP DRILL_WORKER DRILL_POD_IP drill_minor drill_t0 drill_rc drill_old
   unset -f drill drill_contract drill_recheck
 }
 if ! drill_cleanup; then
@@ -788,7 +787,7 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with its timeline.
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the concept page, which links to `gateway-api.sigs.k8s.io`.
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/) — `source <(kubectl completion bash)` with "bash-completion package should be installed first"; "You can also use a shorthand alias for kubectl that also works with completion", `alias k=kubectl` and `complete -o default -F __start_kubectl k`.
-- [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26), with its section "Graduations, deprecations, and removals in v1.37", the items "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode", the rationale, "now log a deprecation warning on startup", and the `kube-proxy` ConfigMap check; [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26), with its section "Deprecations, removals and community updates", the items "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode", the rationale, "now log a deprecation warning on startup", and the `kube-proxy` ConfigMap check, including "By v1.40, ipvs mode for kube-proxy is expected to be disabled by default" and "By v1.43, support for ipvs mode would be removed entirely"; [Scheduling the removal of the kube-proxy IPVS backend](https://kubernetes.io/blog/2026/11/16/ipvs-removal/) (2026-11-16): "now plan to remove it in Kubernetes 1.40"; [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 1.40 1.43 -->
 - [Cilium: Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/) — `cilium-dbg status` run in the context of the agent Pod. The [`stable` documentation home](https://docs.cilium.io/en/stable/) is titled "Cilium 1.20.6 documentation". <!-- exam-version-literal: example 1.20 -->
 - [Istio: Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/) — "Diagnose your Configuration with Istioctl Analyze"; the [Istio documentation](https://istio.io/latest/docs/) labels its current release in the version menu.
 - [curl man page](https://curl.se/docs/manpage.html) — exit codes `6` "Could not resolve host.", `7` "Failed to connect to host.", `28` "Operation timeout."; `--connect-timeout` "only limits the connection phase", and "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." curl 8.24.0 source: [`lib/cf-ip-happy.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-ip-happy.c) reports a timeout in its connect filter as "Connection timeout after ... ms", and [`lib/multi.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/multi.c) has a separate "Resolving"/"Connection" "timed out after" message; [`lib/cf-socket.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-socket.c) prints the verbose "Trying ..." line when it starts a connection to an address, and the "connect to ... failed:" line with the system error.

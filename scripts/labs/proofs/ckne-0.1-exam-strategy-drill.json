@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "e858c41f0bc90c9095baf49e54ada24c4784513cfc3dd04aaf60fd1b118f7062",
+  "page_sha256": "4d6a9b99c4e4228ef43d068dca5b2e89bb8eb282c37b0d03f88905a78631ee87",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -53,7 +53,7 @@
       "heading": "Task 2: Inject Three Faults",
       "line": 533,
       "lang": "bash",
-      "sha256": "0b5758d221dd6069ad06a8e82142373ce06f13b16603bd273b3203932b976a1a",
+      "sha256": "12d0c2fbc855ebf11795f87b76f5b50157e502d00d7397efd5bf81def187f91a",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -72,18 +72,20 @@
       "heading": "Task 3: Round 1 - Read the First Error",
       "line": 552,
       "lang": "bash",
-      "sha256": "dbafe934cd195db8528f9010c888f87d7e93f05e40cd7f98f97a76f0721be377",
-      "statements": 1,
+      "sha256": "8a1583801a3b4cb10565e8f55307997c6c534b1b3d12980df44ec9aa485b9d17",
+      "statements": 2,
       "run": "required",
       "expect_failures": [
         {
           "statement": 1,
           "output": [
+            "curl: (",
             "command terminated with exit code"
           ]
         }
       ],
       "verify": [
+        "[[ $drill_rc == 6 || $drill_rc == 28 ]]",
         "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ ( $rc -eq 6 || $rc -eq 28 ) && $out != *Trying* ]]"
       ]
     },
@@ -92,7 +94,7 @@
       "heading": "Task 3: Round 1 - Read the First Error",
       "line": 558,
       "lang": "bash",
-      "sha256": "dbec92575a02405e4cfb34e67d2bc690aed6af066ee7f0e31dbf516e91a090d0",
+      "sha256": "c79cfc3b3751a663e774505493dcfb68d2a9f1ed227eee54fd2b7d0eaa823ea0",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -236,19 +238,10 @@
     },
     {
       "n": 12,
-      "heading": "Task 8: Host Routine on Paper",
-      "line": 701,
-      "lang": "text",
-      "sha256": "bd5d9fbdf178b0d38c4b18f6e2240acd294c4e008cec4bd73d7f5534d1447f67",
-      "run": "skip",
-      "reason": "A written exercise: the text block is a sample answer for the learner to compare, not commands for this lab's cluster."
-    },
-    {
-      "n": 13,
       "heading": "Cleanup",
-      "line": 734,
+      "line": 733,
       "lang": "bash",
-      "sha256": "bfdb3c0f48277c16b6648c1fa484d517f99063102bb60c3755f4ce2d573b1019",
+      "sha256": "d16bade36087591af2779f79dffa36c2bcadefda87b8df9e559cc5d628e65b81",
       "statements": 2,
       "run": "required",
       "expect_output": [
