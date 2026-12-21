@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "f649da62453d9cd7302bcf6bdc771e4ad0a69ac0f2ae542c9ad068f4f9287f19",
+  "page_sha256": "37509e7d95ee84bdee7cadab5fe50dde9c43fefb089529c3700b2c8698d03ee4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 396,
+      "line": 399,
       "lang": "bash",
       "sha256": "ba66a4afd94aea8bdbcb37553b1cc6fee584a272cd2f9ad32020b3075522d545",
       "statements": 3,
@@ -29,9 +29,9 @@
     {
       "n": 2,
       "heading": "Task 1: Deploy the Service and Write the Contract",
-      "line": 435,
+      "line": 445,
       "lang": "bash",
-      "sha256": "e2d939da9b8bfe1ec13aff215c2ceb92ea1897e626ef76e6859063ff02e67824",
+      "sha256": "0a35e0668175082d179c845c6c38d0a686d5f780cd05502cddbb8d74f31c53ea",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 2: Inject Three Faults",
-      "line": 520,
+      "line": 532,
       "lang": "bash",
       "sha256": "da1b4280e88111c12b2dc7e47cf76982ec335fcd27fd3e6d1a6bfe757f634bf6",
       "statements": 6,
@@ -70,7 +70,7 @@
     {
       "n": 4,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 537,
+      "line": 549,
       "lang": "bash",
       "sha256": "dbafe934cd195db8528f9010c888f87d7e93f05e40cd7f98f97a76f0721be377",
       "statements": 1,
@@ -88,7 +88,7 @@
     {
       "n": 5,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 543,
+      "line": 555,
       "lang": "bash",
       "sha256": "5979a7876136e58778f278a0a1b9ab989775cc4493a03e6a26fa9ca7cb8f91dd",
       "statements": 4,
@@ -106,7 +106,7 @@
     {
       "n": 6,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 561,
+      "line": 573,
       "lang": "bash",
       "sha256": "9396beacdc5ff12bdb05b4ec053dfef7b4243d18c83c6fbb817b949ef09990dc",
       "statements": 5,
@@ -120,7 +120,8 @@
         {
           "statement": 4,
           "output": [
-            "curl: (7) Failed to connect to web port 80",
+            "curl: (7) Failed to connect to web:80",
+            "Could not connect to server",
             "command terminated with exit code 7"
           ]
         }
@@ -132,12 +133,13 @@
     {
       "n": 7,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 575,
+      "line": 587,
       "lang": "bash",
-      "sha256": "44f9d0c31e46f58710feca087669b6319dc42a7856cd7381743597b6d23999ca",
-      "statements": 4,
+      "sha256": "9fc749a8f1a6d5063b05c5072564564649cc12bcfb565c88e124c7fd2f61a6b6",
+      "statements": 5,
       "run": "required",
       "expect_output": [
+        "failed: Connection refused",
         "app=web-v2",
         "<unset>",
         "app=web,",
@@ -152,7 +154,7 @@
     {
       "n": 8,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 586,
+      "line": 599,
       "lang": "bash",
       "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
       "statements": 4,
@@ -177,7 +179,7 @@
     {
       "n": 9,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 599,
+      "line": 612,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -199,7 +201,7 @@
     {
       "n": 10,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 607,
+      "line": 620,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -215,7 +217,7 @@
     {
       "n": 11,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 622,
+      "line": 635,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -231,8 +233,17 @@
     },
     {
       "n": 12,
+      "heading": "Task 8: Host Routine on Paper",
+      "line": 697,
+      "lang": "text",
+      "sha256": "bd5d9fbdf178b0d38c4b18f6e2240acd294c4e008cec4bd73d7f5534d1447f67",
+      "run": "skip",
+      "reason": "A written exercise: the text block is a sample answer for the learner to compare, not commands for this lab's cluster."
+    },
+    {
+      "n": 13,
       "heading": "Cleanup",
-      "line": 685,
+      "line": 730,
       "lang": "bash",
       "sha256": "bfdb3c0f48277c16b6648c1fa484d517f99063102bb60c3755f4ce2d573b1019",
       "statements": 2,

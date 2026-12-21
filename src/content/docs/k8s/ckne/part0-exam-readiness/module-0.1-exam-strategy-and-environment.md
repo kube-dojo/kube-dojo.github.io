@@ -10,7 +10,7 @@ sidebar:
 >
 > **Prerequisites**: CKA-level Kubernetes administration, the [CKNE hub](/k8s/ckne/) and [Part 0 overview](/k8s/ckne/part0-exam-readiness/), [CKA 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) and [CKA 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/)
 >
-> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on drill pins the Kubernetes 1.37 kind node image that matched that version on 2026-12-21. <!-- exam-version-literal: example 1.37 -->
+> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on drill pins the Kubernetes 1.37 kind node image, the exam's version when the drill was last proven. If the exam version shown here is newer, the drill has not yet been proven on it; the commands and objects it uses are the same. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -117,7 +117,7 @@ These come from the "Exam Technical Instructions" and cost real time when you me
 |---|---|
 | Copy or paste inside the Linux terminal | `Ctrl+Shift+C` and `Ctrl+Shift+V`, or the right-click menu |
 | Copy or paste in other remote desktop applications | `Ctrl+C` and `Ctrl+V` |
-| Delete a word in the shell or vim | `Ctrl+Alt+W`, because `Ctrl+W` closes the browser tab |
+| You reach for `Ctrl+W` (in Bash and vim, delete the previous word) | "Use Ctrl+Alt+W instead of Ctrl+W.", because "Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome." The PSI Secure Browser that shows the exam is Chrome-based |
 | Start typing in vim | Type `i`; the INSERT key is prohibited in the remote desktop |
 | Find a term on a long documentation page | `Ctrl+F` in Firefox opens Find in Page |
 
@@ -170,21 +170,21 @@ The Resources Allowed page lists the CKNE sources. Open them in "the browser wit
 | The task's Quick Reference box | "links to documentation for various tools that might be needed to solve a task" | Read it before you open anything else |
 | Man pages and `/usr/share` on the host | Exact flags for `ip`, `iptables`, `tcpdump`, `curl` | `man <tool>`, then `/` to search inside the page |
 
-For finding things on kubernetes.io quickly, [CKA 0.4](/k8s/cka/part0-environment/module-0.4-k8s-docs/) covers the site's structure and search. The rest of this section covers what is different for CKNE.
+The allowance "includes all available language translations" of these sites, but the Linux Foundation recommends the English version "as it is the most up-to-date". For finding things on kubernetes.io quickly, [CKA 0.4](/k8s/cka/part0-environment/module-0.4-k8s-docs/) covers the site's structure and search. The rest of this section covers what is different for CKNE.
 
 ### Version skew between the docs and the exam
 
-The documentation sites move faster than the exam. On 2026-12-21, `kubernetes.io/docs` documented Kubernetes {{kubernetes-latest-stable}}, while the exam ran Kubernetes {{exam-version ckne}}. The site keeps "documentation for the current and previous 4 versions of Kubernetes", but the older versions live on separate hosts such as `v1-37.docs.kubernetes.io`, and those hosts are not on the CKNE list. The Istio and Cilium links point to `latest` and `stable` in the same way.
+The documentation sites move faster than the exam. `kubernetes.io/docs` documents the newest Kubernetes minor as soon as it ships, while the exam follows "within approximately 4 to 8 weeks", so for weeks at a time the allowed docs describe a newer minor than the exam cluster (the Version Snapshot below shows the gap on the day we checked). The site keeps "documentation for the current and previous 4 versions of Kubernetes", but the older versions live on separate hosts named `vX-YY.docs.kubernetes.io`, and those hosts are not on the CKNE list. The Istio and Cilium links point to `latest` and `stable` in the same way.
 
 The documentation you are allowed to read may therefore describe a newer release than the cluster in front of you. Two habits handle that. Read the feature-state note at the top of a section, and check the cluster's own schema with `k explain` before you rely on a new field. For a Cilium or Istio command, check the installed version on the host first, for example from the agent's image tag in `k -n kube-system get daemonset cilium -o wide`, and treat a flag the installed version rejects as a version difference, not a typo.
 
 ### Where the Kubernetes Blog earns its place
 
-The Kubernetes Blog is allowed for CKNE, and it answers a question the reference pages do not: what changed, and when. Each minor release has an announcement post, such as "Kubernetes v1.37: Garhwal" (2026-08-26), which lists that release's enhancements. <!-- exam-version-literal: example 1.37 --> Feature posts explain a behavior in depth, such as "NFTables mode for kube-proxy" (2025-02-28). When a task uses a feature you have not met, or a field is missing from `k explain`, the announcement for the exam's minor tells you whether that feature exists in the exam's version. Use the reference documentation for the YAML itself.
+The Kubernetes Blog is allowed for CKNE, and it answers a question the reference pages answer only in part: what changed in a release, and why. A reference page's feature-state note tells you in which version a feature reached its current state. Each minor release also has an announcement post that lists the release's enhancements; the one in the Version Snapshot below adds a section on graduations, deprecations and removals, with kube-proxy items among them. Feature posts explain a behavior in depth, such as "NFTables mode for kube-proxy" (2025-02-28). When behavior on the exam cluster differs from what a reference page leads you to expect, read the announcement for the exam's minor, and for the newer minor the docs site documents: a deprecation or a changed default is spelled out there. Use the reference documentation for the YAML itself.
 
 ### What is not on the list
 
-Some useful sites are missing for CKNE. `gateway-api.sigs.k8s.io` is listed as "CKA only", and the Helm documentation is listed for CKA and CKAD, so do not follow links from a Kubernetes page to either site unless a task's Quick Reference box gives you the link. The Kubernetes [Gateway API concept page](https://kubernetes.io/docs/concepts/services-networking/gateway/) and `helm --help` on the host are the allowed fallbacks. The CoreDNS website is not on the list either; the Kubernetes page [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) shows the default Corefile and explains each plugin in it.
+Some useful sites are missing for CKNE. `gateway-api.sigs.k8s.io` is listed as "CKA only", and the Helm documentation is listed for CKA and CKAD, so do not follow links from a Kubernetes page to either site unless a task's Quick Reference box gives you the link. The Kubernetes [Gateway API concept page](https://kubernetes.io/docs/concepts/services-networking/gateway/) and the cluster's own schema (`k explain`) are the allowed fallbacks for Gateway API fields. Helm is not among the four tools the instructions list for every host; where a task's host has it, `helm <command> --help` is your reference. The CoreDNS website is not on the list either; the Kubernetes page [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) shows the default Corefile and explains each plugin in it.
 
 > **Pause and predict:** a task asks for an `HTTPRoute` with a header-based match. You know the Gateway API site has a full guide. Where do you look, and what do you check first?
 
@@ -223,16 +223,18 @@ flowchart TD
 
 ### From error to layer
 
-`curl` is on every host, and its exit codes are documented in `man curl`. Three of them map cleanly onto Kubernetes networking layers:
+`curl` is on every host, and its exit codes are documented in `man curl`. Three of them map onto Kubernetes networking layers, once you also read the message that comes with them:
 
-| Exit code and meaning (`man curl`) | What it rules out | Where to look next |
+| Exit code and meaning (`man curl`) | What it tells you | Where to look next |
 |---|---|---|
-| `6` Could not resolve host | Nothing below DNS has been tested yet | The Pod's `/etc/resolv.conf`, the CoreDNS Pods and the `kube-dns` endpoints, then the Corefile |
-| `7` Failed to connect to host | The name resolved, and something refused the connection | The Service's selector, ports and EndpointSlices; then whether anything listens on the target port |
-| `28` Operation timeout | The name resolved, but nothing answered | The path: a NetworkPolicy, a node firewall rule, a route, or a Pod that accepted the traffic and never replied |
+| `6` Could not resolve host | A DNS server answered that the name does not exist, or resolution failed outright; nothing below DNS has been tested | The Pod's `/etc/resolv.conf`, the CoreDNS Pods and the `kube-dns` endpoints, then the Corefile |
+| `7` Failed to connect to host | The name resolved, and the connection was turned away straight away | A Service without ready endpoints first, then the Service's ports; also a REJECT rule in a firewall or policy, or no route to the address. Add `-v` to see the kernel's reason, such as `Connection refused` |
+| `28` Operation timeout | Something did not answer in time, and the message says which phase | `Resolving timed out`: DNS queries got no answer, often an egress policy or a rule blocking port 53 to `kube-dns`. Any other timeout message: DNS worked and the connection got no reply, so look at the path: a NetworkPolicy, a node firewall rule, a route |
 | `0` with an HTTP status such as 404 or 503 | DNS and TCP both worked | The layer 7 hop: a Gateway route, a mesh rule or the application itself (add `-w '%{http_code}'`) |
 
-In this module's lab, kube-proxy in its iptables mode adds a REJECT rule for a Service with no endpoints, so a client gets exit code `7` straight away rather than a timeout. That is one reason a refused connection points at the Service first. The full layer map for CKNE, with the owner and the first command for each layer, looks like this:
+The `28` row matters because `--connect-timeout` covers name resolution too: in the man page's words, "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." A DNS fault can therefore end in `28` instead of `6`, and only the message tells the two apart. In this module's lab, kube-proxy in its iptables mode adds a REJECT rule for a Service with no endpoints, so a client gets exit code `7` straight away rather than a timeout. That is why a refused connection points at the Service first.
+
+The full layer map for CKNE, with the owner and the first command for each layer, looks like this. The drill at the end works through three of its rows, DNS, the Service datapath and the node kernel, in that order:
 
 | Layer | Owner | Typical symptom | First evidence |
 |---|---|---|---|
@@ -244,20 +246,20 @@ In this module's lab, kube-proxy in its iptables mode adds a REJECT rule for a S
 | Gateway and mesh | Gateway controller, Envoy, Istio | HTTP errors from a proxy; a route not accepted | `status.conditions` on the Gateway and route; `istioctl analyze` |
 | Node kernel | Netfilter, routes, interfaces | Timeouts on one path; a growing DROP counter | `iptables -L -n -v`, `ip route get`, a bounded `tcpdump` |
 
-The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) page follows the same order from the top: "Does the Service exist?", "Does the Service work by DNS name?", "Does the Service work by IP?", "Is the Service defined correctly?", "Does the Service have any EndpointSlices?", "Are the Pods working?", "Is the kube-proxy working?" It is on the allowed list, so you can keep it open as a checklist.
+The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) page walks a similar path from the top: "Does the Service exist?", "Any Network Policy Ingress rules affecting the target Pods?", "Does the Service work by DNS name?", "Does the Service work by IP?", "Is the Service defined correctly?", "Does the Service have any EndpointSlices?", "Are the Pods working?", "Is the kube-proxy working?" It is on the allowed list, so you can keep it open as a checklist.
 
 ### Fix at the owner, then let the fix land
 
 A fix belongs to whatever owns the broken state. If the Corefile is wrong, fix the `coredns` ConfigMap, not the client Pod's DNS settings. If a Service selector is wrong, fix the Service, not the Pod labels that other objects may depend on. The repair in the drill follows that rule three times.
 
-Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect", because the `reload` plugin picks up the change on its own schedule. On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. Endpoint and proxy-rule updates take a few seconds as well, so rerun the contract until its error changes rather than trusting a single run.
+Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect". On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. A restart has its own risk: a new Pod that cannot load the Corefile does not become ready, so watch the rollout, and if it stalls, read the new Pod's logs before you change anything else. Endpoint and proxy-rule updates take a few seconds as well, so rerun the contract until its error changes rather than trusting a single run.
 
-> **Pause and predict:** a contract check returns exit code `28`. You run the same `curl` against one backend Pod's IP and target port from the same client, and it also times out. Which layers can you rule out, and which host do you reach next?
+> **Pause and predict:** a contract check returns exit code `28`, and its message is about connecting, not resolving. You run the same `curl` against one backend Pod's IP and target port from the same client, and it also times out. Which layers can you rule out, and which host do you reach next?
 
 <details>
 <summary>Reveal the answer</summary>
 
-DNS worked (no exit code `6`), and the Service translation is not the cause, because the direct Pod IP fails in the same way. The fault is on the path to that Pod: a NetworkPolicy that selects it, a firewall rule or route on a node, or the Pod itself. Check `k get networkpolicy -n <namespace>` from your host first, because it costs one command. Then reach the node that runs the backend Pod (`k get pod -o wide` names it) and read its packet counters with `sudo iptables -L -n -v` or a bounded `tcpdump`.
+DNS worked: the message names the connection, not resolving, and the direct request uses no name at all and still fails. The Service translation is not the cause either, because the direct Pod IP fails in the same way. The fault is on the path to that Pod: a NetworkPolicy that selects it, a firewall rule or route on a node, or the Pod itself. Check `k get networkpolicy -n <namespace>` from your host first, because it costs one command. Then reach the node that runs the backend Pod (`k get pod -o wide` names it) and read its packet counters with `sudo iptables -L -n -v` or a bounded `tcpdump`.
 
 </details>
 
@@ -288,9 +290,9 @@ Two CKNE-specific costs belong in the budget. Each task has its own SSH round tr
 > |---|---|
 > | Exam cluster | Kubernetes {{exam-version ckne}} (Linux Foundation Important Instructions) |
 > | `kubernetes.io/docs` | Documents Kubernetes {{kubernetes-latest-stable}}; older minors on `vX-YY.docs.kubernetes.io` |
-> | Kubernetes Blog | "Kubernetes v1.37: Garhwal" announcement, 2026-08-26 <!-- exam-version-literal: example 1.37 --> |
+> | Kubernetes Blog | The announcement for the exam's minor is "Kubernetes v1.37: Garhwal" (2026-08-26); its section "Graduations, deprecations, and removals in v1.37" includes "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode" <!-- exam-version-literal: example 1.37 --> |
 > | Istio `latest` docs | Istio 1.32 <!-- exam-version-literal: example 1.32 --> |
-> | Cilium docs | The allowed link opens `/en/stable` |
+> | Cilium docs | The allowed link opens `/en/stable`, titled "Cilium 1.20.6 documentation" <!-- exam-version-literal: example 1.20 --> |
 > | Drill images | kind v0.33.0 with `kindest/node:v1.37.0`, `registry.k8s.io/e2e-test-images/agnhost:2.68.0`, `curlimages/curl:8.24.0`, each pinned by digest |
 
 ---
@@ -298,9 +300,9 @@ Two CKNE-specific costs belong in the budget. Each task has its own SSH round tr
 ## Did You Know?
 
 - **The Kubernetes documentation keeps five versions, but only one sits at `kubernetes.io/docs`.** The site's version menu sends older minors to hosts such as `v1-37.docs.kubernetes.io`, which are not on the CKNE allowed list.
-- **`curl` documents its exit codes in its own man page**, which is on every exam host. Codes `6`, `7` and `28` separate "the name did not resolve", "the connection was refused" and "nothing answered in time" before you open a single Kubernetes object.
+- **The allowed documentation includes its translations.** The Resources Allowed page says the allowance "includes all available language translations", and still recommends English because "Localized documentation may not reflect the latest changes and is not updated with every release."
 - **The CKNE allowed list ends at the Quick Reference box for a reason.** The Linux Foundation describes it as "links to documentation for various tools that might be needed to solve a task", so a tool's site that is not on the list can still become allowed for one task.
-- **Restarting CoreDNS is a faster way to apply a Corefile change than waiting for it.** The Kubernetes documentation asks you to allow two minutes after editing the ConfigMap; in the drill, the restarted Pods read the corrected Corefile as they start.
+- **Installing a tool on the exam may take more than an install command.** The Exam Technical Instructions warn that "Installation of services and applications included in this exam may require modification of system security policies to successfully complete." If an install of a CNI plugin or a mesh stalls, check what the host's policy allows before you retry it.
 
 ---
 
@@ -311,11 +313,12 @@ Two CKNE-specific costs belong in the budget. Each task has its own SSH round tr
 | Starting the next task's `ssh` from the previous task's host | The previous shell looks like a terminal like any other | Nested SSH is not supported: `exit` to `base` (check with `hostname`), then follow the new infobox |
 | Relying on aliases or variables set in an earlier task | They worked a few minutes ago | They die with the SSH session; use the preinstalled `k` and type the rest |
 | Assuming a `sudo -i` shell has `k` and a kubeconfig | Tools are described as installed on the host | Check `type k` and `kubectl get nodes` as root, or use `sudo <command>` only for root-only commands |
-| Pressing `Ctrl+W` to delete a word | Shell and vim habit | Use `Ctrl+Alt+W`; `Ctrl+W` closes the browser tab |
+| Pressing `Ctrl+W` to delete a word | Shell and vim habit | The instructions say to use `Ctrl+Alt+W` instead, because `Ctrl+W` closes the current tab in the Chrome-based secure browser |
 | Following a link from kubernetes.io to `gateway-api.sigs.k8s.io` | It is one click from an allowed page | That site is listed for CKA only; use the Quick Reference box, the Kubernetes concept page and `k explain` |
 | Copying a field from the docs that the cluster rejects | `kubernetes.io/docs` documents a newer minor than the exam cluster | Check the feature-state note and `k explain` against the cluster |
 | Starting with the object the task names instead of the error | The task text mentions a Service, so the Service feels like the problem | Run the contract check first and let its error choose the layer |
 | Editing the CoreDNS ConfigMap and testing once | The edit looks right, so the first failure looks like a second fault | Restart CoreDNS or wait for `reload`, then rerun until the error changes |
+| Reading every `curl: (28)` as a network path problem | The exit code is the same for both phases | Read the message: `Resolving timed out` means DNS got no answer, for example an egress NetworkPolicy that blocks port 53 to `kube-dns` |
 | Spending 25 minutes on one fault in pass 1 | Each next command feels like the last one | Respect the cap: note the error and layer, `exit`, move on |
 
 ---
@@ -346,7 +349,7 @@ Read the Service's selector and its EndpointSlices: `k get service web -o wide` 
 <details>
 <summary>4. A task asks you to change CoreDNS so that a custom domain is forwarded to a specific server. You edit the ConfigMap, run your contract check once, and it still fails. Should you look for a second fault?</summary>
 
-Not yet. The Kubernetes documentation says to allow two minutes after editing the CoreDNS ConfigMap for the change to take effect, because the `reload` plugin applies it on its own schedule. Either wait and rerun the check a few times, or restart the CoreDNS Deployment with `k -n kube-system rollout restart deployment/coredns` and wait for the rollout, so that new Pods start with the new Corefile. Look for a second fault only once you know the new configuration is live, for example when the error has changed or the CoreDNS logs show a configuration error.
+Not yet. The Kubernetes documentation says to allow two minutes after editing the CoreDNS ConfigMap for the change to take effect. Either wait and rerun the check a few times, or restart the CoreDNS Deployment with `k -n kube-system rollout restart deployment/coredns` and wait for the rollout, so that new Pods start with the new Corefile. Look for a second fault only once you know the new configuration is live, for example when the error has changed or the CoreDNS logs show a configuration error.
 
 </details>
 
@@ -360,7 +363,7 @@ The allowed Cilium link opens the `stable` documentation, which may describe a n
 <details>
 <summary>6. Fifty minutes into the exam you have finished 7 of 18 tasks. Task 8 is a Gateway that returns HTTP 503, you have spent 9 minutes on it, and you suspect the backend Service. What do you do, and what do you write down?</summary>
 
-Stop: 9 minutes is past a pass 1 cap of about 5 minutes, and the 50-minute mark is the end of the first pass. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route). Then `exit` to base and continue with the remaining tasks. In pass 2 you return with a starting point: read the route's `status.conditions` and the backend Service's EndpointSlices first.
+Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route), then `exit` to base. You are also behind the budget: pass 1 should end at minute 50, and 10 tasks are still unseen. Do not abandon pass 1; tighten it. Skim the remaining tasks with a cap of about 3 minutes each and bank only the ones you can finish and verify at once, which pushes pass 2 later but keeps the cheap points. Protect the last minutes in the budget as planned. In pass 2 you return to Task 8 with a starting point: read the route's `status.conditions` and the backend Service's EndpointSlices first.
 
 </details>
 
@@ -372,9 +375,9 @@ Stop: 9 minutes is past a pass 1 cap of about 5 minutes, and the 50-minute mark 
 </details>
 
 <details>
-<summary>8. A task uses a Service field you have never seen. <code>k explain</code> shows it on the exam cluster. Which allowed source tells you what the field does and when it was introduced, and why is the reference page alone not enough?</summary>
+<summary>8. A task's kube-proxy logs a deprecation warning at startup, and the task asks you to say which proxy mode the cluster runs and whether that mode is deprecated. Which two allowed sources answer this together, and what does each contribute?</summary>
 
-The reference documentation on `kubernetes.io/docs` describes the field, but it documents the newest Kubernetes minor, which may differ from the exam's. The Kubernetes Blog adds the history: the release announcement for the exam's minor lists that release's enhancements, and a feature post explains the design and its limits. Together with `k explain` on the cluster, which shows the fields the installed version accepts, you know both what the field does and that it exists in the version in front of you.
+The Virtual IPs and Service Proxies reference page describes each proxy mode, and its feature-state note marks the ipvs mode as deprecated together with the planned timeline. Remember that it documents the newest minor, which may be ahead of the exam's. The release announcement on the Kubernetes Blog records the change as it happened: the announcement in the Version Snapshot explains why ipvs mode was deprecated, says that clusters running it "now log a deprecation warning on startup", and shows how to confirm the mode from the `kube-proxy` ConfigMap. Use both, then answer from the cluster itself: `k -n kube-system get configmap kube-proxy -o yaml` shows the configured `mode`.
 
 </details>
 
@@ -382,7 +385,7 @@ The reference documentation on `kubernetes.io/docs` describes the field, but it 
 
 ## Hands-On Exercise
 
-This drill rehearses the whole contract-first loop on a disposable two-node kind cluster. You deploy a web Service and a client, write a contract check, inject three faults in different layers, and repair them one error at a time while you time each round. A docs lookup drill and a pacing review follow. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
+This drill rehearses the whole contract-first loop on a disposable two-node kind cluster. You deploy a web Service and a client, write a contract check, inject three faults in different layers, and repair them one error at a time while you time each round. A pacing review, a docs lookup drill and a written host routine follow. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -425,7 +428,14 @@ else
 fi
 ```
 
-Continue only when the block printed the `DRILL_DIR=...`, `DRILL_CLUSTER=...` and `DRILL_DOCKER_ID=...` lines, `namespace/drill created`, a server version of `v1.37.0`, and two `Ready` nodes, `<cluster name>-control-plane` and `<cluster name>-worker`. Keep the three printed lines: they let you clean up from a new shell. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$DRILL_DIR/kind.yaml" "$DRILL_DIR/kubeconfig"; kept_id=$(<"$DRILL_DIR/docker-id"); rm -f "$DRILL_DIR/docker-id" && rmdir "$DRILL_DIR" && unset DRILL_DIR DRILL_CLUSTER DRILL_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DRILL_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`: if it lists this run's name, run `DRILL_CREATED=true` and the Cleanup block; if the listing succeeds without the name, remove the run directory with the same command; if the listing itself fails, it proves nothing, so keep the directory and try again once Docker answers.
+Continue only when the block printed the `DRILL_DIR=...`, `DRILL_CLUSTER=...` and `DRILL_DOCKER_ID=...` lines, `namespace/drill created`, a server version of `v1.37.0`, and two `Ready` nodes, `<cluster name>-control-plane` and `<cluster name>-worker`. Keep the three printed lines: they let you clean up from a new shell. Stop if `kind create cluster` fails, and open the recovery steps below.
+
+<details>
+<summary>If Setup fails</summary>
+
+If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$DRILL_DIR/kind.yaml" "$DRILL_DIR/kubeconfig"; kept_id=$(<"$DRILL_DIR/docker-id"); rm -f "$DRILL_DIR/docker-id" && rmdir "$DRILL_DIR" && unset DRILL_DIR DRILL_CLUSTER DRILL_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DRILL_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`: if it lists this run's name, run `DRILL_CREATED=true` and the Cleanup block; if the listing succeeds without the name, remove the run directory with the same command; if the listing itself fails, it proves nothing, so keep the directory and try again once Docker answers.
+
+</details>
 
 ### Task 1: Deploy the Service and Write the Contract
 
@@ -502,10 +512,12 @@ drill_recheck() {
   printf '%s\n' "$out"
   return "$rc"
 }
-drill_contract
+drill_recheck 7
 ```
 
-`drill_contract` is the task's contract written as one command. `drill_recheck` reruns it after a fix until its exit code is no longer the one you just fixed (up to 30 seconds), then prints the final output and returns its code. It waits for the error to change, not for a fixed time.
+`drill_contract` is the task's contract written as one command. `drill_recheck` reruns it until its exit code is no longer the one you name, then prints the final output and returns its code: up to 15 attempts, 2 seconds apart, which comes to about 2 minutes when every attempt waits out the 5-second timeout. It waits for the error to change, not for a fixed time.
+
+The block already uses it once. A Pod being ready is not the end of the story: the Service's EndpointSlice and kube-proxy's rules on the client's node follow a moment later. In a hosted run of this lab, a contract started straight after the rollout was refused with exit code `7`, because kube-proxy had not yet replaced the rule for a Service without endpoints. `drill_recheck 7` waits out that window.
 
 Expected: `deployment.apps/web created`, `service/web created`, `pod/client created`, the rollout and wait succeed, and the contract prints the name of one `web-...` Pod. The contract passes before anything is broken, which proves the check itself works. A contract check that cannot pass on a healthy cluster tells you nothing about a broken one.
 
@@ -537,7 +549,7 @@ Run the contract and read the error and the exit code before you do anything els
 drill_contract
 ```
 
-Expected: `curl: (6) Could not resolve host: web` and `command terminated with exit code 6`. Name the layer before you continue. The next block collects the evidence for that layer from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
+Expected: `curl: (6) Could not resolve host: web` and `command terminated with exit code 6`. The hosted runner's upstream DNS answers at once that these names do not exist. On a machine whose upstream resolver is slow to answer for `cluster.local` names, you may see `curl: (28) Resolving timed out after ...` instead: the same DNS fault, reported as a timeout in the resolving phase. Name the layer before you continue. The next block collects the evidence for that layer from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
 
 ```bash
 drill exec client -- cat /etc/resolv.conf
@@ -565,20 +577,21 @@ drill_recheck 6
 echo "Round 1 finished at $((SECONDS - drill_t0)) seconds"
 ```
 
-On the exam you would make the same change with `k -n kube-system edit configmap coredns`. Expected: the contract still fails, but the error has changed to `curl: (7) Failed to connect to web port 80` with `command terminated with exit code 7`. That is progress: the name now resolves, and you are one layer further down.
+On the exam you would make the same change with `k -n kube-system edit configmap coredns`. Expected: the contract still fails, but the error has changed to `curl: (7) Failed to connect to web:80 ...: Could not connect to server` with `command terminated with exit code 7`. That is progress: the name now resolves, and you are one layer further down.
 
 ### Task 4: Round 2 - The Service Layer
 
-Exit code `7` came back at once. Collect the Service-layer evidence: the Service and its selector, its EndpointSlices, the Pods' labels, and the rule kube-proxy wrote for this Service on the client's node.
+Exit code `7` came back at once, and curl's message, `Could not connect to server`, does not say why. Rerun the contract once with `-v`, which prints the reason the kernel gave for the failed connection, then collect the Service-layer evidence: the Service and its selector, its EndpointSlices, the Pods' labels, and the rule kube-proxy wrote for this Service on the client's node.
 
 ```bash
+drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep 'failed:'
 drill get service web -o wide
 drill get endpointslices -l kubernetes.io/service-name=web
 drill get pods -l app=web --show-labels -o wide
 docker exec "$DRILL_CP" iptables-save -t filter | grep 'drill/web'
 ```
 
-Expected: the Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints, the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` that ends in `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
+Expected: a verbose line that ends in `failed: Connection refused`, so something actively refused the connection rather than dropping it. The Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints, the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` that ends in `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
 
 Fix the selector on the Service, which owns it, and rerun the contract until the refusal is gone:
 
@@ -593,7 +606,7 @@ Expected: `service/web patched`, a contract that still fails, now with `curl: (2
 
 ### Task 5: Round 3 - Narrow It to a Node
 
-Exit code `28` means nothing answered. First rule out the Service translation by going around it: send the request straight to one `web` Pod's IP and target port. Then read which node runs that Pod.
+Exit code `28`, and the message is about connecting, not resolving: the name resolved and nothing answered the connection. First rule out the Service translation by going around it: send the request straight to one `web` Pod's IP and target port. Then read which node runs that Pod.
 
 ```bash
 DRILL_POD_IP=$(drill get pods -l app=web -o jsonpath='{.items[0].status.podIP}')
@@ -651,7 +664,7 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 
 1. On `kubernetes.io/docs`, find the default Corefile. Which plugin reloads a changed Corefile, and how long does the page say to allow?
 2. On `kubernetes.io/docs`, find which EndpointSlice condition is a shortcut for "`serving` and not `terminating`".
-3. On the Kubernetes Blog, find the release announcement for the exam's Kubernetes version. What is its title and date?
+3. On the Kubernetes Blog, find the release announcement for the exam's Kubernetes minor, then its section on deprecations and removals. Name one networking item in it.
 4. In the Cilium documentation, find the command the troubleshooting guide runs inside a Cilium agent Pod to check its health.
 5. In the Istio documentation, find the diagnostic tool that checks your mesh configuration for problems.
 6. In `man curl`, find the meaning of exit code `28`. (Locally, use your own `man curl`; on the exam it is on every host.)
@@ -661,10 +674,41 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 
 1. [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/): the `reload` plugin; "allow two minutes for your changes to take effect".
 2. [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/): `ready`, which the page calls "essentially a shortcut for checking "`serving` and not `terminating`"".
-3. For Kubernetes {{exam-version ckne}}, on 2026-12-21: "Kubernetes v1.37: Garhwal", published 2026-08-26, found by working back through the blog's posts by date. <!-- exam-version-literal: example 1.37 -->
+3. The answer depends on the exam's minor; work back through the blog's posts by date to its announcement. For the announcement in the Version Snapshot, the section "Graduations, deprecations, and removals in v1.37" includes "Deprecating kube-proxy's support for ipvs mode" and "Deprecation of kube-dns". <!-- exam-version-literal: example 1.37 -->
 4. [Cilium Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/): `cilium-dbg status`, run in the agent Pod.
 5. [Istio Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/): "Diagnose your Configuration with Istioctl Analyze", which uses `istioctl analyze`.
 6. "Operation timeout", in the exit-code section of the man page.
+
+</details>
+
+### Task 8: Host Routine on Paper
+
+kind has no SSH hosts, so practise the host routine in writing, then in the Killer.sh simulator. Two consecutive tasks read:
+
+- Task 4, infobox `ssh cluster1-node1`: "On this node, list the `FORWARD` chain rules with their packet counters and save the output to `/opt/ckne/forward.txt`."
+- Task 5, infobox `ssh cluster2-controlplane`: "In namespace `shop`, make Pod `client` reach Service `web` by name on port 80."
+
+Write every command you would type from the moment Task 4 starts on `base` until Task 5's contract passes and you are back on `base`. Mark which commands need root, and how you get it.
+
+<details>
+<summary>Compare your routine</summary>
+
+```text
+base$ ssh cluster1-node1                     # from Task 4's infobox
+cluster1-node1$ hostname                     # confirm the host
+cluster1-node1$ sudo iptables -L FORWARD -n -v --line-numbers | sudo tee /opt/ckne/forward.txt
+cluster1-node1$ sudo head -3 /opt/ckne/forward.txt     # verify the saved result
+cluster1-node1$ exit                         # back to base; never ssh onward
+base$ hostname                               # prints base
+base$ ssh cluster2-controlplane              # from Task 5's infobox
+cluster2-controlplane$ hostname
+cluster2-controlplane$ k -n shop exec client -- curl -sS --connect-timeout 5 http://web/   # contract first
+cluster2-controlplane$ ...                   # triage from the error, fix, rerun the contract
+cluster2-controlplane$ exit
+base$
+```
+
+Two commands need root on Task 4: reading the netfilter rules and writing under `/opt`, if your user cannot write there. `sudo <command>` covers both without a root shell, which keeps your user's `k` alias for later. Task 5 needs no root at all. The hostnames and the output path here are invented for the exercise; on the exam, copy them from the task.
 
 </details>
 
@@ -675,6 +719,7 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 - [ ] Fixed each fault at its owner: the `coredns` ConfigMap, the `web` Service's selector and the worker's `FORWARD` rule.
 - [ ] Used the direct Pod IP request to rule out the Service layer, and the rule's packet counter to confirm the node fault.
 - [ ] Recorded your round times and compared them with the budget.
+- [ ] Wrote a two-task host routine that never nests SSH and uses root only where a command needs it.
 - [ ] Answered the six lookups from the allowed sources and the man page.
 
 ### Cleanup
@@ -726,23 +771,23 @@ Expected: kind prints `Deleting cluster "ckne-drill-..."`, then the `Removed kin
 
 All sources were checked on 2026-12-21. Lab observations come from hosted runs of this module's drill through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-0.1-exam-strategy-drill.json`, checks the stated results on every run.
 
-- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; the featured tools, introduced as "examples of what may be included in the CKNE exam", and "you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies"; the Exam Technical Instructions (do not reboot `base`, `Ctrl+Alt+W`, `Ctrl+Shift+C` and `Ctrl+Shift+V`, the prohibited INSERT key and `i`); the CKNE Exam Environment tab ("You must complete each task in this exam on a designated `host`.", the infobox, `exit` to `base`, "Nested ssh is not supported", `sudo -i`, `sudo` at any time, the four preinstalled tools, the bare `base` system, "The CKNE environment is currently running Kubernetes v{{exam-version ckne}}", the 4 to 8 week alignment); `Ctrl+F` for Find in Page in Firefox; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."
-- [Linux Foundation: Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — "Use the browser within the VM to access the following"; the Kubernetes documentation (with the search note), Kubernetes Blog, Cilium documentation (linked to `/en/stable`) and Istio documentation; the Quick Reference box and its "links to documentation for various tools that might be needed to solve a task"; documents under `/usr/share`; distribution packages. The same page's CKA and CKAD section lists the Helm documentation and "CKA only: Gateway API Documentation".
+- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; the featured tools, introduced as "examples of what may be included in the CKNE exam", and "you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies"; the Exam Technical Instructions (do not reboot `base`; "Use Ctrl+Alt+W instead of Ctrl+W." with "Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome."; `Ctrl+Shift+C` and `Ctrl+Shift+V`; the prohibited INSERT key and `i`; "Installation of services and applications included in this exam may require modification of system security policies to successfully complete."); "the secure browser is Chrome-based"; the CKNE Exam Environment tab ("You must complete each task in this exam on a designated `host`.", the infobox, `exit` to `base`, "Nested ssh is not supported", `sudo -i`, `sudo` at any time, the four preinstalled tools, the bare `base` system, the sentence giving the environment's Kubernetes version (recorded in `docs/pins/kubernetes.yaml`), and alignment "within approximately 4 to 8 weeks of the K8s release date"); `Ctrl+F` for Find in Page in Firefox; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."
+- [Linux Foundation: Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — "Use the browser within the VM to access the following"; the Kubernetes documentation (with the search note), Kubernetes Blog, Cilium documentation (linked to `/en/stable`) and Istio documentation; the Quick Reference box and its "links to documentation for various tools that might be needed to solve a task"; documents under `/usr/share`; distribution packages; "This includes all available language translations", the English version recommended "as it is the most up-to-date", and "Localized documentation may not reflect the latest changes and is not updated with every release." The same page's CKA and CKAD section lists the Helm documentation and "CKA only: Gateway API Documentation".
 - [Linux Foundation: Frequently Asked Questions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne) — "a score of 67% or above must be earned to pass"; "exams are scored automatically" with a score report within 24 hours; the Killer.sh simulator "allowing you to experience the exam environment", two attempts per registration and 36 hours of access each.
 - [Linux Foundation Candidate Handbook: Take Exam](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/taking-the-exam) — "The system does not offer a way to pause the exam timer or to add time back to the exam during connection loss events".
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — the five domains and the competencies that name `iptables`, `ip`, `tcpdump`, kube-proxy, CoreDNS and the Gateway API.
 - [Kubernetes Documentation home](https://kubernetes.io/docs/home/) — the version menu, "documentation for the current and previous 4 versions of Kubernetes", and older minors on `vX-YY.docs.kubernetes.io` hosts.
-- [Kubernetes: Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the section order quoted in Contract-First Triage.
+- [Kubernetes: Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the section headings quoted in Contract-First Triage, in page order.
 - [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile with `kubernetes cluster.local in-addr.arpa ip6.arpa`, the `reload` plugin and "allow two minutes for your changes to take effect".
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `ready`, `serving` and `terminating` conditions.
-- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default.
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with its timeline.
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the concept page, which links to `gateway-api.sigs.k8s.io`.
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/) — `source <(kubectl completion bash)` with "bash-completion package should be installed first"; "You can also use a shorthand alias for kubectl that also works with completion", `alias k=kubectl` and `complete -o default -F __start_kubectl k`.
-- [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26); [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 -->
-- [Cilium: Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/) — `cilium-dbg status` run in the context of the agent Pod.
+- [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26), with its section "Graduations, deprecations, and removals in v1.37", the items "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode", the rationale, "now log a deprecation warning on startup", and the `kube-proxy` ConfigMap check; [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 -->
+- [Cilium: Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/) — `cilium-dbg status` run in the context of the agent Pod. The [`stable` documentation home](https://docs.cilium.io/en/stable/) is titled "Cilium 1.20.6 documentation". <!-- exam-version-literal: example 1.20 -->
 - [Istio: Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/) — "Diagnose your Configuration with Istioctl Analyze"; the [Istio documentation](https://istio.io/latest/docs/) labels its current release in the version menu.
-- [curl man page](https://curl.se/docs/manpage.html) — exit codes `6` "Could not resolve host.", `7` "Failed to connect to host.", `28` "Operation timeout."; `--connect-timeout` "only limits the connection phase".
+- [curl man page](https://curl.se/docs/manpage.html) — exit codes `6` "Could not resolve host.", `7` "Failed to connect to host.", `28` "Operation timeout."; `--connect-timeout` "only limits the connection phase", and "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." [curl 8.24.0 source, `lib/multi.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/multi.c) — a timeout during connecting is reported as "Resolving timed out" before the name has resolved and "Connection timed out" after it; [`lib/cf-socket.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-socket.c) — the verbose "connect to ... failed:" line with the system error.
 - [agnhost netexec](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname` endpoint and the `--http-port` flag the drill's web Pods use.
 - [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/) — the default network plugin and the default `iptables` kube-proxy mode.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the CKNE exam pin and the `kindest/node:v1.37.0` digest the drill uses.
