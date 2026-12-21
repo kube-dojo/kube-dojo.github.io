@@ -69,7 +69,7 @@ All required certifications must be active at the same time. If you will not hol
 | Part | Covers | Exam weight | Status |
 |---|---|---|---|
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; Module 0.1 in progress |
-| Part 1: Core Infrastructure, CNI, Services & DNS | Domains 1 and 2 | 40% | In progress |
+| [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Module 1.1 published, not yet accepted; Module 1.2 in progress |
 | Part 2: Advanced Traffic Management | Domain 3 | 20% | Unpublished |
 | Part 3: Network Security, Observability & Mock Exam | Domains 4 and 5, plus a timed rehearsal | 40% | Unpublished |
 
@@ -87,11 +87,11 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
-| Installing and Configuring CNI Plugins | [CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/), [Cilium](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | 1.1, in progress |
-| Managing IPAM and Pod CIDR Allocation | [CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/), [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) | 1.1, in progress |
-| Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues | [Network Namespaces & veth](/linux/foundations/networking/module-3.3-network-namespaces/), [iptables & netfilter](/linux/foundations/networking/module-3.4-iptables-netfilter/), [Network Debugging](/linux/operations/troubleshooting/module-6.4-network-debugging/) | 1.1, in progress |
-| Troubleshooting Pod Connectivity (DNS, pod-to-pod) | [Network Troubleshooting](/k8s/cka/part5-troubleshooting/module-5.5-networking/), [Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/) | 1.1, in progress |
-| Configuring Multi-interface Pods | [Multus CNI](/platform/toolkits/infrastructure-networking/networking/module-5.8-multus/) | 1.1, in progress |
+| Installing and Configuring CNI Plugins | [CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/), [Cilium](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | [1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), published, not yet accepted |
+| Managing IPAM and Pod CIDR Allocation | [CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/), [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) | [1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), published, not yet accepted |
+| Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues | [Network Namespaces & veth](/linux/foundations/networking/module-3.3-network-namespaces/), [iptables & netfilter](/linux/foundations/networking/module-3.4-iptables-netfilter/), [Network Debugging](/linux/operations/troubleshooting/module-6.4-network-debugging/) | [1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), published, not yet accepted |
+| Troubleshooting Pod Connectivity (DNS, pod-to-pod) | [Network Troubleshooting](/k8s/cka/part5-troubleshooting/module-5.5-networking/), [Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/) | [1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), published, not yet accepted |
+| Configuring Multi-interface Pods | [Multus CNI](/platform/toolkits/infrastructure-networking/networking/module-5.8-multus/) | [1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/), published, not yet accepted |
 
 ### Domain 2: Service Networking and DNS (25%)
 

@@ -1,0 +1,356 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
+  "page_sha256": "0e694a012d4ec068f24c97f88978d1edbfc1008b245a6b774320ba2bec706c32",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 460,
+      "lang": "bash",
+      "sha256": "e98995235cf5c0b2a66a9c23ada00372534eadc4e9c341a15d078e8fa32835f2",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "NETLAB_DIR=/tmp/ckne-netlab.",
+        "NETLAB_CLUSTER=ckne-netlab-",
+        "NETLAB_DOCKER_ID=$(<\"$NETLAB_DIR/docker-id\")",
+        "namespace/net-lab created",
+        "Server Version: v1.37.0",
+        "NotReady"
+      ],
+      "verify": [
+        "[[ $NETLAB_CREATED == true && -f $NETLAB_DIR/docker-id && $(<\"$NETLAB_DIR/docker-id\") == \"$NETLAB_DOCKER_ID\" ]]",
+        "[[ $(netlab get nodes --no-headers | grep -c ' NotReady ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install Cilium with Helm and Read Its State",
+      "line": 521,
+      "lang": "bash",
+      "sha256": "54f11ed9dcc7315fd2947ef567e7d0be0dd10977fe20c7a8e1607cdd27682017",
+      "statements": 11,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(docker exec \"$NETLAB_WORKER\" ls -A /etc/cni/net.d/) ]]"
+      ],
+      "expect_output": [
+        "host-local",
+        "ptp",
+        "STATUS: deployed",
+        "Your release version is 1.20.6",
+        "daemon set \"cilium\" successfully rolled out",
+        "condition met",
+        "05-cilium.conflist",
+        "\"type\": \"cilium-cni\"",
+        "\"cniVersion\": \"1.0.0\"",
+        "worker agent: cilium-",
+        "KubeProxyReplacement:    False",
+        "successfully wrote CNI configuration file to /host/etc/cni/net.d/05-cilium.conflist",
+        "/30 allocated from 10.200.0.",
+        "Network: Tunnel [vxlan]",
+        "cni-exclusive=false",
+        "write-cni-conf-when-ready=/host/etc/cni/net.d/05-cilium.conflist"
+      ],
+      "verify": [
+        "c=$(netlab get ciliumnodes -o jsonpath='{range .items[*]}{.spec.ipam.podCIDRs[0]}{\"\\n\"}{end}') && [[ $(grep -c '^10\\.200\\.0\\.[0-9]*/27$' <<<\"$c\") -eq 2 && $(sort -u <<<\"$c\" | wc -l) -eq 2 ]]",
+        "n=$(netlab get nodes -o jsonpath='{range .items[*]}{.spec.podCIDRs[0]}{\"\\n\"}{end}') && [[ $(grep -c '^10\\.244\\.[0-9]*\\.0/24$' <<<\"$n\") -eq 2 ]]",
+        "[[ $(netlab get nodes --no-headers | grep -c ' Ready ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Break and Repair the CNI Configuration",
+      "line": 560,
+      "lang": "bash",
+      "sha256": "ba4d018acc3873bc8d080145b79897b49291f4e12283015a2cfef9820f860f8f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "\"type\": \"cilium-cnx\"",
+        "pod/cni-probe created"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Break and Repair the CNI Configuration",
+      "line": 581,
+      "lang": "bash",
+      "sha256": "ae91b75c857fa9a2a9bac6540257b4f12ace91d9668bfc9e42f2a1aea4affebb",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "sandbox failure seen: yes",
+        "plugin type=\"cilium-cnx\" failed (add): failed to find plugin \"cilium-cnx\" in path [/opt/cni/bin]",
+        "ContainerCreating",
+        "Ready=True",
+        "\"type\": \"cilium-cnx\""
+      ],
+      "verify": [
+        "[[ $netlab_seen == yes ]]",
+        "[[ -z $(netlab get pod cni-probe -o jsonpath='{.status.podIP}') ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Break and Repair the CNI Configuration",
+      "line": 601,
+      "lang": "bash",
+      "sha256": "35ad1e83f6d1d3ad28cc696d58619e8b85111e551e7f68f8a53d8f50659a64e9",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deleted from kube-system namespace",
+        "daemon set \"cilium\" successfully rolled out",
+        "\"type\": \"cilium-cni\"",
+        "pod/cni-probe condition met",
+        "Running",
+        "pod \"cni-probe\" deleted"
+      ],
+      "verify": [
+        "docker exec \"$NETLAB_WORKER\" grep -q '\"type\": \"cilium-cni\"' /etc/cni/net.d/05-cilium.conflist"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Exhaust and Diagnose the Node's Pod CIDR",
+      "line": 623,
+      "lang": "bash",
+      "sha256": "d413895a2fdd6bf8fe763673d88273490fdb6939d722da80a24cb93d4cfe7996",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "worker agent: cilium-",
+        "deployment.apps/fill created",
+        "30/30 allocated from 10.200.0."
+      ],
+      "verify": [
+        "[[ $netlab_ipam == *\" 30/30 \"* ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Exhaust and Diagnose the Node's Pod CIDR",
+      "line": 661,
+      "lang": "bash",
+      "sha256": "e69ec434bf10116f2834a9add81836e24aaa70d5bf2a6a916357112e86f484c9",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "ContainerCreating",
+        "Running",
+        "fill Pods Running: ",
+        "addresses the agent allocated to fill Pods: ",
+        "stuck pod: fill-",
+        "plugin type=\"cilium-cni\" failed (add): unable to allocate IP via local cilium agent: [POST /ipam][502] postIpamFailure \"range is full\"",
+        "(router)",
+        "(health)"
+      ],
+      "verify": [
+        "[[ $(netlab get ciliumnode \"$NETLAB_WORKER\" -o jsonpath='{.spec.ipam.podCIDRs[0]}') == 10.200.0.*/27 ]]",
+        "[[ $(netlab get pods -l app=fill --field-selector status.phase=Pending --no-headers | wc -l) -gt 0 ]]",
+        "(( netlab_running > 0 && netlab_running == netlab_alloc ))",
+        "[[ $(netlab get pods -l app=fill --no-headers | wc -l) -eq 40 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Exhaust and Diagnose the Node's Pod CIDR",
+      "line": 689,
+      "lang": "bash",
+      "sha256": "30ce639dbe472aac7eb2560d844787ac1e564438a06b539abdf66dd855e57188",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/fill scaled",
+        "deployment \"fill\" successfully rolled out",
+        "/30 allocated from 10.200.0.",
+        "deployment.apps \"fill\" deleted"
+      ],
+      "verify": [
+        "[[ -n $netlab_ipam && $netlab_ipam != *\" 30/30 \"* ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
+      "line": 714,
+      "lang": "bash",
+      "sha256": "96626f84bf2ccafefc0a8738c2b022a7f9696dc4ab41406304cff3935c5661f8",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "node architecture: ",
+        "cni-plugins.tgz: OK",
+        "macvlan",
+        "cilium-cni",
+        "multus.yml: OK",
+        "whereabouts.yaml: OK",
+        "whereabouts-ippools.yaml: OK",
+        "whereabouts-reservations.yaml: OK",
+        "multus-cni:v4.3.2@sha256:82310e48db2eddf8c2329c1199d5693dc54532c773081a319bf19290a4ce6f73",
+        "whereabouts:v0.9.4@sha256:f279fd7dc1124d7819330fb2e07357990b2b4c5d8733aef1b028573c29f05e14",
+        "daemon set \"kube-multus-ds\" successfully rolled out",
+        "daemon set \"whereabouts\" successfully rolled out"
+      ],
+      "verify": [
+        "! grep -q -e \"multus-cni:snapshot\" -e \"whereabouts:latest\" \"$NETLAB_DIR/files/multus.yml\" \"$NETLAB_DIR/files/whereabouts.yaml\"",
+        "docker exec \"$NETLAB_CP\" test -x /opt/cni/bin/macvlan && docker exec \"$NETLAB_WORKER\" test -x /opt/cni/bin/macvlan"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
+      "line": 751,
+      "lang": "bash",
+      "sha256": "856ea6bbbe4ad8ea20d458caccb407cb2a71af76b0be3348e03fcce73b18dfe3",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "00-multus.conflist 05-cilium.conflist multus.d whereabouts.d",
+        "\"Name\": \"multus-cni-network\"",
+        "\"type\": \"multus\"",
+        "\"delegates\""
+      ],
+      "verify": [
+        "docker exec \"$NETLAB_CP\" test -s /etc/cni/net.d/00-multus.conflist && docker exec \"$NETLAB_WORKER\" test -s /etc/cni/net.d/00-multus.conflist",
+        "docker exec \"$NETLAB_CP\" crictl info | grep -q '\"Name\": \"multus-cni-network\"' && docker exec \"$NETLAB_WORKER\" crictl info | grep -q '\"Name\": \"multus-cni-network\"'"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
+      "line": 767,
+      "lang": "bash",
+      "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "networkattachmentdefinition.k8s.cni.cncf.io/macvlan-net created",
+        "pod/mnet-a created",
+        "pod/mnet-b created",
+        "pod/mnet-a condition met",
+        "pod/mnet-b condition met",
+        "net1@if",
+        "\"interface\": \"net1\"",
+        "\"name\": \"net-lab/macvlan-net\"",
+        "\"default\": true",
+        "mnet-a net1: 192.168.250.",
+        "3 packets transmitted, 3 received, 0% packet loss",
+        "podref: net-lab/mnet-a",
+        "podref: net-lab/mnet-b"
+      ],
+      "verify": [
+        "for p in mnet-a mnet-b; do netlab exec \"$p\" -- ip -4 -o addr show dev net1 | grep -q ' 192\\.168\\.250\\.' || exit 1; done"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
+      "line": 833,
+      "lang": "bash",
+      "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pod/mnet-bad created",
+        "NoNetworkFound: cannot find a network-attachment-definition (macvlan-nett) in namespace (net-lab)",
+        "plugin type=\"multus\" failed (add)",
+        "ContainerCreating",
+        "pod \"mnet-bad\" deleted"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Trace Packets on the Node",
+      "line": 870,
+      "lang": "bash",
+      "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "mnet-a eth0: 10.200.0.",
+        "cni-",
+        "sandbox pid: ",
+        "net1@if",
+        "eth0@if",
+        "default via 10.200.0.",
+        "mtu 1450",
+        "192.168.250.0/24 dev net1",
+        "eth0 is linked to ifindex",
+        "dev cilium_host",
+        "cilium_vxlan"
+      ],
+      "verify": [
+        "[[ $NETLAB_VETH == lxc* ]]",
+        "[[ $(docker exec \"$NETLAB_WORKER\" ip netns identify \"$NETLAB_PID\") == cni-* ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Trace Packets on the Node",
+      "line": 895,
+      "lang": "bash",
+      "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "iptables v1.8.11 (nf_tables)",
+        "deployment.apps/web created",
+        "service/web exposed",
+        "deployment \"web\" successfully rolled out",
+        "web ClusterIP: ",
+        "HTTP status: 200",
+        "net-lab/web cluster IP",
+        "DNAT --to-destination 10.200.0.",
+        "0 flow entries have been shown"
+      ],
+      "verify": [
+        "[[ $netlab_code == 200 ]]",
+        "docker exec \"$NETLAB_WORKER\" sh -c 'iptables-save -t nat | grep -q \"^:CILIUM\" && iptables-save -t nat | grep -q \"^:KUBE\"'"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Trace Packets on the Node",
+      "line": 916,
+      "lang": "bash",
+      "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "pod/capture created",
+        "pod/capture condition met",
+        "VXLAN, flags [I] (0x08)",
+        "ICMP echo request",
+        "ICMP echo reply",
+        "ethertype IPv4 (0x0800)",
+        "2 packets captured"
+      ],
+      "verify": [
+        "grep -q \"VXLAN\" \"$NETLAB_DIR/files/vxlan.txt\" && grep -q \"ICMP echo request\" \"$NETLAB_DIR/files/vxlan.txt\"",
+        "grep -q \"ICMP echo request\" \"$NETLAB_DIR/files/veth.txt\" && ! grep -q \"VXLAN\" \"$NETLAB_DIR/files/veth.txt\"",
+        "grep -q \"ethertype IPv4\" \"$NETLAB_DIR/files/net1.txt\" && grep -q \"> $NETLAB_NET1_A: ICMP echo request\" \"$NETLAB_DIR/files/net1.txt\" && ! grep -q \"VXLAN\" \"$NETLAB_DIR/files/net1.txt\""
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Cleanup",
+      "line": 1006,
+      "lang": "bash",
+      "sha256": "8135e668054db11b13bee7bbafe0cb3469bcc6656798a589d5793224b0d25251",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckne-netlab-",
+        "Removed kind cluster ckne-netlab-"
+      ],
+      "verify": [
+        "[[ -z ${NETLAB_DIR:-} && -z ${NETLAB_CLUSTER:-} ]]"
+      ]
+    }
+  ]
+}
