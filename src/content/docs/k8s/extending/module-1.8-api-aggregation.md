@@ -1340,6 +1340,7 @@ kind delete cluster --name aggregation-lab
 - https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L742
 - https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L760
 - https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#kubectl-stops-using-the-openapi-v2-schema
+- https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#removal-of-the-metrics-k8s-io-v1alpha1-and-apidiscovery-k8s-io-v2beta1-apis
 - https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/kube-aggregator/pkg/controllers/openapiv3/aggregator/aggregator.go#L165-L195
 
 ## Next Module
