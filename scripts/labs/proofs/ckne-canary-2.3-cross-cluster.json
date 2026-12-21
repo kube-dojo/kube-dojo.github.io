@@ -1,0 +1,127 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/proofs/ckne-canary-2.3-cross-cluster.md",
+  "page_sha256": "fb81b4c1f047dabba24d3461fc94d632a85c8744c5717d78d3208df7007252b8",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 24,
+      "lang": "bash",
+      "sha256": "e5dd6ca88c492b6ad6df0353c24e82864198155ce1668a13b3f8abb9221904d1",
+      "statements": 30,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0",
+        "ckne23-a API server: https://",
+        "ckne23-b API server: https://"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Join both clusters with Submariner",
+      "line": 113,
+      "lang": "bash",
+      "sha256": "b021b4ded957ecff6ebccc8695938eeaad797a5cfd0b1785664ce97c27e35f78",
+      "statements": 16,
+      "run": "required",
+      "expect_output": [
+        "subctl.tar.gz: OK",
+        "ready after",
+        "connected"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Export a Service from cluster-b and consume it from cluster-a",
+      "line": 139,
+      "lang": "bash",
+      "sha256": "18af12a6f8e67a757de99d2450afac6fac5df177e84f41280428d31239221ea6",
+      "statements": 19,
+      "run": "required",
+      "expect_output": [
+        "ready after",
+        "remote answer from cluster-b pod echo-b-"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Give each cluster a LoadBalancer address range with MetalLB",
+      "line": 169,
+      "lang": "bash",
+      "sha256": "5732ddf7b58ec71ffbf9541640626d7e5596c9d942fa3a20f39df1f98e04140e",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "metallb-native.yaml: OK",
+        "ipaddresspool.metallb.io/lab created"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Install Istio multi-primary on two networks with east-west gateways",
+      "line": 202,
+      "lang": "bash",
+      "sha256": "7061d65a91fefff5bc1bf44382ebceb9b3486df3681ebb3b86b6e9ccd43438b0",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "istio.tar.gz: OK",
+        "1.32.2",
+        "ready after"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Load-balance across clusters, then fail over by locality",
+      "line": 246,
+      "lang": "bash",
+      "sha256": "a6c279a3d73850ce6252c37392456a8b295809ca1b0941e970402deef87fed7d",
+      "statements": 24,
+      "run": "required",
+      "expect_output": [
+        "requests answered from both clusters",
+        "10 of 10 requests stay in region1",
+        "10 of 10 requests fail over to region2",
+        "peak host memory in use since Setup:"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 6: Withdraw the export and watch the name disappear",
+      "line": 346,
+      "lang": "bash",
+      "sha256": "221093229c6029f923fee92c9f66e6dd3193613fdac8a9dfa5244341825ebd20",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ServiceImport web/echo withdrawn",
+        "stops resolving on cluster-a"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 7: Record the image digests that ran",
+      "line": 356,
+      "lang": "bash",
+      "sha256": "0c520b2d940fdfc6e2531a5f858d27c8b3f7abb4c9def930cb6b7e65f1eca2a7",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Cleanup",
+      "line": 362,
+      "lang": "bash",
+      "sha256": "27feb0c0cee559d2387475bedae25301db3d426eeacdde39d63b7c06ed9cb5f6",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "both canary clusters deleted",
+        "total elapsed:"
+      ]
+    }
+  ]
+}
