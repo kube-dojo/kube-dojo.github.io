@@ -10,7 +10,7 @@ sidebar:
 >
 > **Prerequisites**: CKA-level Kubernetes administration, the [CKNE hub](/k8s/ckne/) and [Part 0 overview](/k8s/ckne/part0-exam-readiness/), [CKA 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) and [CKA 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/)
 >
-> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on drill pins the Kubernetes 1.37 kind node image, the exam's version when the drill was last proven. If the exam version shown here is newer, the drill has not yet been proven on it; the commands and objects it uses are the same. <!-- exam-version-literal: example 1.37 -->
+> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on drill pins the Kubernetes 1.37 kind node image, the exam's version when the drill was last proven. If the exam version shown here is newer, the drill has not yet been proven on it; the commands and objects it uses are expected to be the same. <!-- exam-version-literal: example 1.37 -->
 
 ---
 
@@ -68,7 +68,7 @@ The tool names in this module fall into two groups as well. The competencies nam
 > | Tools on each SSH host | "`kubectl` with `k` alias and Bash autocompletion", "`yq` for YAML processing", "`curl` and `wget` for testing web services", "`man` and man pages for further documentation" |
 > | Tools on `base` | None of the above |
 > | Allowed sites, in the browser inside the exam's remote desktop | `https://kubernetes.io/docs`, `https://kubernetes.io/blog/`, `https://docs.cilium.io/`, `https://istio.io/latest/docs/`, and the task's Quick Reference box |
-> | Also allowed | Documents installed by the distribution under `/usr/share`, and packages that are part of the distribution |
+> | Also allowed | The exam content instructions presented in the command line terminal, documents installed by the distribution under `/usr/share`, and packages that are part of the distribution |
 > | Practice | Two Killer.sh simulator attempts per exam registration, each with 36 hours of access |
 > | Timer | It cannot be paused, and lost time is not added back after a connection loss |
 
@@ -377,7 +377,7 @@ Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task num
 <details>
 <summary>8. A task's kube-proxy logs a deprecation warning at startup, and the task asks you to say which proxy mode the cluster runs and whether that mode is deprecated. Which two allowed sources answer this together, and what does each contribute?</summary>
 
-The Virtual IPs and Service Proxies reference page describes each proxy mode; for ipvs, its feature-state note says since which minor the mode has been deprecated, and its text gives the plan for disabling and removing it. Remember that it documents the newest minor, which may be ahead of the exam's. A release announcement on the Kubernetes Blog adds what the reference page does not: the announcement in the Version Snapshot explains why ipvs mode was deprecated, says that clusters running it "now log a deprecation warning on startup", which explains the warning in the task, and shows how to confirm the mode from the `kube-proxy` ConfigMap. Use both, then answer from the cluster itself: `k -n kube-system get configmap kube-proxy -o yaml` shows the configured `mode`.
+The Virtual IPs and Service Proxies reference page describes each proxy mode; for ipvs, its feature-state note says since which minor the mode has been deprecated, and its text gives a plan for disabling and removing it. Remember that it documents the newest minor, which may be ahead of the exam's, and that a later blog post can revise such a plan: the Version Snapshot shows a post that moved the removal earlier than the reference page said on the day we checked. A release announcement on the Kubernetes Blog adds what the reference page does not: the announcement in the Version Snapshot explains why ipvs mode was deprecated, says that clusters running it "now log a deprecation warning on startup", which explains the warning in the task, and shows how to confirm the mode from the `kube-proxy` ConfigMap. Use both, then answer from the cluster itself: `k -n kube-system get configmap kube-proxy -o yaml` shows the configured `mode`.
 
 </details>
 
@@ -550,9 +550,10 @@ Run the contract and read the error and the exit code before you do anything els
 
 ```bash
 drill_contract; drill_rc=$?
+echo "Round 1 contract exit code: $drill_rc"
 ```
 
-The second statement keeps the exit code in `drill_rc`, so you can still read it after the next commands. Expected: the contract fails with exit code `6` (`curl: (6) Could not resolve host: web`) or, within about five seconds, with exit code `28` and a timeout message. Both have appeared in hosted runs of this drill (exit code `28` with `Connection timeout after 5002 ms` in the most recent one); timing outside your control decides which, for example how quickly the upstream resolver answers for names that do not exist. Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
+The block keeps the exit code in `drill_rc` and prints it. Expected: the contract fails either with exit code `6` (`curl: (6) Could not resolve host: web`), if the lookups come back quickly as names that do not exist, or within about five seconds with exit code `28` and a timeout message, if they do not finish in time. The hosted runs on 2026-12-21 gave exit code `28` with `curl: (28) Connection timeout after 5002 ms`. Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
 
 ```bash
 drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep -E 'Trying|timeout|timed out|resolve'
@@ -595,7 +596,7 @@ drill get pods -l app=web --show-labels -o wide
 docker exec "$DRILL_CP" iptables-save -t filter | grep 'drill/web'
 ```
 
-Expected: a verbose line that ends in `failed: Connection refused`, so something actively refused the connection rather than dropping it. The Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints, the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` that ends in `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
+Expected: a verbose line that ends in `failed: Connection refused`, so something actively refused the connection rather than dropping it. The Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints (`<unset>` in the ENDPOINTS column), the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` that ends in `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
 
 Fix the selector on the Service, which owns it, and rerun the contract until the refusal is gone:
 
@@ -702,7 +703,7 @@ Write every command you would type from the moment Task 4 starts on `base` until
 | `base` | `ssh cluster1-node1` | From Task 4's infobox |
 | `cluster1-node1` | `hostname` | Confirm the host |
 | `cluster1-node1` | `sudo iptables -L FORWARD -n -v --line-numbers \| sudo tee /opt/ckne/forward.txt` | Root reads the rules and writes the file |
-| `cluster1-node1` | `sudo head -3 /opt/ckne/forward.txt` | Verify the saved result |
+| `cluster1-node1` | `head -3 /opt/ckne/forward.txt` | Verify the saved result |
 | `cluster1-node1` | `exit` | Back to `base`; never `ssh` onward |
 | `base` | `hostname` | Prints `base` |
 | `base` | `ssh cluster2-controlplane` | From Task 5's infobox |
@@ -784,7 +785,7 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 - [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile with `kubernetes cluster.local in-addr.arpa ip6.arpa`, the `reload` plugin and "allow two minutes for your changes to take effect".
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `ready`, `serving` and `terminating` conditions.
-- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with its timeline.
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with a timeline that the 2026-11-16 blog post below revises.
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the concept page, which links to `gateway-api.sigs.k8s.io`.
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/) — `source <(kubectl completion bash)` with "bash-completion package should be installed first"; "You can also use a shorthand alias for kubectl that also works with completion", `alias k=kubectl` and `complete -o default -F __start_kubectl k`.
 - [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26), with its section "Deprecations, removals and community updates", the items "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode", the rationale, "now log a deprecation warning on startup", and the `kube-proxy` ConfigMap check, including "By v1.40, ipvs mode for kube-proxy is expected to be disabled by default" and "By v1.43, support for ipvs mode would be removed entirely"; [Scheduling the removal of the kube-proxy IPVS backend](https://kubernetes.io/blog/2026/11/16/ipvs-removal/) (2026-11-16): "now plan to remove it in Kubernetes 1.40"; [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 1.40 1.43 -->

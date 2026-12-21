@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "4d6a9b99c4e4228ef43d068dca5b2e89bb8eb282c37b0d03f88905a78631ee87",
+  "page_sha256": "f362b2d8725d962207065771f911d162f63a62ce70458d3fe3af63cad0e9f32e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -72,8 +72,8 @@
       "heading": "Task 3: Round 1 - Read the First Error",
       "line": 552,
       "lang": "bash",
-      "sha256": "8a1583801a3b4cb10565e8f55307997c6c534b1b3d12980df44ec9aa485b9d17",
-      "statements": 2,
+      "sha256": "5d651569687fdaa057d5c0d176d48361b411055dd4a14130d6131f316e9e515f",
+      "statements": 3,
       "run": "required",
       "expect_failures": [
         {
@@ -84,6 +84,9 @@
           ]
         }
       ],
+      "expect_output": [
+        "Round 1 contract exit code: "
+      ],
       "verify": [
         "[[ $drill_rc == 6 || $drill_rc == 28 ]]",
         "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ ( $rc -eq 6 || $rc -eq 28 ) && $out != *Trying* ]]"
@@ -92,7 +95,7 @@
     {
       "n": 5,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 558,
+      "line": 559,
       "lang": "bash",
       "sha256": "c79cfc3b3751a663e774505493dcfb68d2a9f1ed227eee54fd2b7d0eaa823ea0",
       "statements": 5,
@@ -111,7 +114,7 @@
     {
       "n": 6,
       "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 577,
+      "line": 578,
       "lang": "bash",
       "sha256": "b2c82f8cd1a82da6ba68d7b754977287d45ec8634c7fb4ef85c4a9d3d81a6987",
       "statements": 5,
@@ -138,7 +141,7 @@
     {
       "n": 7,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 591,
+      "line": 592,
       "lang": "bash",
       "sha256": "9fc749a8f1a6d5063b05c5072564564649cc12bcfb565c88e124c7fd2f61a6b6",
       "statements": 5,
@@ -159,7 +162,7 @@
     {
       "n": 8,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 603,
+      "line": 604,
       "lang": "bash",
       "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
       "statements": 4,
@@ -184,7 +187,7 @@
     {
       "n": 9,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 616,
+      "line": 617,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -206,7 +209,7 @@
     {
       "n": 10,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 624,
+      "line": 625,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -222,7 +225,7 @@
     {
       "n": 11,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 639,
+      "line": 640,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -239,7 +242,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 733,
+      "line": 734,
       "lang": "bash",
       "sha256": "d16bade36087591af2779f79dffa36c2bcadefda87b8df9e559cc5d628e65b81",
       "statements": 2,
