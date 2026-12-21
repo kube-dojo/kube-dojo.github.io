@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.3-cross-cluster.md",
-  "page_sha256": "4c5ac5b0ffe2c0140c2899d667f08f1e6e427c7960ea578623c779b89726a83e",
+  "page_sha256": "03b24e5e64f13746d6c2d47678ab30ac24fdfa6d774c3a35180bc1999e8378c3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -93,7 +93,7 @@
       "heading": "Task 6: Withdraw the export and watch the name disappear",
       "line": 346,
       "lang": "bash",
-      "sha256": "d2d9857f52e32747831b9929cbe5065b088e042a202034023a56b5a80af641b7",
+      "sha256": "c0d27f6df8a595aae9541d65f094ec6473a9c99be328d4ce4ea7b4fab160d6fc",
       "statements": 7,
       "run": "required",
       "expect_output": [
