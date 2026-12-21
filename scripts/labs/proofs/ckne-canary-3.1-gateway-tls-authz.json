@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
-  "page_sha256": "1780ea446066be50bdd4b9d59cd5a75c16b678b18cfceb21e76e4adaa1b97312",
+  "page_sha256": "9fcc6d530e6d3297c9b950785a351dbe5464c73247c63434c828ad487dae442e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -96,19 +96,20 @@
       "heading": "Task 6: Encrypt the gateway-to-backend hop with BackendTLSPolicy",
       "line": 494,
       "lang": "bash",
-      "sha256": "aa2bbfaf445748f9d3152ed4b15cb3df2c653f2d69ea3a1ebcaa957d93e0b2bd",
-      "statements": 12,
+      "sha256": "0a08b1ea5909023dbc5cb4c2de6d8558a138b9db7e75a882a4d8734ef740f7c7",
+      "statements": 9,
       "run": "required",
       "expect_output": [
+        "gateway reaches the backend over verified TLS",
         "backend (HTTP 200)",
-        "a hostname the backend certificate does not carry breaks the hop",
-        "hop restored"
+        "Accepted=True Accepted",
+        "ResolvedRefs=True ResolvedRefs"
       ]
     },
     {
       "n": 8,
       "heading": "Task 7: Reference a certificate in another namespace with ReferenceGrant",
-      "line": 528,
+      "line": 530,
       "lang": "bash",
       "sha256": "e533e4f9a3bd9f3dd6318f5d29d0ecbdf088e066306d49204376937a8d88f166",
       "statements": 12,
@@ -123,7 +124,7 @@
     {
       "n": 9,
       "heading": "Task 8: Require mTLS and authorize Pods by identity with Istio",
-      "line": 560,
+      "line": 562,
       "lang": "bash",
       "sha256": "c4f6ddc99be5e81d1e54f7940e80f7e7cb049bb73593a9c0524d27b078a7008c",
       "statements": 23,
@@ -138,7 +139,7 @@
     {
       "n": 10,
       "heading": "Task 9: Validate end-user JWTs with RequestAuthentication",
-      "line": 714,
+      "line": 716,
       "lang": "bash",
       "sha256": "03a740668f11ea0f3114e4e521380bdf7d3c67b9afdf54ea405fd1da45b23cad",
       "statements": 13,
@@ -146,22 +147,40 @@
       "expect_output": [
         "hi (HTTP 200)",
         "(HTTP 401)",
-        "peak host memory in use since Setup:"
+        "RBAC: access denied"
       ]
     },
     {
       "n": 11,
-      "heading": "Task 10: Record the image digests that ran",
-      "line": 761,
+      "heading": "Task 10: Break the backend hop with a hostname the certificate does not carry",
+      "line": 763,
       "lang": "bash",
-      "sha256": "b86cc9ca72f7558491b8914fa6e16b2afee948e6ba490a8c8dcc30b88643a80e",
-      "statements": 1,
-      "run": "required"
+      "sha256": "995debc59bac1be48f0977f626fffbafa194de31f4e2aad81f319e6521930108",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "the gateway's Envoy carries the new hostname",
+        "a fresh gateway refuses a backend certificate without the policy hostname",
+        "hop restored with the right hostname",
+        "backend (HTTP 200)"
+      ]
     },
     {
       "n": 12,
+      "heading": "Task 11: Record the image digests that ran",
+      "line": 780,
+      "lang": "bash",
+      "sha256": "c7a9ca1486bbdbba10db4a7c2b4de166eec0c40389e023412ddf396ec12e3376",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "peak host memory in use since Setup:"
+      ]
+    },
+    {
+      "n": 13,
       "heading": "Cleanup",
-      "line": 767,
+      "line": 788,
       "lang": "bash",
       "sha256": "3a940ad59a644e996bce1a39483d0c06294c77fb177896ccaf6462cd6d9b4c32",
       "statements": 4,

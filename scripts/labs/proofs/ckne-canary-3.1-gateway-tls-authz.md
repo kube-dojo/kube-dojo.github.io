@@ -514,12 +514,14 @@ c31_backend_tls() { [[ $(c31_gw gw.ckne.test /hostname) == 'backend (HTTP 200)' 
 c31_wait 120 "gateway reaches the backend over verified TLS" c31_backend_tls || { c31_gw gw.ckne.test /hostname; k31 -n edge get backendtlspolicy backend-tls -o yaml; false; }
 c31_gw gw.ckne.test /hostname
 k31 -n edge get backendtlspolicy backend-tls -o jsonpath='{range .status.ancestors[*].conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
-k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"wrong.edge.svc.cluster.local"}}}'
-c31_bad_san() { ! c31_gw gw.ckne.test /hostname | grep -q '(HTTP 200)'; }
-c31_wait 120 "a hostname the backend certificate does not carry breaks the hop" c31_bad_san
-c31_gw gw.ckne.test /hostname || echo "curl exit $?"
-k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"backend.edge.svc.cluster.local"}}}'
-c31_wait 120 "hop restored with the right hostname" c31_backend_tls
+c31_istioctl() { "$C31_ISTIOCTL" --kubeconfig "$C31_DIR/kubeconfig" "$@"; }
+c31_upstream_tls() {  # the gateway's Envoy cluster for the backend: SNI and SAN matchers
+  local pod
+  pod=$(k31 -n edge get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[0].metadata.name}') &&
+    c31_istioctl proxy-config cluster "$pod.edge" --fqdn backend.edge.svc.cluster.local -o json |
+    jq -c '[.. | objects | to_entries[] | select(.key | test("^sni$|SubjectAltNames")) | {(.key): .value}]'
+}
+c31_upstream_tls
 ```
 
 ### Task 7: Reference a certificate in another namespace with ReferenceGrant
@@ -755,10 +757,29 @@ echo "peak host memory in use since Setup: $(<"$C31_DIR/peak-host-mib") MiB"
 echo "istio-security elapsed: ${SECONDS}s"
 ```
 
-### Task 10: Record the image digests that ran
+### Task 10: Break the backend hop with a hostname the certificate does not carry
+
+```bash
+k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"wrong.edge.svc.cluster.local"}}}'
+c31_wrong_programmed() { [[ $(c31_upstream_tls) == *wrong.edge.svc.cluster.local* ]]; }
+c31_wait 120 "the gateway's Envoy carries the new hostname" c31_wrong_programmed || { c31_upstream_tls; false; }
+c31_upstream_tls
+{ c31_gw gw.ckne.test /hostname || echo "curl exit $?"; } | tee "$C31_DIR/wrong-san-before-restart.txt"
+k31 -n edge delete pod -l gateway.networking.k8s.io/gateway-name=edge --wait=true && k31 -n edge rollout status deployment/edge-istio --timeout=180s
+c31_bad_san() { local out; out=$(c31_gw gw.ckne.test /hostname 2>&1) || true; printf '%s\n' "$out" > "$C31_DIR/wrong-san.txt"; [[ $out != *'(HTTP 200)'* ]]; }
+c31_wait 120 "a fresh gateway refuses a backend certificate without the policy hostname" c31_bad_san || { cat "$C31_DIR/wrong-san.txt"; c31_upstream_tls; false; }
+cat "$C31_DIR/wrong-san.txt"
+k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"backend.edge.svc.cluster.local"}}}'
+c31_wait 120 "hop restored with the right hostname" c31_backend_tls
+c31_gw gw.ckne.test /hostname
+```
+
+### Task 11: Record the image digests that ran
 
 ```bash
 k31 get pods -A -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.image}{" "}{.imageID}{"\n"}{end}{end}' | sort -u
+c31_mem
+echo "peak host memory in use since Setup: $(<"$C31_DIR/peak-host-mib") MiB"
 ```
 
 ### Cleanup
