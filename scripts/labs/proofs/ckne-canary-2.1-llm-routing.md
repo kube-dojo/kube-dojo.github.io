@@ -145,6 +145,7 @@ h install sim-pool oci://ghcr.io/llm-d/charts/llm-d-router-gateway --version v1.
 k -n llm get inferencepool sim-pool -o jsonpath='selector={.spec.selector.matchLabels}{"\n"}targetPorts={.spec.targetPorts}{"\n"}endpointPicker={.spec.endpointPickerRef.name}:{.spec.endpointPickerRef.port.number} failureMode={.spec.endpointPickerRef.failureMode}{"\n"}'
 C21_EPP=$(k -n llm get inferencepool sim-pool -o jsonpath='{.spec.endpointPickerRef.name}') && echo "EPP service: $C21_EPP"
 k -n llm get deployment,service -l app.kubernetes.io/name=sim-pool-epp
+k -n llm get destinationrule -o jsonpath='{range .items[*]}DestinationRule {.metadata.name} host={.spec.host} tls={.spec.trafficPolicy.tls.mode}{"\n"}{end}'
 k -n llm get pods -l llm-d-router-gateway=sim-pool-epp -o jsonpath='{range .items[*].status.containerStatuses[*]}{.image}{" "}{.imageID}{"\n"}{end}'
 ```
 

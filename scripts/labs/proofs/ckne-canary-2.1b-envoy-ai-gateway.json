@@ -1,0 +1,169 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/proofs/ckne-canary-2.1b-envoy-ai-gateway.md",
+  "page_sha256": "b84692877d869f10fd1aa77d24b001998eac40eb3d3463d63cb1a78549299747",
+  "section": "## Canary",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 24,
+      "lang": "bash",
+      "sha256": "1e129393acb31ec96187e4aac061678c90b7697699741ef73d9b9d3b856e558d",
+      "statements": 15,
+      "run": "required",
+      "verify": [
+        "[[ $(k get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}') == v1.37.0 ]]",
+        "[[ $(k get nodes -o name | wc -l) -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Install the Gateway API, Envoy Gateway, InferencePool and llm-d CRDs",
+      "line": 70,
+      "lang": "bash",
+      "sha256": "3ef658b83719a1e4a8e7c691f74b27d36c3f91bddf18c02ab1e23bc7841bfecc",
+      "statements": 11,
+      "run": "required",
+      "verify": [
+        "k get crd inferencepools.inference.networking.k8s.io -o jsonpath='{.spec.versions[*].name}' | grep -qw v1",
+        "k get crd envoyproxies.gateway.envoyproxy.io"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Install Envoy Gateway with the InferencePool add-on, then the AI Gateway controller",
+      "line": 92,
+      "lang": "bash",
+      "sha256": "a2d0ee54077eb8b8f43ce08a350fe098e59c03baf550d674516337e20b7479c8",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed"
+      ],
+      "verify": [
+        "k auth can-i watch inferencepools.inference.networking.k8s.io --all-namespaces --as=system:serviceaccount:envoy-gateway-system:envoy-gateway"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Run two simulated model servers",
+      "line": 108,
+      "lang": "bash",
+      "sha256": "667eedc323dcc6df12bce3475b2141be3ffdcbe08b17fab0f2e624f693d095c7",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "[[ $(k -n llm get deployment sim -o jsonpath='{.status.readyReplicas}') == 2 ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Install the Endpoint Picker and its InferencePool",
+      "line": 155,
+      "lang": "bash",
+      "sha256": "232afe94a0a12a10e3c6430c3736da7567478efd04a0af4500f51ac9412415cd",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "endpointPicker=sim-pool-epp:9002"
+      ],
+      "verify": [
+        "k -n llm rollout status deployment/sim-pool-epp --timeout=10s"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Route an Envoy Gateway to the InferencePool and prove the reference resolves",
+      "line": 173,
+      "lang": "bash",
+      "sha256": "5663031db265060b9cb7baa3fec7a144271f652055bfb936a7bf19266618ce27",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "route Accepted=True",
+        "route ResolvedRefs=True"
+      ],
+      "verify": [
+        "[[ $C21B_SVC == *.* && $C21B_SVC != .* ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Send requests through the Gateway and record which pod served each",
+      "line": 245,
+      "lang": "bash",
+      "sha256": "fd527d79dbf7647c2afedaca6522b3e50a44c39a62b3ed9e45929336bd078455",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "[[ $(awk '$2 == 200 && $3 != \"\"' \"$C21B_DIR/burst-baseline.txt\" | wc -l) -eq 20 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Load one pod and watch the Endpoint Picker avoid it",
+      "line": 271,
+      "lang": "bash",
+      "sha256": "d78aff508a9dafe77daa99b945611e5795445a9540338f906cb836cb2e4b164f",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "A admin/config HTTP 200",
+        "B admin/config HTTP 200"
+      ],
+      "verify": [
+        "[[ $(awk -v p=\"$C21B_B\" '$2 == 200 && $3 == p' \"$C21B_DIR/burst-a-busy.txt\" | wc -l) -eq 20 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Swap the load and watch the traffic follow",
+      "line": 290,
+      "lang": "bash",
+      "sha256": "9793dcefdfe4b2e2d5b15dcf65f086e7903a73c59257f2e84b47669b6d5bcf30",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "[[ $(awk -v p=\"$C21B_A\" '$2 == 200 && $3 == p' \"$C21B_DIR/burst-b-busy.txt\" | wc -l) -eq 20 ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Stop the Endpoint Picker and observe the failure mode",
+      "line": 300,
+      "lang": "bash",
+      "sha256": "8f1b600c270ea58e685f4ef7297fd2bfe50770334f6220acc4a8294f4a45b7df",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "[[ -z $(k -n llm get pods -l llm-d-router-gateway=sim-pool-epp -o name) ]]",
+        "[[ $(grep -c . \"$C21B_DIR/burst-no-epp.txt\") -eq 20 ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Record what ran",
+      "line": 315,
+      "lang": "bash",
+      "sha256": "3bea5c452d8f94832d5acb0cbb17fd68ec5ebb05ba815553fb939f8b09654584",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Cleanup",
+      "line": 322,
+      "lang": "bash",
+      "sha256": "c8c0ffeb1558d20f221e65fd4cbd015b5af50203fcab4644dad26903c28c159d",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "[[ ! -e $C21B_DIR ]]",
+        "! docker ps -a --format '{{.Names}}' | grep -qF \"$C21B_CLUSTER\""
+      ]
+    }
+  ]
+}

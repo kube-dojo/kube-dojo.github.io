@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.2a-cilium-bgp-egress.md",
-  "page_sha256": "5c2063e6f5f055196fa0a15f104b56fb06358fb7a3e15bbde88173c24fae38fb",
+  "page_sha256": "c1e46bd9bca98c22406449bc0d4a73c9cb529bd07dee4d6974b987cf27a0c05b",
   "section": "## Canary",
   "timeout_seconds": 1200,
   "blocks": [
@@ -36,7 +36,7 @@
       "heading": "Start an FRR router on kind's Docker network",
       "line": 105,
       "lang": "bash",
-      "sha256": "d3145fc2073577d01f1c9d5071cf2066690e1d5d0b53296fb3854cb31d4192fe",
+      "sha256": "0caeaf7afb67422ede82d3c0a9a986a44c11661ab566f09d8ca50c2137127bb2",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -45,7 +45,8 @@
       ],
       "verify": [
         "docker exec \"$C22_FRR\" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null",
-        "! docker exec \"$C22_FRR\" vtysh -c 'show version' 2>&1 | grep -q 'processing failure'"
+        "! docker exec \"$C22_FRR\" vtysh -c 'show version' 2>&1 | grep -q 'processing failure'",
+        "[[ $(docker inspect -f '{{.HostConfig.Privileged}}' \"$C22_FRR\") == false ]]"
       ]
     },
     {
@@ -53,7 +54,7 @@
       "heading": "Peer Cilium with the router",
       "line": 138,
       "lang": "bash",
-      "sha256": "0519c9f004fdd864ee881982ece070edc14f502d77e5ac467feeca47fbbf6cbc",
+      "sha256": "245bcc7ccecb5820b11075b83e883de24cb43ff6752d2e5068a03f1c0931bfa9",
       "statements": 6,
       "run": "required",
       "verify": [

@@ -123,7 +123,7 @@ router bgp 65000
 EOF
 printf '%s\n' 'service integrated-vtysh-config' > "$C22_DIR/frr/vtysh.conf"
 chmod 0644 "$C22_DIR/frr/daemons" "$C22_DIR/frr/frr.conf" "$C22_DIR/frr/vtysh.conf"
-docker run -d --name "$C22_FRR" --network kind --privileged \
+docker run -d --name "$C22_FRR" --network kind --cap-add NET_ADMIN --cap-add NET_RAW --cap-add SYS_ADMIN \
   -v "$C22_DIR/frr/daemons:/etc/frr/daemons:ro" -v "$C22_DIR/frr/frr.conf:/etc/frr/frr.conf:ro" \
   -v "$C22_DIR/frr/vtysh.conf:/etc/frr/vtysh.conf:ro" \
   quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
@@ -190,7 +190,7 @@ spec:
 EOF
 c22_established() {
   docker exec "$C22_FRR" vtysh -c 'show bgp ipv4 unicast summary json' |
-    jq '[.peers[] | select(.state == "Established")] | length'
+    jq '[(.peers // {})[] | select(.state == "Established")] | length'
 }
 for c22_try in {1..60}; do [[ $(c22_established) == 2 ]] && break; sleep 2; done
 echo "FRR sessions established: $(c22_established)"

@@ -100,6 +100,8 @@ c22b_code() {
 
 ```bash
 C22B_CODE_BEFORE=$(c22b_code external.lab) && echo "external.lab before any ServiceEntry: HTTP $C22B_CODE_BEFORE"
+sleep 3
+k -n app logs client -c istio-proxy --tail=3
 ```
 
 ### Register the host with a ServiceEntry
@@ -197,6 +199,7 @@ for c22b_try in {1..30}; do
   sleep 2
 done
 C22B_CODE_GW=$(c22b_code external.lab) && echo "external.lab through the egress gateway: HTTP $C22B_CODE_GW"
+sleep 3
 k -n app logs client -c istio-proxy --tail=3
 k -n istio-system logs deployment/istio-egressgateway --tail=3
 ```
@@ -208,6 +211,59 @@ k -n istio-system scale deployment istio-egressgateway --replicas=0
 for c22b_try in {1..60}; do [[ -z $(k -n istio-system get pods -l istio=egressgateway -o name) ]] && break; sleep 2; done
 sleep 5
 C22B_CODE_NOGW=$(c22b_code external.lab) && echo "external.lab with the egress gateway scaled to zero: HTTP $C22B_CODE_NOGW"
+```
+
+### A Pod without a sidecar bypasses the mesh until a NetworkPolicy closes the path
+
+`REGISTRY_ONLY` and the egress gateway act only on traffic that passes through a
+sidecar. A Pod that opts out of injection reaches the external host directly. A
+NetworkPolicy that lets the namespace send traffic only to the mesh control plane,
+the egress gateway and DNS closes that path. kind's default CNI enforces
+NetworkPolicy.
+
+```bash
+k -n istio-system scale deployment istio-egressgateway --replicas=1
+k -n istio-system rollout status deployment/istio-egressgateway --timeout=180s
+k -n app run bypass --image=curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c \
+  --labels=sidecar.istio.io/inject=false --restart=Never --command -- sleep 3600
+k -n app wait --for=condition=Ready pod/bypass --timeout=120s
+k -n app get pod bypass -o jsonpath='bypass containers: {range .spec.initContainers[*]}{.name}{" "}{end}{range .spec.containers[*]}{.name}{" "}{end}{"\n"}'
+c22b_direct() {
+  k -n app exec bypass -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$C22B_EXT_IP:8080/hostname"
+  true
+}
+for c22b_try in {1..30}; do [[ $(c22b_code external.lab) == 200 ]] && break; sleep 2; done
+C22B_CODE_BYPASS=$(c22b_direct) && echo "sidecar-less Pod, direct to the external host: HTTP $C22B_CODE_BYPASS"
+k -n app apply -f - <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-through-mesh-only
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: istio-system
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+EOF
+for c22b_try in {1..30}; do [[ $(c22b_direct) != 200 ]] && break; sleep 2; done
+C22B_CODE_BYPASS_NP=$(c22b_direct) && echo "sidecar-less Pod with the NetworkPolicy: HTTP $C22B_CODE_BYPASS_NP"
+C22B_CODE_GW_NP=$(c22b_code external.lab) && echo "sidecar Pod through the egress gateway with the NetworkPolicy: HTTP $C22B_CODE_GW_NP"
 ```
 
 ### Record what ran
