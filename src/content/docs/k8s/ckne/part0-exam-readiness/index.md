@@ -11,9 +11,9 @@ Part 0 prepares you for the way CKNE works before you study its topics. You will
 
 | Module | Description | Status |
 |---|---|---|
-| [Module 0.1: CKNE Exam Strategy, Environment & Allowed Docs](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) | Fault triage by network layer, the host workflow, pacing and documentation lookup, with a local triage drill | Published, not yet accepted |
+| [Module 0.1: CKNE Exam Strategy, Environment & Allowed Docs](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) | Fault triage by network layer, the host workflow, pacing and documentation lookup, with a local triage drill | Published |
 
-Module 0.1 builds on two CKA lessons, [Module 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/) for pacing and [Module 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) for searching the Kubernetes documentation. Both were written for CKA and are not yet accepted, so use the rules below where the two exams differ.
+Module 0.1 builds on two CKA lessons, [Module 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/) for pacing and [Module 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) for searching the Kubernetes documentation. Both were written for CKA, so use the rules below where the two exams differ.
 
 ## CKNE Exam Rules at a Glance
 
