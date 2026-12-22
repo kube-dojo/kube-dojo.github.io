@@ -104,9 +104,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.select.outputs.shards || ((inputs.control || 'none') == 'none' && '[1, 2, 3, 4]' || '[1]')) }}
-    # 13 minutes for CKA 5.1, 30 for the harness proofs, the rest for setup:
-    # 13 + 30 + 2 = 45.
-    timeout-minutes: 45
+    # 13 minutes for CKA 5.1, 40 for the harness proofs, the rest for setup:
+    # 13 + 40 + 2 = 55.
+    timeout-minutes: 55
     env:
       SHARD: ${{ matrix.shard }}
       SHARDS: ${{ strategy.job-total }}
@@ -212,12 +212,11 @@ jobs:
         id: proofs
         # Also after a failed CKA 5.1 run, but never without the pinned tools.
         if: ${{ !cancelled() && steps.install.outcome == 'success' && env.CONTROL != 'task4-selector-typo' }}
-        # Unsharded, the step took 31.2 minutes on main push 48698166037 (sum
-        # of proof run times 1842 s, CKA 1.7 alone 441 s). Split by the rule
-        # above, those times give shards of 431, 403, 260 and 748 s, so the
-        # largest shard is 12.5 minutes; 30 leaves room for runner variance
-        # and the next proofs.
-        timeout-minutes: 30
+        # On main push 51167727339 the step took 17.8, 28.4, 9.0 and 25.2
+        # minutes in the four shards (the CKNE 3.3 mock alone 10.9), so 30 left
+        # a slow runner almost no room. 40 leaves room for runner variance and
+        # the next proofs.
+        timeout-minutes: 40
         env:
           PROOF_JOB_ID: ${{ steps.proof-context.outputs.job-id }}
         run: |
