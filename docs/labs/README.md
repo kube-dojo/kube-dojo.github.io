@@ -11,8 +11,10 @@ entries *i*, *i + N*, *i + 2N* and so on, so every proof runs in exactly one
 shard. The log of each shard names the proofs it ran. Each shard uploads its
 own `lab-run-v1-<attempt>-<job id>-<manifest digest>` artifact holding the
 records of the proofs it ran; a page's lab record is in the artifact of the
-shard that ran its proof. A run started with a control runs one shard. The
-jobs run two kinds of proof:
+shard that ran its proof. A run started with a control runs one shard. A pull
+request runs only the proofs it changes, in fewer jobs; see
+[What a pull request runs](#what-a-pull-request-runs). The jobs run two kinds
+of proof:
 
 - **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
   a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
@@ -50,9 +52,36 @@ jobs run two kinds of proof:
   - CKNE 3.1, Network Policies, Gateway TLS, Encryption and Pod AuthN/AuthZ (`proofs/ckne-3.1-gateway-tls-authz.json`, [PR #4849 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4849/checks))
   - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
   - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
+  - CKNE 3.3, Full Mock Exam (`proofs/ckne-3.3-mock-exam-checks.json`, [PR #4861 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4861/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.
+
+## What a pull request runs
+
+The first job, **Select the lab proofs**, runs `scripts/labs/select_proofs.py`.
+It compares the pull request's head with its merge base on `main`:
+
+| The pull request changed | The run executes |
+| --- | --- |
+| Proof files in `scripts/labs/proofs/` | Those proofs and the positive harness fixture, one job per proof, at most four |
+| The CKA 5.1 script or page | Also the CKA 5.1 pilot |
+| The workflow, the harness, a fixture or any other file in `scripts/labs/` | Every proof and the pilot |
+| Something the job could not determine | Every proof and the pilot |
+
+A push to `main` and a manual run are never narrowed. In every run, each lab
+job first checks that every proof still matches its page, including the proofs
+it does not run.
+
+The summary of the selection job lists the selected proofs and why. The **Run
+record** of each lab job names the proofs that job ran. A proof that is not
+named there was not run: it has no summary table and no record in the
+artifact, so do not report it as passed. A job that ran only the harness
+fixture says that no lab proof ran, and uploads no artifact.
+
+A newer push to the pull request cancels the run of the older head. When you
+need the result of a head, such as a failing control, wait for its run to
+finish before you push again.
 
 ## Prove a lab
 
@@ -94,9 +123,9 @@ proof file in your pull request instead:
    These keys are optional, and a skipped block cannot carry any of them.
 4. Check the binding without a cluster:
    `python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/<name>.json`.
-5. Push. The pull request's **Lab proofs on kind** shard jobs run every proof. Record
-   its run ID with the page SHA-256 and the proof SHA-256 from the run summary
-   as the page's lab evidence.
+5. Push. The pull request's **Lab proofs on kind** shard jobs run the proofs you
+   changed. Record the run ID with the page SHA-256 and the proof SHA-256 from
+   the run summary as the page's lab evidence.
 
 A proof binds the page's exact bytes. Any later edit to the page fails the
 proof until you regenerate the inventory, carry the expectations over and
