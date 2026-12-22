@@ -1,0 +1,18 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.5-networking-tools.md",
+  "page_sha256": "1b3743e6c3bed5d31396a33aa1c05cb6e7dfabf85190cd6397f08a4c34369836",
+  "section": "## Probe",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 635,
+      "lang": "bash",
+      "sha256": "d440e011fd7917f15251b379598f1759fcb40ae6bf139847a34894941b9e51c6",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}

@@ -628,3 +628,82 @@ Next up: [System Essentials](../../system-essentials/) moves from everyday host 
 - [Kubernetes: Troubleshooting Applications](https://kubernetes.io/docs/tasks/debug/debug-application/)
 - [systemd-resolved.service manual](https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html)
 - [Netfilter nftables project](https://netfilter.org/projects/nftables/)
+
+## Probe
+
+```bash
+bash <<'PROBE_END' 2>&1 | cut -c1-220
+t() { printf '\n$ %s\n' "$*"; timeout 40 bash -c "$*" </dev/null 2>&1 | head -${N:-30}; printf '[rc %s]\n' "${PIPESTATUS[0]}"; }
+grep PRETTY /etc/os-release
+for c in ping tracepath traceroute curl ss dig host getent iptables nft ufw resolvectl jq; do printf '%s: ' $c; command -v $c || echo missing; done
+sudo apt-get update -qq; sudo apt-get install -y iputils-ping iputils-tracepath traceroute curl bind9-dnsutils bind9-host iptables nftables ufw 2>&1 | tail -4
+curl --version | head -1; traceroute --version 2>&1 | head -1; ss -V; sudo iptables -V; sudo nft --version
+(t 'ping -c 2 -W 2 8.8.8.8') & (t 'tracepath -m 5 example.com') & (t 'traceroute -m 6 -w 1 example.com') & (t 'traceroute -T -p 443 -m 6 -w 1 example.com') & (t 'sudo traceroute -T -p 443 -m 20 -w 1 example.com') & wait
+t 'ip -brief addr; ip route get 8.8.8.8'
+t 'getent hosts example.com'; t 'getent ahosts example.com'; t 'getent ahosts app.example.com'
+t 'dig example.com'; t 'dig +short example.com A; dig +short example.com AAAA; dig @8.8.8.8 example.com | grep -A3 ANSWER'
+t 'dig example.com CNAME | grep -E "status|ANSWER:"; dig example.com MX +short; dig example.com TXT +short'
+t 'dig +trace example.com | grep -v RRSIG | cut -c1-90'
+t 'NS=$(dig +short NS example.com | head -1); echo $NS; dig @"$NS" example.com A | grep -E "flags|IN.A"'
+t 'host example.com; host -t MX example.com'
+t 'resolvectl status'; t 'resolvectl query example.com'; t 'sudo resolvectl flush-caches; resolvectl statistics | head -12'
+N=60
+t 'curl -v https://example.com/ 2>&1 | grep -E "^[*<>]"'
+N=20
+t 'curl -L --fail-with-body -sS -o /dev/null -w "%{http_code}\n" https://example.com/; curl -L --fail-with-body -sS -o /dev/null -w "%{http_code}\n" https://example.com/health; echo rc=$?'
+t 'curl -I http://example.com/; curl -I https://example.com/'
+t 'IP=$(dig +short example.com | head -1); curl -sS -H "Host: example.com" https://$IP/ -o /dev/null; echo rc=$?; curl -sS --resolve example.com:443:$IP https://example.com/ -o /dev/null -w "%{http_code}\n"; echo rc=$?'
+t 'curl --connect-timeout 3 --max-time 10 -sS https://192.0.2.10/; echo rc=$?'
+echo '=== task 3 as written'
+t 'TARGET_IP=$(dig +short example.com | head -1); curl -sS -o /dev/null -w "%{http_code}\n" --max-time 6 http://$TARGET_IP/; sudo iptables -I OUTPUT 1 -p tcp -d $TARGET_IP --dport 80 -j REJECT; curl -v --connect-timeout 3 --max-time 6 http://$TARGET_IP/; echo rc=$?; sudo iptables -L OUTPUT -n -v --line-numbers; sudo nft list ruleset | grep -n "dport 80"; sudo iptables -D OUTPUT -p tcp -d $TARGET_IP --dport 80 -j REJECT; sudo iptables -S OUTPUT'
+echo '=== local service faults'
+HIP=$(ip route get 8.8.8.8 | sed -n 's/.* src \([0-9.]*\).*/\1/p'); mkdir -p /tmp/w && echo ok > /tmp/w/health
+python3 -m http.server 8080 --bind 127.0.0.1 -d /tmp/w >/dev/null 2>&1 & A=$!; python3 -m http.server 8081 --bind 0.0.0.0 -d /tmp/w >/dev/null 2>&1 & B=$!; python3 -m http.server 8082 --bind :: -d /tmp/w >/dev/null 2>&1 & C=$!; sleep 1
+export HIP
+t 'sudo ss -ltnp "sport >= :8080 and sport <= :8082"'
+t 'python3 - <<E
+import socket
+s=socket.socket(socket.AF_INET6); s.setsockopt(41,26,1); s.bind(("::",8083)); s.listen()
+import subprocess; print(subprocess.run(["ss","-ltn","sport = :8083"],capture_output=True,text=True).stdout)
+E'
+t 'curl -sS --max-time 4 http://$HIP:8080/health | sed s/$HIP/HOSTIP/; echo rc=${PIPESTATUS[0]}'
+t 'curl -sS --max-time 4 http://$HIP:8081/health; echo rc=$?'
+sudo iptables -I INPUT 1 -p tcp --dport 8081 -j REJECT; t 'curl -sS --max-time 4 http://$HIP:8081/health 2>&1 | sed s/$HIP/HOSTIP/; sudo iptables -L INPUT -n -v --line-numbers | head -4'
+sudo iptables -D INPUT -p tcp --dport 8081 -j REJECT; sudo iptables -I INPUT 1 -p tcp --dport 8081 -j DROP; t 'curl -sS --connect-timeout 3 http://$HIP:8081/health 2>&1 | sed s/$HIP/HOSTIP/; sudo iptables -L INPUT -n -v --line-numbers | head -4; ss -tan state syn-sent'
+sudo iptables -D INPUT -p tcp --dport 8081 -j DROP; kill $A $B $C
+echo "127.0.0.9 dojo-web.test" | sudo tee -a /etc/hosts >/dev/null; t 'getent ahosts dojo-web.test; dig +short dojo-web.test; dig dojo-web.test | grep -E "status|SERVER"'; sudo sed -i '/dojo-web.test/d' /etc/hosts
+echo '=== firewall reads'
+N=12
+t 'sudo ufw status verbose; sudo ufw status numbered; sudo ufw show raw | head -5'
+t 'sudo iptables -S; sudo iptables -t nat -L -n -v --line-numbers'
+t 'sudo nft list ruleset | head -8; sudo nft list tables; sudo nft list ruleset | grep -n "dport 443"'
+echo '=== netns path'
+sudo bash -c 'for n in c r s; do ip netns add $n; ip -n $n link set lo up; done
+ip link add c0 netns c type veth peer name r0 netns r; ip link add s0 netns s type veth peer name r1 netns r
+ip -n c addr add 10.9.1.2/24 dev c0; ip -n r addr add 10.9.1.1/24 dev r0; ip -n r addr add 10.9.2.1/24 dev r1; ip -n s addr add 10.9.2.2/24 dev s0
+ip -n c link set c0 up; ip -n r link set r0 up; ip -n r link set r1 up mtu 1400; ip -n s link set s0 up mtu 1400
+ip -n c route add default via 10.9.1.1; ip -n s route add default via 10.9.2.1; ip netns exec r sysctl -qw net.ipv4.ip_forward=1'
+sleep 1
+N=20
+t 'sudo ip netns exec c ping -n -c 2 10.9.2.2'
+t 'sudo ip netns exec c traceroute -n 10.9.2.2; sudo ip netns exec c traceroute -n -T -p 443 10.9.2.2; sudo ip netns exec c tracepath -n 10.9.2.2'
+t 'sudo ip netns exec r iptables -A OUTPUT -p icmp --icmp-type time-exceeded -j DROP; sudo ip netns exec c traceroute -n -w 1 10.9.2.2'
+for n in c r s; do sudo ip netns del $n; done
+echo '=== mTLS'
+cd "$(mktemp -d)" && openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=ca -keyout ca.key -out ca.crt 2>/dev/null
+for n in server client; do openssl req -newkey rsa:2048 -nodes -subj /CN=api.example.com -keyout $n.key -out $n.csr 2>/dev/null; openssl x509 -req -in $n.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -extfile <(echo subjectAltName=DNS:api.example.com) -out $n.crt 2>/dev/null; done
+openssl s_server -accept 8443 -cert server.crt -key server.key -CAfile ca.crt -Verify 1 -verify_return_error -www >/dev/null 2>&1 & O=$!; sleep 1
+t 'curl -sv --resolve api.example.com:8443:127.0.0.1 --cert ./client.crt --key ./client.key --cacert ./ca.crt https://api.example.com:8443/health 2>&1 | grep -E "^[*<]" | tail -12'
+t 'curl -sS --resolve api.example.com:8443:127.0.0.1 --cacert ./ca.crt https://api.example.com:8443/health | head -3; echo rc=${PIPESTATUS[0]}'
+kill $O; cd /
+echo '=== kind'
+kind create cluster --name kp5 --wait 90s 2>&1 | tail -2; kubectl create deployment app --image=busybox:1.36 -- sleep 3600; kubectl wait --for=condition=Available deploy/app --timeout=60s; kubectl expose deployment app --port=80
+t 'kubectl get pods -A -o wide | cut -c1-110; kubectl get svc,endpointslices -n default; kubectl get pods -n kube-system -l k8s-app=kube-dns'
+t 'kubectl run dns-check --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default'
+t 'kubectl run dns-check2 --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default.svc.cluster.local'
+kubectl create namespace payments; kubectl create deployment api -n payments --image=busybox:1.36 -- sh -c 'echo started; sleep 5; echo boom >&2; exit 1'; sleep 25
+t 'kubectl logs -n payments deploy/api --since=30m; POD=$(kubectl get pods -n payments -l app=api -o name); kubectl logs -n payments $POD --previous; kubectl get pods -n payments'
+t 'docker exec kp5-control-plane journalctl -u kubelet --since=-30m -p info..alert | tail -3; docker exec kp5-control-plane journalctl -u containerd --since=-30m | tail -2'
+kind delete cluster --name kp5
+PROBE_END
+```

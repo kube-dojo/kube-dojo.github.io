@@ -542,3 +542,107 @@ In **[Module 0.5: Everyday Networking Tools](../module-0.5-networking-tools/)**,
 - [Red Hat Enterprise Linux 9: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings), [Ubuntu Server glossary](https://ubuntu.com/server/docs/reference/glossary/), and [Debian Reference: System initialization](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) - provide distribution documentation for systemd and journal concepts on common production Linux families.
 - [Fluent Bit systemd input](https://docs.fluentbit.io/manual/pipeline/inputs/systemd), [Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), and [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/) - document journald ingestion by common log agents.
 - [Kubernetes v1.35 Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/) and [kubectl logs](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) - document container stdout/stderr logging, node logging behavior, and the `kubectl logs` command.
+
+## Probe
+
+```bash
+bash <<'PROBE_END' 2>&1 | cut -c1-220
+t() { printf '\n$ %s\n' "$*"; timeout 60 bash -c "$*" </dev/null 2>&1 | head -${N:-30}; printf '[rc %s]\n' "${PIPESTATUS[0]}"; }
+grep PRETTY /etc/os-release; systemctl --version | head -1; id; ps -p 1 -o comm=
+dpkg-query -W -f='${Package} ${Version} ${db:Status-Status}\n' nginx jq systemd-coredump apport rsyslog 2>&1
+t 'systemctl is-enabled nginx.service; systemctl is-active nginx.service'
+sudo apt-get update -qq; sudo apt-get install -y nginx jq 2>&1 | tail -3
+t 'systemctl is-enabled nginx.service; systemctl is-active nginx.service; sudo ss -ltnp "sport = :80"'
+sudo systemctl start nginx.service; echo "start rc=$?"
+N=12
+t 'systemctl list-dependencies nginx.service'
+t 'systemctl list-dependencies --reverse nginx.service'
+t 'systemctl list-dependencies --after nginx.service'
+t 'systemctl show -p Wants -p Requires -p After -p Before nginx.service'
+t 'systemd-analyze critical-chain nginx.service'
+t 'systemd-analyze blame | head -20'
+t 'ls -l /etc/systemd/system/multi-user.target.wants/ | grep -E "nginx|cron"'
+N=14
+for u in ssh.service systemd-journald.socket var-log.mount apt-daily-upgrade.path apt-daily-upgrade.timer system.slice -- ; do t "systemctl status $u"; done
+t 'systemctl list-timers --all'
+t 'systemctl list-units --type=path --all'
+t 'systemctl list-units --type=mount'
+t 'systemctl status "$(findmnt -no TARGET / | xargs systemd-escape -p --suffix=mount)"'
+N=60
+t 'systemctl cat nginx.service'
+t 'systemctl list-failed'
+t 'systemctl --failed'
+t 'systemctl status nginx.service'
+t 'journalctl -u nginx.service --since=-1h --until=now'
+t 'journalctl -u nginx.service --since "2026-05-21 08:00" --until "2026-05-21 09:00"'
+t 'journalctl -u nginx.service -b -p warning'
+t "journalctl -u nginx.service --since=-1h --until=now -o json | jq -r '.PRIORITY, .MESSAGE'"
+t "journalctl -u nginx.service -n 1 -o json-pretty"
+t 'journalctl _PID=1234 --since=-10m'
+t 'journalctl _PID=$(systemctl show -p MainPID --value nginx.service) --since=-10m'
+t 'systemctl show -p MainPID -p ExecMainStatus -p NRestarts nginx.service'
+t 'systemctl show -p SuccessExitStatus -p RestartPreventExitStatus -p RestartForceExitStatus nginx.service'
+t 'systemctl show -p Type -p Restart -p ExecStart nginx.service'
+t 'systemctl show -p ExecReload nginx.service'
+t 'sudo systemctl reload nginx.service; echo $?; sudo systemctl reload-or-restart nginx.service; echo $?; sudo systemctl try-restart nginx.service; echo $?; journalctl -u nginx.service --since=-1min'
+echo '=== start limit placement'
+printf '[Unit]\nDescription=bad\n[Service]\nType=simple\nExecStart=/bin/false\nRestart=on-failure\nStartLimitIntervalSec=60\nStartLimitBurst=3\n' | sudo tee /etc/systemd/system/sl-bad.service >/dev/null
+printf '[Unit]\nDescription=good\nStartLimitIntervalSec=60\nStartLimitBurst=3\n[Service]\nType=simple\nExecStart=/bin/false\nRestart=on-failure\nRestartSec=1\n' | sudo tee /etc/systemd/system/sl-good.service >/dev/null
+sudo systemctl daemon-reload
+t 'systemd-analyze verify /etc/systemd/system/sl-bad.service; echo rc=$?'
+t 'systemd-analyze verify /etc/systemd/system/sl-good.service; echo rc=$?'
+t 'systemctl show -p StartLimitIntervalUSec -p StartLimitBurst sl-bad.service sl-good.service'
+sudo systemctl start sl-good.service; echo "start rc=$?"; sleep 6
+t 'systemctl status sl-good.service; systemctl show -p NRestarts -p Result -p ExecMainStatus sl-good.service'
+t 'sudo systemctl start sl-good.service; echo rc=$?; sudo systemctl reset-failed sl-good.service; systemctl is-active sl-good.service'
+echo '=== dependency failure state, Type=simple missing binary'
+printf '[Service]\nType=oneshot\nExecStart=/bin/false\n' | sudo tee /etc/systemd/system/dep-a.service >/dev/null
+printf '[Unit]\nRequires=dep-a.service\nAfter=dep-a.service\n[Service]\nExecStart=/bin/sleep 60\n' | sudo tee /etc/systemd/system/dep-b.service >/dev/null
+printf '[Unit]\nRequires=dep-a.service\n[Service]\nExecStart=/bin/sleep 60\n' | sudo tee /etc/systemd/system/dep-c.service >/dev/null
+printf '[Service]\nType=simple\nExecStart=/no/such/binary\n' | sudo tee /etc/systemd/system/miss-s.service >/dev/null
+printf '[Service]\nType=exec\nExecStart=/no/such/binary\n' | sudo tee /etc/systemd/system/miss-e.service >/dev/null
+sudo systemctl daemon-reload
+for u in dep-b dep-c miss-s miss-e; do t "sudo systemctl start $u.service; echo rc=\$?; sleep .5; systemctl is-active $u.service; systemctl show -p Result -p SubState $u.service"; done
+sudo systemctl stop dep-c.service
+echo '=== edit'
+cat > /tmp/ed.sh <<'E'
+#!/bin/sh
+printf '[Service]\nRestart=on-failure\nRestartSec=5s\n' > "$1"
+E
+chmod +x /tmp/ed.sh
+t 'sudo SYSTEMD_EDITOR=/tmp/ed.sh systemctl edit nginx.service; systemctl cat nginx.service | tail -8; systemctl show -p Restart nginx.service'
+t 'sudo systemctl daemon-reload; systemd-analyze verify nginx.service; echo $?; systemctl show -p Type -p Restart -p ExecStart nginx.service'
+t 'sudo systemctl revert nginx.service; systemctl show -p Restart nginx.service'
+echo '=== transient'
+t "sudo systemd-run --unit=debug-dns --collect /usr/bin/bash -lc 'date; getent hosts example.com; sleep 2'; systemctl status debug-dns.service; sleep 4; systemctl status debug-dns.service; journalctl -u debug-dns.service"
+t "sudo systemd-run --unit=debug-dns --wait --collect /usr/bin/bash -lc 'date; getent ahosts example.com'; echo rc=\$?; journalctl -u debug-dns.service --since=-1min -o cat"
+echo '=== user units'
+t 'systemctl --user list-units --type=service'
+t 'systemd-run --user --unit=my-dev-agent sleep 60; systemctl --user status my-dev-agent.service; journalctl --user -u my-dev-agent.service --since=today'
+t 'loginctl show-user runner -p Linger; echo XDG=$XDG_RUNTIME_DIR; sudo loginctl enable-linger runner; sleep 2; export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user list-units --type=service; systemd-run --user --unit=my-dev-agent2 sleep 60; systemctl --user status my-dev-agent2.service; journalctl --user -u my-dev-agent2.service --since=today'
+echo '=== boot policy'
+t 'systemctl is-active nginx.service; systemctl is-enabled nginx.service; sudo systemctl disable --now nginx.service; systemctl is-active nginx.service; systemctl is-enabled nginx.service; sudo systemctl enable --now nginx.service; systemctl is-active nginx.service'
+t "systemctl list-unit-files --type=service | sed -n '1,25p'"
+t 'sudo systemctl mask debug-worker.service; systemctl status debug-worker.service; sudo systemctl unmask debug-worker.service'
+t 'sudo systemctl mask nginx.service; systemctl is-active nginx.service; systemctl is-enabled nginx.service; sudo systemctl restart nginx.service; echo rc=$?; sudo systemctl unmask nginx.service; systemctl is-active nginx.service; systemctl is-enabled nginx.service'
+t 'sudo systemctl mask sl-good.service; echo rc=$?'
+t 'systemctl list-unit-files --state=static --type=service | head -4'
+echo '=== journal'
+t 'journalctl --disk-usage; journalctl --list-boots; journalctl -b -1 -u ssh.service; echo rc=$?'
+t 'sudo journalctl --vacuum-time=14d; sudo journalctl --vacuum-size=2G'
+t 'systemd-analyze cat-config systemd/journald.conf | grep -v "^$"'
+t 'ls -d /var/log/journal /run/log/journal; systemctl is-active rsyslog; grep -rn imuxsock /etc/rsyslog.conf; ls -l /var/log/syslog; logger -t dojo-forward hello-forward; sleep 1; sudo grep hello-forward /var/log/syslog'
+t 'journalctl -u nginx.service -g watchdog; echo rc=$?'
+echo '=== coredump'
+t 'cat /proc/sys/kernel/core_pattern; command -v coredumpctl; coredumpctl list nginx.service'
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y systemd-coredump 2>&1 | tail -2
+printf '[Service]\nLimitCORE=infinity\nExecStart=/bin/sleep 300\n' | sudo tee /etc/systemd/system/crash-demo.service >/dev/null; sudo systemctl daemon-reload; sudo systemctl start crash-demo.service; sleep 1; sudo systemctl kill -s SEGV crash-demo.service; sleep 4
+t 'sudo coredumpctl list crash-demo.service; echo rc=$?; sudo coredumpctl list COREDUMP_UNIT=crash-demo.service; echo rc=$?; systemctl show -p Result crash-demo.service'
+echo '=== kill vs stop with Restart, watchdog, always after stop'
+printf '[Service]\nExecStart=/bin/sleep 300\nRestart=always\nRestartSec=1\n' | sudo tee /etc/systemd/system/always-demo.service >/dev/null; sudo systemctl daemon-reload; sudo systemctl start always-demo.service
+t 'P=$(systemctl show -p MainPID --value always-demo.service); sudo kill $P; sleep 2; systemctl show -p MainPID -p NRestarts -p ActiveState always-demo.service; sudo systemctl stop always-demo.service; sleep 2; systemctl is-active always-demo.service'
+echo '=== socket'
+t 'systemctl list-sockets | head -8; systemctl cat ssh.socket | head -20; systemctl is-active ssh.socket ssh.service'
+t 'man -w systemd.unit; systemctl status cron.service | head -8'
+PROBE_END
+```

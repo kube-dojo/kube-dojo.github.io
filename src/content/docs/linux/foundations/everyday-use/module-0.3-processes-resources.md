@@ -838,3 +838,105 @@ After `killall sleep`, `jobs` may show terminated jobs until the shell refreshes
 You can now find and evaluate processes, diagnose CPU, memory, and disk pressure, and connect Linux process behavior to Kubernetes node operations. The next module moves from individual processes to the service manager that starts important background programs at boot, restarts them after crashes, and records their logs.
 
 Continue with **Next**: [Module 0.4: Services & Logs Demystified](../module-0.4-services-logs/), where the focus shifts from individual processes to systemd services, startup behavior, restart policy, and logs that explain why long-running background programs succeed or fail.
+
+## Probe
+
+```bash
+bash <<'PROBE_END' 2>&1 | cut -c1-220
+t() { printf '\n$ %s\n' "$*"; timeout 60 bash -c "$*" </dev/null 2>&1 | head -40; printf '[rc %s]\n' "${PIPESTATUS[0]}"; }
+grep PRETTY /etc/os-release; uname -r; id; ps -V; free -V; killall -V 2>&1 | head -1; nproc
+t 'ps'
+t 'ps aux | head -5'
+t 'ps -eo stat= | cut -c1 | sort | uniq -c'
+t 'ps aux | grep nginx'
+t 'pgrep -a nginx'
+t 'free -h'
+t 'top -b -n 1 | head -12'
+t 'df -h'; t 'df -i'; t 'lsblk'
+t 'time (du -sh /* 2>/dev/null | sort -rh | head -10)'
+t 'du -sh /var/* 2>/dev/null | sort -rh | head -5'
+t 'sudo du -xh --max-depth=1 /var 2>/dev/null | sort -rh | head -5'
+t 'grep -h KillUserProcesses /etc/systemd/logind.conf; systemd-analyze cat-config systemd/logind.conf | grep -i killuser'
+echo '=== tree'
+sleep 600 & MY_PID=$!
+ps -o pid,ppid,stat,cmd --forest -p "$$" -p "$MY_PID"
+ps -o pid,ppid,stat,cmd --forest -p "$$,$MY_PID"
+echo "ps auxf | grep sleep:"; ps auxf | grep sleep
+kill "$MY_PID"; sleep 1; ps -p "$MY_PID" -o pid,cmd || echo gone
+echo '=== cpu average'
+bash -c 'exec -a busy-demo sleep 1' ; ( timeout 6 sh -c 'while :; do :; done' ) & sleep 20 & S=$!
+sleep 3; ps -eo pid,etimes,time,pcpu,stat,cmd --sort=-pcpu | head -4; top -b -n 2 -d 1 | awk '/^top/{n++} n==2' | sed -n '7,10p'
+kill $S
+echo '=== zombie'
+python3 -c 'import os,time
+p=os.fork()
+if p==0: os._exit(0)
+time.sleep(4)' & Z=$!; sleep 1; ps -o pid,ppid,stat,cmd --ppid $Z; wait $Z
+echo '=== pid ns'
+sudo unshare --pid --fork --mount-proc sleep 300 & sleep 1
+ps -eo pid,ppid,stat,cmd | grep -E '[u]nshare|[s]leep 300'
+P=$(pgrep -f '^sleep 300$'); echo "inner=$P"; sudo grep NSpid /proc/$P/status
+sudo kill -TERM "$P"; echo "kill rc=$?"; sleep 2; ps -p "$P" -o pid,stat,cmd; sudo kill -KILL "$P"; sleep 1; ps -p "$P" -o pid,stat,cmd || echo "gone after KILL"
+echo '=== stopped and signals'
+sleep 200 & Q=$!; kill -STOP $Q; sleep .3; ps -p $Q -o pid,stat,cmd; kill -TERM $Q; sleep .3; ps -p $Q -o pid,stat,cmd; kill -CONT $Q; sleep .3; ps -p $Q -o pid,stat,cmd || echo gone
+bash -c 'trap "" TERM; exec sleep 100' & R=$!; sleep .3; kill $R; sleep .5; ps -p $R -o pid,stat,cmd; kill -9 $R; sleep .3; ps -p $R || echo gone9
+echo '=== deleted open file'
+mkdir -p ~/dl && df --output=used -BM ~/dl; ( exec 3>~/dl/app.log; dd if=/dev/zero bs=1M count=300 >&3 2>/dev/null; exec sleep 60 ) & W=$!; sleep 2
+df --output=used -BM ~/dl; rm ~/dl/app.log; du -sh ~/dl; df --output=used -BM ~/dl; ls -l /proc/$W/fd; command -v lsof && sudo lsof +L1 2>/dev/null | grep app.log; kill $W; sleep 1; df --output=used -BM ~/dl
+echo '=== pty job control'
+cat > /tmp/pty.py <<'PY'
+import os,pty,select,sys,time
+def run(steps):
+    pid,fd=pty.fork()
+    if pid==0:
+        os.environ['PS1']='$ '; os.execvp('bash',['bash','--norc','-i'])
+    out=b''
+    def drain(t):
+        nonlocal out
+        end=time.time()+t
+        while time.time()<end:
+            r,_,_=select.select([fd],[],[],.1)
+            if r:
+                try: out+=os.read(fd,65536)
+                except OSError: return
+    drain(.7)
+    for s in steps:
+        os.write(fd,s.encode()); drain(.8)
+    os.write(b'' and fd or fd,b'exit\n'); drain(.5); os.write(fd,b'exit\n'); drain(.5)
+    sys.stdout.write(out.decode(errors='replace').replace('\r',''))
+print('--- 1'); run(['sleep 300 &\n','jobs\n','fg\n','\x1a','jobs\n','bg\n','jobs\n','kill %1\n','jobs\n'])
+print('--- 2'); run(['sleep 100 &\n','sleep 200 &\n','sleep 300 &\n','jobs\n','fg %2\n','\x1a','jobs\n','bg %2\n','killall sleep\n','jobs\n','jobs\n'])
+print('--- 3'); run(['cd /tmp\n','nohup sleep 7 &\n','ls -l nohup.out\n','disown -h %1\n','jobs\n'])
+print('--- 4 top'); run(['top\n','M','P','1','q','echo TOPRC $?\n'])
+PY
+python3 /tmp/pty.py | cut -c1-150
+echo '=== htop'; t 'sudo apt-get update -qq; sudo apt-get install -y -qq htop >/dev/null; htop --version'
+echo '=== kind'
+kind create cluster --name kp3 --wait 90s 2>&1 | tail -3
+cat > /tmp/pod.yaml <<'Y'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resource-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "64Mi"
+        limits:
+          cpu: "500m"
+          memory: "128Mi"
+Y
+t 'kubectl apply -f /tmp/pod.yaml; kubectl wait --for=condition=Ready pod/resource-demo --timeout=60s; kubectl get pods -A'
+t 'kubectl describe node kp3-control-plane | grep -A8 Conditions:'
+t 'kubectl top pod -A'
+t 'kubectl exec resource-demo -- ps aux'
+t 'kubectl exec resource-demo -- cat /sys/fs/cgroup/memory.max'
+t 'time kubectl delete pod resource-demo'
+kind delete cluster --name kp3
+PROBE_END
+```

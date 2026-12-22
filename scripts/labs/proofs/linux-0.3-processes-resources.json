@@ -1,0 +1,18 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
+  "page_sha256": "bd56cbeae1ffcce0524a27fc3468e77b71d320ee448485ff6ba592d0d644757f",
+  "section": "## Probe",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 845,
+      "lang": "bash",
+      "sha256": "0c32b2aee236cec639c1ea9fb58dc653a4e2b8433e1c10d8751dde510b6384fc",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}
