@@ -50,6 +50,7 @@ of proof:
   - CKNE 1.2, kube-proxy Replacement, CoreDNS, Endpoint Availability and Gateway API (`proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, [PR #4802 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4802/checks))
   - CKNE 2.1, Optimizing LLM Traffic (`proofs/ckne-2.1-llm-traffic-routing.json`, [PR #4828 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4828/checks))
   - CKNE 3.1, Network Policies, Gateway TLS, Encryption and Pod AuthN/AuthZ (`proofs/ckne-3.1-gateway-tls-authz.json`, [PR #4849 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4849/checks))
+  - CKNE 3.2, Network Metrics, Tracing and Traffic Auditing (`proofs/ckne-3.2-network-obs-audit.json`, [PR #4860 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4860/checks))
   - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
   - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
   - CKNE 3.3, Full Mock Exam (`proofs/ckne-3.3-mock-exam-checks.json`, [PR #4861 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4861/checks))
