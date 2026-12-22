@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz.md",
-  "page_sha256": "44b259a1970818faf217e2cdd72d5091a29d4f5b8718b197412e41b6ada49c48",
+  "page_sha256": "07638148ffa57d60f899bfe126c58e3ae78145a2a4455b52dff16209479aaae3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 482,
+      "line": 488,
       "lang": "bash",
       "sha256": "34747ac91c9afd242a7e75ca302c51ac88a5375e98a74925cb772ce3fd52079b",
       "statements": 9,
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
-      "line": 562,
+      "line": 568,
       "lang": "bash",
       "sha256": "787a662e3ad208b453035a5f131ba76e328ae2c429371225405e14c7ed743440",
       "statements": 7,
@@ -43,7 +43,7 @@
     {
       "n": 3,
       "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
-      "line": 618,
+      "line": 624,
       "lang": "bash",
       "sha256": "f10eb5230097c5559fbd769ce82f681776704fd09ab827d5719d1d2dd7844bbc",
       "statements": 10,
@@ -58,10 +58,10 @@
     {
       "n": 4,
       "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
-      "line": 642,
+      "line": 648,
       "lang": "bash",
-      "sha256": "8e9e32e747b4a41bf154eb77b2d9503bce557ebd54a9515e8d87e7f7a8081f20",
-      "statements": 14,
+      "sha256": "813d6747092c4e14d04a6d871fd25ab0bd001d375be5500e9d29b535e5c93128",
+      "statements": 15,
       "run": "required",
       "expect_output": [
         "Encryption: Wireguard",
@@ -81,21 +81,22 @@
     {
       "n": 5,
       "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
-      "line": 680,
+      "line": 688,
       "lang": "bash",
-      "sha256": "7af20391b1b1f43c08a0c68e6197c37e097943847e35ae0f3e9c1327d01bb480",
-      "statements": 8,
+      "sha256": "c9665bc5118b0a67330d3f88ff181ef002f39904cc83c932bd5cf1774b47739d",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "3 calls in a row: HTTP 200",
         "3 calls in a row: HTTP 000",
+        "other: curl exit 28",
         "any-path (HTTP 200)"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
-      "line": 762,
+      "line": 771,
       "lang": "bash",
       "sha256": "b350c0097fedf7b58802c897c45f6d1f4d1e5a277031ea1a1f7615386319de11",
       "statements": 6,
@@ -110,7 +111,7 @@
     {
       "n": 7,
       "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
-      "line": 792,
+      "line": 801,
       "lang": "bash",
       "sha256": "e8dc872224363b21f1e2fe74623a96ea20d6f43d0fa4f22c7003ad274a972798",
       "statements": 4,
@@ -126,14 +127,15 @@
     {
       "n": 8,
       "heading": "Task 3: Allow Egress to One DNS Name",
-      "line": 810,
+      "line": 819,
       "lang": "bash",
-      "sha256": "0821505324a4f13f4d171930718dd152df3c12ffc48380f49b6a7b88222783a6",
-      "statements": 7,
+      "sha256": "f41d5d72c7214d1ffd29d6065bc6c057b9bf77861ac91145f1279aff5ccfee16",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "1 calls in a row: HTTP 200",
         "3 calls in a row: HTTP 000",
+        "reports: curl exit 28",
         "kubernetes.io."
       ],
       "verify": [
@@ -143,7 +145,7 @@
     {
       "n": 9,
       "heading": "Task 4: Install the Gateway API, cert-manager and Istio",
-      "line": 850,
+      "line": 860,
       "lang": "bash",
       "sha256": "86f46e6e93d9c105b6927a75e1283db23ad713474741c910570b11f168f04fcb",
       "statements": 5,
@@ -161,7 +163,7 @@
     {
       "n": 10,
       "heading": "Task 5: Serve a cert-manager Certificate on a Gateway",
-      "line": 876,
+      "line": 886,
       "lang": "bash",
       "sha256": "639419fe0b3be45992602a776c8316d61c0e8ec6adc6d1446a6e61a4353845f6",
       "statements": 8,
@@ -175,7 +177,7 @@
     {
       "n": 11,
       "heading": "Task 5: Serve a cert-manager Certificate on a Gateway",
-      "line": 966,
+      "line": 976,
       "lang": "bash",
       "sha256": "3cc668a639cd67a7d6f175b989d02570f6d9764b2d0545c06f6f444ba5a89733",
       "statements": 11,
@@ -192,7 +194,7 @@
     {
       "n": 12,
       "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
-      "line": 1024,
+      "line": 1034,
       "lang": "bash",
       "sha256": "3d1d0db8c56b7604917e80fc26a0e4b9e1936024a8e8a28a6f5c985b0ee5fd4e",
       "statements": 4,
@@ -207,9 +209,9 @@
     {
       "n": 13,
       "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
-      "line": 1049,
+      "line": 1059,
       "lang": "bash",
-      "sha256": "9a993db2637531370259daa14c636d68f9b18a27fc6e18abf886843b0f8218b9",
+      "sha256": "6f9dbcb5043952487f53ed724e02ffc980b87c4ef3f1f8069f8d312e71b2f529",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -222,7 +224,7 @@
     {
       "n": 14,
       "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
-      "line": 1076,
+      "line": 1087,
       "lang": "bash",
       "sha256": "c927a9d686600446a760e89d27e3e58ef9ef8a0494b172e89d6d79acaf544147",
       "statements": 8,
@@ -235,7 +237,7 @@
     {
       "n": 15,
       "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
-      "line": 1104,
+      "line": 1115,
       "lang": "bash",
       "sha256": "c3d19cf2346229c0dc193dfb101c44049953f32ec0520e62f5160cc554cfa37e",
       "statements": 7,
@@ -251,10 +253,10 @@
     {
       "n": 16,
       "heading": "Task 7: Use a Certificate from Another Namespace",
-      "line": 1122,
+      "line": 1133,
       "lang": "bash",
-      "sha256": "3199d8f042aef1e3d4591f4a923c8b34adc6f22d2d7fdf1fd1a1701aea6f92b9",
-      "statements": 10,
+      "sha256": "bd77290be50e74bf40fbb727cfd102ed4f77e2e090e7d30e59b327ca541b3fc1",
+      "statements": 11,
       "run": "required",
       "expect_output": [
         "listener https-shared: ResolvedRefs reason RefNotPermitted",
@@ -266,7 +268,7 @@
     {
       "n": 17,
       "heading": "Task 8: Pass TLS Through to the Backend",
-      "line": 1167,
+      "line": 1180,
       "lang": "bash",
       "sha256": "8ee83e7f527909b1f71699a9a7e7a36347e5de91e6a6a8beb1f230f6f61c17e8",
       "statements": 6,
@@ -282,7 +284,7 @@
     {
       "n": 18,
       "heading": "Task 9: Require mTLS Between Pods",
-      "line": 1194,
+      "line": 1207,
       "lang": "bash",
       "sha256": "515d92feacaca3b7474c24aa178d3bde2e45bff656c4f295cbebc47a108083f7",
       "statements": 13,
@@ -303,7 +305,7 @@
     {
       "n": 19,
       "heading": "Task 9: Require mTLS Between Pods",
-      "line": 1271,
+      "line": 1284,
       "lang": "bash",
       "sha256": "2866f9074b440e32d5575c40fa781201fcf904147020d0e102b6abb6c2fc984c",
       "statements": 5,
@@ -318,7 +320,7 @@
     {
       "n": 20,
       "heading": "Task 10: Decide Which Workload May Call Which Path",
-      "line": 1293,
+      "line": 1306,
       "lang": "bash",
       "sha256": "99afab64b96c6fb61e28f8e41745ea2d8e11a63dd8fd22d47a0222dda55a43ad",
       "statements": 5,
@@ -332,7 +334,7 @@
     {
       "n": 21,
       "heading": "Task 10: Decide Which Workload May Call Which Path",
-      "line": 1322,
+      "line": 1335,
       "lang": "bash",
       "sha256": "35ca4f54bf5df60b4c88abf1ac61dc26dca6ad02d63230d6c6d7c23058f1b9c9",
       "statements": 3,
@@ -345,7 +347,7 @@
     {
       "n": 22,
       "heading": "Task 11: Require a Valid Token",
-      "line": 1355,
+      "line": 1368,
       "lang": "bash",
       "sha256": "c7947ca095fc80d085727f5cf143699ace68a19233c208461efa8f0ed0fb9b61",
       "statements": 7,
@@ -360,7 +362,7 @@
     {
       "n": 23,
       "heading": "Task 11: Require a Valid Token",
-      "line": 1382,
+      "line": 1395,
       "lang": "bash",
       "sha256": "f9997c79e61f3d0fce776950f6df04296dab7dc32f98354851d1d96e837015ef",
       "statements": 4,
@@ -374,7 +376,7 @@
     {
       "n": 24,
       "heading": "Task 12: Secure a New Consumer Yourself",
-      "line": 1420,
+      "line": 1433,
       "lang": "bash",
       "sha256": "886b134048805de12afaa2c5fe5749bf6d02704323241fde845fcfc9c7def763",
       "statements": 3,
@@ -388,7 +390,7 @@
     {
       "n": 25,
       "heading": "Task 12: Secure a New Consumer Yourself",
-      "line": 1464,
+      "line": 1477,
       "lang": "bash",
       "sha256": "db9a5cea8fd1c30cc0902887ce7a7987351649f2f616582fa34f2ee043024217",
       "statements": 7,
@@ -408,7 +410,7 @@
     {
       "n": 26,
       "heading": "Task 12: Secure a New Consumer Yourself",
-      "line": 1478,
+      "line": 1491,
       "lang": "bash",
       "sha256": "ae9a290d4ef345ccb7db27a4c2febe8a2f994d590666f408b6adbc9099ca52b8",
       "statements": 2,
@@ -421,7 +423,7 @@
     {
       "n": 27,
       "heading": "Cleanup",
-      "line": 1523,
+      "line": 1536,
       "lang": "bash",
       "sha256": "dec2863ec9414a4b7ec660e52fcad764831199728417bfa5c8158bb918318729",
       "statements": 2,
