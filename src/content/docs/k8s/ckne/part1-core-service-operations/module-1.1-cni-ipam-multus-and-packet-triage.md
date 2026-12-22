@@ -734,21 +734,23 @@ netlab_get https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/v4.
   netlab_get https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/v0.9.4/doc/crds/whereabouts.cni.cncf.io_ippools.yaml \
     whereabouts-ippools.yaml 8957e53f260e5ee0ad6560743d02c609ff21e15f6c3b23851971522b3bf6027a &&
   netlab_get https://raw.githubusercontent.com/k8snetworkplumbingwg/whereabouts/v0.9.4/doc/crds/whereabouts.cni.cncf.io_overlappingrangeipreservations.yaml \
-    whereabouts-reservations.yaml 59ff31b1cbe8ff7732160f3f533a71884c4bb03b18d2aa48c97b0a2aadcc4cb0
-sed -i.orig -e 's#ghcr.io/k8snetworkplumbingwg/multus-cni:snapshot#ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2@sha256:82310e48db2eddf8c2329c1199d5693dc54532c773081a319bf19290a4ce6f73#' \
+    whereabouts-reservations.yaml 59ff31b1cbe8ff7732160f3f533a71884c4bb03b18d2aa48c97b0a2aadcc4cb0 &&
+  sed -i.orig -e 's#ghcr.io/k8snetworkplumbingwg/multus-cni:snapshot#ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2@sha256:82310e48db2eddf8c2329c1199d5693dc54532c773081a319bf19290a4ce6f73#' \
     -e '/limits:/,/memory:/s/"50Mi"/"200Mi"/' "$NETLAB_DIR/files/multus.yml" &&
   sed -i.orig 's#ghcr.io/k8snetworkplumbingwg/whereabouts:latest#ghcr.io/k8snetworkplumbingwg/whereabouts:v0.9.4@sha256:f279fd7dc1124d7819330fb2e07357990b2b4c5d8733aef1b028573c29f05e14#' "$NETLAB_DIR/files/whereabouts.yaml" &&
-  grep -h 'image: ghcr.io' "$NETLAB_DIR/files/multus.yml" "$NETLAB_DIR/files/whereabouts.yaml"
-netlab -n kube-system apply -f "$NETLAB_DIR/files/multus.yml"
-netlab apply -f "$NETLAB_DIR/files/whereabouts-ippools.yaml" -f "$NETLAB_DIR/files/whereabouts-reservations.yaml"
-netlab -n kube-system apply -f "$NETLAB_DIR/files/whereabouts.yaml"
-netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s
-netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
+  grep -h 'image: ghcr.io' "$NETLAB_DIR/files/multus.yml" "$NETLAB_DIR/files/whereabouts.yaml" &&
+  { sed -n '/limits:/,/memory:/p' "$NETLAB_DIR/files/multus.yml" | grep 'memory: "200Mi"' ||
+    { echo "The Multus memory limit in multus.yml is not 200Mi; no manifest was applied." >&2; false; }; } &&
+  netlab -n kube-system apply -f "$NETLAB_DIR/files/multus.yml" &&
+  netlab apply -f "$NETLAB_DIR/files/whereabouts-ippools.yaml" -f "$NETLAB_DIR/files/whereabouts-reservations.yaml" &&
+  netlab -n kube-system apply -f "$NETLAB_DIR/files/whereabouts.yaml" &&
+  netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=300s &&
+  netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 ```
 
-Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
+Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the line `memory: "200Mi"`, which is the new Multus limit, the created objects, and both DaemonSets `successfully rolled out`. If a manifest fails its checksum or the new limit is missing, the block stops before it applies any manifest.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails. If a Multus container has restarted, the block also prints why the last one ended: its exit code, the reason Kubernetes recorded and that container's own log, which `kubectl logs` shows only with `--previous`:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod (two while an old one is still terminating), its events and its log; the last command, which checks both nodes and the wait, then fails. If a Multus container has restarted, the block also prints why the last one ended: its exit code, the reason Kubernetes recorded and that container's own log. The block reads that log with `kubectl logs --previous`, which you need once a replacement container is running. While a Pod waits in `CrashLoopBackOff`, no replacement is running, and plain `kubectl logs` shows the same log:
 
 ```bash
 netlab_stable=0; netlab_prev=
@@ -770,21 +772,22 @@ fi
 for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do
   echo "$netlab_node: $(docker exec "$netlab_node" ls /etc/cni/net.d/ | tr '\n' ' ')"
   docker exec "$netlab_node" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort -u'
-  netlab_pod=$(netlab -n kube-system get pods -l app=multus --field-selector spec.nodeName="$netlab_node" -o name); netlab_last=
-  [[ -n $netlab_pod ]] && netlab_last=$(netlab -n kube-system get "$netlab_pod" -o jsonpath='{range .status.containerStatuses[?(@.lastState.terminated)]}{.name}{" restarted "}{.restartCount}{" time(s); last exit code "}{.lastState.terminated.exitCode}{", reason "}{.lastState.terminated.reason}{"\n"}{end}')
-  if [[ -n $netlab_last ]]; then
-    echo "$netlab_node: $netlab_last. Log of the container that ended (empty if it printed nothing):" >&2
-    netlab -n kube-system logs "$netlab_pod" -c kube-multus --previous --tail=30 >&2
-  fi
+  netlab_pods=$(netlab -n kube-system get pods -l app=multus --field-selector spec.nodeName="$netlab_node" -o name)
+  for netlab_pod in $netlab_pods; do  # two names while an old Pod is terminating
+    netlab_last=$(netlab -n kube-system get "$netlab_pod" -o jsonpath='{range .status.containerStatuses[?(@.lastState.terminated)]}{.name}{" restarted "}{.restartCount}{" time(s); last exit code "}{.lastState.terminated.exitCode}{", reason "}{.lastState.terminated.reason}{"\n"}{end}')
+    if [[ -n $netlab_last ]]; then
+      echo "$netlab_node, $netlab_pod: $netlab_last. Log of the container that ended (empty if it printed nothing):" >&2
+      netlab -n kube-system logs "$netlab_pod" -c kube-multus --previous --tail=30 >&2
+    fi
+  done
   if ! docker exec "$netlab_node" test -s /etc/cni/net.d/00-multus.conflist; then
     echo "No Multus configuration on $netlab_node after about five minutes. Its Multus Pod, events and log:" >&2
-    if [[ -n $netlab_pod ]]; then
+    [[ -n $netlab_pods ]] || echo "No Multus Pod is scheduled on $netlab_node." >&2
+    for netlab_pod in $netlab_pods; do
       netlab -n kube-system get "$netlab_pod" -o wide >&2
       netlab -n kube-system describe "$netlab_pod" | sed -n '/^Events:/,$p' >&2
       netlab -n kube-system logs "$netlab_pod" --all-containers --tail=30 >&2
-    else
-      echo "No Multus Pod is scheduled on $netlab_node." >&2
-    fi
+    done
   fi
 done
 (( netlab_stable >= 5 )) && docker exec "$NETLAB_CP" test -s /etc/cni/net.d/00-multus.conflist && docker exec "$NETLAB_WORKER" cat /etc/cni/net.d/00-multus.conflist
@@ -1094,7 +1097,7 @@ All sources were checked on 2026-12-20. Lab observations come from hosted runs o
 - [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) and [latest docs](https://docs.cilium.io/en/latest/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
 - [Multus CNI README, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/README.md) — "Multus CNI enables attaching multiple network interfaces to pods", the thin and thick plugins, and the thick plugin recommended in most environments.
 - [Multus quickstart, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/quickstart.md) — the alphabetically first configuration becomes the default network, the generated `00-multus.conf`, the `NetworkAttachmentDefinition` example, the `k8s.v1.cni.cncf.io/networks` annotation, `net1` and the `network-status` annotation. The lab observed `00-multus.conflist` from the v4.3.2 thin manifest.
-- [Multus thin entrypoint, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/cmd/thin_entrypoint/main.go) and [thin manifest, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/deployments/multus-daemonset.yml) — the container copies the `multus` binary before its first log line, under a 50Mi memory limit. [Linux: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) — cached filesystem data counts as a cgroup's memory, and the OOM killer runs when usage reaches `memory.max` and cannot be reduced. [Kubernetes: Assign Memory Resources](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/) — `OOMKilled` with exit code 137. All three checked on 2026-12-22.
+- [Multus thin entrypoint, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/cmd/thin_entrypoint/main.go) and [thin manifest, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/deployments/multus-daemonset.yml) — the container copies the `multus` binary before its first log line, under a 50Mi memory limit. [Linux: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) — cached filesystem data counts as a cgroup's memory, and the OOM killer runs when usage reaches `memory.max` and cannot be reduced. [Kubernetes: Assign Memory Resources](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/) — `OOMKilled` with exit code 137. [Kubelet log selection, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go) — `validateContainerLogStatus`: `--previous` reads the last terminated container, and so does a plain request while the container is waiting. All four checked on 2026-12-22.
 - [Multus how-to-use, v4.3.2](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.2/docs/how-to-use.md) — a `NetworkAttachmentDefinition` in another namespace with the `<namespace>/` prefix.
 - [Whereabouts README, v0.9.4](https://github.com/k8snetworkplumbingwg/whereabouts/blob/v0.9.4/README.md) — cluster-wide IPAM, `range`, `range_start` and `range_end`, and the DaemonSet install. [CNI host-local IPAM plugin](https://www.cni.dev/plugins/current/ipam/host-local/) — allocation state kept on each node.
 - [CNI macvlan plugin](https://www.cni.dev/plugins/current/main/macvlan/) — virtual interfaces with distinct MAC addresses on a host interface, `master` defaulting to the default-route interface, `mode` defaulting to `bridge`. [CNI bridge plugin](https://www.cni.dev/plugins/current/main/bridge/). The [CNI plugins v1.10.0 release](https://github.com/containernetworking/plugins/releases/tag/v1.10.0) publishes a `.sha256` file beside each archive; the lab pins the amd64 and arm64 values from them. <!-- exam-version-literal: example 1.10 -->

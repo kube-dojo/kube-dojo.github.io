@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "9b678c6ab4cca725ac9b55adc493eda33c67e371ea3d7b13f6e54b095d4ba655",
+  "page_sha256": "ef0c942475bc720ab18c0105d22714b2af1de5f56ebd424f3fc58f7aa33c90de",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -179,8 +179,8 @@
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
       "line": 716,
       "lang": "bash",
-      "sha256": "ad5183b097009db805a54cd84b3774303105c6751031d1c7a809864bd5af81fa",
-      "statements": 11,
+      "sha256": "9dd54dc718cfd1e76e7de3d2cdac5dcec7711b49fcfdb659de0b37ab7db2c1b3",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "node architecture: ",
@@ -193,6 +193,7 @@
         "whereabouts-reservations.yaml: OK",
         "multus-cni:v4.3.2@sha256:82310e48db2eddf8c2329c1199d5693dc54532c773081a319bf19290a4ce6f73",
         "whereabouts:v0.9.4@sha256:f279fd7dc1124d7819330fb2e07357990b2b4c5d8733aef1b028573c29f05e14",
+        "memory: \"200Mi\"",
         "daemon set \"kube-multus-ds\" successfully rolled out",
         "daemon set \"whereabouts\" successfully rolled out"
       ],
@@ -205,9 +206,9 @@
     {
       "n": 10,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 754,
+      "line": 756,
       "lang": "bash",
-      "sha256": "479c27fd7a14f98b30afbd43ed564619ce28f013d3d284751c2d69b6e94006ac",
+      "sha256": "058779b923fcae15731684585bdec08343356b8f65f7f60548cf206310cac0fb",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -220,13 +221,13 @@
       "verify": [
         "docker exec \"$NETLAB_CP\" test -s /etc/cni/net.d/00-multus.conflist && docker exec \"$NETLAB_WORKER\" test -s /etc/cni/net.d/00-multus.conflist",
         "docker exec \"$NETLAB_CP\" crictl info | grep -q '\"Name\": \"multus-cni-network\"' && docker exec \"$NETLAB_WORKER\" crictl info | grep -q '\"Name\": \"multus-cni-network\"'",
-        "r=$(netlab -n kube-system get pods -l app=multus -o jsonpath='{range .items[*]}{.metadata.name}{\" last=\"}{.status.containerStatuses[0].lastState.terminated.reason}{\"\\n\"}{end}') && echo \"$r\" && [[ $(grep -c ' last=' <<<\"$r\") -eq 2 && $r != *OOMKilled* ]]"
+        "r=$(netlab -n kube-system get pods -l app=multus -o jsonpath='{range .items[*]}{.metadata.name}{\" last=\"}{.status.containerStatuses[0].lastState.terminated.exitCode}{\"/\"}{.status.containerStatuses[0].lastState.terminated.reason}{\" now=\"}{.status.containerStatuses[0].state.terminated.exitCode}{\"/\"}{.status.containerStatuses[0].state.terminated.reason}{\"\\n\"}{end}') && echo \"$r\" && [[ $(grep -c ' last=' <<<\"$r\") -eq 2 && $r != *OOMKilled* && $r != *=137/* ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 798,
+      "line": 801,
       "lang": "bash",
       "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
       "statements": 9,
@@ -253,7 +254,7 @@
     {
       "n": 12,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 864,
+      "line": 867,
       "lang": "bash",
       "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
       "statements": 5,
@@ -269,7 +270,7 @@
     {
       "n": 13,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 901,
+      "line": 904,
       "lang": "bash",
       "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
       "statements": 10,
@@ -295,7 +296,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 926,
+      "line": 929,
       "lang": "bash",
       "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
       "statements": 9,
@@ -319,7 +320,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 947,
+      "line": 950,
       "lang": "bash",
       "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
       "statements": 13,
@@ -342,7 +343,7 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 1037,
+      "line": 1040,
       "lang": "bash",
       "sha256": "dce0af5ca95038227cdf0fe6b1282755fb9c491879f62bf44724b13935441188",
       "statements": 2,
