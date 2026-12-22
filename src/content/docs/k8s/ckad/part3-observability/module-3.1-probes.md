@@ -280,6 +280,12 @@ livenessProbe:
 
 Use gRPC probes when the app actually implements gRPC health checking. Do not choose gRPC just because the application uses gRPC for business traffic. The probe and the service need to agree on the health protocol, otherwise the kubelet cannot interpret the response correctly.
 
+> **Kubernetes 1.38 difference.** The exam cluster runs 1.37, where both new options below are Alpha and off by default. <!-- exam-version-literal: historical 1.37 1.38 -->
+>
+> - **gRPC over TLS:** `mode: TLS` under `grpc` makes the probe connect with TLS. The kubelet does not verify the certificate. Beta and on by default in 1.38 ([changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L443)). <!-- exam-version-literal: historical 1.38 -->
+> - **HTTP/2 without TLS (h2c):** `protocol: HTTP2` under `httpGet` makes the probe use cleartext HTTP/2. It works only with `scheme: HTTP`, the default. Beta and on by default in 1.38 ([changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L444)). <!-- exam-version-literal: historical 1.38 -->
+> - **Refused gRPC connections:** on 1.37 the kubelet keeps retrying until `timeoutSeconds` ends, and the event contains `timeout: failed to connect service`. On 1.38 that attempt fails at once, and the event contains `error: failed to connect service`. A server that never answers still uses the full timeout, and 1.38 reports `timeout: health rpc did not complete within <timeout>` ([changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L746)). `failureThreshold` still decides how many failed attempts trigger the action. <!-- exam-version-literal: historical 1.37 1.38 -->
+
 ---
 
 ## Timing Parameters: Fast Recovery Without False Positives
@@ -1245,6 +1251,7 @@ Finally, verify behavior with the Kubernetes resources that actually change. Use
 - [Service](https://kubernetes.io/docs/concepts/services-networking/service/) — It explains how a Service selects backing Pods and why the module compares selectors with labels.
 - [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — It explains the ready condition of Service backends behind the module's endpoint-membership checks.
 - [kubectl describe](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/) — It documents the resource details and related events used to diagnose the module's failed probes.
+- [gRPC prober, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/probe/grpc/grpc.go) and [v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/probe/grpc/grpc.go), and the [v1.37.0 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — They show the probe failure messages and the 1.37 gate defaults behind the marked 1.38 difference, checked on 2026-12-22. <!-- exam-version-literal: example 1.37 1.38 -->
 
 ## Next Module
 
