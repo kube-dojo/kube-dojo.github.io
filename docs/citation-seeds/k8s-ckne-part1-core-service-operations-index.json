@@ -1,0 +1,616 @@
+{
+  "schema_version": 2,
+  "module_path": "src/content/docs/k8s/ckne/part1-core-service-operations/index.md",
+  "module_key": "k8s/ckne/part1-core-service-operations/index",
+  "page_sha256": "4c3e7e7f38bf7b19c68b04a7958056f59160af51e450734c8ac7b6f52f9f39ad",
+  "page_commit": "3bbcb42ee7a2c1cd5bf386bef61d775a240fa4fd",
+  "page_blob": "418cbac777183e5f65641553683dcffbf6410f71",
+  "author": {
+    "identity": "claude-opus-5-6",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/page-reviews.json#pages"
+  },
+  "claims": [
+    {
+      "claim_id": "P1-01",
+      "claim_text": "title: \"Part 1: Core Infrastructure, CNI, Services & DNS\"\nsidebar:\n  order: 20\n  label: \"Part 1: Core Infrastructure\"",
+      "line_start": 1,
+      "line_end": 6,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://418cbac777183e5f65641553683dcffbf6410f71",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752",
+        "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md",
+        "git-object://1fd9da278ceb89b326961e2ef5ada6db05dd6134"
+      ]
+    },
+    {
+      "claim_id": "P1-02",
+      "claim_text": "Part 1 covers the first two domains of the CKNE curriculum: **Core Infrastructure and CNI** (15% of the exam) and **Service Networking and DNS** (25%).",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md"
+      ]
+    },
+    {
+      "claim_id": "P1-03",
+      "claim_text": "Together they are 40% of the exam.",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md"
+      ]
+    },
+    {
+      "claim_id": "P1-04",
+      "claim_text": "Take this part first: the modules in Parts 2 and 3 assume that you can already configure Services, DNS and the Gateway API, as Part 1 teaches.",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6f156853cbff36d35c70b33d76675a3b2af31078",
+        "git-object://742eca584518e070e9337e5f68c640a64a113ee3",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-05",
+      "claim_text": "It is for you if you can already administer a cluster at CKA level, which the CNCF curriculum assumes too, and want to know what happens underneath a Service when it breaks.",
+      "line_start": 9,
+      "line_end": 9,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-06",
+      "claim_text": "After Part 1 you should be able to follow one request from a Pod, through DNS and a Service, to another Pod, and say at which step it stopped.",
+      "line_start": 9,
+      "line_end": 9,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-07",
+      "claim_text": "New to the exam itself? Start with [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/), which covers the exam's hosts, rules and pacing.",
+      "line_start": 9,
+      "line_end": 9,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://2c7754c7ded43c6bd40d2777875b62751d2cd900",
+        "git-object://f83250a9247da48cfc2305caf545207230483864"
+      ]
+    },
+    {
+      "claim_id": "P1-08",
+      "claim_text": "Take them in order: Module 1.2 lists Module 1.1 as a prerequisite.",
+      "line_start": 13,
+      "line_end": 13,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-09",
+      "claim_text": "| # | Module | Competencies | Time (estimate) | Status |\n|---|--------|--------------|------|--------|\n| 1.1 | [CNI Configuration, IPAM, Multus & Packet-Level Triage](module-1.1-cni-ipam-multus-and-packet-triage/) | Installing and configuring CNI plugins; managing IPAM and Pod CIDR allocation; Linux tools for packet-level issues; troubleshooting Pod connectivity; multi-interface Pods | 60-75 min reading, about 45 min lab | Published",
+      "line_start": 15,
+      "line_end": 17,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md"
+      ]
+    },
+    {
+      "claim_id": "P1-10",
+      "claim_text": "| 1.2 | [kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) | L4 Services; kube-proxy and its alternatives; CoreDNS customization; Service troubleshooting; Pod endpoint availability; Gateway API | 60-75 min reading, about 45 min lab | Published",
+      "line_start": 18,
+      "line_end": 18,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752",
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md"
+      ]
+    },
+    {
+      "claim_id": "P1-11",
+      "claim_text": "The times are planning estimates from the module headers. They leave out cluster creation and image pulls.",
+      "line_start": 20,
+      "line_end": 20,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-12",
+      "claim_text": "Each module explains the mechanism first, asks you to predict what a change or a fault will do, and ends with a quiz and a hands-on lab.",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-13",
+      "claim_text": "You run the lab on your own machine, on a Kubernetes cluster that kind builds from containers.",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752",
+        "https://kind.sigs.k8s.io/"
+      ]
+    },
+    {
+      "claim_id": "P1-14",
+      "claim_text": "On the exam you reach the task's host over SSH instead,",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne"
+      ]
+    },
+    {
+      "claim_id": "P1-15",
+      "claim_text": "so each module has a table that separates the lab's kind-only steps from what you would do on the exam.",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-16",
+      "claim_text": "Each lab has also been run from start to finish on a hosted Linux runner.",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://93542940140bdb791aa8f0a228122169cc9c0ab9",
+        "git-object://76fcdfb179f35626a09d3762d72b937db1fcf9a7"
+      ]
+    },
+    {
+      "claim_id": "P1-17",
+      "claim_text": "Try these three without opening a lesson:\n\n- Say who gives a Pod its IP address, and where a node keeps the CNI configuration that the container runtime loads.",
+      "line_start": 26,
+      "line_end": 28,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://7647caaa4709889aee3b4db2baa950116571dbd5",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/"
+      ]
+    },
+    {
+      "claim_id": "P1-18",
+      "claim_text": "- Explain why a request to a Service's ClusterIP can fail while a request to the Pod's own IP works.",
+      "line_start": 29,
+      "line_end": 29,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://0a4e6fed7011cd87c9eeec82212f5878498b1061",
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+      ]
+    },
+    {
+      "claim_id": "P1-19",
+      "claim_text": "- Find a Pod's network interface from the node it runs on.",
+      "line_start": 30,
+      "line_end": 30,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853"
+      ]
+    },
+    {
+      "claim_id": "P1-20",
+      "claim_text": "If one of them stops you, read the lesson that covers it first. If all three are easy, start Module 1.1.",
+      "line_start": 32,
+      "line_end": 32,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://418cbac777183e5f65641553683dcffbf6410f71",
+        "git-object://7647caaa4709889aee3b4db2baa950116571dbd5",
+        "git-object://0a4e6fed7011cd87c9eeec82212f5878498b1061",
+        "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853"
+      ]
+    },
+    {
+      "claim_id": "P1-21",
+      "claim_text": "| Before | Refresh this | For |\n|---|---|---|\n| 1.1 | [CKA 3.7: CNI & Cluster Networking](/k8s/cka/part3-services-networking/module-3.7-cni/) | The CNI contract and the runtime's configuration directory |",
+      "line_start": 34,
+      "line_end": 36,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7647caaa4709889aee3b4db2baa950116571dbd5",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b"
+      ]
+    },
+    {
+      "claim_id": "P1-22",
+      "claim_text": "| 1.1 | [CKA 3.8: Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/) | The path from DNS through Service translation to a Pod |",
+      "line_start": 37,
+      "line_end": 37,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://0a4e6fed7011cd87c9eeec82212f5878498b1061",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b"
+      ]
+    },
+    {
+      "claim_id": "P1-23",
+      "claim_text": "| 1.1 | [Linux 3.3: Network Namespaces & veth](/linux/foundations/networking/module-3.3-network-namespaces/) | The Linux objects a Pod's network is built from |",
+      "line_start": 38,
+      "line_end": 38,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/"
+      ]
+    },
+    {
+      "claim_id": "P1-24",
+      "claim_text": "| 1.1 | [CKA 1.3: Helm](/k8s/cka/part1-cluster-architecture/module-1.3-helm/) | Installing a chart with your own values |",
+      "line_start": 39,
+      "line_end": 39,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7a5508033d068e3388b08561a6aeb1309ff0261a",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b"
+      ]
+    },
+    {
+      "claim_id": "P1-25",
+      "claim_text": "| 1.2 | [CKA 3.1: Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/) | Service types, selectors and ports |",
+      "line_start": 40,
+      "line_end": 40,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://bba7f9d2babf4069fa38a7e4e491836da6ce170f",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-26",
+      "claim_text": "| 1.2 | [CKA 3.3: DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/) | How a Service name resolves |",
+      "line_start": 41,
+      "line_end": 41,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://898683d06225117291e8f4c4cd1a43ec6690d014",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-27",
+      "claim_text": "| 1.2 | [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) | `Gateway` and `HTTPRoute` objects |",
+      "line_start": 42,
+      "line_end": 42,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://e9e76b298e146f79496b817f5d0f52c11ad9d9a6",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-28",
+      "claim_text": "You are ready to move on when you can do these from an empty terminal, with only the documentation the exam allows:",
+      "line_start": 46,
+      "line_end": 46,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed",
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-29",
+      "claim_text": "- [ ] Repair a node whose Pods are stuck in `ContainerCreating` because of its CNI configuration, and show the evidence that led you there.",
+      "line_start": 48,
+      "line_end": 48,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b"
+      ]
+    },
+    {
+      "claim_id": "P1-30",
+      "claim_text": "- [ ] Give a Pod a second network interface and prove that traffic uses it.",
+      "line_start": 49,
+      "line_end": 49,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b"
+      ]
+    },
+    {
+      "claim_id": "P1-31",
+      "claim_text": "- [ ] Decide from evidence whether a failing Service is a DNS, selector, endpoint or datapath problem.",
+      "line_start": 50,
+      "line_end": 50,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-32",
+      "claim_text": "- [ ] Route an HTTP path through a `Gateway` and explain its status conditions.",
+      "line_start": 51,
+      "line_end": 51,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://da27b436d74654a92cd8ac4651e248e1641f8752"
+      ]
+    },
+    {
+      "claim_id": "P1-33",
+      "claim_text": "Then go on to [Part 2: Advanced Traffic Management](/k8s/ckne/part2-advanced-traffic/), or return to the [CKNE study map](/k8s/ckne/) to choose by domain.",
+      "line_start": 53,
+      "line_end": 53,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6f156853cbff36d35c70b33d76675a3b2af31078",
+        "git-object://1fd9da278ceb89b326961e2ef5ada6db05dd6134"
+      ]
+    },
+    {
+      "claim_id": "P1-34",
+      "claim_text": "Checked on 2026-12-22. The exam runs Kubernetes {{exam-version ckne}}.",
+      "line_start": 57,
+      "line_end": 57,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne",
+        "git-object://cafd92710f9e923d664d9195025dd695450de511",
+        "git-object://e9b2ebec065add782aa7e894bb8f81813dfa83f3"
+      ]
+    },
+    {
+      "claim_id": "P1-35",
+      "claim_text": "- [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md): the domain names and weights, the competencies, and \"It assumes CKA-level Kubernetes administration skills.\"",
+      "line_start": 59,
+      "line_end": 59,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/cncf/curriculum/blob/main/ckne/README.md",
+        "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md"
+      ]
+    },
+    {
+      "claim_id": "P1-36",
+      "claim_text": "- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): the exam's Kubernetes version, and \"An infobox at the start of each task provides you with instructions to ssh\" into that task's host.",
+      "line_start": 60,
+      "line_end": 60,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne"
+      ]
+    },
+    {
+      "claim_id": "P1-37",
+      "claim_text": "- [Linux Foundation: Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne): the documentation you may use.",
+      "line_start": 61,
+      "line_end": 61,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed"
+      ]
+    }
+  ],
+  "sources": {
+    "git-object://418cbac777183e5f65641553683dcffbf6410f71": {
+      "retrieval_uri": "git-object://418cbac777183e5f65641553683dcffbf6410f71",
+      "snapshot_digest": "sha256:4c3e7e7f38bf7b19c68b04a7958056f59160af51e450734c8ac7b6f52f9f39ad",
+      "path": "src/content/docs/k8s/ckne/part1-core-service-operations/index.md"
+    },
+    "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b": {
+      "retrieval_uri": "git-object://546c247bccbf7c396c34ea6bdc018830ea8e877b",
+      "snapshot_digest": "sha256:03e731e91351e46db9228f778476396d19b62b15edf0872dcdfb0393b1ee18e3",
+      "path": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md"
+    },
+    "git-object://da27b436d74654a92cd8ac4651e248e1641f8752": {
+      "retrieval_uri": "git-object://da27b436d74654a92cd8ac4651e248e1641f8752",
+      "snapshot_digest": "sha256:9c0f54177af44ce8d83cc36e0622861ef8bb7a8e51327836de8659afa2f6569d",
+      "path": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md"
+    },
+    "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md": {
+      "retrieval_uri": "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md",
+      "final_url": "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md",
+      "retrieved_at": "2026-12-22T18:22:08.740500+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:0571ffb3fa9c5f82a4f5389a8f762b9fde65b34586374296c788ffab18656e5d",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "---\ntitle: Frontmatter Reference\ndescription: An overview of the default frontmatter fields Starlight supports.\n---\n\nYou can customize individual Markdown and MDX pages in Starlight by setting values in their frontmatter. For example, a regular page might set `title` and `description` fields:\n\n```md {3-4}\n---\n# src/content/docs/example.md\ntitle: About this project\ndescription: Learn more about the project I’m working on.\n---\n\nWelcome to the about page!\n```\n\n## Frontmatter fields\n\n### `title` (required)\n\n**type:** `string`\n\nYou must provide a title for every page. This will be displayed at the top of the page, in browser tabs, and in page metadata.\n\n### `description`\n\n**type:** `string`\n\nThe page description is used for page metadata and will be picked up by search engines and in social media previews.\n\n### `slug`\n\n**type**: `string`\n\nOverride the slug of the page. See [“Defining custom IDs”](https://docs.astro.build/en/guides/content-collections/#defining-custom-ids) in the Astro docs for more details.\n\n### `editUrl`\n\n**type:** `string | boolean`\n\nOverrides the [global `editLink` config](/reference/configuration/#editlink). Set to `false` to disable the “Edit page” link for a specific page or provide an alternative URL where the content of this page is editable.\n\n### `head`\n\n**type:** [`HeadConfig[]`](/reference/configuration/#headconfig)\n\nYou can add additional tags to your page’s `<head>` using the `head` frontmatter field. This means you can add custom styles, metadata or other tags to a single page. Similar to the [global `head` option](/reference/configuration/#head).\n\n```md\n---\n# src/content/docs/example.md\ntitle: About us\nhead:\n  # Use a custom <title> tag\n  - tag: title\n    content: Custom about title\n---\n```\n\n### `tableOfContents`\n\n**type:** `false | { minHeadingLevel?: number; maxHeadingLevel?: number; }`\n\nOverrides the [global `tableOfContents` config](/reference/configuration/#tableofcontents).\nCustomize the heading levels to be included or set to `false` to hide the table of contents on this page.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with only H2s in the table of contents\ntableOfContents:\n  minHeadingLevel: 2\n  maxHeadingLevel: 2\n---\n```\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with no table of contents\ntableOfContents: false\n---\n```\n\n### `template`\n\n**type:** `'doc' | 'splash'`  \n**default:** `'doc'`\n\nSet the layout template for this page.\nPages use the `'doc'` layout by default.\nSet to `'splash'` to use a wider layout without any sidebars designed for landing pages.\n\n### `hero`\n\n**type:** [`HeroConfig`](#heroconfig)\n\nAdd a hero component to the top of this page. Works well with `template: splash`.\n\nFor example, this config shows some common options, including loading an image from your repository.\n\n```md\n---\n# src/content/docs/example.md\ntitle: My Home Page\ntemplate: splash\nhero:\n  title: 'My Project: Stellar Stuff Sooner'\n  tagline: Take your stuff to the moon and back in the blink of an eye.\n  image:\n    alt: A glittering, brightly colored logo\n    file: ~/assets/logo.png\n  actions:\n    - text: Tell me more\n      link: /getting-started/\n      icon: right-arrow\n    - text: View on GitHub\n      link: https://github.com/astronaut/my-project\n      icon: external\n      variant: minimal\n      attrs:\n        rel: me\n---\n```\n\nYou can display different versions of the hero image in light and dark modes.\n\n```md\n---\n# src/content/docs/example.md\nhero:\n  image:\n    alt: A glittering, brightly colored logo\n    dark: ~/assets/logo-dark.png\n    light: ~/assets/logo-light.png\n---\n```\n\n#### `HeroConfig`\n\n```ts\ninterface HeroConfig {\n  title?: string;\n  tagline?: string;\n  image?:\n    | {\n        // Relative path to an image in your repository.\n        file: string;\n        // Alt text to make the image accessible to assistive technology\n        alt?: string;\n      }\n    | {\n        // Relative path to an image in your repository to be used for dark mode.\n        dark: string;\n        // Relative path to an image in your repository to be used for light mode.\n        light: string;\n        // Alt text to make the image accessible to assistive technology\n        alt?: string;\n      }\n    | {\n        // Raw HTML to use in the image slot.\n        // Could be a custom `<img>` tag or inline `<svg>`.\n        html: string;\n      };\n  actions?: Array<{\n    text: string;\n    link: string;\n    variant?: 'primary' | 'secondary' | 'minimal';\n    icon?: string;\n    attrs?: Record<string, string | number | boolean>;\n  }>;\n}\n```\n\n### `banner`\n\n**type:** `{ content: string }`\n\nDisplays an announcement banner at the top of this page.\n\nThe `content` value can include HTML for links or other content.\nFor example, this page displays a banner including a link to `example.com`.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with a banner\nbanner:\n  content: |\n    We just launched something cool!\n    <a href=\"https://example.com\">Check it out</a>\n---\n```\n\n### `lastUpdated`\n\n**type:** `Date | boolean`\n\nOverrides the [global `lastUpdated` option](/reference/configuration/#lastupdated). If a date is specified, it must be a valid [YAML timestamp](https://yaml.org/type/timestamp.html) and will override the date stored in Git history for this page.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with a custom last update date\nlastUpdated: 2022-08-09\n---\n```\n\n### `prev`\n\n**type:** `boolean | string | { link?: string; label?: string }`\n\nOverrides the [global `pagination` option](/reference/configuration/#pagination). If a string is specified, the generated link text will be replaced and if an object is specified, both the link and the text will be overridden.\n\n```md\n---\n# src/content/docs/example.md\n# Hide the previous page link\nprev: false\n---\n```\n\n```md\n---\n# src/content/docs/example.md\n# Override the previous page link text\nprev: Continue the tutorial\n---\n```\n\n```md\n---\n# src/content/docs/example.md\n# Override both the previous page link and text\nprev:\n  link: /unrelated-page/\n  label: Check out this other page\n---\n```\n\n### `next`\n\n**type:** `boolean | string | { link?: string; label?: string }`\n\nSame as [`prev`](#prev) but for the next page link.\n\n```md\n---\n# src/content/docs/example.md\n# Hide the next page link\nnext: false\n---\n```\n\n### `pagefind`\n\n**type:** `boolean`  \n**default:** `true`\n\nSet whether this page should be included in the [Pagefind](https://pagefind.app/) search index. Set to `false` to exclude a page from search results:\n\n```md\n---\n# src/content/docs/example.md\n# Hide this page from the search index\npagefind: false\n---\n```\n\n### `draft`\n\n**type:** `boolean`  \n**default:** `false`\n\nSet whether this page should be considered a draft and not be included in [production builds](https://docs.astro.build/en/reference/cli-reference/#astro-build). Set to `true` to mark a page as a draft and make it only visible during development.\n\n```md\n---\n# src/content/docs/example.md\n# Exclude this page from production builds\ndraft: true\n---\n```\n\nBecause draft pages are not included in build output, you cannot add draft pages directly to your site sidebar config using [slugs](/guides/sidebar/#internal-links).\nDraft pages in directories used for [autogenerated sidebar links](/guides/sidebar/#autogenerated-links) are automatically excluded in production builds.\n\n### `sidebar`\n\n**type:** [`SidebarConfig`](#sidebarconfig)\n\nControl how this page is displayed in the [sidebar](/reference/configuration/#sidebar), when using an autogenerated link group.\n\n#### `SidebarConfig`\n\n```ts\ninterface SidebarConfig {\n  label?: string;\n  order?: number;\n  hidden?: boolean;\n  badge?: string | BadgeConfig;\n  attrs?: Record<string, string | number | boolean | undefined>;\n}\n```\n\n#### `label`\n\n**type:** `string`  \n**default:** the page [`title`](#title-required)\n\nSet the label for this page in the sidebar when displayed in an autogenerated group of links.\n\n```md\n---\n# src/content/docs/example.md\ntitle: About this project\nsidebar:\n  label: About\n---\n```\n\n#### `order`\n\n**type:** `number`\n\nControl the order of this page when sorting an autogenerated group of links.\nLower numbers are displayed higher up in the link group.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page to display first\nsidebar:\n  order: 1\n---\n```\n\n#### `hidden`\n\n**type:** `boolean`  \n**default:** `false`\n\nPrevents this page from being included in an autogenerated sidebar group.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page to hide from autogenerated sidebar\nsidebar:\n  hidden: true\n---\n```\n\n#### `badge`\n\n**type:** <code>string | <a href=\"/reference/configuration/#badgeconfig\">BadgeConfig</a></code>\n\nAdd a badge to the page in the sidebar when displayed in an autogenerated group of links.\nWhen using a string, the badge will be displayed with a default accent color.\nOptionally, pass a [`BadgeConfig` object](/reference/configuration/#badgeconfig) with `text`, `variant`, and `class` fields to customize the badge.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with a badge\nsidebar:\n  # Uses the default variant matching your site’s accent color\n  badge: New\n---\n```\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page with a badge\nsidebar:\n  badge:\n    text: Experimental\n    variant: caution\n---\n```\n\n#### `attrs`\n\n**type:** `Record<string, string | number | boolean | undefined>`\n\nHTML attributes to add to the page link in the sidebar when displayed in an autogenerated group of links.\nIf [`autogenerate.attrs`](/guides/sidebar/#custom-html-attributes-for-autogenerated-links) is set on the autogenerated group this page belongs to, frontmatter attributes will be merged with the group attributes.\n\n```md\n---\n# src/content/docs/example.md\ntitle: Page opening in a new tab\nsidebar:\n  # Opens the page in a new tab\n  attrs:\n    target: _blank\n---\n```\n\n## Customize frontmatter schema\n\nThe frontmatter schema for Starlight’s `docs` content collection is configured in `src/content.config.ts` using the `docsSchema()` helper:\n\n```ts {4,7}\n// src/content.config.ts\nimport { defineCollection } from 'astro:content';\nimport { docsLoader, i18nLoader } from '@astrojs/starlight/loaders';\nimport { docsSchema } from '@astrojs/starlight/schema';\n\nexport const collections = {\n  docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),\n};\n```\n\nLearn more about content collection schemas in [“Defining a collection schema”](https://docs.astro.build/en/guides/content-collections/#defining-the-collection-schema) in the Astro docs.\n\n`docsSchema()` takes the following options:\n\n### `extend`\n\n**type:** Zod schema or function that returns a Zod schema  \n**default:** `z.object({})`\n\nExtend Starlight’s schema with additional fields by setting `extend` in the `docsSchema()` options.\nThe value should be a [Zod schema](https://docs.astro.build/en/guides/content-collections/#defining-datatypes-with-zod).\n\nIn the following example, we provide a stricter type for `description` to make it required and add a new optional `category` field:\n\n```ts {11-16}\n// src/content.config.ts\nimport { defineCollection } from 'astro:content';\nimport { z } from 'astro/zod';\nimport { docsLoader } from '@astrojs/starlight/loaders';\nimport { docsSchema } from '@astrojs/starlight/schema';\n\nexport const collections = {\n  docs: defineCollection({\n    loader: docsLoader(),\n    schema: docsSchema({\n      extend: z.object({\n        // Make a built-in field required instead of optional.\n        description: z.string(),\n        // Add a new field to the schema.\n        category: z.enum(['tutorial', 'guide', 'reference']).optional(),\n      }),\n    }),\n  }),\n};\n```\n\nTo take advantage of the [Astro `image()` helper](https://docs.astro.build/en/guides/images/#images-in-content-collections), use a function that returns your schema extension:\n\n```ts {11-16}\n// src/content.config.ts\nimport { defineCollection } from 'astro:content';\nimport { z } from 'astro/zod';\nimport { docsLoader } from '@astrojs/starlight/loaders';\nimport { docsSchema } from '@astrojs/starlight/schema';\n\nexport const collections = {\n  docs: defineCollection({\n    loader: docsLoader(),\n    schema: docsSchema({\n      extend: ({ image }) => {\n        return z.object({\n          // Add a field that must resolve to a local image.\n          cover: image(),\n        });\n      },\n    }),\n  }),\n};\n```\n",
+      "text_extraction": "full-v1"
+    },
+    "git-object://1fd9da278ceb89b326961e2ef5ada6db05dd6134": {
+      "retrieval_uri": "git-object://1fd9da278ceb89b326961e2ef5ada6db05dd6134",
+      "snapshot_digest": "sha256:6facd30d6515dddb2b60104dd1f70f1ade76d8af99629fbdf5485efabb9515fb",
+      "path": "src/content/docs/k8s/ckne/index.md"
+    },
+    "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md": {
+      "retrieval_uri": "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md",
+      "final_url": "https://raw.githubusercontent.com/cncf/curriculum/master/ckne/README.md",
+      "retrieved_at": "2026-12-22T18:07:57.132248+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:15106a6cfc8fcdd3a69e987f0e8f64d6905452a326679ec8c1a4886697c83697",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "# Certified Kubernetes Network Engineer (CKNE) Curriculum\n\n## Exam Description\n\nThe **CKNE** certification is designed to validate a candidate’s ability to design, secure, and troubleshoot networking across production Kubernetes clusters.  \nIt demonstrates proficiency in CNI plugins and IP address management, service networking and DNS, advanced traffic management, network security and policy, and network observability.\n\nThe certification is intended for platform engineers, SREs, and other IT professionals who run Kubernetes networking in production. It assumes CKA-level Kubernetes administration skills.  \nMore information about the exam can be found on the [Linux Foundation Training website](https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/).\n\n## Domains & Weighting\n\n| Domain                      | Weight |\n|-----------------------------|--------|\n| Core Infrastructure and CNI | 15%    |\n| Service Networking and DNS  | 25%    |\n| Advanced Traffic Management | 20%    |\n| Network Security and Policy | 25%    |\n| Observability               | 15%    |\n\n## Competencies\n\nThe competencies below are taken from the current curriculum PDF.\n\n### Core Infrastructure and CNI (15%)\n\n- Installing and Configuring CNI Plugins\n- Managing IPAM and Pod CIDR Allocation\n- Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues\n- Troubleshooting Pod Connectivity (DNS, pod-to-pod)\n- Configuring Multi-interface Pods\n\n### Service Networking and DNS (25%)\n\n- Configuring L4 Services\n- Understanding kube-proxy and CNI Alternatives\n- Customizing coreDNS for Services\n- Troubleshooting Service Network Traffic\n- Configuring Pod Endpoint Availability\n- Managing Traffic with the Gateway API (Gateway, HTTPRoutes)\n\n### Advanced Traffic Management (20%)\n\n- Optimizing LLM Traffic\n- Implementing Routing to Expose Networks\n- Configuring Egress Gateways for Cluster Exit Traffic\n- Implementing Cross Cluster Service Discovery and Load Balancing\n\n### Network Security and Policy (25%)\n\n- Securing Traffic with Network Policies\n- Implementing Node and Pod Level Encryption\n- Managing TLS Certificates for Gateway API\n- Implementing Pod-level Authentication and Authorization\n\n### Observability (15%)\n\n- Analyzing Network Health Using Metrics\n- Troubleshooting End-to-End Network Performance with Tracing\n- Auditing Traffic with Logs\n\n## Contributions\n\nThis curriculum is the result of a community-driven effort, with contributions from subject matter experts across the cloud native ecosystem.\n",
+      "text_extraction": "full-v1"
+    },
+    "git-object://6f156853cbff36d35c70b33d76675a3b2af31078": {
+      "retrieval_uri": "git-object://6f156853cbff36d35c70b33d76675a3b2af31078",
+      "snapshot_digest": "sha256:de1878ae53e63271de1fffa08ef7af967dffc47760663b8998cbe8d608cabe89",
+      "path": "src/content/docs/k8s/ckne/part2-advanced-traffic/index.md"
+    },
+    "git-object://742eca584518e070e9337e5f68c640a64a113ee3": {
+      "retrieval_uri": "git-object://742eca584518e070e9337e5f68c640a64a113ee3",
+      "snapshot_digest": "sha256:4ec51245e824e244d2537f65f883c75097e851e7bcb3d35825b80f1ac210b94c",
+      "path": "src/content/docs/k8s/ckne/part3-security-observability-mock/index.md"
+    },
+    "git-object://2c7754c7ded43c6bd40d2777875b62751d2cd900": {
+      "retrieval_uri": "git-object://2c7754c7ded43c6bd40d2777875b62751d2cd900",
+      "snapshot_digest": "sha256:0a974aa9040c6ba9edbbcb49cd83da38444980e42d3463b36e0629505d33b682",
+      "path": "src/content/docs/k8s/ckne/part0-exam-readiness/index.md"
+    },
+    "git-object://f83250a9247da48cfc2305caf545207230483864": {
+      "retrieval_uri": "git-object://f83250a9247da48cfc2305caf545207230483864",
+      "snapshot_digest": "sha256:4aebbce058fbb3aa582849475a07691d39317e7d5386f177c1194d343d790aa1",
+      "path": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md"
+    },
+    "https://kind.sigs.k8s.io/": {
+      "retrieval_uri": "https://kind.sigs.k8s.io/",
+      "final_url": "https://kind.sigs.k8s.io/",
+      "retrieved_at": "2026-12-22T18:08:01.950262+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:97bd66ff533bf2b3a598ca5aa239dbf833554f69cfd536cd93121b7e13cb0677",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "kind\n \n\n \n\n \n \n \n \n \n \n \n \n\n \n \n\n \n \n \n \n \n \n\n \n \n Home\n \n \n \n \n \n \n \nUser Guide\n \n \n \n\n Quick Start\n \n \n \n\n Known Issues\n \n \n \n\n Configuration\n \n \n \n\n Ingress\n \n \n \n\n LoadBalancer\n \n \n \n\n Local Registry\n \n \n \n\n Private Registries\n \n \n \n\n Rootless\n \n \n \n\n Using WSL2\n \n \n \n\n Working Offline\n \n \n \n\n Auditing\n \n \n \n\n Resources\n \n \n \n \n \n \n \nDesign\n \n \n \n\n Principles\n \n \n \n\n Initial design\n \n \n \n\n Base Image\n \n \n \n\n Node Image\n \n \n \n \n \n \n \nContributing\n \n \n \n\n Getting Started\n \n \n \n\n Project Scope\n \n \n \n\n Development\n \n \n \n\n 1.0 Roadmap 🗺\n \n \n \n \n \n \n\n ☰kind \n\nkind is a tool for running local Kubernetes clusters using Docker container “nodes”.\n\nkind was primarily designed for testing Kubernetes itself, but may be used for local development or CI.\n\nIf you have go 1.17+ and docker, podman or nerdctl installed go install sigs.k8s.io/kind@v0.33.0 && kind create cluster is all you need!\n\nkind consists of:\n\nGo packages implementing cluster creation, image build, etc.\n\nA command line interface (kind) built on these packages.\n\nDocker image(s) written to run systemd, Kubernetes, etc.\n\nkubetest integration also built on these packages (WIP)\n\nkind bootstraps each “node” with kubeadm. For more details see the design documentation.\n\nNOTE: kind is still a work in progress, see the 1.0 roadmap.\n\nInstallation and usage 🔗︎ \n\nFor more detailed instructions see the user guide.\n\nYou can install kind with go install sigs.k8s.io/kind@v0.33.0 (for go 1.17+). This will put kind in\n$(go env GOPATH)/bin. You may need to add that directory to your $PATH as\nshown here if you encounter the error\nkind: command not found after installation.\n\nTo use kind, you will also need to install docker.\n\nOnce you have docker running you can create a cluster with:\n\n \n \n\n \n \n \n \n \n \n \n \n \n\n \nkind create cluster\n \n \n kind create cluster\n\nTo delete your cluster use:\n\n \n \n\n \n \n \n \n \n \n \n \n \n\n \nkind delete cluster\n \n \n kind delete cluster\n\nTo create a cluster from Kubernetes source:\n\nensure that Kubernetes is cloned in $(go env GOPATH)/src/k8s.io/kubernetes\n\nbuild a node image and create a cluster with\n\n \n \n\n \n \n \n \n \n \n \n \n \n\n \nkind build node-image\nkind create cluster --image kindest/node:latest\n \n \n kind build node-image\nkind create cluster --image kindest/node:latest\n\nMulti-node clusters and other advanced features may be configured with a config\nfile, for more usage see the user guide or run kind [command] --help\n\nCommunity 🔗︎ \n\nPlease reach out for bugs, feature requests, and other issues!\n\nThe maintainers of this project are reachable via:\n\nKubernetes Slack in the #kind channel\n\nfiling an issue against this repo\n\nThe Kubernetes SIG-Testing Mailing List\n\nCurrent maintainers are @aojea and @BenTheElder – feel free to\nreach out directly if you have any questions!\n\nPull Requests are very welcome!\n\nIf you’re planning a new feature, please file an issue to discuss first.\n\nCheck the issue tracker for help wanted issues if you’re unsure where to\nstart, or feel free to reach out to discuss. 🙂\n\nSee also: our own contributor guide and the Kubernetes community page.\n\nWhy kind? 🔗︎ \n\nkind supports multi-node (including HA) clusters\n\nkind supports building Kubernetes release builds from source\n\nsupport for make / bash or docker, in addition to pre-published builds\n\nkind supports Linux, macOS and Windows\n\nkind is a CNCF certified conformant Kubernetes installer\n\nCode of conduct 🔗︎ \n\nParticipation in the Kubernetes community is governed by the Kubernetes Code of Conduct.\n\n \n\n \n© 2026 The Kubernetes Authors | Documentation Distributed under CC BY 4.0 | Examples Distributed under Apache-2.0\n \nLast Updated on 2026-08-18 08:49:55 +0200 in a71659d2",
+      "text_extraction": "full-v1"
+    },
+    "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne": {
+      "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne",
+      "final_url": "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne",
+      "retrieved_at": "2026-12-22T18:07:16.652002+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:34b7b579c63d3051df154eaaea082d5a0a0b9aa533ae5d616dd3c693e23a8384",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "CopyOn this page\nCertification\nImportant Instructions: CKNE\n\nThe Linux Foundation has a zero tolerance rule in regard to anyone who engages in Exam Misconduct. Our exams are administered under strict supervision and exam rules, and are carefully monitored during the live exam, and upon completion of the exam, the session recording is reviewed. \nAny suspicious activity will be addressed and will result in consequences including, but not limited to, revoking a passing score and restricting an individual’s ability to take an exam again. \nExam Details\n\nThe exams are delivered online and consist of performance-based tasks (problems) to be solved on the command line running Linux.\n\nThe exams consist of 15-20 performance-based tasks.\n\nCandidates have 2 hours to complete the CKNE exam.\n\nThe exams are proctored remotely via streaming audio, video, and screen sharing feeds.\n\nResults will be emailed 24 hours from the time that the exam is completed.\nSystem Requirements to take the exam\nCandidates should run the PSI Online Proctoring System Check to verify that their machine meets the technical requirements for taking a proctored exam.\nThe online proctored exam is taken on PSI's proctoring platform \"Bridge\", using the PSI Secure Browser (a web browser created to guarantee a secure exam delivery over a virtual connection). \n\nPSI Secure Browser Download is made available to candidates at Exam Launch Time.\nCandidates should review the Bridge FAQ Information, published by PSI, to prepare for the Secure Browser installation and be aware of how to resolve issues with the Installation/download or launch of their exam:\nPSI Secure Browser FAQ (General)\nPSI Secure Browser - Linux OS Troubleshooting \nCandidates must provide their own computer with: \n\nSupported OS: Please review the System Requirements, published by PSI, in particular the supported Operating System Information.\n\nAll browsers are supported, however PSI highly recommends using the latest version of Google Chrome for the best exam scheduling experience, and because the secure browser is Chrome-based and will give a more accurate experience.\n\nOne active monitor (either built in or external) (NOTE: Dual Monitors are NOT supported)\nThe Linux Foundation recommends a screen size of 15” or higher to support the ExamUI.\nThe Linux Foundation recommends a screen resolution of 1080p.\n\nReliable internet access\n\nEnsure others on the same internet connection are not performing activities that use excessive bandwidth (i.e. holding conference calls, streaming content, gaming, etc.)\n\nA wired connection is often more stable and robust than a wireless connection\n\nTurn off bandwidth-intensive services (e.g. file sync, dropbox, BitTorrent)\n\nHTTPS connectivity to AWS S3 endpoints like https://*.s3.amazonaws.com/* is required, make sure your network environment is not blocking those requests (e.g. Firewall rules, HTTP Proxy, etc)\n\nMicrophone\n\nPlease check to make sure it is working before you start your exam session.\n\nWebcam\n\nEnsure the webcam is capable of being moved as you will have to pan your surroundings to check for potential violations of exam policy.\n\nIf you will be testing from an employer-provide ISP or will use an employer provided machine, please ensure that streaming will be allowed using WebRTC.\nCandidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown.\nPlease review the PSI Bridge Platform: System Requirements to ensure your machine will meet the requirements of our online proctor.\nImportant Information to Consider:\n\nPlease disable firewalls or use a computer without a corporate firewall. Firewalls may interfere with installing the secure browser needed to take the test. \n\nYou should use a computer on which you have the privileges needed to install applications AND end system process' and services.\n\nYou cannot take an exam using a virtual machine even though the compatibility check may not display any issues\n\nIf possible, stop any antivirus software from running, and antivirus scanning during the exam time. \n\nIf you are using a laptop, make sure that it's plugged into a power socket, so that the battery does not run out during the exam.\nAcceptable Testing Location\nBelow are the expectations for an acceptable testing location::\n\nClutter-free work area\n\nNo objects such as paper, writing implements, electronic devices, or other objects on top of surface\n\nNo objects such as paper, trash bins, or other objects below the testing surface\n\nClear walls\n\nNo paper/print outs hanging on walls\n\nPaintings and other wall décor is acceptable\n\nCandidates will be asked to remove non-décor items prior to the exam being released\n\nLighting\n\nSpace must be well lit so that proctor is able to see candidate’s face, hands, and surrounding work area\n\nNo bright lights or windows behind the examinee\n\nOther\n\nCandidate must remain within the camera frame during the examination\n\nSpace must be private where there is no excessive noise. Public spaces such as coffee shops, stores, open office environments, etc. are not allowed.\n\nIf the room in which the Candidate is taking a test has a door, it must be kept closed.\n\nCandidates must have a hard surface to place their device on (such as a desk or a small table)\nID Requirements to take the Exam\nCandidates need to provide identification (ID) that meets the requirements outlined below: \n\nAll IDs must be a valid (unexpired) Government-issued original, physical document (not photocopied or electronic)\n\nIDs must include the candidate's name, photo, and signature*\n\n*Government-issued biometric IDs that do not contain signature will be accepted\n\nThe first and last name on the ID must exactly match the verified name entered on your exam checklist \n\nAcceptable forms of ID: \n\nInternational travel passport \n\nGovernment-issued driver’s license/permit \n\nGovernment-Issued local language ID (with photo and signature) \n\nNational identity card State or province-issued identity card\n\nAlien registration card (green card or permanent resident/visa)\n\n住民基本台帳 (Basic Resident Register with photo) or マイナンバーカード(My Number Card)\n\nMinors, between the age of 16-18, are permitted to take an online proctored exam with PSI, provided they complete the following requirements:\n\nA Parent/Guardian must complete the Parental Release for Testing of Minors form and submit it to trainingsupport.linuxfoundation.org, at least 2 weeks prior to the scheduled date of the exam\n\nAt check-in, the minor candidate must present a valid student ID as a form of identification\n\nDuring the PSI check-in process, the candidate's guardian must also present a valid ID and must provide verbal consent during the PSI check-in process.\nSanctioned Countries\nPersons who are subject to US sanctions prohibitions may not participate in LF Education programs. This section is presently being updated with more specific details.\nTaking the Exam\nWe recommend that candidates review the Take Exam section of our Candidate Handbook, to become familiar with the PSI Secure Browser Download and Installation steps and the candidate's Self Check-In Process.\nResources allowed during the exam\nPlease review the Resources Allowed information published here: CKNE Resources Allowed\nWhat tools are featured in the CKNE exam?\nA Certified Kubernetes Network Engineer is expected to complete tasks using unfamiliar tools by relying on help and documentation available in the exam. Many Linux Foundation-hosted projects may appear in exam scenarios to test the skills listed in our exam blueprints (see Domains & Competencies).\nThe tools listed below are examples of what may be included in the CKNE exam. \nNote: you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies.\n\nIstio\n\nCilium\n\nEnvoy\n\nGateway API\n\nHubble\n\nPrometheus\n\nHelm\n\nJaeger\n\ncert-manager\nExam Technical Instructions\n\nYou must NOT reboot the base node (hostname base). Rebooting the base system will NOT restart your exam environment.\n\nUse Ctrl+Alt+W instead of Ctrl+W.\n(Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome.)\n\nThe Terminal (Terminal Emulator Application) is a Linux Terminal, to copy & paste within the Linux Terminal you need to use LINUX keyboard shortcuts: \nCopy = Ctrl+Shift+C\nPaste = Ctrl+Shift+V\n(Or use the right-click context menu and select Copy or Paste)\n\nIn other applications on the Remote Desktop (which is on a Linux Desktop), you'll want to use:\nCopy = Ctrl+C\nPaste = Ctrl+V\n\nThe locate cursor functionality has been assigned to the key combination CTRL+ALT+K.\n\nMouse, keyboard, and accessibility settings can be customized by using the desktop icons. \n\nFor security reasons, the INSERT key is prohibited within the Remote Desktop. \nCandidates can type i to switch into insert mode so that they can start editing the file. \nOnce you're done, press the Escape key Esc to get out of insert mode and back to command mode.\n\nSome keys on international keyboards may not work as expected on the remote desktop. An on-screen virtual keyboard is provided for any special characters that may be needed. To access the on-screen keyboard, double-click the \"Virtual Keyboard\" icon on the desktop.\n\nInstallation of services and applications included in this exam may require modification of system security policies to successfully complete.\n\nCKNE Exam Environment \n\nYou must complete each task in this exam on a designated host.\n\nAn infobox at the start of each task provides you with instructions to ssh into the designatedhost. \n\nOnce you have completed a task, exit the SSH session to return to the base system (hostname base).\n\nNested ssh is not supported\n\nhosts can be reached via ssh, using a command such as the following: ssh <nodename>\n\nYou can assume elevated privileges on any host by issuing the following command: sudo -i\n\nYou can also use sudo to execute commands with elevated privileges at any time\n\nFor your convenience, all SSH hosts have the following additional command-line tools pre-installed and pre-configured:\n\nkubectl with kalias and Bash autocompletion\n\nyq for YAML processing\n\ncurl and wget for testing web services\n\nman and man pages for further documentation\n\nThe base system (hostname base) does not have any of the above tools pre-installed as all tasks on this exam must be completed on a designated SSH host.\n\nThe CKNE environment is currently running Kubernetes v1.37 \n\nThe CKNE exam environment will be aligned with the most recent K8s minor version within approximately 4 to 8 weeks of the K8s release date.\nAdjusting Font and Windows in the ExamUI\n\nThe “+” or “-” buttons (zoom in / zoom out) on the PSI Secure Browser Toolbar, can be used to increase or decrease the font size presented in the Remote Desktop.\n\nThe Firefox browser window can be maximized or minimized by double-clicking within the browser header or use the maximize or minimize buttons located in the top right corner of the browser header. If the top right corner of the browser window is off-screen, you can drag the browser window to bring the top right corner into view).\n\nThe Content Panel (the panel on the left-hand side that displays the exam items) can be resized by dragging the border that separates the content panel from the remote desktop.\n\nUse Ctrl+F in the Firefox Browser to activate the \"Find in Page\" feature. A Find bar will appear at the bottom of the window. (Please be sure to resize the Firefox browser so that you can see the full browser window before using the “Find” feature.)\n\nYou can maximize the PSI Secure Browser to fit your full screen. You can also use the toggle to the right of your video thumbnail in the Secure Browser tool bar to shrink the toolbar. This will allow more real estate for the display of the ExamUI.\nAdditional Resources\n If you need additional help, please log in with your LF Account to https://trainingsupport.linuxfoundation.org and use the search bar to find an answer to your question, or select your request type from the categories provided.\n\nPreviousFrequently Asked Questions: CKNE\nNextSkillCred Exams: Frequently Asked Questions\n\nLast updated 1 month ago\n\nWas this helpful?",
+      "text_extraction": "html-main-v1"
+    },
+    "git-object://93542940140bdb791aa8f0a228122169cc9c0ab9": {
+      "retrieval_uri": "git-object://93542940140bdb791aa8f0a228122169cc9c0ab9",
+      "snapshot_digest": "sha256:f363e18d3d3e5a3897d41b89f5c44a7def47675936176de6ad12897a0e7f9e78",
+      "path": "docs/labs/README.md"
+    },
+    "git-object://76fcdfb179f35626a09d3762d72b937db1fcf9a7": {
+      "retrieval_uri": "git-object://76fcdfb179f35626a09d3762d72b937db1fcf9a7",
+      "snapshot_digest": "sha256:d0bd39e58426e2548e5c2847f7528341c57d48e19d6503621eb424cb919548b4",
+      "path": ".github/workflows/lab-pilot.yml"
+    },
+    "git-object://7647caaa4709889aee3b4db2baa950116571dbd5": {
+      "retrieval_uri": "git-object://7647caaa4709889aee3b4db2baa950116571dbd5",
+      "snapshot_digest": "sha256:ed65fe692dd0af4d93913ca4256a4c1cd264d74a283ba9fbc73516fec66b426c",
+      "path": "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md"
+    },
+    "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/": {
+      "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+      "final_url": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+      "retrieved_at": "2026-12-22T18:07:58.214712+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:dd1b4b3bbfa9d55956430b5f5044ee212c8d8a29bfa51cbc1aba56fe2877c648",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Kubernetes Documentation\nConcepts\nExtending Kubernetes\nCompute, Storage, and Networking Extensions\nNetwork Plugins\n\nNetwork Plugins\nKubernetes (version 1.3 through to the latest 1.38, and likely onwards) lets you use\nContainer Network Interface\n(CNI) plugins for cluster networking. You must use a CNI plugin that is compatible with your\ncluster and that suits your needs. Different plugins are available (both open- and closed- source)\nin the wider Kubernetes ecosystem.\nA CNI plugin is required to implement the\nKubernetes network model.\nYou must use a CNI plugin that is compatible with the\nv0.4.0 or later\nreleases of the CNI specification. The Kubernetes project recommends using a plugin that is\ncompatible with the v1.0.0\nCNI specification (plugins can be compatible with multiple spec versions).\nInstallation\nA Container Runtime, in the networking context, is a daemon on a node configured to provide CRI\nServices for kubelet. In particular, the Container Runtime must be configured to load the CNI\nplugins required to implement the Kubernetes network model.\n\nNote:\nPrior to Kubernetes 1.24, the CNI plugins could also be managed by the kubelet using the\ncni-bin-dir and network-plugin command-line parameters.\nThese command-line parameters were removed in Kubernetes 1.24, with management of the CNI no\nlonger in scope for kubelet.\nSee Troubleshooting CNI plugin-related errors\nif you are facing issues following the removal of dockershim.\nFor specific information about how a Container Runtime manages the CNI plugins, see the\ndocumentation for that Container Runtime, for example:\ncontainerd\nCRI-O\nFor specific information about how to install and manage a CNI plugin, see the documentation for\nthat plugin or networking provider.\nNetwork Plugin Requirements\nLoopback CNI\nIn addition to the CNI plugin installed on the nodes for implementing the Kubernetes network\nmodel, Kubernetes also requires the container runtimes to provide a loopback interface lo, which\nis used for each sandbox (pod sandboxes, vm sandboxes, ...).\nImplementing the loopback interface can be accomplished by re-using the\nCNI loopback plugin.\nor by developing your own code to achieve this (see\nthis example from CRI-O).\nSupport hostPort\nThe CNI networking plugin supports hostPort. You can use the official\nportmap\nplugin offered by the CNI plugin team or use your own plugin with portMapping functionality.\nIf you want to enable hostPort support, you must specify portMappings capability in your\ncni-conf-dir. For example:\n{\n \"name\": \"k8s-pod-network\",\n \"cniVersion\": \"0.4.0\",\n \"plugins\": [\n {\n \"type\": \"calico\",\n \"log_level\": \"info\",\n \"datastore_type\": \"kubernetes\",\n \"nodename\": \"127.0.0.1\",\n \"ipam\": {\n \"type\": \"host-local\",\n \"subnet\": \"usePodCidr\"\n },\n \"policy\": {\n \"type\": \"k8s\"\n },\n \"kubernetes\": {\n \"kubeconfig\": \"/etc/cni/net.d/calico-kubeconfig\"\n }\n },\n {\n \"type\": \"portmap\",\n \"capabilities\": {\"portMappings\": true},\n \"externalSetMarkChain\": \"KUBE-MARK-MASQ\"\n }\n ]\n}\n\nSupport traffic shaping\nExperimental Feature\nThe CNI networking plugin also supports pod ingress and egress traffic shaping. You can use the\nofficial bandwidth\nplugin offered by the CNI plugin team or use your own plugin with bandwidth control functionality.\nIf you want to enable traffic shaping support, you must add the bandwidth plugin to your CNI\nconfiguration file (default /etc/cni/net.d) and ensure that the binary is included in your CNI\nbin dir (default /opt/cni/bin).\n{\n \"name\": \"k8s-pod-network\",\n \"cniVersion\": \"0.4.0\",\n \"plugins\": [\n {\n \"type\": \"calico\",\n \"log_level\": \"info\",\n \"datastore_type\": \"kubernetes\",\n \"nodename\": \"127.0.0.1\",\n \"ipam\": {\n \"type\": \"host-local\",\n \"subnet\": \"usePodCidr\"\n },\n \"policy\": {\n \"type\": \"k8s\"\n },\n \"kubernetes\": {\n \"kubeconfig\": \"/etc/cni/net.d/calico-kubeconfig\"\n }\n },\n {\n \"type\": \"bandwidth\",\n \"capabilities\": {\"bandwidth\": true}\n }\n ]\n}\n\nNow you can add the kubernetes.io/ingress-bandwidth and kubernetes.io/egress-bandwidth\nannotations to your Pod. For example:\napiVersion: v1\nkind: Pod\nmetadata:\n annotations:\n kubernetes.io/ingress-bandwidth: 1M\n kubernetes.io/egress-bandwidth: 1M\n...\n\nWhat's next\nLearn more about Cluster Networking\nLearn more about Network Policies\nLearn about the Troubleshooting CNI plugin-related errors\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified July 30, 2024 at 1:08 PM PST: Update content/en/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins.md (99d077cd74)",
+      "text_extraction": "html-main-v1"
+    },
+    "git-object://0a4e6fed7011cd87c9eeec82212f5878498b1061": {
+      "retrieval_uri": "git-object://0a4e6fed7011cd87c9eeec82212f5878498b1061",
+      "snapshot_digest": "sha256:960c63507eeedfe76822434a2ff5607378c2effc31dd6c98070bfe33bf03a9ca",
+      "path": "src/content/docs/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md"
+    },
+    "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/": {
+      "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+      "final_url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+      "retrieved_at": "2026-12-22T18:07:57.432011+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:f3258afe8b5dfd9969b7abcca36817227c5200d103c734e50c26fcb20abf6e69",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Kubernetes Documentation\nTasks\nMonitoring, Logging, and Debugging\nTroubleshooting Applications\nDebug Services\n\nDebug Services\nAn issue that comes up rather frequently for new installations of Kubernetes is\nthat a Service is not working properly. You've run your Pods through a\nDeployment (or other workload controller) and created a Service, but you\nget no response when you try to access it. This document will hopefully help\nyou to figure out what's going wrong.\nRunning commands in a Pod\nFor many steps here you will want to see what a Pod running in the cluster\nsees. The simplest way to do this is to run an interactive busybox Pod:kubectl run -it --rm --restart=Never busybox --image=registry.k8s.io/busybox:1.27.2 sh\n\nNote:If you don't see a command prompt, try pressing enter.\nIf you already have a running Pod that you prefer to use, you can run a\ncommand in it using:\nkubectl exec <POD-NAME> -c <CONTAINER-NAME> -- <COMMAND>\n\nSetup\nFor the purposes of this walk-through, let's run some Pods. Since you're\nprobably debugging your own Service you can substitute your own details, or you\ncan follow along and get a second data point.\nkubectl create deployment hostnames --image=registry.k8s.io/serve_hostname\ndeployment.apps/hostnames created\n\nkubectl commands will print the type and name of the resource created or mutated, which can then be used in subsequent commands.\nLet's scale the deployment to 3 replicas.\nkubectl scale deployment hostnames --replicas=3\ndeployment.apps/hostnames scaled\n\nNote that this is the same as if you had started the Deployment with the following\nYAML:\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n labels:\n app: hostnames\n name: hostnames\nspec:\n selector:\n matchLabels:\n app: hostnames\n replicas: 3\n template:\n metadata:\n labels:\n app: hostnames\n spec:\n containers:\n - name: hostnames\n image: registry.k8s.io/serve_hostname\n\nThe label \"app\" is automatically set by kubectl create deployment to the name of the\nDeployment.\nYou can confirm your Pods are running:\nkubectl get pods -l app=hostnames\nNAME READY STATUS RESTARTS AGE\nhostnames-632524106-bbpiw 1/1 Running 0 2m\nhostnames-632524106-ly40y 1/1 Running 0 2m\nhostnames-632524106-tlaok 1/1 Running 0 2m\n\nYou can also confirm that your Pods are serving. You can get the list of\nPod IP addresses and test them directly.\nkubectl get pods -l app=hostnames \\\n -o go-template='{{range .items}}{{.status.podIP}}{{\"\\n\"}}{{end}}'\n10.244.0.5\n10.244.0.6\n10.244.0.7\n\nThe example container used for this walk-through serves its own hostname\nvia HTTP on port 9376, but if you are debugging your own app, you'll want to\nuse whatever port number your Pods are listening on.\nFrom within a pod:\nfor ep in 10.244.0.5:9376 10.244.0.6:9376 10.244.0.7:9376; do\n wget -qO- $ep\ndone\n\nThis should produce something like:hostnames-632524106-bbpiw\nhostnames-632524106-ly40y\nhostnames-632524106-tlaok\n\nIf you are not getting the responses you expect at this point, your Pods\nmight not be healthy or might not be listening on the port you think they are.\nYou might find kubectl logs to be useful for seeing what is happening, or\nperhaps you need to kubectl exec directly into your Pods and debug from\nthere.\nAssuming everything has gone to plan so far, you can start to investigate why\nyour Service doesn't work.\nDoes the Service exist?\nThe astute reader will have noticed that you did not actually create a Service\nyet - that is intentional. This is a step that sometimes gets forgotten, and\nis the first thing to check.\nWhat would happen if you tried to access a non-existent Service? If\nyou have another Pod that consumes this Service by name you would get\nsomething like:\nwget -O- hostnames\nResolving hostnames (hostnames)... failed: Name or service not known.\nwget: unable to resolve host address 'hostnames'\n\nThe first thing to check is whether that Service actually exists:\nkubectl get svc hostnames\nNo resources found.\nError from server (NotFound): services \"hostnames\" not found\n\nLet's create the Service. As before, this is for the walk-through - you can\nuse your own Service's details here.\nkubectl expose deployment hostnames --port=80 --target-port=9376\nservice/hostnames exposed\n\nAnd read it back:\nkubectl get svc hostnames\nNAME TYPE CLUSTER-IP EXTERNAL-IP PORT(S) AGE\nhostnames ClusterIP 10.0.1.175 <none> 80/TCP 5s\n\nNow you know that the Service exists.\nAs before, this is the same as if you had started the Service with YAML:\napiVersion: v1\nkind: Service\nmetadata:\n labels:\n app: hostnames\n name: hostnames\nspec:\n selector:\n app: hostnames\n ports:\n - name: default\n protocol: TCP\n port: 80\n targetPort: 9376\n\nIn order to highlight the full range of configuration, the Service you created\nhere uses a different port number than the Pods. For many real-world\nServices, these values might be the same.\nAny Network Policy Ingress rules affecting the target Pods?\nIf you have deployed any Network Policy Ingress rules which may affect incoming\ntraffic to hostnames-* Pods, these need to be reviewed.\nPlease refer to Network Policies for more details.\nDoes the Service work by DNS name?\nOne of the most common ways that clients consume a Service is through a DNS\nname.\nFrom a Pod in the same Namespace:\nnslookup hostnames\nAddress 1: 10.0.0.10 kube-dns.kube-system.svc.cluster.local\n\nName: hostnames\nAddress 1: 10.0.1.175 hostnames.default.svc.cluster.local\n\nIf this fails, perhaps your Pod and Service are in different\nNamespaces, try a namespace-qualified name (again, from within a Pod):\nnslookup hostnames.default\nAddress 1: 10.0.0.10 kube-dns.kube-system.svc.cluster.local\n\nName: hostnames.default\nAddress 1: 10.0.1.175 hostnames.default.svc.cluster.local\n\nIf this works, you'll need to adjust your app to use a cross-namespace name, or\nrun your app and Service in the same Namespace. If this still fails, try a\nfully-qualified name:\nnslookup hostnames.default.svc.cluster.local\nAddress 1: 10.0.0.10 kube-dns.kube-system.svc.cluster.local\n\nName: hostnames.default.svc.cluster.local\nAddress 1: 10.0.1.175 hostnames.default.svc.cluster.local\n\nNote the suffix here: \"default.svc.cluster.local\". The \"default\" is the\nNamespace you're operating in. The \"svc\" denotes that this is a Service.\nThe \"cluster.local\" is your cluster domain, which COULD be different in your\nown cluster.\nYou can also try this from a Node in the cluster:\n\nNote:10.0.0.10 is the cluster's DNS Service IP, yours might be different.\nnslookup hostnames.default.svc.cluster.local 10.0.0.10\nServer: 10.0.0.10\nAddress: 10.0.0.10#53\n\nName: hostnames.default.svc.cluster.local\nAddress: 10.0.1.175\n\nIf you are able to do a fully-qualified name lookup but not a relative one, you\nneed to check that your /etc/resolv.conf file in your Pod is correct. From\nwithin a Pod:\ncat /etc/resolv.conf\n\nYou should see something like:nameserver 10.0.0.10\nsearch default.svc.cluster.local svc.cluster.local cluster.local example.com\noptions ndots:5\n\nThe nameserver line must indicate your cluster's DNS Service. This is\npassed into kubelet with the --cluster-dns flag.\nThe search line must include an appropriate suffix for you to find the\nService name. In this case it is looking for Services in the local\nNamespace (\"default.svc.cluster.local\"), Services in all Namespaces\n(\"svc.cluster.local\"), and lastly for names in the cluster (\"cluster.local\").\nDepending on your own install you might have additional records after that (up\nto 6 total). The cluster suffix is passed into kubelet with the\n--cluster-domain flag. Throughout this document, the cluster suffix is\nassumed to be \"cluster.local\". Your own clusters might be configured\ndifferently, in which case you should change that in all of the previous\ncommands.\nThe options line must set ndots high enough that your DNS client library\nconsiders search paths at all. Kubernetes sets this to 5 by default, which is\nhigh enough to cover all of the DNS names it generates.\nDoes any Service work by DNS name?\nIf the above still fails, DNS lookups are not working for your Service. You\ncan take a step back and see what else is not working. The Kubernetes master\nService should always work. From within a Pod:\nnslookup kubernetes.default\nServer: 10.0.0.10\nAddress 1: 10.0.0.10 kube-dns.kube-system.svc.cluster.local\n\nName: kubernetes.default\nAddress 1: 10.0.0.1 kubernetes.default.svc.cluster.local\n\nIf this fails, please see the kube-proxy section\nof this document, or even go back to the top of this document and start over,\nbut instead of debugging your own Service, debug the DNS Service.\nDoes the Service work by IP?\nAssuming you have confirmed that DNS works, the next thing to test is whether your\nService works by its IP address. From a Pod in your cluster, access the\nService's IP (from kubectl get above).\nfor i in $(seq 1 3); do \n wget -qO- 10.0.1.175:80\ndone\n\nThis should produce something like:hostnames-632524106-bbpiw\nhostnames-632524106-ly40y\nhostnames-632524106-tlaok\n\nIf your Service is working, you should get correct responses. If not, there\nare a number of things that could be going wrong. Read on.\nIs the Service defined correctly?\nIt might sound silly, but you should really double and triple check that your\nService is correct and matches your Pod's port. Read back your Service\nand verify it:\nkubectl get service hostnames -o json\n\n{\n \"kind\": \"Service\",\n \"apiVersion\": \"v1\",\n \"metadata\": {\n \"name\": \"hostnames\",\n \"namespace\": \"default\",\n \"uid\": \"428c8b6c-24bc-11e5-936d-42010af0a9bc\",\n \"resourceVersion\": \"347189\",\n \"creationTimestamp\": \"2015-07-07T15:24:29Z\",\n \"labels\": {\n \"app\": \"hostnames\"\n }\n },\n \"spec\": {\n \"ports\": [\n {\n \"name\": \"default\",\n \"protocol\": \"TCP\",\n \"port\": 80,\n \"targetPort\": 9376,\n \"nodePort\": 0\n }\n ],\n \"selector\": {\n \"app\": \"hostnames\"\n },\n \"clusterIP\": \"10.0.1.175\",\n \"type\": \"ClusterIP\",\n \"sessionAffinity\": \"None\"\n },\n \"status\": {\n \"loadBalancer\": {}\n }\n}\n\nIs the Service port you are trying to access listed in spec.ports[]?\nIs the targetPort correct for your Pods (some Pods use a different port than the Service)?\nIf you meant to use a numeric port, is it a number (9376) or a string \"9376\"?\nIf you meant to use a named port, do your Pods expose a port with the same name?\nIs the port's protocol correct for your Pods?\nDoes the Service have any EndpointSlices?\nIf you got this far, you have confirmed that your Service is correctly\ndefined and is resolved by DNS. Now let's check that the Pods you ran are\nactually being selected by the Service.\nEarlier you saw that the Pods were running. You can re-check that:\nkubectl get pods -l app=hostnames\nNAME READY STATUS RESTARTS AGE\nhostnames-632524106-bbpiw 1/1 Running 0 1h\nhostnames-632524106-ly40y 1/1 Running 0 1h\nhostnames-632524106-tlaok 1/1 Running 0 1h\n\nThe -l app=hostnames argument is a label selector configured on the Service.\nThe \"AGE\" column says that these Pods are about an hour old, which implies that\nthey are running fine and not crashing.\nThe \"RESTARTS\" column says that these pods are not crashing frequently or being\nrestarted. Frequent restarts could lead to intermittent connectivity issues.\nIf the restart count is high, read more about how to debug pods.\nInside the Kubernetes system is a control loop which evaluates the selector of\nevery Service and saves the results into one or more EndpointSlice objects.\nkubectl get endpointslices -l kubernetes.io/service-name=hostnames\n\nNAME ADDRESSTYPE PORTS ENDPOINTS\nhostnames-ytpni IPv4 9376 10.244.0.5,10.244.0.6,10.244.0.7\n\nThis confirms that the EndpointSlice controller has found the correct Pods for\nyour Service. If the ENDPOINTS column is <none>, you should check that\nthe spec.selector field of your Service actually selects for\nmetadata.labels values on your Pods. A common mistake is to have a typo or\nother error, such as the Service selecting for app=hostnames, but the\nDeployment specifying run=hostnames, as in versions previous to 1.18, where\nthe kubectl run command could have been also used to create a Deployment.\nAre the Pods working?\nAt this point, you know that your Service exists and has selected your Pods.\nAt the beginning of this walk-through, you verified the Pods themselves.\nLet's check again that the Pods are actually working - you can bypass the\nService mechanism and go straight to the Pods, as listed by the Endpoints\nabove.\n\nNote:These commands use the Pod port (9376), rather than the Service port (80).\nFrom within a Pod:\nfor ep in 10.244.0.5:9376 10.244.0.6:9376 10.244.0.7:9376; do\n wget -qO- $ep\ndone\n\nThis should produce something like:hostnames-632524106-bbpiw\nhostnames-632524106-ly40y\nhostnames-632524106-tlaok\n\nYou expect each Pod in the endpoints list to return its own hostname. If\nthis is not what happens (or whatever the correct behavior is for your own\nPods), you should investigate what's happening there.\nIs the kube-proxy working?\nIf you get here, your Service is running, has EndpointSlices, and your Pods\nare actually serving. At this point, the whole Service proxy mechanism is\nsuspect. Let's confirm it, piece by piece.\nThe default implementation of Services, and the one used on most clusters, is\nkube-proxy. This is a program that runs on every node and configures one of a\nsmall set of mechanisms for providing the Service abstraction. If your\ncluster does not use kube-proxy, the following sections will not apply, and you\nwill have to investigate whatever implementation of Services you are using.\nIs kube-proxy running?\nConfirm that kube-proxy is running on your Nodes. Running directly on a\nNode, you should get something like the below:\nps auxw | grep kube-proxy\nroot 4194 0.4 0.1 101864 17696 ? Sl Jul04 25:43 /usr/local/bin/kube-proxy --master=https://kubernetes-master --kubeconfig=/var/lib/kube-proxy/kubeconfig --v=2\n\nNext, confirm that it is not failing something obvious, like contacting the\nmaster. To do this, you'll have to look at the logs. Accessing the logs\ndepends on your Node OS. On some OSes it is a file, such as\n/var/log/kube-proxy.log, while other OSes use journalctl to access logs. You\nshould see something like:I1027 22:14:53.995134 5063 server.go:200] Running in resource-only container \"/kube-proxy\"\nI1027 22:14:53.998163 5063 server.go:247] Using iptables Proxier.\nI1027 22:14:54.038140 5063 proxier.go:352] Setting endpoints for \"kube-system/kube-dns:dns-tcp\" to [10.244.1.3:53]\nI1027 22:14:54.038164 5063 proxier.go:352] Setting endpoints for \"kube-system/kube-dns:dns\" to [10.244.1.3:53]\nI1027 22:14:54.038209 5063 proxier.go:352] Setting endpoints for \"default/kubernetes:https\" to [10.240.0.2:443]\nI1027 22:14:54.038238 5063 proxier.go:429] Not syncing iptables until Services and Endpoints have been received from master\nI1027 22:14:54.040048 5063 proxier.go:294] Adding new service \"default/kubernetes:https\" at 10.0.0.1:443/TCP\nI1027 22:14:54.040154 5063 proxier.go:294] Adding new service \"kube-system/kube-dns:dns\" at 10.0.0.10:53/UDP\nI1027 22:14:54.040223 5063 proxier.go:294] Adding new service \"kube-system/kube-dns:dns-tcp\" at 10.0.0.10:53/TCP\n\nIf you see error messages about not being able to contact the master, you\nshould double-check your Node configuration and installation steps.\nKube-proxy can run in one of a few modes. In the log listed above, the\nline Using iptables Proxier indicates that kube-proxy is running in\n\"iptables\" mode. The most common other mode is \"ipvs\".\nIptables mode\nIn \"iptables\" mode, you should see something like the following on a Node:\niptables-save | grep hostnames\n-A KUBE-SEP-57KPRZ3JQVENLNBR -s 10.244.3.6/32 -m comment --comment \"default/hostnames:\" -j MARK --set-xmark 0x00004000/0x00004000\n-A KUBE-SEP-57KPRZ3JQVENLNBR -p tcp -m comment --comment \"default/hostnames:\" -m tcp -j DNAT --to-destination 10.244.3.6:9376\n-A KUBE-SEP-WNBA2IHDGP2BOBGZ -s 10.244.1.7/32 -m comment --comment \"default/hostnames:\" -j MARK --set-xmark 0x00004000/0x00004000\n-A KUBE-SEP-WNBA2IHDGP2BOBGZ -p tcp -m comment --comment \"default/hostnames:\" -m tcp -j DNAT --to-destination 10.244.1.7:9376\n-A KUBE-SEP-X3P2623AGDH6CDF3 -s 10.244.2.3/32 -m comment --comment \"default/hostnames:\" -j MARK --set-xmark 0x00004000/0x00004000\n-A KUBE-SEP-X3P2623AGDH6CDF3 -p tcp -m comment --comment \"default/hostnames:\" -m tcp -j DNAT --to-destination 10.244.2.3:9376\n-A KUBE-SERVICES -d 10.0.1.175/32 -p tcp -m comment --comment \"default/hostnames: cluster IP\" -m tcp --dport 80 -j KUBE-SVC-NWV5X2332I4OT4T3\n-A KUBE-SVC-NWV5X2332I4OT4T3 -m comment --comment \"default/hostnames:\" -m statistic --mode random --probability 0.33332999982 -j KUBE-SEP-WNBA2IHDGP2BOBGZ\n-A KUBE-SVC-NWV5X2332I4OT4T3 -m comment --comment \"default/hostnames:\" -m statistic --mode random --probability 0.50000000000 -j KUBE-SEP-X3P2623AGDH6CDF3\n-A KUBE-SVC-NWV5X2332I4OT4T3 -m comment --comment \"default/hostnames:\" -j KUBE-SEP-57KPRZ3JQVENLNBR\n\nFor each port of each Service, there should be 1 rule in KUBE-SERVICES and\none KUBE-SVC-<hash> chain. For each Pod endpoint, there should be a small\nnumber of rules in that KUBE-SVC-<hash> and one KUBE-SEP-<hash> chain with\na small number of rules in it. The exact rules will vary based on your exact\nconfig (including node-ports and load-balancers).\nIPVS mode\nIn \"ipvs\" mode, you should see something like the following on a Node:\nipvsadm -ln\nProt LocalAddress:Port Scheduler Flags\n -> RemoteAddress:Port Forward Weight ActiveConn InActConn\n...\nTCP 10.0.1.175:80 rr\n -> 10.244.0.5:9376 Masq 1 0 0\n -> 10.244.0.6:9376 Masq 1 0 0\n -> 10.244.0.7:9376 Masq 1 0 0\n...\n\nFor each port of each Service, plus any NodePorts, external IPs, and\nload-balancer IPs, kube-proxy will create a virtual server. For each Pod\nendpoint, it will create corresponding real servers. In this example, service\nhostnames(10.0.1.175:80) has 3 endpoints(10.244.0.5:9376,\n10.244.0.6:9376, 10.244.0.7:9376).\nIs kube-proxy proxying?\nAssuming you do see one the above cases, try again to access your Service by\nIP from one of your Nodes:\ncurl 10.0.1.175:80\nhostnames-632524106-bbpiw\n\nIf this still fails, look at the kube-proxy logs for specific lines like:Setting endpoints for default/hostnames:default to [10.244.0.5:9376 10.244.0.6:9376 10.244.0.7:9376]\n\nIf you don't see those, try restarting kube-proxy with the -v flag set to 4, and\nthen look at the logs again.\nEdge case: A Pod fails to reach itself via the Service IP\nThis might sound unlikely, but it does happen and it is supposed to work.\nThis can happen when the network is not properly configured for \"hairpin\"\ntraffic, usually when kube-proxy is running in iptables mode and Pods\nare connected with bridge network. The Kubelet exposes a hairpin-mode\nflag that allows endpoints of a Service to loadbalance\nback to themselves if they try to access their own Service VIP. The\nhairpin-mode flag must either be set to hairpin-veth or\npromiscuous-bridge.\nThe common steps to trouble shoot this are as follows:\nConfirm hairpin-mode is set to hairpin-veth or promiscuous-bridge.\nYou should see something like the below. hairpin-mode is set to\npromiscuous-bridge in the following example.\nps auxw | grep kubelet\nroot 3392 1.1 0.8 186804 65208 ? Sl 00:51 11:11 /usr/local/bin/kubelet --enable-debugging-handlers=true --config=/etc/kubernetes/manifests --allow-privileged=True --v=4 --cluster-dns=10.0.0.10 --cluster-domain=cluster.local --configure-cbr0=true --cgroup-root=/ --system-cgroups=/system --hairpin-mode=promiscuous-bridge --runtime-cgroups=/docker-daemon --kubelet-cgroups=/kubelet --babysit-daemons=true --max-pods=110 --serialize-image-pulls=false --outofdisk-transition-frequency=0\n\nConfirm the effective hairpin-mode. To do this, you'll have to look at\nkubelet log. Accessing the logs depends on your Node OS. On some OSes it\nis a file, such as /var/log/kubelet.log, while other OSes use journalctl\nto access logs. Please be noted that the effective hairpin mode may not\nmatch --hairpin-mode flag due to compatibility. Check if there is any log\nlines with key word hairpin in kubelet.log. There should be log lines\nindicating the effective hairpin mode, like something below.I0629 00:51:43.648698 3252 kubelet.go:380] Hairpin mode set to \"promiscuous-bridge\"\n\nIf the effective hairpin mode is hairpin-veth, ensure the Kubelet has\nthe permission to operate in /sys on node. If everything works properly,\nyou should see something like:\nfor intf in /sys/devices/virtual/net/cbr0/brif/*; do cat $intf/hairpin_mode; done\n1\n1\n1\n1\n\nIf the effective hairpin mode is promiscuous-bridge, ensure Kubelet\nhas the permission to manipulate linux bridge on node. If cbr0 bridge is\nused and configured properly, you should see:\nifconfig cbr0 |grep PROMISC\nUP BROADCAST RUNNING PROMISC MULTICAST MTU:1460 Metric:1\n\nSeek help if none of above works out.\nSeek help\nIf you get this far, something very strange is happening. Your Service is\nrunning, has EndpointSlices, and your Pods are actually serving. You have DNS\nworking, and kube-proxy does not seem to be misbehaving. And yet your\nService is not working. Please let us know what is going on, so we can help\ninvestigate!\nContact us on\nSlack or\nForum or\nGitHub.\nWhat's next\nVisit the troubleshooting overview document\nfor more information.\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified June 09, 2026 at 6:47 AM PST: docs: fix broken command examples in tasks (8648560258)",
+      "text_extraction": "html-main-v1"
+    },
+    "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853": {
+      "retrieval_uri": "git-object://6dc481b3dcced57645f51bd31e6ecbcdcc180853",
+      "snapshot_digest": "sha256:b5b90f2af47b60ad2d068b4f1ef06b881c71d50eca06f666fb42d80ae9a40d7b",
+      "path": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md"
+    },
+    "git-object://7a5508033d068e3388b08561a6aeb1309ff0261a": {
+      "retrieval_uri": "git-object://7a5508033d068e3388b08561a6aeb1309ff0261a",
+      "snapshot_digest": "sha256:90f2ea894ec2dcf08cde73f3f7d53c417309babccb1e74b95f0bc29ce3de88a7",
+      "path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md"
+    },
+    "git-object://bba7f9d2babf4069fa38a7e4e491836da6ce170f": {
+      "retrieval_uri": "git-object://bba7f9d2babf4069fa38a7e4e491836da6ce170f",
+      "snapshot_digest": "sha256:26e3aca553fafecfed34f740d145c9fa463cc7f2124da8b91060d5150b927871",
+      "path": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md"
+    },
+    "git-object://898683d06225117291e8f4c4cd1a43ec6690d014": {
+      "retrieval_uri": "git-object://898683d06225117291e8f4c4cd1a43ec6690d014",
+      "snapshot_digest": "sha256:c031ac0f742097b4f1a46f632cd0286e7e7fe2014fea2945e67e66825c2417ee",
+      "path": "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md"
+    },
+    "git-object://e9e76b298e146f79496b817f5d0f52c11ad9d9a6": {
+      "retrieval_uri": "git-object://e9e76b298e146f79496b817f5d0f52c11ad9d9a6",
+      "snapshot_digest": "sha256:d9602ab6411a79366892e2a026c245ccf80a09e1aa7f10de0606d5ea05676c62",
+      "path": "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md"
+    },
+    "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed": {
+      "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed",
+      "final_url": "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed",
+      "retrieved_at": "2026-12-22T18:07:57.124896+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:57ada4ef43aea59a0ff3bc8ef9802edc3f8c7c1174f291dd0dfc84399c572baa",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "CopyOn this page\nCertification\nResources Allowed: All LF Certification Programs\n\nClick on your exam title to see the specific resources allowed during your exam:\n\nLinux Foundation Certified System Administrator (LFCS )\n\nCertified Kubernetes Administrator (CKA)\n\nCertified Kubernetes Application Developer (CKAD)\n\nCertified Kubernetes Security Specialist (CKS)\n\nIstio Certified Associate (ICA)\n\nCertified Cloud Native Platform Engineer (CNPE)\n\nCertified Kubernetes Network Engineer (CKNE)\n\nCandidates are NOT PERMITTED to access tools, resources or external sites when taking the Linux Foundation Multiple Choice OR SkillCred Exams.\nLinux Foundation Certified System Administrator (LFCS) \nThe following tools and resources are allowed during the Exam as long as they are used by Candidate to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered (resources that cannot be accessed from within the terminal are not allowed):\n\nMan pages\n\nDocuments installed by the distribution (i.e. /usr/share and its subdirectories)\n\nPackages that are part of the distribution (may also be installed by Candidate if not available by default)\nIf you decide to install packages (not required to complete tasks) to your exam environment, you will want to be familiar with standard package managers (apt, dpkg, dnf, and yum).\nCertified Kubernetes Administrator (CKA) & Certified Kubernetes Application Developer (CKAD)\nThe following tools and resources are allowed during the exam as long as they are used by candidates to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered.\nDuring the exam, candidates may:\n\nUse the browser within the VM to access the following documentation: \n\nKubernetes Documentation https://kubernetes.io/docs\nNote that using the search function on https://kubernetes.io/docs/ is allowed, but you must not open external search results.\n\nKubernetes Blog https://kubernetes.io/blog/ \n\nHelm Documentation https://helm.sh/docs \n\nTask-specific documentation provided in the Quick Reference box. This includes links to documentation for various tools that might be needed to solve a task. \n\nCKA only: Gateway API Documentation https://gateway-api.sigs.k8s.io\n\nThis includes all available language translations (e.g. https://kubernetes.io/zh/docs/).\nHowever, we recommend using the English version of the documentation, as it is the most up-to-date. Localized documentation may not reflect the latest changes and is not updated with every release.\n\nReview the Exam content instructions that are presented in the command line terminal\n\nReview Documents installed by the distribution (i.e. /usr/share and its subdirectories)\n\nUse packages that are part of the distribution (may also be installed by Candidate if not available by default)\nCertified Kubernetes Security Specialist (CKS)\nThe following tools and resources are allowed during the exam as long as they are used by candidates to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered.\nDuring the exam, candidates may:\n\nUse the browser within the VM to access the following documentation:\n\nKubernetes Documentation: https://kubernetes.io/docs/\nNote that using the search function on https://kubernetes.io/docs/ is allowed, but you must not open external search results.\n\nKubernetes Blog: https://kubernetes.io/blog/\n\nFalco documentation https://falco.org/docs/\n\nBom documentation https://kubernetes-sigs.github.io/bom/cli-reference/ \n\netcd documentation https://etcd.io/docs/\n\nNGINX Ingress Controller Documentation https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/\n\nCilium Documentation https://docs.cilium.io/\n\nIstio Documentation https://istio.io/latest/docs/\n\nTask-specific documentation provided in the Quick Reference box. This may include links to the official Kubernetes documentation or other resources that might be needed to solve a task\n\nThis includes all available language translations (e.g. https://kubernetes.io/zh/docs/). However, we recommend using the English version of the documentation, as it is the most up-to-date. Localized documentation may not reflect the latest changes and is not updated with every release.\n\nReview the Exam content instructions that are presented in the command line terminal\n\nReview Documents installed by the distribution (i.e. /usr/share and its subdirectories)\n\nUse packages that are part of the distribution (may also be installed by Candidate if not available by default)\nIstio Certified Associate (ICA)\nThe following tools and resources are allowed during the exam as long as they are used by candidates to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered.\nDuring the exam, candidates may:\n\nUse the browser within the VM to access the following documentation:\n\nIstio Documentation https://istio.io/docs/\nNote that using the search function https://istio.io/search/ is allowed, but you must not open external search results.\n\nIstio Blog https://istio.io/blog/\n\nKubernetes Documentation: https://kubernetes.io/docs/\nNote that using the search function on https://kubernetes.io/docs/ is allowed, but you must not open external search results.\n\nTask-specific documentation provided in the Quick Reference box. This includes links to documentation for various tools that might be needed to solve a task. \n\nThis includes all available language translations (e.g. https://kubernetes.io/zh/docs/).\nHowever, we recommend using the English version of the documentation, as it is the most up-to-date. Localized documentation may not reflect the latest changes and is not updated with every release.\n\nReview the Exam content instructions that are presented in the command line terminal\n\nReview Documents installed by the distribution (i.e. /usr/share and its subdirectories)\n\nUse packages that are part of the distribution (may also be installed by Candidate if not available by default)\nCertified Cloud Native Platform Engineer (CNPE)\nThe following tools and resources are allowed during the exam as long as they are used by candidates to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered.\nDuring the exam, candidates may:\n\nUse the browser within the VM to access the following: \n\nKubernetes Documentation https://kubernetes.io/docs\nNote that using the search function on https://kubernetes.io/docs/ is allowed, but you must not open external search results.\n\nKubernetes Blog https://kubernetes.io/blog/ \n\nTask-specific documentation provided in the Quick Reference box. This includes links to documentation for various tools that might be needed to solve a task. The list of tools that may be included in the exam can be found in Important Instructions.\n\nThis includes all available language translations (e.g. https://kubernetes.io/zh/docs/).\nHowever, we recommend using the English version of the documentation, as it is the most up-to-date. Localized documentation may not reflect the latest changes and is not updated with every release.\n\nReview the Exam content instructions that are presented in the command line terminal\n\nReview Documents installed by the distribution (i.e. /usr/share and its subdirectories)\n\nUse packages that are part of the distribution (may also be installed by Candidate if not available by default)\nCertified Kubernetes Network Engineer (CKNE)\nThe following tools and resources are allowed during the exam as long as they are used by candidates to work independently on exam tasks (i.e. not used for 3rd party assistance or research) and are accessed from within the Linux server terminal on which the Exam is delivered.\nDuring the exam, candidates may:\n\nUse the browser within the VM to access the following: \n\nKubernetes Documentation https://kubernetes.io/docs\nNote that using the search function on https://kubernetes.io/docs/ is allowed, but you must not open external search results.\n\nKubernetes Blog https://kubernetes.io/blog/ \n\nCilium Documentation https://docs.cilium.io/\n\nIstio Documentation https://istio.io/latest/docs/\n\nTask-specific documentation provided in the Quick Reference box. This includes links to documentation for various tools that might be needed to solve a task. The list of tools that may be included in the exam can be found in Important Instructions.\n\nThis includes all available language translations (e.g. https://kubernetes.io/zh/docs/).\nHowever, we recommend using the English version of the documentation, as it is the most up-to-date. Localized documentation may not reflect the latest changes and is not updated with every release.\n\nReview the Exam content instructions that are presented in the command line terminal\n\nReview Documents installed by the distribution (i.e. /usr/share and its subdirectories)\n\nUse packages that are part of the distribution (may also be installed by Candidate if not available by default)\n\nPreviousTaking an Exam\nNextMultiple Choice Exams: Frequently Asked Questions\n\nLast updated 2 months ago\n\nWas this helpful?",
+      "text_extraction": "html-main-v1"
+    },
+    "git-object://cafd92710f9e923d664d9195025dd695450de511": {
+      "retrieval_uri": "git-object://cafd92710f9e923d664d9195025dd695450de511",
+      "snapshot_digest": "sha256:258ca621b7148af265c80d47c26c6b47f65a10dce99d97f85fb119b4d9784601",
+      "path": "docs/pins/kubernetes.yaml"
+    },
+    "git-object://e9b2ebec065add782aa7e894bb8f81813dfa83f3": {
+      "retrieval_uri": "git-object://e9b2ebec065add782aa7e894bb8f81813dfa83f3",
+      "snapshot_digest": "sha256:52e39c14d04bb15d8cd2a989c7c78f1ec176584442bb41975803451f0865d039",
+      "path": "scripts/quality/exam-version-marker.mjs"
+    },
+    "https://github.com/cncf/curriculum/blob/main/ckne/README.md": {
+      "retrieval_uri": "https://github.com/cncf/curriculum/blob/main/ckne/README.md",
+      "final_url": "https://github.com/cncf/curriculum/blob/main/ckne/README.md",
+      "retrieved_at": "2026-12-22T18:07:57.196368+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:c63d694fba6235fa5b226ad60ecafe399a2dab9edb24e910e2a76ed6cc1a8a9e",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "cncf\ncurriculum\n\nRepository navigation\n\nCode\nIssues\nPull requests\nActions\nProjects\nSecurity and quality\nInsights\n\nMore items\n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n\n \n\nFilesExpand file tree\n\nmain\n\nBreadcrumbs\ncurriculum\n/ckne\n/\nREADME.mdCopy path\n\nBlame\nMore file actions\n\nBlame\nMore file actions\n\n \n\nLatest commit\n \n\nHistoryHistory\n\nHistory\n\n64 lines (45 loc) · 2.48 KB\n\nmain\n\nBreadcrumbs\ncurriculum\n/ckne\n/\nREADME.mdCopy pathTop\n\nFile metadata and controls\n\nPreview\n\nCode\n\nBlame\n\n64 lines (45 loc) · 2.48 KB\n\nRaw\nCopy raw file\nDownload raw fileOutline\nEdit and raw actions\n\nCertified Kubernetes Network Engineer (CKNE) Curriculum\n\nExam Description\n\nThe CKNE certification is designed to validate a candidate’s ability to design, secure, and troubleshoot networking across production Kubernetes clusters.\n\nIt demonstrates proficiency in CNI plugins and IP address management, service networking and DNS, advanced traffic management, network security and policy, and network observability.\n\nThe certification is intended for platform engineers, SREs, and other IT professionals who run Kubernetes networking in production. It assumes CKA-level Kubernetes administration skills.\n\nMore information about the exam can be found on the Linux Foundation Training website.\n\nDomains & Weighting\n\nDomain\nWeight\n\nCore Infrastructure and CNI\n15%\n\nService Networking and DNS\n25%\n\nAdvanced Traffic Management\n20%\n\nNetwork Security and Policy\n25%\n\nObservability\n15%\n\nCompetencies\n\nThe competencies below are taken from the current curriculum PDF.\n\nCore Infrastructure and CNI (15%)\n\nInstalling and Configuring CNI Plugins\n\nManaging IPAM and Pod CIDR Allocation\n\nUsing Linux Tools (iptables, ip, tcpdump) for Packet-level Issues\n\nTroubleshooting Pod Connectivity (DNS, pod-to-pod)\n\nConfiguring Multi-interface Pods\n\nService Networking and DNS (25%)\n\nConfiguring L4 Services\n\nUnderstanding kube-proxy and CNI Alternatives\n\nCustomizing coreDNS for Services\n\nTroubleshooting Service Network Traffic\n\nConfiguring Pod Endpoint Availability\n\nManaging Traffic with the Gateway API (Gateway, HTTPRoutes)\n\nAdvanced Traffic Management (20%)\n\nOptimizing LLM Traffic\n\nImplementing Routing to Expose Networks\n\nConfiguring Egress Gateways for Cluster Exit Traffic\n\nImplementing Cross Cluster Service Discovery and Load Balancing\n\nNetwork Security and Policy (25%)\n\nSecuring Traffic with Network Policies\n\nImplementing Node and Pod Level Encryption\n\nManaging TLS Certificates for Gateway API\n\nImplementing Pod-level Authentication and Authorization\n\nObservability (15%)\n\nAnalyzing Network Health Using Metrics\n\nTroubleshooting End-to-End Network Performance with Tracing\n\nAuditing Traffic with Logs\n\nContributions\n\nThis curriculum is the result of a community-driven effort, with contributions from subject matter experts across the cloud native ecosystem.",
+      "text_extraction": "html-main-v1"
+    }
+  },
+  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
+  "coverage_waivers": [
+    {
+      "claim_id": "P1-05",
+      "kind": "link",
+      "literal": "/k8s/ckne/part0-exam-readiness/",
+      "reason": "The link is in another sentence on the same page line, and the claim for that sentence carries its source."
+    },
+    {
+      "claim_id": "P1-06",
+      "kind": "link",
+      "literal": "/k8s/ckne/part0-exam-readiness/",
+      "reason": "The link is in another sentence on the same page line, and the claim for that sentence carries its source."
+    }
+  ]
+}
