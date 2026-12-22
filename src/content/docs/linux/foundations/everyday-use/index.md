@@ -6,9 +6,9 @@ sidebar:
 ---
 **The practical Linux skills you need before going deep.**
 
-You've finished Zero to Terminal — you know what a terminal is and can run basic commands. Now it's time to build real muscle memory with the tools you'll use every single day as a DevOps engineer.
+You can open a terminal and run basic commands. These five modules teach you to **investigate** with them: find the right line in a log, see why a command does not start, find out which process uses the memory, read what a service reported, and test a network connection step by step.
 
-These 5 modules bridge the gap between "I can use a terminal" and "I understand how Linux works under the hood." Minimal theory, focused on the practical mental models you need — hands-on practice with the tools that matter.
+Each module explains the idea behind the tools first and ends with an exercise on your own machine. How the kernel does all this comes later, in System Essentials.
 
 ---
 
@@ -28,8 +28,23 @@ These are planning estimates copied from the five module headers, not measured l
 
 ## Prerequisites
 
-- [Zero to Terminal](../../../prerequisites/zero-to-terminal/) — all 10 modules
+- [Zero to Terminal](../../../prerequisites/zero-to-terminal/) — the whole track
+- A Linux system you may change, with an ordinary user account that can use `sudo`: a virtual machine, or [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) on Windows
+
+## Which Module First?
+
+Take them in order. Module 0.1 teaches the pipes and `grep` searches that all later modules use. Module 0.3 requires 0.1, Module 0.4 requires 0.3, and Module 0.5 requires 0.2 and 0.4.
+
+If you already work in a shell every day, try the exercises of 0.1 and 0.2 first. If you can solve them without the hints, start with 0.3.
 
 ## What's Next
 
-After completing Everyday Use, you're ready for [System Essentials](../system-essentials/) — where you'll learn how Linux actually works under the hood.
+Continue with [System Essentials](../system-essentials/). It goes below the commands: how the kernel, processes and the filesystem work. Its Module 1.4 takes the permissions from Module 0.2 further.
+
+## Sources
+
+Each module lists the sources for its own claims. These references cover the tools in this section:
+
+- [Linux man-pages online](https://man7.org/linux/man-pages/index.html): the manual page for almost every command used here. On your own machine, `man find` shows the version that is installed.
+- [GNU Bash Manual](https://www.gnu.org/software/bash/manual/): wildcards, redirection, pipes, startup files and aliases.
+- [systemd manual pages](https://www.freedesktop.org/software/systemd/man/latest/): `systemctl` and `journalctl`.

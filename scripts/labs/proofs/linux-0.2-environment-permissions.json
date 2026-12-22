@@ -1,0 +1,346 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.2-environment-permissions.md",
+  "page_sha256": "17d4f5d70224608d87d19ab6059666389a093842e52c824b84f53cdacd27e0ee",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 300,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Decide What a Child Process Receives",
+      "line": 629,
+      "lang": "bash",
+      "sha256": "40cdb40b662dd50376016b50bba391e0b453a56bbc8be177dd78911bbcb5d36b",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "test \"$(id -u)\" -ne 0",
+        "test -n \"$USER\"",
+        "test ! -e ~/lab-project"
+      ],
+      "expect_output": [
+        "at the prompt: kubedojo-lab\n",
+        "in a child: []\n",
+        "in a child: [only-once]\n",
+        "in a child: [kubedojo-lab]\n"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Decide What a Child Process Receives",
+      "line": 647,
+      "lang": "text",
+      "sha256": "717338e7b03f9937bd68378d1f93bbe42164e519e05bc53e4c18d79cd4d682bc",
+      "run": "skip",
+      "reason": "Expected output, not a command. The block above it is run and checked for this text."
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Decide What a Child Process Receives",
+      "line": 659,
+      "lang": "bash",
+      "sha256": "2ae763173c30e0d588e24d69f59f3948dcbc9f604d0bd4bb5602ce02316a53e9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-lab\n"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Make a Shortcut Permanent",
+      "line": 667,
+      "lang": "text",
+      "sha256": "5ad3a777c96f34704264ca05bd31d6145d79cd4afecda09ef641e2bebe71d01e",
+      "run": "skip",
+      "reason": "The two marker lines to put around the change, not a command. Block 5 writes them."
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Make a Shortcut Permanent",
+      "line": 681,
+      "lang": "bash",
+      "sha256": "7268c0a77733ee69ecac71dd7eb1754a28301975ed279915878196644f1ec850",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! grep -q 'kubedojo lab' ~/.bashrc"
+      ],
+      "verify": [
+        "test \"$(grep -c 'kubedojo lab' ~/.bashrc)\" -eq 2"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Make a Shortcut Permanent",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "d6e5ab892d37f1e3bcc5ccfc682fa34cdbf2d06fa469ebd0ea3591dbec109023",
+      "run": "skip",
+      "reason": "The harness shell is not interactive, and Ubuntu's ~/.bashrc stops at once in such a shell, as the page explains. Block 7 proves the alias in a new interactive shell; the run in a terminal is recorded in the pull request."
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Make a Shortcut Permanent",
+      "line": 701,
+      "lang": "bash",
+      "sha256": "6ba996ebc2af130290da14671de1b9cb732f7740c8620f25cb6e8e8fa71b2265",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "k is aliased to `kubectl'"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: One Script, Two Failures",
+      "line": 711,
+      "lang": "bash",
+      "sha256": "7c020534a522d63fc3e1006da407a1af4c6337c1de5fc433881bec3db338cac7",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! command -v deploy.sh"
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "deploy.sh: command not found"
+          ]
+        },
+        {
+          "statement": 5,
+          "output": [
+            "./deploy.sh: Permission denied"
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(( 0$(stat -c %a ~/lab-project/scripts/deploy.sh) & 0111 ))\" -eq 0",
+        "! type deploy.sh"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: One Script, Two Failures",
+      "line": 735,
+      "lang": "bash",
+      "sha256": "7ac333ebc37edbdb3c39ebab09d2d4e8792f3c937864e9b02c30465a892fff3c",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "-rwx",
+        "Deploying kubedojo-lab...\n"
+      ],
+      "verify": [
+        "test \"$(( 0$(stat -c %a ~/lab-project/scripts/deploy.sh) & 0111 ))\" -eq 64"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: One Script, Two Failures",
+      "line": 743,
+      "lang": "bash",
+      "sha256": "df7424a936784c1d2b8257860162c1f2861209efd57f426d3172d57d802acd78",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "/lab-project/bin/deploy.sh\n",
+        "Deploying kubedojo-lab...\n"
+      ],
+      "verify": [
+        "test \"$PWD\" = \"$HOME\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: One Script, Two Failures",
+      "line": 756,
+      "lang": "bash",
+      "sha256": "aceb983741d1b103b6ecc0cf6754b2413ce2edff9bb4ec9dc2b31a1da96860a5",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Deploying kubedojo-lab...\n",
+        "-rwx",
+        "/lab-project/scripts/deploy.sh\n"
+      ],
+      "verify": [
+        "test \"$PWD\" = /tmp"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
+      "line": 766,
+      "lang": "bash",
+      "sha256": "fb379e97bbbf7199829343550430003d5a389de64d656f6c4cbda122d3ef9fb8",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test -s ~/lab-project/secrets/db.env"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
+      "line": 780,
+      "lang": "bash",
+      "sha256": "53024cc87a56b926ae77db63e591c39000957ff7fd88bb62d2b599d2bef16a9b",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "secrets/db.env: Permission denied"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
+      "line": 787,
+      "lang": "bash",
+      "sha256": "925fe54bccb24f734833544afffce3c5242aa6e3d7368ae3de5dfa90b6d274c6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "drw------- "
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
+      "line": 793,
+      "lang": "bash",
+      "sha256": "5e6787461dc0257360350961a2471cd9ef098f52cefb23cca4ffc681c1eca7d2",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(stat -c %a ~/lab-project/secrets)\" = 700"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
+      "line": 802,
+      "lang": "bash",
+      "sha256": "a03106668cfbe846ce2495dd6596d0d3583fbf59fd610c53792ec5f7073316e9",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "DB_PASSWORD=example-password\n",
+        "drwx------ ",
+        "-rw------- "
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: The Settings That Cannot Be Saved",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "1a16608c373eb6c007a39112aa29f749260a440d879b062491ffaf043628b330",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "app.conf: Permission denied"
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(stat -c %U ~/lab-project/config/app.conf)\" = root",
+        "test \"$(cat ~/lab-project/config/app.conf)\" = \"region=eu\""
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: The Settings That Cannot Be Saved",
+      "line": 825,
+      "lang": "bash",
+      "sha256": "4acef6192dbab4cc70e2a29bd4b66980773e3908b3883608c982e47e37a6b241",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "-rw-r--r-- 1 root root "
+      ],
+      "verify": [
+        "test -O ~/lab-project/config"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: The Settings That Cannot Be Saved",
+      "line": 833,
+      "lang": "bash",
+      "sha256": "900d6488edeafa3f13c16b7d8b343fbdcd55a2d77b62fefb91410e514f746d5a",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test -O ~/lab-project/config/app.conf"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 5: The Settings That Cannot Be Saved",
+      "line": 843,
+      "lang": "bash",
+      "sha256": "77ca312a93199fd62533598cbdab8e7c57852b303d8e1f1ff4a24f0e332a104f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "region=eu\ndebug=true\n",
+        "-rw-r--r-- "
+      ],
+      "verify": [
+        "test \"$(stat -c %a ~/lab-project/config/app.conf)\" = 644"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Diagnose From the Evidence",
+      "line": 854,
+      "lang": "text",
+      "sha256": "c1905a738b5ba1c5bf7db81e2880bfbba53be701729e9867cc6a6ae54c9a4715",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. The recorded run is in the pull request."
+    },
+    {
+      "n": 22,
+      "heading": "Diagnose From the Evidence",
+      "line": 871,
+      "lang": "text",
+      "sha256": "a6a65c26b254fd55bfc39c108e2351701716016f5cb0910919d51f74233c0adb",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. The recorded run is in the pull request."
+    },
+    {
+      "n": 23,
+      "heading": "Diagnose From the Evidence",
+      "line": 887,
+      "lang": "text",
+      "sha256": "96acde5193e399a4a7287b4bbe4e08f597a63ebdbbe6147285f94498ff62f8bc",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. It needs a second login session after a group change. The recorded run is in the pull request."
+    },
+    {
+      "n": 24,
+      "heading": "Cleanup",
+      "line": 915,
+      "lang": "bash",
+      "sha256": "2588c79dcb0051520c92f29dae9594e0c4018cddf83d8b4e7e571b5fc3f6ed37",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test ! -e ~/lab-project",
+        "! grep -q 'kubedojo lab' ~/.bashrc",
+        "! bash -ic 'type k'"
+      ]
+    }
+  ]
+}
