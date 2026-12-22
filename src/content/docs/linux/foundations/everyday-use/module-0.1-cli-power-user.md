@@ -737,7 +737,7 @@ Someone added a file named `sales 2024.csv`. `xargs` splits its input at white s
 
 ## Hands-On Exercise: The Server Investigation
 
-You investigate a short outage on a small server. You have three current logs, an archive with older files, and one question: what failed first, and what followed? Do the tasks in order, and try each one before you open the solution.
+You investigate a short outage on a small server. You have three current logs, an archive with older files, and one question: what failed first, and what followed? Do the tasks in order. Try each one first, open the hint if you are stuck, and compare with the solution at the end. The check after each task works on **your** result.
 
 Use an ordinary user account. As root, Task 8 behaves differently, because root can read every file.
 
@@ -787,7 +787,13 @@ echo "This is a config file" > ~/investigation/config.txt
 echo "Important notes here" > ~/investigation/notes.txt
 ```
 
-**Task 1:** Use a wildcard to list only the `.log` files in `~/investigation/logs/`.
+**Task 1:** List only the three `.log` files in `~/investigation/logs/`, with one command and one wildcard.
+
+<details>
+<summary>Hint</summary>
+
+The shell can match every name that ends in `.log`. See section 1.
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -799,20 +805,44 @@ ls ~/investigation/logs/*.log
 The shell replaces the pattern with three names: `app.log`, `db.log` and `web.log`, each with its full path.
 </details>
 
+**Check:** this counts what is in the directory. Your list should have the same number of lines.
+
+```bash
+ls ~/investigation/logs | wc -l
+```
+
 **Task 2:** Collect every line that contains `ERROR` from those three files in `~/investigation/all_errors.txt`.
+
+<details>
+<summary>Hint</summary>
+
+`grep` accepts several files, so the wildcard from Task 1 works again. The result belongs in a new file, not at the end of an old one.
+</details>
 
 <details>
 <summary>Solution</summary>
 
 ```bash
 grep "ERROR" ~/investigation/logs/*.log > ~/investigation/all_errors.txt
-wc -l < ~/investigation/all_errors.txt
 ```
 
-The file has 10 lines. Each one starts with the name of the log it came from, because `grep` searched more than one file.
+Each line starts with the name of the log it came from, because `grep` searched more than one file.
 </details>
 
-**Task 3:** Show how many `ERROR` lines each file has, without showing the lines.
+**Check:** the first number should be 10. The second counts lines without `ERROR` and should be 0.
+
+```bash
+wc -l < ~/investigation/all_errors.txt
+grep -v "ERROR" ~/investigation/all_errors.txt | wc -l
+```
+
+**Task 3:** Show how many `ERROR` lines each of the three files has, without showing the lines.
+
+<details>
+<summary>Hint</summary>
+
+You do not need `wc`. One `grep` option replaces the lines with a count for each file.
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -830,7 +860,9 @@ Expected output, with your own home directory:
 ```
 </details>
 
-**Task 4:** Find the `ERROR` lines that mention "database" or "memory" in any spelling, and show one line of context before each match.
+**Check:** your three numbers should add up to the 10 lines from Task 2.
+
+**Task 4:** Find the `ERROR` lines that mention "database" or "memory" in any spelling, with one line of context before each match. Save the result in `~/investigation/context.txt`.
 
 <details>
 <summary>Hint</summary>
@@ -842,7 +874,8 @@ Expected output, with your own home directory:
 <summary>Solution</summary>
 
 ```bash
-grep -i -B 1 -E "ERROR.*(database|memory)" ~/investigation/logs/*.log
+grep -i -B 1 -E "ERROR.*(database|memory)" ~/investigation/logs/*.log > ~/investigation/context.txt
+cat ~/investigation/context.txt
 ```
 
 Expected output, shortened to the file names:
@@ -861,7 +894,20 @@ web.log:2024-03-15 08:07:15 ERROR OutOfMemoryError: heap space exhausted
 A colon after the file name marks a match, and a dash marks a context line. `grep -B 1 "ERROR" ... | grep -i -E "database|memory"` does not solve this task: the second `grep` removes every context line that does not contain one of the words.
 </details>
 
-**Task 5:** Use `find` to list all `.txt` files under `~/investigation`.
+**Check:** three matches with one context line each. Both numbers should be 3. If the second is 0, your context lines were filtered out.
+
+```bash
+grep -c "ERROR" ~/investigation/context.txt
+grep -c "INFO" ~/investigation/context.txt
+```
+
+**Task 5:** Use `find` to list every `.txt` file under `~/investigation`, at any depth. Do not list directories.
+
+<details>
+<summary>Hint</summary>
+
+You need a start path and two tests, one for the type and one for the name. Remember the quotes.
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -870,10 +916,16 @@ A colon after the file name marks a match, and a dash marks a context line. `gre
 find ~/investigation -type f -name "*.txt"
 ```
 
-It lists `config.txt`, `notes.txt` and the `all_errors.txt` you made in Task 2. The order can differ.
+It lists `config.txt`, `notes.txt`, and the two files you made, `all_errors.txt` and `context.txt`. The order can differ.
 </details>
 
-**Task 6:** Did the errors come at a steady rate or in bursts? Count the `ERROR` lines per minute across the three files.
+**Check:** all the `.txt` files are directly in `~/investigation`, so this simpler command should show the same number of names as yours.
+
+```bash
+ls ~/investigation/*.txt | wc -l
+```
+
+**Task 6:** Did the errors come at a steady rate or in bursts? Count the `ERROR` lines per minute across the three files, and answer in one sentence.
 
 <details>
 <summary>Hint</summary>
@@ -898,7 +950,15 @@ Expected output:
 There were two separate bursts of five errors, with five minutes between them. The first starts with connection problems, the second with a full disk and memory errors. The counts tell you where to look; they do not prove that one burst caused the other.
 </details>
 
+**Check:** your counts should again add up to 10. If every count is 1, you are still counting whole lines or full times.
+
 **Task 7:** Write one pipeline that takes the `ERROR` lines from all three files, puts them in time order, keeps the last five, and saves them in `~/investigation/recent_critical.txt`.
+
+<details>
+<summary>Hint</summary>
+
+Three stages: select, order, cut off. `sort` compares lines from their first character, so each line must begin with the date.
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -921,6 +981,13 @@ Expected output:
 Without `-h`, each line would start with a file name, and `sort` would order by file instead of by time.
 </details>
 
+**Check:** the file should have 5 lines, each starting with the date. `cut` shows the times, which should never go backward.
+
+```bash
+wc -l < ~/investigation/recent_critical.txt
+cut -d' ' -f1,2 ~/investigation/recent_critical.txt
+```
+
 **Task 8:** Was this the first time? Search **every** `.log` file under `~/investigation`, including the archive, for "timeout" or "timed out". Save the matching lines in `timeouts.txt` and all error messages in `skipped.txt`, both in `~/investigation`. Then decide whether the search was complete.
 
 <details>
@@ -934,8 +1001,6 @@ One file name contains a space, so use the null-separated form of `find` and `xa
 
 ```bash
 find ~/investigation -type f -name "*.log" -print0 | xargs -0 -r grep -H -i -E "timeout|timed out" > ~/investigation/timeouts.txt 2> ~/investigation/skipped.txt || echo "Something went wrong: read skipped.txt"
-cat ~/investigation/timeouts.txt
-cat ~/investigation/skipped.txt
 ```
 
 `||` runs the command after it only when the pipeline before it reports a failure, and a pipeline reports the result of its last command. Here `grep` could not read one file, `xargs` passed that on, and the message appears.
@@ -944,6 +1009,13 @@ cat ~/investigation/skipped.txt
 
 So the search was **not** complete. The correct report is: "Two timeouts today, at least one yesterday, and one archived file I could not read." You own that file, so `chmod u+r ~/investigation/archive/locked.log` lets you finish the search.
 </details>
+
+**Check:** read both files. You should have three matches, one of them from the archive. If `skipped.txt` mentions a file named `old.log`, the space has split a name in two.
+
+```bash
+cat ~/investigation/timeouts.txt
+cat ~/investigation/skipped.txt
+```
 
 ### Diagnose From the Evidence
 

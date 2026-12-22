@@ -17,7 +17,7 @@ These 5 modules bridge the gap between "I can use a terminal" and "I understand 
 | # | Module | Time | What You'll Learn |
 |---|--------|------|-------------------|
 | 0.1 | [The CLI Power User (Search & Streams)](module-0.1-cli-power-user/) | 70–100 min | Wildcards, redirects, pipes, `find`, `grep`, `xargs`, counting with `cut`, `sort`, `uniq` and `awk` |
-| 0.2 | [Environment & Permissions (Who You Are & Where You Are)](module-0.2-environment-permissions/) | 80–110 min | Environment variables, `$PATH`, startup files, file and directory permissions, ownership, `sudo` |
+| 0.2 | [Environment & Permissions (Who You Are & Where You Are)](module-0.2-environment-permissions/) | 80–110 min | $PATH, .bashrc, chmod, chown, sudo |
 | 0.3 | [Process & Resource Survival Guide](module-0.3-processes-resources/) | 90–120 min | ps, top, kill, background jobs, disk usage |
 | 0.4 | [Services & Logs Demystified](module-0.4-services-logs/) | 80–110 min | systemctl, journalctl, daemons |
 | 0.5 | [Everyday Networking Tools](module-0.5-networking-tools/) | 70–100 min | ping, curl, ss, dig, traceroute |
@@ -28,7 +28,7 @@ These are planning estimates copied from the five module headers, not measured l
 
 ## Prerequisites
 
-- [Zero to Terminal](../../../prerequisites/zero-to-terminal/) — the whole track
+- [Zero to Terminal](../../../prerequisites/zero-to-terminal/) — all 10 modules
 
 ## What's Next
 
