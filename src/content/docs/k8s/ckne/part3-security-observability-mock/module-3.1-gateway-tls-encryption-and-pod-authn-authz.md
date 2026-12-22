@@ -1017,10 +1017,10 @@ SECLAB_GW_IP=$(seclab -n edge get service edge-istio -o jsonpath='{.spec.cluster
 SECLAB_TLS=(--cacert /lab-ca/ca.crt)
 for seclab_name in gw.ckne.test:443 shared.ckne.test:443 audit.ckne.test:443 backend.edge.svc.cluster.local:8443; do SECLAB_TLS+=(--resolve "$seclab_name:$SECLAB_GW_IP"); done
 seclab_until 400 3 edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}"
-seclab_get edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}" -v 2>&1 | grep -E 'subjectAltName|issuer:|verify result|^Client sent|HTTP 4'
+seclab_get edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}" -v --stderr - | grep -E 'subjectAltName|issuer:|verify result|^Client sent|HTTP 4'
 ```
 
-Expected results: a `Certificate` for `gw.ckne.test`, issued by `lab-ca` and owned by the `Gateway`. The gateway's address is a host name, because the lab asks for a ClusterIP Service, so the client uses `--resolve` with that Service's address. The handshake verifies: `issuer: CN=ckne-lab-root-ca` and `subjectAltName: "gw.ckne.test" matches`. The answer is still an error, `HTTP 400` with `Client sent an HTTP request to an HTTPS server.` Which hop failed?
+Expected results: a `Certificate` for `gw.ckne.test`, issued by `lab-ca` and owned by the `Gateway`. The gateway's address is a host name, because the lab asks for a ClusterIP Service, so the client uses `--resolve` with that Service's address. The handshake verifies: `issuer: CN=ckne-lab-root-ca` and `subjectAltName: "gw.ckne.test" matches`. The answer is still an error, `HTTP 400` with `Client sent an HTTP request to an HTTPS server.` (`--stderr -` makes curl write its `-v` lines to the same output as the body, so `kubectl exec` cannot mix the two mid-line.) Which hop failed?
 
 <details>
 <summary>Check the hop</summary>
@@ -1197,7 +1197,7 @@ spec:
     - {name: backend-passthrough, port: 8443}
 EOF
 seclab_until 200 3 edge client https://backend.edge.svc.cluster.local:8443/hostname "${SECLAB_TLS[@]}"
-seclab_get edge client https://backend.edge.svc.cluster.local:8443/hostname "${SECLAB_TLS[@]}" -v 2>&1 | grep -E 'subjectAltName|issuer:|HTTP 200'
+seclab_get edge client https://backend.edge.svc.cluster.local:8443/hostname "${SECLAB_TLS[@]}" -v --stderr - | grep -E 'subjectAltName|issuer:|HTTP 200'
 seclab -n edge get gateway edge -o jsonpath='{range .status.listeners[*]}{.name}: {.attachedRoutes} route(s){"\n"}{end}'
 ```
 
