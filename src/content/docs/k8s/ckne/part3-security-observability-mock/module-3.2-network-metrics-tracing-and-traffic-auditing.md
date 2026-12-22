@@ -2027,4 +2027,4 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 3.3 (not yet published) is a timed rehearsal of the whole exam, with tasks from all five domains. Until it is published, use the study map in the [CKNE track overview](/k8s/ckne/) to find the domain where you are slowest.
+[Module 3.3: CKNE Full Mock Exam](/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam/) is a timed rehearsal of the whole exam, with tasks from all five domains.

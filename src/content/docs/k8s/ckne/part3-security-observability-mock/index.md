@@ -14,9 +14,7 @@ The exam runs Kubernetes {{exam-version ckne}}. The modules assume the skills fr
 |---|--------|--------------|------|--------|
 | 3.1 | [Network Policies, Gateway TLS, Encryption & Pod AuthN/AuthZ](module-3.1-gateway-tls-encryption-and-pod-authn-authz/) | Securing traffic with network policies; node and Pod level encryption; TLS certificates for the Gateway API; Pod-level authentication and authorization | 60-75 min | Published |
 | 3.2 | [Network Observability: Metrics, End-to-End Tracing & Traffic Auditing](module-3.2-network-metrics-tracing-and-traffic-auditing/) | Network health metrics; end-to-end tracing; auditing traffic with logs | 60-75 min | Published |
-| 3.3 | CKNE Full Mock Exam | All 22 competencies, timed | - | Unpublished |
-
-Take the modules in order. Module 3.2 audits the kinds of policies that Module 3.1 builds.
+| 3.3 | [CKNE Full Mock Exam](module-3.3-full-mock-exam/) | All five domains, 16 timed and graded tasks | 120 min | Published |
 
 ## Before you start
 
@@ -31,13 +29,13 @@ The labs of Modules 3.1 and 3.2 run on a local kind cluster and are proved end t
 
 ## Where to go next
 
-- Start with [Module 3.1](module-3.1-gateway-tls-encryption-and-pod-authn-authz/), then [Module 3.2](module-3.2-network-metrics-tracing-and-traffic-auditing/).
-- Module 3.3, the timed rehearsal, is not published yet. Until it is, take the domain where you are slowest from the [study map on the track hub](/k8s/ckne/#study-map), and set yourself a time limit with the pacing plan from [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/).
-- To go deeper into one tool, continue with the [CCA](/k8s/cca/) track for Cilium or the [ICA](/k8s/ica/) track for Istio.
+Take the modules in order, and leave [Module 3.3](module-3.3-full-mock-exam/) for the end: it tests all five domains, not only this part. Its last section links each task to the module that teaches it, so a missed task tells you what to repeat. When your score holds up, go back to [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) for the exam's own rules and environment. The [track hub](/k8s/ckne/) has the study map for everything else.
+
+To go deeper into one tool, continue with the [CCA](/k8s/cca/) track for Cilium or the [ICA](/k8s/ica/) track for Istio.
 
 ## Sources
 
-Checked on 2026-12-22.
+Both pages were checked on 2026-12-22.
 
-- [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md): the two domains, their weights of 25% and 15%, and the names of their competencies.
+- [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md): the two domains, their weights of 25% and 15%, and the competency names.
 - [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne): the Kubernetes version of the exam environment.

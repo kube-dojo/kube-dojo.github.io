@@ -7,7 +7,7 @@ sidebar:
 > **Certified Kubernetes Network Engineer** - Design, secure and troubleshoot networking across Kubernetes clusters in a hands-on exam.
 
 :::caution[Track in progress]
-The CKNE lessons are still being written. This page already maps all 22 official competencies to KubeDojo lessons you can read today. **None of the linked lessons is accepted yet**: a lesson is accepted once its sources, its teaching and any lab have passed our separate reviews. Check commands and versions against the official documentation as you study.
+All CKNE modules are published, and their reviews are still under way. This page maps all 22 official competencies to KubeDojo lessons you can read today. **None of the linked lessons is accepted yet**: a lesson is accepted once its sources, its teaching and any lab have passed our separate reviews. Check commands and versions against the official documentation as you study.
 :::
 
 ## Use This Page To
@@ -71,9 +71,7 @@ All required certifications must be active at the same time. If you will not hol
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) published, not yet accepted |
 | [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
 | [Part 2: Advanced Traffic Management](/k8s/ckne/part2-advanced-traffic/) | Domain 3 | 20% | Modules 2.1, 2.2 and 2.3 published, not yet accepted |
-| [Part 3: Network Security, Observability & Mock Exam](/k8s/ckne/part3-security-observability-mock/) | Domains 4 and 5, plus a timed rehearsal | 40% | Modules 3.1 and 3.2 published, not yet accepted; Module 3.3 unpublished |
-
-Planned module numbers appear in the study map so that you can see where each topic will land. They become links when the modules are published.
+| [Part 3: Network Security, Observability & Mock Exam](/k8s/ckne/part3-security-observability-mock/) | Domains 4 and 5, plus a [timed mock exam](/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam/) | 40% | Modules 3.1, 3.2 and 3.3 published, not yet accepted |
 
 ## Plan Your Time by Weight
 

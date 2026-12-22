@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "b0dd6982b433c4e821051baf57bdd68e5f14c271fd4748eb34656a6b9b93fa19",
+  "page_sha256": "b4be34c143dad295ef889f0d137a677dccdcad3f9e33917173ec53dd034b0c9b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [

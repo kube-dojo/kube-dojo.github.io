@@ -278,6 +278,8 @@ That difference decides which timeout can hurt you:
 | Stream idle timeout (an implementation setting) | Have *any* bytes moved recently? | Survives while tokens keep arriving, if the limit is longer than the wait for the *first* token | Fails if generation is longer than the limit, because it is silent |
 | Connection idle timeout (an implementation setting) | Has this connection been without *any request*? | Does not apply during a request | Does not apply during a request |
 
+The lab runs the first two timeouts. It does not run the connection idle timeout, so read that row as reasoning from the documentation.
+
 Envoy's own guidance follows from the table: its route timeout covers the whole response and defaults to 15 seconds, so for streaming responses set it to 0 or long enough, and use the idle timeout instead. Gateway API spells "no request timeout" as `request: "0s"`, and says that the behaviour of an *unset* timeout depends on the implementation. Set it deliberately on every LLM route, and set the idle limit deliberately too, because its default also varies. Envoy's own is 5 minutes, which can cut a long silent answer. Envoy Gateway v1.10 replaces that on a route with a request timeout: with one hour (or the request timeout, if longer), and with *no* idle limit at all when the request timeout is `"0s"`. <!-- exam-version-literal: example 1.10 -->
 
 A streamed response that hits the request timeout fails in a way that is easy to miss. The status line, `200`, was sent with the first token. When the proxy later cuts the stream, it cannot change that status. The client sees a `200`, part of an answer and a broken transfer. A dashboard that counts status codes counts a success. Look for the missing `[DONE]`, the client's transfer error, or the `UT` (upstream request timeout) flag in Envoy's access log.
@@ -305,6 +307,8 @@ Work out where the first attempt stopped:
 | Broke after tokens arrived | Yes | Not by the proxy: part of the answer was already delivered. The application decides |
 
 Envoy Gateway does not retry unless you configure it. When you do, its default conditions include any `503` as well as connection failures, so for generation routes name the conditions explicitly and keep them to failures that happen before the request is sent. A per-attempt timeout does not rescue a stream either: in Envoy, it applies only until the response starts.
+
+The lab configures no retries, so the retry advice here is reasoning from the HTTP standard and the gateway's documentation. Tasks 6 and 7 do show some of the failures themselves: a cut stream, a `504` and both kinds of `429`.
 
 ---
 
