@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "91f401930ec8ffd4daddac1d388c34aa5a17fd511bb8da993ffbd7067db23665",
+  "page_sha256": "348570bf9ca92a5618aad282fed41c27a5c3f27f5c024761a6f5cd75a911bff2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

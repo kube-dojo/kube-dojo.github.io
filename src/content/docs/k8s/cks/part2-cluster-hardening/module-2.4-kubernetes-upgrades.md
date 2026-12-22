@@ -568,6 +568,10 @@ kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | grep -o '"featureG
 # https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/
 ```
 
+:::caution[Kubernetes 1.38 difference]
+The CKS exam environment runs Kubernetes {{exam-version cks}}. Before you upgrade a cluster from 1.37 to 1.38, check the audit output above for these twelve gates, which the [1.38 release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#feature-gates-removed-for-long-stable-features) lists as removed: `DynamicResourceAllocation`, `NodeSwap`, `SeparateTaintEvictionController`, `PodSchedulingReadiness`, `MatchLabelKeysInPodAffinity`, `RelaxedEnvironmentVariableValidation`, `CustomResourceFieldSelectors`, `CRDValidationRatcheting`, `ExecProbeTimeout`, `SystemdWatchdog`, `KubeletTracing` and `SupplementalGroupsPolicy`. The features stay on; only the switches are gone. Remove these names from every `--feature-gates` flag and component configuration file before the upgrade. On a kubeadm cluster, also remove them from the `kubeadm-config`, `kubelet-config` and `kube-proxy` ConfigMaps in `kube-system`. The audit above does not read those, and `kubeadm upgrade` writes the control-plane manifests and the kubelet configuration [from the first two](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/). A 1.38 component rejects a removed gate with [`unrecognized feature gate`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/component-base/featuregate/feature_gate.go#L419-L422). The blog list is not complete, and the "Feature Gates (removed)" page did not list these twelve gates on 2026-12-22, so compare every gate you set with the 1.38 changelog, whose urgent upgrade notes name [`PodSchedulingReadiness`](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L229) and [`SeparateTaintEvictionController`](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L230). <!-- exam-version-literal: historical 1.37 1.38 -->
+:::
+
 ### Upgrade-notes snapshot
 
 Each release's CHANGELOG opens with "Urgent Upgrade Notes" that the project marks "you MUST read this before you upgrade". Because a cluster crosses every minor on the way, a move from 1.35 to 1.37 inherits the notes of both 1.36 and 1.37. The table below is a curated, security-relevant subset of those notes, plus the cgroup v1 default that the 1.37 upgrade guide repeats. It is a snapshot, not a replacement for reading the notes yourself. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
@@ -1531,14 +1535,17 @@ Success criteria:
 - https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/change-package-repository/
 - https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-upgrade/
 - https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-config/
+- https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/
 - https://kubernetes.io/docs/reference/issues-security/security/
 - https://kubernetes.io/docs/reference/issues-security/official-cve-feed/
 - https://github.com/kubernetes/kubernetes/security/advisories
 - https://github.com/kubernetes/kubernetes/tree/master/CHANGELOG
 - https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md
 - https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md
 - https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/
 - https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/
+- https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/
 - https://kubernetes.io/blog/2026/04/22/breaking-changes-in-selinux-volume-labeling/
 - https://kubernetes.io/docs/reference/storage/volume-types/
 - https://kubernetes.io/docs/concepts/workloads/pods/static-pods/

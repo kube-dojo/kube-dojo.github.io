@@ -1,0 +1,440 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz.md",
+  "page_sha256": "00aa936e42e14651fc9a80ceb70534889e18781bde1a421943c407049eae222f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1800,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 491,
+      "lang": "bash",
+      "sha256": "34747ac91c9afd242a7e75ca302c51ac88a5375e98a74925cb772ce3fd52079b",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "SECLAB_CLUSTER=ckne-seclab-",
+        "Server Version: v1.37.0",
+        "NotReady"
+      ],
+      "verify": [
+        "[[ $SECLAB_CREATED == true ]]",
+        "[[ $(seclab get nodes -o name | wc -l) -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
+      "line": 571,
+      "lang": "bash",
+      "sha256": "787a662e3ad208b453035a5f131ba76e328ae2c429371225405e14c7ed743440",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "server Pod: 10.244."
+      ],
+      "verify": [
+        "[[ $(seclab -n wire get pod server -o jsonpath='{.spec.nodeName}') == \"$SECLAB_WORKER\" ]]",
+        "[[ $(seclab -n wire get pod client -o jsonpath='{.spec.nodeName}') == \"$SECLAB_CP\" ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
+      "line": 627,
+      "lang": "bash",
+      "sha256": "d3d192186fbba8431cf439e2452ab911837382cb19258231a6315cd4b5617d78",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "wire-secret (HTTP 200)"
+      ],
+      "verify": [
+        "[[ $(seclab_seen wire-secret before-eth0.txt) -ge 1 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Read Pod Traffic off the Wire, Then Encrypt It",
+      "line": 652,
+      "lang": "bash",
+      "sha256": "9d03ff087c111812a1c23f543b733a9ee8fdbc9ff23ef06a91a390b148cb7d75",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "Encryption: Wireguard",
+        "Number of peers: 1",
+        "wire-secret (HTTP 200)",
+        "eth0 after encryption: 0 lines show the message, 0 packets name the server Pod"
+      ],
+      "verify": [
+        "[[ $(seclab_peers | grep -c 'Peers: 1') -eq 2 ]]",
+        "grep -aq 'listening on eth0' \"$SECLAB_DIR/files/after-eth0.txt\"",
+        "[[ $(seclab_seen wire-secret after-eth0.txt) -eq 0 ]]",
+        "[[ $(seclab_seen \"$SECLAB_SERVER_IP.8080\" after-eth0.txt) -eq 0 ]]",
+        "[[ $(seclab_seen '.51871 >' after-eth0.txt) -ge 1 ]]",
+        "[[ $(seclab_seen wire-secret after-wg0.txt) -ge 1 ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "c9665bc5118b0a67330d3f88ff181ef002f39904cc83c932bd5cf1774b47739d",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "3 calls in a row: HTTP 200",
+        "3 calls in a row: HTTP 000",
+        "other: curl exit 28",
+        "any-path (HTTP 200)"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
+      "line": 774,
+      "lang": "bash",
+      "sha256": "b350c0097fedf7b58802c897c45f6d1f4d1e5a277031ea1a1f7615386319de11",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "5 calls in a row: HTTP 403",
+        "Access denied",
+        "api (HTTP 200)",
+        "3 calls in a row: HTTP 000"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Allow Traffic by Identity, Then by HTTP Path",
+      "line": 804,
+      "lang": "bash",
+      "sha256": "e8dc872224363b21f1e2fe74623a96ea20d6f43d0fa4f22c7003ad274a972798",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "5 calls in a row: HTTP 200",
+        "5 calls in a row: HTTP 403"
+      ],
+      "verify": [
+        "[[ $(seclab -n shop get networkpolicy -o name | wc -l) -eq 0 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Allow Egress to One DNS Name",
+      "line": 822,
+      "lang": "bash",
+      "sha256": "f41d5d72c7214d1ffd29d6065bc6c057b9bf77861ac91145f1279aff5ccfee16",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "1 calls in a row: HTTP 200",
+        "3 calls in a row: HTTP 000",
+        "reports: curl exit 28",
+        "kubernetes.io."
+      ],
+      "verify": [
+        "seclab -n shop exec reports -c client -- dig +short github.com | grep -Eq '^[0-9.]+$'"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Install the Gateway API, cert-manager and Istio",
+      "line": 863,
+      "lang": "bash",
+      "sha256": "86f46e6e93d9c105b6927a75e1283db23ad713474741c910570b11f168f04fcb",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "gateway-api.yaml: OK",
+        "istio.tar.gz: OK",
+        "STATUS: deployed",
+        "istio.io/gateway-controller"
+      ],
+      "verify": [
+        "[[ $(seclab get gatewayclass istio -o jsonpath='{.status.conditions[?(@.type==\"Accepted\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Serve a cert-manager Certificate on a Gateway",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "639419fe0b3be45992602a776c8316d61c0e8ec6adc6d1446a6e61a4353845f6",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "certificate.cert-manager.io/lab-root-ca condition met",
+        "clusterissuer.cert-manager.io/lab-ca condition met",
+        "pod/backend condition met"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Serve a cert-manager Certificate on a Gateway",
+      "line": 979,
+      "lang": "bash",
+      "sha256": "3cc668a639cd67a7d6f175b989d02570f6d9764b2d0545c06f6f444ba5a89733",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "names: [\"gw.ckne.test\"], issuer: lab-ca, owner: Gateway",
+        "address: Hostname=edge-istio.edge.svc.cluster.local",
+        "issuer: CN=ckne-lab-root-ca",
+        "subjectAltName: \"gw.ckne.test\" matches",
+        "Client sent an HTTP request to an HTTPS server.",
+        "3 calls in a row: HTTP 400"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
+      "line": 1037,
+      "lang": "bash",
+      "sha256": "3d1d0db8c56b7604917e80fc26a0e4b9e1936024a8e8a28a6f5c985b0ee5fd4e",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "5 calls in a row: HTTP 200",
+        "backend (HTTP 200)",
+        "Accepted=True Accepted",
+        "ResolvedRefs=True ResolvedRefs"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
+      "line": 1062,
+      "lang": "bash",
+      "sha256": "e8ac2e3a692ae8a9c82c47b46bfa15873d54f1cb1361c2f782a874a2d464e3e4",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "configmap://edge/lab-ca-cacert",
+        "10 calls in a row: HTTP 503",
+        "CERTIFICATE_VERIFY_FAILED",
+        "verify_cert_failed:_SAN_matcher"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
+      "line": 1091,
+      "lang": "bash",
+      "sha256": "c927a9d686600446a760e89d27e3e58ef9ef8a0494b172e89d6d79acaf544147",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "10 calls in a row: HTTP 503",
+        "unable_to_get_local_issuer_certificate"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 6: Encrypt and Verify the Hop Behind the Gateway",
+      "line": 1119,
+      "lang": "bash",
+      "sha256": "c3d19cf2346229c0dc193dfb101c44049953f32ec0520e62f5160cc554cfa37e",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "5 calls in a row: HTTP 200",
+        "\"sni\": \"wrong.edge.svc.cluster.local\""
+      ],
+      "verify": [
+        "[[ $(seclab -n edge get backendtlspolicy backend -o jsonpath='{.spec.validation.hostname} {.spec.validation.subjectAltNames[0].hostname} {.spec.validation.caCertificateRefs[0].name}') == 'backend.edge.svc.cluster.local backend.edge.svc.cluster.local lab-ca' ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 7: Use a Certificate from Another Namespace",
+      "line": 1137,
+      "lang": "bash",
+      "sha256": "bd77290be50e74bf40fbb727cfd102ed4f77e2e090e7d30e59b327ca541b3fc1",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "listener https-shared: ResolvedRefs reason RefNotPermitted",
+        "listener https: ResolvedRefs reason ResolvedRefs",
+        "listener https-shared: ResolvedRefs reason ResolvedRefs",
+        "3 calls in a row: HTTP 200"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 8: Pass TLS Through to the Backend",
+      "line": 1184,
+      "lang": "bash",
+      "sha256": "8ee83e7f527909b1f71699a9a7e7a36347e5de91e6a6a8beb1f230f6f61c17e8",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "3 calls in a row: HTTP 200",
+        "subjectAltName: \"backend.edge.svc.cluster.local\" matches",
+        "https: 1 route(s)",
+        "https-shared: 1 route(s)",
+        "passthrough: 1 route(s)"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 9: Require mTLS Between Pods",
+      "line": 1211,
+      "lang": "bash",
+      "sha256": "515d92feacaca3b7474c24aa178d3bde2e45bff656c4f295cbebc47a108083f7",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "from-legacy (HTTP 200)",
+        "from-client-a (HTTP 200)",
+        "client-a: 0 lines readable"
+      ],
+      "verify": [
+        "[[ $(seclab_seen from-legacy mesh.txt) -ge 1 ]]",
+        "[[ $(seclab_seen from-client-a mesh.txt) -eq 0 ]]",
+        "[[ $(seclab_seen \"IP $SECLAB_CLIENT_A_IP.\" mesh.txt) -ge 1 ]]",
+        "[[ $(seclab -n mesh get pod api client-a client-b -o jsonpath='{.items[*].spec.nodeName}' | tr ' ' '\\n' | sort -u) == \"$SECLAB_WORKER\" ]]",
+        "[[ $(seclab -n legacy get pod legacy -o jsonpath='{.spec.nodeName}') == \"$SECLAB_WORKER\" ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 9: Require mTLS Between Pods",
+      "line": 1288,
+      "lang": "bash",
+      "sha256": "2866f9074b440e32d5575c40fa781201fcf904147020d0e102b6abb6c2fc984c",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "5 calls in a row: HTTP 000",
+        "legacy: curl exit 56",
+        "URI=spiffe://cluster.local/ns/mesh/sa/client-a",
+        "Workload mTLS mode: STRICT"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 10: Decide Which Workload May Call Which Path",
+      "line": 1310,
+      "lang": "bash",
+      "sha256": "99afab64b96c6fb61e28f8e41745ea2d8e11a63dd8fd22d47a0222dda55a43ad",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "10 calls in a row: HTTP 403",
+        "RBAC: access denied (HTTP 403)",
+        "10 calls in a row: HTTP 200"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 10: Decide Which Workload May Call Which Path",
+      "line": 1339,
+      "lang": "bash",
+      "sha256": "35ca4f54bf5df60b4c88abf1ac61dc26dca6ad02d63230d6c6d7c23058f1b9c9",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "10 calls in a row: HTTP 403",
+        "10 calls in a row: HTTP 200"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 11: Require a Valid Token",
+      "line": 1374,
+      "lang": "bash",
+      "sha256": "c7947ca095fc80d085727f5cf143699ace68a19233c208461efa8f0ed0fb9b61",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "jwks.json: OK",
+        "demo.jwt: OK",
+        "10 calls in a row: HTTP 401",
+        "10 calls in a row: HTTP 200"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 11: Require a Valid Token",
+      "line": 1401,
+      "lang": "bash",
+      "sha256": "f9997c79e61f3d0fce776950f6df04296dab7dc32f98354851d1d96e837015ef",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "10 calls in a row: HTTP 403",
+        "10 calls in a row: HTTP 200",
+        "10 calls in a row: HTTP 401"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Task 12: Secure a New Consumer Yourself",
+      "line": 1439,
+      "lang": "bash",
+      "sha256": "886b134048805de12afaa2c5fe5749bf6d02704323241fde845fcfc9c7def763",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "gateway.gateway.networking.k8s.io/edge patched",
+        "authorizationpolicy.security.istio.io/api-audit created",
+        "networkpolicy.networking.k8s.io/api-from-mesh created"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Task 12: Secure a New Consumer Yourself",
+      "line": 1483,
+      "lang": "bash",
+      "sha256": "db9a5cea8fd1c30cc0902887ce7a7987351649f2f616582fa34f2ee043024217",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "3 calls in a row: HTTP 200",
+        "audit-tls",
+        "10 calls in a row: HTTP 200",
+        "5 calls in a row: HTTP 403",
+        "legacy: curl exit 28"
+      ],
+      "verify": [
+        "[[ $SECLAB_EXIT -eq 28 ]]",
+        "[[ $(seclab -n edge get certificate audit-tls -o jsonpath='{.metadata.ownerReferences[0].kind}') == Gateway ]]"
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Task 12: Secure a New Consumer Yourself",
+      "line": 1497,
+      "lang": "bash",
+      "sha256": "ae9a290d4ef345ccb7db27a4c2febe8a2f994d590666f408b6adbc9099ca52b8",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "cert-manager-v1.22.0",
+        "cilium-1.20.6"
+      ]
+    },
+    {
+      "n": 27,
+      "heading": "Cleanup",
+      "line": 1542,
+      "lang": "bash",
+      "sha256": "dec2863ec9414a4b7ec660e52fcad764831199728417bfa5c8158bb918318729",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckne-seclab-",
+        "Removed kind cluster ckne-seclab-"
+      ],
+      "verify": [
+        "[[ -z ${SECLAB_DIR:-} && -z ${SECLAB_CLUSTER:-} ]]"
+      ]
+    }
+  ]
+}
