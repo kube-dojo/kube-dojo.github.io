@@ -219,7 +219,7 @@ describe('the live deployment and the preview download', () => {
 
 describe('design-preview.yml', () => {
   const { jobs } = workflow('design-preview.yml');
-  const script = (job: string) => jobs[job].steps.find((step: { id?: string }) => step.id === 'pairs').run;
+  const script = (job: string, id: string) => jobs[job].steps.find((step: { id?: string }) => step.id === id).run;
   const git = (cwd: string, ...args: string[]) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8' }).trim();
   const commit = (cwd: string, message: string) => {
@@ -228,8 +228,8 @@ describe('design-preview.yml', () => {
   };
 
   /** Run a step the way the runner does, with `gh` answering from files and `sleep` returning at once. */
-  function step(job: string, cwd: string, env: Record<string, string>) {
-    put('step.sh', script(job));
+  function step(job: string, cwd: string, env: Record<string, string>, id = 'pairs') {
+    put('step.sh', script(job, id));
     put('bin/gh', '#!/bin/bash\nsha=${2#*/commits/}; sha=${sha%/pulls}\necho "$sha" >> "$FAKE/calls"\n[ -f "$FAKE/$sha" ] || { echo \'{"message":"error"}\'; exit 1; }\njq -r "$4" "$FAKE/$sha"\n');
     put('bin/sleep', '#!/bin/bash\n');
     for (const name of ['calls', 'output', 'summary']) put(name, '');
@@ -311,29 +311,58 @@ describe('design-preview.yml', () => {
   });
 
   describe('on a pull request', () => {
-    it('compares two fixed commits, and refuses a base that main has left (defect class: evidence for an old base)', () => {
-      const origin = join(scratch, 'origin');
+    let origin: string;
+    let base: string;
+    let head: string;
+    const file = (name: string, content: string) => {
+      writeFileSync(join(origin, name), content);
+      git(origin, 'add', name);
+      return commit(origin, name);
+    };
+    const resolve = () => step('pull-request', scratch, { GITHUB_SERVER_URL: pathToFileURL(scratch).href, GITHUB_REPOSITORY: 'origin', HEAD_SHA: head });
+    const merge = (baseSha: string, headSha: string) => {
+      const checkout = join(scratch, 'checkout');
+      rmSync(checkout, { recursive: true, force: true });
+      git(scratch, 'clone', '-q', pathToFileURL(origin).href, 'checkout');
+      const result = step('compare', checkout, { BASE_SHA: baseSha, HEAD_SHA: headSha }, 'merge');
+      return { ...result, sha: git(checkout, 'rev-parse', 'HEAD'), parents: git(checkout, 'show', '-s', '--format=%P', 'HEAD') };
+    };
+
+    beforeEach(() => {
+      origin = join(scratch, 'origin');
       mkdirSync(origin);
       git(origin, 'init', '-q', '-b', 'main');
-      const base = commit(origin, 'base');
+      base = file('page', 'live');
       git(origin, 'switch', '-q', '-c', 'pr');
-      const head = commit(origin, 'change');
-      git(origin, 'switch', '-q', '--detach', base);
-      git(origin, 'merge', '-q', '--no-ff', '-m', 'merge', 'pr');
-      const merge = git(origin, 'rev-parse', 'HEAD');
-      git(scratch, 'clone', '-q', pathToFileURL(origin).href, 'checkout');
-      const checkout = join(scratch, 'checkout');
-      git(checkout, 'fetch', '-q', 'origin', merge);
-      const env = { MERGE_SHA: merge, HEAD_SHA: head };
-
-      const current = step('pull-request', checkout, env);
-      expect(current).toMatchObject({ status: 0, pairs: [{ base, commit: merge }] });
-      for (const sha of [base, head, merge]) expect(current.summary).toContain(sha);
-      expect(step('pull-request', checkout, { ...env, HEAD_SHA: base })).toMatchObject({ status: 1, pairs: [] });
-
+      head = file('design', 'new');
       git(origin, 'switch', '-q', 'main');
-      commit(origin, 'main moves');
-      expect(step('pull-request', checkout, env)).toMatchObject({ status: 1, pairs: [], log: expect.stringContaining('main has moved') });
+    });
+
+    it('takes the current tip of main as the base, also after main moves without a push to the PR (defect class: evidence for an old base)', () => {
+      expect(resolve()).toMatchObject({ status: 0, pairs: [{ base, commit: head }] });
+      const moved = file('other', 'landed');
+      expect(resolve()).toMatchObject({ status: 0, pairs: [{ base: moved, commit: head }] });
+    });
+
+    it('fails when the tip of main cannot be read (defect class: a comparison without a base)', () => {
+      git(origin, 'switch', '-q', 'pr');
+      git(origin, 'branch', '-q', '-D', 'main');
+      expect(resolve()).toMatchObject({ pairs: [] });
+      expect(resolve().status).not.toBe(0);
+    });
+
+    it('tests the merge of exactly these two commits and prints all three SHAs (defect class: a run that tested something else)', () => {
+      const moved = file('other', 'landed');
+      const first = merge(moved, head);
+      expect(first).toMatchObject({ status: 0, parents: `${moved} ${head}` });
+      for (const sha of [moved, head, first.sha]) expect(first.summary).toContain(sha);
+      expect(merge(moved, head).sha).toBe(first.sha);
+    });
+
+    it('fails on a conflict and when main already has the head (defect class: a base compared with itself)', () => {
+      expect(merge(head, base).status).not.toBe(0);
+      const conflict = file('design', 'other');
+      expect(merge(conflict, head).status).not.toBe(0);
     });
   });
 });

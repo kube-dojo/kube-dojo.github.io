@@ -31,7 +31,9 @@ defaults:
     shell: bash
 
 jobs:
-  # Fixes the two commits once. Every later step uses these full SHAs, never a ref that can move.
+  # Fixes the two commits once: the tip of main and the PR head. Every later step uses these
+  # full SHAs. GitHub's own merge commit (github.sha) is not used: after main moves it can keep
+  # the old base for 12 hours, also when the label is added again.
   pull-request:
     name: Resolve the pull request's two commits
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-card')
@@ -39,39 +41,13 @@ jobs:
     outputs:
       pairs: ${{ steps.pairs.outputs.pairs }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 2
-
-      - name: Resolve base, head and tested merge commit
+      - name: Resolve base and head
         id: pairs
         env:
-          MERGE_SHA: ${{ github.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          base=$(git rev-parse --verify "$MERGE_SHA^1")
-          head=$(git rev-parse --verify "$MERGE_SHA^2")
-          tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-          {
-            echo "| Commit | SHA |"
-            echo "|---|---|"
-            echo "| Base (first parent of the merge) | \`$base\` |"
-            echo "| Head | \`$head\` |"
-            echo "| Tested merge | \`$MERGE_SHA\` |"
-            echo "| Tip of main now | \`$tip\` |"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$head" != "$HEAD_SHA" ]; then
-            echo "::error::The merge commit does not contain the pull request's head $HEAD_SHA."
-            exit 1
-          fi
-          if [ "$base" != "$tip" ]; then
-            echo "::error::main has moved: the base is not its current tip. Remove the design-card label and add it again."
-            exit 1
-          fi
-          echo "pairs=[{\"base\":\"$base\",\"commit\":\"$MERGE_SHA\"}]" >> "$GITHUB_OUTPUT"
+          base=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          jq -nc --arg base "$base" --arg commit "$HEAD_SHA" '[{base: $base, commit: $commit}]' | sed 's/^/pairs=/' >> "$GITHUB_OUTPUT"
 
   landed:
     name: Find landed design commits
@@ -159,6 +135,32 @@ jobs:
           path: commit
           persist-credentials: false
           fetch-depth: 0
+
+      # The merge GitHub would make, on the base fixed above. The base's date and a fixed name
+      # give the same SHA every time. Fails on a conflict, or when main already has the head.
+      - name: Merge the pull request into the base
+        if: github.event_name == 'pull_request'
+        id: merge
+        working-directory: commit
+        env:
+          BASE_SHA: ${{ matrix.pair.base }}
+          HEAD_SHA: ${{ matrix.pair.commit }}
+        run: |
+          git checkout -q --detach "$BASE_SHA"
+          date=$(git show -s --format=%cI "$BASE_SHA")
+          GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git -c user.name=design-preview -c user.email=design-preview@example.invalid \
+            merge -q --no-ff -m "Merge $HEAD_SHA into $BASE_SHA" "$HEAD_SHA"
+          base=$(git rev-parse --verify HEAD^1)
+          head=$(git rev-parse --verify HEAD^2)
+          [ "$base $head" = "$BASE_SHA $HEAD_SHA" ]
+          {
+            echo "| Commit | SHA |"
+            echo "|---|---|"
+            echo "| Base (tip of main when the run started) | \`$base\` |"
+            echo "| Head | \`$head\` |"
+            echo "| Tested merge | \`$(git rev-parse HEAD)\` |"
+            echo
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
