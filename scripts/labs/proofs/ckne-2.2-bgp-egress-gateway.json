@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "66063dbfbbe6062206f6251218ee9344d4d828f4d51bf8a9cb4561e3a405dcde",
+  "page_sha256": "6f5aba65ffb10ef8ff4b56de57a4634dce37e2e7500185ddea41be2074739229",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -58,7 +58,7 @@
       "heading": "Task 2: Peer Cilium with an FRR Router",
       "line": 557,
       "lang": "bash",
-      "sha256": "9468a00356d9f901543350f1b9c73070d558f6e2fe8deefe0c3aaa0d57c95370",
+      "sha256": "858d8d8d9d7e0e469106c2e8c93ea8e2727c3438a809e587a0867d91bae2ac31",
       "statements": 12,
       "run": "required",
       "expect_output": [
@@ -120,7 +120,7 @@
       "heading": "Task 3: Assign an Address, Then Advertise It",
       "line": 724,
       "lang": "bash",
-      "sha256": "86d55d24e12c947c689708ceb1edb0e98b83c235e915a1e8ec75ec280392c8bb",
+      "sha256": "87971bd4acb5ffc66d03dc6575c7a4f8a3831825214830098934b75ca57863f4",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -308,11 +308,13 @@
       "heading": "Task 7: Route Through the Istio Egress Gateway",
       "line": 1038,
       "lang": "bash",
-      "sha256": "a8ae533675ab720164680e701ab0f4bdee9a297539d7d345821a180d491c83fa",
-      "statements": 4,
+      "sha256": "328fc51bd8bad135f7dd15244210b919dbc4e07fb4333df5aa68e3aa5c058317",
+      "statements": 5,
       "run": "required",
       "expect_output": [
-        "egress gateway scaled to zero: HTTP 503"
+        "egress gateway scaled to zero: HTTP 503",
+        " 503 UH ",
+        "outbound|80|external-lab|istio-egressgateway"
       ],
       "verify": [
         "[[ $EDGELAB_CODE_NOGW == 503 ]]"
@@ -321,7 +323,7 @@
     {
       "n": 17,
       "heading": "Task 7: Route Through the Istio Egress Gateway",
-      "line": 1049,
+      "line": 1050,
       "lang": "bash",
       "sha256": "01c4712596484982e00235fdde28be72d9aeed43f1277cf692391bb64c9628cc",
       "statements": 6,
@@ -338,7 +340,7 @@
     {
       "n": 18,
       "heading": "Task 8: Close the Bypass",
-      "line": 1088,
+      "line": 1089,
       "lang": "bash",
       "sha256": "4cf568272cfd099485d7f5db470e9f887be61e2f9805f369670d6bea6a246173",
       "statements": 7,
@@ -355,9 +357,9 @@
     {
       "n": 19,
       "heading": "Task 8: Close the Bypass",
-      "line": 1106,
+      "line": 1107,
       "lang": "bash",
-      "sha256": "7832f7a6f06b5ad9c99a5ed80d123cf6f2c76939d4bf30d9f140b552947fea34",
+      "sha256": "11b58fc5597d05e8c8f19cf13f7e8d52fe0f654982c48c4bb630ca795f2b53a6",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -370,34 +372,48 @@
       ],
       "verify": [
         "[[ $EDGELAB_CODE_CLOSED == 000 && $EDGELAB_CODE_MESH == 200 ]]",
-        "edgelab -n istio-system logs deployment/istio-egressgateway -c istio-proxy --tail=20 | grep -F \"$EDGELAB_BYPASS_IP\" | grep -qF \"outbound|8080||external.lab\"",
+        "edgelab -n istio-system logs deployment/istio-egressgateway -c istio-proxy --tail=20 | grep -F \"$EDGELAB_BYPASS_IP:\" | grep -qF \"outbound|8080||external.lab\"",
         "[[ $(edgelab_mesh external.lab /clientip | cut -d: -f1) == \"$EDGELAB_CP_IP\" ]]"
       ]
     },
     {
       "n": 20,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1167,
+      "line": 1168,
       "lang": "bash",
-      "sha256": "245a87910f751c4357c7764c5993f447399a668923cec0f451c1a9da9265eeb4",
-      "statements": 11,
+      "sha256": "76c5bdeec6c33554158f588588083d06eb0dd3a24146bc5d425b8c52f48602ee",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "service/audit exposed",
         "service/audit patched",
         "pod/audit condition met",
         "ciliumegressgatewaypolicy.cilium.io/pin-audit created"
-      ],
-      "verify": [
-        "[[ $EDGELAB_AUDIT_LB != \"$EDGELAB_LB\" && $(edgelab_nexthops \"$EDGELAB_AUDIT_LB\") == \"$EDGELAB_WORKER_IP \" ]]",
-        "[[ $EDGELAB_AUDIT_CLIENT == \"$EDGELAB_FRR_IP\" && $EDGELAB_AUDIT_EXIT == \"$EDGELAB_CP_IP\" ]]",
-        "[[ $(edgelab get pod audit -o jsonpath=\"{.spec.nodeName}\") == \"$EDGELAB_WORKER\" ]]"
       ]
     },
     {
       "n": 21,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1205,
+      "line": 1200,
+      "lang": "bash",
+      "sha256": "c5de12d39d2ee29534689b1b495d92bff503df80a8747f6fb3169b51a866855e",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "next hops for 10.250.0.",
+        "the echo Pod saw 1",
+        "the external server saw 1"
+      ],
+      "verify": [
+        "[[ -n $EDGELAB_AUDIT_LB && $EDGELAB_AUDIT_LB != \"$EDGELAB_LB\" && $(edgelab_nexthops \"$EDGELAB_AUDIT_LB\") == \"$EDGELAB_WORKER_IP \" ]]",
+        "[[ $EDGELAB_AUDIT_CLIENT == \"$EDGELAB_FRR_IP\" && $EDGELAB_AUDIT_EXIT == \"$EDGELAB_CP_IP\" ]]",
+        "[[ $(edgelab get pod audit -o jsonpath=\"{.spec.nodeName}\") == \"$EDGELAB_WORKER\" ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 9: Write Both Edges Yourself",
+      "line": 1213,
       "lang": "bash",
       "sha256": "e164496663175e9a5fa74d0f4dc036294a1b78ce564f9dad675c1dc3ea764829",
       "statements": 3,
@@ -416,9 +432,9 @@
       ]
     },
     {
-      "n": 22,
+      "n": 23,
       "heading": "Cleanup",
-      "line": 1250,
+      "line": 1258,
       "lang": "bash",
       "sha256": "b24875bd232e5cb854c0390568548cc76ef03fca73c51329d75c173ed9757115",
       "statements": 2,
