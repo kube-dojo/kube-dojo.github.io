@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "66b7d24385630c894585dddbfd8b31fb0998a6886b32a3722ee07f9eca7997f2",
+  "page_sha256": "b3a2220cfaef27f6bb338558a6c86360d3abc9ba7a84e8d11a130487cd336b61",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -144,7 +144,7 @@
       "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
       "line": 1151,
       "lang": "bash",
-      "sha256": "2483b0a8bf11054dcf30488c073116d835896542af6aacdec5cbe002a4b7f084",
+      "sha256": "93e7a51d225e9b3f6701ea85fe3cc73c1efe9c319d7c8974d37a1a6d22193152",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -161,7 +161,7 @@
       "verify": [
         "obslab_prom 'sum(rate(coredns_dns_responses_total{rcode=\"NXDOMAIN\"}[1m])) / sum(rate(coredns_dns_responses_total[1m])) > 0.5'",
         "[[ $(obslab_prom 'sum by (destination_app) (rate(hubble_dns_responses_total{rcode=\"No Error\"}[1m])) > 0' | grep -c 'destination_app=batch') -eq 0 ]]",
-        "[[ $(obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[1m])) > 0.1' | wc -l) -eq 1 ]]"
+        "[[ $(obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason=\"POLICY_DENIED\",protocol=\"TCP\"}[1m])) > 0' | wc -l) -eq 1 ]]"
       ]
     },
     {
@@ -219,6 +219,9 @@
         "975  destination_workload=payments reporter=destination",
         "975  destination_workload=payments reporter=source",
         "975  destination_workload=orders reporter=destination"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 6 ]]"
       ]
     },
     {
@@ -253,6 +256,8 @@
         "975  destination_workload=orders reporter=destination"
       ],
       "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 5 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) < 100' | wc -l) -eq 1 ]]",
         "obslab_prom 'histogram_quantile(0.95, sum by (le) (rate(istio_request_duration_milliseconds_bucket{destination_workload=\"payments\",reporter=\"destination\"}[30s]))) < 100'"
       ]
     },
@@ -270,7 +275,7 @@
       ],
       "verify": [
         "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE ' 9[0-9][0-9] ms +orders\\.shop +client'",
-        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE '^\\+9[0-9][0-9] ms +[0-9]{1,2} ms +payments\\.shop +server'"
+        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE '^\\+(9[0-9][0-9]|1[0-9]{3}) ms +[0-9]{1,2} ms +payments\\.shop +server'"
       ]
     },
     {
@@ -283,10 +288,13 @@
       "run": "required",
       "expect_output": [
         "fault: 3",
-        "975  destination_workload=orders reporter=destination"
+        " HTTP 200\n"
       ],
       "verify": [
-        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_workload=\"payments\"}[30s]))) < 100' | wc -l) -eq 2 ]]"
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 4 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) < 100' | wc -l) -eq 2 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_workload=\"payments\"}[30s]))) < 100' | wc -l) -eq 2 ]]",
+        "obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | grep -q 'destination_workload=orders reporter=destination'"
       ]
     },
     {

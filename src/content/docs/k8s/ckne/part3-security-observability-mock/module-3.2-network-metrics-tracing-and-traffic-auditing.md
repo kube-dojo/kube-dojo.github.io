@@ -1140,7 +1140,7 @@ It is, and most of it is normal in this cluster. Read "A healthy cluster has man
 <details>
 <summary>Hint 2: which metrics and labels</summary>
 
-`hubble_dns_responses_total` has the labels `rcode` and `query`. A DNS response travels from CoreDNS to the client, so the client is the `destination_app`. `hubble_drop_total` has the `reason`, the `source_app` and the `destination_app`. Compare the callers with each other instead of looking for a number that is "too high".
+`hubble_dns_responses_total` has the labels `rcode` and `query`. A DNS response travels from CoreDNS to the client, so the client is the `destination_app`. `hubble_drop_total` has the `reason`, the `protocol`, the `source_app` and the `destination_app`. Compare the callers with each other instead of looking for a number that is "too high".
 
 </details>
 
@@ -1155,7 +1155,7 @@ obslab_prom 'sum by (destination_app, rcode) (rate(hubble_dns_responses_total[1m
 obslab_prom 'sum by (query, rcode) (rate(hubble_dns_responses_total{destination_app="batch"}[1m]))'
 obslab_prom 'sum by (verdict) (rate(hubble_flows_processed_total[1m]))'
 obslab_prom 'sum by (reason, protocol) (rate(hubble_drop_total[1m]))'
-obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason="POLICY_DENIED"}[1m])) > 0.1'
+obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason="POLICY_DENIED", protocol="TCP"}[1m])) > 0'
 obslab_answer 3a batch
 obslab_answer 3b stats
 ```
@@ -1164,7 +1164,7 @@ The first two queries show far more NXDOMAIN than NOERROR, a share of about 0.8 
 
 **3a: `batch`.** `billing` and `stats` have both kinds of answers, in equal numbers. `batch` has only `Non-Existent Domain`. The useful question is not "how many NXDOMAIN answers?" but "which client never gets a good one?". Its queries all start with `ledgr.ledger`, followed by one search domain after the other. Your machine's own search domain may be among them.
 
-**3b: `stats`.** `hubble_drop_total` has the same trap as the NXDOMAIN share. The reason `UNSUPPORTED_L3_PROTOCOL` appears for almost every Pod, with the protocol `ICMPv6`: the Pods' kernels send IPv6 discovery messages, and this cluster has no IPv6. After you select `POLICY_DENIED`, one pair stands out, `stats` to `ledger`. Without the limit `> 0.1` you may see `billing` too, at a very low rate and without a destination. Those are single ICMP packets that its own egress policy refuses, not calls to `ledger`.
+**3b: `stats`.** `hubble_drop_total` has the same trap as the NXDOMAIN share. The reason `UNSUPPORTED_L3_PROTOCOL` appears for almost every Pod, with the protocol `ICMPv6`: the Pods' kernels send IPv6 discovery messages, and this cluster has no IPv6. Select `POLICY_DENIED`, and `billing` may still appear next to `stats`, at a low rate and without a destination. Look at the protocol again: those are ICMP packets that its own egress policy refuses. A call to `ledger` is TCP. With `protocol="TCP"`, one pair is left, `stats` to `ledger`. Do not hide such noise with a limit like `> 0.1`. In one of our lab runs the noise was at 0.109.
 
 The metrics do not say whether `stats` should have access, or which rule is missing.
 
@@ -1424,7 +1424,7 @@ obslab_hubble observe --from-pod shop/orders --port 53 --last 12
 obslab_answer 6b old-dns
 ```
 
-Both `payments` rows are fast now, below 10 ms, and everything from `orders` outwards reads 975. The trace has its gap in a new place:
+Both `payments` rows are fast now, about 10 ms or less, and everything from `orders` outwards is slow, 975 on the lab runner. The trace has its gap in a new place:
 
 | Start | Duration | Service | Span kind | Operation (shortened) |
 |---:|---:|---|---|---|
