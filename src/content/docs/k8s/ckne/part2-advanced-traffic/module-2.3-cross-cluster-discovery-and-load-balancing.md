@@ -74,7 +74,7 @@ The tools differ in how they answer. This table is the map for the rest of the m
 | Trust | Certificates between the clusters' control planes | The same | Workload mTLS from a shared root certificate |
 | Pod CIDRs | Must not overlap | Must not overlap | May overlap when the clusters are separate networks |
 
-Two older lessons cover the wider picture and are worth a read if the models are new to you: [Multi-Cluster & Hybrid Networking](/platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking/) explains why organizations run several clusters and compares the network models, and [Cross-Cluster & Cross-Region Networking](/cloud/advanced-operations/module-8.3-cross-cluster-networking/) covers cloud load balancers and data-transfer cost.
+Three older lessons cover the wider picture and are worth a read if the models are new to you: [Multi-Cluster & Hybrid Networking](/platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking/) explains why organizations run several clusters and compares the network models, [Cross-Cluster & Cross-Region Networking](/cloud/advanced-operations/module-8.3-cross-cluster-networking/) covers cloud load balancers and data-transfer cost, and [Active-Active Multi-Site](/on-premises/multi-cluster/module-5.5-active-active-multi-site/) covers two problems this module leaves out: steering users to a site, and keeping data consistent when two sites accept writes.
 
 ---
 
@@ -181,7 +181,7 @@ Neither is wrong. EndpointSlices are Kubernetes objects of cluster-a, and by def
 
 A whole namespace can also opt out: one annotated `clustermesh.cilium.io/global=false` shares nothing with the other clusters, whatever its Services say.
 
-**Headless Services** need that same synchronization. A headless Service has no ClusterIP to balance behind, so clients find the Pods through DNS, and DNS reads EndpointSlices. Turn the feature on, and Cilium synchronizes headless global Services without the extra annotation.
+**Headless Services** need that same synchronization. A headless Service has no ClusterIP to balance behind, so clients find the Pods through DNS, and DNS reads EndpointSlices. Turn the feature on, and Cilium synchronizes headless global Services without the extra annotation. The lab does not run a headless Service, so read this paragraph as reasoning from Cilium's documentation.
 
 Two limits catch people out. Without kube-proxy replacement, a request through a NodePort gets local backends only. So does a request from a host-network Pod or from the node itself, unless Cilium's socket load balancing is turned on for the host namespace. And affinity reacts to a backend's **availability**, never to its answers. A Pod that is Ready and returns 503 to every request is, to Cilium's load balancer, a perfectly good local backend.
 
@@ -218,6 +218,8 @@ How a cluster provides the `clusterset.local` answer depends on the implementati
 | Who answers | The cluster's own CoreDNS, through its `kubernetes` plugin with the `multicluster` option | A separate Lighthouse DNS server; CoreDNS forwards the `clusterset.local` zone to it |
 | What you get | A ClusterIP that belongs to the importing cluster, on a derived Service | In [this track's trial run](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.3-3.1.md), the exporting cluster's own ClusterIP |
 | Turned on by | `clustermesh.mcsapi.enabled=true`, plus `clustermesh.mcsapi.corednsAutoConfigure.enabled=true` or a manual CoreDNS change | `subctl join`, which installs Lighthouse |
+
+This module's lab runs the Cilium column. To run the Submariner column, follow the exercise in [Hybrid Cloud Connectivity](/on-premises/resilience/module-8.2-hybrid-connectivity/#hands-on-exercise-cross-cluster-service-discovery): it joins two kind clusters, exports a Service from one and calls it from the other. Use a separate shell for it, because it defines its own `ka` and `kb`.
 
 If two exports of the same Service disagree, for example about session affinity, the API does not reject either one. It sets a `Conflict` condition on the `ServiceExport` objects and the oldest export wins. So `kubectl get serviceexport <name> -o yaml` in the **exporting** cluster is the first command when an import looks wrong, not the last.
 

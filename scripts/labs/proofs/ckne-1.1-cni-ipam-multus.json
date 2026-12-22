@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "ef0c942475bc720ab18c0105d22714b2af1de5f56ebd424f3fc58f7aa33c90de",
+  "page_sha256": "03e731e91351e46db9228f778476396d19b62b15edf0872dcdfb0393b1ee18e3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -345,7 +345,7 @@
       "heading": "Cleanup",
       "line": 1040,
       "lang": "bash",
-      "sha256": "dce0af5ca95038227cdf0fe6b1282755fb9c491879f62bf44724b13935441188",
+      "sha256": "3561c7e1c7af681fd70518150fb70606483ebf1a486dabab6062cf7e71ec5f90",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -353,7 +353,8 @@
         "Removed kind cluster ckne-netlab-"
       ],
       "verify": [
-        "[[ -z ${NETLAB_DIR:-} && -z ${NETLAB_CLUSTER:-} ]]"
+        "[[ -z ${NETLAB_DIR:-} && -z ${NETLAB_CLUSTER:-} ]]",
+        "[[ -z \"${!NETLAB_@}${!netlab_@}\" ]]"
       ]
     }
   ]
