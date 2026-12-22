@@ -91,7 +91,7 @@ So a diagnosis usually moves in one direction: a **metric** narrows the time and
 
 [Prometheus](/platform/toolkits/observability-intelligence/observability/module-1.1-prometheus/) and [PromQL Deep Dive](/k8s/pca/module-1.1-promql-deep-dive/) teach the tool and the language. This section adds the network's own metrics, by layer, and what to doubt in each.
 
-### Four layers to ask
+### Ask layer by layer
 
 | Layer | Ask | Metric | It cannot tell you |
 |---|---|---|---|
@@ -113,9 +113,9 @@ sum(rate(coredns_dns_responses_total{rcode="NXDOMAIN"}[5m]))
 # Drops per second, by reason and by the app that sent the packets
 sum by (reason, source_app) (rate(hubble_drop_total[5m]))
 
-# Share of requests that failed, per called workload
-sum by (destination_workload) (rate(istio_requests_total{reporter="destination", response_code=~"5.."}[5m]))
-  / sum by (destination_workload) (rate(istio_requests_total{reporter="destination"}[5m]))
+# Share of requests that failed, per called service, as the callers saw it
+sum by (destination_service_name) (rate(istio_requests_total{reporter="source", response_code=~"5.."}[5m]))
+  / sum by (destination_service_name) (rate(istio_requests_total{reporter="source"}[5m]))
 
 # How full the connection tracking table is, per node
 node_nf_conntrack_entries / node_nf_conntrack_entries_limit
@@ -129,7 +129,7 @@ node_nf_conntrack_entries / node_nf_conntrack_entries_limit
 
 **DNS metrics from Hubble need a policy.** Cilium sees DNS names only in traffic that passes its DNS proxy, and it sends traffic there only for Pods that a policy with `rules.dns` selects. An empty `hubble_dns_queries_total` can mean that no such policy exists.
 
-**Drops need a reason before they need a fix.** A policy that refuses a forbidden client does its job, and it raises `hubble_drop_total`. Other reasons are background noise: in the lab, nearly every Pod has drops with the reason `UNSUPPORTED_L3_PROTOCOL`, and no application is harmed. Look at the reason first, then at the pair of source and destination, and only then decide whether the drop is a fault.
+**Drops need a reason before they need a fix.** A policy that refuses a forbidden client does its job, and it raises `hubble_drop_total`. Other reasons are background noise: in the lab, nearly every Pod has drops with the reason `UNSUPPORTED_L3_PROTOCOL`. They are IPv6 discovery messages in a cluster without IPv6, and no application is harmed. Look at the reason first, then at the pair of source and destination, and only then decide whether the drop is a fault.
 
 **Node counters describe the node's network namespace.** Each Pod has its own network namespace, and the kernel keeps the files under `/proc/net` for each namespace separately. An exporter in the host network reads the node's own counters. A Pod's TCP retransmissions do not appear in `node_netstat_Tcp_RetransSegs`.
 
@@ -137,7 +137,7 @@ node_nf_conntrack_entries / node_nf_conntrack_entries_limit
 
 ### Two reporters, one hop
 
-Istio's request metrics carry the label `reporter`. It is `source` when the calling proxy counted the request and `destination` when the called proxy did. If you leave the label out of a `sum`, you count every request between two sidecars twice. If you keep it, you get a measuring instrument:
+Istio's request metrics carry the label `reporter`. It is `source` when the calling proxy counted the request and `destination` when the called proxy did. If you leave the label out of a `sum`, you count every request between two sidecars twice. For errors, ask the source: a request that never reached the called Pod was counted by its caller only, so `reporter="destination"` shows no errors for a service that nobody can reach. For latency, keep both, and you get a measuring instrument:
 
 ```text
 histogram_quantile(0.95, sum by (le, destination_workload, reporter) (
@@ -264,7 +264,7 @@ The [Hubble lesson](/platform/toolkits/observability-intelligence/observability/
 
 **The buffer forgets.** Each node keeps a fixed number of recent flows in memory, 4095 by default. On a busy node that is minutes or less. A flow that is not in the buffer may have happened. For an audit you need the **exporter**, which writes flows to a file on the node, filtered to what you must keep. A log collector takes it from there. Loki's place in that chain is in [its own lesson](/platform/toolkits/observability-intelligence/observability/module-1.4-loki/).
 
-**Audit mode asks "what would happen?".** With policy audit mode on, Cilium does not enforce the policies of layers 3 and 4. It lets the connection pass and records it with the verdict `AUDITED`. That gives you the list of clients that a new policy would block, before it blocks them. Switch it on for a single endpoint, for a limited time: while it is on, the Pod is open. The setting for one endpoint is lost when its agent restarts.
+**Audit mode asks "what would happen?".** With policy audit mode on, Cilium enforces no network policy. It lets a connection pass that layer 3 or 4 rules would refuse, and records it with the verdict `AUDITED`. That gives you the list of clients that a new policy would block, before it blocks them. Switch it on for a single endpoint, for a limited time: while it is on, the Pod is open. The setting for one endpoint is lost when its agent restarts.
 
 ### Access logs
 
@@ -333,7 +333,7 @@ The line has the client's address, the name and the response code. Match the add
 iptables -A FORWARD -d 10.244.1.0/24 -p tcp --dport 8080 -m limit --limit 5/minute -j LOG --log-prefix "ledger-drop: "
 iptables -A FORWARD -d 10.244.1.0/24 -p tcp --dport 8080 -j DROP
 
-# nftables: log and drop can be one rule
+# nftables: the same two steps. A rule with a limit no longer matches above the limit, so do not add the drop to it
 nft add rule inet filter forward ip daddr 10.244.1.0/24 tcp dport 8080 limit rate 5/minute log prefix \"ledger-drop: \"
 nft add rule inet filter forward ip daddr 10.244.1.0/24 tcp dport 8080 drop
 ```
@@ -411,7 +411,7 @@ The table shows the trap in each signal:
 
 - **The client can choose your sampling.** `traceparent` ends with a flag that says whether the caller recorded the trace. Istio's percentage applies only when no decision has arrived yet. A caller that sends the flag `01` with every request gets every request traced.
 - **A quantile cannot be averaged.** The p95 of two services is not the mean of their p95 values, and neither is the p95 of one service on two nodes. Sum the histogram's buckets first and compute the quantile last.
-- **Audit mode covers layers 3 and 4 only.** Cilium's guide says so for its policy audit mode. A rule for an HTTP path has to be tested in another way.
+- **Audit mode has a blind spot.** Cilium's guide says that policy audit mode supports policies at layers 3 and 4. A rule for an HTTP path has to be tested in another way.
 - **Hubble can hide what it logs.** Cilium has settings that redact URL queries, user information and headers in layer 7 flows. They are off by default.
 
 ---
@@ -465,7 +465,7 @@ They describe what their proxy saw, but the "client" that hung up is your own ga
 <details>
 <summary>5. The Pod <code>report</code> cannot call <code>ledger</code>. Its log says <code>403</code>. You run <code>hubble observe --verdict DROPPED --to-pod finance/ledger</code> against Relay and see nothing. In the same minute, <code>hubble observe</code> without the verdict shows <code>FORWARDED</code> flows from <code>report</code> to <code>ledger</code>. Is Hubble missing the event? Who refused the request, and where is the proof?</summary>
 
-Hubble is right. A 403 is an HTTP answer, so the packets must have travelled in both directions, and no network policy of layers 3 or 4 stopped them. Something that reads HTTP refused the request: Istio's authorization, Cilium's HTTP rules, or the application. In a mesh, look at the access log of the proxy beside `ledger`. A line with `403` and `details` like `rbac_access_denied_matched_policy[none]` proves that no ALLOW rule of an `AuthorizationPolicy` matched, and the peer identity in the line shows which ServiceAccount asked. If that line says `via_upstream`, the application itself answered 403. With Cilium's HTTP rules, the L7 flow would show the verdict `DROPPED`.
+Hubble is right. A 403 is an HTTP answer, so the packets must have travelled in both directions, and no network policy of layers 3 or 4 stopped them. Something that reads HTTP refused the request. It was not one of Cilium's HTTP rules, because Hubble gives such a request the verdict `DROPPED`, and you found none. That leaves Istio's authorization or the application. In a mesh, look at the access log of the proxy beside `ledger`. A line with `403` and `details` like `rbac_access_denied_matched_policy[none]` proves that no ALLOW rule of an `AuthorizationPolicy` matched, and the peer identity in the line shows which ServiceAccount asked. If that line says `via_upstream`, the application itself answered 403.
 
 </details>
 
@@ -479,7 +479,7 @@ You can say how many drops there were, when, and with which reason, if `hubble_d
 <details>
 <summary>7. You want to replace a wide-open policy on a payment API with a strict one. A colleague suggests applying it on Friday evening and watching for complaints. Another suggests audit mode for the whole cluster until Monday. Plan something better than both.</summary>
 
-Applying it blind finds the missing clients by breaking them. Audit mode for the whole cluster stops the enforcement of every policy at layers 3 and 4 for a weekend, for the sake of one Pod. Enable audit mode only for the API's own endpoints, apply the strict policy, and collect the flows with the verdict `AUDITED` through Relay or the exporter. Each distinct source is a decision: a client that the policy forgot, or one that should lose access. Run it for as long as the slowest regular client needs, for example over the month's end. Remember that an agent restart resets the setting for an endpoint, in the safe direction for security and the unsafe one for your clients. Then switch audit mode off, and check that a forbidden client really gets nothing.
+Applying it blind finds the missing clients by breaking them. Audit mode for the whole cluster stops the enforcement of every network policy for a weekend, for the sake of one Pod. Enable audit mode only for the API's own endpoints, apply the strict policy, and collect the flows with the verdict `AUDITED` through Relay or the exporter. Each distinct source is a decision: a client that the policy forgot, or one that should lose access. Run it for as long as the slowest regular client needs, for example over the month's end. Remember that an agent restart resets the setting for an endpoint, in the safe direction for security and the unsafe one for your clients. Then switch audit mode off, and check that a forbidden client really gets nothing.
 
 </details>
 
@@ -504,11 +504,12 @@ You need an x86-64 Linux machine with Docker and a running daemon, kind v0.33.0,
 
 The block refuses to run if this shell already records a lab cluster, if the platform, the `kubectl` client or Helm is outside the supported range, or if Docker reports no daemon ID. Each refusal prints its reason and leaves the block with a non-zero status. It then makes a private directory with `mktemp -d`, derives the cluster name from that directory's random suffix, writes the Docker daemon ID to a `docker-id` file before creating anything (so Cleanup can refuse to run against a different daemon), and creates a two-node cluster from the `kindest/node:v1.37.0` image pinned by the digest recorded in `docs/pins/kubernetes.yaml`. kind installs no network plugin (`disableDefaultCNI: true`) and keeps kube-proxy. The cluster's kubeconfig is written only into the run directory.
 
-Seven helpers keep the later blocks short:
+Eight helpers keep the later blocks short:
 
 - `obslab`, `obslab_helm` and `obslab_istioctl` run `kubectl`, `helm` and `istioctl` with this run's kubeconfig and context.
 - `obslab_wait` repeats a command until it succeeds or a time limit passes. Metrics are scraped every few seconds and logs are written with a delay, so the first try after a change often comes too early.
 - `obslab_prom` sends one PromQL query and prints a line per series, `obslab_log` prints the matching access log entries of one proxy, and `obslab_hubble` runs the Hubble CLI against Relay.
+- `obslab_answer` compares your answer to a question with a stored digest.
 
 ```bash
 obslab() {
@@ -549,6 +550,24 @@ obslab_hubble() {  # the Hubble CLI of a Cilium agent, connected to Hubble Relay
   local relay
   relay=$(obslab -n kube-system get service hubble-relay -o jsonpath='{.spec.clusterIP}') &&
     obslab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble "$@" --server "$relay:80"
+}
+obslab_answer() {  # usage: obslab_answer <question> <your answer>; compares digests, so reading this does not give an answer away
+  local want
+  case $1 in
+    3a) want=4bb24efc9641 ;;
+    3b) want=4b5af442229c ;;
+    4) want=df384ae97c77 ;;
+    5) want=fbb27fbdc4f4 ;;
+    6a) want=1c168adb00d2 ;;
+    6b) want=1017bb065e2e ;;
+    7) want=4b5e57f6eb2f ;;
+    8a) want=fbcebae39bd7 ;;
+    8b) want=df4108febb1b ;;
+    8c) want=ecdba0e2f661 ;;
+    9) want=717ddddaed07 ;;
+    *) echo "no question '$1'" >&2; return 1 ;;
+  esac
+  if [[ $(printf %s "${2:-}" | sha256sum | cut -c1-12) == "$want" ]]; then echo "question $1: correct"; else echo "question $1: not yet"; return 1; fi
 }
 obslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 obslab_helm_version=$(helm version --template '{{.Version}}' 2>/dev/null)
@@ -596,7 +615,13 @@ Continue only when the block printed the `OBSLAB_DIR=...`, `OBSLAB_CLUSTER=...` 
 
 The helpers never fall back to another cluster. A new terminal does not have them, so Bash prints `command not found`. When they exist but `OBSLAB_DIR` or `OBSLAB_CLUSTER` is unset, Bash names the missing variable, prints `run the Setup block first`, and does not run that command.
 
+### How the Tasks Work
+
+Tasks 1 and 2 build the systems, so they give you the commands. From Task 3 on, each task states a goal and leaves the work to you. Try it with the helpers and with the theory above. Open a hint if you are stuck, and the solution only after you have an answer. Where a task asks for a name, check yours with `obslab_answer <question> <answer>`. It says `correct` or `not yet`, and it does not give the answer away.
+
 ### Task 1: Install the Network and Its Instruments
+
+**Goal:** a cluster in which all four sources of evidence exist: metrics, traces, access logs and flow logs.
 
 Install Cilium with Hubble first. The values turn on Hubble Relay, which joins the flow buffers of all nodes, the three Hubble metrics this module needs with labels for namespace and app, and an exporter that writes refused and audited flows to a file.
 
@@ -628,7 +653,7 @@ obslab_hubble status
 
 Expected results: `STATUS: deployed`, both nodes `condition met`, and a Relay that reports `Connected Nodes: 2/2`. If it says 1/2, you are about to audit half a cluster.
 
-Next come Prometheus, node exporter and Jaeger. Read the scrape configuration before you apply it: five jobs, one for each place in the picture above that keeps numbers.
+Next come Prometheus, node exporter and Jaeger. Read the scrape configuration before you apply it: five jobs, one for each kind of source in the picture above that keeps numbers.
 
 ```bash
 obslab create namespace monitoring
@@ -839,7 +864,16 @@ EOF
 
 Expected results: `OK` for both downloads, `Installation complete` from `istioctl`, and `telemetry.telemetry.istio.io/mesh-default created`.
 
+<details>
+<summary>Hint: a rollout does not finish</summary>
+
+Look at the Pods first: `obslab get pods -A`. `ImagePullBackOff` means that the machine cannot reach a registry, or that the registry limits you; wait and run the `rollout status` line again. `Pending` means that Docker has too little memory or CPU; `obslab -n <namespace> describe pod <name>` names the missing resource.
+
+</details>
+
 ### Task 2: Run the Workloads and Prove That Each Signal Arrives
+
+**Goal:** both systems run, and you have seen each signal once with traffic that you know exists.
 
 All three shop services run the same small Python program. It works for a few milliseconds, calls the next service if it has one, and copies the trace headers. Environment variables change each of these. The program writes no spans and no metrics; everything you will see comes from the proxies.
 
@@ -951,7 +985,7 @@ obslab -n shop wait --for=condition=Programmed gateway/shop --timeout=300s
 
 Expected results: three Deployments are rolled out, and the `Gateway` has the condition `Programmed`.
 
-Now the ledger and its three callers, `billing`, `batch` and `stats`. The block contains both faults, so you could find them by reading it. Try not to: Tasks 3, 9 and 11 find them from outside. A Pod `client` in the namespace `outside` plays the shop's customer.
+Now the ledger and its three callers, `billing`, `batch` and `stats`. The block contains two faults, so you could find them by reading it. Try not to: Tasks 3, 9 and 11 find them from outside. A Pod `client` in the namespace `outside` plays the shop's customer.
 
 ```bash
 obslab create namespace ledger && obslab create namespace outside
@@ -1038,7 +1072,7 @@ obslab -n ledger wait --for=condition=Ready pod --all --timeout=300s && obslab -
 
 Expected results: every Pod is `Ready`, the faulty callers included. Readiness says nothing about whether a client gets answers.
 
-A monitoring system that shows nothing looks like a system without faults. So prove each signal once, with traffic that you know exists.
+Send the shop 45 seconds of traffic. `obslab_shop` counts the answers, and `obslab_call` prints a single one.
 
 ```bash
 obslab_shop() {  # usage: obslab_shop <seconds> [curl options]; calls the shop through its gateway for that long and counts the answers
@@ -1054,49 +1088,82 @@ obslab_call() {  # usage: obslab_call <host name> [curl options]; one request to
 }
 obslab_wait 120 obslab_call shop.ckne.test --fail
 obslab_shop 45
+```
+
+Expected results: the shop answers `web > orders > payments` with `HTTP 200`, and nothing but 200 in the count.
+
+A monitoring system that shows nothing looks like a system without faults. **Your turn:** write a query that counts the answering targets for each scrape job, write one for the request rate of each called workload, and print one access log entry of `web`.
+
+<details>
+<summary>Hint</summary>
+
+Prometheus sets the metric `up` to 1 for each target that answered the last scrape. The request counter is in the table under "Ask layer by layer", and you need only one `reporter`. For the log: `obslab_log <namespace> <proxy> '<jq condition>'`, for example with the condition `.code == 200`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
 obslab_wait 60 obslab_prom 'count by (job) (up == 1)'
 obslab_wait 60 obslab_prom 'sum by (destination_workload, response_code) (rate(istio_requests_total{reporter="destination"}[30s]))'
 obslab_wait 60 obslab_log shop web '.code == 200' | tail -n 1
 ```
 
-Expected results: the shop answers `web > orders > payments` with `HTTP 200`, and 45 seconds of traffic give only 200. Every job has targets that answer: two each for `hubble`, `cilium-agent`, `coredns` and `node`, and four for `istio-proxies` (three sidecars and the gateway). Each of the three services shows about the same request rate, and `web` has written access log lines with a trace ID.
+`hubble`, `cilium-agent`, `coredns` and `node` have two targets each, and `istio-proxies` has four: three sidecars and the gateway. The three services show about the same request rate, because each customer request causes one call to each of them. The log entry of `web` has a `trace_id`. That field is the bridge to the traces.
+
+</details>
 
 ### Task 3: Ask the Metrics Whether the Network Is Healthy
 
-Start with DNS. CoreDNS counts every answer by its response code.
+**Goal:** use nothing but PromQL to answer two questions about the ledger's callers, `billing`, `batch` and `stats`.
+
+- **3a:** Which one asks for a name that does not exist?
+- **3b:** Which one is refused by a network policy?
+
+Start with CoreDNS, and notice what it cannot tell you. Then ask Hubble. Check your answers with `obslab_answer 3a <app>` and `obslab_answer 3b <app>`.
+
+<details>
+<summary>Hint 1: the share of NXDOMAIN is huge</summary>
+
+It is, and most of it is normal in this cluster. Read "A healthy cluster has many NXDOMAIN answers" again. CoreDNS has no label for the client, so its metrics end here.
+
+</details>
+
+<details>
+<summary>Hint 2: which metrics and labels</summary>
+
+`hubble_dns_responses_total` has the labels `rcode` and `query`. A DNS response travels from CoreDNS to the client, so the client is the `destination_app`. `hubble_drop_total` has the `reason`, the `source_app` and the `destination_app`. Compare the callers with each other instead of looking for a number that is "too high".
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 obslab_wait 60 obslab_prom 'sum by (rcode) (rate(coredns_dns_responses_total[1m]))'
 obslab_prom 'sum(rate(coredns_dns_responses_total{rcode="NXDOMAIN"}[1m])) / sum(rate(coredns_dns_responses_total[1m]))'
 obslab_prom 'histogram_quantile(0.99, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket[1m]))) * 1000'
-```
-
-Expected results: far more NXDOMAIN than NOERROR, a share of about 0.8 on the lab runner, and a p99 answer time of a few milliseconds.
-
-**Stop and think:** is a share like this a fault? `billing` works, and it causes NXDOMAIN answers too. Which part of the number is normal, and what would you need to know to say so? The next block adds the sender to the picture.
-
-```bash
 obslab_prom 'sum by (destination_app, rcode) (rate(hubble_dns_responses_total[1m]))'
 obslab_prom 'sum by (query, rcode) (rate(hubble_dns_responses_total{destination_app="batch"}[1m]))'
 obslab_prom 'sum by (verdict) (rate(hubble_flows_processed_total[1m]))'
-obslab_prom 'sum by (reason) (rate(hubble_drop_total[1m]))'
+obslab_prom 'sum by (reason, protocol) (rate(hubble_drop_total[1m]))'
 obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason="POLICY_DENIED"}[1m])) > 0.1'
+obslab_answer 3a batch
+obslab_answer 3b stats
 ```
 
-Expected results: `billing` and `stats` have both kinds of answers, in equal numbers. `batch` has only `Non-Existent Domain`. Its queries all start with `ledgr.ledger`, followed by one search domain after the other (your machine's own search domain may be among them). In the last query, one pair is left: `stats` to `ledger`.
+The first two queries show far more NXDOMAIN than NOERROR, a share of about 0.8 on the lab runner, and the third a p99 answer time of a few milliseconds. DNS is fast, and the share alone proves nothing: the shop's program calls full names such as `payments.shop.svc.cluster.local`, with four dots, so the resolver tries the whole search list first. At four requests per second, that hides `batch` completely.
 
-<details>
-<summary>Check your reading</summary>
+**3a: `batch`.** `billing` and `stats` have both kinds of answers, in equal numbers. `batch` has only `Non-Existent Domain`. The useful question is not "how many NXDOMAIN answers?" but "which client never gets a good one?". Its queries all start with `ledgr.ledger`, followed by one search domain after the other. Your machine's own search domain may be among them.
 
-An NXDOMAIN share of 80% is normal in this cluster. The shop's program calls full names such as `payments.shop.svc.cluster.local`. They have four dots, the resolver's threshold is five, and so it tries the whole search list first and collects a few NXDOMAIN answers for each success. At four requests per second, that hides `batch` completely. The useful question is not "how many NXDOMAIN answers?" but "which client never gets a NOERROR?".
+**3b: `stats`.** `hubble_drop_total` has the same trap as the NXDOMAIN share. The reason `UNSUPPORTED_L3_PROTOCOL` appears for almost every Pod, with the protocol `ICMPv6`: the Pods' kernels send IPv6 discovery messages, and this cluster has no IPv6. After you select `POLICY_DENIED`, one pair stands out, `stats` to `ledger`. Without the limit `> 0.1` you may see `billing` too, at a very low rate and without a destination. Those are single ICMP packets that its own egress policy refuses, not calls to `ledger`.
 
-`hubble_drop_total` has the same trap. The reason `UNSUPPORTED_L3_PROTOCOL` appears for almost every Pod, and no application suffers from it. It becomes useful only after you select the reason `POLICY_DENIED`.
-
-The metrics now say that `stats` is refused, and that `batch` asks for a name that does not exist. They do not say whether `stats` should have access, or which rule is missing.
+The metrics do not say whether `stats` should have access, or which rule is missing.
 
 </details>
 
-Last, the nodes themselves. These four queries should be boring, and you should know what boring looks like.
+Now look at the nodes themselves. These four queries should be boring, and you should know what boring looks like. **Predict first:** `stats` sends connection attempts that nobody answers, all the time. Will the node's retransmission counter show them?
 
 ```bash
 obslab_prom 'max by (node) (node_nf_conntrack_entries / node_nf_conntrack_entries_limit)'
@@ -1105,30 +1172,25 @@ obslab_prom 'sum by (node, device) (rate(node_network_receive_drop_total{device=
 obslab_prom 'max by (map_name) (cilium_bpf_map_pressure)'
 ```
 
-Expected results: the connection tracking table is almost empty (below 0.01), retransmissions and receive drops are at or near zero, and no Cilium map is close to 1. `stats` sends its SYN packets again and again while you look at this, and the node's retransmission counter does not show it: they belong to the network namespace of the Pod.
+Expected results: the connection tracking table is almost empty (below 0.01), retransmissions and receive drops are at or near zero, and no Cilium map is close to 1.
 
-### Task 4: Find the Slow Service
+<details>
+<summary>Check your prediction</summary>
 
-Look at the shop while it is healthy, then slow it down and look again. The first change is in `payments` itself. **Predict first:** which of the six rows will change?
+The counter does not show them. `stats` sends its SYN packets again and again, but they belong to the network namespace of the Pod, and node exporter reads the counters of the node's own namespace. A quiet node panel says nothing about the connections of the Pods on that node.
+
+</details>
+
+### Task 4: Find a Delay with Two Measurements
+
+Tasks 4, 5 and 6 each make the shop about 0.9 seconds slower. From outside they look the same. **Goal of each task:** say where the time goes, and prove it with one trace.
+
+Define the instruments first. `obslab_p95` prints the p95 latency for calls to each service, measured by both proxies. `obslab_slowest` finds the trace ID of the newest slow request in the gateway's access log, and `obslab_trace` prints a trace from Jaeger: start, duration, service, span kind and operation.
 
 ```bash
 obslab_p95() {  # prints the p95 latency in ms per called service, as measured at the called and at the calling proxy
   obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace="shop"}[30s])))'
 }
-obslab_p95
-obslab -n shop set env deployment/payments WORK_MS=900
-obslab -n shop rollout status deployment/payments --timeout=180s
-obslab_shop 45
-obslab_p95
-```
-
-Expected results: before the change, all six rows are below 100 ms. After it, all six rows read 975. `payments` is slow as seen from its own proxy, and everything in front of it waits. That is pattern A from the table in "Two reporters, one hop".
-
-The number itself is an estimate. The service needs a little more than 900 ms. Prometheus only knows that the requests fell into the bucket from 500 to 1000 ms, and it places the 95th percentile at 95% of that range: 500 + 0.95 × 500 = 975.
-
-The metrics name the service. Confirm it on one request: take the newest slow line from the gateway's access log, and open the trace that it names.
-
-```bash
 obslab_trace() {  # usage: obslab_trace <trace ID> [spans]; waits for that many spans, then prints the trace from Jaeger in start order
   obslab_wait 60 obslab_spans "${1:?trace ID missing}" "${2:-1}"
 }
@@ -1146,66 +1208,32 @@ obslab_spans() {
 obslab_slowest() {  # prints the trace ID of the newest slow request in the gateway's access log
   obslab_log shop shop-istio '.ms > 500' | tail -n 1 | jq -er .trace_id
 }
-obslab_wait 60 obslab_log shop shop-istio '.ms > 500' | tail -n 1
-OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
-obslab_trace "$OBSLAB_TRACE" 7
+obslab_p95
 ```
 
-Expected results: a log line with `"ms"` a little above 900 and a `trace_id`, then seven spans. The gateway writes two, and each call between two services adds a `client` and a `server` span. On the lab runner:
+Expected results: six rows, all below 100 ms. This is the healthy picture; keep it for comparison.
 
-| Start | Duration | Service | Span kind | Operation (shortened) |
-|---:|---:|---|---|---|
-| +0 ms | 920 ms | `shop-istio.shop` | server | `web` |
-| +0 ms | 919 ms | `shop-istio.shop` | client | egress to `web` |
-| +0 ms | 919 ms | `web.shop` | server | `web` |
-| +8 ms | 910 ms | `web.shop` | client | `orders` |
-| +9 ms | 910 ms | `orders.shop` | server | `orders` |
-| +16 ms | 902 ms | `orders.shop` | client | `payments` |
-| +17 ms | 901 ms | `payments.shop` | server | `payments` |
+The next block defines the faults for the rest of the exercise. Open it to copy it, and do not study it. It is much more interesting after Task 12.
 
-The last line is the innermost span and still 901 ms long, so the time is inside `payments`. If you prefer pictures, run `obslab -n monitoring port-forward service/jaeger 16686` in the background and open `http://127.0.0.1:16686/trace/<trace ID>`.
-
-### Task 5: Find the Time Between Two Services
-
-Make `payments` fast again and delay the call on its way. The `VirtualService` tells the calling proxy to hold each request for 0.9 seconds, which stands in for a slow network. From outside, the shop is exactly as slow as before. **Predict first:** which two rows of the metrics table differ from Task 4, and where in the trace will the gap be?
+<details>
+<summary>The faults (copy, do not read yet)</summary>
 
 ```bash
-obslab -n shop set env deployment/payments WORK_MS-
-obslab -n shop rollout status deployment/payments --timeout=180s
-obslab -n shop apply -f - <<'EOF'
+obslab_fault() {  # usage: obslab_fault 1|2|3|4|5|off; removes the previous fault, then creates the next one
+  { case $1 in
+    1) obslab_fault off && obslab -n shop set env deployment/payments WORK_MS=900 ;;
+    2) obslab_fault off && obslab -n shop apply -f - <<'EOF'
 apiVersion: networking.istio.io/v1
 kind: VirtualService
-metadata:
-  name: payments
+metadata: {name: payments}
 spec:
   hosts: ["payments.shop.svc.cluster.local"]
   http:
   - fault: {delay: {percentage: {value: 100}, fixedDelay: 0.9s}}
     route: [{destination: {host: payments.shop.svc.cluster.local}}]
 EOF
-obslab_shop 45
-obslab_p95
-OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
-obslab_trace "$OBSLAB_TRACE" 7
-obslab_log shop orders '.trace_id == "'"$OBSLAB_TRACE"'"'
-```
-
-Expected results: five rows still read 975, but `payments` with `reporter=destination` is back below 10 ms. The trace shows where the time is:
-
-| Start | Duration | Service | Span kind | Operation (shortened) |
-|---:|---:|---|---|---|
-| +31 ms | 908 ms | `orders.shop` | client | `payments` |
-| +932 ms | 6 ms | `payments.shop` | server | `payments` |
-
-The `client` span starts at 31 ms, and the `server` span inside it starts 901 ms later. The last command prints the two lines that the proxy beside `orders` wrote for this request. The outgoing one has `"ms":907` and `"upstream_ms":"6"`: the proxy had the request for 907 ms, and its upstream needed 6. The flag `DI` gives the reason, a delay injected in this proxy. A slow network would leave the same gap and no flag.
-
-### Task 6: Find the Time Nobody Reports
-
-The third delay belongs to no proxy. `orders` gets a resolver list whose first server is an old one. A policy drops every packet to it. **Predict first:** how many of the three `orders` and `payments` rows will be slow, and what will the trace show between the two services?
-
-```bash
-obslab -n shop delete virtualservice payments
-obslab -n outside apply -f - <<'EOF'
+    ;;
+    3) obslab_fault off && obslab -n outside apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1231,19 +1259,164 @@ spec:
   podSelector: {matchLabels: {app: old-dns}}
   policyTypes: ["Ingress"]
 EOF
-obslab -n outside wait --for=condition=Ready pod/old-dns --timeout=180s
-OBSLAB_OLD_DNS=$(obslab -n outside get service old-dns -o jsonpath='{.spec.clusterIP}') && OBSLAB_DNS=$(obslab -n kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') && echo "old: $OBSLAB_OLD_DNS, cluster DNS: $OBSLAB_DNS"
-obslab -n shop patch deployment orders --type=strategic -p '{"spec":{"template":{"spec":{"dnsPolicy":"None","dnsConfig":{
-  "nameservers":["'"$OBSLAB_OLD_DNS"'","'"$OBSLAB_DNS"'"],"searches":["shop.svc.cluster.local","svc.cluster.local","cluster.local"],
-  "options":[{"name":"ndots","value":"1"},{"name":"timeout","value":"1"}]}}}}}'
-obslab -n shop rollout status deployment/orders --timeout=180s
-obslab_shop 45
-obslab_p95
-OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
-obslab_trace "$OBSLAB_TRACE" 7
+      obslab -n outside wait --for=condition=Ready pod/old-dns --timeout=180s &&
+      obslab -n shop patch deployment orders --type=strategic -p '{"spec":{"template":{"spec":{"dnsPolicy":"None","dnsConfig":{
+        "nameservers":["'"$(obslab -n outside get service old-dns -o jsonpath='{.spec.clusterIP}')"'","'"$(obslab -n kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}')"'"],
+        "searches":["shop.svc.cluster.local","svc.cluster.local","cluster.local"],
+        "options":[{"name":"ndots","value":"1"},{"name":"timeout","value":"1"}]}}}}}' ;;
+    4) obslab_fault off && obslab -n shop set env deployment/web FORWARD=no ;;
+    5) obslab_fault off && obslab -n shop apply -f - <<'EOF' &&
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: payments-in}
+spec:
+  podSelector: {matchLabels: {app: payments}}
+  policyTypes: ["Ingress"]
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: order}}}]
+    ports: [{protocol: TCP, port: 8080}]
+EOF
+      obslab -n shop rollout restart deployment/payments ;;   # no open connection may hide the policy
+    off) obslab -n shop set env deployment/payments WORK_MS- && obslab -n shop set env deployment/web FORWARD- &&
+      obslab -n shop delete virtualservice/payments networkpolicy/payments-in --ignore-not-found &&
+      obslab -n shop patch deployment orders --type=strategic -p '{"spec":{"template":{"spec":{"dnsPolicy":"ClusterFirst","dnsConfig":null}}}}' ;;
+    *) echo "no fault '$1'" >&2; return 1 ;;
+  esac && for obslab_name in web orders payments; do obslab -n shop rollout status "deployment/$obslab_name" --timeout=180s || return; done; } >/dev/null &&
+    echo "fault: $1"
+}
 ```
 
-Expected results: both `payments` rows are fast now, below 10 ms, and everything from `orders` outwards reads 975. The trace has its gap in a new place:
+</details>
+
+Create the first one, give it 45 seconds of traffic, and measure:
+
+```bash
+obslab_fault 1
+obslab_shop 45
+obslab_p95
+```
+
+**Your turn.** Compare the rows with the three patterns in "Two reporters, one hop". Then open the trace of one slow request and find the bar or the gap that holds the time. Check your answer with `obslab_answer 4 <answer>`. The answer is the name of the service that uses the time, or the word `between` if the time passes between two proxies.
+
+<details>
+<summary>Hint</summary>
+
+Read the rows from the inside out: `payments` calls nobody, so start there. For the trace, use `obslab_trace "$(obslab_slowest)" 7`. The number says how many spans to wait for, because the proxies send their spans in batches.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+obslab_wait 60 obslab_log shop shop-istio '.ms > 500' | tail -n 1
+OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
+obslab_trace "$OBSLAB_TRACE" 7
+obslab_answer 4 payments
+```
+
+All six rows now read 975: `payments` is slow as seen from its own proxy, and everything in front of it waits. That is pattern A. The number is an estimate. The service needs a little more than 900 ms, Prometheus only knows that the requests fell into the bucket from 500 to 1000 ms, and it places the 95th percentile at 95% of that range: 500 + 0.95 × 500 = 975.
+
+The commands print a log line with `"ms"` a little above 900 and a `trace_id`, then seven spans. The gateway writes two, and each call between two services adds a `client` and a `server` span. On the lab runner:
+
+| Start | Duration | Service | Span kind | Operation (shortened) |
+|---:|---:|---|---|---|
+| +0 ms | 920 ms | `shop-istio.shop` | server | `web` |
+| +0 ms | 919 ms | `shop-istio.shop` | client | egress to `web` |
+| +0 ms | 919 ms | `web.shop` | server | `web` |
+| +8 ms | 910 ms | `web.shop` | client | `orders` |
+| +9 ms | 910 ms | `orders.shop` | server | `orders` |
+| +16 ms | 902 ms | `orders.shop` | client | `payments` |
+| +17 ms | 901 ms | `payments.shop` | server | `payments` |
+
+The last line is the innermost span and still 901 ms long, so the time is inside `payments`. If you prefer pictures, run `obslab -n monitoring port-forward service/jaeger 16686` in the background and open `http://127.0.0.1:16686/trace/<trace ID>`.
+
+</details>
+
+### Task 5: The Same Symptom Again
+
+```bash
+obslab_fault 2
+obslab_shop 45
+obslab_p95
+```
+
+**Your turn.** Which rows differ from Task 4? Where is the gap in the trace? Then find the reason: the proxy that held the request says so in its access log. Check with `obslab_answer 5 <answer>`, a service name or `between`.
+
+<details>
+<summary>Hint 1: the metrics</summary>
+
+One service is slow for its caller and fast by its own account.
+
+</details>
+
+<details>
+<summary>Hint 2: the reason</summary>
+
+Print the log lines of this one request at the proxy that called: `obslab_log shop <service> '.trace_id == "<trace ID>"'`. Compare `ms` with `upstream_ms`, and read `flags`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
+obslab_trace "$OBSLAB_TRACE" 7
+obslab_log shop orders '.trace_id == "'"$OBSLAB_TRACE"'"'
+obslab_answer 5 between
+```
+
+Five rows still read 975, but `payments` with `reporter=destination` is back below 10 ms. The trace shows where the time is:
+
+| Start | Duration | Service | Span kind | Operation (shortened) |
+|---:|---:|---|---|---|
+| +31 ms | 908 ms | `orders.shop` | client | `payments` |
+| +932 ms | 6 ms | `payments.shop` | server | `payments` |
+
+The `client` span starts at 31 ms, and the `server` span inside it starts 901 ms later. The last command prints the two lines that the proxy beside `orders` wrote for this request. The outgoing one has `"ms":907` and `"upstream_ms":"6"`: the proxy had the request for 907 ms, and its upstream needed 6. The flag `DI` gives the reason, a delay injected in this proxy. A slow network would leave the same gap and no flag.
+
+</details>
+
+### Task 6: The Time That Nobody Reports
+
+```bash
+obslab_fault 3
+obslab_shop 45
+obslab_p95
+```
+
+**Your turn.** This task has two questions:
+
+- **6a:** Which service spends the time? Prove it with the trace.
+- **6b:** What is it waiting for? The trace cannot tell you. Find the name of the Pod that does not answer.
+
+<details>
+<summary>Hint 1: the trace</summary>
+
+Look for a `server` bar that starts early and a `client` bar of the same service that starts late. Nothing between them was measured by a proxy.
+
+</details>
+
+<details>
+<summary>Hint 2: what happens without a proxy</summary>
+
+An application does one thing with the network before it calls another service by name. Ask the flow log for that traffic: `obslab_hubble observe --from-pod shop/<service> --port <port> --last 12`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
+obslab_trace "$OBSLAB_TRACE" 7
+obslab_answer 6a orders
+obslab_hubble observe --from-pod shop/orders --port 53 --last 12
+obslab_answer 6b old-dns
+```
+
+Both `payments` rows are fast now, below 10 ms, and everything from `orders` outwards reads 975. The trace has its gap in a new place:
 
 | Start | Duration | Service | Span kind | Operation (shortened) |
 |---:|---:|---|---|---|
@@ -1251,22 +1424,11 @@ Expected results: both `payments` rows are fast now, below 10 ms, and everything
 | +1016 ms | 6 ms | `orders.shop` | client | `payments` |
 | +1016 ms | 6 ms | `payments.shop` | server | `payments` |
 
-`orders` received the request at 8 ms and called `payments` at 1016 ms. No proxy was involved in between, so no span covers that second.
+`orders` received the request at 8 ms and called `payments` at 1016 ms. No proxy was involved in between, so no span covers that second. So **6a** is `orders`.
 
-The trace says where and cannot say why. Ask the flow log what `orders` did in the gap.
+**6b** is `old-dns`. For each request, the flow log shows UDP packets to `outside/old-dns:53` with `Policy denied DROPPED`, and one second later packets to `kube-system/coredns-...:53` with `FORWARDED`. The resolver of `orders` has an old DNS server first in its list. It asked, waited for the one second that `timeout` allows, and asked the next server.
 
-```bash
-obslab_hubble observe --from-pod shop/orders --port 53 --last 12
-obslab -n shop patch deployment orders --type=json -p '[{"op":"remove","path":"/spec/template/spec/dnsConfig"},{"op":"replace","path":"/spec/template/spec/dnsPolicy","value":"ClusterFirst"}]'
-obslab -n shop rollout status deployment/orders --timeout=180s
-```
-
-Expected results: for each request, UDP packets to `outside/old-dns:53` with `Policy denied DROPPED`, and one second later packets to `kube-system/coredns-...:53` with `FORWARDED`. The resolver asked its first server, waited for the one second that `timeout` allows, and asked the second. The block then restores the normal resolver settings.
-
-<details>
-<summary>Solution notes for Tasks 4 to 6</summary>
-
-Three faults, one symptom. These are the measurements that separate them:
+These are the measurements that separate the three tasks:
 
 | | Task 4 | Task 5 | Task 6 |
 |---|---|---|---|
@@ -1276,89 +1438,205 @@ Three faults, one symptom. These are the measurements that separate them:
 | The gap in the trace | none | inside the `client` span | before the `client` span |
 | The reason came from | the trace | the access log | the flow log |
 
-In Task 6 the policy did what it was written for. The fault was the resolver list of `orders`. Opening the old DNS server would hide the symptom and leave a dependency on a machine that somebody wants to switch off.
+The policy in front of the old server did what it was written for. The fault is the resolver list of `orders`. Opening the old server would hide the symptom and leave a dependency on a machine that somebody wants to switch off.
 
 </details>
 
-### Task 7: Lose the Trace, and Find Who Lost It
-
-Tell `orders` not to copy the trace headers. The shop still works. Then look for the request's trace from both ends.
+### Task 7: Find Who Lost the Trace
 
 ```bash
-obslab -n shop set env deployment/orders FORWARD=no
-obslab -n shop rollout status deployment/orders --timeout=180s
+obslab_fault 4
 obslab_shop 5
-OBSLAB_TRACE=$(obslab_log shop shop-istio '.code == 200' | tail -n 1 | jq -r .trace_id) && echo "trace at the gateway: $OBSLAB_TRACE"
-obslab_trace "$OBSLAB_TRACE" 5
-obslab_wait 60 obslab_log shop payments '.code == 200' | tail -n 1
-obslab_trace "$(obslab_log shop payments '.code == 200' | tail -n 1 | jq -r .trace_id)" 2
-obslab -n shop set env deployment/orders FORWARD-
-obslab -n shop rollout status deployment/orders --timeout=180s
 ```
 
-Expected results: only `HTTP 200`, so no alert would fire. The gateway's trace has five spans instead of seven, and none of them belongs to `payments`. The log of `payments` shows a different `trace_id` for the same traffic, and that trace has only two spans: the `client` span of `orders` and the `server` span of `payments`.
+Every request succeeds and is fast. Still, somebody cannot follow a request through the shop any more. **Your turn:** compare the newest trace at the gateway with the newest trace at `payments`, and name the service that breaks the chain. Check with `obslab_answer 7 <service>`.
 
 <details>
-<summary>Who lost it?</summary>
+<summary>Hint</summary>
 
-`orders`. Its `server` span is the last one in the first trace, so the context arrived there. Its `client` span is the first one in the second trace, so the context was gone when the request left. Both spans come from the same proxy, and the only thing between them is the application. The proxies did nothing wrong, and no setting in the mesh repairs it. The block restores the header copying at the end.
+Each access log line has a `trace_id`. Take one from the log of `shop-istio` and one from the log of `payments`, and print both traces. A whole trace has seven spans. Ask for fewer, for example `obslab_trace <trace ID> 2`, or the function waits for spans that never come. Which service has its `server` span in one trace and its `client` span in the other?
 
 </details>
 
-### Task 8: Read the Same Failure at Two Proxies
+<details>
+<summary>Solution</summary>
 
-Produce two failures and read what the proxies say. First, a host name that no route knows, then a service without Pods.
+```bash
+OBSLAB_TRACE=$(obslab_log shop shop-istio '.code == 200' | tail -n 1 | jq -r .trace_id) && echo "trace at the gateway: $OBSLAB_TRACE"
+obslab_trace "$OBSLAB_TRACE" 3
+obslab_wait 60 obslab_log shop payments '.code == 200' | tail -n 1
+obslab_trace "$(obslab_log shop payments '.code == 200' | tail -n 1 | jq -r .trace_id)" 4
+obslab_answer 7 web
+```
+
+The gateway's trace has three spans and ends at the `server` span of `web`. The log of `payments` has a different `trace_id`, and that trace has four spans and starts with the `client` span of `web`.
+
+So `web` lost the context. It arrived there, because the `server` span is in the first trace. It was gone when the request left, because the `client` span begins a new one. Both spans come from the same proxy, and the only thing between them is the application. The proxies did nothing wrong, and no setting in the mesh repairs this.
+
+</details>
+
+Remove the fault, and check that the trace is whole again:
+
+```bash
+obslab_fault off
+obslab_shop 5
+OBSLAB_TRACE=$(obslab_log shop shop-istio '.code == 200' | tail -n 1 | jq -r .trace_id) && echo "trace at the gateway: $OBSLAB_TRACE"
+obslab_trace "$OBSLAB_TRACE" 7
+```
+
+Expected results: one trace with seven spans, from `shop-istio.shop` to `payments.shop`.
+
+### Task 8: Read a Failure at the Right Proxy
+
+This block produces two failures: a request for a host name that no route knows, and a request to the shop while `payments` has no Pods.
 
 ```bash
 obslab_call nosuch.ckne.test
-obslab_wait 60 obslab_log shop shop-istio '.host == "nosuch.ckne.test"'
 obslab -n shop scale deployment/payments --replicas=0
 obslab -n shop wait --for=delete pod -l app=payments --timeout=120s
 obslab_call shop.ckne.test
-obslab_wait 60 obslab_log shop orders '.flags | contains("UH")' | tail -n 1
-obslab_wait 60 obslab_log shop web '.code == 503'
+obslab -n shop scale deployment/payments --replicas=1
+obslab -n shop rollout status deployment/payments --timeout=180s
 ```
 
-Expected results: the unknown host gets `HTTP 404`. The gateway logs the flag `NR` with `"details":"route_not_found"`, and no upstream. The shop without `payments` gets `HTTP 503`. The proxy beside `orders` logs the outgoing call with the flag `UH` and `"details":"no_healthy_upstream"`, after 0 or 1 ms: it did not even try.
+Expected results: `HTTP 404` for the first call and `HTTP 503` for the second.
 
-The last command shows the two lines that the proxy beside `web` wrote, one for the request it received and one for the call it made. Both have the flag `-` and `"details":"via_upstream"`, which means "the answer came from further on, I only passed it back". Follow the 503 inwards until the flag changes. That proxy knows the reason.
+**Your turn.** For each failure, find the proxy that knows the reason, and its flag. Three proxies returned the 503, and only one of them made the decision.
 
-Next, a service that works for 3 seconds behind a route that waits for 1. **Predict first:** the gateway and the proxy beside `web` both log this request. Will they give the same flag?
+- **8a:** the flag for the 404
+- **8b:** the flag for the 503
+
+Check with `obslab_answer 8a <flag>` and `obslab_answer 8b <flag>`.
+
+<details>
+<summary>Hint</summary>
+
+The names of the proxies are `shop-istio`, `web`, `orders` and `payments`. Start at the gateway: `obslab_log shop shop-istio '.code >= 400'`. A flag of `-` with `via_upstream` means "ask the next one". `payments` had no Pod, so who had to give up?
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-obslab -n shop scale deployment/payments --replicas=1
+obslab_wait 60 obslab_log shop shop-istio '.host == "nosuch.ckne.test"'
+obslab_wait 60 obslab_log shop orders '.flags | contains("UH")' | tail -n 1
+obslab_wait 60 obslab_log shop web '.code == 503'
+obslab_wait 60 obslab_prom 'sum by (destination_service_name, reporter, response_flags) (istio_requests_total{response_code="503"})'
+obslab_answer 8a NR
+obslab_answer 8b UH
+```
+
+**8a: `NR`.** The gateway has a line with `"details":"route_not_found"` and no upstream. No `HTTPRoute` claims the host name, so nobody behind the gateway ever heard of the request.
+
+**8b: `UH`.** The proxy beside `orders` logs its outgoing call with `"details":"no_healthy_upstream"` after 0 ms: the Service had no endpoint, and the proxy did not even try. The next command shows the two lines that the proxy beside `web` wrote, one for the request it received and one for the call it made. Both have the flag `-` and `"details":"via_upstream"`, which means "the answer came from further on, I only passed it back".
+
+The metric carries the flag too. For `payments`, there is a row with `reporter=source` and `response_flags=UH`, and no row with `reporter=destination`. An error panel that asks only the called side would show nothing wrong with `payments`.
+
+</details>
+
+Now a service that works for 3 seconds behind a route that waits for 1:
+
+```bash
 obslab -n shop set env deployment/payments WORK_MS=3000
 obslab -n shop rollout status deployment/payments --timeout=180s
 obslab_wait 60 obslab_call shop.ckne.test --fail
 obslab -n shop patch httproute shop --type=json -p '[{"op":"add","path":"/spec/rules/0/timeouts","value":{"request":"1s"}}]'
 obslab_timeout() { obslab_call shop.ckne.test | grep 'HTTP 504'; }  # succeeds once the route's timeout is active
 obslab_wait 60 obslab_timeout
-obslab_wait 60 obslab_log shop shop-istio '.code == 504' | tail -n 1
-obslab_wait 60 obslab_log shop web '.flags == "DC"' | tail -n 2
 obslab -n shop patch httproute shop --type=json -p '[{"op":"remove","path":"/spec/rules/0/timeouts"}]'
 obslab -n shop set env deployment/payments WORK_MS-
 obslab -n shop rollout status deployment/payments --timeout=180s
 ```
 
-Expected results: without the timeout, the shop answers after a little more than 3 seconds. With it, the client gets `upstream request timeout` and `HTTP 504` after about 1 second. The gateway logs `"code":504` with the flag `UT` and `"details":"response_timeout"`. The proxy beside `web` logs the same `trace_id` with `"code":0`, the flag `DC` and `"details":"downstream_remote_disconnect"`. The gateway gave up, and from the position of `web`, its caller hung up. If you had only the log of `web`, you would start to look for impatient customers.
+Expected results: without the timeout, the shop answers after a little more than 3 seconds. With it, the client gets `upstream request timeout` and `HTTP 504` after about 1 second.
+
+**Predict first:** the gateway and the proxy beside `web` both logged this request. The gateway's flag is `UT`. Which flag did `web` write? Check with `obslab_answer 8c <flag>`, then find the line.
+
+<details>
+<summary>Hint</summary>
+
+Put yourself beside `web`. It passed the request on and was waiting. What did it see its caller do after one second?
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+obslab_wait 60 obslab_log shop shop-istio '.code == 504' | tail -n 1
+obslab_wait 60 obslab_log shop web '.flags == "DC"' | tail -n 2
+obslab_answer 8c DC
+```
+
+**8c: `DC`.** The gateway logs `"code":504`, `UT` and `"details":"response_timeout"`. The proxy beside `web` logs the same `trace_id` with `"code":0`, `DC` and `"details":"downstream_remote_disconnect"`. The gateway gave up, and from the position of `web`, its caller hung up. If you had only the log of `web`, you would start to look for impatient customers.
+
+</details>
 
 ### Task 9: Name Who Was Blocked, and Why
 
-Task 3 showed drops between `stats` and `ledger`. An auditor wants more than a rate. Get the single event, the verdict of the policy engine, and the durable record on the node.
+**Goal:** an auditor asks two questions, and wants the record itself and not a rate.
+
+First: who is refused at the Pod `ledger`, on which port, and for which reason? Find a single flow, the verdict of the policy engine for `stats` and for `billing`, and the durable record in the exporter's file on the node. Check the reason, as the JSON form of the flow writes it, with `obslab_answer 9 <REASON>`.
+
+<details>
+<summary>Hint 1: the filters</summary>
+
+`obslab_hubble observe` accepts `--to-pod <namespace>/<pod>`, `--verdict DROPPED`, `--type policy-verdict` and `--last <number>`. Add `-o jsonpb` and pipe the result to `jq .flow` to see everything that Hubble knows about a flow.
+
+</details>
+
+<details>
+<summary>Hint 2: the file</summary>
+
+The exporter writes `/var/run/cilium/hubble/events.log` in the agent's container, on the node where the flow was seen. Find the node of the `ledger` Pod, and then the Cilium Pod on that node.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 4
 obslab_hubble observe --type policy-verdict --to-pod ledger/ledger --last 6
 obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 1 -o jsonpb | jq '.flow | {time, verdict, drop_reason_desc, source: .source.labels, port: .l4.TCP.destination_port}'
 OBSLAB_AGENT=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}')" -o jsonpath='{.items[0].metadata.name}') && echo "agent on the ledger's node: $OBSLAB_AGENT"
-obslab -n kube-system exec "$OBSLAB_AGENT" -c cilium-agent -- tail -n 1 /var/run/cilium/hubble/events.log | jq '.flow | {time, verdict, drop_reason_desc, source: .source.pod_name, destination: .destination.pod_name}'
+obslab -n kube-system exec "$OBSLAB_AGENT" -c cilium-agent -- tail -n 200 /var/run/cilium/hubble/events.log |
+  jq -c '.flow | select(.source.pod_name // "" | startswith("stats-")) | {time, verdict, drop_reason_desc, source: .source.pod_name, destination: .destination.pod_name}' | tail -n 1
+obslab_answer 9 POLICY_DENIED
 ```
 
-Expected results: `stats` sends SYN packets to `ledger`, and each has two lines, `policy-verdict:none INGRESS DENIED` and `Policy denied DROPPED`. The verdicts show the rest of the story. The connection of `billing` is `ALLOWED` twice, for its egress and for the ingress of `ledger`, with the rule type `L3-L4`. The connection of `stats` is `ALLOWED` at egress and `DENIED` at ingress. So its own policy lets it go, and the policy on `ledger` does not let it in.
+`stats` sends SYN packets to `ledger`, and each has two lines, `policy-verdict:none INGRESS DENIED` and `Policy denied DROPPED`. The verdicts show the rest of the story. The connection of `billing` is `ALLOWED` twice, for its egress and for the ingress of `ledger`, with the rule type `L3-L4`. The connection of `stats` is `ALLOWED` at egress and `DENIED` at ingress. So its own policy lets it go, and the policy on `ledger` does not let it in.
 
 The JSON form carries the labels that the policy engine compared, `k8s:app=stats` among them. That is your answer for the auditor: who (`app=stats` in `ledger`), what (TCP port 8080), why (`POLICY_DENIED`, and `none` says that no rule matched). The last line is the same kind of record from the exporter's file. It stays there until the file is rotated away, while Hubble's buffer moves on.
 
-Now a refusal of the other kind. Allow only `orders` to call `payments`, and let `web` try. **Predict first:** what will Hubble say about the packets of the refused request?
+</details>
+
+Second: a rule for the mesh. `payments` accepts calls from everybody in the shop at the moment, `web` included:
+
+```bash
+obslab_from_web() {  # calls payments from the web Pod and prints the HTTP status
+  obslab -n shop exec deployment/web -c app -- python -c '
+import urllib.request, urllib.error
+try: print("HTTP", urllib.request.urlopen("http://payments.shop.svc.cluster.local:8080/", timeout=5).status)
+except urllib.error.HTTPError as e: print("HTTP", e.code, e.read().decode())'
+}
+obslab_from_web
+```
+
+Expected results: `HTTP 200`.
+
+**Your turn.** Write an Istio policy so that only the ServiceAccount `orders` may call `payments`. The shop itself must keep working. **Predict first:** what will Hubble say about the packets of a refused request?
+
+<details>
+<summary>Hint</summary>
+
+[Module 3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/) has the object, `AuthorizationPolicy`. Select the called Pod, use the action `ALLOW`, and name the caller in `principals` as `cluster.local/ns/<namespace>/sa/<ServiceAccount>`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 obslab -n shop apply -f - <<'EOF'
@@ -1372,12 +1650,13 @@ spec:
   rules:
   - from: [{source: {principals: ["cluster.local/ns/shop/sa/orders"]}}]
 EOF
-obslab_from_web() {  # calls payments from the web Pod and prints the HTTP status
-  obslab -n shop exec deployment/web -c app -- python -c '
-import urllib.request, urllib.error
-try: print("HTTP", urllib.request.urlopen("http://payments.shop.svc.cluster.local:8080/", timeout=5).status)
-except urllib.error.HTTPError as e: print("HTTP", e.code, e.read().decode())'
-}
+```
+
+</details>
+
+Check your policy, and read what both layers wrote about the refused request:
+
+```bash
 obslab_denied() { obslab_from_web | grep 'HTTP 403'; }
 obslab_wait 60 obslab_denied
 obslab_shop 3
@@ -1385,7 +1664,7 @@ obslab_wait 60 obslab_log shop payments '.code == 403' | tail -n 1
 obslab_hubble observe --from-pod shop/web --to-pod shop/payments --last 5
 ```
 
-Expected results: `web` gets `HTTP 403 RBAC: access denied`, and the shop itself still answers 200. The proxy beside `payments` logs the refusal with the flag `-`, `"details":"rbac_access_denied_matched_policy[none]"` and `"peer":"spiffe://cluster.local/ns/shop/sa/web"`. Hubble shows the same connection as `FORWARDED`.
+Expected results: `web` now gets `HTTP 403 RBAC: access denied`, and the shop itself still answers 200. The proxy beside `payments` logs the refusal with the flag `-`, `"details":"rbac_access_denied_matched_policy[none]"` and `"peer":"spiffe://cluster.local/ns/shop/sa/web"`. Hubble shows the same connection as `FORWARDED`.
 
 <details>
 <summary>Why the two logs disagree, and why both are right</summary>
@@ -1396,7 +1675,32 @@ They answer different questions. Hubble reports what happened to packets, and ev
 
 ### Task 10: Try a Policy Before You Enforce It
 
-`ledger` already has a policy, and `stats` is blocked by it. Suppose that you did not know this and wanted a list of everybody whom the policy hurts. Put only this Pod into policy audit mode, collect the names, and close it again.
+**Goal:** a list of every client that the policy on `ledger` refuses, made without waiting for complaints. Put only this Pod into policy audit mode, collect the names, and close it again.
+
+These two helpers show what `stats` gets, `000` for no HTTP answer:
+
+```bash
+obslab_stats() { obslab -n ledger logs deployment/stats --tail=1; }  # the last status that stats got
+obslab_stats_is() { [[ $(obslab_stats) == "$1" ]] && echo "stats: HTTP $1"; }
+obslab_stats_is 000
+```
+
+<details>
+<summary>Hint 1: where to switch it on</summary>
+
+Audit mode for one endpoint is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <endpoint ID> PolicyAuditMode=Enabled`. The endpoint ID is in the Pod's `CiliumEndpoint` object, in `.status.id`. `$OBSLAB_AGENT` from Task 9 is the right agent.
+
+</details>
+
+<details>
+<summary>Hint 2: how to see the list</summary>
+
+The Hubble filter is `--verdict AUDIT`. Wait until `stats` gets a `200`; from then on, its connections are recorded.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy audit mode for the ledger Pod only
@@ -1404,30 +1708,55 @@ obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy a
   id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
     obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
 }
-obslab_stats() { obslab -n ledger logs deployment/stats --tail=1; }  # the last status that stats got
-obslab_stats_is() { [[ $(obslab_stats) == "$1" ]] && echo "stats: HTTP $1"; }
-obslab_stats_is 000
 obslab_ledger_audit Enabled
 obslab_wait 60 obslab_stats_is 200
 obslab_audited() { obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 20 -o jsonpb | jq -er '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c | grep .; }
 obslab_wait 60 obslab_audited
 obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 2
 obslab_ledger_audit Disabled
-obslab_wait 60 obslab_stats_is 000
 ```
 
-Expected results: `stats` got `000` (no HTTP answer) before, gets `HTTP 200` while audit mode is on, and gets `000` again afterwards. Meanwhile the list names one client, `ledger/stats-...`, with port 8080. The flow has the verdict `AUDITED`, where Task 9 showed `DENIED` and `DROPPED`. The filter for it is `--verdict AUDIT`.
+While audit mode is on, `stats` gets `HTTP 200`. The list names one client, `ledger/stats-...`, with port 8080. The flow has the verdict `AUDITED`, where Task 9 showed `DENIED` and `DROPPED`. The filter for it is `--verdict AUDIT`.
 
 `billing` is not on the list, because a rule allows it. So the list is exactly what you want before you enforce a new policy: everybody who would lose access. And the `200` is the price. For that minute, the policy protected nothing.
 
+</details>
+
+Check that the door is closed again. This changes nothing:
+
+```bash
+obslab_wait 60 obslab_stats_is 000
+obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- \
+  cilium-dbg endpoint config "$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}')" | grep PolicyAuditMode
+```
+
+Expected results: `stats: HTTP 000`, and `PolicyAuditMode` with the value `Disabled`.
+
 ### Task 11: Ask CoreDNS Who Wants the Missing Name
 
-Task 3 found the client of the wrong name with Hubble. On a cluster without it, CoreDNS can tell you. Log only the refused names, and restart CoreDNS so that you do not wait for the ConfigMap to reach the Pods.
+**Goal:** Task 3 found the client of the wrong name with Hubble. Imagine a cluster without it. Make CoreDNS log failed lookups, and only those, and find the Pod behind a log line for `ledgr.ledger.svc.cluster.local.`
+
+<details>
+<summary>Hint 1: the Corefile</summary>
+
+It is in the ConfigMap `coredns` in `kube-system`. The `log` plugin goes into the server block `.:53`, and its option `class denial` selects the answers you need. The theory section "The other two logs" has the lines.
+
+</details>
+
+<details>
+<summary>Hint 2: nothing appears</summary>
+
+A changed ConfigMap reaches the Pods with a delay. Restart the Deployment `coredns` to skip the wait. The log has the client's address and not its name; `obslab get pods -A -o wide` has both.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 obslab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${OBSLAB_DIR:?run the Setup block first}/files/Corefile"
 awk '{print} /^\.:53 \{/ {print "    log . {\n        class denial\n    }"}' "$OBSLAB_DIR/files/Corefile" > "$OBSLAB_DIR/files/Corefile.log" && head -n 6 "$OBSLAB_DIR/files/Corefile.log"
-obslab -n kube-system create configmap coredns --from-file=Corefile="$OBSLAB_DIR/files/Corefile.log" --dry-run=client -o yaml | obslab apply -f -
+obslab -n kube-system create configmap coredns --from-file=Corefile="$OBSLAB_DIR/files/Corefile.log" --dry-run=client -o yaml | obslab replace -f -
 obslab -n kube-system rollout restart deployment/coredns
 obslab -n kube-system rollout status deployment/coredns --timeout=180s
 obslab_nxdomain() { obslab -n kube-system logs -l k8s-app=kube-dns --tail=200 | grep -F 'ledgr.ledger.svc.cluster.local. ' | grep NXDOMAIN; }
@@ -1436,26 +1765,18 @@ OBSLAB_ASKER=$(obslab_nxdomain | tail -n 1 | sed -E 's/^\[INFO\] ([0-9.]+):.*/\1
 obslab get pods -A -o wide | grep -wF "$OBSLAB_ASKER"
 ```
 
-Expected results: the log lines have the form `[INFO] <client address>:<port> - <query ID> "A IN ledgr.ledger.svc.cluster.local. udp ..." NXDOMAIN ...`, and the address belongs to the `batch` Pod. Because of `class denial`, lookups that succeed leave no line.
+The log lines have the form `[INFO] <client address>:<port> - <query ID> "A IN ledgr.ledger.svc.cluster.local. udp ..." NXDOMAIN ...`, and the address belongs to the `batch` Pod. Because of `class denial`, lookups that succeed leave no line.
 
 The log also contains the search-list tries of healthy Pods. Filter for the exact name you are after, as the function does with `ledgr.ledger.svc.cluster.local. ` and its final dot.
 
+</details>
+
 ### Task 12: Diagnose a Fault on Your Own
 
-Somebody tightened the shop's network this morning, and customers now get errors. Create the fault without studying the block, or let somebody else run it:
+Somebody tightened the shop's network this morning, and customers now get errors.
 
 ```bash
-obslab -n shop apply -f - <<'EOF'
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata: {name: payments-in}
-spec:
-  podSelector: {matchLabels: {app: payments}}
-  policyTypes: ["Ingress"]
-  ingress:
-  - from: [{podSelector: {matchLabels: {app: order}}}]
-    ports: [{protocol: TCP, port: 8080}]
-EOF
+obslab_fault 5
 ```
 
 Your job, with the helpers you have or with plain commands:
@@ -1463,12 +1784,13 @@ Your job, with the helpers you have or with plain commands:
 1. State what a customer sees, and how long it takes.
 2. Find the hop that fails. Use the access logs, and say which proxy knows most.
 3. Find the reason, with evidence from the layer that decided.
-4. Repair it with the smallest change. Keep the policy, because the rule that only `orders` may call `payments` is a requirement.
+4. Repair it with the smallest change. The rule that only `orders` may call `payments` on port 8080 is a requirement, so do not delete what enforces it.
+5. Find out whether the same fault has a second victim that no customer would report, and repair that too.
 
 <details>
 <summary>Hint 1: which signal first?</summary>
 
-A slow error is a failed connection more often than a slow service. Do not start with a trace. Look at `code`, `flags` and `details` in the log of the proxy that made the failing call. Start at the gateway and follow the `503` inwards until the flag is no longer `-`.
+A slow error is often a connection that nobody accepts. Do not start with a trace. Look at `code`, `flags` and `details` in the access logs. Start at the gateway and follow the error inwards until the flag is no longer `-`.
 
 </details>
 
@@ -1480,20 +1802,39 @@ A slow error is a failed connection more often than a slow service. Do not start
 </details>
 
 <details>
+<summary>Hint 3: the packets are dropped</summary>
+
+A policy selects the destination, and no rule in it matches the source. List the policies in the namespace, and compare the labels that the rule asks for with the labels that the source has.
+
+</details>
+
+<details>
 <summary>One solution</summary>
 
 ```bash
 obslab_call shop.ckne.test
-obslab_wait 60 obslab_log shop shop-istio '.code >= 500' | tail -n 1
+obslab_wait 60 obslab_log shop web '.code == 503' | tail -n 1
 obslab_wait 60 obslab_log shop orders '.flags | contains("UF")' | tail -n 1
-obslab_hubble observe --since 2m --verdict DROPPED --to-pod shop/payments --last 3
+obslab_hubble observe --verdict DROPPED --from-pod shop/orders --to-pod shop/payments --last 2
 obslab -n shop get networkpolicy payments-in -o jsonpath='allowed from: {.spec.ingress[0].from[0].podSelector.matchLabels}{"\n"}'
 obslab -n shop get pod -l app=orders -o jsonpath='labels of orders: {.items[0].metadata.labels.app}{"\n"}'
-obslab -n shop patch networkpolicy payments-in --type=json \
-  -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels/app","value":"orders"}]'
+obslab_hubble observe --verdict DROPPED --to-pod shop/payments --last 20 -o jsonpb |
+  jq -r '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c
+obslab -n shop patch networkpolicy payments-in --type=json -p '[
+  {"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels/app","value":"orders"},
+  {"op":"add","path":"/spec/ingress/-","value":{
+    "from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"monitoring"}},"podSelector":{"matchLabels":{"app":"prometheus"}}}],
+    "ports":[{"protocol":"TCP","port":15090}]}}]'
 ```
 
-The customer gets an error only after several seconds, which already points to connection attempts that time out. The gateway and `web` pass back a 503 with the flag `-`. The proxy beside `orders` logs `UF` for its call to `payments`. The flow log names the reason: SYN packets from `orders` to `payments` with `Policy denied DROPPED`. The policy admits Pods with the label `app: order`, and the Pods carry `app: orders`. Changing one word in the selector keeps the requirement and repairs the shop.
+1. The customer gets a 503 after several seconds. The delay already points to connection attempts that time out.
+2. The gateway and `web` pass the 503 back with the flag `-`. The proxy beside `orders` logs `UF` for its call to `payments`. It knows most, because it tried to connect.
+3. The flow log has the reason: SYN packets from `orders` to `payments` with `Policy denied DROPPED`. The policy admits Pods with the label `app: order`, and the Pods carry `app: orders`.
+4. One word in the selector repairs the shop.
+
+The list of all dropped sources shows a second victim that no customer will ever report: Prometheus. The policy also closed port 15090, where it scrapes the proxy beside `payments`. The shop would be fine again, and the metrics of `payments` would stay empty without a word. The second part of the patch opens that port for Prometheus only.
+
+The function restarts `payments` after it creates the policy. In a trial run without the restart, the first request still succeeded over a connection that was already open, and the next one hung for 30 seconds. Remember this when a policy change seems to have no effect, or a strange one.
 
 </details>
 
@@ -1503,9 +1844,12 @@ Check your repair, or the solution, with this block. It changes nothing:
 obslab_wait 60 obslab_call shop.ckne.test --fail
 obslab -n shop get networkpolicy payments-in -o name
 obslab -n outside exec client -- curl -s --max-time 4 http://payments.shop:8080/ || echo "outsider: curl exit $?"
+obslab_wait 90 obslab_prom 'count(up{job="istio-proxies"} == 1) == 4'
 ```
 
-Expected results: the shop answers `HTTP 200`, the policy still exists, and a Pod from another namespace gets no connection to `payments` (`curl` exit 28).
+Expected results: the shop answers `HTTP 200`, the policy still exists, a Pod from another namespace gets no connection to `payments` (`curl` exit 28), and all four proxies answer Prometheus again. If the last line gives up, look at the list of dropped sources once more.
+
+Now read the function `obslab_fault` from Task 4. Would you have found the five faults faster by reading configuration? In a cluster with five hundred objects, would you still?
 
 Before you clean up, record what ran:
 
