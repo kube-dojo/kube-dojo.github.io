@@ -883,7 +883,7 @@ Write every command you would type from the moment Task 4 starts on `base` until
 <details>
 <summary>Hint</summary>
 
-Both tasks have the same frame: reach the host, confirm where you are, do the work, check the result, and leave. Only reading netfilter rules and writing outside your home directory can need root.
+Both tasks have the same frame: reach the host, confirm where you are, do the work, check the result, and leave. Then decide which commands need root: `iptables` works on the kernel's firewall, which takes an administrator's privileges, and your user may not be allowed to write to the path the task names.
 
 </details>
 
@@ -895,7 +895,7 @@ Both tasks have the same frame: reach the host, confirm where you are, do the wo
 | `base` | `ssh cluster1-node1` | From Task 4's infobox |
 | `cluster1-node1` | `hostname` | Confirm the host |
 | `cluster1-node1` | `sudo iptables -L FORWARD -n -v --line-numbers \| sudo tee /opt/ckne/forward.txt` | Root reads the rules and writes the file |
-| `cluster1-node1` | `head -3 /opt/ckne/forward.txt` | Verify the saved result |
+| `cluster1-node1` | `head -n 3 /opt/ckne/forward.txt` | Verify the saved result |
 | `cluster1-node1` | `exit` | Back to `base`; never `ssh` onward |
 | `base` | `hostname` | Prints `base` |
 | `base` | `ssh cluster2-controlplane` | From Task 5's infobox |
@@ -905,7 +905,7 @@ Both tasks have the same frame: reach the host, confirm where you are, do the wo
 | `cluster2-controlplane` | ... | Triage from the error, fix, rerun the contract |
 | `cluster2-controlplane` | `exit` | Back to `base` |
 
-Two commands need root on Task 4: reading the netfilter rules and writing under `/opt`, if your user cannot write there. `sudo <command>` covers both without a root shell, which keeps your user's `k` alias for later. Task 5 needs no root at all. The hostnames and the output path here are invented for the exercise; on the exam, copy them from the task.
+Two commands need root on Task 4: reading the netfilter rules and writing under `/opt`, if your user cannot write there. `sudo <command>` covers both without a root shell, which keeps your user's `k` alias for later. The commands shown for Task 5 need no root, but the repair might, if the fault turns out to be on a node. The hostnames and the output path here are invented for the exercise; on the exam, copy them from the task.
 
 </details>
 
@@ -966,15 +966,15 @@ Expected: kind prints `Deleting cluster "ckne-drill-..."`, then the `Removed kin
 
 ## Sources
 
-All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's drill through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-0.1-exam-strategy-drill.json`, checks the stated results on every run.
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's drill through the repository's lab harness, with the proof `scripts/labs/proofs/ckne-0.1-exam-strategy-drill.json`.
 
 - [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; a CKNE "is expected to complete tasks using unfamiliar tools by relying on help and documentation available in the exam"; the featured tools, introduced as "examples of what may be included in the CKNE exam", and "you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies"; the Exam Technical Instructions (do not reboot `base`; "Use Ctrl+Alt+W instead of Ctrl+W." with "Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome."; `Ctrl+Shift+C` and `Ctrl+Shift+V`; the prohibited INSERT key and `i`; "Installation of services and applications included in this exam may require modification of system security policies to successfully complete."); "the secure browser is Chrome-based"; the CKNE Exam Environment tab ("You must complete each task in this exam on a designated `host`.", the infobox, `exit` to `base`, "Nested ssh is not supported", `sudo -i`, `sudo` at any time, the preinstalled tools, the bare `base` system, the sentence giving the environment's Kubernetes version (recorded in `docs/pins/kubernetes.yaml`), and alignment "within approximately 4 to 8 weeks of the K8s release date"); `Ctrl+F` for Find in Page in Firefox; the resizable Content Panel and the font-size buttons; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."
-- [Linux Foundation: Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — "Use the browser within the VM to access the following"; the Kubernetes documentation (with the search note), Kubernetes Blog, Cilium documentation (linked to `/en/stable`) and Istio documentation; the Quick Reference box and its "links to documentation for various tools that might be needed to solve a task"; documents under `/usr/share`; distribution packages; "This includes all available language translations", the English version recommended "as it is the most up-to-date", and "Localized documentation may not reflect the latest changes and is not updated with every release." The same page's CKA and CKAD section lists the Helm documentation and "CKA only: Gateway API Documentation".
+- [Linux Foundation: Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — "Use the browser within the VM to access the following"; the Kubernetes documentation (with the search note), Kubernetes Blog, Cilium documentation and Istio documentation; the Quick Reference box and its "links to documentation for various tools that might be needed to solve a task"; documents under `/usr/share`; distribution packages; "This includes all available language translations", the English version recommended "as it is the most up-to-date", and "Localized documentation may not reflect the latest changes and is not updated with every release." The same page's CKA and CKAD section lists the Helm documentation and "CKA only: Gateway API Documentation".
 - [Linux Foundation: Important Instructions: CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) — the same designated-host model: "You must complete each task in this exam on a designated `host`.", "Nested ssh is not supported" and the bare `base` system.
 - [Linux Foundation: Frequently Asked Questions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne) — "a score of 67% or above must be earned to pass"; "exams are scored automatically" with a score report within 24 hours; the Killer.sh simulator "allowing you to experience the exam environment", two attempts per registration and 36 hours of access each.
 - [Linux Foundation Candidate Handbook: Take Exam](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/taking-the-exam) — "The system does not offer a way to pause the exam timer or to add time back to the exam during connection loss events".
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — the five domains and the competencies that name `iptables`, `ip`, `tcpdump`, kube-proxy, CoreDNS and the Gateway API.
-- [Kubernetes Documentation home](https://kubernetes.io/docs/home/) — the version menu, "documentation for the current and previous 4 versions of Kubernetes", and older minors on `vX-YY.docs.kubernetes.io` hosts.
+- [Kubernetes Documentation home](https://kubernetes.io/docs/home/) — "documentation for the current and previous 4 versions of Kubernetes"; the site's [configuration](https://github.com/kubernetes/website/blob/main/hugo.toml) names the `vX-YY.docs.kubernetes.io` hosts of the older minors.
 - [Kubernetes: Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the section headings quoted in Contract-First Triage, in page order.
 - [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints, and adding the `log` plugin to see queries.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile with `kubernetes cluster.local in-addr.arpa ip6.arpa`, the `reload` plugin and "allow two minutes for your changes to take effect".
