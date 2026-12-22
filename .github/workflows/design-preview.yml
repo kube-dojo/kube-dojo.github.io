@@ -203,6 +203,11 @@ jobs:
         run: |
           node commit/scripts/quality/design-preview-compare.mjs pages flag-off commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Measure what the preview adds to a page
+        if: github.event_name == 'pull_request'
+        run: |
+          node commit/scripts/quality/design-budget.mjs flag-off commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Set up Python
         if: github.event_name == 'pull_request'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

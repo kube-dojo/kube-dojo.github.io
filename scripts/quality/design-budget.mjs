@@ -1,0 +1,309 @@
+#!/usr/bin/env node
+// Measure what the design preview adds to a page (docs/design/design.md §6, "Budget B").
+//
+// Usage:
+//   node scripts/quality/design-budget.mjs OFF ON
+//     OFF and ON are the flag-off and flag-on dist/ of one commit. Prints Markdown tables.
+//     Exit 1 above any limit below.
+//
+// Sizes are gzip level 9 of the built files. Needs Chrome or Chromium (CHROME_BIN overrides):
+// a page's requests, and its work while nobody touches it, are what a real browser does.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const IDLE_MS = 10_000;
+const MARK = 'design-budget';
+const AT_ONCE = 4;
+
+/** Limits in gzip-9 bytes. `scriptData` is JavaScript, inline scripts and fetched data. */
+export const LIMITS = { total: 25 * 1024, scriptData: 15 * 1024, homeScriptData: 8448 };
+
+/** The largest allowed file in each folder of study-data/, the data files that exist only in the preview. */
+export const FILE_LIMITS = { parts: 3072, labs: 2304, daily: 3584 };
+
+/** One page per route type. A card whose feature loads something on first use adds that action here. */
+export const ROUTES = [
+  { type: 'Home', path: '/' },
+  { type: 'Home, Ukrainian', path: '/uk/' },
+  { type: 'Track', path: '/k8s/cka/' },
+  { type: 'Part', path: '/k8s/cka/part2-workloads-scheduling/' },
+  { type: 'Part, Ukrainian', path: '/uk/k8s/cka/part2-workloads-scheduling/' },
+  { type: 'Lesson with a lab', path: '/k8s/cka/part2-workloads-scheduling/module-2.1-pods/' },
+  { type: 'Progress', path: '/progress/' },
+  { type: 'Daily Dojo', path: '/daily/' },
+];
+
+// Already on the live site and counted apart from the design (design.md §6).
+const BASELINE = new Set(['/progress-catalog.json', '/count.js']);
+
+/** Work in a trace, by kind. Frames are counted, because an endless CSS animation draws without script, layout or paint. */
+const WORK = {
+  script: ['EvaluateScript', 'FunctionCall', 'TimerFire', 'FireAnimationFrame', 'FireIdleCallback', 'EventDispatch', 'RunMicrotasks'],
+  layout: ['Layout', 'UpdateLayoutTree'],
+  paint: ['PrePaint', 'Paint', 'Layerize'],
+  frames: ['DrawFrame'],
+};
+/** @param {Record<string, number>} idle @param {string} kind */
+const amount = (idle, kind) => (kind === 'frames' ? `${idle.frames} frames` : `${idle[kind].toFixed(1)} ms of ${kind}`);
+
+/** @typedef {{ url: string, kind: 'html' | 'css' | 'js' | 'data' | 'other', bytes: number }} Resource */
+/** @typedef {{ resources: Resource[], inline: number, idle: Record<string, number> }} Page */
+
+/** @param {string | Buffer} content */
+export const gzip9 = (content) => gzipSync(content, { level: 9 }).length;
+
+/** Compressed size of the scripts and data written into the page itself. @param {string} html */
+export function inlineBytes(html) {
+  const inline = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, code]) => code).join('\n');
+  return inline ? gzip9(inline) : 0;
+}
+
+/**
+ * What the flag adds to one route. A kind that shrinks counts as 0, so it never hides one that grows.
+ * @param {Page} off
+ * @param {Page} on
+ */
+export function additions(off, on) {
+  /** @param {Page} page @param {string} kind */
+  const sum = (page, kind) => page.resources.filter((item) => item.kind === kind && !BASELINE.has(item.url)).reduce((bytes, item) => bytes + item.bytes, 0);
+  /** @param {string} kind */
+  const added = (kind) => Math.max(0, sum(on, kind) - sum(off, kind));
+  const [html, css, js, data, other] = ['html', 'css', 'js', 'data', 'other'].map(added);
+  const inline = Math.max(0, on.inline - off.inline);
+  return { html, css, js, data, other, total: html + css + js + data + other, scriptData: js + data + inline };
+}
+
+/**
+ * Every limit that a route breaks, as readable lines.
+ * @param {{ type: string, path: string }} route
+ * @param {Page} off
+ * @param {Page} on
+ */
+export function routeProblems(route, off, on) {
+  const { total, scriptData } = additions(off, on);
+  const scriptLimit = route.type.startsWith('Home') ? LIMITS.homeScriptData : LIMITS.scriptData;
+  const problems = [];
+  if (total > LIMITS.total) problems.push(`${route.path} adds ${total} bytes; the limit is ${LIMITS.total}`);
+  if (scriptData > scriptLimit) problems.push(`${route.path} adds ${scriptData} bytes of script and data; the limit is ${scriptLimit}`);
+  for (const kind of Object.keys(WORK)) {
+    // A page that is already busy on the live site is recorded, not failed: the design did not cause it.
+    if (on.idle[kind] > 0 && !(off.idle[kind] > 0)) problems.push(`${route.path} needs ${amount(on.idle, kind)} while idle; the limit is 0`);
+  }
+  return problems;
+}
+
+/**
+ * The data files of the preview build: how many there are and the largest, per folder.
+ * @param {string} off
+ * @param {string} on
+ */
+export function dataFiles(off, on) {
+  const root = join(on, 'study-data');
+  /** @type {Map<string, { count: number, largest: number, path: string }>} */
+  const folders = new Map();
+  /** @type {string[]} */
+  const problems = [];
+  if (existsSync(join(off, 'study-data'))) problems.push('study-data/ is in the flag-off build; it belongs to the preview only');
+  const files = existsSync(root) ? readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()) : [];
+  for (const entry of files) {
+    const path = relative(root, join(entry.parentPath, entry.name));
+    const folder = path.split('/')[0];
+    const bytes = gzip9(readFileSync(join(root, path)));
+    const limit = FILE_LIMITS[folder];
+    if (!limit) problems.push(`study-data/${path} is in a folder without a limit`);
+    else if (bytes > limit) problems.push(`study-data/${path} is ${bytes} bytes; the limit is ${limit}`);
+    const seen = folders.get(folder) ?? { count: 0, largest: 0, path };
+    folders.set(folder, { count: seen.count + 1, ...(bytes > seen.largest ? { largest: bytes, path } : { largest: seen.largest, path: seen.path }) });
+  }
+  return { folders, problems };
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webp': 'image/webp',
+};
+
+/** @param {string} dist @param {string} pathname */
+function builtFile(dist, pathname) {
+  const path = join(dist, normalize(decodeURIComponent(pathname)));
+  return path.endsWith('/') ? join(path, 'index.html') : path;
+}
+
+/** @param {string} dist */
+async function serve(dist) {
+  const server = http.createServer((request, response) => {
+    const file = builtFile(dist, new URL(request.url ?? '/', 'http://localhost').pathname);
+    if (!existsSync(file)) return void response.writeHead(404).end();
+    response.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+  });
+  await new Promise((resolve) => { server.listen(0, '127.0.0.1', () => resolve(undefined)); });
+  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+}
+
+async function startChrome() {
+  const profile = mkdtempSync(join(tmpdir(), 'design-budget-'));
+  const binary = process.env.CHROME_BIN ?? ['google-chrome', 'chromium', 'chromium-browser'].flatMap((name) => (process.env.PATH ?? '').split(':').map((dir) => join(dir, name))).find((path) => existsSync(path));
+  if (!binary) throw new Error('No Chrome or Chromium found (set CHROME_BIN)');
+  const chrome = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-extensions', '--disable-component-update', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const address = await new Promise((resolve, reject) => {
+    let log = '';
+    chrome.stderr.on('data', (chunk) => {
+      log += chunk;
+      const found = /DevTools listening on (ws:\S+)/.exec(log);
+      if (found) resolve(found[1]);
+    });
+    chrome.once('exit', (code) => reject(new Error(`Chrome stopped with code ${code}: ${log}`)));
+    setTimeout(() => reject(new Error('Chrome did not start within 60 s')), 60_000).unref();
+  });
+  const socket = new WebSocket(address);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  let id = 0;
+  const waiting = new Map();
+  /** @type {Set<(message: { method: string, params: any }) => void>} */
+  const listeners = new Set();
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(String(data));
+    if (!message.id) for (const listener of listeners) listener(message);
+    else if (message.error) waiting.get(message.id).reject(new Error(message.error.message));
+    else waiting.get(message.id).resolve(message.result);
+  };
+  return {
+    listeners,
+    /** @param {string} method @param {object} [params] @param {string} [sessionId] */
+    send: (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+      waiting.set(++id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    }),
+    async close() {
+      const stopped = new Promise((resolve) => { chrome.once('exit', resolve); });
+      socket.close();
+      chrome.kill();
+      await stopped;
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * What the page does in 10 seconds when nobody touches it.
+ * @param {Awaited<ReturnType<typeof startChrome>>} chrome
+ * @param {string} sessionId
+ * @param {string} path
+ */
+async function watch(chrome, sessionId, path) {
+  /** @type {{ name: string, ts: number, dur?: number, pid: number, args?: any }[]} */
+  const trace = [];
+  const complete = new Promise((resolve) => {
+    chrome.listeners.add(function collect({ method, params }) {
+      if (method === 'Tracing.dataCollected') trace.push(...params.value);
+      if (method === 'Tracing.tracingComplete') resolve(chrome.listeners.delete(collect));
+    });
+  });
+  await chrome.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'devtools.timeline.frame', 'disabled-by-default-devtools.timeline.frame'] } });
+  await chrome.send('Runtime.evaluate', { expression: `console.timeStamp('${MARK}')` }, sessionId);
+  await sleep(IDLE_MS + 200);
+  await chrome.send('Tracing.end');
+  await complete;
+  // Chrome traces all its processes. The mark names the page's own, and 0.2 s later its trace is only the page.
+  const mark = trace.find((event) => event.name === 'TimeStamp' && event.args.data.message === MARK);
+  if (!mark) throw new Error(`${path}: the trace has no mark, so nothing was measured`);
+  const own = trace.filter((event) => event.pid === mark.pid && event.ts > mark.ts + 200_000);
+  return Object.fromEntries(Object.entries(WORK).map(([kind, names]) =>
+    [kind, own.filter((event) => names.includes(event.name)).reduce((sum, event) => sum + (kind === 'frames' ? 1 : (event.dur ?? 0) / 1000), 0)]));
+}
+
+/** Open one page of a build in its own browser, and watch it for 10 seconds after it is loaded. @param {string} dist @param {string} path @returns {Promise<Page>} */
+async function measure(dist, path) {
+  const site = await serve(dist);
+  const chrome = await startChrome();
+  try {
+    const { targetInfos } = await chrome.send('Target.getTargets');
+    const { targetId } = targetInfos.find((/** @type {{ type: string }} */ info) => info.type === 'page');
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
+    /** @type {Map<string, Resource>} */
+    const resources = new Map();
+    let last = Date.now();
+    let loaded = false;
+    let external = '';
+    chrome.listeners.add(({ method, params }) => {
+      if (method === 'Page.loadEventFired') loaded = true;
+      if (method.startsWith('Network.')) last = Date.now();
+      if (method !== 'Network.responseReceived' || params.response.url.startsWith('data:')) return;
+      const url = new URL(params.response.url);
+      if (url.origin !== site.origin) external = url.href;
+      const kind = { Document: 'html', Stylesheet: 'css', Script: 'js', Fetch: 'data', XHR: 'data' }[params.type] ?? 'other';
+      const file = builtFile(dist, url.pathname);
+      if (existsSync(file)) resources.set(url.pathname, { url: url.pathname, kind, bytes: gzip9(readFileSync(file)) });
+    });
+    await chrome.send('Network.enable', {}, sessionId);
+    await chrome.send('Page.enable', {}, sessionId);
+    await chrome.send('Page.navigate', { url: site.origin + path }, sessionId);
+    const deadline = Date.now() + 60_000;
+    while (!loaded || Date.now() - last < 2000) {
+      if (Date.now() > deadline) throw new Error(`${path} did not finish loading`);
+      await sleep(100);
+    }
+    if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
+    let idle = await watch(chrome, sessionId, path);
+    // Late work of a slow start happens once. Work that never ends is also there in the next 10 seconds.
+    if (Object.values(idle).some((value) => value > 0)) {
+      const again = await watch(chrome, sessionId, path);
+      idle = Object.fromEntries(Object.entries(idle).map(([kind, value]) => [kind, Math.min(value, again[kind])]));
+    }
+    return { resources: [...resources.values()], inline: inlineBytes(readFileSync(builtFile(dist, path), 'utf8')), idle };
+  } finally {
+    await chrome.close();
+    site.close();
+  }
+}
+
+/** @param {string} off @param {string} on */
+async function main(off, on) {
+  if (realpathSync(off) === realpathSync(on)) throw new Error('nothing to compare: both paths are the same build');
+  const jobs = ROUTES.flatMap((route) => [{ route, dist: off }, { route, dist: on }]);
+  /** @type {Map<string, Page>} */
+  const pages = new Map();
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) pages.set(`${job.dist} ${job.route.path}`, await measure(job.dist, job.route.path));
+  }));
+  const rows = ROUTES.map((route) => {
+    const [live, preview] = [off, on].map((dist) => /** @type {Page} */ (pages.get(`${dist} ${route.path}`)));
+    return { route, live, preview, added: additions(live, preview), problems: routeProblems(route, live, preview) };
+  });
+  const size = (/** @type {Page} */ page) => page.resources.reduce((bytes, item) => bytes + item.bytes, 0);
+  const idle = (/** @type {Page} */ page) => Object.keys(WORK).map((kind) => page.idle[kind].toFixed(kind === 'frames' ? 0 : 1)).join(' / ');
+  console.log('| Page | Live size | Added: HTML | CSS | JS | Data | Other | Total | Script and data |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const { route, live, added } of rows) console.log(`| ${route.type} \`${route.path}\` | ${size(live)} | ${added.html} | ${added.css} | ${added.js} | ${added.data} | ${added.other} | ${added.total} | ${added.scriptData} |`);
+  console.log('\nWork during 10 idle seconds: script / layout / paint in ms / frames drawn:\n\n| Page | Live | Preview |\n|---|---:|---:|');
+  for (const { route, live, preview } of rows) console.log(`| ${route.type} \`${route.path}\` | ${idle(live)} | ${idle(preview)} |`);
+  const files = dataFiles(off, on);
+  if (files.folders.size) console.log('\n| Data files | Count | Largest | Limit | Largest file |\n|---|---:|---:|---:|---|');
+  for (const [folder, { count, largest, path }] of files.folders) console.log(`| \`study-data/${folder}/\` | ${count} | ${largest} | ${FILE_LIMITS[folder]} | \`${path}\` |`);
+  const problems = [...rows.flatMap((row) => row.problems), ...files.problems];
+  console.log(`\n${problems.length ? 'FAIL' : 'PASS'}: ${problems.length} problems. Sizes are gzip-9 bytes.`);
+  for (const problem of problems) console.log(`- ${problem}`);
+  return problems.length ? 1 : 0;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [off, on] = process.argv.slice(2);
+  if (!off || !on) {
+    console.error('usage: design-budget.mjs OFF ON');
+    process.exitCode = 2;
+  } else {
+    try {
+      process.exitCode = await main(off, on);
+    } catch (error) {
+      console.log(`FAIL: ${error instanceof Error ? error.message : error}`);
+      process.exitCode = 1;
+    }
+  }
+}
