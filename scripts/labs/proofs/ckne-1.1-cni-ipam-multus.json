@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "d87348a30e1ee5f78e420f6a949763781078cb1204433d489fe6397986639a8e",
+  "page_sha256": "11a6d17c01f8ecc0a9dda7ea3a784e86ec23b8ab8d50b0ed288a6ff566f340f8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -206,7 +206,7 @@
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
       "line": 751,
       "lang": "bash",
-      "sha256": "955c65a8233f2d4c7f803ddb97e2f930093291b2c126c14e02a044084eb94187",
+      "sha256": "d5ae6542c26d6057492f14cca784aadc1a27fe48e68d0ec45e518ca1da95faa4",
       "statements": 6,
       "run": "required",
       "expect_output": [
