@@ -42,6 +42,7 @@ jobs run two kinds of proof:
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))
   - CKNE 1.2, kube-proxy Replacement, CoreDNS, Endpoint Availability and Gateway API (`proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, [PR #4802 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4802/checks))
+  - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.

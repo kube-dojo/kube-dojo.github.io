@@ -70,7 +70,7 @@ All required certifications must be active at the same time. If you will not hol
 |---|---|---|---|
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; Module 0.1 in progress |
 | [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
-| Part 2: Advanced Traffic Management | Domain 3 | 20% | Unpublished |
+| [Part 2: Advanced Traffic Management](/k8s/ckne/part2-advanced-traffic/) | Domain 3 | 20% | Module 2.2 published, not yet accepted; Modules 2.1 and 2.3 unpublished |
 | Part 3: Network Security, Observability & Mock Exam | Domains 4 and 5, plus a timed rehearsal | 40% | Unpublished |
 
 Planned module numbers appear in the study map so that you can see where each topic will land. They become links when the modules are published.
@@ -109,8 +109,8 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
 | Optimizing LLM Traffic | **Partial gap.** [Serving LLMs at Scale](/platform/disciplines/data-ai/ai-infrastructure/module-1.5-llm-serving/) covers why long LLM requests change timeouts, retries and draining, and why model variants need explicit routes. No lesson yet practises routing that reacts to inference load | 2.1, unpublished |
-| Implementing Routing to Expose Networks | [BGP & Routing for Kubernetes](/on-premises/networking/module-3.2-bgp-routing/), [MetalLB](/platform/toolkits/infrastructure-networking/networking/module-5.4-metallb/) | 2.2, unpublished |
-| Configuring Egress Gateways for Cluster Exit Traffic | Egress sections in [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) and [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) | 2.2, unpublished |
+| Implementing Routing to Expose Networks | [BGP & Routing for Kubernetes](/on-premises/networking/module-3.2-bgp-routing/), [MetalLB](/platform/toolkits/infrastructure-networking/networking/module-5.4-metallb/) | [2.2](/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways/), published, not yet accepted |
+| Configuring Egress Gateways for Cluster Exit Traffic | Egress sections in [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) and [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) | [2.2](/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways/), published, not yet accepted |
 | Implementing Cross Cluster Service Discovery and Load Balancing | [Multi-Cluster & Hybrid Networking](/platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking/), [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/), [Cross-Cluster & Cross-Region Networking](/cloud/advanced-operations/module-8.3-cross-cluster-networking/) | 2.3, unpublished |
 
 ### Domain 4: Network Security and Policy (25%)

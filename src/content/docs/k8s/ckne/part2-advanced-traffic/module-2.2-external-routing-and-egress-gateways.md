@@ -4,7 +4,442 @@ slug: k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gat
 sidebar:
   order: 32
 ---
-Draft: the lesson text follows the lab trial.
+> **Complexity**: `[COMPLEX]` - Both edges of the cluster: how traffic gets in, and which address it leaves from
+>
+> **Time to Complete**: 60-75 minutes for the reading; allow about 60 minutes more for the hands-on exercise. Both are unmeasured planning estimates; cluster creation and image pulls are excluded.
+>
+> **Prerequisites**: [Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), [BGP & Routing for Kubernetes](/on-premises/networking/module-3.2-bgp-routing/) for sessions, AS numbers and route selection, [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) for `VirtualService` and `DestinationRule`, and [CKA 3.6: Network Policies](/k8s/cka/part3-services-networking/module-3.6-network-policies/)
+>
+> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on lab pins the Kubernetes 1.37 kind node image, the exam version recorded in `docs/pins/kubernetes.yaml` on 2026-12-20; if the exam moves to a newer minor before the lab does, the lab still runs 1.37. <!-- exam-version-literal: example 1.37 -->
+
+---
+
+## What You'll Be Able to Do
+
+After this module, you will be able to:
+
+- **Configure** Cilium's BGP control plane to peer with an external router and advertise Service addresses, and **verify** the session and the route from both ends.
+- **Diagnose** a Service that has an external address but cannot be reached, by separating address assignment, advertisement and delivery.
+- **Compare** `externalTrafficPolicy: Cluster` and `Local`, and **predict** the router's next hops, the source address a Pod sees and the behaviour of a node without an endpoint.
+- **Configure** a `CiliumEgressGatewayPolicy` that gives selected Pods a fixed source address, and **diagnose** it from the agent's egress table.
+- **Configure** mesh egress through an Istio egress gateway under `REGISTRY_ONLY`, and **interpret** the access log of a request that was blocked, misrouted or sent without a gateway.
+- **Evaluate** which exit control a requirement needs, and **close** the bypass that a Pod without a sidecar has.
+
+---
+
+## Why This Module Matters
+
+Domain 3 of the CKNE curriculum, Advanced Traffic Management, is 20% of the exam. Two of its four competencies are about the edge of the cluster: "Implementing Routing to Expose Networks" and "Configuring Egress Gateways for Cluster Exit Traffic". Part 1 stayed inside the cluster, where one team owns every hop. At the edge, a router, a firewall or a partner's allowlist that you do not control has to agree with what your cluster does.
+
+That changes how faults look. Inside the cluster, a broken Service usually has no endpoints. At the edge, every object can be healthy while the network outside has never heard of the address, or sees traffic arrive from an address it does not expect.
+
+Hypothetical scenario: a payments team moves a workload to a new node pool. The Pods are Ready and every Service works. The bank's API starts to refuse connections, because the bank allowlists source addresses and the traffic now leaves from new nodes. The same week, a new Service gets its external address within seconds, and nobody outside can open it. In both cases `kubectl get` shows nothing wrong. The evidence is one step further out: in the router's table, and in the address the other side saw. This module teaches you to look there.
+
+---
+
+## Exam Knowledge and Lab Scaffolding
+
+The lab runs on kind, so some of its steps exist only to imitate a network edge on your machine. Keep the two apart as you read:
+
+| You will see | What it is | On the exam |
+|---|---|---|
+| An FRR container and `vtysh` | Lab scaffolding: a real BGP router that stands in for a top-of-rack switch | You may be given a peer's address and AS number; the task names them. Router administration is not a CKNE competency |
+| An `agnhost` container outside the cluster | Lab scaffolding: a server that reports the source address it saw | The external system the task names |
+| `docker run`, `docker exec`, `docker inspect` | How the lab reaches containers and node addresses | `ssh <host>`, and `kubectl get nodes -o wide` for addresses |
+| The `edgelab` and `edgelab_helm` helpers | Wrappers that pin this run's kubeconfig, context and namespace | Plain `kubectl` (or `k`) and `helm`, against the context the task names |
+| Cilium's BGP objects, `CiliumLoadBalancerIPPool`, `CiliumEgressGatewayPolicy`; Istio's `ServiceEntry`, `Gateway`, `VirtualService`, `DestinationRule` | One implementation of each competency. The Linux Foundation lists Cilium and Istio among its example tools | Know what each object does and where its documentation is; copy the shape from `docs.cilium.io` or `istio.io/latest/docs` |
+| `externalTrafficPolicy`, `NetworkPolicy`, reading a source address, separating assignment from advertisement | Exam knowledge that does not depend on a vendor | The same fields and the same reasoning |
+
+Both documentation sites are on the CKNE's allowed list. The FRR documentation and MetalLB's site are not.
+
+---
+
+## Exposing a Network: Assign, Advertise, Deliver
+
+### Three jobs, three owners
+
+A `LoadBalancer` Service works from outside only when three separate jobs are done:
+
+```text
+   1. ASSIGN                  2. ADVERTISE                 3. DELIVER
+  +--------------------+    +----------------------+    +----------------------+
+  | a controller fills |    | something tells the  |    | the receiving node   |
+  | status.loadBalancer|--->| network which node   |--->| translates the       |
+  | from a pool        |    | to send packets to   |    | address to a Pod     |
+  +--------------------+    +----------------------+    +----------------------+
+    kubectl get service       the router's table          externalTrafficPolicy
+    shows EXTERNAL-IP         shows a next hop            decides which Pods
+```
+
+In a cloud, one controller usually does the first two jobs, so they look like one. On your own network they are separate, and an address in `EXTERNAL-IP` proves only the first.
+
+Module 1.2 covered the first job with a `CiliumLoadBalancerIPPool` and the third with the kube-proxy replacement. The second job is new here. There are two common ways to do it:
+
+| | L2 announcement | BGP |
+|---|---|---|
+| How the network learns | One node answers ARP or NDP requests for the address | Nodes open a routing session and advertise the address as a route |
+| Which nodes receive traffic | One node at a time for each address | Every node that advertises, if the router uses equal-cost multipath (ECMP) |
+| What the network must provide | Clients or a router on the same L2 segment | A router that peers with the nodes |
+| When a node fails | Another node takes over the address and answers for it | The router drops that next hop when the session ends |
+| With `externalTrafficPolicy: Local` | Cilium's L2 feature is incompatible with it: a node without a Pod may announce the address | Cilium advertises only from nodes with a local endpoint |
+
+[MetalLB](/platform/toolkits/infrastructure-networking/networking/module-5.4-metallb/) and [Load Balancing Without Cloud](/on-premises/networking/module-3.3-load-balancing/) teach both modes with MetalLB. The lab here uses Cilium's BGP control plane. It does not exercise L2 announcements.
+
+### Cilium's BGP objects
+
+[Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) introduces these objects. What matters under a clock is how they find each other, because each link is a name or a label, and a mistake in one of them is not an API error:
+
+```text
+  CiliumBGPClusterConfig                    which nodes peer, with whom
+    nodeSelector (optional) --> Nodes
+    peers[].peerAddress / peerASN
+    peers[].peerConfigRef.name
+              |
+              v
+  CiliumBGPPeerConfig                       how the session behaves
+    timers, gracefulRestart, authSecretRef
+    families[].advertisements.matchLabels
+              |
+              v
+  CiliumBGPAdvertisement                    which prefixes are offered
+    advertisementType: Service, addresses: [LoadBalancerIP]
+    selector.matchLabels
+              |
+              v
+  Service (labels, externalTrafficPolicy)   gets its address from
+                                            CiliumLoadBalancerIPPool
+```
+
+The operator turns the cluster configuration into one `CiliumBGPNodeConfig` for each node, and the agent on that node runs the session. Four defaults explain most surprises:
+
+- **Nothing is advertised unless an advertisement matches.** The documentation says it plainly: "Default configuration is to not advertise any prefix." A session can be established and carry no routes.
+- **Cilium opens the connection and does not listen.** The other router must accept connections from the node addresses. In FRR, `bgp listen range <prefix> peer-group <name>` accepts any peer in a prefix, so new nodes need no router change. FRR accepts 100 such dynamic neighbors by default; `bgp listen limit` raises it.
+- **Service addresses are advertised as exact routes**, `/32` for IPv4 and `/128` for IPv6.
+- **The hold timer is 90 seconds.** If a node disappears without closing its session, the router can keep sending traffic to it for that long. The documentation recommends lower values in data centers and uses 9 and 3 seconds as its example for hold and keepalive.
+
+The router has a say too. With its traditional defaults, FRR follows RFC 8212: an external session without an inbound policy accepts no routes, and the summary shows `(Policy)` instead of a prefix count. The lab turns that off with `no bgp ebgp-requires-policy` to stay short. On a production router, write the filter that accepts exactly your pool's prefixes. It protects the network from a cluster that advertises something by mistake.
+
+### Reading the chain when an address is unreachable
+
+Start at the object nearest to you and walk outward. Stop at the first line that fails:
+
+| Check | Command | If it fails |
+|---|---|---|
+| The Service has an address | `kubectl get service <name>` | No pool, or a pool that does not select this Service |
+| The session is up on every node | `kubectl get ciliumbgpnodeconfigs -o yaml`, then `status.bgpInstances[].peers[].peeringState` | Wrong peer address or AS number, or the router refuses the node |
+| The cluster configuration is valid | `kubectl describe ciliumbgpclusterconfig <name>`, conditions `NoMatchingNode`, `MissingPeerConfigs`, `ConflictingClusterConfig` | A selector or a reference |
+| A prefix is advertised | The peer's `routeCount` in the same status | The labels on the advertisement or on the Service |
+| The router holds the route | On the router: the prefix and its next hops | The router's import policy |
+| The node delivers | `curl` to a node that advertises the address | Endpoints and `externalTrafficPolicy` |
+
+> **Pause and predict:** a Service of type `LoadBalancer` shows an `EXTERNAL-IP`. Both nodes report `established`, and the router reports zero prefixes from each. Which two places can hold the mistake, and which one would you check first?
+
+<details>
+<summary>Reveal the answer</summary>
+
+Both are label selectors: the peer configuration selects the `CiliumBGPAdvertisement` by label, and the advertisement selects the Service by label. Check the Service first if other Services are already advertised, because that proves the first link. If nothing at all is advertised, start with the peer configuration. A third place, the router's import policy, shows a different symptom in FRR: `(Policy)` instead of `0`.
+
+</details>
+
+### externalTrafficPolicy changes the route, not only the source
+
+Module 1.2 showed what the policy does to the source address on one node. With BGP, the same field also decides who advertises:
+
+| | `Cluster` | `Local` |
+|---|---|---|
+| Who may receive a request | Every node forwards to any ready endpoint | Only a node with a ready local endpoint |
+| What Cilium advertises | The address from every peering node, even one without a Pod | The address only from nodes with a local endpoint |
+| Client source address | Can be lost: if the request crosses to another node in SNAT mode, the Pod sees an address of the first node | Kept |
+| Spread of traffic | Even across nodes, then across all Pods | Even across advertising nodes; a node with one Pod gets the same share as a node with three |
+| When a node's last Pod goes away | The route stays | The route is withdrawn from that node |
+
+In the lab, one Pod runs on the worker. Under `Cluster`, the router holds two next hops, and a request that enters through the control-plane node reaches the Pod with that node's address as its source. Under `Local`, the router holds one next hop and every request keeps the client's address.
+
+A NodePort client gets no routing help. Under `Local`, a node without an endpoint does not forward, so in the lab that connection is refused. A load balancer in front of NodePorts learns the same fact from `healthCheckNodePort`, which Module 1.2 reads from both nodes.
+
+### What a real fabric adds
+
+The lab proves the objects and the protocol. These points come from the documentation and were **not exercised in the lab**; learn them as reasoning:
+
+- **ECMP has a ceiling.** Many routers limit the number of equal-cost paths they hold. If more nodes advertise an address than the router can use, the rest carry nothing. Ask the network team for the limit, then use a `nodeSelector` to peer from fewer nodes.
+- **ECMP rehashes.** When a next hop appears or disappears, the router can move existing connections to another node, and that node may choose another Pod, which resets the connection. Resilient hashing on the router helps, as does Cilium's Maglev setting with `Cluster`.
+- **An agent restart drops the session.** The BGP speaker lives in the Cilium agent, so an upgrade withdraws that node's routes until the agent is back. Graceful restart tells the router to keep them for a while. The price is slow detection of a real failure: the router may wait for the hold time plus the restart time.
+- **There is no BFD.** Bidirectional Forwarding Detection is the usual way to detect a dead path quickly, and the Cilium 1.20 documentation says that Cilium does not support it. Shorter BGP timers are the substitute. <!-- exam-version-literal: example 1.20 -->
+- **Take a node out in order.** Drain it, change the label that the cluster configuration selects so that its sessions end, wait for the router to remove the routes, and only then shut it down.
+
+---
+
+## Leaving the Cluster from a Known Address
+
+### Which address does a Pod leave with?
+
+A Pod's address usually means nothing outside the cluster, so the node masquerades: it rewrites the source to its own address when the packet leaves. The other side sees whichever node the Pod happens to run on. That is fine until someone outside has to recognise you by address. Then three things you treat as routine change your identity: rescheduling, scaling and replacing nodes.
+
+An egress gateway separates "where the Pod runs" from "where its traffic leaves". Selected traffic is sent to a gateway node first, and that node rewrites the source to an address you chose:
+
+```text
+  worker                        gateway node                    outside
+  +------------------+          +-----------------------+       +-----------------+
+  | Pod              |  tunnel  | SNAT to the egress IP |       | firewall allows |
+  | matches policy   |--------->| (egressIP, interface  |------>| one address     |
+  | 10.244.1.7       |          |  or default route)    |       |                 |
+  +------------------+          +-----------------------+       +-----------------+
+      any other Pod or destination leaves from its own node, as before
+```
+
+### Writing a CiliumEgressGatewayPolicy
+
+The feature needs two settings that the lab turns on at install time: kube-proxy replacement and BPF masquerading. The policy is cluster-scoped and answers three questions:
+
+```yaml
+apiVersion: cilium.io/v2
+kind: CiliumEgressGatewayPolicy
+metadata:
+  name: payments-to-bank
+spec:
+  selectors:                 # 1. whose traffic
+  - podSelector:
+      matchLabels:
+        app: payments
+        io.kubernetes.pod.namespace: finance
+  destinationCIDRs:          # 2. to where
+  - 203.0.113.10/32
+  egressGateway:             # 3. out through which node and address
+    nodeSelector:
+      matchLabels:
+        egress-gateway: "true"
+    egressIP: 198.51.100.20
+```
+
+- **The namespace is a label.** There is no `namespace` field. Without `io.kubernetes.pod.namespace`, the policy selects matching Pods in every namespace.
+- **The destination is a CIDR,** and addresses inside the cluster are always excluded. A policy for `0.0.0.0/0` therefore does not break Pod-to-Pod traffic.
+- **The address must already exist.** `egressIP` has to be assigned to an interface of the gateway node. Cilium does not add it. Set `egressIP` or `interface`, never both; with neither, Cilium uses the first address of the interface that holds the default route, which is what the lab does.
+
+Read the result from the agent, not from the policy object:
+
+```bash
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf egress list
+```
+
+Each row is one selected Pod and one destination. No row means that the selector does not match the Pod. On every node except the gateway, the `Egress IP` column shows `0.0.0.0`, which is normal.
+
+> **Pause and predict:** the gateway node is replaced, and its successor does not have the label `egress-gateway: "true"`. Do the payments Pods fall back to their own node's address, or do they lose the bank?
+
+<details>
+<summary>Reveal the answer</summary>
+
+They lose the bank. Cilium drops traffic to the policy's destinations when no node matches the gateway selector. That is the safer failure, since a fallback would send traffic from an address the bank does not expect. It also means that the gateway's label is now part of your node replacement procedure. The lab breaks the selector on purpose, so you can see what this outage looks like.
+
+</details>
+
+### Limits to plan for
+
+These points come from the Cilium documentation. The lab shows the fail-closed behaviour, but **not the others**:
+
+- **New Pods have a gap.** There is a delay before the policy applies to a new Pod. Its first connections can leave with another address. An application that connects once at startup may need to retry.
+- **More than one gateway is not load balancing for a Pod.** With `egressGateways`, each Pod is assigned to one gateway from the list, and a change in the list reassigns Pods and breaks their existing connections. The remote side must allow every gateway's address.
+- **Cloud networks have to agree.** A cloud usually delivers return traffic only to addresses it knows about. The documentation's AWS example is extra network interfaces with extra addresses attached to the gateway nodes. Some clouds and managed clusters also offer a NAT gateway, which gives a whole subnet one address and cannot tell Pods apart.
+- **Some features exclude it.** Egress gateway does not work with Cluster Mesh, with `CiliumEndpointSlice` or with the `kvstore` identity mode.
+
+---
+
+## Controlling Mesh Egress with Istio
+
+### A different question
+
+Cilium's gateway works on packets: which Pod, which CIDR, which address. It cannot tell two host names on one address apart, and it keeps no request log. Istio's sidecar works on requests, so it can answer "which external hosts may this mesh call?" The two are separate features that share a name.
+
+By default, a sidecar passes traffic to hosts it does not know (`ALLOW_ANY`). With `meshConfig.outboundTrafficPolicy.mode: REGISTRY_ONLY`, it blocks every host that is neither a Service in the mesh nor registered with a `ServiceEntry`. [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) introduces the objects; here you learn to recognise the failures.
+
+### Read the failure from the access log
+
+A blocked host, a broken route and a missing gateway all look like "the external API is down" to the application. The sidecar's access log tells them apart. These are the states the lab produces for an HTTP call to port 8080:
+
+| State | What the client gets | What the sidecar's log names | Meaning |
+|---|---|---|---|
+| Host not registered, no HTTP listener for the port | A reset connection; `curl` prints code `000` | `UH`, `BlackHoleCluster` | Blocked by `REGISTRY_ONLY` as raw TCP |
+| Host not registered, another host is registered on the same port | HTTP `502` | `block_all` | Blocked by `REGISTRY_ONLY` as HTTP |
+| Host registered | HTTP `200` | `outbound\|8080\|\|external.lab` | Direct from the sidecar to the host |
+| Routed through the egress gateway | HTTP `200` | `outbound\|80\|external-lab\|istio-egressgateway...` | Sidecar to gateway; the gateway's own log shows the second leg |
+| Routed, but the gateway has no Pods | HTTP `503` | Not checked in the lab | The route exists and has no endpoint |
+
+The first two rows are the same policy decision with two symptoms. Registering one host creates an HTTP listener on its port, and from then on Envoy can read requests to that port and refuse them with a proper response. An error that changes from `000` to `502` after an unrelated `ServiceEntry` appears is not a new fault.
+
+### Two legs, one VirtualService
+
+Sending a registered host through an egress gateway needs the route twice, because the same request is routed twice:
+
+```text
+  client Pod                      istio-system                    outside
+  +-----------------------+       +-----------------------+       +--------------+
+  | app -> sidecar        | leg 1 | istio-egressgateway   | leg 2 | external.lab |
+  | gateways: [mesh]      |------>| gateways:             |------>| ServiceEntry |
+  | port 8080             |       | [external-egress]     |       | endpoint     |
+  | -> gateway Service:80 |       | port 80 -> host:8080  |       |              |
+  +-----------------------+       +-----------------------+       +--------------+
+```
+
+- The `ServiceEntry` makes the host known to both proxies.
+- The `Gateway` opens a port for that host on the Pods that its `selector` matches. It is configuration for an existing proxy. It does not deploy one.
+- The `VirtualService` lists both `mesh` and the `Gateway` under `gateways`, with one match for each leg.
+- The `DestinationRule` names the subset that leg 1 uses. Istio's task warns that it must be on the client's lookup path; in the lab it sits in the client's namespace.
+
+One trap is documented for real hosts: use `resolution: DNS` in the `ServiceEntry`, not `NONE`. With `NONE`, the gateway forwards to the original destination address, which is its own, and the request loops. The lab uses `STATIC` with a fixed endpoint, because its external name exists nowhere in DNS.
+
+Istio can also express this route with the Kubernetes Gateway API. For sidecar egress, its documentation still marks those instructions as experimental, so the lab uses Istio's own objects.
+
+### REGISTRY_ONLY is not a wall
+
+The sidecar enforces `REGISTRY_ONLY`, and the sidecar runs inside the Pod it is meant to restrict. A Pod without one is not restricted at all. Istio's security guide calls the setting "best-effort", and its egress gateway task says that Istio "cannot securely enforce" that all egress traffic flows through the gateway.
+
+The enforcement has to come from outside the Pod. A NetworkPolicy does that, because the network plugin applies it to every Pod it selects, with or without a sidecar:
+
+```yaml
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+  - to:                                   # istiod and the egress gateway
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: istio-system
+  - to:                                   # cluster DNS
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+```
+
+A Pod with a sidecar keeps working. Its sidecar redirects the request to the gateway before the packet leaves the Pod, so the network plugin sees a connection to `istio-system`. A Pod without a sidecar addresses the external host itself, and no rule allows that. In practice, add rules for the in-cluster destinations that the namespace's workloads call; this policy blocks those too.
+
+### TLS, and ambient mode
+
+Neither of these is exercised in the lab:
+
+- **TLS origination.** If the application itself uses HTTPS, the sidecar and the gateway see only the server name in the handshake, so they can route and count connections but not requests. With TLS origination, the application sends plain HTTP and a proxy opens the HTTPS connection to the outside. The proxies can then see paths and response codes. Istio's guide warns you to set the CA certificates, subject alternative names and `sni` in the `DestinationRule`, so that the proxy verifies the server it connects to.
+- **Ambient mode.** Without sidecars, a waypoint proxy acts as the egress gateway. Traffic to a `ServiceEntry` in a namespace that uses the waypoint goes through it, without the two-leg `VirtualService`. The bypass question stays the same: ask what stops a Pod that is not in the mesh.
+
+---
+
+## Choosing and Combining Exit Controls
+
+| Requirement | Control | Why the others do not meet it |
+|---|---|---|
+| "The partner allowlists one source address" | Cilium egress gateway, or a cloud NAT gateway if a whole subnet may share it | An Istio gateway leaves from the node its Pod runs on |
+| "Only these external host names" | Istio `REGISTRY_ONLY` with `ServiceEntry` | A CIDR policy cannot separate host names that share an address |
+| "Log every external request from the mesh" | Istio egress gateway with access logs | Packet-level controls do not see requests |
+| "No Pod in this namespace may bypass the gateway" | NetworkPolicy | `REGISTRY_ONLY` covers only Pods with a sidecar |
+| "All of the above" | NetworkPolicy, then the Istio gateway, then a Cilium policy that selects the gateway's Pods | Each layer answers one question |
+
+The last row is what the lab builds. The NetworkPolicy forces traffic to the Istio gateway, the Istio gateway decides and logs, and the Cilium policy gives the gateway's traffic one address. Build it in the order that lets you test each layer alone, and keep the evidence of each: a blocked direct call, a gateway log line, and the address the other side saw.
+
+**Lesson advice.** Add a layer only when a requirement asks for it. A gateway that every external call depends on is also a new way for every external call to fail.
+
+---
+
+## Version Snapshot
+
+> **Landscape snapshot — as of 2026-12, checked 2026-12-22. These projects release often; verify against each project's release page and compatibility list before relying on specifics.**
+>
+> | Component | Version in the lab | Note |
+> |---|---|---|
+> | Kubernetes, kind | 1.37.0 node image, kind 0.33.0 <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`. |
+> | Cilium | 1.20.6 <!-- exam-version-literal: example 1.20 --> | The BGP, LB IPAM and egress gateway objects are `cilium.io/v2`. Its compatibility list names Kubernetes 1.33 to 1.36 as e2e tested; the lab runs it on a 1.37 node image, which shows this lab working, not upstream support. <!-- exam-version-literal: example 1.33 1.36 1.37 --> |
+> | Istio | 1.32.2, sidecar mode <!-- exam-version-literal: example 1.32 --> | Its support table lists Kubernetes 1.33 to 1.37 for the 1.32 release. The charts come from `https://blob.istio.io/istio-release/charts`, the address in Istio's Helm guide. <!-- exam-version-literal: example 1.33 1.37 1.32 --> |
+> | FRR | 10.7.1 | Lab scaffolding. |
+> | Helm | 3.22.1 on the lab runner | The lab accepts Helm 3.22 or a later 3.x release; Helm 4 is untested here. |
+> | Lab images | `agnhost` 2.61, `curl` 8.24.0 | Illustrative tooling, pinned by digest. |
+
+---
+
+## Did You Know?
+
+- **A pool written as a CIDR can hand out its first address.** Cilium's LB IPAM uses every address of a CIDR by default, including the ones that look like network and broadcast addresses. Set `allowFirstLastIPs: "No"` to reserve them, or use a `start` and `stop` range, as the lab does.
+- **`Cluster` keeps advertising a Service that has no Pods.** By default, Cilium advertises a `Cluster` Service's address from every peering node even when all its backends are gone. With `Local`, the route disappears together with the last endpoint.
+- **The Istio gateway chart can fight your scale command.** The `gateway` chart enables autoscaling by default. The lab turns it off, so that scaling the gateway to zero for a failure test is not reversed.
+- **A NetworkPolicy's destination is the address the packet carries when it is checked.** That is why the lab's policy never mentions the external server and the mesh client still reaches it.
+
+---
+
+## Common Mistakes
+
+| Mistake | Why it happens | Fix |
+|---|---|---|
+| Treating `EXTERNAL-IP` as proof that a Service is reachable | In a cloud, the same controller assigns and advertises | Check the route on the router, or at least `routeCount` in the `CiliumBGPNodeConfig` status |
+| Debugging the BGP session when it is already established | "BGP does not work" sounds like a session problem | Read the session state first; with a session up and no prefixes, look at labels |
+| Setting `Local` without checking where the Pods run | The setting is often copied to "keep the client IP" | Spread the Pods across nodes; only nodes with a ready endpoint receive traffic |
+| Testing a source address through an ECMP address and drawing a conclusion | One request takes one path, and another may take the other | Test through a specific node, as the lab does with the control-plane NodePort |
+| Setting `egressIP` to an address that no gateway interface has | It looks like the field that creates the address | Assign the address to the node first, then apply the policy again |
+| Expecting an Istio egress gateway to give a fixed source address | "Egress gateway" names two different features | Add a Cilium egress policy for the gateway's Pods, or pin the exit in the network |
+| Calling `REGISTRY_ONLY` a security control | It blocks a test from a normal Pod | Test from a Pod without a sidecar, then enforce with a NetworkPolicy |
+| Writing the `VirtualService` with the `mesh` leg only | The request does reach the gateway | Add the second match for the gateway leg; read the gateway's own log |
+
+---
+
+## Quiz
+
+<details>
+<summary>1. A new LoadBalancer Service shows EXTERNAL-IP 10.250.0.14. Other Services in the cluster are reachable through the same router. The router has no route for 10.250.0.14, and both nodes' sessions are established. What do you check first, and why not the peer configuration?</summary>
+
+Check the labels on the new Service against the `selector` in the `CiliumBGPAdvertisement`. The working Services prove that the session is up, that the peer configuration selects the advertisement, and that the router accepts prefixes from this cluster. The one link that is specific to the new Service is the advertisement's Service selector. The external address proves only that LB IPAM found a pool. If the labels match, check next whether the Service uses `externalTrafficPolicy: Local` without a ready endpoint, because Cilium does not advertise it then.
+
+</details>
+
+<details>
+<summary>2. You change a Service with three Pods, two on node A and one on node B, from Cluster to Local. The cluster has four peering nodes. What happens to the router's next hops, to the client address in the application's log, and to the load on each Pod?</summary>
+
+The next hops drop from four to two, nodes A and B, because Cilium withdraws the route from nodes without a local endpoint. The application now logs real client addresses, since no node forwards external traffic to another. The load becomes uneven: the router splits traffic about evenly between two nodes, so the single Pod on node B gets about as much as the two Pods on node A together. Spread the Pods evenly if that matters.
+
+</details>
+
+<details>
+<summary>3. With externalTrafficPolicy Cluster, a tester sends one request to the advertised address, sees the correct client address in the Pod's log, and reports that Cluster preserves source addresses. What went wrong with the test?</summary>
+
+The router chose one of several equal-cost next hops, and this request happened to enter on the node that runs the Pod, so nothing had to be forwarded. A request that enters on another node is forwarded, and in SNAT mode the Pod then sees an address of the node that forwarded it. The test has to control the entry node: send the request to the NodePort of a node without an endpoint. That is how the lab shows the rewrite.
+
+</details>
+
+<details>
+<summary>4. An egress policy selects Pods with app=payments and sends them through a gateway node. The bank still sees the worker's address. On the worker, <code>cilium-dbg bpf egress list</code> has no row for the Pod. Name two possible causes, and one that this evidence rules out.</summary>
+
+No row means that the policy does not match the Pod. The label may be wrong or missing on the Pod, or the policy's `io.kubernetes.pod.namespace` value may name another namespace. A very new Pod is a third possibility, because the policy applies to new Pods after a delay. The evidence rules out a wrong `egressIP`: in that case the row would exist, and the gateway would drop the traffic instead of letting it leave from the worker.
+
+</details>
+
+<details>
+<summary>5. In a REGISTRY_ONLY mesh, calls to api.partner.example on port 443 failed with a connection reset last week. Today, after another team registered a different host, a call to an unregistered HTTP host on port 8080 returns 502 instead of a reset. Is the partner failing in a new way?</summary>
+
+No. Both results are the sidecar's own refusal. With no listener for a port, the sidecar's catch-all listener sends the connection to `BlackHoleCluster`, and the client sees a reset. Once any host is registered as HTTP on port 8080, the sidecar has an HTTP listener there, reads the request, finds no matching host and answers 502 from the `block_all` route. Neither request left the Pod. Confirm it in the sidecar's access log, then register the host if the mesh should reach it.
+
+</details>
+
+<details>
+<summary>6. After you add a Gateway, a DestinationRule and a VirtualService, the client's sidecar logs a request to istio-egressgateway, but the external server receives nothing. Where do you look next, and for what?</summary>
+
+In the egress gateway's own access log. The client's log proves leg 1: the `mesh` rule matched, and the request went to the gateway. If the gateway logs the request with an error, leg 2 is wrong: the `VirtualService` lacks a match for the `Gateway` object, refers to it without the namespace, or the `Gateway` does not list the host. If the gateway logs nothing, look at the connection between the two proxies, including a NetworkPolicy in the client's namespace that does not allow `istio-system`.
+
+</details>
+
+<details>
+<summary>7. A security review asks for two things: "all external calls from the shop namespace are logged by host name" and "the acquirer sees one source address". A colleague proposes an Istio egress gateway for both. Evaluate the proposal.</summary>
+
+It meets the first requirement only in part and the second not at all. The gateway logs what passes through it, but a Pod without a sidecar bypasses it, so the namespace also needs a NetworkPolicy that allows egress only to the gateway, cluster DNS and the in-cluster services it uses. The source address is that of the node the gateway Pod runs on, and it changes when the Pod moves. Add a `CiliumEgressGatewayPolicy` that selects the gateway's Pods, or an equivalent fixed exit in the network. Then prove all three: a direct call from a Pod without a sidecar fails, the gateway logs a call, and the acquirer's side sees the pinned address.
+
+</details>
+
+<details>
+<summary>8. Your cluster advertises Services over BGP. During Cilium upgrades, clients see short outages on each node in turn. A colleague enables graceful restart with a 120-second restart time. What improves, and what gets worse?</summary>
+
+Upgrades improve. The agent holds the BGP session, so a restart ends the session and the router normally drops that node's routes. With graceful restart, the router keeps them for up to the restart time while the datapath goes on forwarding. Real failures get worse: when a node dies, the router may keep sending traffic to it for the hold time plus the restart time before it withdraws the routes. Choose a restart time that is only a little longer than the agent needs to start, and lower the hold timer.
+
+</details>
+
+---
 
 ## Hands-On Exercise
 
@@ -804,4 +1239,24 @@ Expected: the containers line, kind's `Deleting cluster "ckne-edgelab-..."`, the
 
 ## Sources
 
-Draft.
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-2.2-bgp-egress-gateway.json`, checks the stated results on every run. The [feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) records the trials that shaped the lab.
+
+- [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — Domain 3, Advanced Traffic Management (20%), and the names of the two competencies this module covers.
+- [LF Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — the Kubernetes version of the exam environment and the list of example tools, which includes Cilium and Istio. [LF Certification Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — the allowed sites.
+- [Cilium: BGP Control Plane Resources, v1.20](https://docs.cilium.io/en/v1.20/network/bgp-control-plane/bgp-control-plane-configuration/) — the four BGP objects and their references; no listening port by default; "Default configuration is to not advertise any prefix."; exact `/32` and `/128` routes; the timer defaults (hold 90, keepalive 30) and the 9 and 3 second example; graceful restart; `externalTrafficPolicy` and advertisement; ECMP limits. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: BGP Control Plane Operation Guide, v1.20](https://docs.cilium.io/en/v1.20/network/bgp-control-plane/bgp-control-plane-operation/) — the status conditions, `CiliumBGPNodeConfig` with `peeringState` and `routeCount`, agent restarts, node shutdown order, ECMP rehashing, resilient hashing and Maglev, no BFD support, the hold-plus-restart time, and a Service that loses all its backends. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: LoadBalancer IP Address Management, v1.20](https://docs.cilium.io/en/v1.20/network/lb-ipam/) — `CiliumLoadBalancerIPPool`, `start` and `stop` blocks, all addresses of a CIDR used by default, and `allowFirstLastIPs`. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: L2 Announcements, v1.20](https://docs.cilium.io/en/v1.20/network/l2-announcements/) — one node answers ARP and NDP for each address, migration to another node, and the incompatibility with `externalTrafficPolicy: Local`. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: Egress Gateway, v1.20](https://docs.cilium.io/en/v1.20/network/egress-gateway/egress-gateway/) — the two required features, the policy's fields, the namespace label, excluded cluster addresses, dropped traffic when no node matches, `No Egress IP configured`, no reaction to later address changes, the delay for new Pods, multiple gateways, incompatible features, the AWS example, and `cilium-dbg bpf egress list`. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: Masquerading, v1.20](https://docs.cilium.io/en/v1.20/network/concepts/masquerading/) — traffic that leaves the cluster is masqueraded to the node's address. [Cilium: Integration with Istio, v1.20](https://docs.cilium.io/en/v1.20/network/servicemesh/istio/) — `socketLB.hostNamespaceOnly` and `cni.exclusive=false` with kube-proxy replacement. [Cilium: Kubernetes compatibility, v1.20](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions. <!-- exam-version-literal: example 1.20 -->
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — `externalTrafficPolicy` values, and no forwarding under `Local` without a node-local endpoint. [Kubernetes: Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) — the source address under `Cluster` and `Local`, shown with kube-proxy.
+- [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — egress isolation, additive rules, selectors, and enforcement by the network plugin.
+- [Istio: Egress Gateways](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/) — the `ServiceEntry`, `Gateway`, `DestinationRule` and `VirtualService` for an egress gateway, the `resolution: NONE` loop, the `DestinationRule` lookup warning, "cannot securely enforce", and the NetworkPolicy that allows `istio-system` and DNS.
+- [Istio: Accessing External Services](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-control/) — `ALLOW_ANY` as the default, and `REGISTRY_ONLY`. [Istio: Security Best Practices](https://istio.io/latest/docs/ops/best-practices/security/) — `REGISTRY_ONLY` as "best-effort", and the `DestinationRule` fields for TLS origination. [Istio: Egress TLS Origination](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-tls-origination/).
+- [Istio: Egress gateways in ambient mode](https://istio.io/latest/docs/ambient/usage/egress-gateway/) — a waypoint as the egress gateway. [Istio: Install with Helm](https://istio.io/latest/docs/setup/install/helm/) — the chart repository. [Istio: Supported Releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for each release. [Istio `gateway` chart values, 1.32.2](https://github.com/istio/istio/blob/1.32.2/manifests/charts/gateway/values.yaml) — autoscaling on by default. <!-- exam-version-literal: example 1.32 -->
+- [FRR: BGP](https://docs.frrouting.org/en/latest/bgp.html) — `bgp listen range`, `bgp listen limit` (100 by default), `bgp ebgp-requires-policy` with RFC 8212 and the `(Policy)` mark, and `maximum-paths`.
+- [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins. <!-- exam-version-literal: example 1.37 -->
+
+## Next Module
+
+Module 2.3 (not yet published) connects clusters to each other: cross-cluster service discovery and load balancing. Until it is published, the [CKNE track overview](/k8s/ckne/) maps that competency to existing lessons.
