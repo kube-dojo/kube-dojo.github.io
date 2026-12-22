@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "9007f1755576a5491131fa914cfea7a5b1b6cfd386485ff9554ac3b98fad45b7",
+  "page_sha256": "4b8bc009d0989bbc3e7085b9527b8d34cede60758f32d128fdc9a94a3e7b3be9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -396,7 +396,7 @@
       "heading": "Task 9: Write Both Edges Yourself",
       "line": 1201,
       "lang": "bash",
-      "sha256": "c5de12d39d2ee29534689b1b495d92bff503df80a8747f6fb3169b51a866855e",
+      "sha256": "a88d7a4fb0641639fd9b8429d4b8e06910394eb97d83327f52752a12c647d739",
       "statements": 6,
       "run": "required",
       "expect_output": [
