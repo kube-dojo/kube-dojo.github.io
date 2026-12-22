@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "0eb967a2d3915d0ac3e1f62d7a881e71119d0d67e534819ebcfec9a61c939185",
+  "page_sha256": "6a597a93f759e90a8488cd51f8adbfca7aabc23921b69452e8e25dc7877b987b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
