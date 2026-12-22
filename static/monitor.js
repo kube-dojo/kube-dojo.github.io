@@ -37,6 +37,30 @@
     }
   }
 
+  // A fold-out keeps its open state when the 60-second refresh replaces it.
+  const openFolds = {};
+  function fold(key, summary, rows, className) {
+    const node = el('details');
+    node.open = Boolean(openFolds[key]);
+    node.addEventListener('toggle', () => { openFolds[key] = node.open; });
+    node.append(el('summary', summary, className), ...rows);
+    return node;
+  }
+  function renderRecentChanges(changes) {
+    const out = el('div');
+    out.append(el('h3', 'Merged in the last 7 days'));
+    if (!Array.isArray(changes)) { out.append(el('p', 'Unavailable: Git history could not be read.', 'monitor-error')); return out; }
+    if (!changes.length) out.append(el('p', 'No content changes were merged.', 'monitor-note'));
+    const rows = changes.map(change => {
+      const row = el('div', undefined, 'work-row'), link = el('a', safeText(change.title));
+      if (/^https:\/\/github\.com\//.test(change.url)) link.href = change.url;
+      row.append(link, el('p', `Merged ${formatDateTimeWithZone(new Date(change.date))}`, 'work-date'));
+      return row;
+    });
+    out.append(...rows.slice(0, 10));
+    if (rows.length > 10) out.append(fold('merged', `${rows.length - 10} more`, rows.slice(10)));
+    return out;
+  }
   function renderCoverage(data) {
     requireCoverage(data);
     const coverage = el('div'), work = el('div');
@@ -82,8 +106,10 @@
     const counts = ['accepted', ...states, 'unknown'].map(state => [state, english.filter(p => p.work.state === state).length]).filter(([, count]) => count > 0);
     const workCounts = el('div', undefined, 'work-counts');
     counts.forEach(([state, count]) => workCounts.append(buildStateBadge(document, workStateMeta(state), count)));
-    work.append(workCounts);
-    if (Array.isArray(data.work_errors) && data.work_errors.length) work.append(el('p', 'Some work records are invalid or stale. See Curriculum for details.', 'monitor-error'));
+    work.append(renderRecentChanges(data.recent_changes), el('h3', 'Work records'), workCounts);
+    if (Array.isArray(data.work_errors) && data.work_errors.length) {
+      work.append(fold('stale', `Invalid or stale work records: ${data.work_errors.length}`, data.work_errors.map(error => el('p', safeText(error), 'work-date')), 'monitor-error'));
+    }
     const queue = data.pages.filter(page => page.locale === 'en' && states.has(page.work.state));
     queue.sort((a, b) => severity[a.work.state] - severity[b.work.state] || safeText(b.work.updated_at).localeCompare(safeText(a.work.updated_at)) || a.path.localeCompare(b.path));
     if (!queue.length) work.append(el('p', 'No current work records. Unrecorded pages remain unknown.', 'monitor-note'));
@@ -129,17 +155,18 @@
   async function fetchSection(id, url, render, request) {
     const body = find(`${id}-body`), stamp = find(`${id}-time`);
     stamp.textContent = 'Refreshing…';
+    let data;
     try {
       const response = await fetch(url, {cache: 'no-store'});
       if (!response.ok) throw Error(`HTTP ${response.status}`);
-      const data = await response.json();
+      data = await response.json();
       if (request !== version) return;
       if (id === 'coverage') render(data); else body.replaceChildren(render(data));
       stamp.textContent = `Fetched ${formatTimeWithZone(new Date())}`;
     } catch (error) {
       if (request !== version) return;
       body.replaceChildren(el('p', `Unavailable: ${safeText(error.message)}`, 'monitor-error'));
-      if (id === 'coverage') find('work-body').replaceChildren(el('p', 'Recorded work unavailable.', 'monitor-error'));
+      if (id === 'coverage') find('work-body').replaceChildren(...(data ? [renderRecentChanges(data.recent_changes)] : []), el('p', 'Recorded work unavailable.', 'monitor-error'));
       stamp.textContent = 'Unavailable';
     }
   }

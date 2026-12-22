@@ -230,6 +230,10 @@ OIDC group mapping deserves careful naming. If the identity provider emits broad
 # - --oidc-groups-claim=groups
 ```
 
+:::caution[Kubernetes 1.38 difference]
+The CKS exam environment runs Kubernetes {{exam-version cks}}. Kubernetes 1.38 updates the go-jose library that parses the JSON Web Keys (JWKs) of an OIDC issuer, and the updated library rejects RSA keys larger than 4096 bits. An external OIDC issuer that signs tokens with a larger RSA key stops authenticating after the upgrade. Before upgrading a cluster to 1.38, check that every OIDC issuer it trusts uses RSA keys of 4096 bits or smaller ([1.38 changelog, urgent upgrade notes](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L233), [kubernetes/kubernetes#143657](https://github.com/kubernetes/kubernetes/pull/143657)). <!-- exam-version-literal: historical 1.38 -->
+:::
+
 Service account tokens are different from human tokens because workloads use them from inside pods. Modern Kubernetes uses bound service account tokens with audience, expiration, and projected volume behavior, but older long-lived token Secrets may still exist in upgraded clusters. API access restrictions should therefore include an inventory of which pods mount tokens, which service accounts have permissions, and which workloads can reach the API endpoint from their namespace.
 
 A useful service account review has three questions. First, does this workload need a token mounted at all, or can `automountServiceAccountToken: false` be set at the pod or service account level? Second, if it needs a token, does RBAC allow only the verbs and resources required for the controller loop or application feature? Third, can the workload reach the API only through expected network paths? A "no" answer at any layer should lead to a smaller permission set or a narrower route.
@@ -700,6 +704,7 @@ Before you move on, explain what an unauthenticated `curl` to `/api/v1/namespace
 - https://kubernetes.io/docs/concepts/cluster-administration/flow-control/
 - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
 - https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L233
 - https://kubernetes.io/docs/concepts/services-networking/network-policies/
 - https://docs.aws.amazon.com/eks/latest/userguide/config-cluster-endpoint.html
 - https://cloud.google.com/kubernetes-engine/docs/how-to/private-clusters
