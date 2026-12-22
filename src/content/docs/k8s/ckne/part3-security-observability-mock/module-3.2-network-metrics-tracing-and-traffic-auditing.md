@@ -667,7 +667,7 @@ obslab_trace "$OBSLAB_TRACE" 6 || echo "TRIAL-FAIL $?"
 ```
 
 ```bash
-obslab_hubble observe --since 1m --from-pod shop/orders --port 53 --last 12 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --from-pod shop/orders --port 53 --last 12 || echo "TRIAL-FAIL $?"
 obslab -n shop patch deployment orders --type=json -p '[{"op":"remove","path":"/spec/template/spec/dnsConfig"},{"op":"replace","path":"/spec/template/spec/dnsPolicy","value":"ClusterFirst"}]' || echo "TRIAL-FAIL $?"
 obslab -n shop rollout status deployment/orders --timeout=180s || echo "TRIAL-FAIL $?"
 ```
@@ -694,8 +694,9 @@ obslab_wait 60 obslab_log shop shop-istio '.host == "nosuch.ckne.test"' || echo 
 obslab -n shop scale deployment/payments --replicas=0 || echo "TRIAL-FAIL $?"
 obslab -n shop wait --for=delete pod -l app=payments --timeout=120s || echo "TRIAL-FAIL $?"
 obslab_call shop.ckne.test || echo "TRIAL-FAIL $?"
-obslab_wait 60 obslab_log shop orders '.code == 503' | tail -n 1 || echo "TRIAL-FAIL $?"
-obslab_log shop web '.code == 503' | tail -n 2 || echo "TRIAL-FAIL $?"
+obslab_wait 60 obslab_log shop orders '.flags | contains("UH")' | tail -n 1 || echo "TRIAL-FAIL $?"
+obslab_log shop orders '.code == 503' || echo "TRIAL-FAIL $?"
+obslab_log shop web '.code == 503' || echo "TRIAL-FAIL $?"
 ```
 
 ```bash
@@ -715,10 +716,11 @@ obslab -n shop rollout status deployment/payments --timeout=180s || echo "TRIAL-
 ### Task 9: Name Who Was Blocked, and Why
 
 ```bash
-obslab_hubble observe --since 2m --verdict DROPPED --to-pod ledger/ledger --last 5 || echo "TRIAL-FAIL $?"
-obslab_hubble observe --since 2m --verdict DROPPED --to-pod ledger/ledger --last 1 -o jsonpb | jq '.flow | {time, verdict, drop_reason_desc, source: .source.labels, destination: .destination.labels, l4, traffic_direction, event_type}' || echo "TRIAL-FAIL $?"
-obslab_hubble observe --since 2m --type policy-verdict --to-pod ledger/ledger --last 6 || echo "TRIAL-FAIL $?"
-for obslab_name in $(obslab -n kube-system get pods -l k8s-app=cilium -o name); do obslab -n kube-system exec "$obslab_name" -c cilium-agent -- tail -n 2 /var/run/cilium/hubble/events.log; done
+obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 4 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --type policy-verdict --to-pod ledger/ledger --last 6 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 1 -o jsonpb | jq '.flow | {time, verdict, drop_reason_desc, source: .source.labels, port: .l4.TCP.destination_port}' || echo "TRIAL-FAIL $?"
+OBSLAB_AGENT=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}')" -o jsonpath='{.items[0].metadata.name}') && echo "agent on the ledger's node: $OBSLAB_AGENT"
+obslab -n kube-system exec "$OBSLAB_AGENT" -c cilium-agent -- tail -n 1 /var/run/cilium/hubble/events.log | jq '.flow | {time, verdict, drop_reason_desc, source: .source.pod_name, destination: .destination.pod_name}' || echo "TRIAL-FAIL $?"
 ```
 
 ```bash
@@ -743,27 +745,25 @@ obslab_denied() { obslab_from_web | grep 'HTTP 403'; }
 obslab_wait 60 obslab_denied || echo "TRIAL-FAIL $?"
 obslab_shop 3 || echo "TRIAL-FAIL $?"
 obslab_wait 60 obslab_log shop payments '.code == 403' | tail -n 1 || echo "TRIAL-FAIL $?"
-obslab_hubble observe --since 1m --from-pod shop/web --to-pod shop/payments --last 5 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --from-pod shop/web --to-pod shop/payments --last 5 || echo "TRIAL-FAIL $?"
 ```
 
 ### Task 10: Try a Policy Before You Enforce It
 
 ```bash
 obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy audit mode for the ledger Pod only
-  local node agent id
-  node=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}') &&
-    agent=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$node" -o jsonpath='{.items[0].metadata.name}') &&
-    id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
-    obslab -n kube-system exec "$agent" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
+  local id
+  id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
+    obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
 }
 obslab_stats() { obslab -n ledger logs deployment/stats --tail=1; }  # the last status that stats got
 obslab_stats_is() { [[ $(obslab_stats) == "$1" ]] && echo "stats: HTTP $1"; }
 obslab_stats_is 000 || echo "TRIAL-FAIL $?"
 obslab_ledger_audit Enabled || echo "TRIAL-FAIL $?"
 obslab_wait 60 obslab_stats_is 200 || echo "TRIAL-FAIL $?"
-obslab_audited() { obslab_hubble observe --since 1m --verdict AUDIT --to-pod ledger/ledger -o jsonpb | jq -er '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c | grep .; }
+obslab_audited() { obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 20 -o jsonpb | jq -er '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c | grep .; }
 obslab_wait 60 obslab_audited || echo "TRIAL-FAIL $?"
-obslab_hubble observe --since 1m --verdict AUDIT --to-pod ledger/ledger --last 2 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 2 || echo "TRIAL-FAIL $?"
 obslab_ledger_audit Disabled || echo "TRIAL-FAIL $?"
 obslab_wait 60 obslab_stats_is 000 || echo "TRIAL-FAIL $?"
 ```
@@ -796,10 +796,16 @@ spec:
   - from: [{podSelector: {matchLabels: {app: order}}}]
     ports: [{protocol: TCP, port: 8080}]
 EOF
-obslab_wait 90 obslab_call shop.ckne.test || echo "TRIAL-FAIL $?"
 obslab_call shop.ckne.test || echo "TRIAL-FAIL $?"
+obslab_call shop.ckne.test || echo "TRIAL-FAIL $?"
+obslab_wait 60 obslab_log shop shop-istio '.code >= 500' | tail -n 1 || echo "TRIAL-FAIL $?"
 obslab_wait 60 obslab_log shop orders '.flags | contains("UF")' | tail -n 1 || echo "TRIAL-FAIL $?"
-obslab_hubble observe --since 2m --verdict DROPPED --to-pod shop/payments --last 3 || echo "TRIAL-FAIL $?"
+obslab_log shop orders '.code >= 500' | tail -n 3 || echo "TRIAL-FAIL $?"
+obslab_hubble observe --verdict DROPPED --to-pod shop/payments --last 3 || echo "TRIAL-FAIL $?"
+obslab -n shop get networkpolicy payments-in -o jsonpath='allowed from: {.spec.ingress[0].from[0].podSelector.matchLabels}{"\n"}' || echo "TRIAL-FAIL $?"
+obslab -n shop patch networkpolicy payments-in --type=json -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchLabels/app","value":"orders"}]' || echo "TRIAL-FAIL $?"
+obslab_wait 60 obslab_call shop.ckne.test --fail || echo "TRIAL-FAIL $?"
+obslab -n outside exec client -- curl -s --max-time 4 http://payments.shop:8080/ || echo "outsider: curl exit $?" || echo "TRIAL-FAIL $?"
 ```
 
 ### Trial diagnostics
@@ -818,9 +824,14 @@ obslab_trial() {
   obslab get --raw "/api/v1/namespaces/monitoring/services/jaeger:16686/proxy/api/traces/$OBSLAB_TRACE" | jq -c '.data[0].spans[]' | head -8
   obslab get --raw "/api/v1/namespaces/monitoring/services/jaeger:16686/proxy/api/services"
   obslab -n shop logs deployment/orders -c istio-proxy --tail=4
-  obslab_hubble observe --since 1m --protocol dns --last 6
-  obslab_hubble observe --since 2m --verdict DROPPED --to-pod ledger/ledger --last 1 -o jsonpb
-  obslab_hubble observe --since 2m --type policy-verdict --verdict DROPPED --last 1 -o jsonpb
+  obslab_hubble observe --protocol dns --last 6
+  obslab_hubble observe --verdict DROPPED --drop-reason-desc UNSUPPORTED_L3_PROTOCOL --last 4
+  obslab_hubble observe --verdict DROPPED --drop-reason-desc UNSUPPORTED_L3_PROTOCOL --last 1 -o jsonpb
+  obslab_prom 'sum by (destination_app, rcode) (rate(hubble_dns_responses_total[1m]))'
+  obslab_prom 'sum by (source_app, reason) (rate(hubble_drop_total{reason="POLICY_DENIED"}[1m])) > 0'
+  obslab_hubble observe --from-pod ledger/billing --verdict DROPPED --last 3
+  obslab -n kube-system exec "$OBSLAB_AGENT" -c cilium-agent -- cilium-dbg endpoint list | cut -c1-140
+  obslab -n shop exec deployment/orders -c app -- cat /etc/resolv.conf
 }
 obslab_trial || echo "TRIAL-FAIL $?"
 ```

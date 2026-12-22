@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "0f1f340b770ed0de36af0bfa4153079876c8a5efcfd4001f8fb8968cc5f21f23",
+  "page_sha256": "0f563d8f31605d758966a120d5b6ed86b62036c6e01f52988b8464ac07899668",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -136,7 +136,7 @@
       "heading": "Task 6: Find the Time Nobody Reports",
       "line": 670,
       "lang": "bash",
-      "sha256": "c9b82b391dc2dc966a0bc1ac6814465f59c4a686b1de92869ceb40a28f03fa38",
+      "sha256": "ff679ab4a53f2be88e53425a76e416b56d5fc5818b526e3e3c807e021319be1d",
       "statements": 3,
       "run": "required"
     },
@@ -154,14 +154,14 @@
       "heading": "Task 8: Read the Proxies' Verdicts",
       "line": 692,
       "lang": "bash",
-      "sha256": "0e721a6ff88824d9bbe707190dd25ed9fa9659200b6d202733c99a22be143db4",
-      "statements": 7,
+      "sha256": "f9f8b8eff1a211b08cb6ee41e89b0ef776a06c5a5c6d2662ffd58881b81a1646",
+      "statements": 8,
       "run": "required"
     },
     {
       "n": 18,
       "heading": "Task 8: Read the Proxies' Verdicts",
-      "line": 702,
+      "line": 703,
       "lang": "bash",
       "sha256": "696c862b5ced3b0db4a37cd920d389e97e87e20a583a0b895564fbcb15a3910e",
       "statements": 11,
@@ -170,27 +170,27 @@
     {
       "n": 19,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 718,
+      "line": 719,
       "lang": "bash",
-      "sha256": "3410688767d6ef32306a00c951bb7e90721790813cbbf1ac062322fdcf7c1606",
-      "statements": 4,
+      "sha256": "6d5f4d523268a398962f4b8698af993792ff36718da7ee4f721b2848a0f8115e",
+      "statements": 5,
       "run": "required"
     },
     {
       "n": 20,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 725,
+      "line": 727,
       "lang": "bash",
-      "sha256": "ddc0644ec0c70a125639eb70106f997208905fb5ca3967b7ff2ab784bdab4d15",
+      "sha256": "338504ae3ad609c17341a296786ead1c5ee6f43d284745ec3dbd6b4c5ae044b3",
       "statements": 7,
       "run": "required"
     },
     {
       "n": 21,
       "heading": "Task 10: Try a Policy Before You Enforce It",
-      "line": 752,
+      "line": 754,
       "lang": "bash",
-      "sha256": "b8ad25003b69b22a0ffadfe75cf2790f029961cfdf5706df0a70b580db309c2b",
+      "sha256": "208d8363ab78df6bc089012e75f4825fc354a8a5e2bf66a4d5ffc996b19ddbac",
       "statements": 11,
       "run": "required"
     },
@@ -208,23 +208,23 @@
       "heading": "Task 12: Diagnose a Fault on Your Own",
       "line": 788,
       "lang": "bash",
-      "sha256": "8154e35eb1472a0f6f0d46f03e1c8a25c8514a0d8f5e64b039a0c8ccfeb4e738",
-      "statements": 5,
+      "sha256": "c02d69deaa697a1caeb6a7605b02c2d1079ce31ccf048c97c2c0bd7e7341bc8e",
+      "statements": 11,
       "run": "required"
     },
     {
       "n": 24,
       "heading": "Trial diagnostics",
-      "line": 808,
+      "line": 814,
       "lang": "bash",
-      "sha256": "66f1303a394bfef3a4d7f6bdb34550915c631f4de0de779978a379545527a9d6",
+      "sha256": "6b7a5c92b4c9680ff28298c3b7b2811b4537376b3096abeabf38fd7facebe15b",
       "statements": 2,
       "run": "required"
     },
     {
       "n": 25,
       "heading": "Trial diagnostics",
-      "line": 831,
+      "line": 842,
       "lang": "bash",
       "sha256": "c7bb31365ed30f796842ad8b3be5612e5add108250cc2994611cf8f8dc409ee1",
       "statements": 1,
@@ -233,7 +233,7 @@
     {
       "n": 26,
       "heading": "Cleanup",
-      "line": 839,
+      "line": 850,
       "lang": "bash",
       "sha256": "06e44def7f4818c18ba69f5e116dd2477325ed88ecbcd203e3b4727731c88b21",
       "statements": 2,
