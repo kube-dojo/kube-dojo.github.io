@@ -252,7 +252,7 @@ Ubuntu needs `sudo` for `dmesg`. Without it, the command prints `dmesg: read ker
 
 `/proc/cmdline` shows the parameters that the kernel received for this boot. They can change cgroup behavior, console output, security modules, and CPU mitigations. Two nodes with the same packages and different parameters may behave differently. Treat boot parameters like infrastructure configuration: record the current state, test on one node, and keep a way back.
 
-`systemd-analyze` splits the boot into phases. Firmware and bootloader times appear only when the machine reports them. [`blame` can mislead](https://man7.org/linux/man-pages/man1/systemd-analyze.1.html): units start in parallel, so the unit at the top did not necessarily delay the boot. `systemd-analyze critical-chain` shows the units that others waited for.
+`systemd-analyze` splits the boot into phases. Firmware and bootloader times appear only when the machine reports them. Right after a start it may answer `Bootup is not yet finished`, because services are still starting. `systemctl list-jobs` shows what the boot waits for, and `systemctl is-system-running --wait` returns when it is done. [`blame` can mislead](https://man7.org/linux/man-pages/man1/systemd-analyze.1.html): units start in parallel, so the unit at the top did not necessarily delay the boot. `systemd-analyze critical-chain` shows the units that others waited for.
 
 > **Pause and predict:** After a kernel update, a server shows its boot menu, prints kernel messages, and ends in `systemd` emergency mode. Which stages work, and where do you look next?
 
@@ -653,6 +653,7 @@ grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
 grep 'as init process' boot.log
 grep 'running in system mode' boot.log | tail -n 1
+timeout 120 systemctl is-system-running --wait || systemctl list-jobs
 systemd-analyze
 ```
 
@@ -666,6 +667,8 @@ This is the result on an Ubuntu 24.04 machine. Names and long lines are shortene
 Startup finished in 3.845s (kernel) + 21.590s (userspace) = 25.436s
 graphical.target reached after 21.256s in userspace.
 ```
+
+The `timeout` line waits until the boot has finished, because `systemd-analyze` has no result before that. It prints `running`, or `degraded` if a unit failed during the boot.
 
 `Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The line `running in system mode` marks the point where `systemd` runs as PID 1. In some distributions, such as Ubuntu 26.04, [`systemd` already works inside the `initramfs`](https://man7.org/linux/man-pages/man7/bootup.7.html). Then the last such line belongs to the real system, and `systemd-analyze` shows a separate `initrd` phase. In the sample there is none, so the time in the `initramfs` is part of `kernel`: from 0.57 to about 5 seconds, most of that phase.
 </details>

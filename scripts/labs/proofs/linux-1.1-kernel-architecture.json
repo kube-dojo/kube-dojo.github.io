@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "00e16ee2853fc2519d9d21961542fe45c4bfdd29ebeb06ea6ce38838905f0839",
+  "page_sha256": "5c66afd3402de62fa47056edae4b63299360da030713008edb67475df3dc4415",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -23,8 +23,8 @@
       "heading": "Task 1: Reconstruct the Boot",
       "line": 651,
       "lang": "bash",
-      "sha256": "a899b327343897e046cff0b44f0c94eeb3bc2a7b758a9d67d37683941fff24ec",
-      "statements": 6,
+      "sha256": "1a5ff5e71bf485ea323d9861f9b131515ad12527c1d4b1aff97677caf40f06f5",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "Linux version ",
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 662,
+      "line": 663,
       "lang": "text",
       "sha256": "5f299e33dd4f2491d405b06d25d45e4520036a4a4cc460025d3767f13a6613df",
       "run": "skip",
@@ -46,7 +46,7 @@
     {
       "n": 4,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 676,
+      "line": 679,
       "lang": "bash",
       "sha256": "3356bd12d45970ad5bf4523a0b3e47746abcf7f251372b8b2a89fbf08d9d5677",
       "statements": 2,
@@ -59,7 +59,7 @@
     {
       "n": 5,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 694,
+      "line": 697,
       "lang": "bash",
       "sha256": "9aa8749955a16bb58fd1ae4cd981ac7ef2d356596bbe756005a71e439b9bb463",
       "statements": 2,
@@ -75,7 +75,7 @@
     {
       "n": 6,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 713,
+      "line": 716,
       "lang": "bash",
       "sha256": "8589d0840c94d91fce75933d5120c4f5e3d9ec7d14a87bb21d025eca6407b6f3",
       "statements": 5,
@@ -88,7 +88,7 @@
     {
       "n": 7,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 723,
+      "line": 726,
       "lang": "text",
       "sha256": "86897d6cfb19dd8484f76be53ef6ba878f549ddff4020cccbda193be16d3432a",
       "run": "skip",
@@ -97,7 +97,7 @@
     {
       "n": 8,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 734,
+      "line": 737,
       "lang": "bash",
       "sha256": "1ac3f592841520f4cf58d7beaee8313db73d4b8dbef4a39c80fb434d0fe5399b",
       "statements": 2,
@@ -109,7 +109,7 @@
     {
       "n": 9,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 743,
+      "line": 746,
       "lang": "bash",
       "sha256": "a974aa6a52371cf539945b833fbacaf4ead5fef8bed03d7adc4835a4e38cf63d",
       "statements": 6,
@@ -122,7 +122,7 @@
     {
       "n": 10,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 763,
+      "line": 766,
       "lang": "bash",
       "sha256": "e7839a3c2f9c5a15e5f3e4e5661a0b3309a93ef38277c896e9df58c1d32a5ece",
       "statements": 1,
@@ -134,7 +134,7 @@
     {
       "n": 11,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 772,
+      "line": 775,
       "lang": "bash",
       "sha256": "1d3ee8f9414cf46471bfdd1b604a22c62b6b44e1e9a0364b23b9ea673f580136",
       "statements": 2,
@@ -146,7 +146,7 @@
     {
       "n": 12,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 782,
+      "line": 785,
       "lang": "bash",
       "sha256": "4540f87740e350744729356dc2ffe72198100c41d95cc8e63f2a2dff54422f3f",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 13,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 790,
+      "line": 793,
       "lang": "bash",
       "sha256": "1ab43c3b589d0970f1dc47004de0ce9c5a0adf053ae992bd66d4bb1a025abc47",
       "statements": 7,
@@ -170,7 +170,7 @@
     {
       "n": 14,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 834,
+      "line": 837,
       "lang": "bash",
       "sha256": "1e116deadecae68df30af01be203b7c337275ad4aab429dbe7e691499159694e",
       "statements": 1,
@@ -187,7 +187,7 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 857,
+      "line": 860,
       "lang": "bash",
       "sha256": "b71d2ea2f8d7df96a91cc6fd791cbb43816256f9a4fe8aea8155925a456ae63a",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 876,
+      "line": 879,
       "lang": "bash",
       "sha256": "04f6a81dbe52d595fc18461388cc78d6494c79a3e5b187f79e918db80c12d15b",
       "statements": 1,
@@ -212,7 +212,7 @@
     {
       "n": 17,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 889,
+      "line": 892,
       "lang": "bash",
       "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
       "statements": 1,
@@ -226,7 +226,7 @@
     {
       "n": 18,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 906,
+      "line": 909,
       "lang": "bash",
       "sha256": "4a21ce5083f43fa97ec1cb62246d72752594f6950db44180f8ba8e752afa239e",
       "statements": 2,
@@ -242,7 +242,7 @@
     {
       "n": 19,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 913,
+      "line": 916,
       "lang": "bash",
       "sha256": "51d7d49cc509bfe34140b543d56d47c69a1cf55b6b2aafb25700702cb50fd721",
       "statements": 1,
@@ -258,7 +258,7 @@
     {
       "n": 20,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 922,
+      "line": 925,
       "lang": "bash",
       "sha256": "8ac5332af4b4b8b564c3f034fe6f7a99ccbb55e14505532c31343636590a7bc0",
       "statements": 1,
@@ -270,7 +270,7 @@
     {
       "n": 21,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 930,
+      "line": 933,
       "lang": "text",
       "sha256": "57408cc79b9b486db16da001c0bee3cc5aa721991ab82864b031a17dae7f2568",
       "run": "skip",
@@ -279,7 +279,7 @@
     {
       "n": 22,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 951,
+      "line": 954,
       "lang": "bash",
       "sha256": "b1319e3e00d5fc8c240b5ba78b524bd3e9ebea8535f3052b1ecefcb36bf4e62b",
       "statements": 2,
@@ -288,7 +288,7 @@
     {
       "n": 23,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 981,
+      "line": 984,
       "lang": "bash",
       "sha256": "f0e142c98e82bb0fd3955e8f8cc522804328a7b1e9ca12b80f3304818a9a90a6",
       "statements": 1,
@@ -303,7 +303,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 991,
+      "line": 994,
       "lang": "bash",
       "sha256": "950d5a6560a3f21a1ce69860a50cbffbc614eba41a3e6b65b698c2e45a74eb20",
       "statements": 2,
