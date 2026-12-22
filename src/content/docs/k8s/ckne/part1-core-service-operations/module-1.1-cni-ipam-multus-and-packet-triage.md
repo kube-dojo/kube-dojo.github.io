@@ -1064,7 +1064,7 @@ netlab_cleanup() {
   unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_CP NETLAB_WORKER NETLAB_AGENT NETLAB_STUCK \
     NETLAB_NET1_A NETLAB_IP_A NETLAB_IP_B NETLAB_SANDBOX NETLAB_PID NETLAB_IFLINK NETLAB_VETH NETLAB_SVC \
     netlab_minor netlab_helm_version netlab_seen netlab_ev netlab_try netlab_ipam netlab_arch netlab_sum netlab_node \
-    netlab_code netlab_cap_pid netlab_cap_out netlab_alloc netlab_running netlab_pod netlab_stable netlab_prev netlab_now
+    netlab_code netlab_cap_pid netlab_cap_out netlab_alloc netlab_running netlab_pod netlab_pods netlab_last netlab_stable netlab_prev netlab_now
   unset -f netlab netlab_helm netlab_get netlab_capture netlab_capture_read
 }
 if ! netlab_cleanup; then
