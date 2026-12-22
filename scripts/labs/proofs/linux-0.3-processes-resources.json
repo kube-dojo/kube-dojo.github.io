@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
-  "page_sha256": "848d737412a25c15a9d93d072fb549023381d0ffd523bec09460a547e33cd6bb",
+  "page_sha256": "412e80cd8e30c6cfe7bbbf3e8da23c702bc4daafad9dee837eb003311a68a917",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -90,7 +90,7 @@
       "heading": "Process & Resource Scavenger Hunt",
       "line": 796,
       "lang": "bash",
-      "sha256": "b0f49ead86a3912099165012c8791f20eb60e1e4b2093b5d7a094f1ff038d217",
+      "sha256": "e313765a3137aaac828c774c053c36af3e9cd4ed6092151670bfbcb6959f8a9f",
       "statements": 7,
       "run": "required",
       "verify": [

@@ -795,7 +795,7 @@ The setup hands out the behaviors in random order, so the job names tell you not
 ```bash
 mkdir -p ~/process-lab
 cat > ~/process-lab/worker <<'EOF'
-#!/usr/bin/env bash
+#!/bin/bash
 case $MODE in
   1) while (( SECONDS < 1800 )); do :; done ;;
   2) kill -STOP $$; while (( SECONDS < 1800 )); do sleep 1; done ;;
