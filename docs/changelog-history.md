@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-22 — CKNE Module 3.3.** [Module 3.3: CKNE Full Mock Exam](https://kube-dojo.github.io/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam/) is a 120-minute rehearsal with 16 original practice tasks in the official domain weights. Setup builds two local clusters with the faults in place, a checker grades the result for 100 points, and every task has a worked solution. The lab proof requires each check to fail before its solution and to pass after it.
+
 - **2026-12-22 — CKNE Module 0.1 drill and Part 1 overview.** The triage drill in [Module 0.1](https://kube-dojo.github.io/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) now lets you diagnose each round yourself: neutral headings, three hints per round, and the diagnosis and repair behind their own reveals. It adds an optional fourth fault with a NetworkPolicy, an exam planning exercise, and new documentation lookups. [Part 1](https://kube-dojo.github.io/k8s/ckne/part1-core-service-operations/) now gives the lab time, a readiness check, the prerequisites for both modules, exit criteria and its sources.
 
 - **2026-12-22 — Faster lab checks on pull requests.** A pull request that changes a lab now runs only the lab proofs it changes. Every push to `main` still runs all of them. This changes no lesson and no lab.
