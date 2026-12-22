@@ -282,19 +282,21 @@ Step 4:  kill -9 <PID>       # SIGKILL only if still running and escalation is j
 When you know a process name but not the PID, `killall` and `pkill` can save time, but they also widen the blast radius. `killall nginx` signals every process with that name, while `pkill sleep` treats its argument as a pattern and signals every process whose name contains it. Run `pgrep -a` with the same pattern first to see what `pkill` would hit. On a minimal install `killall` may be missing; Ubuntu ships it in the `psmisc` package. ([Ubuntu `killall(1)`](https://manpages.ubuntu.com/manpages/noble/man1/killall.1.html)) These commands are useful during labs and controlled maintenance; in production, prefer a precise filter and one final confirmation.
 
 ```bash
-sleep 300 &
-sleep 301 &
+sleep 300 & FIRST=$!
+sleep 301 & SECOND=$!
 
-# Preview, then signal: only children of this shell whose name matches
+# What would a name match hit? Every "sleep" that this shell has started
 pgrep -a -P $$ sleep
-pkill -P $$ sleep
+
+# Signal exactly the two you mean
+kill "$FIRST" "$SECOND"
 ```
 
-`-P $$` limits the match to processes that this shell started, so a `sleep` in another session is safe. ([`pgrep(1)`](https://man7.org/linux/man-pages/man1/pgrep.1.html)) A filter by user alone is much wider: without a pattern, `pkill -u <user>` signals every process that user owns, including login shells.
+`-P $$` limits the match to children of this shell, so a `sleep` in another session stays out of it. An older `sleep` of your own would still match, and `pkill -P $$ sleep` would end that one too. A saved PID names one process and nothing else. ([`pgrep(1)`](https://man7.org/linux/man-pages/man1/pgrep.1.html)) A filter by user alone is much wider: without a pattern, `pkill -u <user>` signals every process that user owns, including login shells.
 
 Stop and think: before reading further, if you run `kill` on a normal `sleep` process, should it terminate or ignore the signal? Try it: run `sleep 120 & PID=$!`, then `kill "$PID"`, then `ps -p "$PID"`. Then imagine replacing `sleep` with a database process that needs time to close files, and the reason for SIGTERM-first becomes more concrete.
 
-The same pattern appears in Kubernetes 1.35+ pod termination. When a pod is deleted, kubelet asks the container runtime to send a stop signal to the container's main process, waits for the configured grace period, and then has the process ended with SIGKILL if it has not exited. The stop signal is SIGTERM unless the image names another one with `STOPSIGNAL`. ([Pod termination flow](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow)) That behavior only works well if PID 1 inside the container handles the signal. The kernel treats PID 1 of a PID namespace specially: a signal for which it has installed no handler is not delivered to it, except SIGKILL and SIGSTOP sent from outside the container. A program that would exit on SIGTERM as an ordinary process can therefore ignore it as PID 1, and a graceful rollout turns into repeated forced kills. You will reproduce this in the exercise. ([`pid_namespaces(7)`](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html))
+The same pattern appears in Kubernetes 1.35+ pod termination. When a pod is deleted, kubelet asks the container runtime to send a stop signal to the container's main process, waits for the configured grace period, and then has the process ended with SIGKILL if it has not exited. By default that is the signal the image names with `STOPSIGNAL`, or SIGTERM if it names none. Kubernetes can also let a Pod choose the signal with `lifecycle.stopSignal`; in v1.35 that is an optional feature, off by default. ([Custom stop signals](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#defining-custom-stop-signals); [Pod termination flow](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow)) That behavior only works well if PID 1 inside the container handles the signal. The kernel treats PID 1 of a PID namespace specially: a signal for which it has installed no handler is not delivered to it, except SIGKILL and SIGSTOP sent from outside the container. A program that would exit on SIGTERM as an ordinary process can therefore ignore it as PID 1, and a graceful rollout turns into repeated forced kills. You will reproduce this in the exercise. ([`pid_namespaces(7)`](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html))
 
 **Hypothetical scenario:** A team uses `kill -9` on a stuck log processor because it looks harmless. The processor had already read data from a queue but had not committed its checkpoint, so the replacement process replayed a large batch and duplicated downstream events. SIGTERM would not have guaranteed perfection, but it would have given the process a chance to persist the offset before exiting.
 
@@ -354,7 +356,7 @@ nohup sleep 300 &
 nohup sleep 300 > /tmp/my-output.log 2>&1 &
 ```
 
-If the command is already running, `disown -h %1` tells Bash not to pass SIGHUP to job 1. One limit applies to `nohup`, `disown`, `tmux` and `screen` alike: where systemd-logind has `KillUserProcesses=yes`, logging out ends every process of the session. The upstream default is `yes`, while Ubuntu 24.04 documents `no`. `systemd-analyze cat-config systemd/logind.conf` shows what your machine configures. ([upstream `logind.conf(5)`](https://man7.org/linux/man-pages/man5/logind.conf.5.html), [Ubuntu 24.04 `logind.conf(5)`](https://manpages.ubuntu.com/manpages/noble/man5/logind.conf.5.html))
+If the command is already running, `disown -h %1` tells Bash not to pass SIGHUP to job 1. One limit applies to `nohup`, `disown`, `tmux` and `screen` alike. With `KillUserProcesses=yes`, systemd-logind ends the processes in the scope of your login session when you log out. The settings `KillOnlyUsers=` and `KillExcludeUsers=` decide which accounts that covers, and services under your own user manager are not part of the session scope. The upstream default is `yes`, while Ubuntu 24.04 documents `no`. `systemd-analyze cat-config systemd/logind.conf` shows what your machine configures. ([upstream `logind.conf(5)`](https://man7.org/linux/man-pages/man5/logind.conf.5.html), [Ubuntu 24.04 `logind.conf(5)`](https://manpages.ubuntu.com/manpages/noble/man5/logind.conf.5.html))
 
 | Action | Command |
 |--------|---------|
@@ -438,7 +440,7 @@ sudo du -xh --max-depth=1 /var | sort -rh | head -10
 1.9G    /var/cache
 ```
 
-The first line is the total. If it is far below what `df` reports as used, another filesystem may be mounted further down, which `-x` skips; `df -h` lists it, and you survey it on its own. Here `/var/log` is the likely problem, but the fix still depends on the exact file or log family. Continue one more level so you can distinguish one oversized rotated file from a broader logging or retention problem.
+The first line is the total. If it is far below what `df` reports as used for `/var`, the missing space is on this same filesystem, but where `du` cannot see it: in a deleted file that a process still has open, or in files hidden underneath a directory on which another filesystem is mounted. A filesystem mounted further down is a separate case. It has its own line in `df` and is not part of the usage of `/var`, so survey it only if its own line is the full one. Here `/var/log` is the likely problem, but the fix still depends on the exact file or log family. Continue one more level so you can distinguish one oversized rotated file from a broader logging or retention problem.
 
 ```bash
 sudo du -xah --max-depth=1 /var/log | sort -rh | head -5
@@ -645,7 +647,7 @@ The ampersand moved the command to the background of the current shell, but it d
 
 <details><summary>Question 4: An alert says a Kubernetes node has disk pressure, <code>df -h</code> shows <code>/var</code> at 95 percent, and <code>top</code> shows high I/O wait. How do you implement the investigation?</summary>
 
-Start with the full filesystem because `df` has already identified `/var` as the pressured mount. Run `sudo du -xh --max-depth=1 /var | sort -rh | head -10`, then repeat the same pattern inside the largest directory, with `-a` to include files, until you isolate the path or file. `-x` keeps the survey on the filesystem that is full. If the total stays far below what `df` reports, look for another mount below `/var` and for deleted files that are still open. Check whether the culprit is logs, container runtime data, or another service before deleting anything. This preserves the link between node disk pressure and the Linux path that is actually consuming space.
+Start with the full filesystem because `df` has already identified `/var` as the pressured mount. Run `sudo du -xh --max-depth=1 /var | sort -rh | head -10`, then repeat the same pattern inside the largest directory, with `-a` to include files, until you isolate the path or file. `-x` keeps the survey on the filesystem that is full; a filesystem mounted below `/var` has its own line in `df` and does not count here. If the total stays far below what `df` reports for `/var`, look for deleted files that are still open, and for files hidden underneath a mount point. Check whether the culprit is logs, container runtime data, or another service before deleting anything. This preserves the link between node disk pressure and the Linux path that is actually consuming space.
 
 </details>
 
@@ -795,8 +797,8 @@ The final command prints the `PID CMD` header and then the termination message, 
 The setup hands out the behaviors in random order, so the job names tell you nothing.
 
 ```bash
-LAB_DIR=$(mktemp -d ~/process-lab.XXXXXX)
-cat > "$LAB_DIR/worker" <<'EOF'
+if LAB_DIR=$(mktemp -d ~/process-lab.XXXXXX); then
+  cat > "$LAB_DIR/worker" <<'EOF'
 #!/bin/bash
 case $MODE in
   1) while (( SECONDS < 1800 )); do :; done ;;
@@ -804,20 +806,23 @@ case $MODE in
   3) trap '' TERM; while (( SECONDS < 1800 )); do sleep 1; done ;;
 esac
 EOF
-chmod +x "$LAB_DIR/worker"
+  chmod +x "$LAB_DIR/worker"
 
-modes=($(shuf -e 1 2 3))
-for i in 1 2 3; do
-  cp "$LAB_DIR/worker" "$LAB_DIR/job-$i"
-  ( MODE=${modes[i-1]} "$LAB_DIR/job-$i" & echo $! >> "$LAB_DIR/pids" )
-done
-unset modes
-JOBS=$(paste -sd, "$LAB_DIR/pids")
-sleep 3
-echo "The three jobs: $JOBS"
+  modes=($(shuf -e 1 2 3))
+  for i in 1 2 3; do
+    cp "$LAB_DIR/worker" "$LAB_DIR/job-$i"
+    ( MODE=${modes[i-1]} "$LAB_DIR/job-$i" & echo $! >> "$LAB_DIR/pids" )
+  done
+  unset modes
+  JOBS=$(paste -sd, "$LAB_DIR/pids")
+  sleep 3
+  echo "The three jobs: $JOBS"
+else
+  echo "STOP: no lab directory was created, and nothing was started."
+fi
 ```
 
-Before you send any signal, write one line per job: its PID, the evidence you read, and the action you choose. `JOBS` holds the three PIDs, separated by commas. Which `ps` columns answer the three requests?
+If you see `STOP`, end the lab here: your home directory is full or not writable. Otherwise, before you send any signal, write one line per job: its PID, the evidence you read, and the action you choose. `JOBS` holds the three PIDs, separated by commas. Which `ps` columns answer the three requests?
 
 <details><summary>Hint: which evidence to collect</summary>
 
@@ -902,20 +907,20 @@ Compare the two answers for `/var/lib`. The commands differ only in `sudo`, so t
 Next, reproduce a cleanup that frees nothing. This creates a 300 MiB file of random data, which no filesystem can compress away, keeps it open in a background process, and deletes it. `FILE_MIB` records how much space the file really occupies:
 
 ```bash
-used_mib() { df -m --output=used "$LAB_DIR" | tail -n 1; }
+used_mib() { df -m --output=used "${LAB_DIR:?}" | tail -n 1; }
 
-dd if=/dev/urandom of="$LAB_DIR/app.log" bs=1M count=300 conv=fsync status=none
-FILE_MIB=$(du -m "$LAB_DIR/app.log" | cut -f1)
-sleep 900 < "$LAB_DIR/app.log" &
+dd if=/dev/urandom of="${LAB_DIR:?}/app.log" bs=1M count=300 conv=fsync status=none
+FILE_MIB=$(du -m "${LAB_DIR:?}/app.log" | cut -f1)
+sleep 900 < "${LAB_DIR:?}/app.log" &
 HOLDER=$!
 WITH_FILE=$(used_mib)
 
-rm "$LAB_DIR/app.log"
+rm "${LAB_DIR:?}/app.log"
 sleep 1
 AFTER_RM=$(used_mib)
 
 echo "file: $FILE_MIB MiB; in use before rm: $WITH_FILE MiB, after rm: $AFTER_RM MiB"
-du -sm "$LAB_DIR"
+du -sm "${LAB_DIR:?}"
 ```
 
 `du` no longer counts the file, yet the used space on the filesystem has hardly moved. Other programs write to the disk too, so small changes mean nothing; compare them with `FILE_MIB`. Before you open the solution, find the process that holds the space, and decide how to get the space back. `/proc/<PID>/fd` lists the files a process has open. ([`proc_pid_fd(5)`](https://man7.org/linux/man-pages/man5/proc_pid_fd.5.html))
@@ -972,7 +977,7 @@ ps -p "$INNER" -o pid,stat,cmd || echo "PID $INNER is gone."
 
 `NSpid` shows two numbers: the PID you see from outside, and `1` inside the namespace. After SIGTERM the process is still there, because `sleep` installs no SIGTERM handler and the kernel does not apply the default action to PID 1 of a namespace. SIGKILL from outside always works. When the process dies, some versions of `unshare` also print `sigprocmask unblock failed: Invalid argument`; you can ignore that line.
 
-By default Kubernetes does the same two steps, with a grace period in between: 30 seconds unless the Pod sets `terminationGracePeriodSeconds`. If every pod of an application takes the whole grace period to stop, suspect its PID 1. Find out which stop signal the image uses, SIGTERM or its own `STOPSIGNAL`, and then ask whether the program handles it, or whether a shell wrapper receives it and does not pass it on.
+By default Kubernetes does the same two steps, with a grace period in between: 30 seconds unless the Pod sets `terminationGracePeriodSeconds`. If every pod of an application takes the whole grace period to stop, suspect its PID 1. First find out which signal it gets: `lifecycle.stopSignal` in the Pod where the cluster has that optional feature enabled, otherwise the image's `STOPSIGNAL`, otherwise SIGTERM. Then ask whether the program handles that signal, or whether a shell wrapper receives it and does not pass it on.
 
 </details>
 
@@ -980,13 +985,18 @@ By default Kubernetes does the same two steps, with a grace period in between: 3
 
 Work at an interactive prompt, and predict the output of `jobs` each time before you run it:
 
+0. Start a new shell with `bash`. Its job list is empty, so the jobs you start get the numbers 1, 2 and 3, and no job number can hit older work.
 1. Start `sleep 100`, `sleep 200` and `sleep 300` in the background.
 2. Bring the second one to the foreground, pause it, and let it continue in the background.
-3. End these three jobs with one command that names them, and show that no job is left.
+3. End these three jobs with one command that names them, show that no job is left, and leave the new shell.
 
 <details><summary>Solution for Part 8</summary>
 
 ```bash
+# A new shell with an empty job list
+bash
+jobs
+
 # Start three background sleeps
 sleep 100 &
 sleep 200 &
@@ -1005,11 +1015,12 @@ bg %2
 # End exactly these three
 kill %1 %2 %3
 
-# Verify they are all gone
+# Verify they are all gone, then go back to the first shell
 jobs
+exit
 ```
 
-If the shell still has older jobs, the numbers differ; use the ones that `jobs` shows. `killall sleep` would be shorter, but it also ends every other `sleep` you are allowed to signal, including one in another session or a script. Job numbers and recorded PIDs reach only what you started.
+In a shell that already has jobs, the new ones get other numbers, and `kill %1` would end older work. Always read the numbers from `jobs` before you use them. `killall sleep` would be shorter, but it ends every `sleep` you are allowed to signal, including one in another session or a script.
 
 Bash reports each ended job as `Terminated` once, either before a prompt or in the output of `jobs`. After that, `jobs` prints nothing.
 

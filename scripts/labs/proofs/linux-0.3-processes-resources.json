@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
-  "page_sha256": "a706abaa79f1d42a311f7c577063dd7f013ef21a68f2e9ef3591772b2bdbe3ac",
+  "page_sha256": "05ade4e31e631cd2d7393b6ee22cc3435e8bad3b2c3c4aa3e2acc893d8f844ba",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 681,
+      "line": 683,
       "lang": "bash",
       "sha256": "95456b3f5d769047fe95d44959cf959adb9a22c692df4441c32212724faba910",
       "statements": 3,
@@ -23,7 +23,7 @@
     {
       "n": 2,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 703,
+      "line": 705,
       "lang": "bash",
       "sha256": "dcfee38c511726c0aa8fc98b5456ed254b2a36d521ba0b2ebbb5b7b8e16d4adc",
       "statements": 2,
@@ -38,7 +38,7 @@
     {
       "n": 3,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 723,
+      "line": 725,
       "lang": "bash",
       "sha256": "af47dccdb97426916d513b6e5fc68e0e4cc708b85065cbeb4997f367dac11769",
       "statements": 1,
@@ -55,7 +55,7 @@
     {
       "n": 4,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 727,
+      "line": 729,
       "lang": "text",
       "sha256": "4590a046b43c7a9af06c475970e0784078fd49bed791b0f0963e2f3791be19b9",
       "run": "skip",
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 745,
+      "line": 747,
       "lang": "bash",
       "sha256": "ad78e3453b95d7407bef97867a5a7fd5d804221e3b619aab9516a59fe6c63b67",
       "run": "skip",
@@ -73,7 +73,7 @@
     {
       "n": 6,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 772,
+      "line": 774,
       "lang": "bash",
       "sha256": "432b66a8d3a1c9bffa8e5c0422ee2e5ef79d2cbb43a0c144da8a88cf0748bc0a",
       "statements": 4,
@@ -88,10 +88,10 @@
     {
       "n": 7,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 798,
+      "line": 800,
       "lang": "bash",
-      "sha256": "2f2280a9304e5ef13813d0d13b21b419146b4ec1fa92aff211bedaead687623a",
-      "statements": 9,
+      "sha256": "99c74aea4ff9413290a1b19f95dd0e097f377faab02b579a01203df26e8c9509",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "The three jobs: "
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 847,
+      "line": 852,
       "lang": "bash",
       "sha256": "126f9bc5b4e1dc26ad8dfc8fe9c359f534dbb17a64fa784630ba3232f9ee53e3",
       "statements": 7,
@@ -120,7 +120,7 @@
     {
       "n": 9,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 867,
+      "line": 872,
       "lang": "bash",
       "sha256": "377aa3477ae4b376a2b9fe2036f0feb4620e80e43b67c515a799abaec4f369a0",
       "statements": 3,
@@ -132,7 +132,7 @@
     {
       "n": 10,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 875,
+      "line": 880,
       "lang": "bash",
       "sha256": "22397412d90efb07f673c07993dc00e1bb956a4eaf4d7a565207f361fc8205d3",
       "statements": 1,
@@ -144,7 +144,7 @@
     {
       "n": 11,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 887,
+      "line": 892,
       "lang": "bash",
       "sha256": "90c51bc4e00369a76351df42eb1db931a667c46bffd48a011f57944ae3e2c91b",
       "statements": 4,
@@ -158,9 +158,9 @@
     {
       "n": 12,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 905,
+      "line": 910,
       "lang": "bash",
-      "sha256": "1663c43b441ab3c81907bdd600bc44b27b06e45deef5debc2f7b4eddabe6739c",
+      "sha256": "d8d15a323c116ac8645775bab6bc3168c00eb84fdcad9ce8521f1602cf79b76a",
       "statements": 11,
       "run": "required",
       "expect_output": [
@@ -178,7 +178,7 @@
     {
       "n": 13,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 928,
+      "line": 933,
       "lang": "bash",
       "sha256": "9e4a0a25cba02b17a923cba8651398ec6f9ca74e561a1638db1acccf148939f6",
       "statements": 5,
@@ -194,7 +194,7 @@
     {
       "n": 14,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 944,
+      "line": 949,
       "lang": "bash",
       "sha256": "b4952613a0f40d66d139b9e6061317dd9a3d50dcd3a060aa6fdbdc614611a1f2",
       "statements": 7,
@@ -211,7 +211,7 @@
     {
       "n": 15,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 962,
+      "line": 967,
       "lang": "bash",
       "sha256": "49f318809018bbc4378260db9d51c193e7174ce76001632013ad7f488eb4ba4b",
       "statements": 6,
@@ -227,16 +227,16 @@
     {
       "n": 16,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 990,
+      "line": 996,
       "lang": "bash",
-      "sha256": "4835308657e75a8b678218996f2a48aaf02a06f6702452045be9998e26def873",
+      "sha256": "9dd1a12fa41d8119007462478dc58f6ab46b052a2b20312d7a0ac5cc2eabefd0",
       "run": "skip",
       "reason": "Job control with fg, Ctrl+Z and bg needs an interactive shell with a terminal; the harness shell has neither. The PR records a run of this block on a pseudo-terminal on the same runner image."
     },
     {
       "n": 17,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 1023,
+      "line": 1034,
       "lang": "bash",
       "sha256": "88e329b411047b7141ed930d4ab1f5a5fde2d6b0106ed6ce5df72d673a851091",
       "statements": 1,
