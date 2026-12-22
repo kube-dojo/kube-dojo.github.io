@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/on-premises/resilience/module-8.2-hybrid-connectivity.md",
-  "page_sha256": "bcd95448dc11ae77995535d462cc5e925db3a18e507f5ca494256dbee0b11b12",
+  "page_sha256": "53fe76e1c11e64fa758ba0fa549e4fd7840b3ee5b3fb454613d17b57ba57be8a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

@@ -726,7 +726,7 @@ ka -n web run client --image=nicolaka/netshoot:v0.17@sha256:7c6d613e96cbd29bc74f
 ka -n web wait --for=condition=Ready pod/client --timeout=300s
 ```
 
-Cluster-a's CoreDNS replicas can reload their changed configuration at different moments, so for a short time one replica may resolve the name while another does not. Wait until every replica returns the Service's ClusterIP from cluster-b. Then send the request and look up the Pod that answered it.
+Cluster-a's CoreDNS replicas can reload their changed configuration at different moments, so for a short time one replica may resolve the name while another does not. Wait until every replica returns the Service's ClusterIP from cluster-b; `retry` prints nothing while it waits, which took about a minute in our test run. Then send the request and look up the Pod that answered it.
 
 ```bash
 SERVICE_IP=$(kb -n web get service echo -o jsonpath='{.spec.clusterIP}') && echo "echo on cluster-b: $SERVICE_IP"
