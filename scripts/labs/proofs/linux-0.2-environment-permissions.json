@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.2-environment-permissions.md",
-  "page_sha256": "17d4f5d70224608d87d19ab6059666389a093842e52c824b84f53cdacd27e0ee",
+  "page_sha256": "96796f246529160599575e3a4a3e57c73cbafaf0a32379da7fb370f724f09782",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "Task 1: Decide What a Child Process Receives",
-      "line": 629,
+      "line": 653,
       "lang": "bash",
       "sha256": "40cdb40b662dd50376016b50bba391e0b453a56bbc8be177dd78911bbcb5d36b",
       "statements": 7,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1: Decide What a Child Process Receives",
-      "line": 647,
+      "line": 671,
       "lang": "text",
       "sha256": "717338e7b03f9937bd68378d1f93bbe42164e519e05bc53e4c18d79cd4d682bc",
       "run": "skip",
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Decide What a Child Process Receives",
-      "line": 659,
+      "line": 683,
       "lang": "bash",
       "sha256": "2ae763173c30e0d588e24d69f59f3948dcbc9f604d0bd4bb5602ce02316a53e9",
       "statements": 1,
@@ -49,7 +49,7 @@
     {
       "n": 4,
       "heading": "Task 2: Make a Shortcut Permanent",
-      "line": 667,
+      "line": 691,
       "lang": "text",
       "sha256": "5ad3a777c96f34704264ca05bd31d6145d79cd4afecda09ef641e2bebe71d01e",
       "run": "skip",
@@ -58,7 +58,7 @@
     {
       "n": 5,
       "heading": "Task 2: Make a Shortcut Permanent",
-      "line": 681,
+      "line": 705,
       "lang": "bash",
       "sha256": "7268c0a77733ee69ecac71dd7eb1754a28301975ed279915878196644f1ec850",
       "statements": 1,
@@ -73,7 +73,7 @@
     {
       "n": 6,
       "heading": "Task 2: Make a Shortcut Permanent",
-      "line": 691,
+      "line": 715,
       "lang": "bash",
       "sha256": "d6e5ab892d37f1e3bcc5ccfc682fa34cdbf2d06fa469ebd0ea3591dbec109023",
       "run": "skip",
@@ -82,7 +82,7 @@
     {
       "n": 7,
       "heading": "Task 2: Make a Shortcut Permanent",
-      "line": 701,
+      "line": 725,
       "lang": "bash",
       "sha256": "6ba996ebc2af130290da14671de1b9cb732f7740c8620f25cb6e8e8fa71b2265",
       "statements": 1,
@@ -94,23 +94,45 @@
     {
       "n": 8,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 711,
+      "line": 737,
       "lang": "bash",
-      "sha256": "7c020534a522d63fc3e1006da407a1af4c6337c1de5fc433881bec3db338cac7",
-      "statements": 5,
+      "sha256": "41ba8406826bef08c9b7040aa38feeda4b2cd11986a3928c0e46b2905a90f971",
+      "statements": 3,
       "run": "required",
       "preconditions": [
+        "test ! -e ~/lab-project",
+        "! command -v deploy.sh"
+      ],
+      "expect_output": [
+        "the name is free\n",
+        "kubedojo-lab\n"
+      ],
+      "verify": [
+        "test -e ~/lab-project/.made-by-lesson",
+        "test -z \"$(find ~/lab-project -type f ! -name .made-by-lesson)\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: One Script, Two Failures",
+      "line": 751,
+      "lang": "bash",
+      "sha256": "0906c57376929cac61e78b512c1dd4a686f3086e4c7e026342279cd25c5b728a",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "test ! -e ~/lab-project/scripts/deploy.sh",
         "! command -v deploy.sh"
       ],
       "expect_failures": [
         {
-          "statement": 4,
+          "statement": 3,
           "output": [
             "deploy.sh: command not found"
           ]
         },
         {
-          "statement": 5,
+          "statement": 4,
           "output": [
             "./deploy.sh: Permission denied"
           ]
@@ -122,9 +144,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 735,
+      "line": 773,
       "lang": "bash",
       "sha256": "7ac333ebc37edbdb3c39ebab09d2d4e8792f3c937864e9b02c30465a892fff3c",
       "statements": 3,
@@ -138,9 +160,9 @@
       ]
     },
     {
-      "n": 10,
+      "n": 11,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 743,
+      "line": 781,
       "lang": "bash",
       "sha256": "df7424a936784c1d2b8257860162c1f2861209efd57f426d3172d57d802acd78",
       "statements": 5,
@@ -154,9 +176,9 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 756,
+      "line": 794,
       "lang": "bash",
       "sha256": "aceb983741d1b103b6ecc0cf6754b2413ce2edff9bb4ec9dc2b31a1da96860a5",
       "statements": 3,
@@ -171,9 +193,9 @@
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 766,
+      "line": 804,
       "lang": "bash",
       "sha256": "fb379e97bbbf7199829343550430003d5a389de64d656f6c4cbda122d3ef9fb8",
       "statements": 2,
@@ -183,9 +205,9 @@
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 780,
+      "line": 818,
       "lang": "bash",
       "sha256": "53024cc87a56b926ae77db63e591c39000957ff7fd88bb62d2b599d2bef16a9b",
       "statements": 2,
@@ -200,9 +222,9 @@
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 787,
+      "line": 825,
       "lang": "bash",
       "sha256": "925fe54bccb24f734833544afffce3c5242aa6e3d7368ae3de5dfa90b6d274c6",
       "statements": 1,
@@ -212,9 +234,9 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 793,
+      "line": 831,
       "lang": "bash",
       "sha256": "5e6787461dc0257360350961a2471cd9ef098f52cefb23cca4ffc681c1eca7d2",
       "statements": 1,
@@ -224,9 +246,9 @@
       ]
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 802,
+      "line": 840,
       "lang": "bash",
       "sha256": "a03106668cfbe846ce2495dd6596d0d3583fbf59fd610c53792ec5f7073316e9",
       "statements": 2,
@@ -238,30 +260,33 @@
       ]
     },
     {
-      "n": 17,
+      "n": 18,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 811,
+      "line": 849,
       "lang": "bash",
-      "sha256": "1a16608c373eb6c007a39112aa29f749260a440d879b062491ffaf043628b330",
-      "statements": 2,
+      "sha256": "ce2998e4d0b58f8821705c3cc1446368f202f86cf7180a55cc1e05deebe5dc57",
+      "statements": 3,
       "run": "required",
+      "preconditions": [
+        "test ! -e ~/lab-project/config/app.conf"
+      ],
       "expect_failures": [
         {
-          "statement": 2,
+          "statement": 3,
           "output": [
             "app.conf: Permission denied"
           ]
         }
       ],
       "verify": [
-        "test \"$(stat -c %U ~/lab-project/config/app.conf)\" = root",
+        "test \"$(stat -c '%U %a' ~/lab-project/config/app.conf)\" = \"root 644\"",
         "test \"$(cat ~/lab-project/config/app.conf)\" = \"region=eu\""
       ]
     },
     {
-      "n": 18,
+      "n": 19,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 825,
+      "line": 864,
       "lang": "bash",
       "sha256": "4acef6192dbab4cc70e2a29bd4b66980773e3908b3883608c982e47e37a6b241",
       "statements": 3,
@@ -274,9 +299,9 @@
       ]
     },
     {
-      "n": 19,
+      "n": 20,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 833,
+      "line": 872,
       "lang": "bash",
       "sha256": "900d6488edeafa3f13c16b7d8b343fbdcd55a2d77b62fefb91410e514f746d5a",
       "statements": 2,
@@ -286,9 +311,9 @@
       ]
     },
     {
-      "n": 20,
+      "n": 21,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 843,
+      "line": 882,
       "lang": "bash",
       "sha256": "77ca312a93199fd62533598cbdab8e7c57852b303d8e1f1ff4a24f0e332a104f",
       "statements": 2,
@@ -302,40 +327,43 @@
       ]
     },
     {
-      "n": 21,
+      "n": 22,
       "heading": "Diagnose From the Evidence",
-      "line": 854,
+      "line": 893,
       "lang": "text",
       "sha256": "c1905a738b5ba1c5bf7db81e2880bfbba53be701729e9867cc6a6ae54c9a4715",
       "run": "skip",
       "reason": "Transcript for a diagnosis card, not a command block. The recorded run is in the pull request."
     },
     {
-      "n": 22,
+      "n": 23,
       "heading": "Diagnose From the Evidence",
-      "line": 871,
+      "line": 910,
       "lang": "text",
       "sha256": "a6a65c26b254fd55bfc39c108e2351701716016f5cb0910919d51f74233c0adb",
       "run": "skip",
       "reason": "Transcript for a diagnosis card, not a command block. The recorded run is in the pull request."
     },
     {
-      "n": 23,
+      "n": 24,
       "heading": "Diagnose From the Evidence",
-      "line": 887,
+      "line": 926,
       "lang": "text",
       "sha256": "96acde5193e399a4a7287b4bbe4e08f597a63ebdbbe6147285f94498ff62f8bc",
       "run": "skip",
       "reason": "Transcript for a diagnosis card, not a command block. It needs a second login session after a group change. The recorded run is in the pull request."
     },
     {
-      "n": 24,
+      "n": 25,
       "heading": "Cleanup",
-      "line": 915,
+      "line": 954,
       "lang": "bash",
-      "sha256": "2588c79dcb0051520c92f29dae9594e0c4018cddf83d8b4e7e571b5fc3f6ed37",
+      "sha256": "0fffa43d5f2c259861a79e7db060217ff8e6e9dbb047d42e8f4213e604256ade",
       "statements": 3,
       "run": "required",
+      "preconditions": [
+        "test -e ~/lab-project/.made-by-lesson"
+      ],
       "verify": [
         "test ! -e ~/lab-project",
         "! grep -q 'kubedojo lab' ~/.bashrc",

@@ -49,7 +49,7 @@ $ ./deploy.sh
 bash: ./deploy.sh: Permission denied
 ```
 
-Under time pressure, the engineer opens a root shell. The script now runs, but it writes files that belong to root. An hour later the application cannot save its own settings.
+Under time pressure, the engineer opens a root shell and types `bash deploy.sh`. The script now runs, but not thanks to root: Bash only had to **read** the file, and then carried out its lines itself. It did so as root, though, so every file it wrote belongs to root. An hour later the application cannot save its own settings.
 
 To a beginner the first error looks like a missing file, the second like a hostile system, and `sudo` like the way out. In fact Linux answered two separate questions. The **shell** looked for a command by name and did not find one. Then the **kernel** was given the exact file and saw that nobody may run it. Neither answer calls for root.
 
@@ -60,9 +60,12 @@ This module teaches you to ask those questions in order. Who is running this? Wh
 Create a practice directory for the examples:
 
 ```bash
-mkdir -p ~/perm-practice
-cd ~/perm-practice
+mkdir ~/perm-practice && touch ~/perm-practice/.made-by-lesson && cd ~/perm-practice
 ```
+
+The hidden marker file records that this lesson made the directory. The clean-up deletes the directory only if the marker is there.
+
+If `mkdir` reports `File exists`, stop. If the directory is left over from an earlier run of this lesson, [clean up](#clean-up-the-practice-files) first and then repeat the command. If it holds your own files, rename it or use another machine.
 
 ## 1. The Environment Is a Contract Between Parent and Child
 
@@ -96,6 +99,8 @@ In `echo "$HOME"`, the shell replaces `$HOME` before `echo` starts. `echo` never
 Not every shell variable is in the environment. `PS1` holds the text of your Bash prompt, and Bash sets `HOSTNAME` itself. Both are normally known only to the shell, so `echo "$HOSTNAME"` prints a name while `printenv HOSTNAME` prints nothing.
 
 That is the difference between a **shell variable** and an **environment variable**. A plain assignment creates the first kind. `export` marks the variable, so that programs started afterwards receive a copy.
+
+Type these lines one at a time. `bash` starts a new shell that reads what you type next, and pasting the whole block would not send the following lines to it.
 
 ```bash
 # Setting a variable WITHOUT export
@@ -158,15 +163,17 @@ The order decides who wins. A directory in front of `/usr/bin` can replace a sys
 ```mermaid
 flowchart TD
     A["You type: kubectl"] --> B["Shell searches $PATH directories left to right"]
-    B --> C{"/usr/local/bin/kubectl<br/>exists?"}
-    C -- "NO" --> D{"/usr/bin/kubectl<br/>exists?"}
-    D -- "NO" --> E{"/bin/kubectl<br/>exists?"}
-    E -- "NO" --> F{"/usr/sbin/kubectl<br/>exists?"}
-    F -- "NO" --> G{"/sbin/kubectl<br/>exists?"}
-    G -- "NO" --> H{"/home/alice/bin/kubectl<br/>exists?"}
+    B --> C{"/usr/local/bin/kubectl<br/>an executable file?"}
+    C -- "NO" --> D{"/usr/bin/kubectl<br/>an executable file?"}
+    D -- "NO" --> E{"/bin/kubectl<br/>an executable file?"}
+    E -- "NO" --> F{"/usr/sbin/kubectl<br/>an executable file?"}
+    F -- "NO" --> G{"/sbin/kubectl<br/>an executable file?"}
+    G -- "NO" --> H{"/home/alice/bin/kubectl<br/>an executable file?"}
     H -- "YES" --> I["RUN IT!"]
     H -- "NO" --> J["kubectl: command not found"]
 ```
+
+A file with the right name but without execute permission is not a match, and the search goes on. Only if nothing better turns up does Bash name that file, with its full path, and report `Permission denied`.
 
 A word that contains a slash is a path, not a name. The shell then skips the search and hands that file to the kernel. This is why `deploy.sh` and `./deploy.sh` can fail in different ways for the same file: the first fails in the search, the second at the permission check.
 
@@ -439,13 +446,26 @@ The first match decides, even if a later class would allow more. So "is it reada
 
 To diagnose ownership and privilege problems, put two outputs side by side. `ls -l` shows the file's owner, group and mode, and `id` shows your user and groups. What differs tells you which tool you need: `chmod` if a bit is missing, `chgrp` if the group is wrong, `chown` if the owner is wrong. `sudo` comes last, and only for the one command that needs it.
 
-The commands in this section create an account and a group for practice. Run them only on a machine you may change.
+The commands in this section create an account named `bob` and a group named `developers` for practice. Run them only on a machine you may change. First check that nobody uses these names yet:
 
 ```bash
 cd ~/perm-practice
-sudo useradd --create-home bob
-sudo groupadd developers
+getent passwd bob
+getent group bob developers
+ls -d /home/bob
+# ls: cannot access '/home/bob': No such file or directory
+```
 
+The message from `ls` must be the only output. Any other line means that the account, the group or the directory already exists and belongs to someone. In that case do not run the commands with `bob` and `developers`. Read along, or use another machine.
+
+```bash
+sudo useradd --create-home bob && touch .made-bob
+sudo groupadd developers && touch .made-developers
+```
+
+Each marker file is written only if the command before it succeeded. The clean-up uses the markers to remove only what you created here. If one of the two commands reports an error, stop and go to the [clean-up](#clean-up-the-practice-files).
+
+```bash
 touch report.txt
 ls -l report.txt
 id
@@ -467,7 +487,7 @@ Only a privileged process may change the owner of a file. Otherwise you could le
 
 For shared work, the group is usually the right tool. Keep one owner, give the file the group `developers`, and allow the group what it needs. That is narrower than opening the file to "others", which means every account and every service.
 
-Joining a group has a catch. After `sudo usermod -aG developers alice`, the account has a new group, but shells that are already open do not. A process gets its groups when the session starts. Log out and in again, then check with `id`.
+Joining a group has a catch. After `sudo usermod -aG developers alice`, the account has a new group, but shells that are already open do not. The groups are set at login, and every process hands its own groups on to the processes it starts. Log out and in again, or type `newgrp developers` to start one shell that has the group ([newgrp(1)](https://man7.org/linux/man-pages/man1/newgrp.1.html); on Ubuntu 26.04 it is in the package `util-linux-extra`, which small installations leave out). Then check with `id`.
 
 Be careful with `chown -R`. It changes everything below a directory, and there is no undo. Run `ls -ld` on the path first, and ask whether one subdirectory would be enough.
 
@@ -499,7 +519,7 @@ Do not use `sudo` for files in your own home directory. A **new** file that a `s
 ```bash
 sudo touch settings.conf
 ls -l settings.conf
-# -rw-r--r-- 1 root root 0 Dec 22 18:02 settings.conf
+# -rw-r--r-- 1 root root 0 Dec 22 18:02 settings.conf     (a strict umask leaves fewer letters)
 echo "color=blue" >> settings.conf
 # bash: settings.conf: Permission denied
 
@@ -517,7 +537,7 @@ sudo echo "one line" >> root-notes.txt
 # bash: root-notes.txt: Permission denied
 ```
 
-`sudo` did its job, but the wrong part was privileged. The shell sets up `>>` before it starts the command, and the shell is still you. Give the right to the program that opens the file:
+Neither `sudo` nor `echo` ever ran. The shell sets up `>>` before it starts the command, and the shell is still you. It could not open the file, so it stopped there. Give the right to the program that opens the file:
 
 ```bash
 echo "one line" | sudo tee -a root-notes.txt
@@ -526,11 +546,15 @@ echo "one line" | sudo tee -a root-notes.txt
 
 `tee` writes its input to a file and also to the screen. `-a` appends; without it, `tee` replaces the contents.
 
-Remove the practice account and group when you are done. A warning that Bob's mail spool was not found is harmless:
+### Clean Up the Practice Files
+
+Do this when you are done with the examples, even if you left out the account commands. Each line removes something only if its marker file shows that you created it in this lesson. A warning that Bob's mail spool was not found is harmless:
 
 ```bash
-sudo userdel --remove bob
-sudo groupdel developers
+cd ~
+if [ -e ~/perm-practice/.made-bob ]; then sudo userdel --remove bob; fi
+if [ -e ~/perm-practice/.made-developers ]; then sudo groupdel developers; fi
+if [ -e ~/perm-practice/.made-by-lesson ]; then rm -rf ~/perm-practice; fi
 ```
 
 ## Which Layer Failed?
@@ -553,7 +577,7 @@ The same order helps with Kubernetes. If `k get pods` fails before it contacts a
 
 ### When Mode Bits Are Not Enough
 
-Owner, group and others cover one owner and one group per file. If two teams need different rights to the same file, do not stretch the mode until it fits. Create a group for the shared purpose, or use access control lists (`setfacl`, on Ubuntu from the package `acl`), which can name additional users and groups. And if a file holds a real secret, permissions only control who can read it on this machine. They do not help with copies, backups, or anyone who becomes root.
+Owner, group and others cover one owner and one group per file. If two teams need different rights to the same file, do not stretch the mode until it fits. Create a group for the shared purpose and assign the file to it with `chgrp`, or use access control lists (`setfacl`, on Ubuntu from the package `acl`), which can name additional users and groups. And if a file holds a real secret, permissions only control who can read it on this machine. They do not help with copies, backups, or anyone who becomes root.
 
 ## Did You Know?
 
@@ -607,12 +631,12 @@ Your shell opens `/etc/hosts` for `>>` before `sudo` starts, and your shell has 
 
 <details><summary><strong>Q7 [Outcome: Choose least privilege]</strong>: A web service runs as <code>www-data</code> and must read <code>/srv/shop/app.conf</code>, which is <code>-rw-r----- alice developers</code>. The service is not in <code>developers</code>. Why not <code>chmod o+r</code>, and what do you do instead? What else do you check if it still fails?</summary>
 
-`o+r` would open the file to every account, although only one more needs it. If `developers` do not need the file, run `sudo chown alice:www-data /srv/shop/app.conf`. The mode `640` then gives exactly one extra identity read access. If both need it, create a group for this purpose with both as members, and restart the service, because a running process does not pick up new groups. If it still fails, check the path: `www-data` needs `x` on `/srv` and on `/srv/shop`. `sudo -u www-data cat /srv/shop/app.conf` tests it as the right user.
+`o+r` would open the file to every account, although only one more needs it. If `developers` do not need the file, run `sudo chown alice:www-data /srv/shop/app.conf`. The mode `640` then gives exactly one extra identity read access. If both need it, create a group for this purpose, for example `shopconf`, and add `www-data` and those developers to it. Membership alone changes nothing yet, because the file still belongs to `developers`: assign it with `sudo chgrp shopconf /srv/shop/app.conf`. Then restart the service, because a running process does not pick up new groups. The developers need a new login for the same reason. If it still fails, check the path: `www-data` needs `x` on `/srv` and on `/srv/shop`. `sudo -u www-data cat /srv/shop/app.conf` tests it as the right user.
 </details>
 
 <details><summary><strong>Q8 [Outcome: Configure PATH precedence]</strong>: You installed a newer <code>python3</code> in <code>/opt/custom/bin</code>, but <code>python3 --version</code> still shows the system version. How do you find out why, and what are the risks of changing it?</summary>
 
-`type -a python3` lists every match in search order. If only `/usr/bin/python3` appears, your directory is not in `PATH`. If both appear, it comes too late. `export PATH="/opt/custom/bin:$PATH"` puts it first for this shell, and a line in `~/.bashrc` keeps it for your future interactive shells. The risk is that every program you start from there that looks up `python3` by name gets your version too. If only one project needs it, calling `/opt/custom/bin/python3` directly is safer.
+`type -a python3` lists every match in search order, but only files that you may execute. If yours is missing from the list, there are two possible reasons, so check both: `echo "$PATH"` shows whether `/opt/custom/bin` is searched at all, and `ls -l /opt/custom/bin/python3` shows whether the file has the execute bit for you. If both files appear and yours is second, its directory comes too late. If yours is already first, Bash may still remember the old location, and `hash -r` makes it search again. For a missing or late directory, `export PATH="/opt/custom/bin:$PATH"` puts it first for this shell, and a line in `~/.bashrc` keeps it for your future interactive shells. The risk is that every program you start from there that looks up `python3` by name gets your version too. If only one project needs it, calling `/opt/custom/bin/python3` directly is safer.
 </details>
 
 ## Hands-On Exercise: Environment and Permissions Triage Lab
@@ -705,11 +729,25 @@ If it does not, check that you use Bash (`echo "$SHELL"`) and that the block is 
 
 ### Task 3: One Script, Two Failures
 
-**Goal:** tell a lookup failure from a permission failure, and repair each one in its own layer. Create a script, and try to run it in two ways:
+**Goal:** tell a lookup failure from a permission failure, and repair each one in its own layer.
+
+This task needs a fresh start: a new project directory, no other command named `deploy.sh`, and the exported variable from Task 1. Set up the first and check the other two:
 
 ```bash
-mkdir -p ~/lab-project/{scripts,config,secrets,bin}
+mkdir ~/lab-project && mkdir ~/lab-project/{scripts,config,secrets,bin} && touch ~/lab-project/.made-by-lesson
+command -v deploy.sh || echo "the name is free"
+printenv PROJECT_NAME
+```
 
+Go on only if the output is exactly `the name is free` and `kubedojo-lab`. Otherwise:
+
+- **`File exists`, or a path to `deploy.sh`, from an earlier attempt:** run the [Cleanup](#cleanup), open a new terminal, type `export PROJECT_NAME="kubedojo-lab"`, and start this task again. Do the same whenever you want to repeat it.
+- **The directory or the command is your own:** stop here and use another machine. The next step would overwrite your file or run your script.
+- **No `kubedojo-lab`:** type `export PROJECT_NAME="kubedojo-lab"`.
+
+Now create a script, and try to run it in two ways:
+
+```bash
 cat > ~/lab-project/scripts/deploy.sh << 'EOF'
 #!/bin/bash
 echo "Deploying $PROJECT_NAME..."
@@ -729,7 +767,7 @@ One error comes from the search, the other from the kernel. `type` answers quest
 
 <details><summary>Solution for Task 3</summary>
 
-The first message contains `command not found`. That is the lookup layer, and `type deploy.sh` confirms it. The second is `Permission denied`. That is the file mode, and `ls -l` shows no `x`: `-rw-rw-r--` with a umask of `0002`, or `-rw-r--r--` with `0022`.
+The first message contains `command not found`. That is the lookup layer, and `type deploy.sh` confirms it. The second is `Permission denied`. That is the file mode, and `ls -l` shows no `x`: `-rw-rw-r--` with a umask of `0002`, or `-rw-r--r--` with `0022`. A stricter umask leaves fewer letters.
 
 ```bash
 chmod u+x deploy.sh
@@ -737,7 +775,7 @@ ls -l deploy.sh
 ./deploy.sh
 ```
 
-The owner part is now `rwx`, and the other two are unchanged: `-rwxrw-r--` or `-rwxr--r--`. The script prints `Deploying kubedojo-lab...`. If the name is missing, `PROJECT_NAME` is not exported in this shell. Go back to Task 1.
+The owner part is now `rwx`, and the other two are unchanged, for example `-rwxrw-r--` or `-rwxr--r--`. The script prints `Deploying kubedojo-lab...`. If the name is missing, `PROJECT_NAME` is not exported in this shell. Go back to Task 1.
 
 ```bash
 cp deploy.sh ~/lab-project/bin/
@@ -805,14 +843,15 @@ stat -c '%A %n' ~/lab-project/secrets ~/lab-project/secrets/db.env
 
 ### Task 5: The Settings That Cannot Be Saved
 
-**Goal:** find out why an application cannot save its settings, and repair the cause. The first line below stands for an installer that a colleague ran for you. The second is your application, trying to save a setting:
+**Goal:** find out why an application cannot save its settings, and repair the cause. The first two lines below stand for an installer that a colleague ran for you. The third is your application, trying to save a setting:
 
 ```bash
 echo "region=eu" | sudo tee ~/lab-project/config/app.conf > /dev/null
+sudo chmod 644 ~/lab-project/config/app.conf
 echo "debug=true" >> ~/lab-project/config/app.conf
 ```
 
-The second command fails. Collect evidence about the file, the directory, and yourself. State which of the three classes applies to you. Then repair it so that the application works **without** `sudo`, and no other account gains any right.
+The third command fails. Collect evidence about the file, the directory, and yourself. State which of the three classes applies to you. Then repair it so that the application works **without** `sudo`, and no other account gains any right.
 
 <details><summary>Hint</summary>
 
@@ -896,7 +935,7 @@ ls: cannot open directory '/srv/reports': Permission denied
 
 <details><summary>What is the cause, and what do you change?</summary>
 
-The group database lists Alice as a member, but the groups of her running shell, shown by `id -nG`, do not include `reports`. Processes keep the groups they had when the session started. The directory is set up correctly, so changing its mode would be wrong. Alice has to log out and in again, and then check `id -nG`. (The `s` in the group bits makes new files in the directory inherit the group `reports`. It plays no part in this error.)
+The group database lists Alice as a member, but the groups of her running shell, shown by `id -nG`, do not include `reports`. A running process keeps its groups, whatever the database says later. The directory is set up correctly, so changing its mode would be wrong. Normally Alice logs out and in again. If she wants to keep her session and `newgrp` is installed, `newgrp reports` starts a shell that has the group. Starting another `bash` does not help, because it inherits the old groups. Either way, `id -nG` must list `reports` before she tries again. (The `s` in the group bits makes new files in the directory inherit the group `reports`. It plays no part in this error.)
 </details>
 
 ### Success Criteria
@@ -913,11 +952,15 @@ The group database lists Alice as a member, but the groups of her running shell,
 
 ```bash
 cd ~
-rm -rf ~/lab-project ~/perm-practice
-sed -i '/^# >>> kubedojo lab >>>$/,/^# <<< kubedojo lab <<<$/d' ~/.bashrc
+if [ -e ~/lab-project/.made-by-lesson ]; then chmod 700 ~/lab-project/secrets; rm -rf ~/lab-project; fi
+if grep -q '^# <<< kubedojo lab <<<$' ~/.bashrc; then
+  sed -i '/^# >>> kubedojo lab >>>$/,/^# <<< kubedojo lab <<<$/d' ~/.bashrc
+fi
 ```
 
-The `sed` command deletes the lines from the first marker to the second. Then open a new terminal, which starts without the changed `PATH` and the exported variables.
+The first `if` deletes the project only if you created it in Task 3. Its `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot empty a directory without `x`. The `sed` command deletes the lines from the first marker to the second. Without the second marker it would delete everything down to the end of the file, so the `if` checks for that marker first. If yours is missing, remove the lines in an editor.
+
+Then open a new terminal, which starts without the changed `PATH` and the exported variables.
 
 ## Sources
 
@@ -931,6 +974,7 @@ The `sed` command deletes the lines from the first marker to the second. Then op
 - [Linux man-pages: chown(2)](https://man7.org/linux/man-pages/man2/chown.2.html)
 - [Linux man-pages: path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)
 - [Linux man-pages: inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html)
+- [Linux man-pages: newgrp(1)](https://man7.org/linux/man-pages/man1/newgrp.1.html)
 - [Linux man-pages: sudo(8)](https://man7.org/linux/man-pages/man8/sudo.8.html)
 - [Ubuntu Server documentation: User management](https://documentation.ubuntu.com/server/how-to/security/user-management/)
 - [Kubernetes documentation: Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
