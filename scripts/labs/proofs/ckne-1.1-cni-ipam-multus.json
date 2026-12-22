@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "c244a47eddc616fcfc4176a13204b22497234dcac9c5fade199c2b7932492c78",
+  "page_sha256": "9b678c6ab4cca725ac9b55adc493eda33c67e371ea3d7b13f6e54b095d4ba655",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 2100,
+  "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
@@ -177,9 +177,9 @@
     {
       "n": 9,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 714,
+      "line": 716,
       "lang": "bash",
-      "sha256": "96626f84bf2ccafefc0a8738c2b022a7f9696dc4ab41406304cff3935c5661f8",
+      "sha256": "ad5183b097009db805a54cd84b3774303105c6751031d1c7a809864bd5af81fa",
       "statements": 11,
       "run": "required",
       "expect_output": [
@@ -199,13 +199,13 @@
       "verify": [
         "! grep -q -e \"multus-cni:snapshot\" -e \"whereabouts:latest\" \"$NETLAB_DIR/files/multus.yml\" \"$NETLAB_DIR/files/whereabouts.yaml\"",
         "docker exec \"$NETLAB_CP\" test -x /opt/cni/bin/macvlan && docker exec \"$NETLAB_WORKER\" test -x /opt/cni/bin/macvlan",
-        "# TEMPORARY EVIDENCE PROBE for #4845; removed before hand-over.\npr_read() { for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" sh -c '\n  id=$(crictl ps -q --name kube-multus | head -1); [ -n \"$id\" ] || { echo \"    $(hostname): no running kube-multus\"; exit 0; }\n  pid=$(crictl inspect -o go-template --template \"{{.info.pid}}\" \"$id\"); d=/sys/fs/cgroup$(cut -d: -f3 \"/proc/$pid/cgroup\")\n  echo \"    $(hostname): max=$(cat \"$d/memory.max\") peak=$(cat \"$d/memory.peak\") events: $(tr \"\\n\" \" \" <\"$d/memory.events\") stat: $(grep -E \"^(anon|file|file_dirty|file_writeback) \" \"$d/memory.stat\" | tr \"\\n\" \" \")\"'; done; }\npr_state() { netlab -n kube-system get pods -l app=multus -o jsonpath='{range .items[*]}{\"    \"}{.spec.nodeName}{\" restarts=\"}{.status.containerStatuses[0].restartCount}{\" last=\"}{.status.containerStatuses[0].lastState.terminated.exitCode}{\"/\"}{.status.containerStatuses[0].lastState.terminated.reason}{\"\\n\"}{end}'; }\npr_trial() { local i t0 n ok; for ((i = 1; i <= $2; i++)); do\n  for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" rm -f /etc/cni/net.d/00-multus.conflist; done\n  netlab -n kube-system delete pod -l app=multus >/dev/null; t0=$SECONDS; ok=no\n  while (( SECONDS - t0 < 30 )); do\n    docker exec \"$NETLAB_CP\" test -s /etc/cni/net.d/00-multus.conflist && docker exec \"$NETLAB_WORKER\" test -s /etc/cni/net.d/00-multus.conflist && { ok=yes; break; }; sleep 1\n  done\n  echo \"[$1] start $i: both files=$ok after $((SECONDS - t0))s\"; pr_state; pr_read; done; }\npr_limit() { netlab -n kube-system set resources daemonset/kube-multus-ds -c kube-multus --limits=memory=\"$1\"; netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=60s | tail -1; }\necho \"[first start, as the page runs it]\"; pr_state; pr_read\ndocker exec \"$NETLAB_CP\" sh -c 'ls -l /opt/cni/bin | grep multus'; docker exec \"$NETLAB_WORKER\" sh -c 'ls -l /opt/cni/bin | grep multus'\npr_trial \"50Mi idle\" 4\nfor n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" touch /var/tmp/pr-load; docker exec -d \"$n\" sh -c 'while [ -e /var/tmp/pr-load ]; do dd if=/dev/zero of=/var/tmp/pr-file bs=1M count=1500 conv=fsync 2>/dev/null; done; rm -f /var/tmp/pr-file'; done\npr_limit 200Mi; pr_trial \"200Mi disk load\" 5\npr_limit 50Mi; pr_trial \"50Mi disk load\" 5\nfor n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" rm -f /var/tmp/pr-load; done\necho \"[temp files left in /opt/cni/bin]\"; for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" sh -c 'hostname; ls -l /opt/cni/bin | grep _multus'; done\necho \"[kernel]\"; sudo -n dmesg | grep -iE 'oom-kill:|memory cgroup out of memory|memory: usage|^.*\\] (anon|file|file_dirty|file_writeback) [0-9]' | tail -60\ntrue\n"
+        "[[ $(netlab -n kube-system get daemonset kube-multus-ds -o jsonpath='{.spec.template.spec.containers[?(@.name==\"kube-multus\")].resources.limits.memory}') == 200Mi ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 751,
+      "line": 754,
       "lang": "bash",
       "sha256": "479c27fd7a14f98b30afbd43ed564619ce28f013d3d284751c2d69b6e94006ac",
       "statements": 6,
@@ -219,13 +219,14 @@
       ],
       "verify": [
         "docker exec \"$NETLAB_CP\" test -s /etc/cni/net.d/00-multus.conflist && docker exec \"$NETLAB_WORKER\" test -s /etc/cni/net.d/00-multus.conflist",
-        "docker exec \"$NETLAB_CP\" crictl info | grep -q '\"Name\": \"multus-cni-network\"' && docker exec \"$NETLAB_WORKER\" crictl info | grep -q '\"Name\": \"multus-cni-network\"'"
+        "docker exec \"$NETLAB_CP\" crictl info | grep -q '\"Name\": \"multus-cni-network\"' && docker exec \"$NETLAB_WORKER\" crictl info | grep -q '\"Name\": \"multus-cni-network\"'",
+        "r=$(netlab -n kube-system get pods -l app=multus -o jsonpath='{range .items[*]}{.metadata.name}{\" last=\"}{.status.containerStatuses[0].lastState.terminated.reason}{\"\\n\"}{end}') && echo \"$r\" && [[ $(grep -c ' last=' <<<\"$r\") -eq 2 && $r != *OOMKilled* ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 795,
+      "line": 798,
       "lang": "bash",
       "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
       "statements": 9,
@@ -252,7 +253,7 @@
     {
       "n": 12,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 861,
+      "line": 864,
       "lang": "bash",
       "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
       "statements": 5,
@@ -268,7 +269,7 @@
     {
       "n": 13,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 898,
+      "line": 901,
       "lang": "bash",
       "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
       "statements": 10,
@@ -294,7 +295,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 923,
+      "line": 926,
       "lang": "bash",
       "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
       "statements": 9,
@@ -318,7 +319,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 944,
+      "line": 947,
       "lang": "bash",
       "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
       "statements": 13,
@@ -341,7 +342,7 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 1034,
+      "line": 1037,
       "lang": "bash",
       "sha256": "dce0af5ca95038227cdf0fe6b1282755fb9c491879f62bf44724b13935441188",
       "statements": 2,
