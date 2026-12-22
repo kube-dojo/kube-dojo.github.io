@@ -27,7 +27,8 @@ const response = body => ({ok: true, json: async () => body});
 const en = {total: 3, acceptance_recorded: 1, review_recorded: 2, needs_revision: 0, unreviewed: 1, stale: 0, invalid: 0};
 const uk = {total: 1, acceptance_recorded: 0, review_recorded: 0, needs_revision: 0, unreviewed: 1, stale: 0, invalid: 0};
 const coverage = {status: 'needs_attention', coverage_health: 'known', parked_locales: ['uk'], locales: {en, uk},
-  tracks: {en: {prerequisites: en}, uk: {linux: uk}}, work_errors: [], pages: [
+  tracks: {en: {prerequisites: en}, uk: {linux: uk}}, work_errors: ['invalid or stale work record: linux/unknown.md (recorded 2026-10-31; the page was last changed by #7 on 2026-11-01)'],
+  recent_changes: Array.from({length: 12}, (_, i) => ({title: `merged <${i}>`, date: '2026-12-21T10:00:00Z', url: `https://github.com/kube-dojo/kube-dojo.github.io/pull/${i}`})), pages: [
     {path: 'prerequisites/full lesson.md', locale: 'en', acceptance_recorded: false, work: {state: 'reviewing', summary: '<script>literal</script>', next_action: 'Wait', updated_at: '2026-10-31T09:00:00Z', review: {spent: 4, ceiling: 5}}},
     {path: 'linux/unknown.md', locale: 'en', acceptance_recorded: false, work: {state: 'unknown'}},
     {path: 'linux/accepted.md', locale: 'en', acceptance_recorded: true, work: {state: 'accepted'}},
@@ -42,18 +43,27 @@ assert.equal(overview['coverage-body'].children[0].children[0].children[3].child
 const parked = overview['coverage-body'].children[0].children[1];
 assert.equal(parked.tag, 'details'); assert.equal(parked.open, false);
 parked.open = true; parked.events.toggle();
+const foldOf = () => overview['work-body'].children[0].children[0].children.at(-1);
+assert.equal(foldOf().open, false); foldOf().open = true; foldOf().events.toggle();
 assert.match(overview['work-body'].textContent, /<script>literal<\/script>/);
 assert.match(overview['work-body'].textContent, /Review calls: 4\/5 total allowance; not launch permission/);
 assert.match(overview['work-body'].textContent, /Accepted: 1.*In review: 1.*Not recorded: 1/);
-assert.doesNotMatch(overview['work-body'].textContent, /linux\/unknown/);
-assert.equal(overview['work-body'].children[0].children[1].children[0].children[1].href, '/quality?locale=en&search=prerequisites%2Ffull%20lesson.md');
+const [merged, , , staleRecords, workRow] = overview['work-body'].children[0].children;
+// Defect class (#4815): merged work missing from the overview, or shown only when work records are valid.
+for (let i = 0; i < 12; i += 1) assert(merged.textContent.includes(`merged <${i}>`));
+assert.equal(merged.children[1].children[0].href, 'https://github.com/kube-dojo/kube-dojo.github.io/pull/0');
+assert.match(staleRecords.textContent, /Invalid or stale work records: 1.*linux\/unknown\.md.*#7/);
+assert.doesNotMatch(workRow.textContent, /linux\/unknown/);
+assert.equal(workRow.children[0].children[1].href, '/quality?locale=en&search=prerequisites%2Ffull%20lesson.md');
 await overview['monitor-refresh'].events.click();
 assert.equal(overview['coverage-body'].children[0].children[1].open, true);
+assert.equal(foldOf().open, true);
 current = {ok: false, status: 503}; await overview['monitor-refresh'].events.click();
 assert.match(overview['coverage-body'].textContent, /Unavailable: HTTP 503/);
 assert.match(overview['work-body'].textContent, /unavailable/);
 current = response({...coverage, tracks: {en: {}, uk: {linux: uk}}}); await overview['monitor-refresh'].events.click();
 assert.match(overview['coverage-body'].textContent, /Invalid track counters/);
+assert.match(overview['work-body'].textContent, /merged <0>.*Recorded work unavailable/);
 current = response({...coverage, pages: [{...coverage.pages[0], work: {state: 'accepted'}}, ...coverage.pages.slice(1)]});
 await overview['monitor-refresh'].events.click();
 assert.match(overview['coverage-body'].textContent, /Invalid recorded-work response/);

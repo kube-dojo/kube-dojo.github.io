@@ -16,6 +16,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -243,6 +244,72 @@ def _extract_page_title(docs_root: Path, rel_path: str) -> str | None:
     return title.strip() if isinstance(title, str) and title.strip() else None
 
 
+_RECENT_CHANGES_WINDOW = "7 days ago"
+_CONTENT_CHANGE_PATHS = ("src/content/docs", "docs/content-upgrade")
+
+
+def _landed_changes(repo_root: Path, since: str, paths: tuple[str, ...]) -> list[dict] | None:
+    """Commits on the served checkout that touched ``paths``, newest first; ``None`` if Git cannot answer."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo_root), "-c", "core.quotePath=false", "log", f"--since={since}",
+             "--name-only", "--format=%x1e%H%x1f%cI%x1f%s", "--", *paths],
+            check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    changes = []
+    for block in result.stdout.split("\x1e")[1:]:
+        header, _, names = block.partition("\n")
+        sha, date, title = header.split("\x1f", 2)
+        # A squash merge ends its subject with the pull request number.
+        match = re.search(r"\(#(\d+)\)$", title)
+        pr = int(match[1]) if match else None
+        changes.append({
+            "sha": sha,
+            "date": date,
+            "title": title,
+            "pr": pr,
+            "url": f"https://github.com/{GH_REPO}/" + (f"pull/{pr}" if pr else f"commit/{sha}"),
+            "paths": [name for name in names.splitlines() if name],
+        })
+    return changes
+
+
+def _explain_work_errors(repo_root: Path, ledger: Path, errors: list[str]) -> list[str]:
+    """Name the landed change that made each stale work record stop applying to its page."""
+    prefix = "invalid or stale work record: "
+    recorded = {}
+    try:
+        rows = json.loads(ledger.read_text(encoding="utf-8"))["work"] if errors else []
+    except (OSError, ValueError, TypeError, KeyError):
+        return errors
+    for row in rows if isinstance(rows, list) else ():
+        try:
+            if f"{prefix}{row['path']}" in errors:
+                recorded[row["path"]] = datetime.fromisoformat(row["updated_at"]).astimezone(UTC)
+        except (ValueError, TypeError, KeyError, OverflowError):
+            continue  # A malformed record keeps its plain error.
+    if not recorded:
+        return errors
+    changes = _landed_changes(
+        repo_root, min(recorded.values()).isoformat(),
+        tuple(f":(literal)src/content/docs/{path}" for path in recorded),
+    ) or []
+    explained = []
+    for error in errors:
+        path = error.removeprefix(prefix)
+        change = next((c for c in changes if f"src/content/docs/{path}" in c["paths"]), None)
+        if change and path in recorded and datetime.fromisoformat(change["date"]) > recorded[path]:
+            source = f"#{change['pr']}" if change["pr"] else change["sha"][:9]
+            error += (f" (recorded {recorded[path]:%Y-%m-%d}; the page was last changed by"
+                      f" {source} on {change['date'][:10]})")
+        explained.append(error)
+    return explained
+
+
 def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
     """Isolate optional coverage dependencies and reuse unchanged evidence scans."""
     try:
@@ -259,6 +326,8 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
             cached = _CONTENT_COVERAGE_CACHE.get(key)
             if cached is None or cached[0] != version:
                 report = build_coverage(repo_root)
+                report["work_errors"] = _explain_work_errors(repo_root, dependencies[0], report["work_errors"])
+                report["recent_changes"] = None
                 docs_root = repo_root / "src" / "content" / "docs"
                 for page in report.get("pages", ()):
                     if isinstance(page, dict) and isinstance(page.get("path"), str) and "title" not in page:
@@ -274,9 +343,12 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
             keys = ("status", "coverage_health", "locales", "milestones", "split", "caveat", "parked_locales")
             return {"endpoint": "/api/content/coverage", **{key: report[key] for key in keys}, "errors": report["errors"][:5], "receipt_error_count": len(report["receipt_errors"]), "receipt_errors": [item[:200] for item in report["receipt_errors"][:5]]}
         from quality.process_timing import add_process_times
+        # Read on every request: a landed change need not touch the files that key the cache.
+        report["recent_changes"] = _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)
         return add_process_times(report, repo_root, dependencies[0], version[1][0][1:])
     except (OSError, UnicodeError, TypeError, ValueError, AttributeError, LookupError, ImportError, RuntimeError, ArithmeticError) as exc:
-        return {"status": "unavailable", "coverage_health": "unknown", "errors": [f"coverage unavailable: {type(exc).__name__}"], "endpoint": "/api/content/coverage"}
+        return {"status": "unavailable", "coverage_health": "unknown", "errors": [f"coverage unavailable: {type(exc).__name__}"], "endpoint": "/api/content/coverage",
+                **({} if compact else {"recent_changes": _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)})}
 
 
 DEFAULT_HOST = "127.0.0.1"
