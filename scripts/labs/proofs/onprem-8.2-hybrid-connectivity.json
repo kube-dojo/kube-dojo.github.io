@@ -1,0 +1,117 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/on-premises/resilience/module-8.2-hybrid-connectivity.md",
+  "page_sha256": "bcd95448dc11ae77995535d462cc5e925db3a18e507f5ca494256dbee0b11b12",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Step 1: Create two clusters that can reach each other's API server",
+      "line": 632,
+      "lang": "bash",
+      "sha256": "87bf7622480aefda69d571ee992de5c33805fd616ce8938a8c5809a8a1ba3de1",
+      "statements": 13,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx -e hybrid-cluster-a -e hybrid-cluster-b"
+      ],
+      "expect_output": [
+        "LAB_DIR=/tmp/hybrid-82.",
+        "node/hybrid-cluster-a-control-plane labeled",
+        "node/hybrid-cluster-b-control-plane labeled"
+      ],
+      "verify": [
+        "[[ $(ka get nodes -o name) == node/hybrid-cluster-a-control-plane ]]",
+        "[[ $(kb get nodes -o name) == node/hybrid-cluster-b-control-plane ]]",
+        "! grep -h 'server:' \"$LAB_DIR/a.kubeconfig\" \"$LAB_DIR/b.kubeconfig\" | grep -q '127.0.0.1'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Step 2: Join both clusters with Submariner",
+      "line": 684,
+      "lang": "bash",
+      "sha256": "cc65673fcc201b52cbe573ef1a9ecec9a0c893c40c3b26eca98623e09ded8908",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "subctl.tar.gz: OK",
+        "cluster-a",
+        "cluster-b",
+        "connected"
+      ],
+      "verify": [
+        "connected",
+        "[[ $(ka -n submariner-operator get gateways.submariner.io -o jsonpath='{.items[*].status.connections[*].endpoint.cluster_id}') == cluster-b ]]",
+        "[[ $(kb -n submariner-operator get gateways.submariner.io -o jsonpath='{.items[*].status.connections[*].endpoint.cluster_id}') == cluster-a ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Step 3: Deploy and export a Service on cluster-b",
+      "line": 708,
+      "lang": "bash",
+      "sha256": "e02929cbdf40105989df178ecd256bebefce87ccd45506b0f3fc28031d0c87d2",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "service/echo exposed",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "kb -n web get serviceexport echo",
+        "! ka -n web get serviceexport echo 2>/dev/null",
+        "! ka -n web get service echo 2>/dev/null"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Step 4: Find the import and call the Service from cluster-a",
+      "line": 722,
+      "lang": "bash",
+      "sha256": "71f12965fe230d2eaa2a6a730c9af06170d5fd14b0cc2d30f078b433021d5e0a",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ClusterSetIP",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "[[ $(ka -n web get serviceimport echo -o jsonpath='{.metadata.namespace}/{.metadata.name}') == web/echo ]]",
+        "[[ -z $(ka -n submariner-operator get serviceimports -o name | grep echo) ]]",
+        "ka -n kube-system get cm coredns -o yaml | grep -A 3 lighthouse-start | grep -q 'forward \\. '"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Step 4: Find the import and call the Service from cluster-a",
+      "line": 732,
+      "lang": "bash",
+      "sha256": "592fc7486e9fb344204281eced3c0e723c7b882c7628a004adb122068dfe1820",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "echo on cluster-b: 10.120.",
+        "answered by: echo-b-"
+      ],
+      "verify": [
+        "[[ $ANSWER == echo-b-* && $(kb -n web get pod \"$ANSWER\" -o jsonpath='{.metadata.name}') == \"$ANSWER\" ]]",
+        "[[ $(ka -n web get pods -o name) == pod/client ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Step 5: Clean up",
+      "line": 753,
+      "lang": "bash",
+      "sha256": "47a91cbb9cc4c0e16fbd7dd413166334b8ceadbebe87047c534a040ba4696feb",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx -e hybrid-cluster-a -e hybrid-cluster-b",
+        "[[ ! -e $LAB_DIR ]]"
+      ]
+    }
+  ]
+}
