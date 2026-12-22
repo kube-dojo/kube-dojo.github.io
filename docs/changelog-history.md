@@ -6,7 +6,7 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
-- **2026-12-22 — CKNE Module 1.1 lab.** [Module 1.1](https://kube-dojo.github.io/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) raises the Multus container's memory limit from 50Mi to 200Mi, because the container could be `OOMKilled` while it copied its own binary, and Task 4 now prints the exit code, reason and previous log of a restarted Multus container. Task 4 also shows the new limit and applies no manifest when the limit or a manifest's checksum is wrong, and it corrects when `kubectl logs --previous` is needed.
+- **2026-12-22 — CKNE Module 1.1 lab.** [Module 1.1](https://kube-dojo.github.io/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) raises the Multus container's memory limit from 50Mi to 200Mi, because the container could be `OOMKilled` while it copied its own binary, and Task 4 now prints the exit code, reason and previous log of a restarted Multus container.
 
 - **2026-12-22 — CKNE Module 1.2 lab waits.** The lab in [Module 1.2](https://kube-dojo.github.io/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) now waits, with a limit, for the worker's load-balancing map and for each CoreDNS replica's answer before it checks traffic, and explains why an updated object is not yet an updated data path.
 
