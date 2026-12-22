@@ -154,7 +154,7 @@ Module 1.2 showed what the policy does to the source address on one node. With B
 | Spread of traffic | Across the nodes, then across all ready Pods | Across the advertising nodes only; a node with one Pod gets about the same share as a node with three |
 | When a node's last Pod goes away | The route stays | The route is withdrawn from that node |
 
-Task 4 of the lab puts one Pod on one of two nodes and asks you to predict each row.
+Task 4 of the lab puts one Pod on one of two nodes and asks you to predict what the switch changes.
 
 A NodePort client gets no routing help. It chooses a node itself, and under `Local` a node without an endpoint does not forward. A load balancer in front of NodePorts learns the same fact from `healthCheckNodePort`, which Module 1.2 reads from both nodes.
 
@@ -708,7 +708,7 @@ EOF
 edgelab rollout status deployment/echo --timeout=180s
 for edgelab_try in {1..30}; do EDGELAB_LB=$(edgelab get service echo -o jsonpath='{.status.loadBalancer.ingress[0].ip}'); [[ -n $EDGELAB_LB ]] && break; sleep 2; done
 edgelab get service echo
-sleep 10
+sleep 10  # give a route time to appear
 edgelab_sessions
 docker exec "${EDGELAB_FRR:?run Task 2 first}" vtysh -c 'show bgp ipv4 unicast'
 docker exec "$EDGELAB_FRR" ip route get "$EDGELAB_LB"
@@ -770,8 +770,7 @@ for edgelab_try in {1..60}; do [[ $(edgelab_nexthops) == "${EDGELAB_WORKER_IP:?r
 echo "next hops for $EDGELAB_LB: $(edgelab_nexthops)"
 docker exec "$EDGELAB_FRR" ip route show "$EDGELAB_LB"
 for edgelab_i in 1 2 3 4 5 6; do edgelab_outside "http://$EDGELAB_LB/clientip"; echo; done | tee "$EDGELAB_DIR/files/local-lb.txt"
-edgelab_rc=0
-edgelab_outside "http://$EDGELAB_CP_IP:$EDGELAB_NODEPORT/clientip" || edgelab_rc=$?
+for edgelab_try in {1..15}; do edgelab_rc=0; edgelab_outside "http://$EDGELAB_CP_IP:$EDGELAB_NODEPORT/clientip" || edgelab_rc=$?; [[ $edgelab_rc -eq 7 ]] && break; sleep 2; done
 echo "Local, through the control-plane NodePort: curl exit $edgelab_rc"
 ```
 
@@ -911,12 +910,15 @@ edgelab_mesh() {  # usage: edgelab_mesh <host> <path> [more curl options]
   true
 }
 edgelab_code() { edgelab_mesh "$1" /hostname -o /dev/null -w '%{http_code}'; }
+edgelab_proxylog() {  # usage: edgelab_proxylog <text to wait for> <namespace> <pod or deployment/name>
+  for edgelab_try in {1..15}; do edgelab -n "$2" logs "$3" -c istio-proxy --tail=20 | grep -qF "$1" && break; sleep 2; done
+  edgelab -n "$2" logs "$3" -c istio-proxy --tail=3
+}
 EDGELAB_CODE_NONE=$(edgelab_code external.lab) && echo "external.lab, not registered: HTTP $EDGELAB_CODE_NONE"
-sleep 3
-edgelab -n mesh-lab logs client -c istio-proxy --tail=3
+edgelab_proxylog BlackHoleCluster mesh-lab client
 ```
 
-Expected results: `istio-proxy` runs as an init container next to `istio-init`, and the request ends with `HTTP 000`: the sidecar accepted the connection and closed it without a response. `curl`'s exit code was 52 (empty reply) in some hosted runs and 56 (receive failure) in others, so do not build a diagnosis on it. The sidecar's access log names `BlackHoleCluster` with the response flag `UH`.
+Expected results: `istio-proxy` runs as an init container next to `istio-init`, and the request ends with `HTTP 000`: the sidecar accepted the connection and closed it without a response. `curl`'s exit code was 52 (empty reply) in some hosted runs and 56 (receive failure) in others, so do not build a diagnosis on it. The sidecar's access log names `BlackHoleCluster` with the response flag `UH`. Envoy writes the log with a short delay, so `edgelab_proxylog` waits until the line it looks for is there.
 
 Register the host, and then call a second name that is still unregistered.
 
@@ -941,8 +943,7 @@ EOF
 for edgelab_try in {1..30}; do [[ $(edgelab_code external.lab) == 200 ]] && break; sleep 2; done
 EDGELAB_CODE_SE=$(edgelab_code external.lab) && echo "external.lab, with a ServiceEntry: HTTP $EDGELAB_CODE_SE"
 EDGELAB_CODE_OTHER=$(edgelab_code other.lab) && echo "other.lab, not registered: HTTP $EDGELAB_CODE_OTHER"
-sleep 3
-edgelab -n mesh-lab logs client -c istio-proxy --tail=4
+edgelab_proxylog block_all mesh-lab client
 ```
 
 Expected results: `HTTP 200` for `external.lab`, with `outbound|8080||external.lab` in the log, and `HTTP 502` for `other.lab`, with the route name `block_all`.
@@ -1020,14 +1021,13 @@ spec:
           number: 8080
 EOF
 for edgelab_try in {1..30}; do
-  edgelab_code external.lab >/dev/null; sleep 3
-  edgelab -n istio-system logs deployment/istio-egressgateway --tail=20 | grep -q 'outbound|8080||external.lab' && break
+  edgelab_code external.lab >/dev/null; sleep 2
+  edgelab -n istio-system logs deployment/istio-egressgateway --tail=20 | grep -qF 'outbound|8080||external.lab' && break
 done
 EDGELAB_CODE_GW=$(edgelab_code external.lab) && echo "external.lab, through the egress gateway: HTTP $EDGELAB_CODE_GW"
 EDGELAB_GW_SOURCE=$(edgelab_mesh external.lab /clientip | cut -d: -f1) && echo "the external server saw $EDGELAB_GW_SOURCE (worker $EDGELAB_WORKER_IP)"
-sleep 3
-edgelab -n mesh-lab logs client -c istio-proxy --tail=2
-edgelab -n istio-system logs deployment/istio-egressgateway --tail=2
+edgelab_proxylog 'outbound|80|external-lab|istio-egressgateway' mesh-lab client
+edgelab_proxylog 'outbound|8080||external.lab' istio-system deployment/istio-egressgateway
 ```
 
 Expected results: `HTTP 200`. The client sidecar's log now names `outbound|80|external-lab|istio-egressgateway.istio-system.svc.cluster.local`, and the gateway's log names `outbound|8080||external.lab`: one request, two legs. The external server saw the worker's address, because the gateway Pod runs on the worker and leaves the cluster like any other Pod there. The gateway gives you a control point, not a fixed address.
@@ -1037,8 +1037,8 @@ Now take the gateway away. With `external.lab` still registered, predict whether
 ```bash
 edgelab -n istio-system scale deployment istio-egressgateway --replicas=0
 for edgelab_try in {1..60}; do [[ -z $(edgelab -n istio-system get pods -l istio=egressgateway -o name) ]] && break; sleep 2; done
-sleep 5
-EDGELAB_CODE_NOGW=$(edgelab_code external.lab) && echo "external.lab, egress gateway scaled to zero: HTTP $EDGELAB_CODE_NOGW"
+for edgelab_try in {1..15}; do EDGELAB_CODE_NOGW=$(edgelab_code external.lab); [[ $EDGELAB_CODE_NOGW == 503 ]] && break; sleep 2; done
+echo "external.lab, egress gateway scaled to zero: HTTP $EDGELAB_CODE_NOGW"
 ```
 
 Expected results: `HTTP 503`. The route names the gateway, the gateway has no endpoints, and the sidecar does not invent another path.
@@ -1093,7 +1093,8 @@ edgelab_direct() {
   edgelab -n mesh-lab exec bypass -- curl -s --max-time 5 "$@" "http://${EDGELAB_EXT_IP:?run Task 5 first}:8080/clientip"
   true
 }
-EDGELAB_CODE_BYPASS=$(edgelab_direct -o /dev/null -w '%{http_code}') && echo "no sidecar, direct: HTTP $EDGELAB_CODE_BYPASS"
+for edgelab_try in {1..15}; do EDGELAB_CODE_BYPASS=$(edgelab_direct -o /dev/null -w '%{http_code}'); [[ $EDGELAB_CODE_BYPASS == 200 ]] && break; sleep 2; done
+echo "no sidecar, direct: HTTP $EDGELAB_CODE_BYPASS"
 EDGELAB_BYPASS_SOURCE=$(edgelab_direct | cut -d: -f1) && echo "the external server saw $EDGELAB_BYPASS_SOURCE"
 ```
 
@@ -1134,11 +1135,11 @@ EDGELAB_CODE_CLOSED=$(edgelab_direct -o /dev/null -w '%{http_code}') && echo "no
 EDGELAB_CODE_MESH=$(edgelab_code external.lab) && echo "sidecar and egress gateway, with the NetworkPolicy: HTTP $EDGELAB_CODE_MESH"
 echo "the external server saw $(edgelab_mesh external.lab /clientip | cut -d: -f1)"
 EDGELAB_CODE_DOOR=$(edgelab -n mesh-lab exec bypass -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: external.lab' http://istio-egressgateway.istio-system.svc.cluster.local/hostname) && echo "no sidecar, asking the egress gateway: HTTP $EDGELAB_CODE_DOOR"
-sleep 3
-edgelab -n istio-system logs deployment/istio-egressgateway --tail=2
+EDGELAB_BYPASS_IP=$(edgelab -n mesh-lab get pod bypass -o jsonpath='{.status.podIP}') && echo "the bypass Pod is $EDGELAB_BYPASS_IP"
+edgelab_proxylog "$EDGELAB_BYPASS_IP" istio-system deployment/istio-egressgateway
 ```
 
-Expected results: the direct request now ends with `HTTP 000` and `command terminated with exit code 28` (a timeout), while the `client` Pod still gets `HTTP 200`, from the pinned address. The last request shows what remains open: the `bypass` Pod reaches `external.lab` by asking the egress gateway for it, and the gateway logs the call.
+Expected results: the direct request now ends with `HTTP 000` and `command terminated with exit code 28` (a timeout), while the `client` Pod still gets `HTTP 200`, from the pinned address. The last request shows what remains open: the `bypass` Pod reaches `external.lab` by asking the egress gateway for it, and the gateway logs the call with that Pod's address.
 
 <details>
 <summary>Solution notes for Task 8</summary>
@@ -1188,7 +1189,8 @@ spec:
 EOF
 for edgelab_try in {1..30}; do EDGELAB_AUDIT_LB=$(edgelab get service audit -o jsonpath='{.status.loadBalancer.ingress[0].ip}'); [[ -n $EDGELAB_AUDIT_LB && $(edgelab_nexthops "$EDGELAB_AUDIT_LB") == "$EDGELAB_WORKER_IP " ]] && break; sleep 2; done
 echo "next hops for $EDGELAB_AUDIT_LB: $(edgelab_nexthops "$EDGELAB_AUDIT_LB")"
-EDGELAB_AUDIT_CLIENT=$(edgelab_outside "http://$EDGELAB_AUDIT_LB/clientip" | cut -d: -f1) && echo "the echo Pod saw $EDGELAB_AUDIT_CLIENT (client $EDGELAB_FRR_IP)"
+for edgelab_try in {1..15}; do EDGELAB_AUDIT_CLIENT=$(edgelab_outside "http://$EDGELAB_AUDIT_LB/clientip" | cut -d: -f1); [[ -n $EDGELAB_AUDIT_CLIENT ]] && break; sleep 2; done
+echo "the echo Pod saw $EDGELAB_AUDIT_CLIENT (client $EDGELAB_FRR_IP)"
 for edgelab_try in {1..30}; do EDGELAB_AUDIT_EXIT=$(edgelab exec audit -- curl -sS --max-time 5 "http://$EDGELAB_EXT_IP:8080/clientip" | cut -d: -f1); [[ $EDGELAB_AUDIT_EXIT == "$EDGELAB_CP_IP" ]] && break; sleep 2; done
 echo "the external server saw $EDGELAB_AUDIT_EXIT (control-plane $EDGELAB_CP_IP)"
 ```
@@ -1280,11 +1282,11 @@ edgelab_cleanup() {
     EDGELAB_NET EDGELAB_SUBNET EDGELAB_FRR EDGELAB_FRR_IMAGE EDGELAB_FRR_IP EDGELAB_LB EDGELAB_NODEPORT EDGELAB_SEEN \
     EDGELAB_CP_INTERNAL EDGELAB_EXT EDGELAB_EXT_IP EDGELAB_BEFORE EDGELAB_NOGW EDGELAB_CODE_NONE EDGELAB_CODE_SE \
     EDGELAB_CODE_OTHER EDGELAB_CODE_GW EDGELAB_GW_SOURCE EDGELAB_CODE_NOGW EDGELAB_PINNED EDGELAB_CODE_BYPASS \
-    EDGELAB_BYPASS_SOURCE EDGELAB_CODE_CLOSED EDGELAB_CODE_MESH EDGELAB_CODE_DOOR EDGELAB_AUDIT_LB EDGELAB_AUDIT_CLIENT \
+    EDGELAB_BYPASS_SOURCE EDGELAB_CODE_CLOSED EDGELAB_CODE_MESH EDGELAB_CODE_DOOR EDGELAB_BYPASS_IP EDGELAB_AUDIT_LB EDGELAB_AUDIT_CLIENT \
     EDGELAB_AUDIT_EXIT \
     edgelab_minor edgelab_helm_version edgelab_try edgelab_both edgelab_i edgelab_rc edgelab_node edgelab_istio
   unset -f edgelab edgelab_helm edgelab_sessions edgelab_nexthops edgelab_outside edgelab_source edgelab_policy edgelab_agent \
-    edgelab_mesh edgelab_code edgelab_direct
+    edgelab_mesh edgelab_code edgelab_proxylog edgelab_direct
 }
 if ! edgelab_cleanup; then
   echo "edgelab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2

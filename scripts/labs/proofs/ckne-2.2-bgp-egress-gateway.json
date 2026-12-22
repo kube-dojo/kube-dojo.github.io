@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "2988a86e0c6f7ed3b140da96e1ef16af5ec78ffd06b28ef1f34df8d47095d522",
+  "page_sha256": "66063dbfbbe6062206f6251218ee9344d4d828f4d51bf8a9cb4561e3a405dcde",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -99,7 +99,7 @@
       "heading": "Task 3: Assign an Address, Then Advertise It",
       "line": 662,
       "lang": "bash",
-      "sha256": "e7965586273173e429e9bb50075f21501e7b2305d94be592073141458e5b3a58",
+      "sha256": "e722d9814c64ddcf02470b13a579c13c319d971971a1087546f5bb0796fed90d",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -158,8 +158,8 @@
       "heading": "Task 4: Compare externalTrafficPolicy Cluster and Local",
       "line": 768,
       "lang": "bash",
-      "sha256": "9b9fd7e4765061ad3cbb0f38250fb88b915ac06be95e93d9faa394d505453422",
-      "statements": 8,
+      "sha256": "fb92fd97bfa9cdfba0f4eb8c5b075aa7d99f02f264c3d4e03596ef6a0f4415cb",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "service/echo patched",
@@ -174,7 +174,7 @@
     {
       "n": 9,
       "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
-      "line": 794,
+      "line": 793,
       "lang": "bash",
       "sha256": "90318ba3d51f603ce2b81daed0b7845dee3a30dd43b3a3b5f21627bef4e11dd1",
       "statements": 8,
@@ -191,7 +191,7 @@
     {
       "n": 10,
       "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
-      "line": 825,
+      "line": 824,
       "lang": "bash",
       "sha256": "591eeae864840d9f9330960958a4e37557b74004fe36e3324b45cb078a959f62",
       "statements": 7,
@@ -210,7 +210,7 @@
     {
       "n": 11,
       "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
-      "line": 861,
+      "line": 860,
       "lang": "bash",
       "sha256": "5c40e222267168f2f834e5d936653684a763adddfee2502a9b8fa0ec557e4e97",
       "statements": 8,
@@ -230,7 +230,7 @@
     {
       "n": 12,
       "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
-      "line": 884,
+      "line": 883,
       "lang": "bash",
       "sha256": "5946bcdde653960606e197b8118b89125683e3df642b7b7b7b09f1ee42117631",
       "statements": 6,
@@ -248,9 +248,9 @@
     {
       "n": 13,
       "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
-      "line": 902,
+      "line": 901,
       "lang": "bash",
-      "sha256": "38bc37cd2e279b69791839aa5d9b0ca9ea20c5478aea67d5bf55cfdc9d94d3b5",
+      "sha256": "3eb4c59ba19c2e96deab75bd3d69a7dfaf030f391c276015872fe84162a33e1d",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -269,10 +269,10 @@
     {
       "n": 14,
       "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
-      "line": 924,
+      "line": 926,
       "lang": "bash",
-      "sha256": "962058390a2f73a863f5fb7c5fcf1243f2e5104d6493dd1c1ddb340748633130",
-      "statements": 6,
+      "sha256": "f9170139c0cb7265962367142022199d71471a6da3449c98ebfd4faa63d2906e",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "serviceentry.networking.istio.io/external-lab created",
@@ -286,10 +286,10 @@
     {
       "n": 15,
       "heading": "Task 7: Route Through the Istio Egress Gateway",
-      "line": 962,
+      "line": 963,
       "lang": "bash",
-      "sha256": "27af9e6e176fed30cfd8a75441cad4d5e20d89f9195a16c3acb3e89f7f9cf9f6",
-      "statements": 8,
+      "sha256": "5ad3a4091e50a53e16f3e7fd2162ff064fcab9b103aca4478b7c3110ed7c323b",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "gateway.networking.istio.io/external-egress created",
@@ -299,8 +299,8 @@
       "verify": [
         "[[ $EDGELAB_CODE_GW == 200 ]]",
         "[[ $EDGELAB_GW_SOURCE == \"$EDGELAB_WORKER_IP\" ]]",
-        "edgelab -n mesh-lab logs client -c istio-proxy --tail=2 | grep -qF 'outbound|80|external-lab|istio-egressgateway.istio-system.svc.cluster.local'",
-        "edgelab -n istio-system logs deployment/istio-egressgateway --tail=2 | grep -qF 'outbound|8080||external.lab'"
+        "edgelab -n mesh-lab logs client -c istio-proxy --tail=20 | grep -qF 'outbound|80|external-lab|istio-egressgateway.istio-system.svc.cluster.local'",
+        "edgelab -n istio-system logs deployment/istio-egressgateway --tail=20 | grep -qF 'outbound|8080||external.lab'"
       ]
     },
     {
@@ -308,7 +308,7 @@
       "heading": "Task 7: Route Through the Istio Egress Gateway",
       "line": 1038,
       "lang": "bash",
-      "sha256": "6a96cdc9a2d0cc6111972e944f04ea003068bf79f8745caf4cc824710c140199",
+      "sha256": "a8ae533675ab720164680e701ab0f4bdee9a297539d7d345821a180d491c83fa",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -340,8 +340,8 @@
       "heading": "Task 8: Close the Bypass",
       "line": 1088,
       "lang": "bash",
-      "sha256": "554743382947c5645015a355d3f96d1a1dfa17557186e19dd4521ee92a518b11",
-      "statements": 6,
+      "sha256": "4cf568272cfd099485d7f5db470e9f887be61e2f9805f369670d6bea6a246173",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "pod/bypass condition met",
@@ -355,9 +355,9 @@
     {
       "n": 19,
       "heading": "Task 8: Close the Bypass",
-      "line": 1105,
+      "line": 1106,
       "lang": "bash",
-      "sha256": "83b05a1834ad3bfffeb34848a866592f4d76c62437f46dae0d576b87ae4222c4",
+      "sha256": "7832f7a6f06b5ad9c99a5ed80d123cf6f2c76939d4bf30d9f140b552947fea34",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -370,16 +370,17 @@
       ],
       "verify": [
         "[[ $EDGELAB_CODE_CLOSED == 000 && $EDGELAB_CODE_MESH == 200 ]]",
+        "edgelab -n istio-system logs deployment/istio-egressgateway -c istio-proxy --tail=20 | grep -F \"$EDGELAB_BYPASS_IP\" | grep -qF \"outbound|8080||external.lab\"",
         "[[ $(edgelab_mesh external.lab /clientip | cut -d: -f1) == \"$EDGELAB_CP_IP\" ]]"
       ]
     },
     {
       "n": 20,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1166,
+      "line": 1167,
       "lang": "bash",
-      "sha256": "544db2083ba44d4d0272575bdac88f4227fdc22f5428c5dbdef67f89b4a2fc39",
-      "statements": 10,
+      "sha256": "245a87910f751c4357c7764c5993f447399a668923cec0f451c1a9da9265eeb4",
+      "statements": 11,
       "run": "required",
       "expect_output": [
         "service/audit exposed",
@@ -396,7 +397,7 @@
     {
       "n": 21,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1203,
+      "line": 1205,
       "lang": "bash",
       "sha256": "e164496663175e9a5fa74d0f4dc036294a1b78ce564f9dad675c1dc3ea764829",
       "statements": 3,
@@ -417,9 +418,9 @@
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1248,
+      "line": 1250,
       "lang": "bash",
-      "sha256": "c55e38e2753d3ec2267540dfcf0d10287d3d5e5373b3503d6fe6d24c51c158f3",
+      "sha256": "b24875bd232e5cb854c0390568548cc76ef03fca73c51329d75c173ed9757115",
       "statements": 2,
       "run": "required",
       "expect_output": [
