@@ -95,7 +95,7 @@ The name and ID deserve the emphasis. Changing either on a cluster with running 
 
 ### How state crosses
 
-Each cluster runs a `clustermesh-apiserver` Deployment. It publishes the local cluster's nodes, endpoints, identities and services to other clusters through a small embedded etcd, and it keeps a local copy of what the others publish:
+Each cluster runs a `clustermesh-apiserver` Deployment. It publishes the local cluster's nodes, endpoints, identities and services to other clusters through a small embedded etcd. Its `kvstoremesh` container connects to the other clusters and keeps a local copy of what they publish:
 
 ```text
         cluster-a                                         cluster-b
@@ -183,7 +183,7 @@ A whole namespace can also opt out: one annotated `clustermesh.cilium.io/global=
 
 **Headless Services** need that same synchronization. A headless Service has no ClusterIP to balance behind, so clients find the Pods through DNS, and DNS reads EndpointSlices. Turn the feature on, and Cilium synchronizes headless global Services without the extra annotation.
 
-Two limits catch people out. Without kube-proxy replacement, only Pod traffic to the ClusterIP uses remote backends: a request through a NodePort, or from a host-network Pod or the node itself, gets local backends only. And affinity reacts to a backend's **availability**, never to its answers. A Pod that is Ready and returns 503 to every request is, to Cilium's load balancer, a perfectly good local backend.
+Two limits catch people out. Without kube-proxy replacement, a request through a NodePort gets local backends only. So does a request from a host-network Pod or from the node itself, unless Cilium's socket load balancing is turned on for the host namespace. And affinity reacts to a backend's **availability**, never to its answers. A Pod that is Ready and returns 503 to every request is, to Cilium's load balancer, a perfectly good local backend.
 
 ---
 
@@ -206,7 +206,7 @@ The contract has two objects and one name:
 ```
 
 - **`ServiceExport`** has the Service's name and namespace and says "offer this to the other clusters". Nothing is shared until you create one. On Cilium, its `spec.exportedAnnotations` field carries settings such as `service.cilium.io/affinity` to the importing clusters.
-- **`ServiceImport`** appears in the importing clusters. The implementation manages it; you read it. If several clusters export the same name and namespace, they become one import with all their endpoints.
+- **`ServiceImport`** appears in the importing clusters. The implementation manages it; you read it. It holds the **clusterset IP**, the address that clients in the importing cluster use for the shared Service. If several clusters export the same name and namespace, they become one import with all their endpoints.
 - **`<service>.<namespace>.svc.clusterset.local`** is the shared name. The ordinary `cluster.local` name keeps its local meaning, so a client opts in to other clusters by using the longer name.
 
 The proposal calls the assumption behind this **namespace sameness**: a namespace with a given name means the same thing in every cluster of the set. Cilium exports to every cluster **where that namespace exists**, so a missing namespace on the consumer is a quiet reason for a missing import.
@@ -255,17 +255,18 @@ The shape in this lab is **multi-primary on different networks**: each cluster r
 
 The gateway listens on port 15443 in `AUTO_PASSTHROUGH` mode. It reads the TLS server name to pick the Service and forwards the encrypted stream without opening it, so mTLS still runs from the client's sidecar to the server's. That is also why it must sit behind a plain TCP load balancer: one that ends TLS itself breaks the handshake.
 
-### The five settings that make it one mesh
+### The six settings that make it one mesh
 
 | Setting | Where | If it is wrong |
 |---|---|---|
 | A shared root of trust | A `cacerts` Secret in `istio-system` in each cluster, before Istio is installed, with intermediates from one root | Each cluster has its own root, and cross-cluster calls fail during the TLS handshake |
-| The same `meshID` and a different `clusterName` | Istio installation values | Endpoints are attributed to the wrong cluster |
+| The same `meshID` and a different `clusterName` | Istio installation values | With the same `clusterName` on both sides, `istiod` ignores the other cluster's secret, and only local endpoints appear |
 | A `network` value, and the label `topology.istio.io/network` on `istio-system` | Installation values and the namespace | Istio treats remote Pods as directly reachable and hands out their Pod IPs instead of the gateway |
-| An east-west gateway with a reachable address, plus the `cross-network-gateway` resource that exposes `*.local` | `istio-system` in each cluster | Istio knows no gateway for the remote network and hands out remote Pod IPs. A gateway Service whose external address is still pending has the same effect |
+| An east-west gateway Service with a reachable address and the network label | `istio-system` in each cluster | Istio knows no gateway for the remote network and hands out remote Pod IPs. An external address that is still pending has the same effect |
+| The `cross-network-gateway` resource, which opens port 15443 for `*.local` | `istio-system` in each cluster | The endpoint list looks right, and calls fail at the remote gateway |
 | A remote secret in each direction | `istioctl create-remote-secret` for one cluster, applied to the other | The control plane never learns the other cluster's endpoints |
 
-The one command that checks the outcome of all five asks the **client's** sidecar what it would use:
+The most useful single command asks the **client's** sidecar what it would use. It shows what the control plane learned; it does not prove the shared root or the gateway's open port:
 
 ```bash
 istioctl proxy-config endpoints <client-pod>.<namespace> \
@@ -274,16 +275,16 @@ istioctl proxy-config endpoints <client-pod>.<namespace> \
 
 One line per endpoint: the local Pod IP, and for the other cluster its **gateway address on port 15443**. Two other shapes tell you where to look:
 
-- **Only the local line.** Check the remote secret first: the control plane may not be able to read the other cluster. If `istioctl remote-clusters` says `synced`, check that the remote Pods have sidecars and that mTLS is not disabled for them, because Istio leaves out remote endpoints it cannot reach with mTLS.
+- **Only the local line.** Check that the other cluster has the same Service with a Ready Pod. Then check the remote secret: the control plane may not be able to read the other cluster. If `istioctl remote-clusters` says `synced`, check that the remote Pods have sidecars and that mTLS is not disabled for them, because Istio leaves out remote endpoints it cannot reach with mTLS.
 - **A remote Pod IP instead of the gateway.** Istio does not see two networks, or it knows no address for the remote gateway. Check the network label and value, then the gateway Service's external address.
 
-This module uses sidecars throughout; Istio's ambient mode crosses networks through a different gateway and is not covered here. [Multi-Cloud Service Mesh](/cloud/enterprise-hybrid/module-10.7-multi-cloud-mesh/) covers the design choices around this shape: primary-remote, certificate rotation and cost.
+One setting on the Cilium side matters as well. The lab keeps kube-proxy, which Cilium recommends together with Istio. If Cilium replaces kube-proxy, set `socketLB.hostNamespaceOnly=true`, so that its socket-level load balancing does not interfere with the sidecar, and `cni.exclusive=false`, so that Istio's own CNI plugin can be installed. This module uses sidecars throughout; Istio's ambient mode crosses networks through a different gateway and is not covered here. [Multi-Cloud Service Mesh](/cloud/enterprise-hybrid/module-10.7-multi-cloud-mesh/) covers the design choices around this shape: primary-remote, certificate rotation and cost.
 
 ### Locality failover, and the setting that keeps it from working
 
 Istio knows where each endpoint runs from its node's `topology.kubernetes.io/region` and `zone` labels. Once a `DestinationRule` turns on outlier detection for a Service, clients send requests to the closest endpoints and move on only when those are unhealthy. Leaving a region therefore needs two things in that rule:
 
-1. **Outlier detection**, so that Envoy can notice a bad endpoint. A `failover` rule without it has no effect. The `failover` list itself only narrows the choice: without it, Istio may fail over to any other region.
+1. **Outlier detection**, so that Envoy can notice a bad endpoint. A `failover` rule without it has no effect. The `failover` list itself only sets the order: `region2` is tried before any other region, but the others remain as a last resort. It is not a way to keep traffic out of a region.
 2. **An ejection limit that allows it.** `maxEjectionPercent` caps how much of the Service's endpoint pool may be ejected, and it defaults to **10%**.
 
 ```yaml
@@ -316,7 +317,7 @@ The arithmetic explains the last line. The Service has two endpoints: one local 
 
 `maxEjectionPercent: 100` is not a free win. It allows Envoy to eject every endpoint it considers bad, and when a fault affects all regions, you would rather keep trying than eject everything. With many endpoints per region, pick the smallest value that still covers a whole region: with two equal regions on one network that is 50. Remember what is counted, too. Across networks, Istio replaces the remote Pods with the gateway's address and gives it a weight, so ten remote Pods behind one gateway are a single endpoint in the client's pool.
 
-Ejecting **some** of a region is not failover either. Envoy keeps all traffic in the preferred region while about 72% or more of its endpoints are healthy, and below that it moves traffic out gradually: with half of them ejected, 70% of the requests still stay.
+Ejecting **some** of a region is not failover either. Istio ranks endpoints by zone and then by region, and Envoy keeps all traffic at one rank while about 72% or more of its endpoints are healthy. Below that it moves traffic to the next rank gradually: with half of them ejected, 70% of the requests still stay.
 
 ### Splitting traffic by weight instead
 
@@ -333,6 +334,7 @@ Ejecting **some** of a region is not failover either. Envoy keeps all traffic in
             "region2/*": 20            # a region you leave out gets nothing
     outlierDetection:                  # needed here too
       consecutive5xxErrors: 5
+      maxEjectionPercent: 50           # the same limit applies here
 ```
 
 > **Pause and predict:** go back to the failover rule. All `region1` Pods are Ready and answer 503. Outlier detection is configured as in that rule. Which component notices, and does `kubectl get pods` in cluster-a change?
@@ -356,6 +358,7 @@ Each client's Envoy sidecar notices on its own, from the answers it receives, an
  1 TRUST     do the control planes accept each other?     no -> CA or root mismatch
       |
  2 STATE     does this cluster know the remote backends?  no -> export, annotation, remote secret
+                                                           (affinity: local hides them by design)
       |
  3 NAME      does the name resolve to the right address?  no -> CoreDNS, clusterset zone, import
       |
@@ -371,7 +374,7 @@ Each client's Envoy sidecar notices on its own, from the answers it receives, an
 | Trust | `clustermesh-apiserver kvstoremesh-dbg troubleshoot` in the `kvstoremesh` container | Compare `root-cert.pem` from the two `cacerts` Secrets |
 | State | `cilium-dbg status --all-clusters`, then `cilium-dbg service list --clustermesh-affinity` | `istioctl remote-clusters`, then `istioctl proxy-config endpoints` for the client |
 | Name | `dig <service>.<namespace>.svc.clusterset.local` against each CoreDNS Pod | `dig` for the ordinary Service name |
-| Path | `ping` or `curl` to the remote **Pod IP** | `curl` to the remote gateway address on port 15443 |
+| Path | `ping` or `curl` to the remote **Pod IP** | A TCP connection to the remote gateway address on port 15443, from a node or a Pod **without** a sidecar. A connection that opens and is then reset is a pass: the port expects mesh TLS |
 | Size | `ping -M do -s <size>` to the remote Pod IP | The same, between nodes |
 | Choice | The `affinity` and `shared` annotations on the Service in **both** clusters | The `OUTLIER CHECK` column and the `DestinationRule` |
 
@@ -410,19 +413,25 @@ A missing `cacerts` Secret is the same fault: by default each Istio installation
 
 ### Path MTU (exercised in the lab)
 
-A tunnel adds bytes to every packet. VXLAN costs 50 of them, so on a 1500-byte network Cilium gives Pods a route MTU of 1450. When some link **between** the clusters is smaller than both ends believe, small packets pass and large ones vanish. Health checks, DNS lookups and TCP handshakes are small. The first large response is what hangs.
+A tunnel adds bytes to every packet. VXLAN costs 50 of them, so on a 1500-byte network Cilium gives Pods a route MTU of 1450. When some link **between** the clusters is smaller than both ends believe, small packets pass and large ones can vanish. Health checks, DNS lookups and TCP handshakes are small. The first large response is what hangs.
+
+Why the large packet disappears depends on the mode:
+
+- **Native routing.** The router before the small link should answer "fragmentation needed", and the sender then uses smaller packets. The black hole appears where a firewall filters that answer.
+- **Tunnel mode.** Cilium does not forbid fragmentation of the outer packet, so a router may split it and nothing is lost. The black hole appears where a link drops the oversized packet outright, as in the lab, or where a firewall drops fragments.
 
 Test it with pings that may not be fragmented, and get the size right: `ping -s` sets the payload, and the ICMP and IPv4 headers add 28 bytes. Read the kind of failure, not just the fact of it:
 
 | Result | What it means |
 |---|---|
 | `Message too large` or `message too long` at once (the wording depends on the image) | The sender's kernel refused the packet before sending it, because it knows a limit. Compare the size with `ip route get <address>`: either you went over the route's own MTU, or the kernel has learned a smaller path MTU, and then path MTU discovery is working. |
+| `Frag needed and DF set` from an address on the way | A router reported its smaller link. Path MTU discovery works, and the sender will adapt. |
 | Small pings answered, a size the route allows is lost in silence | Something on the path drops the packet and nobody tells the sender: a path MTU black hole. |
 | Everything lost | Not an MTU fault. Go back to the path. |
 
-`ping` reports `100% packet loss` in the first two cases alike, so read the lines above the summary. In the lab, with the link into cluster-b cut from 1500 to 1400 bytes, a 1350-byte packet was answered and a 1450-byte packet, which the client's route still allowed, got no answer and no error.
+`ping` reports `100% packet loss` for an error and for silence alike, so read the lines above the summary. In the lab, with the link into cluster-b cut from 1500 to 1400 bytes, a 1350-byte packet was answered and a 1450-byte packet, which the client's route still allowed, got no answer and no error.
 
-One result in the lab differs from a real network. A 300 kB HTTP upload over the broken path still succeeds. The likely reason is that the two "machines" are containers on one kernel: Linux can hand a large TCP buffer from one virtual link to the next without cutting it into packets first, and its size check exempts such buffers. On real links each segment has to fit, and that upload is what would hang. So test with `ping` and fragmentation forbidden, and not with a file transfer in a lab like this.
+Do not use a file transfer as the test in a lab like this one. In a trial run, a 300 kB HTTP upload succeeded while the full-size ping was lost. This page has not traced why, and TCP has several ways to end up with smaller packets.
 
 The repair is to make both ends believe the truth: raise the MTU of the small link, or set Cilium's `MTU` Helm value to fit it. [On-Premises 3.5](/on-premises/networking/module-3.5-cross-cluster-networking/) works through the overhead arithmetic for stacked tunnels.
 
@@ -512,7 +521,6 @@ In a task, let the wording decide. "Annotate the Service" or "prefer local endpo
 
 ## Did You Know?
 
-- **A 10% ejection limit needs ten endpoints before it can act at all.** Envoy counts the endpoint it is about to eject, so one of nine is already over the limit. At ten it may eject one, which is still far from a whole region. A rule left at the default fails over only if the failing region is a small part of the pool.
 - **Cluster Mesh and an Istio multi-network mesh can run on the same clusters.** The lab does it. Istio believes the network labels you give it, not the routes that exist, so its traffic uses the gateways although Cilium could deliver it directly.
 - **The MCS standard has no DNS name for "this Service in that cluster".** The proposal reserves the form `<clusterid>.<service>.<namespace>.svc.clusterset.local` but does not allow it for a Service, and Cilium follows that. Submariner documents it as a way to pin a client to one cluster. If you need this portably, export two Services with different names.
 
@@ -528,7 +536,7 @@ In a task, let the wording decide. "Annotate the Service" or "prefer local endpo
 | Calling `orders.web` and expecting the exported Service | The short name works for every local Service | Use the full `orders.web.svc.clusterset.local` name |
 | Expecting `affinity: local` to leave a Pod that returns errors | The word "failover" is used for both ideas | It leaves only when no local backend is available. Fail readiness, or use outlier detection |
 | Writing `failover` without `outlierDetection` | The YAML is valid and accepted | Add `outlierDetection`; without it the failover rule has no effect |
-| Leaving `maxEjectionPercent` at its default when one region holds more than 10% of the pool | The default is not visible in the manifest | Set it to at least the share of the pool that one region holds |
+| Using `failover` to keep data out of a region | The list reads like an allow-list | It only sets the order. Keep a Service out of a region by not deploying or not sharing it there |
 | Testing the path with a plain `ping` | It proves that a small packet crosses | Add `-M do -s <route MTU minus 28>` to prove that a full-size packet crosses |
 
 ---
@@ -575,16 +583,16 @@ The second endpoint should be the remote east-west gateway's address on port 154
 </details>
 
 <details>
-<summary>6. A Service has three Pods in <code>region1</code> and three in <code>region2</code>, all on one network, so the client's pool holds six Pod IPs. The rule sets <code>maxEjectionPercent: 30</code>. All three <code>region1</code> Pods start returning 503. How many can Envoy eject, and what do clients see?</summary>
+<summary>6. A Service has three Pods in one zone of <code>region1</code>, where the client runs, and three in <code>region2</code>, all on one network, so the client's pool holds six Pod IPs. The rule sets <code>maxEjectionPercent: 30</code>. All three <code>region1</code> Pods start returning 503. How many can Envoy eject, and what do clients see?</summary>
 
 One. Envoy ejects an endpoint only if the share of ejected endpoints, counting that one, stays within the limit: one of six is about 17%, two of six is about 33%, which is over 30. Two failing Pods stay in the pool. With two of its three endpoints still counted as healthy, `region1` also keeps about 93% of the requests (67% times Envoy's factor of 1.4), so clients see almost no improvement. The rule needs at least 50, the share of the pool that `region1` holds. If the regions were on separate networks, `region2` would appear as a single gateway address and `region1` would hold three of four endpoints, so it would need 75.
 
 </details>
 
 <details>
-<summary>7. After a network change between two sites, health checks between clusters stay green and small API calls work. Downloads of a few megabytes hang. From a client Pod, whose route MTU is 1450, <code>ping -M do -s 1422</code> to a remote Pod prints nothing but loss, and <code>-s 1300</code> is answered. What is the fault, and what would a <code>Message too large</code> error have meant?</summary>
+<summary>7. Two sites are joined with native routing. After a network change between them, health checks between clusters stay green and small API calls work. Downloads of a few megabytes hang. From a client Pod, whose route MTU is 1450, <code>ping -M do -s 1422</code> to a remote Pod prints nothing but loss, and <code>-s 1300</code> is answered. What is the fault, and what would a <code>Message too large</code> error have meant?</summary>
 
-A path MTU black hole. A 1422-byte payload plus 28 bytes of headers is exactly the 1450 bytes that the route allows, so the client sent it, and something on the path dropped it without telling the sender. The largest packet that crosses is at least 1328 bytes and less than 1450. Find the link that shrank and restore its MTU, or lower Cilium's `MTU` value on both sides to fit. A `Message too large` error would have come from the client's own kernel, before sending. Since 1450 bytes is exactly what the route allows, it would mean that the kernel had learned a smaller path MTU from the network. The small link would still be there, but path MTU discovery would be working and TCP would adapt to it.
+A path MTU black hole. A 1422-byte payload plus 28 bytes of headers is exactly the 1450 bytes that the route allows, so the client sent it, and something on the path dropped it without telling the sender. The largest packet that crosses is at least 1328 bytes and less than 1450. Find the link that shrank and restore its MTU, or lower Cilium's `MTU` value on both sides to fit. A `Message too large` error would have come from the client's own kernel, before sending. Since 1450 bytes is exactly what the route allows, it would mean that a router had reported its smaller link and the kernel had remembered it. The small link would still be there, but path MTU discovery would be working and TCP would adapt to it.
 
 </details>
 
@@ -610,7 +618,7 @@ You connect two disposable one-node kind clusters, first with Cilium Cluster Mes
 
 ### Setup
 
-**You need a Linux machine with Docker Engine.** The two clusters reach each other, and your shell reaches both, on the nodes' own Docker addresses. Docker Desktop on macOS or Windows runs containers inside a virtual machine and does not expose those addresses, so this lab does not work there; use a Linux virtual machine or server.
+**You need a Linux machine with Docker Engine.** The two clusters reach each other, and your shell reaches both, on the nodes' own Docker addresses. Docker Desktop on macOS or Windows runs containers inside a virtual machine and does not expose those addresses, and Docker in rootless mode hides them too, so this lab does not work with either; use a Linux virtual machine or server.
 
 You also need kind v0.33.0, a `kubectl` client from 1.36 to 1.38 (inside the one-minor skew of the 1.37 node image), Helm 3.22 or later or Helm 4, `curl`, `make`, `openssl`, `sha256sum`, an x86-64 machine (the lab downloads the `linux-amd64` Istio release) and network access to GitHub, the Helm repository and the container registries. Give the machine at least 4 CPUs and 8 GB of memory. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
@@ -634,8 +642,9 @@ mesh_missing=$(for mesh_tool in kind curl make openssl sha256sum tar; do command
 if [[ -n ${MESH_CREATED:-} || -n ${MESH_DIR:-} ]]; then
   echo "This shell already has Setup state for '${MESH_DIR:-unknown}'. Run the Cleanup block, or see the failed-Setup instructions below." >&2; false
 elif [[ $(uname -sm) != "Linux x86_64" || $(docker info --format '{{.OperatingSystem}}' 2>/dev/null) == "Docker Desktop" ||
+  $(docker info --format '{{.SecurityOptions}}' 2>/dev/null) == *rootless* ||
   ${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)} != unix://* ]]; then
-  echo "This lab needs an x86-64 Linux machine and that machine's own Docker Engine, not Docker Desktop or a remote daemon." >&2; false
+  echo "This lab needs an x86-64 Linux machine and that machine's own Docker Engine, not Docker Desktop, rootless mode or a remote daemon." >&2; false
 elif [[ -n $mesh_missing ]]; then
   echo "Install these tools first: $mesh_missing" >&2; false
 elif [[ -z $mesh_minor || $mesh_minor -lt 36 || $mesh_minor -gt 38 ]]; then
@@ -687,7 +696,7 @@ EOF
 
 Continue only when the block printed the `MESH_DIR=...`, `MESH_NAME=...` and `MESH_DOCKER_ID=...` lines, two `server: https://...:6443` lines with different addresses, the `kind network` line, a server version of `v1.37.0`, and one node in each cluster, in `region1` and `region2`. Both nodes are `NotReady`, because there is no network plugin yet.
 
-If the block fails after it printed those three lines, fix the reason and run the Cleanup block; it removes whichever of the two clusters exist, and then you can run Setup again. The cluster names contain the random suffix of a directory that `mktemp` just made, so they belong to this run. If `ka version` cannot connect, your shell cannot reach container addresses; Docker in rootless mode before version 29.5 has that limit. If Pods later report `too many open files`, raise the inotify limits that [kind's known issues](https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files) page gives.
+If the block fails after it printed those three lines, fix the reason and run the Cleanup block; it removes whichever of the two clusters exist, and then you can run Setup again. The cluster names contain the random suffix of a directory that `mktemp` just made, so they belong to this run. If Pods later report `too many open files`, raise the inotify limits that [kind's known issues](https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files) page gives.
 
 ### Task 1: Connect the Clusters and Find Out Why They Refuse
 
@@ -734,10 +743,12 @@ for mesh_k in ka kb; do
 done
 ka get ciliumnodes -o custom-columns=NAME:.metadata.name,POD_CIDRS:.spec.ipam.podCIDRs && kb get ciliumnodes -o custom-columns=NAME:.metadata.name,POD_CIDRS:.spec.ipam.podCIDRs
 mesh_state() { "$1" -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --all-clusters | sed -n '/^ClusterMesh/,/^[A-Z]/p' | sed '$d'; }
+mesh_agent_up() { mesh_state ka | grep -q 'etcd: 1/1 connected' && mesh_state ka | grep -q 'retrieved=false'; }
+mesh_wait 90 "cluster-a's agent has finished its own connections" mesh_agent_up
 mesh_state ka  # usage: mesh_state <ka|kb>; what that cluster's agent knows about the other cluster
 ```
 
-Expected results: both installations report `STATUS: deployed`, every rollout finishes, both nodes are Ready, and the Pod CIDRs are `10.10.0.0/24` and `10.20.0.0/24`. By every check you know from a single cluster, both are healthy. The last command disagrees: `0/1 remote clusters ready`, and cluster-b is `not-ready` with 0 nodes.
+Expected results: both installations report `STATUS: deployed` (Helm may print a `coalesce.go` warning about `clustermesh.config.clusters` first; ignore it), every rollout finishes, both nodes are Ready, and the Pod CIDRs are `10.10.0.0/24` and `10.20.0.0/24`. By every check you know from a single cluster, both are healthy. The last command disagrees: `0/1 remote clusters ready`, and cluster-b is `not-ready` with 0 nodes.
 
 Work out which layer is broken before you open the evidence: the network between the nodes, the port, or the certificates? Decide which component has to be asked, too; read `etcd: 1/1 connected` in that status with care.
 
@@ -975,12 +986,9 @@ mesh_wait 60 "full-size packets disappear without an error" mesh_lost
 mesh_ping 56
 mesh_ping 1322
 mesh_ping $((MESH_MTU - 28)) || echo "no answer and no error message"
-ka -n web exec client -- sh -c "head -c 300000 /dev/zero | curl -s -o /dev/null -w 'upload: HTTP %{http_code}\n' --max-time 10 --data-binary @- http://$MESH_POD_B:8080/echo"
 ```
 
 Expected results, in order: the route MTU is 1450, 50 bytes below the node's 1500 for the VXLAN headers. The first ping (`1422(1450) bytes of data`) is answered. The second, one byte larger, is refused at once with `Message too large`. After the change, the 56-byte and 1322-byte pings are answered, and the 1422-byte ping that worked a minute ago shows `100% packet loss` with no error line.
-
-The upload prints `upload: HTTP 200`. That is an effect of running both clusters on one kernel, explained in the path MTU section, and not a sign that the path is healthy.
 
 Repair it, and confirm the repair with the size that failed:
 
@@ -1021,8 +1029,8 @@ metadata: {name: lab, namespace: metallb-system}
 EOF
 }
 [[ $mesh_verified == yes ]] && mesh_metallb ka && mesh_metallb kb
-mesh_wait 120 "address pool in cluster-a" mesh_pool ka 200 209
-mesh_wait 120 "address pool in cluster-b" mesh_pool kb 210 219
+[[ $mesh_verified == yes ]] && mesh_wait 120 "address pool in cluster-a" mesh_pool ka 200 209 &&
+  mesh_wait 120 "address pool in cluster-b" mesh_pool kb 210 219
 ```
 
 Then install Istio. The Makefile in the release creates one root certificate and an intermediate for each cluster; the `cacerts` Secret must exist before `istiod` starts, or `istiod` creates its own root.
@@ -1071,8 +1079,9 @@ Now let each control plane read the other cluster, and deploy the same workload 
 ```bash
 mesh_ctl a create-remote-secret --name=cluster-a > "$MESH_DIR/files/secret-a.yaml" && kb apply -f "$MESH_DIR/files/secret-a.yaml"
 mesh_ctl b create-remote-secret --name=cluster-b > "$MESH_DIR/files/secret-b.yaml" && ka apply -f "$MESH_DIR/files/secret-b.yaml"
-mesh_synced() { mesh_ctl a remote-clusters | grep -E '^cluster-b .*synced'; }
-mesh_wait 120 "cluster-a's istiod has read cluster-b" mesh_synced
+mesh_synced() { mesh_ctl "$1" remote-clusters | grep -E "^cluster-$2 .*synced"; }  # usage: mesh_synced <reader> <other>
+mesh_wait 120 "cluster-a's istiod has read cluster-b" mesh_synced a b
+mesh_wait 120 "cluster-b's istiod has read cluster-a" mesh_synced b a
 for mesh_k in ka kb; do "$mesh_k" create namespace sample && "$mesh_k" label namespace sample istio-injection=enabled || break; done
 mesh_app ka region1 sample ''
 mesh_app kb region2 sample ''
@@ -1084,7 +1093,7 @@ mesh_endpoints
 mesh_wait 180 "answers from both clusters" mesh_both sample && cat "$MESH_DIR/files/answers.txt"
 ```
 
-Expected results: two `OK` lines from `sha256sum`; both gateways get an address from their pool; `both clusters share one root certificate`; `remote-clusters` shows `cluster-b` as `synced`. The client's sidecar lists two endpoints, a local Pod address on port 8080 and cluster-b's gateway address on port 15443, both `HEALTHY` and `OK`. The answers come from both regions (10 and 10 of 20 in one hosted run).
+Expected results: two `OK` lines from `sha256sum`; both gateways get an address from their pool; `both clusters share one root certificate`; each control plane lists the other cluster as `synced`. The client's sidecar lists two endpoints, a local Pod address on port 8080 and cluster-b's gateway address on port 15443, both `HEALTHY` and `OK`. The answers come from both regions (10 and 10 of 20 in one hosted run).
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -1211,15 +1220,15 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Cilium: Global Services](https://docs.cilium.io/en/stable/network/clustermesh/global-services/) — same name and namespace, the `global` and `shared` annotations and their flow chart, EndpointSlice synchronization as an opt-in beta feature and its default for headless Services, `cacheTTL`, and the NodePort and host-network limits without kube-proxy replacement. [Service Affinity](https://docs.cilium.io/en/stable/network/clustermesh/affinity/) — `none`, `local` and `remote`, and `cilium-dbg service list --clustermesh-affinity`.
 - [Cilium: Multi-Cluster Services API](https://docs.cilium.io/en/stable/network/clustermesh/mcsapi/) — `clustermesh.mcsapi.enabled`, the CoreDNS 1.12.2 minimum, automatic CoreDNS configuration, the derived Service, and export only to clusters where the namespace is present. <!-- exam-version-literal: example 1.12 -->
 - [Cilium: Cluster Mesh troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/#cluster-mesh-troubleshooting) — the `troubleshoot` commands and which connection each one tests. [System requirements](https://docs.cilium.io/en/stable/operations/system_requirements/) — UDP 8472 for VXLAN. [Routing](https://docs.cilium.io/en/stable/network/concepts/routing/) — 50 bytes of VXLAN overhead per packet.
-- [Cilium Helm chart values, v1.20.6](https://github.com/cilium/cilium/blob/v1.20.6/install/kubernetes/cilium/values.yaml) — the defaults for `clustermesh`, namespaces global by default and the `clustermesh.cilium.io/global` annotation, node port 32379, the `helm` certificate method and `MTU`. [Agent source, v1.20.6, `selectbackends.go`](https://github.com/cilium/cilium/blob/v1.20.6/pkg/clustermesh/selectbackends.go) — `local` affinity includes remote backends only when no healthy local backend is active. [Chart template for the CA](https://github.com/cilium/cilium/blob/v1.20.6/install/kubernetes/cilium/templates/_helpers.tpl) — the chart reuses an existing `cilium-ca` Secret and otherwise generates a CA. [Cluster-pool IPAM](https://docs.cilium.io/en/stable/network/concepts/ipam/cluster-pool/) — `10.0.0.0/8` as the default Pod range.
+- [Cilium Helm chart values, v1.20.6](https://github.com/cilium/cilium/blob/v1.20.6/install/kubernetes/cilium/values.yaml) — the defaults for `clustermesh`, namespaces global by default and the `clustermesh.cilium.io/global` annotation, node port 32379, the `helm` certificate method and `MTU`. [Agent source, v1.20.6, `selectbackends.go`](https://github.com/cilium/cilium/blob/v1.20.6/pkg/clustermesh/selectbackends.go) — `local` affinity includes remote backends only when no healthy local backend is active. [Datapath source, v1.20.6, `encap.h`](https://github.com/cilium/cilium/blob/v1.20.6/bpf/lib/encap.h) — the tunnel key is set without a don't-fragment flag. [Chart template for the CA](https://github.com/cilium/cilium/blob/v1.20.6/install/kubernetes/cilium/templates/_helpers.tpl) — the chart reuses an existing `cilium-ca` Secret and otherwise generates a CA. [Cluster-pool IPAM](https://docs.cilium.io/en/stable/network/concepts/ipam/cluster-pool/) — `10.0.0.0/8` as the default Pod range.
 - [Cilium: Integration with Istio](https://docs.cilium.io/en/stable/network/servicemesh/istio/) — keeping kube-proxy as the recommended setup with Istio, and the settings needed without it.
 - [KEP-1645: Multi-Cluster Services API](https://github.com/kubernetes/enhancements/blob/master/keps/sig-multicluster/1645-multi-cluster-services-api/README.md) — clusterset, namespace sameness, `ServiceExport` and `ServiceImport`, the `clusterset.local` name and the unchanged `cluster.local` zone, the clusterset IP, and conflict resolution by the oldest export. [Submariner: Service Discovery](https://submariner.io/getting-started/architecture/service-discovery/) — Lighthouse, its DNS server and the CoreDNS forward; its [user guide](https://submariner.io/operations/usage/) documents the per-cluster name.
 - [Istio: Install Multi-Primary on different networks](https://istio.io/latest/docs/setup/install/multicluster/multi-primary_multi-network/) — the installation values, the network label, the east-west gateway, the warning about Layer 7 load balancers, exposing services and remote secrets. [Before you begin](https://istio.io/latest/docs/setup/install/multicluster/before-you-begin/) — API server access and the shared root with per-cluster intermediates. [Deployment models](https://istio.io/latest/docs/ops/deployment/deployment-models/) — networks, and overlapping addresses across networks.
-- [Istio: Troubleshooting Multicluster](https://istio.io/latest/docs/ops/diagnostic-tools/multicluster/) — individually generated roots by default, the `cacerts` comparison, and reading `proxy-config endpoint` output. [Istio source, 1.32.2, `ep_filters.go`](https://github.com/istio/istio/blob/1.32.2/pilot/pkg/xds/endpoints/ep_filters.go) — remote endpoints replaced by a weighted gateway endpoint, remote Pod IPs used when no gateway is known, and remote endpoints without mTLS left out.
+- [Istio: Troubleshooting Multicluster](https://istio.io/latest/docs/ops/diagnostic-tools/multicluster/) — individually generated roots by default, the `cacerts` comparison, and reading `proxy-config endpoint` output. [Istio source, 1.32.2, `ep_filters.go`](https://github.com/istio/istio/blob/1.32.2/pilot/pkg/xds/endpoints/ep_filters.go) — remote endpoints replaced by a weighted gateway endpoint, remote Pod IPs used when no gateway is known, and remote endpoints without mTLS left out. [`secretcontroller.go`](https://github.com/istio/istio/blob/1.32.2/pkg/kube/multicluster/secretcontroller.go) — a remote secret with the local cluster's own name is ignored. [`loadbalancer.go`](https://github.com/istio/istio/blob/1.32.2/pilot/pkg/networking/core/loadbalancer/loadbalancer.go) — the `failover` target ranks before other regions, which stay in the list.
 - [Istio: Locality Load Balancing](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/) and its [failover task](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/failover/) — the node labels, the need for outlier detection, and the rule without `maxEjectionPercent`. [DestinationRule reference](https://istio.io/latest/docs/reference/config/networking/destination-rule/) — `failover` has no effect without outlier detection, and the 10% default. [Envoy source, release v1.40, `outlier_detection_impl.cc`](https://github.com/envoyproxy/envoy/blob/release/v1.40/source/common/upstream/outlier_detection_impl.cc) — the ejection test counts the endpoint being ejected, and `always_eject_one_host` is off by default. [Envoy: Priority levels](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority) — the 1.4 overprovisioning factor and the share of traffic each priority level keeps. [Istio: Locality weighted distribution](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/distribute/) — `distribute` and its need for outlier detection. <!-- exam-version-literal: example 1.32 1.40 -->
 - [Istio: Supported releases](https://istio.io/latest/docs/releases/supported-releases/) and [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
-- [Linux kernel: IP sysctl](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html) — `rp_filter` strict and loose modes and asymmetric routing. [Linux source, v7.0, `netdevice.h`](https://github.com/torvalds/linux/blob/v7.0/include/linux/netdevice.h) — `__is_skb_forwardable`, whose length check between virtual links exempts segmentation-offloaded buffers.
-- [kind: Known issues](https://kind.sigs.k8s.io/docs/user/known-issues/) — container networks not reachable on Docker Desktop, and inotify limits. [Docker: Rootless mode troubleshooting](https://docs.docker.com/engine/security/rootless/troubleshoot/) — container addresses that the machine cannot reach in rootless mode before Docker Engine 29.5.
+- [Linux kernel: IP sysctl](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html) — `rp_filter` strict and loose modes and asymmetric routing. [RFC 1191: Path MTU Discovery](https://www.rfc-editor.org/rfc/rfc1191) — the router's "fragmentation needed" answer and the sender's reaction.
+- [kind: Known issues](https://kind.sigs.k8s.io/docs/user/known-issues/) — container networks not reachable on Docker Desktop, and inotify limits. [Docker: Rootless mode troubleshooting](https://docs.docker.com/engine/security/rootless/troubleshoot/) — container addresses that the machine cannot reach in rootless mode.
 - [`agnhost` netexec, Kubernetes v1.37.0 source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/images/agnhost/netexec/netexec.go) — `/hostname`, and `--http-override`, which makes every request answer as the given path. <!-- exam-version-literal: example 1.37 -->
 - [KubeDojo: CKNE lab feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.3-3.1.md) — the recorded Submariner run in which the clusterset name resolved to the exporting cluster's ClusterIP.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the kind node image digest.
