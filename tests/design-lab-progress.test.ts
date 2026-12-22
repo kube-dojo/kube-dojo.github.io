@@ -195,8 +195,7 @@ describe('the lab banner', () => {
       const container = await AstroContainer.create();
       const props = { id: LAB, url: 'https://killercoda.com/kubedojo/scenario/cka-2.1-pods', duration: '40-50 minutes', difficulty: 'advanced', environment: 'kubernetes' };
       for (const locale of ['', 'uk/']) {
-        const page = await container.renderToString(LabBanner, { props, request: new Request(`https://kube-dojo.github.io/${locale}k8s/`) });
-        html[locale] = page.replace(/<script[^]*?<\/script>/g, '');
+        html[locale] = await container.renderToString(LabBanner, { props, request: new Request(`https://kube-dojo.github.io/${locale}k8s/`) });
       }
     } finally {
       await server.close();
@@ -205,7 +204,11 @@ describe('the lab banner', () => {
 
   const banner = () => document.querySelector<HTMLElement>('[data-lab-banner]')!;
   const find = (selector: string) => banner().querySelector<HTMLElement>(selector)!;
-  const open = (locale = '') => { document.body.innerHTML = html[locale]; initLabBanners(); };
+  // Only the banner: its script stays out, because the test calls the script's function itself.
+  const open = (locale = '') => {
+    document.body.replaceChildren(new DOMParser().parseFromString(html[locale], 'text/html').querySelector('[data-lab-banner]')!);
+    initLabBanners();
+  };
   const press = (selector: string) => { find(selector).focus(); find(selector).click(); };
   /** What a learner can see: the state, the buttons and the message. */
   const seen = () => ({
