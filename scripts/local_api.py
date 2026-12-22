@@ -302,7 +302,7 @@ def _explain_work_errors(repo_root: Path, ledger: Path, errors: list[str]) -> li
     for error in errors:
         path = error.removeprefix(prefix)
         change = next((c for c in changes if f"src/content/docs/{path}" in c["paths"]), None)
-        if change and datetime.fromisoformat(change["date"]) > recorded[path]:
+        if change and path in recorded and datetime.fromisoformat(change["date"]) > recorded[path]:
             source = f"#{change['pr']}" if change["pr"] else change["sha"][:9]
             error += (f" (recorded {recorded[path]:%Y-%m-%d}; the page was last changed by"
                       f" {source} on {change['date'][:10]})")

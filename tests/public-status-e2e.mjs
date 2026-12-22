@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { isStatusPage } from '../src/scripts/public-status.ts';
@@ -26,7 +26,8 @@ assert.equal(git('rev-parse', '--is-shallow-repository').trim(), 'false', 'this 
 // One day inside the page's two-week window, so a commit at its edge cannot make this flaky.
 const landed = git('log', '--since=13 days ago', '--name-only', '--format=', '--', 'src/content/docs/')
   .split('\n')
-  .filter((path) => path.endsWith('.md') && isStatusPage(path));
+  // The page can list only pages that still exist, so a deleted or renamed-away path does not count.
+  .filter((path) => path.endsWith('.md') && isStatusPage(path) && existsSync(`${root}${path}`));
 
 for (const page of ['status', 'uk/status']) {
   const html = readFileSync(`${root}dist/${page}/index.html`, 'utf8');
