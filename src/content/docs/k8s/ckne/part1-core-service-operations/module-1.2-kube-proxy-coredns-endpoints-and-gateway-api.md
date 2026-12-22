@@ -1314,4 +1314,4 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 
 ## Next Module
 
-Part 2 (not yet published) moves to advanced traffic: routing that exposes cluster networks, egress gateways, cross-cluster service discovery and LLM traffic. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.
+[Module 2.1: Optimizing LLM Traffic on Kubernetes](/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic/) opens [Part 2](/k8s/ckne/part2-advanced-traffic/), advanced traffic. It keeps the Gateway API objects from this module and changes what a route points at, so that routing can react to what model servers report.
