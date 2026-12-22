@@ -745,7 +745,7 @@ netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 
 Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for up to five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, the block prints that node's Multus Pod, its events and its log, and the last command, which checks both nodes, fails:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for up to five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails:
 
 ```bash
 netlab_stable=0; netlab_prev=
@@ -757,7 +757,12 @@ for netlab_try in {1..150}; do
   (( netlab_stable >= 5 )) && break
   sleep 2
 done
-echo "Multus configuration present and unchanged on both nodes for $((netlab_stable * 2)) seconds"
+if (( netlab_stable >= 5 )); then
+  echo "Multus configuration present and unchanged on both nodes for 10 seconds"
+else
+  echo "Multus configuration not present and stable on both nodes after five minutes; last reading:" >&2
+  printf '%s\n' "$netlab_now" >&2
+fi
 for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do
   echo "$netlab_node: $(docker exec "$netlab_node" ls /etc/cni/net.d/ | tr '\n' ' ')"
   docker exec "$netlab_node" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort -u'
@@ -773,7 +778,7 @@ for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do
     fi
   fi
 done
-docker exec "$NETLAB_CP" test -s /etc/cni/net.d/00-multus.conflist && docker exec "$NETLAB_WORKER" cat /etc/cni/net.d/00-multus.conflist
+(( netlab_stable >= 5 )) && docker exec "$NETLAB_CP" test -s /etc/cni/net.d/00-multus.conflist && docker exec "$NETLAB_WORKER" cat /etc/cni/net.d/00-multus.conflist
 ```
 
 Expected results: `Multus configuration present and unchanged on both nodes for 10 seconds`, then each node lists `00-multus.conflist 05-cilium.conflist multus.d whereabouts.d`, and `crictl info` names `"cni-loopback"` and `"multus-cni-network"`: containerd loaded Multus's file, the first in name order. The file has `"type": "multus"` and a `delegates` list holding Cilium's configuration, copied from `05-cilium.conflist`.
