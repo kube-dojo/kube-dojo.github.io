@@ -893,7 +893,7 @@ svclab exec client -- dig +noall +answer db.lab.internal
 svclab exec client -- dig +short app.corp.example
 ```
 
-Expected results: `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. Within about two minutes each CoreDNS Pod reports `1 x Reloading complete`. The loop then asks each replica directly for `db.lab.internal` until it answers `NOERROR` with the `web` ClusterIP, usually on the first try. A loaded configuration does not mean that every name answers: the CoreDNS documentation says that the `kubernetes` plugin delays serving for at most 5 seconds while it synchronizes with the API server, and that names it has not synchronized get `SERVFAIL`. Then `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, and `app.corp.example` answers `10.99.0.42` through the stub domain.
+Expected results: `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. Within about two minutes each CoreDNS Pod reports `1 x Reloading complete`. The loop then asks each replica directly for `db.lab.internal`, up to 20 times, until it answers `NOERROR` with the `web` ClusterIP. A loaded configuration does not mean that every name answers: a reload starts the plugins again, and the CoreDNS documentation says that the starting `kubernetes` plugin delays serving for up to 5 seconds by default while it synchronizes with the API server, and that records it has not synchronized get `SERVFAIL`. Then `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, and `app.corp.example` answers `10.99.0.42` through the stub domain.
 
 Now break the Corefile with a misspelled plugin name, and predict before you run it: will DNS stop answering?
 
@@ -1014,6 +1014,10 @@ for svclab_try in $(seq 1 30); do [[ $(svclab get pods -l app=avail -o name | wc
 svclab wait --for=condition=ContainersReady pod -l app=avail --timeout=180s
 svclab get pods -l app=avail -o wide
 svclab get pods -l app=avail -o jsonpath='{range .items[*]}{.metadata.name}: ContainersReady={.status.conditions[?(@.type=="ContainersReady")].status} Ready={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+for svclab_try in $(seq 1 15); do
+  [[ $(svclab_slices avail | wc -l) -eq 2 && $(svclab_slices avail-peers | wc -l) -eq 2 && $(svclab exec client -- dig +short avail-peers.net-lab.svc.cluster.local | wc -l) -eq 2 ]] && break
+  sleep 1
+done
 svclab_slices avail
 svclab_slices avail-peers
 svclab exec client -- dig +short avail-peers.net-lab.svc.cluster.local
@@ -1042,7 +1046,7 @@ svclab patch service avail -p '{"spec":{"trafficDistribution":"PreferSameNode"}}
 for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c "forNodes=$SVCLAB_CLUSTER-") -eq 2 ]] && break; sleep 2; done; svclab_slices avail
 ```
 
-Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client`, on the worker, reach the zone-b Pod, and the worker's map for `avail` holds one backend, `(1)` with that Pod's address. The step waits up to about 30 seconds for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still cross zones. After the patch to `PreferSameNode`, each endpoint also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so each loop waits up to 20 seconds for them before printing.
+Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client`, on the worker, reach the zone-b Pod, and the worker's map for `avail` holds one backend, `(1)` with that Pod's address. The step waits up to about 30 seconds for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still cross zones. After the patch to `PreferSameNode`, each endpoint also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so the two loops that read the EndpointSlice each wait up to 20 seconds for them before printing.
 
 Finally, delete the zone-b Pod, and read the endpoints during its 20-second `preStop` sleep.
 
@@ -1264,8 +1268,8 @@ svclab_cleanup() {
     SVCLAB_LB SVCLAB_HCNP SVCLAB_COREDNS_IMG SVCLAB_CORP SVCLAB_LOCAL SVCLAB_GW \
     svclab_minor svclab_helm_version svclab_chain svclab_ok svclab_try svclab_node svclab_fam svclab_ip svclab_r svclab_p \
     svclab_np svclab_wip svclab_cip svclab_net SVCLAB_REMOTE svclab_seen \
-    svclab_code
-  unset -f svclab svclab_helm svclab_dns_wait svclab_slices svclab_route svclab_outside
+    svclab_code svclab_want svclab_a svclab_map
+  unset -f svclab svclab_helm svclab_lb svclab_dns_wait svclab_slices svclab_route svclab_outside
 }
 if ! svclab_cleanup; then
   echo "svclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
