@@ -1746,7 +1746,7 @@ Expected results: `batch` and `billing` get `HTTP 200`, and `stats` still gets `
 1. Switch on policy audit mode for the `ledger` Pod, and for no other Pod.
 2. Make the policy strict.
 3. List the clients that Cilium lets through and marks as `AUDITED`.
-4. Decide for each client whether it belongs into the policy. Correct the policy.
+4. Decide for each client whether it belongs in the policy. Correct the policy.
 5. Switch audit mode off.
 
 **Predict first:** would it work to leave `ledger-in` as it is, and to add a second, stricter policy next to it? Check the name of the client that has access today and would lose it with `obslab_answer 11 <app>`.
@@ -1865,7 +1865,7 @@ A policy selects the destination, and no rule in it matches the source. List the
 <summary>One solution</summary>
 
 ```bash
-OBSLAB_SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)   # Task 8 left a 503 in the same logs
+OBSLAB_SINCE=$(date -u +%Y-%m-%dT%H:%M:%S)   # Task 8 left a 503 in the same logs
 obslab_call shop.ckne.test
 obslab_wait 60 obslab_log shop web '.code == 503 and .time > "'"$OBSLAB_SINCE"'"' | tail -n 1
 obslab_wait 60 obslab_log shop orders '(.flags | contains("UF")) and .time > "'"$OBSLAB_SINCE"'"' | tail -n 1

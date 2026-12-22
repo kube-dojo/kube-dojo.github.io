@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "80a16ca52a5b805b147c9c1fb7a7349b3ab7b684470d8a147febcb0fa3e196ea",
+  "page_sha256": "b386c8c138426877f88f6b445ad6b4e2c9dec9e8e4c83c586beb76e44525f397",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -567,7 +567,7 @@
       "heading": "Task 12: Diagnose a Fault on Your Own",
       "line": 1868,
       "lang": "bash",
-      "sha256": "be3de2a8277c8eee248e7d3d63b109a11d79f606d89f69f5e8f21d8406538e57",
+      "sha256": "90ff297d3e55e42d5fec0d377c16f86963d88a2282413fcf1f02bb1ebe55bf53",
       "statements": 9,
       "run": "required",
       "expect_output": [
