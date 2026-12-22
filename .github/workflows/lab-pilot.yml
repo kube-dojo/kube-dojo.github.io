@@ -13,6 +13,9 @@ name: Lab proofs on kind
 # Each shard uploads its own lab-run-v1-<attempt>-<job id>-<manifest digest>
 # artifact, so every proof record binds the job that ran it. A control run
 # starts a single shard.
+# On a pull request, the select job (scripts/labs/select_proofs.py) first
+# narrows the list to the proofs the pull request changed. A push to main, a
+# manual run and any doubt in the selection run every proof.
 # Not a required check. Besides the manual trigger it runs only when the lab
 # files change. Module workers prove a lab by adding or updating its proof
 # file in their pull request, never with a temporary workflow. See
@@ -48,10 +51,46 @@ permissions: {}
 
 concurrency:
   group: lab-pilot-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a pull request replaces the run of the older head. A run on
+  # main always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  select:
+    name: Select the lab proofs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      # Empty unless the script narrowed the selection; empty runs every proof.
+      proofs: ${{ steps.select.outputs.proofs }}
+      shards: ${{ steps.select.outputs.shards }}
+      pilot: ${{ steps.select.outputs.pilot }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The default ref, the pull request merged into main, so that this job
+          # also works for a branch that is older than the script. The history
+          # is for the merge base; file contents outside scripts/labs/ stay on
+          # the server.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts/labs
+          persist-credentials: false
+
+      - name: Select the proofs this pull request affects
+        id: select
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+
   lab:
+    needs: select
+    # Also when the select job was skipped or failed: then every proof runs.
+    if: ${{ !cancelled() }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
@@ -64,7 +103,7 @@ jobs:
       # Every shard reports its own proofs even when another shard fails.
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((inputs.control || 'none') == 'none' && '[1, 2, 3, 4]' || '[1]') }}
+        shard: ${{ fromJSON(needs.select.outputs.shards || ((inputs.control || 'none') == 'none' && '[1, 2, 3, 4]' || '[1]')) }}
     # 13 minutes for CKA 5.1, 30 for the harness proofs, the rest for setup:
     # 13 + 30 + 2 = 45.
     timeout-minutes: 45
@@ -80,6 +119,8 @@ jobs:
       KUBECTL_VERSION: v1.37.3
       KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
       CONTROL: ${{ inputs.control || 'none' }}
+      # A JSON list of proof files, or empty to run every proof.
+      SELECTED_PROOFS: ${{ needs.select.outputs.proofs }}
     steps:
       - name: Record job start
         run: echo "JOB_START_EPOCH=$(date -u +%s)" >> "$GITHUB_ENV"
@@ -143,7 +184,7 @@ jobs:
 
       - name: Run the CKA 5.1 lab
         id: lab
-        if: matrix.shard == 1 && (env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo')
+        if: matrix.shard == 1 && needs.select.outputs.pilot != 'false' && (env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo')
         # Backstop below the job timeout so the run record below still runs;
         # the runner's own lab budget (540s) ends steps well before.
         timeout-minutes: 13
@@ -184,7 +225,13 @@ jobs:
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
             echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
           case $CONTROL in
-            none) all=(scripts/labs/fixtures/positive.json scripts/labs/proofs/*.json) ;;
+            none)
+              if [[ -n $SELECTED_PROOFS ]]; then
+                selected=$(jq -er '.[]' <<< "$SELECTED_PROOFS")
+                mapfile -t all <<< "$selected"
+              else
+                all=(scripts/labs/fixtures/positive.json scripts/labs/proofs/*.json)
+              fi ;;
             harness-failed-and-list|harness-masked-later-command|harness-positive)
               all=("scripts/labs/fixtures/${CONTROL#harness-}.json") ;;
             *) echo "::error::unknown control '$CONTROL'"; exit 2 ;;
@@ -197,6 +244,14 @@ jobs:
           done
           (( ${#proofs[@]} > 0 )) || { echo "::error::shard $SHARD of $SHARDS has no proofs"; exit 2; }
           echo "Shard $SHARD of $SHARDS runs ${#proofs[@]} of ${#all[@]}: ${proofs[*]}"
+          # The fixtures are controls, not labs: a job that runs only those
+          # proves no lab, uploads no record and says so in the run record.
+          labs=()
+          for proof in "${proofs[@]}"; do
+            if [[ $proof == scripts/labs/proofs/* ]]; then labs+=("$(basename "$proof" .json)"); fi
+          done
+          echo "labs=${labs[*]}" >> "$GITHUB_OUTPUT"
+          (( ${#labs[@]} > 0 )) || echo "::notice::No lab proof runs in this job, only the harness control."
           records="$RUNNER_TEMP/lab-records"
           context=()
           if [[ -n "$PROOF_JOB_ID" ]]; then
@@ -241,7 +296,7 @@ jobs:
 
       - name: Seal the lab observation manifest
         id: manifest
-        if: steps.proof-context.outcome == 'success' && steps.proofs.outcome == 'success'
+        if: steps.proof-context.outcome == 'success' && steps.proofs.outcome == 'success' && steps.proofs.outputs.labs != ''
         working-directory: ${{ runner.temp }}/lab-records
         run: |
           set -euo pipefail
@@ -263,6 +318,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LAB_OUTCOME: ${{ steps.lab.outcome }}
           PROOFS_OUTCOME: ${{ steps.proofs.outcome }}
+          LABS: ${{ steps.proofs.outputs.labs }}
+          SELECT_RESULT: ${{ needs.select.result }}
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -278,13 +335,27 @@ jobs:
           else
             queue="unknown (job timing API: ${job:-no matching job})"
           fi
+          if [[ $CONTROL != none ]]; then
+            selection="control $CONTROL"
+          elif [[ -n $SELECTED_PROOFS ]]; then
+            selection="only the labs this pull request changes (see Selected lab proofs)"
+          elif [[ $EVENT_NAME == pull_request ]]; then
+            selection="every proof (selection job: $SELECT_RESULT; see Selected lab proofs)"
+          else
+            selection="every proof, as on each $EVENT_NAME run"
+          fi
+          if [[ -z $LABS && $PROOFS_OUTCOME == success ]]; then
+            PROOFS_OUTCOME="no lab proof ran in this job; the harness control passed"
+          fi
           {
             echo "## Run record"
             echo
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Shard | $SHARD of $SHARDS |"
-            echo "| CKA 5.1 lab result | ${LAB_OUTCOME:-not run} |"
+            echo "| Selection | $selection |"
+            echo "| Lab proofs in this job | ${LABS:-none} |"
+            echo "| CKA 5.1 lab result | ${LAB_OUTCOME/skipped/not run in this job} |"
             echo "| Lab proofs result | ${PROOFS_OUTCOME:-not run} |"
             echo "| Event | $EVENT_NAME |"
             echo "| Tested checkout | \`$tested_sha\` |"

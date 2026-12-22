@@ -69,6 +69,8 @@ tiers:
     - docs.cloudfoundry.org # official Cloud Foundry docs, for its own capabilities
     - opencontainers.org
     - containerd.io       # official containerd CNCF project documentation
+    - docs.cilium.io      # official Cilium project documentation
+    - coredns.io          # official CoreDNS project documentation
     - helm.sh
     - istio.io
     - prometheus.io
