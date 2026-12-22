@@ -10,9 +10,9 @@ The exam runs Kubernetes {{exam-version ckne}}. The modules assume that you can 
 
 ## Modules
 
-| # | Module | Competencies | Time | Status |
+| # | Module | Competencies | Time (estimate) | Status |
 |---|--------|--------------|------|--------|
-| 2.1 | [Optimizing LLM Traffic on Kubernetes](module-2.1-optimizing-llm-traffic/) | Optimizing LLM traffic | 60-75 min | Published |
+| 2.1 | [Optimizing LLM Traffic on Kubernetes](module-2.1-optimizing-llm-traffic/) | Optimizing LLM traffic | 60-75 min reading, about 60 min lab | Published |
 | 2.2 | Routing to Expose Networks & Cluster Egress Gateways | Implementing routing to expose networks; configuring egress gateways for cluster exit traffic | - | Unpublished |
 | 2.3 | Cross-Cluster Service Discovery & Load Balancing | Implementing cross-cluster service discovery and load balancing | - | Unpublished |
 

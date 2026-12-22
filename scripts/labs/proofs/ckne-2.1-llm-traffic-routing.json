@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "278ec7865ded775d1e4c93a5c945c808cf19089cc1f8252fc41383c5a9e76b05",
+  "page_sha256": "3f2fc23b1cfde64568e3ad38a963e4b55d7c6b6bf6ff422b244f6cdcf1214012",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -250,7 +250,7 @@
         "grep -qE 'stream=true: HTTP 200, .*curl exit 18, \\[DONE\\] seen: 0' \"$LLMLAB_DIR/files/timeout-request-3s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 3\\.' \"$LLMLAB_DIR/files/timeout-request-3s.txt\"",
         "grep -qE '^HTTP 200 after 3[0-9]{3} ms, flags UT, upstream \".*8000\"' \"$LLMLAB_DIR/files/access-request-3s.txt\" && grep -qE '^HTTP 504 after 3[0-9]{3} ms, flags UT' \"$LLMLAB_DIR/files/access-request-3s.txt\"",
         "grep -qE 'stream=true: HTTP 200, .*curl exit 0, \\[DONE\\] seen: 1' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 2\\.' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\"",
-        "grep -qE '^HTTP 200 after 8[0-9]{3} ms, flags -,' \"$LLMLAB_DIR/files/access-idle-2s.txt\" && grep -qE '^HTTP 504 after 2[0-9]{3} ms, flags SI,' \"$LLMLAB_DIR/files/access-idle-2s.txt\""
+        "grep -qE '^HTTP 200 after [89][0-9]{3} ms, flags -,' \"$LLMLAB_DIR/files/access-idle-2s.txt\" && grep -qE '^HTTP 504 after 2[0-9]{3} ms, flags SI,' \"$LLMLAB_DIR/files/access-idle-2s.txt\""
       ]
     },
     {

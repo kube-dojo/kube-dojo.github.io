@@ -412,14 +412,14 @@ Look at the second row again. Every condition is `True` and every request fails.
 > |---|---|---|
 > | Gateway API Inference Extension | v1.6.2 | `InferencePool` is `v1` and stable. Release v1.6.0 moved the full Endpoint Picker to llm-d and removed `InferenceObjective` from this project. The project's FAQ says its APIs are planned to move into the main Gateway API repository. |
 > | llm-d-router (the Endpoint Picker) | v1.1.0 | `InferenceObjective` is served here as `llm-d.ai/v1`. |
-> | Agent Router, formerly **Envoy AI Gateway** | v1.3.0 | Renamed; the repository is now `theagentrouter/agent-router`. The Helm charts and images keep the old names (`ai-gateway-helm`, `envoyproxy/ai-gateway-controller`). On Envoy Gateway v1.10, a rule that names more than one `InferencePool` returns `500`; splitting traffic between pools needs v1.11 or later. |
-> | Envoy Gateway | v1.10.1 | Agent Router v1.3 requires v1.10.0 or later. v1.10.1 is a patch release with security fixes. <!-- exam-version-literal: example 1.10 --> |
+> | Agent Router, formerly **Envoy AI Gateway** | v1.3.0 | Renamed; the repository is now `theagentrouter/agent-router`. The Helm charts and images keep the old names (`ai-gateway-helm`, `envoyproxy/ai-gateway-controller`). On Envoy Gateway v1.10, a rule that names more than one `InferencePool` returns `500`; splitting traffic between pools needs v1.11 or later. <!-- exam-version-literal: example 1.10 1.11 --> |
+> | Envoy Gateway | v1.10.1 <!-- exam-version-literal: example 1.10 --> | Agent Router v1.3 requires v1.10.0 or later. v1.10.1 is a patch release with security fixes. <!-- exam-version-literal: example 1.10 --> |
 > | Gateway API CRDs | v1.6.1, experimental channel | Installed from Envoy Gateway's CRD chart. |
 > | llm-d-inference-sim | v1.1.0 | Simulates vLLM's API and metrics without a model. |
 > | kind / node image | 0.33.0 / Kubernetes 1.37.0 <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`. |
 > | Helm | 3.22.1 on the lab runner | The lab accepts Helm 3.22 or a later 3.x. Helm 4 is untested here. |
 >
-> **Other gateways.** On the date above, the Inference Extension's implementations page listed five gateways: Alibaba Cloud Container Service for Kubernetes, Istio, Agentgateway, Higress and NGINX Gateway Fabric. Agent Router was not on it. The same pool, picker and simulator versions as this lab also ran behind Istio 1.32.2 in this repository's feasibility trial.
+> **Other gateways.** On the date above, the Inference Extension's implementations page listed five gateways: Alibaba Cloud Container Service for Kubernetes, Istio, Agentgateway, Higress and NGINX Gateway Fabric. Agent Router was not on it. The same pool, picker and simulator versions as this lab also ran behind Istio 1.32.2 in this repository's feasibility trial. <!-- exam-version-literal: example 1.32 -->
 
 ---
 
@@ -1243,7 +1243,7 @@ llmlab_send 5 short -H 'x-lab-backend: service' | tee "${LLMLAB_DIR:?run the Set
 
 The responses are `500` again, but every condition is `True`, including the pool's `ResolvedRefs`. That combination sends you to the access log, where the details begin with `ext_proc_error`: the proxy asked the picker and got no connection. There is no upstream, and the Pod list has no `sim-pool-epp`. The plain route still answers, so the model servers and the gateway are healthy.
 
-The pool says `FailOpen`, which should have let the gateway choose a Pod itself. It did not. In this release of the gateway's extension, the filter it builds for a pool sets Envoy's `failure_mode_allow` to false and does not read the pool's field, which is consistent with what you see. In this repository's feasibility trial, Istio 1.32.2 served every request in the same situation. The lesson is not that one product is wrong. It is that a field states an intent, and only a test shows what your gateway does with it.
+The pool says `FailOpen`, which should have let the gateway choose a Pod itself. It did not. In this release of the gateway's extension, the filter it builds for a pool sets Envoy's `failure_mode_allow` to false and does not read the pool's field, which is consistent with what you see. In this repository's feasibility trial, Istio 1.32.2 served every request in the same situation. The lesson is not that one product is wrong. It is that a field states an intent, and only a test shows what your gateway does with it. <!-- exam-version-literal: example 1.32 -->
 
 ```bash
 llmlab scale deployment sim-pool-epp --replicas=1
