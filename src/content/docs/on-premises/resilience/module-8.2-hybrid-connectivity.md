@@ -228,6 +228,8 @@ The latest stable Submariner release is v0.25.0 as of December 2026—verify the
 
 Submariner uses a broker (deployed on one cluster) for service discovery metadata exchange. Each cluster joins the broker, establishes encrypted tunnels for pod-to-pod traffic, and runs Lighthouse for cross-cluster name resolution. The DNS name `nginx.production.svc.clusterset.local` resolves to the cluster-local ClusterIP on the exporting cluster's side of the tunnel; clients do not need to know which cluster hosts the workload.
 
+The next block is a sketch for two real clusters and was not run as a lab; the Hands-On Exercise below has the tested sequence. The `production` namespace must exist in both clusters.
+
 ```bash
 # Install subctl
 curl -Ls https://get.submariner.io | VERSION=v0.25.0 bash
@@ -562,7 +564,7 @@ Submariner is deployed between your on-premises and cloud clusters. A developer 
 
 2. **Verify ServiceExport and ServiceImport**: On the cloud cluster, check `kubectl get serviceexport nginx -n production`. On the on-premises cluster, check `kubectl get serviceimport nginx -n production`. In Submariner v0.25.0, [the import has the Service's own name and namespace](https://submariner.io/operations/troubleshooting/#check-serviceimport-resources); it is not in `submariner-operator`. If the ServiceImport does not exist, Submariner has not synced the service metadata across clusters: confirm that the `production` namespace exists on the on-premises cluster, then read the Lighthouse agent's logs there.
 
-3. **Check Lighthouse DNS integration**: Verify that the CoreDNS configmap forwards `clusterset.local` to the Lighthouse DNS server: `kubectl get cm coredns -n kube-system -o yaml | grep -A 3 lighthouse-start`. If the stanza is missing, the Submariner operator did not add it to the CoreDNS configuration.
+3. **Check Lighthouse DNS integration**: Verify that the CoreDNS configmap forwards `clusterset.local` to the Lighthouse DNS server: `kubectl get cm coredns -n kube-system -o yaml | grep -A 3 lighthouse-start`. On clusters that use this standard configmap, a missing stanza means that the Submariner operator has not configured CoreDNS.
 
 4. **Check tunnel connectivity**: Run `subctl show connections` -- the status should show "connected" for the remote cluster. If "connecting" or "error," check firewall rules for UDP ports 500 and 4500 (IPsec) or the WireGuard port.
 
@@ -622,7 +624,7 @@ You are evaluating Linkerd for your hybrid cluster topology. You want to utilize
 
 **Objective**: Connect two kind clusters with Submariner, export a Service from cluster-b, and prove that a cluster-b Pod answers a request sent from cluster-a.
 
-**You need**: a Linux host (amd64) with Docker Engine, plus `kind`, `kubectl` and `curl`. On macOS and Windows, [Docker Desktop does not expose container networks to the host, so you cannot reach the kind nodes by IP](https://kind.sigs.k8s.io/docs/user/known-issues/#docker-desktop-for-macos-and-windows), and this lab depends on that. Run every step in the same Bash shell. `ka` always talks to cluster-a and `kb` always talks to cluster-b, so no step depends on the current context.
+**You need**: a Linux host (amd64) with Docker Engine, plus `kind`, `kubectl` and `curl` (tested with kind v0.33.0 and kubectl v1.37.3). On macOS and Windows, [Docker Desktop does not expose container networks to the host, so you cannot reach the kind nodes by IP](https://kind.sigs.k8s.io/docs/user/known-issues/#docker-desktop-for-macos-and-windows), and this lab depends on that. Run every step in the same Bash shell. `ka` always talks to cluster-a and `kb` always talks to cluster-b, so no step depends on the current context.
 
 ### Step 1: Create two clusters that can reach each other's API server
 
@@ -731,8 +733,9 @@ Cluster-a's CoreDNS replicas can reload their changed configuration at different
 ```bash
 SERVICE_IP=$(kb -n web get service echo -o jsonpath='{.spec.clusterIP}') && echo "echo on cluster-b: $SERVICE_IP"
 resolved() {  # every CoreDNS replica on cluster-a returns cluster-b's ClusterIP
-  local ip
-  for ip in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
+  local ip ips
+  ips=$(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}') && [[ -n $ips ]] || return 1
+  for ip in $ips; do
     [[ $(ka -n web exec client -- dig +short @"$ip" echo.web.svc.clusterset.local A) == "$SERVICE_IP" ]] || return 1
   done
 }
@@ -743,15 +746,15 @@ ka -n web get pods                     # cluster-a runs only the client
 kb -n web get pod "$ANSWER" -o wide    # the Pod that answered runs in cluster-b
 ```
 
-The last command is the proof: the name that came back to cluster-a belongs to a Pod in cluster-b, so the request crossed the tunnel.
+The last command is the proof: the name that came back to cluster-a belongs to a Pod in cluster-b, so the request crossed from cluster-a to cluster-b.
 
 ### Step 5: Clean up
 
-kind reports success even when the selected Docker daemon has no such cluster, so check first that Docker still answers from the daemon that Step 1 used.
+kind reports success even when the selected Docker daemon has no such cluster, so check first that Docker still answers from the daemon that Step 1 used. In a new shell, first set `LAB_DIR` and `DOCKER_ID` to the values that Step 1 printed. To start the lab over, run this step before you repeat Step 1.
 
 ```bash
 if [[ $(docker info --format '{{.ID}}') != "$DOCKER_ID" ]]; then
-  echo "Docker answers from a different daemon than in Step 1; switch back and run this step again." >&2
+  echo "Nothing removed: Docker did not answer with the daemon ID from Step 1 (${DOCKER_ID:-not set in this shell})." >&2
   false
 else
   kind delete cluster --name hybrid-cluster-a --kubeconfig "$LAB_DIR/a.host.kubeconfig" &&
