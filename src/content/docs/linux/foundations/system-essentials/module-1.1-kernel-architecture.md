@@ -670,7 +670,7 @@ graphical.target reached after 21.256s in userspace.
 
 The `timeout` line waits until the boot has finished, because `systemd-analyze` has no result before that. It prints `running`, or `degraded` if a unit failed during the boot.
 
-`Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The line `running in system mode` marks the point where `systemd` runs as PID 1. In some distributions, such as Ubuntu 26.04, [`systemd` already works inside the `initramfs`](https://man7.org/linux/man-pages/man7/bootup.7.html). Then the last such line belongs to the real system, and `systemd-analyze` shows a separate `initrd` phase. In the sample there is none, so the time in the `initramfs` is part of `kernel`: from 0.57 to about 5 seconds, most of that phase.
+`Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The line `running in system mode` marks the point where `systemd` runs as PID 1. In some distributions, such as Ubuntu 26.04, [`systemd` already works inside the `initramfs`](https://man7.org/linux/man-pages/man7/bootup.7.html). Then the last such line belongs to the real system, and `systemd-analyze` shows a separate `initrd` phase. In the sample there is none, so `kernel` includes the time in the `initramfs`: the kernel started `/init` after 0.57 seconds, and most of the other 3.3 seconds passed there.
 </details>
 
 **Check:** both lines must appear. They prove that your log belongs to the running system.
