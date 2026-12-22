@@ -389,11 +389,11 @@ Outcome: design multi-container Pods. Lesson section: Multi-Container Pods, Init
 
 Unit `cka-2-1-r2-init-and-sidecar` keeps its idea, example and first question as they are: How do you run a one-time download and a proxy that stays?
 
-**Question 2.** An init container waits until the database answers. By mistake it has `restartPolicy: Always`. What does the application do?
+**Question 2.** An init container waits until the database answers. By mistake it has `restartPolicy: Always`. It has no probes. What does the application do?
 
 - It waits for the database, because init containers go first.<br>Only regular init containers must finish first. `Always` turns this one into a native sidecar.
 - It does not start, because the init container does not finish.<br>That would be true for a regular init container. A sidecar only has to be started.
-- **Right:** It starts without waiting until the database has answered.<br>With `Always` the container is a native sidecar. It counts as started when its process runs, and then the application follows.
+- **Right:** It starts without waiting until the database has answered.<br>With `Always` the container is a native sidecar. Without a startup probe it counts as started when its process runs, and then the application follows.
 
 ### 6. When the Setup Step Fails (new)
 
@@ -427,7 +427,7 @@ STATUS says that a setup step fails, and the log of that step, not of the applic
 
 Outcome: design multi-container Pods. Lesson section: Multi-Container Pods, Init Containers, and Shared Volumes. Claims to build on: C0493-0493, C0495-0495, C0497-0497.
 
-You could list a log shipper as a second entry under `containers`, and it would mostly work. What gets lost is at the edges. App containers start in no guaranteed order, so the application may write its first lines before the shipper is there. And if the application finishes, as in a Job, a second app container keeps the Pod running. A native sidecar solves both. You write it under `initContainers` with `restartPolicy: Always`. It is started before the application, it is stopped after it, and it does not keep a finished Pod alive.
+You could list a log shipper as a second entry under `containers`, and it would mostly work. What gets lost is at the edges. App containers start in no guaranteed order, so the application may write its first lines before the shipper is there. And if the application finishes, as in a Job, a second app container keeps the Pod running. A native sidecar solves both. You write it under `initContainers` with `restartPolicy: Always`. It is started before the application, it is stopped after it, and it does not keep a finished Pod alive. If it needs time before it is useful, add a startup probe, and the application waits for that.
 
 **Example: The two lines that make a sidecar**
 
@@ -449,9 +449,9 @@ The place under `initContainers` gives the order, and `restartPolicy: Always` le
 - It fails, because one of the containers is still running.<br>A running container is not a failure. The Pod simply goes on.
 - **Right:** It does not complete, because the shipper keeps running.<br>A second app container holds the Pod open. As a native sidecar it would be stopped after the worker ended.
 
-**Question 2.** A log shipper runs beside an application, but the first lines of each new Pod are missing. Both are listed under `containers`. What do you change?
+**Question 2.** A log shipper runs beside an application, and both are listed under `containers`. In some new Pods the application starts first. Which change makes Kubernetes start the shipper first?
 
-- **Right:** Move the shipper to `initContainers`, with `restartPolicy: Always`.<br>It is then started before the application and keeps running, so it is there for the first line.
+- **Right:** Move the shipper to `initContainers`, with `restartPolicy: Always`.<br>The kubelet then starts the shipper before the application and keeps it running. If it needs time to get ready, a startup probe makes the application wait for that too.
 - Move the shipper to the top of the `containers` list in the Pod.<br>App containers have no guaranteed start order, so the place in the list promises nothing.
 - Move the shipper to `initContainers`, with no restart policy.<br>It would be a regular init container, which must finish. A shipper does not finish, so the application would not start.
 

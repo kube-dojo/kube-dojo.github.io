@@ -4,9 +4,9 @@
 
 | | Present pack | This draft |
 |---|---|---|
-| Units | 4 | 10 (4 kept, 6 new) |
-| Questions | 4 | 21 (4 kept, 17 new) |
-| Outcome 3, permissions | directories only | reading the mode, whose set applies, folders, tracing a refusal |
+| Units | 4 | 9 (4 kept, 5 new) |
+| Questions | 4 | 19 (4 kept, 15 new) |
+| Outcome 3, permissions | directories only | whose set applies, folders, looking at an entry, tracing a refusal |
 
 One new unit a day, with the reviews that are due, stays inside the present 5-minute session. The claim IDs name accepted
 claims of the lesson to build on. The claim map per question, the source links and the new unit ids belong to the pack PR.
@@ -81,49 +81,11 @@ Unit `ztt-0-4-r2-hidden-is-not-secret` keeps its idea, example and first questio
 - Run `ls -l` in the same folder.<br>`-l` adds owner, size and permissions, but it still leaves out names that start with a dot.
 - Run the program again to save it.<br>The file is probably there already. A plain listing that leaves it out does not show that it is missing.
 
-## 5. Read the Ten Characters (new)
-
-Outcome: read permissions and diagnose access. Lesson section: Reading Permission Strings from `ls -l`. Claims to build on: ZTT04-ED3-207, ZTT04-R-297, ZTT04-R-305, ZTT04-R-309.
-
-`ls -l` starts each line with ten characters such as `-rw-r-----`. Once you can read them, you can say who may do what without trying it. The first character is the type: `-` is a regular file and `d` is a directory. The other nine are three sets of three: first the owner, then the group, then everyone else. In each set, `r` means read, `w` means write and `x` means execute, always in that order. A `-` in a place means that permission is not given. So split the string as `-`, `rw-`, `r--`, `---` and read it from left to right.
-
-**Example: One line, split into four**
-
-```text
--rw-r-----  notes.txt
--     a regular file
-rw-   the owner can read and write
-r--   the group can read
----   everyone else gets nothing
-```
-
-Four short pieces answer who can read and who can change `notes.txt`.
-
-**Question 1.** Who can change the contents of this file?
-
-```text
--rw-r--r--  menu.txt
-```
-
-- The owner and the members of the group.<br>The group set is `r--`: it has `r` but no `w`, so members can only read.
-- **Right:** Only the owner of the file.<br>The first set, `rw-`, is the owner’s and has `w`. The group set `r--` and the last set `r--` have no `w`.
-- Everyone who can reach the file.<br>The last set, for everyone else, is `r--`. Without `w` they can read but not write.
-
-**Question 2.** You try `cd recipes` and get `Not a directory`. Which part of this line explains it?
-
-```text
--rw-r-----  recipes
-```
-
-- **Right:** The `-` at the start of the line.<br>The first character is the type. `-` means a regular file, and `cd` can enter only a directory, shown as `d`.
-- The `rw-` that follows for the owner.<br>This set says the owner can read and write. It says nothing about the type of the entry.
-- The `---` at the end for everyone else.<br>This set refuses access to other people. That would lead to `Permission denied`, not `Not a directory`.
-
-## 6. Only One Set Is Yours (new)
+## 5. Only One Set Is Yours (new)
 
 Outcome: read permissions and diagnose access. Lesson section: Reading Permission Strings from `ls -l`. Claims to build on: ZTT04-ED3-207, ZTT04-R-271, ZTT04-R-424.
 
-A file line shows three permission sets, but only one of them counts for you, and the sets are never added together. Go through them in order. If you own the file, the owner set applies, and you stop there. If you do not own it but belong to its group, the group set applies. In every other case it is the last set. This can surprise you: an owner with fewer permissions than the group is still held to the owner set. `ls -l` names the owner and the group, and `id -Gn` prints the groups you belong to, so you can always find your set.
+`ls -l` shows three permission sets in a fixed order: owner, group, everyone else. Only one of them counts for you, and the sets are never added together. Go through them in order. If you own the file, the owner set applies, and you stop there. If you do not own it but belong to its group, the group set applies. In every other case it is the last set. This can surprise you: an owner with fewer permissions than the group is still held to the owner set. `ls -l` names the owner and the group, and `id -Gn` prints the groups you belong to, so you can always find your set.
 
 **Example: Find Sam’s set**
 
@@ -156,19 +118,19 @@ Sam is not the owner but is in the group, so Sam can read the file and cannot ch
 - The middle set, `r--`.<br>That set is for members of `recipe-team`, and your groups are `sam` and `kitchen`.
 - **Right:** The last set, `---`.<br>You are neither the owner nor in `recipe-team`, so the set for everyone else applies, and it gives no access.
 
-## 7. On a Directory, `x` Means You Can Go In (kept, question added)
+## 6. On a Directory, `x` Means You Can Go In (kept, question added)
 
 Outcome: read permissions and diagnose access. Lesson section: Reading Permission Strings from `ls -l`.
 
 Unit `ztt-0-4-r2-directory-r-and-x` keeps its idea, example and first question as they are: The set `--x` applies to you on `shared`: can you list it, open a known file in it, or neither?
 
-**Question 2.** You belong to the group of the directory `recipes`, and `ls -ld recipes` shows `drwxr-----`. Its parent directories let you through. What can you do?
+**Question 2.** Someone else owns the directory `recipes`, and you belong to its group. `ls -ld recipes` shows `drwxr-----`. Its parent directories let you through. What can you do?
 
 - Open a file inside by its name, but not list the names.<br>That is what `--x` would allow. Your set is `r--`: it has `r` for listing and no `x` for looking up a name.
 - **Right:** List the names inside, but not open the files.<br>`r` on a directory lets you list the names. Opening a file inside needs `x` on the directory, which `r--` lacks.
 - List the names inside and open the files too.<br>`r` on a directory covers only the list of names. To reach a file inside, you also need `x`.
 
-## 8. Deleting Is a Change to the Folder (new)
+## 7. Deleting Is a Change to the Folder (new)
 
 Outcome: read permissions and diagnose access. Lesson section: Reading Permission Strings from `ls -l`. Claims to build on: ZTT04-R-284, ZTT04-ED3-227.
 
@@ -197,7 +159,7 @@ Sam may change what is in the file but not the list of names in `recipes`, so th
 - `r` on `shared`, in the teammate’s set<br>`r` on a directory lets you list its names. It does not let you add one.
 - **Right:** `w` on `shared`, in the teammate’s set<br>A new file adds a name to the directory, which normally needs `w` together with `x` on the directory.
 
-## 9. Look at the Entry, Not Inside It (new)
+## 8. Look at the Entry, Not Inside It (new)
 
 Outcome: read permissions and diagnose access. Lesson section: Reading Permission Strings from `ls -l`. Claims to build on: ZTT04-139, ZTT04-R-260, ZTT04-ED3-314.
 
@@ -226,7 +188,7 @@ The first command describes what is inside `recipes`; only the second shows who 
 - `head .env`<br>It prints the first ten lines, so the password may appear on the shared screen.
 - `cat .env`<br>It prints the whole file on the shared screen, and it still does not show who can read it.
 
-## 10. Find the Step Where the Path Breaks (new)
+## 9. Find the Step Where the Path Breaks (new)
 
 Outcome: read permissions and diagnose access. Lesson section: Check a path one component at a time. Claims to build on: ZTT04-R-279, ZTT04-R-379, ZTT04-ED3-227.
 
