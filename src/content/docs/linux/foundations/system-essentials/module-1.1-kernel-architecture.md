@@ -338,14 +338,12 @@ sudo rmmod dummy
 
 Two commands remove modules, and the difference matters. `rmmod` removes exactly one module. [`modprobe -r`](https://man7.org/linux/man-pages/man8/modprobe.8.html) also removes the modules that it depended on, if their use count is 0. The count does not cover every kind of use. While this page was tested on a machine with Docker, `lsmod` showed `bridge` with 0 users, although Docker's network interface `docker0` is a bridge. `sudo modprobe -r br_netfilter` then removed `bridge` as well, and every new container failed with `adding interface ... to bridge docker0 failed: Device does not exist`. So a use count of 0 is no permission to remove a module on a machine that matters.
 
-A module that you load by hand is gone after a reboot, unless something loads it again.
-
-> **Pause and predict:** One Kubernetes node has the same Linux distribution as the rest of the fleet, but `modinfo overlay` fails only there. Do you look at the Kubernetes manifests, or at the kernel packages?
+> **Pause and predict:** A node lacks a loaded module. You run `sudo modprobe` for it, and the fault is gone. Two weeks later it is back, right after a reboot. What happened, and where does the lasting repair belong?
 
 <details>
 <summary>Check your prediction</summary>
 
-Look at the running kernel and its module directory. Compare `uname -r` with the directories in `/lib/modules`. A common cause is that the module package for the running kernel is missing or was removed. The distribution name does not prove that the kernel that booted and the installed modules belong together, and no manifest can add a module to a host.
+`modprobe` changed only the running kernel. After the reboot the module was not loaded again. A file in `/etc/modules-load.d/` that contains the module name [loads it at every boot](https://man7.org/linux/man-pages/man5/modules-load.d.5.html). If the node was built from an image, put that file into the image; otherwise the next new node has the same fault. Ask one more question first: which program needed the module, and why did it not load it itself?
 </details>
 
 ## 5. Kubernetes-Relevant Kernel Capabilities
@@ -505,7 +503,7 @@ In a cluster, `kubectl get nodes -o wide` shows the kernel version of every node
 <details>
 <summary>Check your prediction</summary>
 
-Check the running kernel of every node, not the image name. The pool with 4.18 does not meet the requirement, so kube-proxy would not start there in this mode. Upgrade or replace that pool first, or keep iptables mode until you have. Then try the new mode on a small part of the 6.8 pool and test Service traffic before you continue. An ordinary workload with a kernel requirement is easier: you can use node labels so that the scheduler places it only on nodes that qualify.
+Check the running kernel of every node, not the image name. The pool with 4.18 does not meet the requirement, so kube-proxy would not start there in this mode. A backport does not help in this case, because kube-proxy compares the version number itself. Upgrade or replace that pool first, or keep iptables mode until you have. Then try the new mode on a small part of the 6.8 pool and test Service traffic before you continue. An ordinary workload with a kernel requirement is easier: you can use node labels so that the scheduler places it only on nodes that qualify.
 </details>
 
 ## Patterns & Anti-Patterns
@@ -1018,7 +1016,7 @@ rm -r /tmp/kernel-lab
 - [Kernel documentation: tainted kernels](https://docs.kernel.org/admin-guide/tainted-kernels.html)
 - [`bootup(7)`: the boot process with systemd](https://man7.org/linux/man-pages/man7/bootup.7.html)
 - [`systemd-analyze(1)`](https://man7.org/linux/man-pages/man1/systemd-analyze.1.html)
-- [`lsmod(8)`](https://man7.org/linux/man-pages/man8/lsmod.8.html), [`modinfo(8)`](https://man7.org/linux/man-pages/man8/modinfo.8.html), [`modprobe(8)`](https://man7.org/linux/man-pages/man8/modprobe.8.html), and [`modprobe.d(5)`](https://man7.org/linux/man-pages/man5/modprobe.d.5.html)
+- [`lsmod(8)`](https://man7.org/linux/man-pages/man8/lsmod.8.html), [`modinfo(8)`](https://man7.org/linux/man-pages/man8/modinfo.8.html), [`modprobe(8)`](https://man7.org/linux/man-pages/man8/modprobe.8.html), [`modprobe.d(5)`](https://man7.org/linux/man-pages/man5/modprobe.d.5.html), and [`modules-load.d(5)`](https://man7.org/linux/man-pages/man5/modules-load.d.5.html)
 - [`uts_namespaces(7)`](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html)
 - [Wikipedia: Linux kernel, on its monolithic and modular design](https://en.wikipedia.org/wiki/Linux_kernel)
 - [Docker: What is a container?](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
