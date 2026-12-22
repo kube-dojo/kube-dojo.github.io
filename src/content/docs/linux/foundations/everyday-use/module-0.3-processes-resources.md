@@ -673,7 +673,7 @@ Run `top` and look at the same PID. The `%CPU` in `ps` is the CPU time used divi
 
 The exercise uses harmless processes that you start yourself. Parts 1–4 build the routine on a process you know. Part 5 gives you three jobs whose behavior you do not know. Parts 6–8 apply the same habit to disk space, PID 1 and job control.
 
-**Environment**: Use a practice machine: a VM, a WSL instance, or your own Linux installation. Run everything in one interactive shell session, because later parts reuse variables from earlier ones. Do not use a shared machine. The exercise keeps its files in a new directory that it creates itself, and it sends signals only to processes whose PIDs it has recorded.
+**Environment**: Use a practice machine: a VM, a WSL instance, or your own Linux installation. Run everything in one interactive shell session, because later parts reuse variables from earlier ones. Do not use a shared machine. The exercise keeps its files in a new directory that it creates itself, and it sends signals only to processes and jobs that it started itself.
 
 #### Part 1: Start a Background Process
 
@@ -895,7 +895,7 @@ sudo du -xh --max-depth=1 /var | sort -rh | head -5
 lsblk
 ```
 
-Compare the two answers for `/var/lib`. The commands differ only in `sudo`, so the difference is what `du` could not read without root, and the redirect hid that it was missing. The first line of each list is the total for `/var` itself. Both stay on one filesystem; if `df -h` shows another one mounted below `/var`, survey it separately.
+Compare the two answers for `/var/lib`. The commands differ only in `sudo`, so the difference is what `du` could not read without root, and the redirect hid that it was missing. On the Ubuntu 24.04 test machine the two answers were `800M` and `3.6G`. The first line of each list is the total for `/var` itself. Both stay on one filesystem; if `df -h` shows another one mounted below `/var`, survey it separately.
 
 </details>
 
@@ -1011,7 +1011,7 @@ jobs
 
 If the shell still has older jobs, the numbers differ; use the ones that `jobs` shows. `killall sleep` would be shorter, but it also ends every other `sleep` you are allowed to signal, including one in another session or a script. Job numbers and recorded PIDs reach only what you started.
 
-After the `kill`, Bash reports each job as `Terminated`, and the next `jobs` prints nothing.
+Bash reports each ended job as `Terminated` once, either before a prompt or in the output of `jobs`. After that, `jobs` prints nothing.
 
 </details>
 
