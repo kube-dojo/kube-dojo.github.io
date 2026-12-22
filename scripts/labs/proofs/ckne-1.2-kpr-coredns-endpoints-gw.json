@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "3c1b07be5cd6911144b062c72473f1fc0fbc99780277b7f27ce25bdc7f97e771",
+  "page_sha256": "bc5c77ca79fadfd8614ebe0183b4e70db3073f74858644c50bfd6cb7eea9aa24",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 498,
+      "line": 505,
       "lang": "bash",
       "sha256": "162f2cebc862e22f888fab65bc99809918c22b0ac9f4f8fd4bb24c458c108769",
       "statements": 5,
@@ -32,7 +32,7 @@
     {
       "n": 2,
       "heading": "Task 1: Find Who Translates a Service",
-      "line": 568,
+      "line": 575,
       "lang": "bash",
       "sha256": "e553f5bac393f7496bce825e399de4411f5d0eb0880765db1268ee43b0a90092",
       "statements": 13,
@@ -62,7 +62,7 @@
     {
       "n": 3,
       "heading": "Task 1: Find Who Translates a Service",
-      "line": 660,
+      "line": 667,
       "lang": "bash",
       "sha256": "f955aec67acb36de404f20dd784b5efa2e73fbc6b9fc0d34784139368be69dd3",
       "statements": 9,
@@ -89,7 +89,7 @@
     {
       "n": 4,
       "heading": "Task 1: Find Who Translates a Service",
-      "line": 686,
+      "line": 693,
       "lang": "bash",
       "sha256": "ab292f613fd3d1f583a46da4afbef449aca67e8032f2124bd496d6591f8f5db5",
       "statements": 5,
@@ -107,7 +107,7 @@
     {
       "n": 5,
       "heading": "Task 2: Switch kube-proxy to nftables Mode",
-      "line": 719,
+      "line": 726,
       "lang": "bash",
       "sha256": "add7a8b0b93b6699939d313dca7bbf7608fc9af14e4a44eea1d8ea6f43d5c6c4",
       "statements": 5,
@@ -124,10 +124,10 @@
     {
       "n": 6,
       "heading": "Task 2: Switch kube-proxy to nftables Mode",
-      "line": 733,
+      "line": 740,
       "lang": "bash",
-      "sha256": "ac805a08560880b0423a6ad665d80289440b12a7932c6a510654b117923ed756",
-      "statements": 7,
+      "sha256": "187d0fe095a8c1c9a0c82f84de9f75d62bba52ec8a3081e9cd73de8d0dbac9da",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "-control-plane: table ip kube-proxy",
@@ -136,7 +136,9 @@
         ". tcp . 80 : goto service-",
         "net-lab/web/tcp/",
         "KUBE-SVC chains left in iptables: 0",
-        "answered from the node: 3 of 3"
+        "answered from the node: 3 of 3",
+        "-control-plane: KUBE-SVC chains left in iptables: 0",
+        "3 flow entries have been shown"
       ],
       "verify": [
         "[[ $(for p in $(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name); do svclab -n kube-system logs \"$p\"; done | grep -c 'Using nftables Proxier') -eq 2 ]]",
@@ -146,7 +148,7 @@
     {
       "n": 7,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 782,
+      "line": 791,
       "lang": "bash",
       "sha256": "05f8fbd913909bba6e8e27465aa1931fca3a1c9a04a908a9685cbd9bb5c41b56",
       "statements": 8,
@@ -169,7 +171,7 @@
     {
       "n": 8,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 811,
+      "line": 820,
       "lang": "bash",
       "sha256": "5c4f106bdf205688203e2193bd1036aac7c230f547c8c33634a85480bf83253f",
       "statements": 12,
@@ -195,7 +197,7 @@
     {
       "n": 9,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 848,
+      "line": 857,
       "lang": "bash",
       "sha256": "ef82ea805f1739653cebb9fbf0818f4e3e3e19c53911e19d0dd357592daeafa9",
       "statements": 2,
@@ -210,7 +212,7 @@
     {
       "n": 10,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 897,
+      "line": 906,
       "lang": "bash",
       "sha256": "0131a571f5f75efd56c3bb5b3ab9b0c963340fb5e9db52da91b68f7385d50dfe",
       "statements": 5,
@@ -230,16 +232,17 @@
     {
       "n": 11,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 942,
+      "line": 951,
       "lang": "bash",
-      "sha256": "0b8bfe8d7b6a6e41db39dac73693f0f8732826b49ccb873ea95e62be9197a2bb",
-      "statements": 10,
+      "sha256": "9335efefc742e3f7e3b100d268f577ee5fbc4d44f94e4565a91e3443903014b1",
+      "statements": 11,
       "run": "required",
       "expect_output": [
         "solo NodePort: ",
         "Local via the worker: source kept",
         "Cluster via the control plane: source rewritten",
-        "solo: health check node port now "
+        "solo: health check node port now ",
+        "Local via the control plane: no answer from"
       ],
       "verify": [
         "[[ $(svclab get service solo -o jsonpath='{.spec.externalTrafficPolicy}') == Local ]]",
@@ -249,7 +252,7 @@
     {
       "n": 12,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 976,
+      "line": 986,
       "lang": "bash",
       "sha256": "249587578037ede16b6062ed10bcc88e4cd9c0215da2c50b347c3c7c6c86728b",
       "statements": 1,
@@ -261,7 +264,7 @@
     {
       "n": 13,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 984,
+      "line": 994,
       "lang": "bash",
       "sha256": "3b7534b0cd9bf2098f64c6950ea2a252c62fb3b61dcc1e3ce4fd80677f4b6313",
       "statements": 3,
@@ -277,9 +280,9 @@
     {
       "n": 14,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1001,
+      "line": 1011,
       "lang": "bash",
-      "sha256": "cc26caba7e67c52455f20c6ced2fc519651195a287b71a614022634bbf9bd8e1",
+      "sha256": "898991aee730158417a9674faa65f548fbe71e65bc0916e11959c3d9ca166fa7",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -299,7 +302,7 @@
     {
       "n": 15,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1094,
+      "line": 1105,
       "lang": "bash",
       "sha256": "7fe33078fcf6dc0a8b4b36776383036bf075b261ae81804f3cc012b2ae8ffa6c",
       "statements": 3,
@@ -317,9 +320,9 @@
     {
       "n": 16,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1113,
+      "line": 1124,
       "lang": "bash",
-      "sha256": "9ce8548fa368528df0a7d01372a399516a24a6dccbe89111cca41c8936771ba9",
+      "sha256": "71b2bec0d76c6fcb77f0d962642da97cc505701144ace1b69eb7fea09156518c",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -342,10 +345,10 @@
     {
       "n": 17,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1145,
+      "line": 1156,
       "lang": "bash",
-      "sha256": "6e1abd3d253809ada56d30b950c008152395f40d147fb8936f88571c71d21c61",
-      "statements": 3,
+      "sha256": "f929ac8ca0cb4325e4396afa58db4eaa5ad8df068edd213568f03fac08f03f12",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "configmap/coredns configured"
@@ -354,9 +357,9 @@
     {
       "n": 18,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1173,
+      "line": 1184,
       "lang": "bash",
-      "sha256": "22d990410d2e3e3353d9bbb77f9ecb21b90636269bdf8baf8e3e6c12101787cc",
+      "sha256": "c029e899ea90725e31c3c38acb5d6c50dc15839f0531cc3af5a38fd8bc47d3e7",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -378,7 +381,7 @@
     {
       "n": 19,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1192,
+      "line": 1203,
       "lang": "bash",
       "sha256": "5913c3225b1a695b4239b9f7b9652231f158467b72de1f665280e5ea82193c24",
       "statements": 4,
@@ -396,14 +399,14 @@
     {
       "n": 20,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1223,
+      "line": 1234,
       "lang": "bash",
-      "sha256": "0eff938fca7bb60671b71d05ed8d1fc839138be0fee1c2e4a1a94729df9e8f58",
-      "statements": 2,
+      "sha256": "733d8c3e5b32f24aa8690ed45fb9ec96b41c01e72d305935c94c94b8209fc83d",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "configmap/coredns configured",
-        ": 2 x Reloading complete",
+        ": 1 x Reloading complete",
         "deployment.apps/coredns restarted",
         "deployment \"coredns\" successfully rolled out"
       ],
@@ -414,15 +417,16 @@
     {
       "n": 21,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1237,
+      "line": 1248,
       "lang": "bash",
-      "sha256": "5bea30ad6446c498b7835a34f3f1806d9408ecaf2d79e2bc0a2e95150d24b32a",
-      "statements": 4,
+      "sha256": "88b0c15357dad7d59485c47092064b107d228d39c96a31eea47ba9a550a9bb3c",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "legacy.lab.internal: ''",
+        "legacy.lab.internal ''",
         "pod \"corefile-check\" deleted",
-        "configmap \"corefile-check\" deleted"
+        "configmap \"corefile-check\" deleted",
+        ": web '10.96."
       ],
       "verify": [
         "[[ $(svclab exec client -- dig +short web.net-lab.svc.cluster.local) == \"$SVCLAB_SVC\" ]]",
@@ -432,7 +436,7 @@
     {
       "n": 22,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1271,
+      "line": 1283,
       "lang": "bash",
       "sha256": "f9645269ab3f75e646b3305a02e13466a7988ae4fcb048dc233cef6048246444",
       "statements": 1,
@@ -446,10 +450,10 @@
     {
       "n": 23,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1328,
+      "line": 1340,
       "lang": "bash",
-      "sha256": "c8998621b0802459e6b649d3f76c9c0ecedec4ebc525aa0ffc702d9f99cbcbbd",
-      "statements": 10,
+      "sha256": "fafe09ff763efb395d7d1f84125b073574872b05ec8164d2fed46f7575e6dacb",
+      "statements": 11,
       "run": "required",
       "expect_output": [
         "condition met",
@@ -459,7 +463,9 @@
         "zone=zone-b ready=false serving=false terminating=false",
         "zone=zone-a ready=true serving=false terminating=false",
         "zone=zone-b ready=true serving=false terminating=false",
-        "avail: no ready endpoint answered"
+        "avail: the request failed; the error is above",
+        "control, web answers: web-",
+        "curl: ("
       ],
       "verify": [
         "[[ $(svclab exec client -- dig +short avail-peers.net-lab.svc.cluster.local | wc -l) -eq 2 ]]",
@@ -469,7 +475,7 @@
     {
       "n": 24,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1365,
+      "line": 1378,
       "lang": "bash",
       "sha256": "82e618e49f6d4f94f44cc623c734d5fa75931bf0763bed588ab5757837bc008b",
       "statements": 2,
@@ -482,7 +488,7 @@
     {
       "n": 25,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1380,
+      "line": 1393,
       "lang": "bash",
       "sha256": "b8fe8b549592c48c2255113da046e77a5425d976e080ffadc8bf85fbfa7fc083",
       "statements": 9,
@@ -502,7 +508,7 @@
     {
       "n": 26,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1407,
+      "line": 1420,
       "lang": "bash",
       "sha256": "4d1e5ab93372e382091c44d2c40340fac53103dee748347b4b352f3a5159d7ef",
       "statements": 1,
@@ -514,7 +520,7 @@
     {
       "n": 27,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1418,
+      "line": 1431,
       "lang": "bash",
       "sha256": "85032f7346b067fc2a404a0c80982e226fe603f872a8f99fd8347692331f746a",
       "statements": 2,
@@ -530,10 +536,10 @@
     {
       "n": 28,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1436,
+      "line": 1449,
       "lang": "bash",
-      "sha256": "2ed265c40296975e905bf5aaa8fc981b7d78e53bee20cc0f4ce53823cf4f6035",
-      "statements": 7,
+      "sha256": "e8bdf16e233bedbbfc5d7e77b3696a74650031bd8587822bef461a9920b5c762",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "avail Pod in zone-a: avail-",
@@ -551,7 +557,7 @@
     {
       "n": 29,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1457,
+      "line": 1478,
       "lang": "bash",
       "sha256": "a33c8acb8f9d65bf2642313aad9b2bff7311614bf001b0860b8be2c31db40958",
       "statements": 9,
@@ -573,7 +579,7 @@
     {
       "n": 30,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1490,
+      "line": 1511,
       "lang": "bash",
       "sha256": "573f5875a0bebe5b18a63678dde64907103179ea58f8b9e5fd854dec2dac9687",
       "statements": 3,
@@ -587,9 +593,9 @@
     {
       "n": 31,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1549,
+      "line": 1570,
       "lang": "bash",
-      "sha256": "46e39f5acc52601d8f2f4d5773d8cabbfd9d4b0090d8b3f2fd06e04fde742253",
+      "sha256": "c3ead28da8a95bf7b3c9578317b4108200e8f23a85764c4a49f85537f927fd7c",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -597,16 +603,19 @@
         "gateway.gateway.networking.k8s.io/lab-gw condition met",
         "lab-gw   lab-eg   10.250.0.",
         "Accepted=False NotAllowedByListeners",
-        "ResolvedRefs=False RefNotPermitted"
+        "ResolvedRefs=False RefNotPermitted",
+        "parent=lab-gw",
+        "generation="
       ],
       "verify": [
-        "declare -F svclab_route >/dev/null"
+        "declare -F svclab_route >/dev/null",
+        "[[ $(svclab get httproute app -o jsonpath='{.status.parents[0].conditions[?(@.type==\"Accepted\")].observedGeneration}') == $(svclab get httproute app -o jsonpath='{.metadata.generation}') ]]"
       ]
     },
     {
       "n": 32,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1575,
+      "line": 1596,
       "lang": "bash",
       "sha256": "f4b2caace7dbc2e3383ec1af729fe0cd7cd0951ad405df631548b0f4dd5146c2",
       "statements": 1,
@@ -618,7 +627,7 @@
     {
       "n": 33,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1586,
+      "line": 1607,
       "lang": "bash",
       "sha256": "8e6c061838652b6d34c904af775e8bd0cefe7aa5abcbc626f42bb42ed3477823",
       "statements": 6,
@@ -634,7 +643,7 @@
     {
       "n": 34,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1617,
+      "line": 1638,
       "lang": "bash",
       "sha256": "066c24be5aec990a59c05f9ae2b8f710b5410becca1e29378dbd8191a30fa7d1",
       "statements": 1,
@@ -646,7 +655,7 @@
     {
       "n": 35,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1635,
+      "line": 1656,
       "lang": "bash",
       "sha256": "a8780c10282e2a416e99b0a732ee078d16470d4e25fc1733fbc64abaee835830",
       "statements": 11,
@@ -669,7 +678,7 @@
     {
       "n": 36,
       "heading": "Task 7: Split Traffic on Your Own",
-      "line": 1665,
+      "line": 1686,
       "lang": "bash",
       "sha256": "1da64c473428aed5eff1429cf99e7f54c23201dd393699b0ce8e21e742a28a1e",
       "statements": 1,
@@ -681,29 +690,32 @@
     {
       "n": 37,
       "heading": "Task 7: Split Traffic on Your Own",
-      "line": 1673,
+      "line": 1694,
       "lang": "bash",
-      "sha256": "71323e24e3f90f88f63038ab88b1c1aacd4caa95ae0f6e202cc8d02e2d220029",
-      "statements": 3,
+      "sha256": "16a4ab9dab265c525513d360abf8a77331aa72f313adc2e278de8f965a9d769f",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "Accepted=True Accepted",
         "ResolvedRefs=True ResolvedRefs",
         " web",
-        " catalog"
+        " catalog",
+        "weights of the last rule: web=9 catalog=1",
+        "/shop still works: shop"
       ],
       "verify": [
         "[[ $(awk '{s += $1} END {print s + 0}' <<<\"$svclab_split\") -eq 100 ]]",
         "[[ $(wc -l <<<\"$svclab_split\") -eq 2 ]]",
-        "(( $(awk '$2 == \"catalog\" {print $1}' <<<\"$svclab_split\") >= 1 && $(awk '$2 == \"catalog\" {print $1}' <<<\"$svclab_split\") <= 30 ))"
+        "(( $(awk '$2 == \"catalog\" {print $1}' <<<\"$svclab_split\") >= 1 && $(awk '$2 == \"catalog\" {print $1}' <<<\"$svclab_split\") <= 30 ))",
+        "[[ $(svclab get httproute app -o jsonpath='{.status.parents[0].conditions[?(@.type==\"Accepted\")].observedGeneration}') == $(svclab get httproute app -o jsonpath='{.metadata.generation}') ]]"
       ]
     },
     {
       "n": 38,
       "heading": "Cleanup",
-      "line": 1721,
+      "line": 1744,
       "lang": "bash",
-      "sha256": "e88b4c092fd429a8d73421ac365e9edb927266e38da96595d00436f20bafb80d",
+      "sha256": "9977b653f426f19d41a556b800bc9f3990d4ebc04c689e7026279c393eec2881",
       "statements": 2,
       "run": "required",
       "expect_output": [
