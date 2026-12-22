@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "cca00a696ce2706601587bdee96badf017da75ae5232f0eb1f5bcb8bf692f20b",
+  "page_sha256": "426e64d183b50e54b8e8f5e8e2fe133afc7a1be99cd22e614c7364497ee79d10",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [

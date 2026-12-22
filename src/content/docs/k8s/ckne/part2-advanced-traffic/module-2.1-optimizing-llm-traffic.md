@@ -308,7 +308,7 @@ Work out where the first attempt stopped:
 
 Envoy Gateway does not retry unless you configure it. When you do, its default conditions include any `503` as well as connection failures, so for generation routes name the conditions explicitly and keep them to failures that happen before the request is sent. A per-attempt timeout does not rescue a stream either: in Envoy, it applies only until the response starts.
 
-The lab configures no retries. Everything in this subsection is reasoning from the HTTP standard and the gateway's documentation, not a result you will see there.
+The lab configures no retries, so the retry advice here is reasoning from the HTTP standard and the gateway's documentation. Tasks 6 and 7 do show some of the failures themselves: a cut stream, a `504` and both kinds of `429`.
 
 ---
 

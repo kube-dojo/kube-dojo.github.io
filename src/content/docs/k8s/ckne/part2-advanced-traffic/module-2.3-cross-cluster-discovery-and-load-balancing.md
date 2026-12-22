@@ -219,7 +219,7 @@ How a cluster provides the `clusterset.local` answer depends on the implementati
 | What you get | A ClusterIP that belongs to the importing cluster, on a derived Service | In [this track's trial run](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.3-3.1.md), the exporting cluster's own ClusterIP |
 | Turned on by | `clustermesh.mcsapi.enabled=true`, plus `clustermesh.mcsapi.corednsAutoConfigure.enabled=true` or a manual CoreDNS change | `subctl join`, which installs Lighthouse |
 
-This module's lab runs the Cilium column. To run the Submariner column, follow the exercise in [Hybrid Cloud Connectivity](/on-premises/resilience/module-8.2-hybrid-connectivity/#hands-on-exercise-cross-cluster-service-discovery): it joins two kind clusters, exports a Service from one and calls it from the other.
+This module's lab runs the Cilium column. To run the Submariner column, follow the exercise in [Hybrid Cloud Connectivity](/on-premises/resilience/module-8.2-hybrid-connectivity/#hands-on-exercise-cross-cluster-service-discovery): it joins two kind clusters, exports a Service from one and calls it from the other. Use a separate shell for it, because it defines its own `ka` and `kb`.
 
 If two exports of the same Service disagree, for example about session affinity, the API does not reject either one. It sets a `Conflict` condition on the `ServiceExport` objects and the oldest export wins. So `kubectl get serviceexport <name> -o yaml` in the **exporting** cluster is the first command when an import looks wrong, not the last.
 
