@@ -72,9 +72,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          # The checkout the lab job tests, with the history the merge base
-          # needs. File contents outside scripts/labs/ stay on the server.
-          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.sha }}
+          # The default ref, the pull request merged into main, so that this job
+          # also works for a branch that is older than the script. The history
+          # is for the merge base; file contents outside scripts/labs/ stay on
+          # the server.
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/labs
