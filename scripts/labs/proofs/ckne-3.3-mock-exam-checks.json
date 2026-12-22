@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md",
-  "page_sha256": "17a700ada6910e4978bfcc52562450a78711906c8ab10ed0c326dc07e160577a",
+  "page_sha256": "07101dbf1d0cb2d0f9af0fe6e783e67f70d7fca860cd4ae92e02d91c6760ec80",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -78,7 +78,7 @@
       "heading": "Setup",
       "line": 946,
       "lang": "bash",
-      "sha256": "47851a494812ac2354f772b0bfab4694a9347245ac169748d6cd42c54ab6a924",
+      "sha256": "b1186915bd7da2e960be5dcb092aff83c7d3917237a34ec3eff8c976807f4522",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -142,7 +142,7 @@
         "! mock_check 1"
       ],
       "verify": [
-        "mock_check 1"
+        "mock_wait 60 'task 1' mock_check 1; mock_check 1"
       ],
       "expect_output": [
         "plugin type=\"old-bridge\" failed",
@@ -154,14 +154,14 @@
       "heading": "Task 2: A Second Interface Without Enough Addresses",
       "line": 1177,
       "lang": "bash",
-      "sha256": "543f1a66725ee83e20531fb3815a2c43e8213c5807246f652a6bb9838829732a",
+      "sha256": "6f6bc3982f0d60125970d08987009763530580960bfb7ec809468d15238b2700",
       "statements": 5,
       "run": "required",
       "preconditions": [
         "! mock_check 2"
       ],
       "verify": [
-        "mock_check 2"
+        "mock_wait 60 'task 2' mock_check 2; mock_check 2"
       ],
       "expect_output": [
         "no IP addresses available in range set"
@@ -179,7 +179,7 @@
         "! mock_check 3"
       ],
       "verify": [
-        "mock_check 3"
+        "mock_wait 60 'task 3' mock_check 3; mock_check 3"
       ],
       "expect_output": [
         "RTNETLINK answers: Invalid argument",
@@ -199,7 +199,7 @@
         "! mock_check 4"
       ],
       "verify": [
-        "mock_check 4"
+        "mock_wait 60 'task 4' mock_check 4; mock_check 4"
       ],
       "expect_output": [
         "{\"app\":\"invoice\"}",
@@ -218,7 +218,7 @@
         "! mock_check 5"
       ],
       "verify": [
-        "mock_check 5"
+        "mock_wait 60 'task 5' mock_check 5; mock_check 5"
       ],
       "expect_output": [
         "rewrite name exact db.legacy.example",
@@ -237,7 +237,7 @@
         "! mock_check 6"
       ],
       "verify": [
-        "mock_check 6"
+        "mock_wait 60 'task 6' mock_check 6; mock_check 6"
       ],
       "expect_output": [
         "ready=true",
@@ -256,7 +256,7 @@
         "! mock_check 7"
       ],
       "verify": [
-        "mock_check 7"
+        "mock_wait 60 'task 7' mock_check 7; mock_check 7"
       ],
       "expect_output": [
         "Accepted=True",
@@ -275,7 +275,7 @@
         "! mock_check 8"
       ],
       "verify": [
-        "mock_check 8"
+        "mock_wait 60 'task 8' mock_check 8; mock_check 8"
       ],
       "expect_output": [
         "inference:",
@@ -294,7 +294,7 @@
         "! mock_check 9"
       ],
       "verify": [
-        "mock_check 9"
+        "mock_wait 60 'task 9' mock_check 9; mock_check 9"
       ],
       "expect_output": [
         "east-worker established",
@@ -314,7 +314,7 @@
         "! mock_check 10"
       ],
       "verify": [
-        "mock_check 10"
+        "mock_wait 60 'task 10' mock_check 10; mock_check 10"
       ],
       "expect_output": [
         "ready: stock answers from west and prices from east"
@@ -332,7 +332,7 @@
         "! mock_check 11"
       ],
       "verify": [
-        "mock_check 11"
+        "mock_wait 60 'task 11' mock_check 11; mock_check 11"
       ],
       "expect_output": [
         "ready: the policy decides in both directions"
@@ -350,7 +350,7 @@
         "! mock_check 12"
       ],
       "verify": [
-        "mock_check 12"
+        "mock_wait 60 'task 12' mock_check 12; mock_check 12"
       ],
       "expect_output": [
         "Wireguard",
@@ -370,7 +370,7 @@
         "! mock_check 13"
       ],
       "verify": [
-        "mock_check 13"
+        "mock_wait 60 'task 13' mock_check 13; mock_check 13"
       ],
       "expect_output": [
         "RefNotPermitted",
@@ -389,7 +389,7 @@
         "! mock_check 14"
       ],
       "verify": [
-        "mock_check 14"
+        "mock_wait 60 'task 14' mock_check 14; mock_check 14"
       ],
       "expect_output": [
         "cluster.local/ns/ledger/sa/acounting"
@@ -407,7 +407,7 @@
         "! mock_check 15"
       ],
       "verify": [
-        "mock_check 15"
+        "mock_wait 60 'task 15' mock_check 15; mock_check 15"
       ],
       "expect_output": [
         "\"source_app\":\"forklift\"",
@@ -423,14 +423,14 @@
       "heading": "Task 16: Find the Slow Service",
       "line": 1747,
       "lang": "bash",
-      "sha256": "c0092aa0690d0532a8c3141c5c2b35c393619c256175b5d2a9d71afea4e7f3e9",
-      "statements": 8,
+      "sha256": "472edd33e3aec954304dce6e0daddb01d62a2396769c26aa9cdba24c4ac4fef7",
+      "statements": 10,
       "run": "required",
       "preconditions": [
         "! mock_check 16"
       ],
       "verify": [
-        "mock_check 16"
+        "mock_wait 60 'task 16' mock_check 16; mock_check 16"
       ],
       "expect_output": [
         "ms  pricing.shop",
@@ -440,7 +440,7 @@
     {
       "n": 24,
       "heading": "Grade Your Exam",
-      "line": 1772,
+      "line": 1777,
       "lang": "bash",
       "sha256": "801bc7ab43ee422fa7ed272b231bc9efeaa8e2b90b36f6e6a675f7c320ec95e3",
       "statements": 1,
@@ -452,7 +452,7 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1811,
+      "line": 1816,
       "lang": "bash",
       "sha256": "3059e4c302e24df6542d9c8321eb192ec184a6ee1560d556b373a6608eb88430",
       "statements": 2,

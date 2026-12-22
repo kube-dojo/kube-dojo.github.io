@@ -57,7 +57,7 @@ A mock score is not a prediction. It tells you which skills held up under time a
 1. **Set up first, then start the clock.** Setup is not part of the 120 minutes. Run its blocks without studying them, because they contain the faults.
 2. **Use only the allowed documentation:** `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io` and `istio.io/latest/docs`. [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/#the-allowed-resources) lists the rules. For cert-manager and the Inference Extension, which are not on that list, each task gives you the names you need.
 3. **Pace yourself in three passes.** The minutes on each task add up to 110 and leave 10 for a last check. When a task reaches its limit, note where you are and go on. No task depends on another, so you can take them in any order.
-4. **Leave the hints and solutions closed.** If you are stuck on your first attempt and learn more from a nudge than from a score, open the hint, and count that part as missed.
+4. **Leave the hints and solutions closed.** On a first attempt a nudge can teach you more than a score. If you open a hint, count that task as missed.
 5. **Check your own work, not with the checker.** The exam gives you no grader. Send the request, read the status, and run `mock_check all` only when time is up.
 
 Two habits prevent expensive mistakes here. Read which cluster a task names before you type, because `east` and `west` are separate commands. And change only what the task asks for: some checks also look at what had to stay the same.
@@ -1066,14 +1066,14 @@ part_15a() { mock_finding depot blocked-client forklift && mock_kept east depot 
 part_15b() { mock_finding depot missing-name-client planner && mock_finding depot missing-name warehose.depot.svc.cluster.local; }
 mock_jaeger() { east get --raw "/api/v1/namespaces/monitoring/services/jaeger:16686/proxy/api/$1" 2>/dev/null; }
 part_16a() {
-  local mark=check-$RANDOM$RANDOM i
-  for i in 1 2 3; do [[ $(mock_get east shop tester "http://web.shop:8080/$mark") == 200* ]] || no 'web does not answer' || return; done
-  mock_wait 25 traces mock_sampled "$mark" >/dev/null 2>&1 || no 'Jaeger does not have a trace with all four services for each of three new requests'
+  local since i; since=$(date -u +%FT%T.%NZ)
+  for i in 1 2 3; do [[ $(mock_get east shop tester http://web.shop:8080/) == 200* ]] || no 'web does not answer' || return; done
+  mock_wait 25 traces mock_sampled "$since" >/dev/null 2>&1 || no 'Jaeger does not have a trace with all four services for each of three new requests'
 }
-mock_sampled() {
-  mock_jaeger 'traces?service=web.shop&limit=200&lookback=1h' | jq -e --arg mark "$1" '[.data[]? | select(any(.spans[].tags[]?; .value | tostring | contains($mark)))
-    | select([.processes[].serviceName | split(".")[0]] | unique | contains(["cart", "pricing", "stock", "web"]))] | length >= 3'
+mock_summaries() {  # usage: mock_summaries <start time>; the traces of web since then, one JSON object with the services each one touched
+  mock_jaeger "v3/trace-summaries?query.serviceName=web.shop&query.startTimeMin=$1&query.startTimeMax=$(date -u -d '+1 hour' +%FT%TZ)&query.searchDepth=100"
 }
+mock_sampled() { mock_summaries "$1" | jq -e '[.summaries[]? | select([.services[].name | split(".")[0]] | unique | contains(["cart", "pricing", "stock", "web"]))] | length >= 3'; }
 mock_traced() { mock_jaeger "traces/$1" | jq -e '[.data[0].processes[].serviceName | split(".")[0]] | unique | contains(["cart", "pricing", "stock", "web"])'; }
 part_16b() {
   local id; mock_finding shop slow-service pricing || return
@@ -1174,14 +1174,14 @@ For part a, read the events of the waiting Pod to the end of the line. For part 
 <summary>Solution for Task 2</summary>
 
 ```bash
-east -n camera get events --field-selector reason=FailedCreatePodSandBox -o jsonpath='{.items[-1:].message}{"\n"}'
+east -n camera get events --field-selector reason=FailedCreatePodSandBox --sort-by=.lastTimestamp -o jsonpath='{.items[-1:].message}{"\n"}'
 east -n camera patch network-attachment-definition storage-net --type=merge -p '{"spec":{"config":"{\"cniVersion\":\"0.3.1\",\"type\":\"macvlan\",\"master\":\"eth0\",\"mode\":\"bridge\",\"ipam\":{\"type\":\"host-local\",\"ranges\":[[{\"subnet\":\"192.168.77.0/24\",\"rangeStart\":\"192.168.77.10\",\"rangeEnd\":\"192.168.77.50\"}]]}}"}}'
 east -n camera rollout status deployment/recorder --timeout=180s
 east get ciliumnodes -o custom-columns=NODE:.metadata.name,CILIUM:.spec.ipam.podCIDRs && east get nodes -o custom-columns=NODE:.metadata.name,KUBERNETES:.spec.podCIDR
 east -n camera create configmap ipam-report --from-literal=east-worker="$(east get ciliumnode "${MOCK_NAME:?run the Setup blocks first}-east-worker" -o jsonpath='{.spec.ipam.podCIDRs[0]}')"
 ```
 
-The event says `no IP addresses available in range set`: `rangeStart` and `rangeEnd` allow two addresses for three Pods. The attachment definition is only read when a Pod's network is created, so the waiting Pod picks up the new range on its next attempt and the running Pods keep their addresses.
+The event says `no IP addresses available in range set`: `rangeStart` and `rangeEnd` allow two addresses for three Pods. The attachment definition is read when a Pod's network is created. The waiting Pod therefore picks up the new range on its next attempt, and the running Pods keep their addresses.
 
 Part b has a trap. `Node.spec.podCIDR` shows a range that Kubernetes assigned, but this Cilium installation has its own address pool and records each node's share in the `CiliumNode` object. The two differ, and only the second one is in use.
 
@@ -1329,7 +1329,7 @@ east -n web get endpointslices -l kubernetes.io/service-name=checkout -o jsonpat
 
 A readiness probe is what connects "does it work" to "does it get traffic". `/hostname` is a good path to probe because it is what clients call.
 
-The strategy matters here. With a rolling update, Kubernetes waits until the new Pod is ready before it removes the old one. The new Pod never becomes ready, so the old Pod, which has no probe, would keep its place and go on failing requests. `Recreate` removes it first.
+The strategy matters here. This Deployment has one replica, and with the default rolling update Kubernetes keeps the old Pod until the new one is ready. The new Pod never becomes ready, so the old Pod, which has no probe, would keep its place and go on failing requests. `Recreate` removes it first.
 
 For part b, the `preStop` sleep holds the container open while the endpoint change spreads. `terminationGracePeriodSeconds` counts the sleep too, so it has to be longer.
 
@@ -1750,6 +1750,11 @@ kind: Telemetry
 metadata: {name: tracing}
 spec: {tracing: [{providers: [{name: jaeger}], randomSamplingPercentage: 100}]}
 EOF
+for mock_try in {1..40}; do  # the proxies need a moment to learn the new setting
+  east -n shop exec tester -- curl -s -o /dev/null http://web.shop:8080/; sleep 3
+  [[ $(mock_summaries "$(date -u -d '-2 minutes' +%FT%TZ)" | jq '.summaries | length' 2>/dev/null) -ge 3 ]] && break
+done
+mock_summaries "$(date -u -d '-2 minutes' +%FT%TZ)" | jq -c '.summaries[-3:][] | {traceId, spanCount, services: [.services[].name]}'
 mock_wait 120 'new requests produce complete traces' part_16a
 mock_trace=$(printf '%016x%016x' "$((RANDOM * RANDOM + 1))" "$((RANDOM * RANDOM + 1))") && echo "trace: $mock_trace"
 east -n shop exec tester -- curl -s -H "traceparent: 00-$mock_trace-00f067aa0ba902b7-01" http://web.shop:8080/; echo
