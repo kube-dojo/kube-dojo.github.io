@@ -28,7 +28,7 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-CKNE tasks are networking problems, and a networking problem rarely announces its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has a different owner and a different tool. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, it usually tells you where to start.
+CKNE tasks are networking problems, and a networking problem does not announce its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has its own owner and its own first command, as the layer map below shows. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, you can rule layers out before you open anything.
 
 The exam environment has rules of its own. Every task runs on a designated host that you reach over SSH, and the base system you start from has none of the task tools; the CKA and CKAD instructions describe the same host model. The allowed documentation is where CKNE differs from the CKA: it adds the Cilium and Istio sites to the Kubernetes documentation, the Kubernetes Blog and each task's Quick Reference box, and it leaves out the Helm and Gateway API sites that the CKA list includes. None of this is hard, but each of these points can cost you minutes on the day if you meet it there for the first time.
 
@@ -228,7 +228,7 @@ flowchart TD
 | Exit code and meaning (`man curl`) | What it tells you | Where to look next |
 |---|---|---|
 | `6` Could not resolve host | A DNS server answered that the name does not exist, or resolution failed outright; nothing below DNS has been tested | The Pod's `/etc/resolv.conf`, the CoreDNS Pods and the `kube-dns` endpoints, then the Corefile |
-| `7` Failed to connect to host | The name resolved, and the connection was turned away straight away | A Service without ready endpoints first, then the Service's ports; also a REJECT rule in a firewall or policy, or no route to the address. Add `-v` to see the kernel's reason, such as `Connection refused` |
+| `7` Failed to connect to host | The name resolved, and the connection was turned away straight away | A Service without ready endpoints first, then the Service's ports; also a REJECT rule in a firewall, or no route to the address. Add `-v` to see the kernel's reason, such as `Connection refused` |
 | `28` Operation timeout | Something did not answer in time, either the DNS lookup or the connection | Rerun with `-v`. No `Trying <address>:<port>...` line: the name never resolved, so treat it as DNS (CoreDNS, its endpoints, or an egress policy or rule that blocks port 53 to `kube-dns`). A `Trying` line: the name resolved and the connection got no reply, so look at the path: a NetworkPolicy, a node firewall rule, a route |
 | `0` with an HTTP status such as 404 or 503 | DNS and TCP both worked | The layer 7 hop: a Gateway route, a mesh rule or the application itself (add `-w '%{http_code}'`) |
 
@@ -252,7 +252,7 @@ The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-app
 
 A fix belongs to whatever owns the broken state. If the Corefile is wrong, fix the `coredns` ConfigMap, not the client Pod's DNS settings. If a Service selector is wrong, fix the Service, not the Pod labels that other objects may depend on. The repair in the drill follows that rule three times.
 
-Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect". On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. A restart has its own risk: a new Pod that cannot load the Corefile does not become ready, so watch the rollout, and if it stalls, read the new Pod's logs before you change anything else. Endpoint and proxy-rule updates take a few seconds as well, so rerun the contract until its error changes rather than trusting a single run.
+Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect". On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. A restart has its own risk: a new Pod that cannot load the Corefile does not become ready, so watch the rollout, and if it stalls, read the new Pod's logs before you change anything else. Endpoint and proxy-rule updates are not instant either, so rerun the contract until its error changes rather than trusting a single run.
 
 > **Pause and predict:** a contract check returns exit code `28`, and the same request with `-v` shows a `Trying` line for the Service's ClusterIP. You run the same `curl` against one backend Pod's IP and target port from the same client, and it also times out. Which layers can you rule out, and which host do you reach next?
 
@@ -280,7 +280,7 @@ Five minutes is a ceiling, not a booking. Eighteen tasks at five minutes each wo
 
 The cap is the decision point. When a task reaches it and the contract still fails, write down the last error and the layer you were in, `exit` to base, and move on. The note matters: in pass 3 you return with a starting point instead of a blank screen. Because the timer cannot be paused, a stuck task costs the same minutes as a solved one.
 
-Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so even a task that looks like one command costs you the time to reach the host, verify the result and leave. And documentation lookups on a networking task often span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
+Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so even a task that looks like one command costs you the time to reach the host, verify the result and leave. And documentation lookups on a networking task can span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
 
 ---
 
@@ -854,7 +854,7 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 <details>
 <summary>Hint: where to start</summary>
 
-Choose the area before you search. Questions about a procedure, such as 1, usually live under Tasks; questions about an object or a component, such as 2 and 7, live under Concepts or Reference. Search the site for the object's exact name, open one result, and use `Ctrl+F` for the word from the question. The blog is ordered by date.
+Choose the area before you search. For a procedure, such as question 1, start under Tasks; for an object or a component, such as questions 2 and 7, start under Concepts or Reference. Search the site for the object's exact name, open one result, and use `Ctrl+F` for the word from the question. The blog is ordered by date.
 
 </details>
 
