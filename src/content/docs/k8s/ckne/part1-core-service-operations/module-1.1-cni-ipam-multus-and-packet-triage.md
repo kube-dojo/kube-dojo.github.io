@@ -745,21 +745,44 @@ netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 
 Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success. Wait for the file on both nodes, then ask containerd which network it loaded:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails:
 
 ```bash
-for netlab_node in "${NETLAB_CP:?run the Setup block first}" "$NETLAB_WORKER"; do
-  for netlab_try in {1..60}; do
-    docker exec "$netlab_node" test -s /etc/cni/net.d/00-multus.conflist && break
-    sleep 2
-  done
+netlab_stable=0; netlab_prev=
+for netlab_try in {1..150}; do
+  netlab_now=$(for netlab_node in "${NETLAB_CP:?run the Setup block first}" "$NETLAB_WORKER"; do
+    docker exec "$netlab_node" sha256sum /etc/cni/net.d/00-multus.conflist 2>/dev/null || echo "missing on $netlab_node"; done)
+  [[ -n $netlab_now && -n ${NETLAB_WORKER:-} ]] || break
+  if [[ -n $netlab_now && $netlab_now != *missing* && $netlab_now == "$netlab_prev" ]]; then netlab_stable=$((netlab_stable + 1)); else netlab_stable=0; fi
+  netlab_prev=$netlab_now
+  (( netlab_stable >= 5 )) && break
+  sleep 2
+done
+if (( netlab_stable >= 5 )); then
+  echo "Multus configuration present and unchanged on both nodes for 10 seconds"
+else
+  echo "Multus configuration not present and stable on both nodes after about five minutes; last reading:" >&2
+  printf '%s\n' "$netlab_now" >&2
+fi
+for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do
   echo "$netlab_node: $(docker exec "$netlab_node" ls /etc/cni/net.d/ | tr '\n' ' ')"
   docker exec "$netlab_node" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort -u'
+  if ! docker exec "$netlab_node" test -s /etc/cni/net.d/00-multus.conflist; then
+    netlab_pod=$(netlab -n kube-system get pods -l app=multus --field-selector spec.nodeName="$netlab_node" -o name)
+    echo "No Multus configuration on $netlab_node after about five minutes. Its Multus Pod, events and log:" >&2
+    if [[ -n $netlab_pod ]]; then
+      netlab -n kube-system get "$netlab_pod" -o wide >&2
+      netlab -n kube-system describe "$netlab_pod" | sed -n '/^Events:/,$p' >&2
+      netlab -n kube-system logs "$netlab_pod" --all-containers --tail=30 >&2
+    else
+      echo "No Multus Pod is scheduled on $netlab_node." >&2
+    fi
+  fi
 done
-docker exec "$NETLAB_WORKER" cat /etc/cni/net.d/00-multus.conflist
+(( netlab_stable >= 5 )) && docker exec "$NETLAB_CP" test -s /etc/cni/net.d/00-multus.conflist && docker exec "$NETLAB_WORKER" cat /etc/cni/net.d/00-multus.conflist
 ```
 
-Expected results: each node lists `00-multus.conflist 05-cilium.conflist multus.d whereabouts.d`, and `crictl info` names `"cni-loopback"` and `"multus-cni-network"`: containerd loaded Multus's file, the first in name order. The file has `"type": "multus"` and a `delegates` list holding Cilium's configuration, copied from `05-cilium.conflist`.
+Expected results: `Multus configuration present and unchanged on both nodes for 10 seconds`, then each node lists `00-multus.conflist 05-cilium.conflist multus.d whereabouts.d`, and `crictl info` names `"cni-loopback"` and `"multus-cni-network"`: containerd loaded Multus's file, the first in name order. The file has `"type": "multus"` and a `delegates` list holding Cilium's configuration, copied from `05-cilium.conflist`.
 
 Now create the attachment definition and one Pod on each node that requests it. The control-plane Pod tolerates that node's `NoSchedule` taint.
 
@@ -1030,7 +1053,7 @@ netlab_cleanup() {
   unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_CP NETLAB_WORKER NETLAB_AGENT NETLAB_STUCK \
     NETLAB_NET1_A NETLAB_IP_A NETLAB_IP_B NETLAB_SANDBOX NETLAB_PID NETLAB_IFLINK NETLAB_VETH NETLAB_SVC \
     netlab_minor netlab_helm_version netlab_seen netlab_ev netlab_try netlab_ipam netlab_arch netlab_sum netlab_node \
-    netlab_code netlab_cap_pid netlab_cap_out
+    netlab_code netlab_cap_pid netlab_cap_out netlab_alloc netlab_running netlab_pod netlab_stable netlab_prev netlab_now
   unset -f netlab netlab_helm netlab_get netlab_capture netlab_capture_read
 }
 if ! netlab_cleanup; then
@@ -1078,4 +1101,4 @@ All sources were checked on 2026-12-20. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 1.2 (in progress) covers kube-proxy and its eBPF replacement, CoreDNS customization, endpoint availability and the Gateway API, starting from the question this module's lab left open: where the Service translation happened. Until it is published, the [Part 1 overview](/k8s/ckne/part1-core-service-operations/) lists the existing lessons that cover those competencies.
+[Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) covers kube-proxy and its eBPF replacement, CoreDNS customization, endpoint availability and the Gateway API, starting from the question this module's lab left open: where the Service translation happened.

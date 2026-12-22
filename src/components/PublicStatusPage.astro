@@ -45,6 +45,7 @@ const text = {
     noRecent: 'No recent source changes were available while generating this page.',
     noCurrent: 'No pages are currently marked for rework.',
     fallbackNote: 'Flag dates are unavailable in this build; pages are listed in curriculum order.',
+    generated: 'Generated',
     updated: 'Static snapshot generated at build time. Dates come from Git author metadata; source changes do not establish deployment or review acceptance. Recent history may be unavailable in shallow builds. No learner data is collected here.',
   },
   uk: {
@@ -68,9 +69,12 @@ const text = {
     noRecent: 'Під час створення цієї сторінки не було доступних нещодавніх змін вихідних матеріалів.',
     noCurrent: 'Зараз жодну сторінку не позначено для переробки.',
     fallbackNote: 'Дати позначок недоступні в цій збірці; сторінки показано в порядку програми.',
+    generated: 'Створено',
     updated: 'Статичний знімок створено під час збірки. Дати взято з авторських метаданих Git; зміни вихідних матеріалів не підтверджують публікацію чи проходження перевірки. У збірках зі скороченою історією Git нещодавні зміни можуть бути недоступні. Дані учнів тут не збираються.',
   },
 }[locale];
+
+const generatedAt = new Date().toISOString();
 
 const docs = await getCollection('docs');
 const moduleDocs: StatusEntry[] = docs
@@ -260,6 +264,9 @@ function isShallowGitRepo(): boolean {
   <p class="kd-status-eyebrow">{text.eyebrow}</p>
   <h1>{text.title}</h1>
   <p class="kd-status-intro">{text.intro}</p>
+  <p class="kd-status-muted">
+    {text.generated}: <time datetime={generatedAt} data-kd-generated>{generatedAt.slice(0, 16).replace('T', ' ')} UTC</time>
+  </p>
 
   <div class="kd-status-explainer">
     <h2>{text.explainerTitle}</h2>
@@ -288,7 +295,7 @@ function isShallowGitRepo(): boolean {
   </div>
 
   <div class="kd-status-grid">
-    <section>
+    <section data-kd-recent>
       <h2>{text.recentTitle}</h2>
       {
         recent.length > 0 ? (
