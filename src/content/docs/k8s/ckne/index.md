@@ -69,7 +69,7 @@ All required certifications must be active at the same time. If you will not hol
 | Part | Covers | Exam weight | Status |
 |---|---|---|---|
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; Module 0.1 in progress |
-| [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Module 1.1 published, not yet accepted; Module 1.2 in progress |
+| [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
 | Part 2: Advanced Traffic Management | Domain 3 | 20% | Unpublished |
 | Part 3: Network Security, Observability & Mock Exam | Domains 4 and 5, plus a timed rehearsal | 40% | Unpublished |
 
@@ -97,12 +97,12 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
-| Configuring L4 Services | [Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/) | 1.2, in progress |
-| Understanding kube-proxy and CNI Alternatives | [Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/), [Cilium](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | 1.2, in progress |
-| Customizing coreDNS for Services | [DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/), [DNS Deep Dive](/platform/toolkits/infrastructure-networking/networking/module-5.3-dns-deep-dive/) | 1.2, in progress |
-| Troubleshooting Service Network Traffic | [Service Troubleshooting](/k8s/cka/part5-troubleshooting/module-5.6-services/) | 1.2, in progress |
-| Configuring Pod Endpoint Availability | [Endpoints & EndpointSlices](/k8s/cka/part3-services-networking/module-3.2-endpoints/), [Application Probes](/k8s/ckad/part3-observability/module-3.1-probes/) | 1.2, in progress |
-| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | [Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) | 1.2, in progress |
+| Configuring L4 Services | [Services Deep-Dive](/k8s/cka/part3-services-networking/module-3.1-services/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
+| Understanding kube-proxy and CNI Alternatives | [Cluster Networking Data Path](/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path/), [Cilium](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
+| Customizing coreDNS for Services | [DNS & CoreDNS](/k8s/cka/part3-services-networking/module-3.3-dns/), [DNS Deep Dive](/platform/toolkits/infrastructure-networking/networking/module-5.3-dns-deep-dive/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
+| Troubleshooting Service Network Traffic | [Service Troubleshooting](/k8s/cka/part5-troubleshooting/module-5.6-services/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
+| Configuring Pod Endpoint Availability | [Endpoints & EndpointSlices](/k8s/cka/part3-services-networking/module-3.2-endpoints/), [Application Probes](/k8s/ckad/part3-observability/module-3.1-probes/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
+| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | [Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) | [1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/), published, not yet accepted |
 
 ### Domain 3: Advanced Traffic Management (20%)
 

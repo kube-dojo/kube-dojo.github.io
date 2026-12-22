@@ -368,7 +368,9 @@ func main() {
 go run main.go
 ```
 
-An informer changes the model from "ask the server every time" to "maintain a synchronized local view." It performs an initial list, opens a watch stream, stores objects in an indexer, and invokes event handlers when objects are added, updated, or deleted. The lister then reads from the cache, which means a reconciliation loop can inspect related objects without repeatedly querying the API Server. This is one reason Kubernetes can support many controllers at once without every controller hammering etcd through the API layer.
+An informer changes the model from "ask the server every time" to "maintain a synchronized local view." It loads the current objects once, keeps a watch stream open for changes, stores objects in an indexer, and invokes event handlers when objects are added, updated, or deleted. The lister then reads from the cache, which means a reconciliation loop can inspect related objects without repeatedly querying the API Server. This is one reason Kubernetes can support many controllers at once without every controller hammering etcd through the API layer.
+
+How the informer loads the current objects depends on the version. The classic path is an initial LIST followed by a watch from the resource version that the LIST returned. With streaming list, the informer skips the LIST, opens a watch, and receives the existing objects from the API server's watch cache as a stream that ends with a bookmark event ([release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#streaming-list-for-informers)). [Streaming has been Beta and on by default on both the API server and client-go since Kubernetes 1.35](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), and the client falls back to a LIST when the server does not support it. In Kubernetes 1.38, [streaming list for informers is Stable and the `WatchList` and `WatchListClient` feature gates are locked on](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L465). The example below keeps the client-go v0.35.0 pin from the setup step, so against a 1.35 or newer API server it already streams by default. Its informer code is the same on either path, and `WaitForCacheSync` still waits until the initial state is complete.
 
 The cache is not a loophole around correctness; it is a deliberate consistency model. A controller reads from a cache that may be slightly behind the API Server, then writes changes through the API with resource-version-aware semantics. That is acceptable because controllers are level-based: they keep reconciling toward desired state rather than relying on one perfect event. If the cache lags briefly, the next watch event, resync, or queue retry brings the controller back to the latest observable state.
 
@@ -954,7 +956,7 @@ Investigate authorization first because valid authentication only proves the Ser
 <details>
 <summary>Scenario: A junior engineer proposes <code>kubectl get pods -o json</code> every second to monitor Pod phase changes. How do you evaluate that design?</summary>
 
-Reject the polling design for anything beyond a quick local experiment because it repeatedly asks the API Server to list and serialize the same collection. The better pattern is an informer, which performs an initial list, opens a watch stream, and maintains a local cache that can be read through a lister. This reduces API Server and etcd load while still delivering changes promptly. The tradeoff is that the program must follow controller patterns such as cache sync, event handlers, and watch recovery instead of a simple loop.
+Reject the polling design for anything beyond a quick local experiment because it repeatedly asks the API Server to list and serialize the same collection. The better pattern is an informer, which loads the current state once (streamed over the watch and ending with a bookmark, the default since Kubernetes 1.35, or with an initial LIST where streaming is unavailable), keeps a watch stream open, and maintains a local cache that can be read through a lister. This reduces API Server and etcd load while still delivering changes promptly. The tradeoff is that the program must follow controller patterns such as cache sync, event handlers, and watch recovery instead of a simple loop.
 </details>
 
 <details>
@@ -1088,6 +1090,9 @@ The watcher should print a cache sync message before reporting annotation change
 - https://github.com/kubernetes/client-go
 - https://pkg.go.dev/k8s.io/client-go/tools/cache
 - https://pkg.go.dev/k8s.io/client-go/util/workqueue
+- https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L465
+- https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#streaming-list-for-informers
+- https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
 
 ## Next Module
 
