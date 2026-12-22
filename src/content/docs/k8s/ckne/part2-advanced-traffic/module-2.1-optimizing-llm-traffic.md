@@ -173,7 +173,7 @@ It looks like a Service because it does the same first job, selecting Pods by la
 | Which port do you name? | The Service port, mapped to `targetPort` | The Pod's port, in `targetPorts` |
 | What does its status tell you? | EndpointSlices show which endpoints are ready | `status.parents` shows only whether each Gateway accepted the pool and resolved its picker reference, not whether anything is healthy |
 
-`failureMode` states what the gateway should do when the EPP fails to pick an endpoint or does not respond. `FailOpen` means the gateway forwards the request to an endpoint of its own choosing. `FailClose`, the default when the field is unset, means it drops the request. Read that as the API's *intent*, and test it on your own gateway before you rely on it.
+`failureMode` states what the gateway should do when the EPP is, in the API reference's word, "non-responsive". `FailOpen` means the gateway forwards the request to an endpoint of its own choosing. `FailClose`, the default when the field is unset, means it drops the request. Read that as the API's *intent*, and test it on your own gateway before you rely on it.
 
 ### Pointing a route at the pool
 
@@ -1061,7 +1061,7 @@ llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 | Request timeout 3s | `HTTP 200`, then cut off: `curl exit 18` (transfer closed with data outstanding), no `[DONE]` | `HTTP 504` after 3 seconds |
 | Request timeout 60s, idle timeout 2s | Finishes: `HTTP 200`, `curl exit 0`, `[DONE]` | `HTTP 504` after 2 seconds |
 
-If a row on your cluster matches the case before it instead, the proxy had not applied the change yet: run that `llmlab_both` line again.
+If a row on your cluster shows an earlier case's result instead, such as both requests finishing, the proxy had not applied the change yet. Run `llmlab delete backendtrafficpolicy idle-limit`, and then the whole block again; without the delete, the idle limit would still apply to the 3-second case.
 
 Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. The second log shows the difference too: the ended request carries the flag `SI`, stream idle timeout, and the stream carries none. An idle timeout can tell a slow answer from a stuck server only when the client streams, and only once tokens have started. This stream's first token took half a second; with a long queue or prompt it could exceed 2 seconds, and the same limit would cut a healthy stream.
 
@@ -1198,7 +1198,7 @@ llmlab_settle working
 LLMLAB_REPAIR_FIRST=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_FIRST"
 ```
 
-After the repair, all five requests return `200`. No condition changed at any point: the API does not report "this selector matches nothing" on the pool. The pool's `FailOpen` did not come into play either: the picker was reachable and gave an answer, and the answer was a refusal.
+After the repair, all five requests return `200`. No condition changed at any point: the API does not report "this selector matches nothing" on the pool. The pool's `FailOpen` is not about this case either. The API reference describes it for a picker that is non-responsive, and this one responded, with a refusal.
 
 </details>
 
@@ -1234,7 +1234,7 @@ llmlab wait --for=delete pod -l llm-d-router-gateway=sim-pool-epp --timeout=180s
 sleep 5
 llmlab_triage third
 echo "failureMode: $(llmlab get inferencepool sim-pool -o jsonpath='{.spec.endpointPickerRef.failureMode}')"
-echo '--- the plain route during the same outage'
+echo '--- the plain route while the picker is gone'
 llmlab_send 5 short -H 'x-lab-backend: service' | tee "${LLMLAB_DIR:?run the Setup block first}/files/triage-plain.txt"
 ```
 

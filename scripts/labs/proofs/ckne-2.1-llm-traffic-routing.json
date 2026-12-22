@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "c609af3c2db3207c72f11dc953c9ff2f9518e7d6f1503be89d175d56e1e96e1d",
+  "page_sha256": "278ec7865ded775d1e4c93a5c945c808cf19089cc1f8252fc41383c5a9e76b05",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -379,7 +379,7 @@
       "heading": "Task 8: Diagnose Three Faults",
       "line": 1232,
       "lang": "bash",
-      "sha256": "b8f67e290d1e77fdab252a777ce685b0cb87cae55c5484cf1c7f01216ff611e6",
+      "sha256": "a8e73fd0c9820197cebf1633ee810852c56199d6566f75e266abf3c0777ae32e",
       "statements": 7,
       "run": "required",
       "expect_output": [
