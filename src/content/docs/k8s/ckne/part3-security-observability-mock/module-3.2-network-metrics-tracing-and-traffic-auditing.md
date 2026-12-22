@@ -302,7 +302,7 @@ A `503` in this log can mean many things. The **response flags** say what the pr
 | `DC` | The downstream side closed the connection | The caller gave up first | yes |
 | `DI` | A delay was injected | Somebody's fault injection test | yes |
 | `UO` | Overflow, `503` | A circuit breaker in a `DestinationRule`: too many connections or pending requests | no |
-| `URX` | The retry limit was reached | It comes together with the flag of the failed tries | see Task 12 |
+| `URX` | The retry limit was reached | Every try failed; it stands next to the flag of the tries, as in `URX,UF` | yes |
 | `RL` | Rate limited at this proxy, `429` | A local rate limit | no |
 
 *The rows marked "no" are from Envoy's reference and were not produced in the lab.*
@@ -1881,8 +1881,8 @@ obslab -n shop patch networkpolicy payments-in --type=json -p '[
     "ports":[{"protocol":"TCP","port":15090}]}}]'
 ```
 
-1. The customer gets a 503 after several seconds. The delay already points to connection attempts that time out.
-2. The gateway and `web` pass the 503 back with the flag `-`. The proxy beside `orders` logs `UF` for its call to `payments`. It knows most, because it tried to connect.
+1. The customer gets a 503 after about 6 seconds. The delay already points to connection attempts that time out.
+2. The gateway and `web` pass the 503 back with the flag `-`. The proxy beside `orders` logs `URX,UF` for its call to `payments`, with `connection_timeout` in `details`. It knows most, because it tried to connect. It tried three times, the first try and Istio's two retries, and waited 2 seconds each time, the `connectTimeout` of this mesh. That makes the 6 seconds.
 3. The flow log has the reason: SYN packets from `orders` to `payments` with `Policy denied DROPPED`. The policy admits Pods with the label `app: order`, and the Pods carry `app: orders`.
 4. One word in the selector repairs the shop.
 
@@ -1909,9 +1909,10 @@ Before you clean up, record what ran:
 
 ```bash
 obslab get pods -A -o jsonpath='{range .items[*]}{range .status.initContainerStatuses[*]}{.image}{" "}{.imageID}{"\n"}{end}{range .status.containerStatuses[*]}{.image}{" "}{.imageID}{"\n"}{end}{end}' | sort -u
+obslab_helm list -A
 ```
 
-Expected results: the images of Cilium, Istio, Prometheus, node exporter, Jaeger, `python`, `agnhost` and `netshoot` with their digests, at the versions in this module's snapshot.
+Expected results: the images of Cilium, Istio, Prometheus, node exporter, Jaeger, `python`, `agnhost` and `netshoot`. An image that is pinned by digest is listed by its digest, without a tag. The last line shows the Cilium release with the version from this module's snapshot.
 
 ### Prediction and Transfer Cards
 

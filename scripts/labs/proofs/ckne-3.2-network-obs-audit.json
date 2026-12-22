@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "d3f451bcc345d01890e057694b4f39370165a5a604001098217460c0110b8765",
+  "page_sha256": "66b7d24385630c894585dddbfd8b31fb0998a6886b32a3722ee07f9eca7997f2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -573,12 +573,13 @@
       "expect_output": [
         "(HTTP 503",
         "\"flags\":\"-\"",
-        "UF",
+        "\"flags\":\"URX,UF\"",
         "shop/orders-",
         "shop/payments-",
         "Policy denied DROPPED",
         "monitoring/prometheus-",
-        "networkpolicy.networking.k8s.io/payments-in patched"
+        "networkpolicy.networking.k8s.io/payments-in patched",
+        "connection_timeout"
       ],
       "verify": [
         "obslab_hubble observe --verdict DROPPED --from-pod shop/orders --to-pod shop/payments --last 1 | grep -q ':8080 '"
@@ -606,19 +607,22 @@
       "heading": "Task 12: Diagnose a Fault on Your Own",
       "line": 1911,
       "lang": "bash",
-      "sha256": "3155c3bee7aeaaf7b725e21d2b8d393bc9e80775007ec13241cce28bd29459a4",
-      "statements": 1,
+      "sha256": "6c970ce02617f7dcfac5a14393a13cb65fd4875dbc7562fbfa47f5d56c65f720",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "quay.io/cilium/cilium:v1.20.6",
-        "jaegertracing/jaeger",
-        "prom/prometheus"
+        "cilium-1.20.6",
+        "docker.io/istio/proxyv2:1.32.2",
+        "docker.io/prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c",
+        "docker.io/prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe",
+        "docker.io/jaegertracing/jaeger@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e",
+        "docker.io/library/python@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8"
       ]
     },
     {
       "n": 39,
       "heading": "Cleanup",
-      "line": 1955,
+      "line": 1956,
       "lang": "bash",
       "sha256": "714f24542978b8f5087d86240a908d7a164cb0e873fd96b90751b13d0be64395",
       "statements": 2,
