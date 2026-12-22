@@ -586,7 +586,13 @@ echo "gateway-tls elapsed: ${SECONDS}s"
 
 ### Task 7b: Pass TLS through to the backend with a TLSRoute
 
+The route points at `backend-pt`, a second Service for the same Pod with no
+`BackendTLSPolicy` attached. The last statements point the route at the
+policied `backend` Service for comparison and print the result without
+asserting it.
+
 ```bash
+k31 -n edge expose pod backend --name=backend-pt --port=8443
 k31 -n edge patch gateway edge --type=json -p '[{"op":"add","path":"/spec/listeners/-","value":{"name":"tls-passthrough","hostname":"backend.edge.svc.cluster.local","port":8443,"protocol":"TLS","tls":{"mode":"Passthrough"},"allowedRoutes":{"kinds":[{"kind":"TLSRoute"}]}}}]'
 k31 apply -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
@@ -602,7 +608,7 @@ spec:
   - backend.edge.svc.cluster.local
   rules:
   - backendRefs:
-    - name: backend
+    - name: backend-pt
       port: 8443
 EOF
 c31_passthrough() {
@@ -618,6 +624,10 @@ c31_wait 180 "TLS passed through the gateway to the backend's own certificate" c
   cat "$C31_DIR/passthrough.txt"; k31 -n edge get tlsroute backend-passthrough -o yaml; k31 -n edge get gateway edge -o yaml; false; }
 grep -E 'subjectAltName:|issuer:|OpenSSL verify result|^body:' "$C31_DIR/passthrough.txt"
 k31 -n edge get tlsroute backend-passthrough -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
+k31 -n edge patch tlsroute backend-passthrough --type=json -p '[{"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"backend"}]'
+sleep 15 && echo "passthrough to the Service with a BackendTLSPolicy: $(k31 -n edge exec edge-client -- curl -sS --max-time 10 --cacert /tmp/lab-ca.crt --resolve "backend.edge.svc.cluster.local:8443:$C31_GW_IP" https://backend.edge.svc.cluster.local:8443/hostname 2>&1 | tr '\n' ' ')"
+k31 -n edge patch tlsroute backend-passthrough --type=json -p '[{"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"backend-pt"}]'
+c31_wait 120 "passthrough restored through backend-pt" c31_passthrough
 ```
 
 ### Task 8: Require mTLS and authorize Pods by identity with Istio

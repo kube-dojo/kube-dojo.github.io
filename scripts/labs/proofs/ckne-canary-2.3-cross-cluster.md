@@ -363,8 +363,9 @@ ka -n sample exec "$C23_R1_POD" -c istio-proxy -- curl -sS -X POST localhost:150
 C23_DRAINED_AT=$SECONDS
 c23_failed_over() {  # log every attempt: seconds since the drain, then region1/region2/failed counts of 10 requests
   c23_sample 10 > "$C23_DIR/failover.txt"
-  printf '+%ss region1=%s region2=%s failed=%s\n' "$((SECONDS - C23_DRAINED_AT))" "$(grep -c '^echo-region1-' "$C23_DIR/failover.txt")" \
-    "$(grep -c '^echo-region2-' "$C23_DIR/failover.txt")" "$(grep -c '^FAILED' "$C23_DIR/failover.txt")" >> "$C23_DIR/failover-attempts.txt"
+  printf '+%ss region1=%s region2=%s failed=%s other: %s\n' "$((SECONDS - C23_DRAINED_AT))" "$(grep -c '^echo-region1-' "$C23_DIR/failover.txt")" \
+    "$(grep -c '^echo-region2-' "$C23_DIR/failover.txt")" "$(grep -c '^FAILED' "$C23_DIR/failover.txt")" \
+    "$(grep -v -E '^(echo-region[12]-|FAILED|$)' "$C23_DIR/failover.txt" | sort | uniq -c | head -2 | tr -s ' ' | tr '\n' ';')" >> "$C23_DIR/failover-attempts.txt"
   [[ $(grep -c '^echo-region2-' "$C23_DIR/failover.txt") -eq 10 ]]
 }
 c23_wait 120 "10 of 10 requests fail over to region2" c23_failed_over || { cat "$C23_DIR/failover.txt"; false; }

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.3-cross-cluster.md",
-  "page_sha256": "e6c68b773747454f8a6b517001a94cd15be719683215132914b0479f047086f2",
+  "page_sha256": "65e18ac5ce8f4aa8bbd6735e26f6491f5f79863f070297895f8e30e8b2df13d8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -79,7 +79,7 @@
       "heading": "Task 5: Load-balance across clusters, then fail over by locality",
       "line": 274,
       "lang": "bash",
-      "sha256": "6b37f3b439ba82a7e1350c5adaf50c436f19ff797d7e046bceaf3e56cc28eb88",
+      "sha256": "6719d334ad43e17fe043df2fe882436e90ed0d2093517916888306f8afe79add",
       "statements": 25,
       "run": "required",
       "expect_output": [
@@ -92,7 +92,7 @@
     {
       "n": 7,
       "heading": "Task 6: Withdraw the export and watch the name disappear",
-      "line": 380,
+      "line": 381,
       "lang": "bash",
       "sha256": "c0d27f6df8a595aae9541d65f094ec6473a9c99be328d4ce4ea7b4fab160d6fc",
       "statements": 7,
@@ -107,7 +107,7 @@
     {
       "n": 8,
       "heading": "Task 7: Record the image digests that ran",
-      "line": 392,
+      "line": 393,
       "lang": "bash",
       "sha256": "be6acdd43665f3ecfd6a6cc16b788e2420c1911681231695db5bc5e4a0a46289",
       "statements": 3,
@@ -119,7 +119,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 400,
+      "line": 401,
       "lang": "bash",
       "sha256": "27feb0c0cee559d2387475bedae25301db3d426eeacdde39d63b7c06ed9cb5f6",
       "statements": 4,
