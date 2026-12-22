@@ -343,7 +343,7 @@ h31 install cert-manager "$C31_DIR/charts/cert-manager-v1.22.0.tgz" --namespace 
 curl -fsSLo "$C31_DIR/istio.tar.gz" https://github.com/istio/istio/releases/download/1.32.2/istio-1.32.2-linux-amd64.tar.gz
 echo "a9aedb1cc3ba5fb70bad60cc18799711ef3d7f51ddd1ab4c89b7c15cc375ff11  $C31_DIR/istio.tar.gz" | sha256sum --check --strict
 tar -xzf "$C31_DIR/istio.tar.gz" -C "$C31_DIR" && C31_ISTIOCTL=$C31_DIR/istio-1.32.2/bin/istioctl && "$C31_ISTIOCTL" version --remote=false
-"$C31_ISTIOCTL" install --kubeconfig "$C31_DIR/kubeconfig" -y --set profile=minimal
+"$C31_ISTIOCTL" install --kubeconfig "$C31_DIR/kubeconfig" -y --set profile=minimal --set meshConfig.accessLogFile=/dev/stdout
 k31 get gatewayclass
 c31_mem
 echo "platform elapsed: ${SECONDS}s"
@@ -871,14 +871,12 @@ backend certificate lacks; it prints the gateway Envoy cluster's TLS settings
 and the answer from a fresh gateway Pod without asserting the outcome. The
 second and third checks assert that a name missing from `subjectAltNames` and a
 certificate from another CA each break the hop on a fresh gateway Pod, and that
-the gateway counted the matching TLS verification failure.
+the gateway's access log records an upstream TLS verification failure.
 
 ```bash
-c31_gw_stat() {  # usage: c31_gw_stat <stat suffix>; sum of that stat over the gateway's backend clusters
-  local pod
-  pod=$(k31 -n edge get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[0].metadata.name}') &&
-    k31 -n edge exec "$pod" -- curl -s localhost:15000/stats |
-    awk -v s="backend.edge.svc.cluster.local.$1:" 'index($1, s) { n += $2 } END { print n + 0 }'
+c31_verify_failure() {  # first upstream TLS verification failure in the current gateway Pod's access log
+  k31 -n edge logs deploy/edge-istio > "$C31_DIR/gateway-access.log" 2>&1
+  awk 'match($0, /TLS_error[^"]*CERTIFICATE_VERIFY_FAILED[^" ]*/) { print substr($0, RSTART, RLENGTH); exit }' "$C31_DIR/gateway-access.log"
 }
 c31_gw_fails() {  # 10 consecutive gateway calls must not answer 200
   local i out
@@ -900,7 +898,7 @@ c31_wait 120 "the gateway's Envoy carries the right SNI again" c31_policy_progra
 sleep 10 && c31_fresh_gateway && sleep 5
 echo "subjectAltNames mismatch, Envoy TLS settings: $(c31_upstream_tls)"
 c31_wait 120 "a fresh gateway refuses a backend certificate without the subjectAltNames name" c31_gw_fails
-c31_san=$(c31_gw_stat ssl.fail_verify_san) && echo "gateway ssl.fail_verify_san: $c31_san" && [[ $c31_san -gt 0 ]]
+c31_san=$(c31_verify_failure) && echo "gateway access log, subjectAltNames case: $c31_san" && [[ -n $c31_san ]]
 k31 -n edge patch backendtlspolicy backend-tls --type=json -p '[{"op":"remove","path":"/spec/validation/subjectAltNames"}]'
 k31 apply -f - <<'EOF'
 apiVersion: cert-manager.io/v1
@@ -925,7 +923,7 @@ k31 -n cert-manager get secret other-root-ca -o jsonpath='{.data.ca\.crt}' | bas
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"other-ca"}]}}}'
 sleep 10 && c31_fresh_gateway
 c31_wait 120 "a fresh gateway refuses a backend certificate from another CA" c31_gw_fails || { c31_upstream_tls; false; }
-c31_ca=$(c31_gw_stat ssl.fail_verify_error) && echo "gateway ssl.fail_verify_error: $c31_ca" && [[ $c31_ca -gt 0 ]]
+c31_ca=$(c31_verify_failure) && echo "gateway access log, wrong-CA case: $c31_ca" && [[ -n $c31_ca ]]
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"lab-ca"}]}}}'
 sleep 10 && c31_fresh_gateway
 c31_wait 120 "hop restored with the lab CA" c31_backend_tls

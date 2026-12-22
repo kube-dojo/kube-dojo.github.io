@@ -323,10 +323,10 @@ c23_two_endpoints() {
 c23_wait 300 "client sidecar sees a local endpoint and the remote east-west gateway" c23_two_endpoints || \
   { "$C23_ISTIO/bin/istioctl" --kubeconfig "$C23_DIR/a.kubeconfig" proxy-config endpoints client.sample --cluster 'outbound|8080||echo.sample.svc.cluster.local'; c23_diag; }
 "$C23_ISTIO/bin/istioctl" --kubeconfig "$C23_DIR/a.kubeconfig" proxy-config endpoints client.sample --cluster 'outbound|8080||echo.sample.svc.cluster.local'
-c23_sample() {  # usage: c23_sample <n>; prints one answering pod name per request
+c23_sample() {  # usage: c23_sample <n>; one line per request: the answer and its HTTP code
   local i
   for ((i = 0; i < $1; i++)); do
-    ka -n sample exec client -c client -- curl -sS --max-time 5 http://echo.sample:8080/hostname 2>/dev/null || echo FAILED
+    ka -n sample exec client -c client -- curl -sS --max-time 5 -w ' (HTTP %{http_code})' http://echo.sample:8080/hostname 2>/dev/null || echo FAILED
     echo
   done
 }
@@ -373,7 +373,19 @@ c23_failed_over() {  # log every attempt: seconds since the fault, then region1/
     "$(grep -v -E '^(echo-region[12]-|FAILED|$)' "$C23_DIR/failover.txt" | sort | uniq -c | head -2 | tr -s ' ' | tr '\n' ';')" >> "$C23_DIR/failover-attempts.txt"
   [[ $(grep -c '^echo-region2-' "$C23_DIR/failover.txt") -eq 10 ]]
 }
-c23_wait 120 "10 of 10 requests fail over to region2" c23_failed_over || { cat "$C23_DIR/failover.txt"; false; }
+c23_cluster_cfg() {  # the client sidecar's outlier and load-balancing settings for the echo cluster
+  "$C23_ISTIO/bin/istioctl" --kubeconfig "$C23_DIR/a.kubeconfig" proxy-config cluster client.sample \
+    --fqdn echo.sample.svc.cluster.local -o json | jq -c '.[] | {outlierDetection, commonLbConfig}'
+}
+c23_cluster_cfg
+for i in 1 2 3 4 5; do c23_failed_over || true; done
+echo "--- maxEjectionPercent: 100 from here" >> "$C23_DIR/failover-attempts.txt" && cat "$C23_DIR/failover-attempts.txt"
+c23_endpoints
+ka -n sample patch destinationrule echo --type=merge -p '{"spec":{"trafficPolicy":{"outlierDetection":{"maxEjectionPercent":100}}}}'
+c23_mep() { [[ $(c23_cluster_cfg) == *'"maxEjectionPercent":100'* ]]; }
+c23_wait 60 "client sidecar carries maxEjectionPercent 100" c23_mep && c23_cluster_cfg
+C23_FAULT_AT=$SECONDS
+c23_wait 120 "10 of 10 requests fail over to region2" c23_failed_over || { cat "$C23_DIR/failover.txt"; c23_cluster_cfg; c23_endpoints; false; }
 cat "$C23_DIR/failover-attempts.txt"
 cat "$C23_DIR/failover.txt"
 c23_endpoints | tee "$C23_DIR/endpoints-after.txt"

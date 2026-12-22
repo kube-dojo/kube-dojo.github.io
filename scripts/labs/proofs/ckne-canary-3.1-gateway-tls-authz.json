@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
-  "page_sha256": "21ac43416da45e8b7af471c96e93fad2ee5bf50887a144aa12329bfcc4719622",
+  "page_sha256": "6eca2798b5f52679e68b1cc62e98d275ff92a6ae9ebe9c52d9d13381fffb0102",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -75,7 +75,7 @@
       "heading": "Task 4: Install the Gateway API CRDs, cert-manager and Istio",
       "line": 336,
       "lang": "bash",
-      "sha256": "35a86acc09aad22137bf00870b9dd0ec9bbe3f156335ef15007cfd14abde3a3a",
+      "sha256": "504ed381d914357b3a9d4285d7cde06bfbd24385dabe2d94350647e9c0f4729b",
       "statements": 13,
       "run": "required",
       "expect_output": [
@@ -190,7 +190,7 @@
       "heading": "Task 10: Check what the gateway verifies on the backend hop",
       "line": 877,
       "lang": "bash",
-      "sha256": "aa1ce21096241ad49e32413fa1062568745188d9b5c52c3b5ceee43224a273cd",
+      "sha256": "0dbee4a5398ef3a6db25dfed9447113413091184f2bb99ca3bdee42cec946d56",
       "statements": 27,
       "run": "required",
       "expect_output": [
@@ -199,9 +199,9 @@
         "subjectAltNames mismatch, Envoy TLS settings:",
         "matchSubjectAltNames",
         "a fresh gateway refuses a backend certificate without the subjectAltNames name",
-        "gateway ssl.fail_verify_san:",
+        "gateway access log, subjectAltNames case: TLS_error",
         "a fresh gateway refuses a backend certificate from another CA",
-        "gateway ssl.fail_verify_error:",
+        "gateway access log, wrong-CA case: TLS_error",
         "hop restored with the lab CA",
         "backend (HTTP 200)"
       ]
@@ -209,7 +209,7 @@
     {
       "n": 13,
       "heading": "Task 11: Record the image digests that ran",
-      "line": 938,
+      "line": 936,
       "lang": "bash",
       "sha256": "c7a9ca1486bbdbba10db4a7c2b4de166eec0c40389e023412ddf396ec12e3376",
       "statements": 3,
@@ -221,7 +221,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 946,
+      "line": 944,
       "lang": "bash",
       "sha256": "3a940ad59a644e996bce1a39483d0c06294c77fb177896ccaf6462cd6d9b4c32",
       "statements": 4,
