@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "b386c8c138426877f88f6b445ad6b4e2c9dec9e8e4c83c586beb76e44525f397",
+  "page_sha256": "d3f451bcc345d01890e057694b4f39370165a5a604001098217460c0110b8765",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -335,7 +335,7 @@
       ],
       "verify": [
         "[[ $(obslab_spans \"$OBSLAB_TRACE\" 3 | wc -l) -eq 3 ]]",
-        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 3 | grep -c payments.shop) -eq 0 ]]"
+        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 3 | grep -cE ' (orders|payments)\\.shop ') -eq 0 ]]"
       ]
     },
     {
@@ -350,7 +350,7 @@
         "fault: off"
       ],
       "verify": [
-        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 7 | grep -c payments.shop) -eq 1 ]]"
+        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 7 | grep -cE ' payments\\.shop +server') -eq 1 ]]"
       ]
     },
     {
@@ -371,7 +371,7 @@
       "heading": "Task 8: Read a Failure at the Right Proxy",
       "line": 1532,
       "lang": "bash",
-      "sha256": "e87399f7e43f8c0198aa3ead287f6d7c10e858314fefd50e1e805b58bb5fc29d",
+      "sha256": "9b1e872a6a9e2950c89fb9c3a8815f1328eb41afb8aa842357753394e424a4a8",
       "statements": 6,
       "run": "required",
       "expect_output": [
