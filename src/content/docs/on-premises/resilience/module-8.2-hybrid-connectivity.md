@@ -224,13 +224,15 @@ Your options are: rebuild one cluster with a unique pod CIDR (cleanest long term
 
 ### Install Submariner
 
-The latest stable Submariner release is v0.23.1 as of March 2026—verify the current release on the Submariner project site before pinning versions in production GitOps repos.
+The latest stable Submariner release is v0.25.0 as of December 2026—verify the current release on the Submariner project site before pinning versions in production GitOps repos.
 
 Submariner uses a broker (deployed on one cluster) for service discovery metadata exchange. Each cluster joins the broker, establishes encrypted tunnels for pod-to-pod traffic, and runs Lighthouse for cross-cluster name resolution. The DNS name `nginx.production.svc.clusterset.local` resolves to the cluster-local ClusterIP on the exporting cluster's side of the tunnel; clients do not need to know which cluster hosts the workload.
 
+The next block is a sketch for two real clusters and was not run as a lab; the Hands-On Exercise below has the tested sequence. The `production` namespace must exist in both clusters.
+
 ```bash
 # Install subctl
-curl -Ls https://raw.githubusercontent.com/submariner-io/submariner/master/scripts/get-submariner.sh | VERSION=v0.23.1 bash
+curl -Ls https://get.submariner.io | VERSION=v0.25.0 bash
 
 # Deploy broker and join clusters
 kubectl config use-context on-prem-cluster
@@ -250,7 +252,7 @@ subctl show all
 
 Set `--natt=true` on clusters whose gateway nodes sit behind NAT (typical for cloud VPCs with elastic IPs) and `--natt=false` when the gateway has a stable public IP reachable from peers. Mixing these incorrectly produces perpetual "connecting" states in `subctl show connections` even when UDP 500/4500 appears open in security groups.
 
-**Lighthouse and the `clusterset.local` zone** deserve explicit attention because DNS is where most first-time Submariner deployments fail. When you `subctl export service nginx -n web`, Submariner creates a `ServiceExport` CR on the source cluster. Lighthouse agents on every cluster watch the broker and create matching `ServiceImport` objects locally. CoreDNS loads a Lighthouse plugin that answers queries for `<service>.<namespace>.svc.clusterset.local` by returning the ClusterIP on the cluster that exported the service; packets then flow through the gateway engine tunnel to the remote pod network. If you query `nginx.web.svc.cluster.local` from a remote cluster, you get the local cluster's DNS view—which is empty—not the exported service. Train developers on the `clusterset.local` suffix the same way you train them on internal ingress hostnames.
+**Lighthouse and the `clusterset.local` zone** deserve explicit attention because DNS is where most first-time Submariner deployments fail. When you `subctl export service nginx -n web`, Submariner creates a `ServiceExport` CR on the source cluster. Lighthouse agents on every cluster watch the broker and create matching `ServiceImport` objects locally, in the namespace with the same name as the Service's own. Each cluster's CoreDNS forwards the `clusterset.local` zone to a separate Lighthouse DNS server, which answers queries for `<service>.<namespace>.svc.clusterset.local` by returning the ClusterIP on the cluster that exported the service; packets then flow through the gateway engine tunnel to the remote pod network. If you query `nginx.web.svc.cluster.local` from a remote cluster, you get the local cluster's DNS view—which is empty—not the exported service. Train developers on the `clusterset.local` suffix the same way you train them on internal ingress hostnames.
 
 Cable driver choice matters for compliance and performance: Libreswan IPsec integrates with FIPS-validated modules on some platforms; WireGuard cable driver reduces CPU at high throughput on modern kernels but may require separate security review. You can run `--cable-driver wireguard` on both clusters when UDP 51820 (or your chosen port) is permitted end-to-end. Monitor gateway node CPU: encryption at 10 Gbps can saturate a small instance long before the tunnel bandwidth chart says you hit the cap.
 
@@ -480,13 +482,13 @@ Hybrid failures often present as application errors three layers away from the r
 
 **Tunnel MTU black holes** produce partial connectivity. Small HTTP headers succeed but large JSON payloads hang. `kubectl logs` may work while `kubectl cp` fails. Reproduce with `ping -M do -s 1372 <remote-pod-ip>` stepping down until packets pass. Then set interface MTU on tunnel endpoints and enable TCP MSS clamping on gateways. For Kubernetes CNI, some CNIs expose per-node MTU settings. Align them with the lowest MTU on the path end-to-end.
 
-**Cross-cluster DNS failures** split into "name does not resolve" versus "name resolves but connects to wrong backend." For Submariner, verify `ServiceExport` on the source cluster, `ServiceImport` on the consumer, Lighthouse pods healthy, and CoreDNS configmap contains the lighthouse plugin stanza. For Istio multi-cluster, verify `ServiceEntry` and east-west gateway `Service` hostnames match the remote mesh network. Test with `nslookup` from a debug pod before blaming application code.
+**Cross-cluster DNS failures** split into "name does not resolve" versus "name resolves but connects to wrong backend." For Submariner, verify `ServiceExport` on the source cluster, `ServiceImport` in the Service's namespace on the consumer, Lighthouse pods healthy, and the CoreDNS configmap forwards `clusterset.local` to the Lighthouse DNS server. For Istio multi-cluster, verify `ServiceEntry` and east-west gateway `Service` hostnames match the remote mesh network. Test with `nslookup` from a debug pod before blaming application code.
 
 Document a runbook that links each symptom to three commands—your on-call should not re-derive the entire Submariner architecture during an outage.
 
 **Worked example: MTU black hole after enabling IPsec.** Symptom: `curl https://inventory-api.internal/health` returns HTTP 200 from a cloud jump host but hangs from an on-prem pod. `traceroute` shows the path ends at the VPN gateway. `ping -M do -s 1400` fails but `ping -M do -s 1200` succeeds. Fix: lower the WireGuard/interface MTU to 1400, add `iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu` on gateways, and set CNI MTU via your CNI config (Calico `vethMTU`, Cilium `--mtu`). Re-test with `curl` payloads larger than 8 KB.
 
-**Worked example: Submariner DNS NXDOMAIN.** Symptom: `nslookup nginx.web.svc.clusterset.local` returns NXDOMAIN on cluster-a but the service exists on cluster-b. `subctl show connections` is connected. Root cause: service never exported—missing `subctl export` or `ServiceExport` deleted by GitOps prune. Fix: re-export, confirm `kubectl get serviceexports.multicluster.x-k8s.io -A` on cluster-b and `serviceimports` on cluster-a. If exports exist but DNS still fails, restart CoreDNS pods after verifying the lighthouse plugin stanza—stale ConfigMaps occasionally survive partial Lighthouse upgrades.
+**Worked example: Submariner DNS NXDOMAIN.** Symptom: `nslookup nginx.web.svc.clusterset.local` returns NXDOMAIN on cluster-a but the service exists on cluster-b. `subctl show connections` is connected. Root cause: service never exported—missing `subctl export` or `ServiceExport` deleted by GitOps prune. Fix: re-export, confirm `kubectl get serviceexports.multicluster.x-k8s.io -A` on cluster-b and `serviceimports` on cluster-a. If exports exist but DNS still fails, restart CoreDNS pods after verifying the `clusterset.local` forward stanza—stale ConfigMaps occasionally survive partial Lighthouse upgrades.
 
 ---
 
@@ -560,9 +562,9 @@ Submariner is deployed between your on-premises and cloud clusters. A developer 
 
 1. **Check Submariner components are Running**: `kubectl get pods -n submariner-operator`. If the gateway engine or Lighthouse pods are in CrashLoopBackOff, the tunnel or DNS integration is broken.
 
-2. **Verify ServiceExport and ServiceImport**: On the cloud cluster, check `kubectl get serviceexport nginx -n production`. On the on-premises cluster, check `kubectl get serviceimport -n submariner-operator`. If the ServiceImport does not exist, Submariner has not synced the service metadata across clusters.
+2. **Verify ServiceExport and ServiceImport**: On the cloud cluster, check `kubectl get serviceexport nginx -n production`. On the on-premises cluster, check `kubectl get serviceimport nginx -n production`. In Submariner v0.25.0, [the import has the Service's own name and namespace](https://submariner.io/operations/troubleshooting/#check-serviceimport-resources); it is not in `submariner-operator`. If the ServiceImport does not exist, Submariner has not synced the service metadata across clusters: confirm that the `production` namespace exists on the on-premises cluster, then read the Lighthouse agent's logs there.
 
-3. **Check Lighthouse DNS integration**: Verify the CoreDNS configmap includes the Lighthouse plugin: `kubectl get cm coredns -n kube-system -o yaml | grep lighthouse`. If missing, Lighthouse did not inject itself into CoreDNS configuration.
+3. **Check Lighthouse DNS integration**: Verify that the CoreDNS configmap forwards `clusterset.local` to the Lighthouse DNS server: `kubectl get cm coredns -n kube-system -o yaml | grep -A 3 lighthouse-start`. On clusters that use this standard configmap, a missing stanza means that the Submariner operator has not configured CoreDNS.
 
 4. **Check tunnel connectivity**: Run `subctl show connections` -- the status should show "connected" for the remote cluster. If "connecting" or "error," check firewall rules for UDP ports 500 and 4500 (IPsec) or the WireGuard port.
 
@@ -620,11 +622,38 @@ You are evaluating Linkerd for your hybrid cluster topology. You want to utilize
 
 ## Hands-On Exercise: Cross-Cluster Service Discovery
 
-**Objective**: Connect two kind clusters with Submariner and access a service across clusters.
+**Objective**: Connect two kind clusters with Submariner, export a Service from cluster-b, and prove that a cluster-b Pod answers a request sent from cluster-a.
+
+**You need**: a Linux host (amd64) with Docker Engine, plus `kind`, `kubectl` and `curl` (tested with kind v0.33.0 and kubectl v1.37.3). On macOS and Windows, [Docker Desktop does not expose container networks to the host, so you cannot reach the kind nodes by IP](https://kind.sigs.k8s.io/docs/user/known-issues/#docker-desktop-for-macos-and-windows), and this lab depends on that. Run every step in the same Bash shell. `ka` always talks to cluster-a and `kb` always talks to cluster-b, so no step depends on the current context.
+
+### Step 1: Create two clusters that can reach each other's API server
+
+By default, kind writes `https://127.0.0.1:<port>` into the kubeconfig. Submariner copies the broker's API server address into `broker-info.subm`, and a Pod in the other cluster cannot reach your host's loopback address. The `node_kubeconfig` function therefore uses the control-plane container's address on kind's Docker network. Each cluster has one node. Label it as the gateway now: when a cluster has several candidate nodes and no label, `subctl join` stops to ask which one to use.
 
 ```bash
-# 1. Create clusters with unique CIDRs
-cat <<EOF | kind create cluster --name cluster-a --config -
+LAB_DIR=$(mktemp -d /tmp/hybrid-82.XXXXXXXX) && echo "LAB_DIR=$LAB_DIR"
+DOCKER_ID=$(docker info --format '{{.ID}}') && echo "DOCKER_ID=$DOCKER_ID"  # Step 5 checks it
+NODE_IMAGE=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+ka() { kubectl --kubeconfig "${LAB_DIR:?run Step 1 first}/a.kubeconfig" "$@"; }
+kb() { kubectl --kubeconfig "${LAB_DIR:?run Step 1 first}/b.kubeconfig" "$@"; }
+retry() {  # usage: retry <seconds> <command...>
+  local deadline=$((SECONDS + $1))
+  shift
+  until "$@"; do
+    if (( SECONDS >= deadline )); then echo "gave up waiting for: $*" >&2; return 1; fi
+    sleep 5
+  done
+}
+node_kubeconfig() {  # usage: node_kubeconfig <kind cluster> <file>
+  local ip
+  ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$1-control-plane") &&
+    kind get kubeconfig --internal --name "$1" |
+    sed "s#https://$1-control-plane:6443#https://$ip:6443#" > "$2" &&
+    grep "server: https://$ip:6443" "$2"
+}
+
+# Unique Pod and Service CIDRs in each cluster
+cat <<EOF | kind create cluster --name hybrid-cluster-a --image "$NODE_IMAGE" --kubeconfig "$LAB_DIR/a.host.kubeconfig" --config -
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 networking:
@@ -632,10 +661,8 @@ networking:
   serviceSubnet: "10.110.0.0/16"
 nodes:
 - role: control-plane
-- role: worker
 EOF
-
-cat <<EOF | kind create cluster --name cluster-b --config -
+cat <<EOF | kind create cluster --name hybrid-cluster-b --image "$NODE_IMAGE" --kubeconfig "$LAB_DIR/b.host.kubeconfig" --config -
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 networking:
@@ -643,39 +670,105 @@ networking:
   serviceSubnet: "10.120.0.0/16"
 nodes:
 - role: control-plane
-- role: worker
 EOF
 
-# 2. Deploy Submariner
-curl -Ls https://raw.githubusercontent.com/submariner-io/submariner/master/scripts/get-submariner.sh | VERSION=v0.23.1 bash
-kubectl config use-context kind-cluster-a
-subctl deploy-broker
-subctl join broker-info.subm --clusterid cluster-a --natt=false
-kubectl config use-context kind-cluster-b
-subctl join broker-info.subm --clusterid cluster-b --natt=false
+node_kubeconfig hybrid-cluster-a "$LAB_DIR/a.kubeconfig"
+node_kubeconfig hybrid-cluster-b "$LAB_DIR/b.kubeconfig"
+ka label node hybrid-cluster-a-control-plane submariner.io/gateway=true
+kb label node hybrid-cluster-b-control-plane submariner.io/gateway=true
+```
 
-# Verify Submariner connectivity before proceeding
-kubectl config use-context kind-cluster-a
-subctl show connections
+### Step 2: Join both clusters with Submariner
 
-# 3. Deploy and export a service on cluster-b
-kubectl create namespace web
-kubectl create deployment nginx --image=nginx:1.27 -n web --replicas=2
-kubectl expose deployment nginx -n web --port=80
-subctl export service nginx -n web
+The broker runs on cluster-a. `--natt=false` fits here because both gateway nodes sit on the same Docker network.
 
-# 4. Test from cluster-a
-kubectl config use-context kind-cluster-a
-kubectl run test --rm -it --image=curlimages/curl --restart=Never -- \
-  curl -s http://nginx.web.svc.clusterset.local
+```bash
+curl -fsSLo "$LAB_DIR/subctl.tar.gz" https://github.com/submariner-io/releases/releases/download/v0.25.0/subctl-v0.25.0-linux-amd64.tar.gz
+echo "4f59f04647c7f7ab9084e36f8c447147b53b1ef7afb8ae76fcb0f9a15295e1f6  $LAB_DIR/subctl.tar.gz" | sha256sum --check --strict
+tar -xzf "$LAB_DIR/subctl.tar.gz" -C "$LAB_DIR" --strip-components=1 subctl-v0.25.0/subctl
+(cd "$LAB_DIR" && ./subctl deploy-broker --kubeconfig "$LAB_DIR/a.kubeconfig")  # writes broker-info.subm
+"$LAB_DIR/subctl" join "$LAB_DIR/broker-info.subm" --kubeconfig "$LAB_DIR/a.kubeconfig" --clusterid cluster-a \
+  --natt=false --clustercidr 10.10.0.0/16 --servicecidr 10.110.0.0/16
+"$LAB_DIR/subctl" join "$LAB_DIR/broker-info.subm" --kubeconfig "$LAB_DIR/b.kubeconfig" --clusterid cluster-b \
+  --natt=false --clustercidr 10.20.0.0/16 --servicecidr 10.120.0.0/16
+
+# Verify Submariner connectivity from both sides before proceeding
+connected() {
+  [[ $(ka -n submariner-operator get gateways.submariner.io -o jsonpath='{.items[*].status.connections[*].status}' 2>/dev/null) == *connected* &&
+     $(kb -n submariner-operator get gateways.submariner.io -o jsonpath='{.items[*].status.connections[*].status}' 2>/dev/null) == *connected* ]]
+}
+retry 600 connected
+"$LAB_DIR/subctl" show connections --kubeconfig "$LAB_DIR/a.kubeconfig"
+"$LAB_DIR/subctl" show connections --kubeconfig "$LAB_DIR/b.kubeconfig"
+```
+
+### Step 3: Deploy and export a Service on cluster-b
+
+[The namespace must exist in both clusters](https://submariner.io/operations/usage/), because the import lands in the namespace of the same name. The `echo` Service answers `/hostname` with the name of the Pod that served the request.
+
+```bash
+ka create namespace web
+kb create namespace web
+kb -n web create deployment echo-b --image=registry.k8s.io/e2e-test-images/agnhost:2.68.0@sha256:bca0907778bb7505ffc553c3cc7ff58d0d532ba5529797546e080e931b25d062 -- /agnhost netexec --http-port=8080
+kb -n web expose deployment echo-b --name=echo --port=8080
+kb -n web rollout status deployment/echo-b --timeout=300s
+"$LAB_DIR/subctl" export service echo -n web --kubeconfig "$LAB_DIR/b.kubeconfig"
+kb -n web get serviceexport echo
+```
+
+### Step 4: Find the import and call the Service from cluster-a
+
+First check that the `ServiceImport` arrived in cluster-a's `web` namespace, then start a client Pod there.
+
+```bash
+imported() { ka -n web get serviceimport echo >/dev/null 2>&1; }
+retry 300 imported
+ka -n web get serviceimport echo
+ka -n web run client --image=nicolaka/netshoot:v0.17@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a --restart=Never --command -- sleep infinity
+ka -n web wait --for=condition=Ready pod/client --timeout=300s
+```
+
+Cluster-a's CoreDNS replicas can reload their changed configuration at different moments, so for a short time one replica may resolve the name while another does not. Wait until every replica returns the Service's ClusterIP from cluster-b; `retry` prints nothing while it waits, which took about a minute in our test run. Then send the request and look up the Pod that answered it.
+
+```bash
+SERVICE_IP=$(kb -n web get service echo -o jsonpath='{.spec.clusterIP}') && echo "echo on cluster-b: $SERVICE_IP"
+resolved() {  # every CoreDNS replica on cluster-a returns cluster-b's ClusterIP
+  local ip ips
+  ips=$(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}') && [[ -n $ips ]] || return 1
+  for ip in $ips; do
+    [[ $(ka -n web exec client -- dig +short @"$ip" echo.web.svc.clusterset.local A) == "$SERVICE_IP" ]] || return 1
+  done
+}
+retry 300 resolved
+ka -n web exec client -- dig +short echo.web.svc.clusterset.local
+ANSWER=$(ka -n web exec client -- curl -sS --max-time 10 --retry 5 --retry-all-errors http://echo.web.svc.clusterset.local:8080/hostname) && echo "answered by: $ANSWER"
+ka -n web get pods                     # cluster-a runs only the client
+kb -n web get pod "$ANSWER" -o wide    # the Pod that answered runs in cluster-b
+```
+
+The last command is the proof: the name that came back to cluster-a belongs to a Pod in cluster-b, so the request crossed from cluster-a to cluster-b.
+
+### Step 5: Clean up
+
+kind reports success even when the selected Docker daemon has no such cluster, so check first that Docker still answers from the daemon that Step 1 used. In a new shell, first set `LAB_DIR` and `DOCKER_ID` to the values that Step 1 printed. To start the lab over, run this step before you repeat Step 1.
+
+```bash
+if [[ $(docker info --format '{{.ID}}') != "$DOCKER_ID" ]]; then
+  echo "Nothing removed: Docker did not answer with the daemon ID from Step 1 (${DOCKER_ID:-not set in this shell})." >&2
+  false
+else
+  kind delete cluster --name hybrid-cluster-a --kubeconfig "$LAB_DIR/a.host.kubeconfig" &&
+    kind delete cluster --name hybrid-cluster-b --kubeconfig "$LAB_DIR/b.host.kubeconfig" &&
+    rm -rf -- "${LAB_DIR:?}"
+fi
 ```
 
 ### Success Criteria
 - [ ] Two kind clusters with non-overlapping CIDRs
-- [ ] Submariner broker deployed and both clusters joined
-- [ ] nginx service exported from cluster-b
-- [ ] curl from cluster-a reaches nginx on cluster-b
-- [ ] `subctl show connections` shows "connected"
+- [ ] Submariner broker deployed on cluster-a and both clusters joined
+- [ ] `subctl show connections` shows "connected" on both clusters
+- [ ] `echo` Service exported from cluster-b, and its `ServiceImport` present in cluster-a's `web` namespace
+- [ ] A request from cluster-a is answered by a Pod that `kb` finds in cluster-b
 
 ---
 
@@ -699,6 +792,13 @@ Continue to [Module 8.3: Cloud Repatriation & Migration](/on-premises/resilience
 - [learn.microsoft.com: hub settings](https://learn.microsoft.com/en-us/azure/virtual-wan/hub-settings) — Azure Virtual WAN hub settings document default routing infrastructure units, per-flow TCP limits, and VM capacity.
 - [cloud.google.com: overview](https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview) — Google Cloud Interconnect and Network Connectivity Center documentation cover Partner Interconnect capacities and NCC route exchange.
 - [cncf.io: submariner](https://www.cncf.io/projects/submariner/) — The CNCF project page states Submariner's function, Sandbox maturity, and acceptance date.
+- [submariner.io: troubleshooting](https://submariner.io/operations/troubleshooting/#check-serviceimport-resources) — Submariner's troubleshooting guide places the `ServiceImport` in the Service's namespace, under the Service's name, and shows the CoreDNS forward stanza (accessed 2026-12-22).
+- [submariner.io: usage](https://submariner.io/operations/usage/) — Submariner's user guide says the namespace must exist in both clusters for service discovery (accessed 2026-12-22).
+- [github.com: lighthouse v0.25.0 service_import.go](https://github.com/submariner-io/lighthouse/blob/v0.25.0/pkg/agent/controller/service_import.go#L335-L358) — The agent code that writes an imported `ServiceImport` to the Service's namespace (accessed 2026-12-22).
+- [github.com: submariner-operator v0.25.0 servicediscovery_controller.go](https://github.com/submariner-io/submariner-operator/blob/v0.25.0/internal/controllers/servicediscovery/servicediscovery_controller.go#L552-L563) — The operator code that adds the `clusterset.local` forward stanza to the CoreDNS configmap (accessed 2026-12-22).
+- [github.com: subctl v0.25.0 join.go](https://github.com/submariner-io/subctl/blob/v0.25.0/cmd/subctl/join.go#L198-L240) — `subctl join` labels a single candidate gateway node itself and asks when there are several (accessed 2026-12-22).
+- [github.com: subctl v0.25.0](https://github.com/submariner-io/releases/releases/tag/v0.25.0) — The release page lists the `subctl` archives and their checksums (accessed 2026-12-22).
+- [kind.sigs.k8s.io: known issues](https://kind.sigs.k8s.io/docs/user/known-issues/#docker-desktop-for-macos-and-windows) — kind's known issues say Docker Desktop does not expose container networks to the host (accessed 2026-12-22).
 - [istio.io: multicluster](https://istio.io/latest/docs/setup/install/multicluster/) — Istio's multicluster installation docs list multi-primary and primary-remote topologies.
 - [github.com: gatekeeper](https://github.com/open-policy-agent/gatekeeper) — The Gatekeeper repository describes it as a Kubernetes policy controller using OPA.
 - [github.com: v5.6](https://github.com/torvalds/linux/releases/tag/v5.6) — The Linux v5.6 release tag documents WireGuard's inclusion in the kernel.
