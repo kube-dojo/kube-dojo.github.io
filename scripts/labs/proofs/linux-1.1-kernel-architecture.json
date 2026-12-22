@@ -1,0 +1,303 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
+  "page_sha256": "04e986b7d779e5c663791a297d7369498420cba1af9a487b212c762686aa27d7",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 616,
+      "lang": "bash",
+      "sha256": "53f0e031ee817964cdbaf2e90b95a59b92fe3baeebbd0455c32bd48333a85b1f",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "command -v strace python3",
+        "test \"$PWD\" = /tmp/kernel-lab",
+        "python3 -c 'import os, re, subprocess, sys, urllib.request\nREF = \"406b6234fc3b21c1c82ac454af6f8f51ce3809e1\"\nBASE = \"src/content/docs/linux/foundations/system-essentials/\"\nSKIP = re.compile(r\"grub|reboot|chroot|htop|^top|\\bvi |journalctl -u hello -f|kill 1234|nginx|: \\d+$\", re.M)\ndef text(kind, page):\n    if kind == \"new\":\n        return open(os.path.join(os.environ[\"GITHUB_WORKSPACE\"], BASE + page), encoding=\"utf-8\").read().split(\"## Hands-On Exercise\")[0]\n    url = f\"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/{REF}/{BASE}{page}\"\n    return urllib.request.urlopen(url, timeout=30).read().decode()\ndef run(label, body, limit=25):\n    print(f\"##### {label}\\n{body.rstrip()}\\n----- output\", flush=True)\n    try:\n        r = subprocess.run([\"bash\", \"--noprofile\", \"--norc\", \"-c\", body], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)\n        out, rc = r.stdout, r.returncode\n    except subprocess.TimeoutExpired as e:\n        out, rc = e.stdout or b\"\", \"timeout\"\n    lines = out.decode(errors=\"replace\").splitlines()\n    if len(lines) > 45:\n        lines = lines[:22] + [f\"... {len(lines) - 44} lines cut ...\"] + lines[-22:]\n    print(\"\\n\".join(line[:230] for line in lines) + f\"\\n----- exit {rc}\\n\", flush=True)\nfor spec in sys.argv[1:]:\n    kind, page = spec.split(\":\")\n    src = text(kind, page)\n    for m in re.finditer(r\"^```bash\\n(.*?)^```\", src, re.M | re.S):\n        line = src[: m.start()].count(\"\\n\") + 2\n        label = f\"{kind} {page} line {line}\"\n        if SKIP.search(m.group(1)):\n            print(f\"##### {label}: not run in this probe\\n\")\n        else:\n            run(label, m.group(1))\nif \"old:module-1.1-kernel-architecture.md\" in sys.argv:\n    for c in [\"cat /etc/os-release | head -4; uname -r; ls -la /boot; ls /lib/modules; ls -l /dev/kvm; dpkg-query -W strace psmisc htop procps coreutils kmod systemd initramfs-tools dracut\",\n              \"sudo journalctl -k -b -o short-monotonic --no-pager | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem|initrd|initramfs'\"'\"' | head -30\",\n              \"sudo dmesg | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem'\"'\"' | head -20\",\n              \"strace -e trace=process bash -c '\"'\"'ls | cat'\"'\"' 2>&1 | head; which strace\",\n              \"for m in overlay br_netfilter ip_vs nf_conntrack dummy ext4 x25; do echo \\\"$m $(modinfo -F filename $m 2>&1)\\\"; done; modprobe --showconfig | grep net.pf.9; sysctl net.ipv4.ip_unprivileged_port_start kernel.dmesg_restrict kernel.pid_max; umask; id\",\n              \"cat > /tmp/z.sh <<'\"'\"'E'\"'\"'\\n#!/bin/bash\\n( echo \\\"Child PID: $$ really $BASHPID\\\"; exit 0 ) &\\necho \\\"Parent PID: $$\\\"\\nsleep 5\\nE\\nbash /tmp/z.sh & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|z.sh'\"'\"'; wait; echo ===; bash -c '\"'\"'sleep 0.2 & exec sleep 4'\"'\"' & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|sleep'\"'\"'; wait\",\n              \"printf '\"'\"'[Unit]\\\\nDescription=x\\\\nAfter=network.target   # Start after network\\\\n[Service]\\\\nType=simple          # forking\\\\nExecStart=/bin/true\\\\nRestart=always   # on-failure\\\\n'\"'\"' > /tmp/probe-x.service; systemd-analyze verify /tmp/probe-x.service\"]:\n        run(\"extra\", c)\n' new:module-1.1-kernel-architecture.md || true",
+        "python3 -c 'import os, re, subprocess, threading, time\nfrom concurrent.futures import ThreadPoolExecutor\nW = \"/tmp/vmprobe\"\nos.makedirs(W, exist_ok=True)\nBASE = \"https://cloud-images.ubuntu.com\"\ndef sh(c, **k):\n    return subprocess.run(c, shell=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, **k)\ndef fetch(r):\n    for n, u in ((\"img\", f\"{r}-server-cloudimg-amd64.img\"), (\"k\", f\"unpacked/{r}-server-cloudimg-amd64-vmlinuz-generic\"), (\"i\", f\"unpacked/{r}-server-cloudimg-amd64-initrd-generic\")):\n        sh(f\"curl -fsSL -o {W}/{r}.{n} {BASE}/{r}/current/{u}\")\ndef boot(r, name, extra, steps, disk=None, limit=75):\n    own = disk is None\n    disk = disk or f\"{W}/{r}-{name}.qcow2\"\n    if own:\n        sh(f\"qemu-img create -q -f qcow2 -b {W}/{r}.img -F qcow2 {disk}\")\n    p = subprocess.Popen([\"sudo\", \"qemu-system-x86_64\", \"-enable-kvm\", \"-cpu\", \"host\", \"-smp\", \"2\", \"-m\", \"1536\", \"-display\", \"none\", \"-monitor\", \"none\", \"-serial\", \"stdio\", \"-no-reboot\", \"-nic\", \"none\",\n        \"-kernel\", f\"{W}/{r}.k\", \"-initrd\", f\"{W}/{r}.i\", \"-append\", f\"root=LABEL=cloudimg-rootfs ro console=ttyS0 {extra}\", \"-drive\", f\"file={disk},if=virtio\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)\n    buf = bytearray()\n    def reader():\n        while chunk := p.stdout.read1(4096):\n            buf.extend(chunk)\n    threading.Thread(target=reader, daemon=True).start()\n    end = time.time() + limit\n    mark = 0\n    for want, send in steps:\n        while time.time() < end and not re.search(want.encode(), bytes(buf[mark:])) and p.poll() is None:\n            time.sleep(0.5)\n        time.sleep(1.5)\n        mark = len(buf)\n        try:\n            p.stdin.write(send.encode()); p.stdin.flush()\n        except OSError:\n            break\n        time.sleep(3)\n    time.sleep(2)\n    subprocess.run([\"sudo\", \"pkill\", \"-f\", disk], check=False)\n    p.wait(timeout=20)\n    out = re.sub(r\"\\x1b\\[[0-9;?]*[a-zA-Z]|\\r\", \"\", bytes(buf).decode(errors=\"replace\"))\n    lines = [x for x in out.splitlines() if x.strip()]\n    return f\"##### VM {r} {name} [{extra}]\\n\" + \"\\n\".join(x[:200] for x in lines[-32:]) + \"\\n\"\nASK = \"id; systemctl list-units --type=target --state=active --no-legend --plain | head -4; grep '\"'\"' / '\"'\"' /proc/mounts; touch /probe && echo RW-OK\\n\"\nPROMPT = r\"Press Enter|maintenance|[#$] $|locked|\\(initramfs\\)|login:\"\nCASES = [\n    (\"rescue\", \"systemd.unit=rescue.target\", [(PROMPT, \"\\n\"), (r\"[#$] $\", ASK)]),\n    (\"emergency\", \"systemd.unit=emergency.target\", [(PROMPT, \"\\n\"), (r\"[#$] $\", ASK), (r\"[#$] $\", \"mount -o remount,rw / && touch /probe && echo RW-NOW\\n\")]),\n    (\"single\", \"single\", [(PROMPT, \"\\n\"), (r\"[#$] $\", ASK)]),\n    (\"rdbreak\", \"rd.break\", [(PROMPT, \"\\n\"), (r\"[#$] $\", \"id; ls /sysroot | head -5; grep sysroot /proc/mounts; echo SEEN\\n\")]),\n    (\"break-bottom\", \"break=bottom\", [(PROMPT, \"\\n\"), (r\"[#$] $\", \"ls /root | head -5; grep '\"'\"' /root '\"'\"' /proc/mounts; echo SEEN\\n\")]),\n    (\"initbash\", \"init=/bin/bash\", [(r\"[#$] $\", \"id; echo pid=$$; grep '\"'\"' / '\"'\"' /proc/mounts; mount -o remount,rw / && touch /probe && echo RW-NOW; passwd -S root; passwd -S ubuntu\\n\")]),\n]\ndef fstab(r):\n    disk = f\"{W}/{r}-fstab.qcow2\"\n    sh(f\"qemu-img create -q -f qcow2 -b {W}/{r}.img -F qcow2 {disk}\")\n    a = boot(r, \"fstab-prepare\", \"init=/bin/bash\", [(r\"[#$] $\", \"mount -o remount,rw / && echo '\"'\"'UUID=0badc0de-0000-4000-8000-000000000000 /data ext4 defaults 0 2'\"'\"' >> /etc/fstab && tail -2 /etc/fstab; sync; mount -o remount,ro /; echo DONE\\n\")], disk)\n    b = boot(r, \"fstab-boot\", \"\", [(r\"Press Enter|maintenance|locked|login:\", \"\\n\"), (r\"[#$] $\", \"id; systemctl --failed --no-legend --plain; grep '\"'\"' / '\"'\"' /proc/mounts; journalctl -xb -p err --no-pager | grep -i '\"'\"'data'\"'\"' | head\\n\")], disk, limit=170)\n    return a + b\nstart = time.time()\nsh(\"sudo apt-get install -y -q qemu-system-x86 qemu-utils\")\nRELS = (\"noble\", \"resolute\")\nwith ThreadPoolExecutor(2) as ex:\n    list(ex.map(fetch, RELS))\nwith ThreadPoolExecutor(5) as ex:\n    jobs = [ex.submit(fstab, r) for r in RELS] + [ex.submit(boot, r, *c) for r in RELS for c in CASES]\n    for j in jobs:\n        try:\n            print(j.result(), flush=True)\n        except Exception as e:\n            print(\"probe error\", repr(e), flush=True)\nsh(f\"sudo rm -rf {W}\")\nprint(\"vm probe seconds\", int(time.time() - start))\n' || true",
+        "DRAFT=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 python3 -c 'import base64, os, re, subprocess, tempfile, zlib\ntext = zlib.decompress(base64.b64decode(os.environ[\"DRAFT\"])).decode()\nbody, exercise = text.split(\"## Hands-On Exercise\")\nblocks = lambda t: re.findall(r\"^```bash\\n(.*?)^```\", t, re.M | re.S)\ndef pty(label, script, limit):\n    with tempfile.NamedTemporaryFile(\"w\", suffix=\".sh\", delete=False) as f:\n        f.write(script)\n    print(f\"##### {label}\\n{script.rstrip() if len(script) < 1500 else '\"'\"'(script)'\"'\"'}\\n----- output\", flush=True)\n    try:\n        r = subprocess.run([\"script\", \"-qefc\", f\"bash --norc -m {f.name}\", \"/dev/null\"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)\n        out, rc = r.stdout, r.returncode\n    except subprocess.TimeoutExpired as e:\n        out, rc = e.stdout or b\"\", \"timeout\"\n    lines = out.decode(errors=\"replace\").replace(\"\\r\", \"\").splitlines()\n    cap = 40 if label != \"exercise 1.2\" else 400\n    print(\"\\n\".join(x[:230] for x in lines[:cap]) + f\"\\n----- exit {rc}\\n\", flush=True)\nfor n, b in enumerate(blocks(body), 1):\n    pty(f\"new 1.2 body block {n}\", b, 45)\nparts = []\nfor n, b in enumerate(blocks(exercise), 1):\n    parts.append(f\"echo; echo '\"'\"'--- exercise block {n}'\"'\"'\\n{b}\\necho \\\"--- block {n} status $?\\\"\\n\")\npty(\"exercise 1.2\", \"\".join(parts), 150)\n' || true"
+      ],
+      "preconditions": [
+        "(python3 -c 'import os, re, subprocess, sys, urllib.request\nREF = \"406b6234fc3b21c1c82ac454af6f8f51ce3809e1\"\nBASE = \"src/content/docs/linux/foundations/system-essentials/\"\nSKIP = re.compile(r\"grub|reboot|chroot|htop|^top|\\bvi |journalctl -u hello -f|kill 1234|nginx|: \\d+$\", re.M)\ndef text(kind, page):\n    if kind == \"new\":\n        return open(os.path.join(os.environ[\"GITHUB_WORKSPACE\"], BASE + page), encoding=\"utf-8\").read().split(\"## Hands-On Exercise\")[0]\n    url = f\"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/{REF}/{BASE}{page}\"\n    return urllib.request.urlopen(url, timeout=30).read().decode()\ndef run(label, body, limit=25):\n    print(f\"##### {label}\\n{body.rstrip()}\\n----- output\", flush=True)\n    try:\n        r = subprocess.run([\"bash\", \"--noprofile\", \"--norc\", \"-c\", body], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)\n        out, rc = r.stdout, r.returncode\n    except subprocess.TimeoutExpired as e:\n        out, rc = e.stdout or b\"\", \"timeout\"\n    lines = out.decode(errors=\"replace\").splitlines()\n    if len(lines) > 45:\n        lines = lines[:22] + [f\"... {len(lines) - 44} lines cut ...\"] + lines[-22:]\n    print(\"\\n\".join(line[:230] for line in lines) + f\"\\n----- exit {rc}\\n\", flush=True)\nfor spec in sys.argv[1:]:\n    kind, page = spec.split(\":\")\n    src = text(kind, page)\n    for m in re.finditer(r\"^```bash\\n(.*?)^```\", src, re.M | re.S):\n        line = src[: m.start()].count(\"\\n\") + 2\n        label = f\"{kind} {page} line {line}\"\n        if SKIP.search(m.group(1)):\n            print(f\"##### {label}: not run in this probe\\n\")\n        else:\n            run(label, m.group(1))\nif \"old:module-1.1-kernel-architecture.md\" in sys.argv:\n    for c in [\"cat /etc/os-release | head -4; uname -r; ls -la /boot; ls /lib/modules; ls -l /dev/kvm; dpkg-query -W strace psmisc htop procps coreutils kmod systemd initramfs-tools dracut\",\n              \"sudo journalctl -k -b -o short-monotonic --no-pager | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem|initrd|initramfs'\"'\"' | head -30\",\n              \"sudo dmesg | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem'\"'\"' | head -20\",\n              \"strace -e trace=process bash -c '\"'\"'ls | cat'\"'\"' 2>&1 | head; which strace\",\n              \"for m in overlay br_netfilter ip_vs nf_conntrack dummy ext4 x25; do echo \\\"$m $(modinfo -F filename $m 2>&1)\\\"; done; modprobe --showconfig | grep net.pf.9; sysctl net.ipv4.ip_unprivileged_port_start kernel.dmesg_restrict kernel.pid_max; umask; id\",\n              \"cat > /tmp/z.sh <<'\"'\"'E'\"'\"'\\n#!/bin/bash\\n( echo \\\"Child PID: $$ really $BASHPID\\\"; exit 0 ) &\\necho \\\"Parent PID: $$\\\"\\nsleep 5\\nE\\nbash /tmp/z.sh & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|z.sh'\"'\"'; wait; echo ===; bash -c '\"'\"'sleep 0.2 & exec sleep 4'\"'\"' & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|sleep'\"'\"'; wait\",\n              \"printf '\"'\"'[Unit]\\\\nDescription=x\\\\nAfter=network.target   # Start after network\\\\n[Service]\\\\nType=simple          # forking\\\\nExecStart=/bin/true\\\\nRestart=always   # on-failure\\\\n'\"'\"' > /tmp/probe-x.service; systemd-analyze verify /tmp/probe-x.service\"]:\n        run(\"extra\", c)\n' old:module-1.1-kernel-architecture.md > /tmp/old1.log 2>&1 & python3 -c 'import os, re, subprocess, sys, urllib.request\nREF = \"406b6234fc3b21c1c82ac454af6f8f51ce3809e1\"\nBASE = \"src/content/docs/linux/foundations/system-essentials/\"\nSKIP = re.compile(r\"grub|reboot|chroot|htop|^top|\\bvi |journalctl -u hello -f|kill 1234|nginx|: \\d+$\", re.M)\ndef text(kind, page):\n    if kind == \"new\":\n        return open(os.path.join(os.environ[\"GITHUB_WORKSPACE\"], BASE + page), encoding=\"utf-8\").read().split(\"## Hands-On Exercise\")[0]\n    url = f\"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/{REF}/{BASE}{page}\"\n    return urllib.request.urlopen(url, timeout=30).read().decode()\ndef run(label, body, limit=25):\n    print(f\"##### {label}\\n{body.rstrip()}\\n----- output\", flush=True)\n    try:\n        r = subprocess.run([\"bash\", \"--noprofile\", \"--norc\", \"-c\", body], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)\n        out, rc = r.stdout, r.returncode\n    except subprocess.TimeoutExpired as e:\n        out, rc = e.stdout or b\"\", \"timeout\"\n    lines = out.decode(errors=\"replace\").splitlines()\n    if len(lines) > 45:\n        lines = lines[:22] + [f\"... {len(lines) - 44} lines cut ...\"] + lines[-22:]\n    print(\"\\n\".join(line[:230] for line in lines) + f\"\\n----- exit {rc}\\n\", flush=True)\nfor spec in sys.argv[1:]:\n    kind, page = spec.split(\":\")\n    src = text(kind, page)\n    for m in re.finditer(r\"^```bash\\n(.*?)^```\", src, re.M | re.S):\n        line = src[: m.start()].count(\"\\n\") + 2\n        label = f\"{kind} {page} line {line}\"\n        if SKIP.search(m.group(1)):\n            print(f\"##### {label}: not run in this probe\\n\")\n        else:\n            run(label, m.group(1))\nif \"old:module-1.1-kernel-architecture.md\" in sys.argv:\n    for c in [\"cat /etc/os-release | head -4; uname -r; ls -la /boot; ls /lib/modules; ls -l /dev/kvm; dpkg-query -W strace psmisc htop procps coreutils kmod systemd initramfs-tools dracut\",\n              \"sudo journalctl -k -b -o short-monotonic --no-pager | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem|initrd|initramfs'\"'\"' | head -30\",\n              \"sudo dmesg | grep -nE '\"'\"'Linux version|ommand line|init process|systemd.1.|mounted filesystem'\"'\"' | head -20\",\n              \"strace -e trace=process bash -c '\"'\"'ls | cat'\"'\"' 2>&1 | head; which strace\",\n              \"for m in overlay br_netfilter ip_vs nf_conntrack dummy ext4 x25; do echo \\\"$m $(modinfo -F filename $m 2>&1)\\\"; done; modprobe --showconfig | grep net.pf.9; sysctl net.ipv4.ip_unprivileged_port_start kernel.dmesg_restrict kernel.pid_max; umask; id\",\n              \"cat > /tmp/z.sh <<'\"'\"'E'\"'\"'\\n#!/bin/bash\\n( echo \\\"Child PID: $$ really $BASHPID\\\"; exit 0 ) &\\necho \\\"Parent PID: $$\\\"\\nsleep 5\\nE\\nbash /tmp/z.sh & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|z.sh'\"'\"'; wait; echo ===; bash -c '\"'\"'sleep 0.2 & exec sleep 4'\"'\"' & sleep 2; ps -eo pid,ppid,stat,cmd | grep -E '\"'\"'defunct|sleep'\"'\"'; wait\",\n              \"printf '\"'\"'[Unit]\\\\nDescription=x\\\\nAfter=network.target   # Start after network\\\\n[Service]\\\\nType=simple          # forking\\\\nExecStart=/bin/true\\\\nRestart=always   # on-failure\\\\n'\"'\"' > /tmp/probe-x.service; systemd-analyze verify /tmp/probe-x.service\"]:\n        run(\"extra\", c)\n' old:module-1.2-processes-systemd.md > /tmp/old2.log 2>&1 & wait); cat /tmp/old1.log /tmp/old2.log; rm -f /tmp/old1.log /tmp/old2.log"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Reconstruct the Boot",
+      "line": 636,
+      "lang": "bash",
+      "sha256": "27d10b4cd5a9292ca0f669522c61ac8f642b4b3a7a02dc9cf8f1e017c111eedd",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Linux version ",
+        "ommand line:",
+        " as init process",
+        "Startup finished in "
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Reconstruct the Boot",
+      "line": 650,
+      "lang": "bash",
+      "sha256": "3356bd12d45970ad5bf4523a0b3e47746abcf7f251372b8b2a89fbf08d9d5677",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kernel release matches",
+        "boot parameters match"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: What Can This Kernel Provide?",
+      "line": 668,
+      "lang": "bash",
+      "sha256": "9aa8749955a16bb58fd1ae4cd981ac7ef2d356596bbe756005a71e439b9bb463",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ext4: built in",
+        "kubedojo_fs: absent"
+      ],
+      "verify": [
+        "for m in overlay br_netfilter ip_vs; do module_state \"$m\" | grep -E ': (loaded|available)$' || exit 1; done"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: What Can This Kernel Provide?",
+      "line": 687,
+      "lang": "bash",
+      "sha256": "f161ef4e31c6038c84861b4c986a1acf53944c97858a300e41b95c774e609846",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ip_vs: loaded",
+        "IPVS: "
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: What Can This Kernel Provide?",
+      "line": 700,
+      "lang": "bash",
+      "sha256": "1ac3f592841520f4cf58d7beaee8313db73d4b8dbef4a39c80fb434d0fe5399b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ip_vs is back in its earlier state"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Same Result, Different Cost",
+      "line": 709,
+      "lang": "bash",
+      "sha256": "a974aa6a52371cf539945b833fbacaf4ead5fef8bed03d7adc4835a4e38cf63d",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(stat -c %s data.bin)\" = 32768",
+        "test \"$(cat reader-a reader-b | grep -c 'bs=1 ')\" = 1"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Same Result, Different Cost",
+      "line": 729,
+      "lang": "bash",
+      "sha256": "e7839a3c2f9c5a15e5f3e4e5661a0b3309a93ef38277c896e9df58c1d32a5ece",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "for r in reader-a reader-b; do n=$(strace -c -e trace=read ./$r 2>&1 | awk '$NF == \"read\" { print $4 }'); if grep -q 'bs=1 ' $r; then test \"$n\" -gt 32768; else test \"$n\" -lt 100; fi || exit 1; done"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Same Result, Different Cost",
+      "line": 738,
+      "lang": "bash",
+      "sha256": "1d3ee8f9414cf46471bfdd1b604a22c62b6b44e1e9a0364b23b9ea673f580136",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "./reader-fixed"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Same Result, Different Cost",
+      "line": 748,
+      "lang": "bash",
+      "sha256": "4540f87740e350744729356dc2ffe72198100c41d95cc8e63f2a2dff54422f3f",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(strace -c -e trace=read ./reader-fixed 2>&1 | awk '$NF == \"read\" { print $4 }')\" -lt 100"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Three Services That Do Not Start",
+      "line": 756,
+      "lang": "bash",
+      "sha256": "1ab43c3b589d0970f1dc47004de0ce9c5a0adf053ae992bd66d4bb1a025abc47",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "for s in svc-a svc-b svc-c; do ! sudo -u nobody ./service.py $s || exit 1; done"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Three Services That Do Not Start",
+      "line": 800,
+      "lang": "bash",
+      "sha256": "1e116deadecae68df30af01be203b7c337275ad4aab429dbe7e691499159694e",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "svc-a: start failed"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Three Services That Do Not Start",
+      "line": 823,
+      "lang": "bash",
+      "sha256": "b71d2ea2f8d7df96a91cc6fd791cbb43816256f9a4fe8aea8155925a456ae63a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "sin_port=htons(80)",
+        "/tmp/kernel-lab/data.db",
+        "= -1 EACCES",
+        "socket(AF_X25",
+        "EAFNOSUPPORT"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Three Services That Do Not Start",
+      "line": 842,
+      "lang": "bash",
+      "sha256": "04f6a81dbe52d595fc18461388cc78d6494c79a3e5b187f79e918db80c12d15b",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Three Services That Do Not Start",
+      "line": 855,
+      "lang": "bash",
+      "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "svc-a: started",
+        "svc-b: started",
+        "svc-c: started"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: What Belongs to a Container, and What to the Host?",
+      "line": 872,
+      "lang": "bash",
+      "sha256": "4a21ce5083f43fa97ec1cb62246d72752594f6950db44180f8ba8e752afa239e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "inside:  lab-box on kernel ",
+        "outside: "
+      ],
+      "verify": [
+        "test \"$(sudo unshare --uts uname -r)\" = \"$(uname -r)\""
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: What Belongs to a Container, and What to the Host?",
+      "line": 879,
+      "lang": "bash",
+      "sha256": "51d7d49cc509bfe34140b543d56d47c69a1cf55b6b2aafb25700702cb50fd721",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Alpine Linux",
+        "Ubuntu"
+      ],
+      "verify": [
+        "test \"$(docker run --rm alpine uname -r)\" = \"$(uname -r)\""
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: What Belongs to a Container, and What to the Host?",
+      "line": 888,
+      "lang": "bash",
+      "sha256": "8ac5332af4b4b8b564c3f034fe6f7a99ccbb55e14505532c31343636590a7bc0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "host unchanged"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 6: Decide Which Hosts May Join",
+      "line": 896,
+      "lang": "text",
+      "sha256": "57408cc79b9b486db16da001c0bee3cc5aa721991ab82864b031a17dae7f2568",
+      "run": "skip",
+      "reason": "Two host profiles invented for the exercise and labelled so on the page; not a command."
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Decide Which Hosts May Join",
+      "line": 917,
+      "lang": "bash",
+      "sha256": "b1319e3e00d5fc8c240b5ba78b524bd3e9ebea8535f3052b1ecefcb36bf4e62b",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Decide Which Hosts May Join",
+      "line": 947,
+      "lang": "bash",
+      "sha256": "f0e142c98e82bb0fd3955e8f8cc522804328a7b1e9ca12b80f3304818a9a90a6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pass  kernel 5.13",
+        "pass  cgroup v2",
+        "pass  OverlayFS",
+        "this host may join"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Clean Up",
+      "line": 957,
+      "lang": "bash",
+      "sha256": "950d5a6560a3f21a1ce69860a50cbffbc614eba41a3e6b65b698c2e45a74eb20",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e /tmp/kernel-lab"
+      ]
+    }
+  ]
+}
