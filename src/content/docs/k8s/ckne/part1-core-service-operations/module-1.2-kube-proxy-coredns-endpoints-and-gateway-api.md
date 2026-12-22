@@ -750,14 +750,17 @@ for svclab_node in "${SVCLAB_CP:?run the Setup block first}" "$SVCLAB_WORKER"; d
 done
 for svclab_p in $(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name); do svclab -n kube-system logs "$svclab_p" | grep -F 'Proxier'; done
 docker exec "$SVCLAB_WORKER" nft list map ip kube-proxy service-ips | grep -F -- "$SVCLAB_SVC"
+svclab_src=ok
 for svclab_node in "$SVCLAB_CP" "$SVCLAB_WORKER"; do
   svclab_rules=$(docker exec "$svclab_node" iptables-save -t nat) &&
     echo "$svclab_node: KUBE-SVC chains left in iptables: $(grep -c '^:KUBE-SVC-' <<<"$svclab_rules")" ||
-    { echo "$svclab_node: could not read its iptables rules" >&2; false; }
+    { echo "$svclab_node: could not read its iptables rules" >&2; svclab_src=failed; }
+  if grep -q '^:KUBE-SVC-' <<<"$svclab_rules"; then svclab_src=failed; fi
 done
 docker exec "$SVCLAB_WORKER" conntrack -D -p tcp -d "$SVCLAB_SVC" || echo "no earlier entries to delete"
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
+[[ $svclab_src == ok && $svclab_ok -eq 3 ]] || { echo 'Not proved yet: old chains are left or unreadable, or a request failed.' >&2; false; }
 ```
 
 </details>
@@ -1004,8 +1007,9 @@ svclab patch service web -p '{"spec":{"sessionAffinity":"ClientIP"}}'
 
 ```bash
 sleep 5
-for svclab_try in $(seq 1 12); do svclab exec client -- curl -s --max-time 5 "http://$SVCLAB_SVC/hostname"; echo; done | sort | uniq -c
+svclab_seen=$(for svclab_try in $(seq 1 12); do svclab exec client -- curl -s --max-time 5 "http://$SVCLAB_SVC/hostname"; echo; done | sort | uniq -c); printf '%s\n' "$svclab_seen"
 svclab patch service web -p '{"spec":{"sessionAffinity":"None"}}'
+[[ $(awk '{print $1, substr($2, 1, 4)}' <<<"$svclab_seen") == '12 web-' ]] || { echo 'Not proved yet: the 12 answers did not all come from one web Pod.' >&2; false; }
 ```
 
 </details>
@@ -1144,12 +1148,13 @@ for svclab_ip in $(svclab -n kube-system get pods -l k8s-app=kube-dns -o jsonpat
     [[ $svclab_a == "$SVCLAB_SVC" ]] && break
     sleep 2
   done
+  [[ $svclab_a == "$SVCLAB_SVC" ]] || svclab_src=failed
 done
 svclab exec client -- dig +short legacy.lab.internal
 svclab exec client -- dig +noall +answer db.lab.internal
 svclab exec client -- dig +short app.corp.example
 echo "unchanged name web: $(svclab exec client -- dig +short web.net-lab.svc.cluster.local)"
-[[ $svclab_src == ok && $svclab_a == "$SVCLAB_SVC" && $(svclab exec client -- dig +short app.corp.example) == 10.99.0.42 ]] ||
+[[ $svclab_src == ok && $(svclab exec client -- dig +short legacy.lab.internal) == 192.0.2.10 && $(svclab exec client -- dig +short app.corp.example) == 10.99.0.42 && $(svclab exec client -- dig +short web.net-lab.svc.cluster.local) == "$SVCLAB_SVC" ]] ||
   { echo 'Not proved yet: a replica did not report the reload, or a name has the wrong answer. Read the lines above.' >&2; false; }
 ```
 
@@ -1169,7 +1174,7 @@ If a replica never reports the reload, read its log. A `reload failed` line mean
 **Step 2.** A colleague now edits your Corefile and applies it without a check. Apply their change. It is encoded, so that you can diagnose it instead of reading it here:
 
 ```bash
-awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
+awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*(dns:\/\/)?corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
   { ! cmp -s "$SVCLAB_DIR/files/Corefile.new" "$SVCLAB_DIR/files/Corefile.broken" || { echo 'Corefile.new has no corp.example block; finish step 1 first.' >&2; false; }; } &&
   svclab -n kube-system create configmap coredns --from-file=Corefile="$SVCLAB_DIR/files/Corefile.broken" --dry-run=client -o yaml |
   svclab -n kube-system apply -f -
@@ -1201,10 +1206,11 @@ diff "$SVCLAB_DIR/files/Corefile.new" "$SVCLAB_DIR/files/Corefile.broken" || tru
 svclab_src=ok; svclab_dns_wait 'Corefile changed but reload failed' || svclab_src=failed
 svclab -n kube-system logs -l k8s-app=kube-dns --tail=-1 --prefix | grep -F 'reload failed'
 for svclab_n in legacy.lab.internal db.lab.internal app.corp.example; do
-  echo "$svclab_n: $(svclab exec client -- dig +short "$svclab_n")"
+  svclab_r=$(svclab exec client -- dig +short "$svclab_n"); echo "$svclab_n: $svclab_r"
+  [[ $svclab_r =~ ^(192\.0\.2\.10|10\.99\.0\.42|$SVCLAB_SVC)$ ]] || svclab_src=failed
 done
 svclab -n kube-system get pods -l k8s-app=kube-dns
-[[ $svclab_src == ok ]] || { echo 'Not every replica has logged the failed reload yet; run this block again.' >&2; false; }
+[[ $svclab_src == ok ]] || { echo 'Not every replica has logged the failed reload, or a name has no answer; run this block again.' >&2; false; }
 ```
 
 The `diff` shows the one added `hostz` line inside the `corp.example` block. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
@@ -1265,7 +1271,7 @@ Each CoreDNS Pod reports `1 x Reloading complete` since the rollback, and only t
 svclab_src=failed
 for svclab_ip in $(svclab -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}'); do
   svclab_r=$(svclab exec client -- dig +short @"$svclab_ip" web.net-lab.svc.cluster.local)
-  svclab_a=$(svclab exec client -- dig +short @"$svclab_ip" legacy.lab.internal)
+  svclab_a=$(svclab exec client -- dig +short @"$svclab_ip" legacy.lab.internal) || svclab_a='no reply'
   echo "CoreDNS $svclab_ip: web '$svclab_r', legacy.lab.internal '$svclab_a'"
   [[ $svclab_r == "$SVCLAB_SVC" && -z $svclab_a ]] && svclab_src=ok || { svclab_src=failed; break; }
 done
@@ -1586,7 +1592,7 @@ EOF
 
 </details>
 
-**Check your work.** `svclab_route` prints the route's generation, then each parent and its conditions with the generation they were made for:
+**Check your work.** `svclab_route` prints the route's generation, then each parent and its conditions with the generation they were made for. The block also defines `svclab_weights` for Task 7:
 
 ```bash
 svclab wait --for=condition=Accepted gatewayclass/lab-eg --timeout=120s
@@ -1594,6 +1600,9 @@ svclab -n gw-infra wait --for=condition=Programmed gateway/lab-gw --timeout=180s
 svclab -n gw-infra get gateway lab-gw
 svclab_route() {  # usage: svclab_route: print the app route's conditions for its Gateway
   svclab get httproute app -o jsonpath='generation={.metadata.generation}{"\n"}{range .status.parents[*]}parent={.parentRef.name}{"\n"}{range .conditions[*]}{.type}={.status} {.reason} observed={.observedGeneration}{"\n"}{end}{end}'
+}
+svclab_weights() {  # usage: svclab_weights: print each rule's path matches and its backends with their weights
+  svclab get httproute app -o jsonpath='{range .spec.rules[*]}{range .matches[*]}{.path.type}{.path.value}{" "}{end}{"=> "}{range .backendRefs[*]}{.name}={.weight} {end}{"\n"}{end}'
 }
 for svclab_try in $(seq 1 30); do svclab_route | grep -q '^Accepted=' && break; sleep 2; done; svclab_route
 ```
@@ -1705,7 +1714,7 @@ Before you change anything, answer three questions. Which consents does the new 
 <summary>One solution</summary>
 
 ```bash
-svclab_rule=$(svclab get httproute app -o jsonpath='{range .spec.rules[*]}{.matches[0].path.value}{"\n"}{end}' | grep -nx / | cut -d: -f1) && [[ -n $svclab_rule ]] &&
+svclab_rule=$(svclab_weights | grep -nE '(^| )PathPrefix/ ' | cut -d: -f1) && [[ -n $svclab_rule ]] &&
   svclab patch httproute app --type=json -p='[{"op":"replace","path":"/spec/rules/'"$((svclab_rule - 1))"'/backendRefs","value":[{"name":"web","port":80,"weight":9},{"name":"catalog","namespace":"shop","port":80,"weight":1}]}]'
 ```
 
@@ -1725,10 +1734,11 @@ done
 svclab_route
 svclab_split=$(svclab exec client -- sh -c 'for i in $(seq 1 100); do curl -s --max-time 5 -H "Host: app.lab.example" "http://$1/hostname"; echo; done' _ "$SVCLAB_GW" | sed 's/-.*//' | sort | uniq -c) &&
   printf '%s\n' "$svclab_split"
-svclab get httproute app -o jsonpath='{range .spec.rules[*]}{"rule "}{.matches[0].path.value}{": "}{range .backendRefs[*]}{.name}={.weight} {end}{"\n"}{end}'
+svclab_weights
 svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/shop/header?key=X-Lab-Route"); echo "/shop still works: $svclab_r"
-[[ $(awk '$2 == "web" || $2 == "catalog" {n++; s += $1} END {print n + 0, s + 0}' <<<"$svclab_split") == '2 100' && $svclab_r == shop ]] ||
-  { echo 'Not proved yet: the 100 answers did not come from both Services, or /shop no longer works.' >&2; false; }
+[[ $(awk '$2 == "web" || $2 == "catalog" {n++; s += $1} END {print n + 0, s + 0}' <<<"$svclab_split") == '2 100' && $svclab_r == shop ]] &&
+  svclab_weights | awk '/(^| )PathPrefix\/ / {for (i = 1; i <= NF; i++) {split($i, a, "="); w[a[1]] = a[2]}} END {exit !(w["catalog"] > 0 && w["web"] == 9 * w["catalog"])}' ||
+  { echo 'Not proved yet: the 100 answers did not come from both Services, the weights are not 9 to 1, or /shop no longer works.' >&2; false; }
 ```
 
 </details>
@@ -1800,7 +1810,7 @@ svclab_cleanup() {
     svclab_minor svclab_helm_version svclab_chain svclab_ok svclab_try svclab_node svclab_fam svclab_ip svclab_r svclab_p \
     svclab_np svclab_wip svclab_cip svclab_net SVCLAB_REMOTE svclab_seen \
     svclab_code svclab_want svclab_a svclab_map svclab_split svclab_left svclab_tables svclab_n svclab_src svclab_new svclab_rules svclab_rule
-  unset -f svclab svclab_helm svclab_lb svclab_dns_wait svclab_slices svclab_route svclab_outside
+  unset -f svclab svclab_helm svclab_lb svclab_dns_wait svclab_slices svclab_route svclab_outside svclab_weights
 }
 if ! svclab_cleanup; then
   echo "svclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
