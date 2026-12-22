@@ -1,0 +1,653 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
+  "page_sha256": "bdb49685c4d8fc57bf22bf22908412af9efbd27079500ae93765091891e7d7d4",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1800,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 522,
+      "lang": "bash",
+      "sha256": "ab8cd5cfbfd99ab0f421ee2786c945e720f59fd740842df1487d10ba8c299a16",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "OBSLAB_CLUSTER=ckne-obslab-",
+        "Server Version: v1.37.0",
+        "NotReady"
+      ],
+      "verify": [
+        "[[ $OBSLAB_CREATED == true ]]",
+        "[[ $(obslab get nodes -o name | wc -l) -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install the Network and Its Instruments",
+      "line": 637,
+      "lang": "bash",
+      "sha256": "479f71dc2eda484b1de92f328c0bb185a743b7e6bd130ea0afcd60884cb43469",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "Connected Nodes: 2/2"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Install the Network and Its Instruments",
+      "line": 667,
+      "lang": "bash",
+      "sha256": "489b76995c96f049ad428578b01cda188458fdf3ed89a5e86a045a2a6a8569a2",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deployment \"prometheus\" successfully rolled out",
+        "daemon set \"node-exporter\" successfully rolled out",
+        "deployment \"jaeger\" successfully rolled out"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Install the Network and Its Instruments",
+      "line": 812,
+      "lang": "bash",
+      "sha256": "27bdb89723279e5de96a5864ad4d66190fd6fe189b59866afd8f9a29943d39bf",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "gateway-api.yaml: OK",
+        "istio.tar.gz: OK",
+        "Installation complete",
+        "telemetry.telemetry.istio.io/mesh-default created"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "32e1d836e3649737e3f1adc5ec66fd3f9f41c4e2f2d968663bb63e3381c13b45",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "deployment \"web\" successfully rolled out",
+        "deployment \"orders\" successfully rolled out",
+        "deployment \"payments\" successfully rolled out",
+        "gateway.gateway.networking.k8s.io/shop condition met",
+        "web: one Pod",
+        "orders: one Pod",
+        "payments: one Pod"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
+      "line": 1003,
+      "lang": "bash",
+      "sha256": "6561872609d5cdd4f5a27a6fb88d872d35afd1c640e015816f05162d1ebcd6e4",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pod/ledger condition met",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "[[ $(obslab -n ledger get pods -o name | wc -l) -eq 4 ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
+      "line": 1090,
+      "lang": "bash",
+      "sha256": "36567a22cd10f3951792478fd71651f73fc4e24855db0bc26edb48a1bc27b0e1",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "web > orders > payments (HTTP 200",
+        " HTTP 200\n"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
+      "line": 1120,
+      "lang": "bash",
+      "sha256": "26e1647fb87cda201257caed99b7020fe130c81f0c30e96d66d136ba3386d816",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "4  job=istio-proxies",
+        "2  job=hubble",
+        "2  job=cilium-agent",
+        "2  job=coredns",
+        "2  job=node",
+        "destination_workload=payments response_code=200",
+        "\"trace_id\":\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
+      "line": 1139,
+      "lang": "bash",
+      "sha256": "db895768adad1710241ca41679f9a3f3875e7cc8bad4ed82f96963a121ec9b2e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        " HTTP 200\n"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "93e7a51d225e9b3f6701ea85fe3cc73c1efe9c319d7c8974d37a1a6d22193152",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "rcode=NXDOMAIN",
+        "rcode=NOERROR",
+        "destination_app=batch rcode=Non-Existent Domain",
+        "destination_app=billing rcode=No Error",
+        "query=ledgr.ledger.svc.cluster.local. rcode=Non-Existent Domain",
+        "protocol=ICMPv6 reason=UNSUPPORTED_L3_PROTOCOL",
+        "destination_app=ledger source_app=stats",
+        "question 3a: correct",
+        "question 3b: correct"
+      ],
+      "verify": [
+        "obslab_prom 'sum(rate(coredns_dns_responses_total{rcode=\"NXDOMAIN\"}[1m])) / sum(rate(coredns_dns_responses_total[1m])) > 0.5'",
+        "[[ $(obslab_prom 'sum by (destination_app) (rate(hubble_dns_responses_total{rcode=\"No Error\"}[1m])) > 0' | grep -c 'destination_app=batch') -eq 0 ]]",
+        "[[ $(obslab_prom 'sum by (source_app, destination_app) (rate(hubble_drop_total{reason=\"POLICY_DENIED\",protocol=\"TCP\"}[1m])) > 0' | wc -l) -eq 1 ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
+      "line": 1187,
+      "lang": "bash",
+      "sha256": "fc82819ccc457b08199fa933019f1390b4b2b8d10dea229518621d5c1056aa24",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "map_name=ct4_global"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'max by (node) (node_nf_conntrack_entries / node_nf_conntrack_entries_limit) < 0.01' | wc -l) -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Find a Delay with Two Measurements",
+      "line": 1209,
+      "lang": "bash",
+      "sha256": "d2e44c3b16619eb90924ace38a4b0608b8ba7b485eedc78c1b2188fcb8c8bcee",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "destination_workload=payments reporter=destination",
+        "destination_workload=payments reporter=source",
+        "destination_workload=web reporter=source"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[1m]))) < 100' | wc -l) -eq 6 ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Find a Delay with Two Measurements",
+      "line": 1241,
+      "lang": "bash",
+      "sha256": "5ef279bef759e619e38c50fc52a149b9f01387a8ef2f743521d580ef136faa75",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Find a Delay with Two Measurements",
+      "line": 1313,
+      "lang": "bash",
+      "sha256": "bca94ceda06101383db5d82b7f000da7d2022944e52528c9c41abc6c726b197f",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "fault: 1",
+        " HTTP 200\n",
+        "975  destination_workload=payments reporter=destination",
+        "975  destination_workload=payments reporter=source",
+        "975  destination_workload=orders reporter=destination"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 6 ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Find a Delay with Two Measurements",
+      "line": 1331,
+      "lang": "bash",
+      "sha256": "a70e2f39aeb519c5ede4dbeff80aa66126cb77d892bfe9af2b1b6633e8b3b84d",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "trace: ",
+        "shop-istio.shop  server",
+        "shop-istio.shop  client",
+        "question 4: correct"
+      ],
+      "verify": [
+        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE ' 9[0-9][0-9] ms +payments\\.shop +server'"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: The Same Symptom Again",
+      "line": 1358,
+      "lang": "bash",
+      "sha256": "aff60aa45ea220fb921481b36aef1a20eace63d288225b7ac96dce6ca6087d27",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "fault: 2",
+        "975  destination_workload=payments reporter=source",
+        "975  destination_workload=orders reporter=destination"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 5 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) < 100' | wc -l) -eq 1 ]]",
+        "obslab_prom 'histogram_quantile(0.95, sum by (le) (rate(istio_request_duration_milliseconds_bucket{destination_workload=\"payments\",reporter=\"destination\"}[30s]))) < 100'"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: The Same Symptom Again",
+      "line": 1383,
+      "lang": "bash",
+      "sha256": "d36a61b7ddfacdee3e18006268a990a59f8a76f1fc917bdcf4f569db518e5bd6",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "\"flags\":\"DI\"",
+        "question 5: correct"
+      ],
+      "verify": [
+        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE ' 9[0-9][0-9] ms +orders\\.shop +client'",
+        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE '^\\+(9[0-9][0-9]|1[0-9]{3}) ms +[0-9]{1,2} ms +payments\\.shop +server'"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 6: The Time That Nobody Reports",
+      "line": 1403,
+      "lang": "bash",
+      "sha256": "4c3145e2cc6fa822658685d2a6343a01f374ca58df815b11654a2f52679839a6",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "fault: 3",
+        " HTTP 200\n"
+      ],
+      "verify": [
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | wc -l) -eq 4 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) < 100' | wc -l) -eq 2 ]]",
+        "[[ $(obslab_prom 'histogram_quantile(0.95, sum by (le, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_workload=\"payments\"}[30s]))) < 100' | wc -l) -eq 2 ]]",
+        "obslab_prom 'histogram_quantile(0.95, sum by (le, destination_workload, reporter) (rate(istio_request_duration_milliseconds_bucket{destination_service_namespace=\"shop\"}[30s]))) > 900' | grep -q 'destination_workload=orders reporter=destination'"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 6: The Time That Nobody Reports",
+      "line": 1431,
+      "lang": "bash",
+      "sha256": "74bd2f9ffd038106b06896cd645ecac5df3b1a3c5f40ea623368f176fcb9f965",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "question 6a: correct",
+        "outside/old-dns:53",
+        "Policy denied DROPPED (UDP)",
+        "kube-system/coredns-",
+        "question 6b: correct"
+      ],
+      "verify": [
+        "obslab_spans \"$OBSLAB_TRACE\" 7 | grep -qE '^\\+1[0-9]{3} ms +[0-9]{1,2} ms +orders\\.shop +client'"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 7: Find Who Lost the Trace",
+      "line": 1470,
+      "lang": "bash",
+      "sha256": "bd522eb6ab7c8c0312cab028fb5a90c7b12e5a8048f73f71346004f6613e430e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "fault: 4",
+        " HTTP 200\n"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 7: Find Who Lost the Trace",
+      "line": 1487,
+      "lang": "bash",
+      "sha256": "bd39900d651cbeeade4171dec83650a33bac9207ff724a3e3c0f2bc6f674c09c",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "trace at the gateway: ",
+        "question 7: correct"
+      ],
+      "verify": [
+        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 3 | wc -l) -eq 3 ]]",
+        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 3 | grep -cE ' (orders|payments)\\.shop ') -eq 0 ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 7: Find Who Lost the Trace",
+      "line": 1503,
+      "lang": "bash",
+      "sha256": "e5c5b57bff38a43800ad0c490a49847050618a8e07c7b1b5878b1a0015570a16",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "fault: off"
+      ],
+      "verify": [
+        "[[ $(obslab_spans \"$OBSLAB_TRACE\" 7 | grep -cE ' payments\\.shop +server') -eq 1 ]]"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 8: Read a Failure at the Right Proxy",
+      "line": 1516,
+      "lang": "bash",
+      "sha256": "c0db994b0222639ae3a0219b3bfb14b89f5ab9a93688c84c4f019741694340c3",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "(HTTP 404",
+        "next service answered 503 (HTTP 503"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Task 8: Read a Failure at the Right Proxy",
+      "line": 1544,
+      "lang": "bash",
+      "sha256": "9b1e872a6a9e2950c89fb9c3a8815f1328eb41afb8aa842357753394e424a4a8",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "\"flags\":\"NR\"",
+        "\"details\":\"route_not_found\"",
+        "\"flags\":\"UH\"",
+        "\"details\":\"no_healthy_upstream\"",
+        "\"details\":\"via_upstream\"",
+        "destination_service_name=payments reporter=source response_flags=UH",
+        "question 8a: correct",
+        "question 8b: correct"
+      ],
+      "verify": [
+        "! obslab_prom 'istio_requests_total{response_code=\"503\",destination_service_name=\"payments\",reporter=\"destination\"}'"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Task 8: Read a Failure at the Right Proxy",
+      "line": 1563,
+      "lang": "bash",
+      "sha256": "d84cdce6917445fdac318287c7106fdc5278c5d16a18bad033b49317005fff5f",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "(HTTP 200, 3.",
+        "upstream request timeout (HTTP 504"
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Task 8: Read a Failure at the Right Proxy",
+      "line": 1590,
+      "lang": "bash",
+      "sha256": "4cdb16c1bad425710e326442d4f152c67bc9628ba9911705fad20ae47d6d6f8c",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "\"flags\":\"UT\"",
+        "\"details\":\"response_timeout\"",
+        "\"flags\":\"DC\"",
+        "\"details\":\"downstream_remote_disconnect\"",
+        "question 8c: correct"
+      ]
+    },
+    {
+      "n": 27,
+      "heading": "Task 9: Name Who Was Blocked, and Why",
+      "line": 1623,
+      "lang": "bash",
+      "sha256": "458f925f769a93ffd4f33904c52e2006eb3e185e2a5f7b0632ec1a7a37059f41",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Policy denied DROPPED (TCP Flags: SYN)",
+        "policy-verdict:none INGRESS DENIED",
+        "policy-verdict:L3-L4 INGRESS ALLOWED",
+        "\"drop_reason_desc\": \"POLICY_DENIED\"",
+        "k8s:app=stats",
+        "question 9: correct",
+        "\"source\":\"stats-"
+      ],
+      "verify": [
+        "obslab_hubble observe --type policy-verdict --from-pod ledger/stats --to-pod ledger/ledger --last 6 | grep -q 'EGRESS ALLOWED'"
+      ]
+    },
+    {
+      "n": 28,
+      "heading": "Task 9: Name Who Was Blocked, and Why",
+      "line": 1644,
+      "lang": "bash",
+      "sha256": "93c67879ebc42b84631d84ab94b6bccaf5d6f9ea314b3d6bdca8d97eb880257b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "HTTP 200"
+      ]
+    },
+    {
+      "n": 29,
+      "heading": "Task 9: Name Who Was Blocked, and Why",
+      "line": 1670,
+      "lang": "bash",
+      "sha256": "dedfaea2a6e47700580f59196e5a823f67558d9c80ae0b7b0156a2ea1b208d0b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "authorizationpolicy.security.istio.io/payments created"
+      ]
+    },
+    {
+      "n": 30,
+      "heading": "Task 9: Name Who Was Blocked, and Why",
+      "line": 1688,
+      "lang": "bash",
+      "sha256": "aaacf50332bdd9e41ed1ee333db6318aa9bccaf9667794d07ded43b4f5f7494a",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "HTTP 403 RBAC: access denied",
+        " HTTP 200\n",
+        "rbac_access_denied_matched_policy[none]",
+        "spiffe://cluster.local/ns/shop/sa/web",
+        "FORWARDED"
+      ],
+      "verify": [
+        "p=$(obslab_log shop payments '.code == 403' | tail -n 1 | jq -r '.from | split(\":\")[1]') && f=$(obslab_hubble observe --from-pod shop/web --to-pod shop/payments --last 100 | grep \":$p (ID\") && grep -q FORWARDED <<<\"$f\" && [[ $(grep -c DROPPED <<<\"$f\") -eq 0 ]]"
+      ]
+    },
+    {
+      "n": 31,
+      "heading": "Task 10: Ask CoreDNS Who Wants the Missing Name",
+      "line": 1728,
+      "lang": "bash",
+      "sha256": "38771f9d978b80ea87f91e42a5643c31018319d4f735958d4ed35a910db74ea8",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "class denial",
+        "deployment \"coredns\" successfully rolled out",
+        "NXDOMAIN"
+      ],
+      "verify": [
+        "[[ $(obslab get pods -A -o wide | grep -wF \"$OBSLAB_ASKER\" | grep -c 'batch-') -eq 1 ]]"
+      ]
+    },
+    {
+      "n": 32,
+      "heading": "Task 11: Try a Policy Before You Enforce It",
+      "line": 1750,
+      "lang": "bash",
+      "sha256": "2d6066a150622f2b07dc07916513cf75a4e02ba965f33efd9858b6cb8c832e9e",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "agent on the ledger's node: cilium-",
+        "batch: HTTP 200",
+        "billing: HTTP 200",
+        "stats: HTTP 000"
+      ]
+    },
+    {
+      "n": 33,
+      "heading": "Task 11: Try a Policy Before You Enforce It",
+      "line": 1797,
+      "lang": "bash",
+      "sha256": "0027ce9de9b5352f01f837a08d8f04b06ef03e4ab51ee24eda0f72cbed95de98",
+      "statements": 14,
+      "run": "required",
+      "expect_output": [
+        "ledger/batch-",
+        "ledger/stats-",
+        "INGRESS AUDITED",
+        "batch: HTTP 200",
+        "question 11: correct"
+      ],
+      "verify": [
+        "[[ $(obslab_audited | grep -c 'ledger/billing-') -eq 0 ]]"
+      ]
+    },
+    {
+      "n": 34,
+      "heading": "Task 11: Try a Policy Before You Enforce It",
+      "line": 1836,
+      "lang": "bash",
+      "sha256": "176cc781d021fabcecd892a908455c65e1b69ccb4ce378fd5e0a45d10c49f054",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "stats: HTTP 000",
+        "batch: HTTP 200",
+        "billing: HTTP 200",
+        "PolicyAuditMode",
+        "Disabled"
+      ],
+      "verify": [
+        "[[ $(obslab -n ledger get networkpolicy ledger-in -o jsonpath='{.spec.ingress[0].from[0].podSelector.matchExpressions[0].values}') == '[\"billing\",\"batch\"]' ]]"
+      ]
+    },
+    {
+      "n": 35,
+      "heading": "Task 12: Diagnose a Fault on Your Own",
+      "line": 1850,
+      "lang": "bash",
+      "sha256": "15b93c81231c18e068ef76869fee89503b1aecde95730dfc2462cf17b827297f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "fault: 5"
+      ],
+      "verify": [
+        "[[ $(obslab -n shop get networkpolicy payments-in -o jsonpath='{.spec.ingress[0].from[0].podSelector.matchLabels.app}') == order ]]"
+      ]
+    },
+    {
+      "n": 36,
+      "heading": "Task 12: Diagnose a Fault on Your Own",
+      "line": 1886,
+      "lang": "bash",
+      "sha256": "90ff297d3e55e42d5fec0d377c16f86963d88a2282413fcf1f02bb1ebe55bf53",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "(HTTP 503",
+        "\"flags\":\"-\"",
+        "\"flags\":\"URX,UF\"",
+        "shop/orders-",
+        "shop/payments-",
+        "Policy denied DROPPED",
+        "monitoring/prometheus-",
+        "networkpolicy.networking.k8s.io/payments-in patched",
+        "connection_timeout"
+      ],
+      "verify": [
+        "obslab_hubble observe --verdict DROPPED --from-pod shop/orders --to-pod shop/payments --last 1 | grep -q ':8080 '"
+      ]
+    },
+    {
+      "n": 37,
+      "heading": "Task 12: Diagnose a Fault on Your Own",
+      "line": 1916,
+      "lang": "bash",
+      "sha256": "a8cfa918423d8b18155d5ef92b26394fb3ff7f1988fc3a7adfc33842061e4ca5",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "web > orders > payments (HTTP 200",
+        "networkpolicy.networking.k8s.io/payments-in",
+        "outsider: curl exit 28"
+      ],
+      "verify": [
+        "obslab_prom 'count(up{job=\"istio-proxies\"} == 1) == 4'"
+      ]
+    },
+    {
+      "n": 38,
+      "heading": "Task 12: Diagnose a Fault on Your Own",
+      "line": 1929,
+      "lang": "bash",
+      "sha256": "6c970ce02617f7dcfac5a14393a13cb65fd4875dbc7562fbfa47f5d56c65f720",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "cilium-1.20.6",
+        "docker.io/istio/proxyv2:1.32.2",
+        "docker.io/prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c",
+        "docker.io/prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe",
+        "docker.io/jaegertracing/jaeger@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e",
+        "docker.io/library/python@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8"
+      ]
+    },
+    {
+      "n": 39,
+      "heading": "Cleanup",
+      "line": 1974,
+      "lang": "bash",
+      "sha256": "714f24542978b8f5087d86240a908d7a164cb0e873fd96b90751b13d0be64395",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster ckne-obslab-"
+      ],
+      "verify": [
+        "[[ -z ${OBSLAB_DIR:-}${OBSLAB_CLUSTER:-} ]]"
+      ]
+    }
+  ]
+}
