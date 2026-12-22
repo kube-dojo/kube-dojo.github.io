@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "6f5aba65ffb10ef8ff4b56de57a4634dce37e2e7500185ddea41be2074739229",
+  "page_sha256": "9007f1755576a5491131fa914cfea7a5b1b6cfd386485ff9554ac3b98fad45b7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -359,8 +359,8 @@
       "heading": "Task 8: Close the Bypass",
       "line": 1107,
       "lang": "bash",
-      "sha256": "11b58fc5597d05e8c8f19cf13f7e8d52fe0f654982c48c4bb630ca795f2b53a6",
-      "statements": 8,
+      "sha256": "6399e2d57f1c49e130331d99861c88c6ffe82cf628485280b3396e50b10a4f8d",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "networkpolicy.networking.k8s.io/egress-through-mesh-only created",
@@ -379,7 +379,7 @@
     {
       "n": 20,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1168,
+      "line": 1169,
       "lang": "bash",
       "sha256": "76c5bdeec6c33554158f588588083d06eb0dd3a24146bc5d425b8c52f48602ee",
       "statements": 5,
@@ -394,7 +394,7 @@
     {
       "n": 21,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1200,
+      "line": 1201,
       "lang": "bash",
       "sha256": "c5de12d39d2ee29534689b1b495d92bff503df80a8747f6fb3169b51a866855e",
       "statements": 6,
@@ -413,7 +413,7 @@
     {
       "n": 22,
       "heading": "Task 9: Write Both Edges Yourself",
-      "line": 1213,
+      "line": 1214,
       "lang": "bash",
       "sha256": "e164496663175e9a5fa74d0f4dc036294a1b78ce564f9dad675c1dc3ea764829",
       "statements": 3,
@@ -434,7 +434,7 @@
     {
       "n": 23,
       "heading": "Cleanup",
-      "line": 1258,
+      "line": 1259,
       "lang": "bash",
       "sha256": "b24875bd232e5cb854c0390568548cc76ef03fca73c51329d75c173ed9757115",
       "statements": 2,

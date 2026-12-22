@@ -1135,7 +1135,8 @@ for edgelab_try in {1..30}; do [[ $(edgelab_direct -o /dev/null -w '%{http_code}
 EDGELAB_CODE_CLOSED=$(edgelab_direct -o /dev/null -w '%{http_code}') && echo "no sidecar, with the NetworkPolicy: HTTP $EDGELAB_CODE_CLOSED"
 EDGELAB_CODE_MESH=$(edgelab_code external.lab) && echo "sidecar and egress gateway, with the NetworkPolicy: HTTP $EDGELAB_CODE_MESH"
 echo "the external server saw $(edgelab_mesh external.lab /clientip | cut -d: -f1)"
-EDGELAB_CODE_DOOR=$(edgelab -n mesh-lab exec bypass -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: external.lab' http://istio-egressgateway.istio-system.svc.cluster.local/hostname) && echo "no sidecar, asking the egress gateway: HTTP $EDGELAB_CODE_DOOR"
+for edgelab_try in {1..15}; do EDGELAB_CODE_DOOR=$(edgelab -n mesh-lab exec bypass -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: external.lab' http://istio-egressgateway.istio-system/hostname); [[ $EDGELAB_CODE_DOOR == 200 ]] && break; sleep 2; done
+echo "no sidecar, asking the egress gateway: HTTP $EDGELAB_CODE_DOOR"
 EDGELAB_BYPASS_IP=$(edgelab -n mesh-lab get pod bypass -o jsonpath='{.status.podIP}') && echo "the bypass Pod is $EDGELAB_BYPASS_IP"
 edgelab_proxylog "${EDGELAB_BYPASS_IP:?no address for the bypass Pod}:" istio-system deployment/istio-egressgateway
 ```
