@@ -182,6 +182,21 @@ Now follow one file. `-P` shows only the calls that touch a given path:
 strace -P /etc/hostname cat /etc/hostname
 ```
 
+On Ubuntu 24.04 the output looks like this. The host name was replaced:
+
+```text
+openat(AT_FDCWD, "/etc/hostname", O_RDONLY) = 3
+fstat(3, {st_mode=S_IFREG|0644, st_size=15, ...}) = 0
+fadvise64(3, 0, 0, POSIX_FADV_SEQUENTIAL) = 0
+read(3, "linux-practice\n", 131072)     = 15
+linux-practice
+read(3, "", 131072)                     = 0
+close(3)                                = 0
++++ exited with 0 +++
+```
+
+The number 3 is the file descriptor, the handle that the kernel gave to `cat`. The first `read` returns 15 bytes. The second returns 0, which means "end of file".
+
 `cat` never touches the disk. It asks the kernel to open the file, to hand over the bytes, and to close it. On Ubuntu 26.04, `cat` comes from a different implementation and uses `splice` instead of `read`: the kernel moves the bytes, and the program never sees them. The request is the same, and only the system call differs. This is why you should look for the kind of request and not for one exact name.
 
 > **Pause and predict:** Which command makes more system calls: `strace -c true` or `strace -c find /usr -maxdepth 1 -type f`? What does the difference tell you?
@@ -244,7 +259,7 @@ Ubuntu needs `sudo` for `dmesg`. Without it, the command prints `dmesg: read ker
 <details>
 <summary>Check your prediction</summary>
 
-Firmware, bootloader, and kernel work, and `systemd` is running, because emergency mode is a `systemd` target. The failure is in early user space: something that the boot requires could not be mounted or started. Read `journalctl -xb` and `systemctl --failed`, and compare `/etc/fstab` with the disks that exist. Because the problem began with a kernel update, also check whether the new kernel has the module for that filesystem or disk. Service logs of the application are too early to matter: it was never started.
+Firmware, bootloader, and kernel work, and `systemd` is running, because emergency mode is a `systemd` target. The failure is in early user space: something that the boot requires could not be mounted or started. Read `journalctl -xb`, look for `Dependency failed`, and compare `/etc/fstab` with the disks that exist. Because the problem began with a kernel update, also check whether the new kernel has the module for that filesystem or disk. Service logs of the application are too early to matter: it was never started.
 </details>
 
 | Startup Symptom | Likely Stage | Useful Evidence | First Diagnostic Question |
@@ -313,15 +328,17 @@ modinfo -F filename ext4
 
 On Ubuntu, `overlay` is a file below `/lib/modules`, and `ext4` prints `(builtin)`: the machine uses it for its disk although `lsmod` does not list it.
 
-Loading a module changes the running kernel at once, and a loaded module runs with full kernel privilege. A faulty one can crash the machine. Treat it as a change, not as an observation. On a practice machine you can try it safely:
+Loading a module changes the running kernel at once, and a loaded module runs with full kernel privilege. A faulty one can crash the machine. Treat it as a change, not as an observation. On a practice machine you can try it with `dummy`, a module for network interfaces that lead nowhere:
 
 ```bash
-sudo modprobe br_netfilter
-lsmod | grep '^br_netfilter'
-sudo modprobe -r br_netfilter
+sudo modprobe dummy
+lsmod | grep '^dummy'
+sudo rmmod dummy
 ```
 
-If the module was in use before, for example by a container runtime, do not remove it. A loaded module is also gone after a reboot unless something loads it again.
+Two commands remove modules, and the difference matters. `rmmod` removes exactly one module. [`modprobe -r`](https://man7.org/linux/man-pages/man8/modprobe.8.html) also removes the modules that it depended on, if their use count is 0. The count does not cover every kind of use. While this page was tested on a machine with Docker, `lsmod` showed `bridge` with 0 users, although Docker's network interface `docker0` is a bridge. `sudo modprobe -r br_netfilter` then removed `bridge` as well, and every new container failed with `adding interface ... to bridge docker0 failed: Device does not exist`. So a use count of 0 is no permission to remove a module on a machine that matters.
+
+A module that you load by hand is gone after a reboot, unless something loads it again.
 
 > **Pause and predict:** One Kubernetes node has the same Linux distribution as the rest of the fleet, but `modinfo overlay` fails only there. Do you look at the Kubernetes manifests, or at the kernel packages?
 
@@ -549,7 +566,7 @@ When the cause is known, decide where the correction belongs, so that the next n
 | Treating the distribution name as the kernel version | Two nodes can run the same distribution and boot different kernels or parameters. | Check `uname -r` and `/proc/cmdline` on the running node. |
 | Assuming a package update changed the running kernel | The new kernel is on disk, but the old one runs until the next reboot. | Compare `uname -r` with the newest directory in `/lib/modules`, and plan the reboot. |
 | Reading an empty `dmesg` as "no problems" | Without `sudo` the command prints only an error, and a pipe to `grep` hides how little was searched. | Use `sudo dmesg` or `sudo journalctl -k -b`, and look at the unfiltered log once. |
-| Loading or removing modules casually on production nodes | The command is short and looks harmless. | Test in a lab, check who uses the module, and drain the node first. |
+| Removing a module because `lsmod` shows 0 users | The column looks like a safety check. | Test in a lab, drain the node first, and prefer `rmmod` to `modprobe -r`, which also removes dependencies. |
 | Adding CPUs to a program with high system time | High CPU use looks like missing capacity. | Count the calls with `strace -c`, and reduce tiny reads and writes. |
 | Running a service as root to get port 80 | It makes the error disappear. | Use a port of 1024 or higher, or grant only `CAP_NET_BIND_SERVICE`. |
 | Believing that non-root containers make kernel patches optional | The controls are real, so they feel complete. | Patch the node: all its containers share the kernel. |
@@ -601,7 +618,7 @@ In a modular monolithic kernel such as Linux, the network stack and the drivers 
 <details>
 <summary>A new node pool uses the same distribution name as the old one. The nodes boot, but the kubelet exits at once on each of them. On an old node <code>stat -fc %T /sys/fs/cgroup</code> prints <code>cgroup2fs</code>, on a new node <code>tmpfs</code>. The cluster runs Kubernetes 1.35. What happened, and where does the fix belong?</summary>
 
-The new nodes use cgroup v1. From version 1.35 the kubelet refuses to start on such a node by default. Look for the reason in `/proc/cmdline`: a boot parameter can select the old hierarchy even on a distribution that uses v2 by default. The fix belongs in the node image, because every new node has the fault. Setting `failCgroupV1: false` would hide the difference and keep the pool on an interface that Kubernetes is going to remove.
+The new nodes use cgroup v1. From version 1.35 the kubelet refuses to start on such a node by default. Look for the reason in `/proc/cmdline`: with the systemd version of some distributions, a boot parameter can still select the old hierarchy although v2 is the default. The fix belongs in the node image, because every new node has the fault. Setting `failCgroupV1: false` would hide the difference and keep the pool on an interface that Kubernetes is going to remove.
 </details>
 
 ## Hands-On Exercise
@@ -637,11 +654,22 @@ sudo journalctl -k -b -o short-monotonic --no-pager > boot.log
 grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
 grep 'as init process' boot.log
-grep -m 1 'systemd\[1\]' boot.log
+grep 'running in system mode' boot.log | tail -n 1
 systemd-analyze
 ```
 
-`Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The first line from `systemd[1]` marks the point where `systemd` runs as PID 1. `systemd-analyze` gives the length of the phases; `initrd` appears only if `systemd` also ran inside the `initramfs`.
+This is the result on an Ubuntu 24.04 machine. Names and long lines are shortened:
+
+```text
+[    0.000000] lab kernel: Linux version 7.0.0-... (...) #19~24.04.1-Ubuntu SMP PREEMPT ...
+[    0.000000] lab kernel: Command line: BOOT_IMAGE=/vmlinuz-7.0.0-... root=UUID=... ro console=tty1 ...
+[    0.571178] lab kernel: Run /init as init process
+[    5.017404] lab systemd[1]: systemd 255.4-1ubuntu8.19 running in system mode (+PAM ...)
+Startup finished in 3.845s (kernel) + 21.590s (userspace) = 25.436s
+graphical.target reached after 21.256s in userspace.
+```
+
+`Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The line `running in system mode` marks the point where `systemd` runs as PID 1. In some distributions, such as Ubuntu 26.04, [`systemd` already works inside the `initramfs`](https://man7.org/linux/man-pages/man7/bootup.7.html). Then the last such line belongs to the real system, and `systemd-analyze` shows a separate `initrd` phase. In the sample there is none, so the time in the `initramfs` is part of `kernel`: from 0.57 to about 5 seconds, most of that phase.
 </details>
 
 **Check:** both lines must appear. They prove that your log belongs to the running system.
@@ -681,14 +709,22 @@ module_state() {
 for m in ext4 overlay br_netfilter ip_vs kubedojo_fs; do module_state "$m"; done
 ```
 
-Now change the kernel and look at the evidence. The last command removes the module only if you loaded it:
+Now change the kernel and look at the evidence. The last command removes the module only if you loaded it, and `rmmod` leaves its dependencies alone:
 
 ```bash
 before=$(module_state ip_vs)
 sudo modprobe ip_vs
 module_state ip_vs
 sudo dmesg | grep 'IPVS' | tail -n 4
-[ "$before" = "ip_vs: loaded" ] || sudo modprobe -r ip_vs
+[ "$before" = "ip_vs: loaded" ] || sudo rmmod ip_vs
+```
+
+On the test machine the kernel answered:
+
+```text
+IPVS: Registered protocols (TCP, UDP, SCTP, AH, ESP)
+IPVS: Connection hash table configured (size=4096, memory=32Kbytes)
+IPVS: ipvs loaded.
 ```
 
 `overlay` and `br_netfilter` may be loaded or only available, depending on what ran on the machine. If you had asked only `lsmod`, then `ext4` and `kubedojo_fs` would have looked the same, although one holds your root filesystem and the other does not exist.
@@ -934,7 +970,7 @@ EOF
 chmod 755 node-check.sh
 ```
 
-**host-b: reject.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Two settings could switch off the two checks, but then the host would run in a state that Kubernetes does not recommend.
+**host-b: reject.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Setting `failCgroupV1: false` would remove only the first obstacle.
 
 **host-c: reject for now.** The version and the cgroup type are fine. But the running kernel is `6.8.0-45`, and the only module directory belongs to `6.8.0-51`. The host was updated and not rebooted, and the modules of the old kernel were removed. Next action: reboot into the installed kernel and run the check again. The fault is not in the version number.
 
