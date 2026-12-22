@@ -4,24 +4,23 @@ sidebar:
   order: 30
   label: "Part 2: Advanced Traffic"
 ---
-Part 2 covers the third domain of the CKNE curriculum, **Advanced Traffic Management** (20% of the exam). Part 1 stayed inside one cluster. This part works at its edges: how outside networks reach your Services, which address your Pods leave from, how clusters find each other, and how to route requests to models whose load a plain load balancer cannot see.
+Part 2 covers the third domain of the CKNE curriculum, **Advanced Traffic Management**, which is 20% of the exam. Part 1 made traffic work inside one cluster. This part is about directing it: to the right model server, out to other networks, through a controlled exit, and between clusters.
 
-The exam runs Kubernetes {{exam-version ckne}}. The modules assume the skills from [Part 1](/k8s/ckne/part1-core-service-operations/). Where an existing KubeDojo lesson already teaches a topic, a module links to it and spends its own time on what the CKNE adds.
+The exam runs Kubernetes {{exam-version ckne}}. The modules assume that you can already configure Services and read the status of a Gateway API route, as Part 1 teaches. Where an existing KubeDojo lesson already teaches a topic, a module links to it and spends its own time on what the CKNE adds.
 
 ## Modules
 
-| # | Module | Competencies | Time | Status |
+| # | Module | Competencies | Time (estimate) | Status |
 |---|--------|--------------|------|--------|
-| 2.1 | Optimizing LLM Traffic on Kubernetes | Optimizing LLM traffic | - | Unpublished |
+| 2.1 | [Optimizing LLM Traffic on Kubernetes](module-2.1-optimizing-llm-traffic/) | Optimizing LLM traffic | 60-75 min reading, about 60 min lab | Published |
 | 2.2 | [Routing to Expose Networks & Cluster Egress Gateways](module-2.2-external-routing-and-egress-gateways/) | Implementing routing to expose networks; configuring egress gateways for cluster exit traffic | 60-75 min | Published |
 | 2.3 | Cross-Cluster Service Discovery & Load Balancing | Implementing cross-cluster service discovery and load balancing | - | Unpublished |
 
-Until Modules 2.1 and 2.3 are published, the [study map on the track hub](/k8s/ckne/#domain-3-advanced-traffic-management-20) lists existing lessons for their competencies.
+Until Module 2.3 is published, the [Domain 3 study map](/k8s/ckne/#domain-3-advanced-traffic-management-20) lists the existing lessons for its competency.
 
 ## Before you start
 
-- [Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for Service translation and `externalTrafficPolicy` on one node.
-- [BGP & Routing for Kubernetes](/on-premises/networking/module-3.2-bgp-routing/) for BGP sessions, AS numbers and route selection.
-- [Istio Traffic Management](/k8s/ica/module-1.2-istio-traffic-management/) for `VirtualService`, `DestinationRule` and `ServiceEntry`.
+- [Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for `Gateway`, `HTTPRoute` and their status conditions.
+- [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) if those objects are new to you.
 
-The Module 2.2 lab runs on a local kind cluster and is proved end to end by the repository's lab harness.
+Each published module's lab runs on a local kind cluster and is proved end to end by the repository's lab harness. The labs use specific products to make an idea concrete, and each module separates that tooling from what the exam's competencies name.

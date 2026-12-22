@@ -1,0 +1,445 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
+  "page_sha256": "3d126fcd49bfc9e6e7994c92a78a5fcf21b6c05658c904941d060bcdac554300",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 532,
+      "lang": "bash",
+      "sha256": "6b3c8401ea95c56ee53355c2de642ef6476f4e21ab8198e3c806dacd36cc8fe9",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "LLMLAB_DIR=/tmp/ckne-llmlab.",
+        "LLMLAB_CLUSTER=ckne-llmlab-",
+        "LLMLAB_DOCKER_ID=$(<\"$LLMLAB_DIR/docker-id\")",
+        "namespace/llm-lab created",
+        "Server Version: v1.37.0",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $LLMLAB_CREATED == true && -f $LLMLAB_DIR/docker-id && $(<\"$LLMLAB_DIR/docker-id\") == \"$LLMLAB_DOCKER_ID\" ]]",
+        "[[ $(llmlab get nodes --no-headers | grep -c ' Ready ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install a Gateway That Understands InferencePool",
+      "line": 591,
+      "lang": "bash",
+      "sha256": "a0c117ec73903d22589ffaafb26076961e89c594b29dc4e697dd6dd4d161a003",
+      "statements": 11,
+      "run": "required",
+      "preconditions": [
+        "! llmlab get crd inferencepools.inference.networking.k8s.io"
+      ],
+      "expect_output": [
+        "inferencepool-crd.yaml: OK",
+        "objectives-crd.yaml: OK",
+        "rewrites-crd.yaml: OK",
+        "eg-values.yaml: OK",
+        "eg-inferencepool.yaml: OK",
+        "Gateway API and Envoy Gateway CRDs applied: ",
+        "inferencepools.inference.networking.k8s.io serverside-applied",
+        "inferenceobjectives.llm-d.ai serverside-applied",
+        "inferencemodelrewrites.llm-d.ai serverside-applied",
+        "group: inference.networking.k8s.io",
+        "kind: InferencePool"
+      ],
+      "verify": [
+        "[[ -n $(llmlab get crd inferencepools.inference.networking.k8s.io -o name) ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Install a Gateway That Understands InferencePool",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "fbf978dd2c036b245833675735268da9891043099146d4a1230138ffe7720c69",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "may Envoy Gateway watch InferencePools? no",
+        "after it: yes",
+        "deployment.apps/envoy-gateway condition met"
+      ],
+      "verify": [
+        "[[ $LLMLAB_WATCH_BEFORE == no && $LLMLAB_WATCH_AFTER == yes ]]",
+        "[[ $(llmlab_helm list -A -q | wc -l) -eq 3 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Start the Model Servers and the Endpoint Picker",
+      "line": 652,
+      "lang": "bash",
+      "sha256": "8ff678e42ed656ceb4a51894fe60f9b7724fb4085a0734ddbf36718f6ea20370",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "partitioned roll out complete",
+        "pod/client condition met",
+        "vllm:kv_cache_usage_perc{model_name=\"lab/tiny-chat\"} 0",
+        "vllm:num_requests_running{model_name=\"lab/tiny-chat\"} 0",
+        "vllm:num_requests_waiting{model_name=\"lab/tiny-chat\"} 0"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Start the Model Servers and the Endpoint Picker",
+      "line": 735,
+      "lang": "bash",
+      "sha256": "2484f747f82e9189d9988d015b4c9f108c1e340d4ac809bfbbfdd2ae5c56900d",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "\"selector\":{\"matchLabels\":{\"app\":\"sim\"}}",
+        "\"targetPorts\":[{\"number\":8000}]",
+        "\"failureMode\":\"FailOpen\"",
+        "queue-scorer",
+        "kv-cache-utilization-scorer",
+        "prefix-cache-scorer"
+      ],
+      "verify": [
+        "s=$(llmlab get inferencepool sim-pool -o jsonpath='{.status}') && [[ -z $s || $s == '{}' ]]",
+        "[[ $(llmlab get inferencepool sim-pool -o jsonpath='{.spec.endpointPickerRef.name}:{.spec.endpointPickerRef.port.number}') == sim-pool-epp:9002 ]]",
+        "[[ $(llmlab get configmap sim-pool-epp -o jsonpath='{.data.default-plugins\\.yaml}' | grep 'weight:' | tr -d ' \\n') == weight:2weight:2weight:3 ]]",
+        "[[ $(llmlab get configmap sim-pool-epp -o jsonpath='{.data.default-plugins\\.yaml}') != *utilization-detector* ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Route to the Pool and Prove Resolution",
+      "line": 767,
+      "lang": "bash",
+      "sha256": "b3203369dcccd269d07e6f233863b79f5a4e68228a0ffc3f2dfebaf0734c8e6f",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "gateway.gateway.networking.k8s.io/inference-gateway condition met",
+        "route Accepted=True (Accepted)",
+        "route ResolvedRefs=True (ResolvedRefs)",
+        "pool parent Gateway/inference-gateway",
+        "pool Accepted=True (Accepted)",
+        "pool ResolvedRefs=True (ResolvedRefs)",
+        "http://inference-gateway/v1/chat/completions"
+      ],
+      "verify": [
+        "[[ $(llmlab get inferencepool sim-pool -o jsonpath='{range .status.parents[?(@.parentRef.name==\"inference-gateway\")].conditions[*]}{.type}={.status} {end}' | tr ' ' '\\n' | sort | tr '\\n' ' ') == *'Accepted=True ResolvedRefs=True '* ]]",
+        "[[ $(llmlab get service inference-gateway -o jsonpath='{.spec.type}') == ClusterIP ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Route to the Pool and Prove Resolution",
+      "line": 868,
+      "lang": "bash",
+      "sha256": "7249b06b7f47ba5d6821fe0761013cde61bb5896b914e5752bf280f8a97ec2b6",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "the route answers through the pool",
+        "10 200 sim-0",
+        "10 200 sim-1"
+      ],
+      "verify": [
+        "grep -qE '\"llm-lab/sim-0-rank-0\":3.9,\"llm-lab/sim-1-rank-0\":3.9' \"$LLMLAB_DIR/files/case-idle.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/case-idle.txt\") -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Predict the Pick",
+      "line": 916,
+      "lang": "bash",
+      "sha256": "ea11da6b74de869582b0dc32efc38fcc77750096d64421ef30c72dd92a440dde",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "grep -qE '^ *20 200 sim-1' \"$LLMLAB_DIR/files/case-busy.txt\" && grep -qE '\\{\"llm-lab/sim-1-rank-0\":3.9\\}' \"$LLMLAB_DIR/files/case-busy.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/case-busy.txt\") -eq 1 ]]",
+        "grep -qE ' 200 sim-0' \"$LLMLAB_DIR/files/service.txt\" && grep -qE ' 200 sim-1' \"$LLMLAB_DIR/files/service.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/service.txt\") -eq 2 ]]",
+        "grep -qE '^ *20 200 sim-0' \"$LLMLAB_DIR/files/case-swapped.txt\" && grep -qE '\\{\"llm-lab/sim-0-rank-0\":3.9\\}' \"$LLMLAB_DIR/files/case-swapped.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/case-swapped.txt\") -eq 1 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Predict the Pick",
+      "line": 935,
+      "lang": "bash",
+      "sha256": "5c6e61b61070f8feff95ae2ba6dec20b16283a4367d1b6adb1d225c9fcd12e46",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "grep -qE '^ *10 200 sim-0' \"$LLMLAB_DIR/files/case-running.txt\" && grep -qE '^ *10 200 sim-1' \"$LLMLAB_DIR/files/case-running.txt\" && grep -qE '\"llm-lab/sim-0-rank-0\":3.9,\"llm-lab/sim-1-rank-0\":3.9' \"$LLMLAB_DIR/files/case-running.txt\"",
+        "grep -qE '^ *20 200 sim-1' \"$LLMLAB_DIR/files/case-waiting.txt\" && grep -qE '\"llm-lab/sim-0-rank-0\":1.9,\"llm-lab/sim-1-rank-0\":3.9' \"$LLMLAB_DIR/files/case-waiting.txt\"",
+        "grep -qE '^ *20 200 sim-1' \"$LLMLAB_DIR/files/case-cache.txt\" && grep -qE '\"llm-lab/sim-0-rank-0\":3,\"llm-lab/sim-1-rank-0\":3.9' \"$LLMLAB_DIR/files/case-cache.txt\"",
+        "grep -qE '^ *20 200 sim-1' \"$LLMLAB_DIR/files/case-filter.txt\" && grep -qE '\\{\"llm-lab/sim-1-rank-0\":2.6\\}' \"$LLMLAB_DIR/files/case-filter.txt\"",
+        "grep -qE '^ *20 200 sim-1' \"$LLMLAB_DIR/files/case-all-over.txt\" && grep -qE '\"llm-lab/sim-0-rank-0\":0.(19999|2)[0-9]*,\"llm-lab/sim-1-rank-0\":2.2' \"$LLMLAB_DIR/files/case-all-over.txt\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Find Where Affinity Gives Way",
+      "line": 962,
+      "lang": "bash",
+      "sha256": "a6444435b97288cfd0d4717f04b9fd755074ed37786dd38271a86621d7aaaac8",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "characters",
+        "the Pod that holds the prefix: sim-"
+      ],
+      "verify": [
+        "grep -qE '^ *20 200 sim-[01]' \"$LLMLAB_DIR/files/prefix.txt\" && grep -qE '6.525' \"$LLMLAB_DIR/files/prefix.txt\" && grep -qE '3.9' \"$LLMLAB_DIR/files/prefix.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/prefix.txt\") -eq 1 ]]",
+        "[[ ${#LLMLAB_PREFIX} -eq 1871 ]]",
+        "grep -qE \"$LLMLAB_HOT-rank-0\\\":6.525\" \"$LLMLAB_DIR/files/prefix.txt\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Find Where Affinity Gives Way",
+      "line": 974,
+      "lang": "bash",
+      "sha256": "e6d654eeaa03dd06ec78685ea29bcda2cdd812c9a92e84ed3fb5b0fe9f07aeb9",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "4.525",
+        "3.225"
+      ],
+      "verify": [
+        "[[ $LLMLAB_PICK_QUEUE == *\" 1 200 $LLMLAB_HOT\"* ]]",
+        "[[ $LLMLAB_PICK_BOTH == *\" 1 200 sim-\"* && $LLMLAB_PICK_BOTH != *\"$LLMLAB_HOT\"* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Time Out a Stream",
+      "line": 997,
+      "lang": "bash",
+      "sha256": "2103f6185e36df1c18b9ce32c57ea0376ad0f5c1cb5f7e68fbf4b0ae45ba5eb9",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "sim-0 slowed down (HTTP 200)",
+        "sim-1 slowed down (HTTP 200)"
+      ],
+      "verify": [
+        "grep -qE 'stream=true: HTTP 200, first byte 0\\.[5-9][0-9]*s, total [89]\\..*curl exit 0, \\[DONE\\] seen: 1' \"$LLMLAB_DIR/files/timeout-request-60s.txt\" && grep -qE 'stream=false: HTTP 200, first byte [89]\\..*total [89]\\..*curl exit 0' \"$LLMLAB_DIR/files/timeout-request-60s.txt\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Time Out a Stream",
+      "line": 1030,
+      "lang": "bash",
+      "sha256": "85147c1372ffa724d93f2834563aa0357c943b2326f34fc816637f4a17e3da18",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "grep -qE 'stream=true: HTTP 200, .*curl exit 18, \\[DONE\\] seen: 0' \"$LLMLAB_DIR/files/timeout-request-3s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 3\\.' \"$LLMLAB_DIR/files/timeout-request-3s.txt\"",
+        "grep -qE '^HTTP 200 after 3[0-9]{3} ms, flags UT, upstream \".*8000\"' \"$LLMLAB_DIR/files/access-request-3s.txt\" && grep -qE '^HTTP 504 after 3[0-9]{3} ms, flags UT' \"$LLMLAB_DIR/files/access-request-3s.txt\"",
+        "grep -qE 'stream=true: HTTP 200, .*curl exit 0, \\[DONE\\] seen: 1' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 2\\.' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\"",
+        "grep -qE '^HTTP 200 after [89][0-9]{3} ms, flags -,' \"$LLMLAB_DIR/files/access-idle-2s.txt\" && grep -qE '^HTTP 504 after 2[0-9]{3} ms, flags SI,' \"$LLMLAB_DIR/files/access-idle-2s.txt\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 6: Time Out a Stream",
+      "line": 1073,
+      "lang": "bash",
+      "sha256": "1e03984ec76dc87e43aa59becc45575079a9fa5cc5a45391e477213a2096a864",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "\"idle-limit\" deleted",
+        "sim-0 back to normal (HTTP 200)",
+        "sim-1 back to normal (HTTP 200)"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 7: Refuse the Right Requests",
+      "line": 1085,
+      "lang": "bash",
+      "sha256": "ea0a3c21b22188475a4a31f46c4b0188389d9881184d6c3a7033502866d1c939",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "inferenceobjective.llm-d.ai/chat created",
+        "inferenceobjective.llm-d.ai/batch created"
+      ],
+      "verify": [
+        "[[ $(awk '$2 == 200 && $3 ~ /^sim-/ {n += $1} END {print n + 0}' \"$LLMLAB_DIR/files/objective-idle-batch.txt\") -eq 5 ]]",
+        "grep -qE '^ *5 429 +rejected-saturated' \"$LLMLAB_DIR/files/objective-saturated-batch.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/objective-saturated-batch.txt\") -eq 1 ]]",
+        "[[ $(awk '$2 == 200 && $3 ~ /^sim-/ {n += $1} END {print n + 0}' \"$LLMLAB_DIR/files/objective-saturated-chat.txt\") -eq 5 ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 7: Refuse the Right Requests",
+      "line": 1121,
+      "lang": "bash",
+      "sha256": "baf5ed3696b2522b20b8ed0c998e4d251083a67819dccb61ff17369d33b33368",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "grep -qE '^ *5 429 +rejected-saturated' \"$LLMLAB_DIR/files/objective-one-busy-batch.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/objective-one-busy-batch.txt\") -eq 1 ]]",
+        "grep -qE '^ *5 200 sim-1' \"$LLMLAB_DIR/files/objective-one-busy-chat.txt\"",
+        "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/objective-one-busy-chat.txt\") -eq 1 ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 7: Refuse the Right Requests",
+      "line": 1139,
+      "lang": "bash",
+      "sha256": "6a82bc053d03921c7d0010c35b1854d8dba26f215f8a29c059fc7adb038cb984",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "\"tenant-limit\" deleted"
+      ],
+      "verify": [
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' \"$LLMLAB_DIR/files/tenant-free.txt\") -eq 3 ]]",
+        "grep -qE '^ *3 429 *$' \"$LLMLAB_DIR/files/tenant-free.txt\"",
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' \"$LLMLAB_DIR/files/tenant-paid.txt\") -eq 6 ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1175,
+      "lang": "bash",
+      "sha256": "f132b0179f5ec03cf3c3c1cf2bb819834d4ae271c18670ce2272ebb02462dea6",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "grep -qE '^ *5 503 +rejected-no-endpoints' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE 'route Accepted=True \\(Accepted\\)' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE 'route ResolvedRefs=True \\(ResolvedRefs\\)' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE 'pool Accepted=True \\(Accepted\\)' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE 'pool ResolvedRefs=True \\(ResolvedRefs\\)' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE 'sim-pool-epp-.* 1/1 Running' \"$LLMLAB_DIR/files/triage-first.txt\" && grep -qE '^sim-0 1/1 Running' \"$LLMLAB_DIR/files/triage-first.txt\""
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1194,
+      "lang": "bash",
+      "sha256": "eca9bb7cbd2cf5ff150b1302d5bb2fd78d16ed0487a017282eff6ff76cb90c9c",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pool selects {\"app\":\"simm\"}",
+        "failed to find endpoint candidates"
+      ],
+      "verify": [
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' <<<\"$LLMLAB_REPAIR_FIRST\") -eq 5 ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1208,
+      "lang": "bash",
+      "sha256": "cf22c4136ade871e698b45c8973ac4516eeda061e50ffe9363eb4f11f65a1908",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "grep -qE '^ *5 500 *$' \"$LLMLAB_DIR/files/triage-second.txt\" && grep -qE 'route ResolvedRefs=False \\(BackendNotFound\\)' \"$LLMLAB_DIR/files/triage-second.txt\" && grep -qE '^HTTP 500 .*upstream null, details direct_response' \"$LLMLAB_DIR/files/triage-second.txt\"",
+        "! grep -qE 'pool parent' \"$LLMLAB_DIR/files/triage-second.txt\""
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1219,
+      "lang": "bash",
+      "sha256": "f97c618fbe87fd9691f684b12b4014f8507c8cc5cd5586407c509d44be4fe9ff",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "sim-poool"
+      ],
+      "verify": [
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' <<<\"$LLMLAB_REPAIR_SECOND\") -eq 5 ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1232,
+      "lang": "bash",
+      "sha256": "a8e73fd0c9820197cebf1633ee810852c56199d6566f75e266abf3c0777ae32e",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "failureMode: FailOpen"
+      ],
+      "verify": [
+        "grep -qE '^ *5 500 *$' \"$LLMLAB_DIR/files/triage-third.txt\" && grep -qE 'route Accepted=True \\(Accepted\\)' \"$LLMLAB_DIR/files/triage-third.txt\" && grep -qE 'route ResolvedRefs=True \\(ResolvedRefs\\)' \"$LLMLAB_DIR/files/triage-third.txt\" && grep -qE 'pool Accepted=True \\(Accepted\\)' \"$LLMLAB_DIR/files/triage-third.txt\" && grep -qE 'pool ResolvedRefs=True \\(ResolvedRefs\\)' \"$LLMLAB_DIR/files/triage-third.txt\" && grep -qE '^HTTP 500 .*upstream null, details ext_proc_error' \"$LLMLAB_DIR/files/triage-third.txt\"",
+        "! grep -qE '^sim-pool-epp-' \"$LLMLAB_DIR/files/triage-third.txt\"",
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' \"$LLMLAB_DIR/files/triage-plain.txt\") -eq 5 ]]"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 8: Diagnose Three Faults",
+      "line": 1249,
+      "lang": "bash",
+      "sha256": "901ad2de9cac7e0af9c6b554ab64bf09dd547ee7d24ed5f004124220b83baaf6",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' <<<\"$LLMLAB_REPAIR_THIRD\") -eq 5 ]]"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Record What Ran",
+      "line": 1264,
+      "lang": "bash",
+      "sha256": "16b690117a5d26c09962cf4606e708bbf8dd149630a2932a071a243e44cbde5d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "envoyproxy/ai-gateway-controller",
+        "envoyproxy/gateway",
+        "llm-d-router-endpoint-picker@sha256:66cac0fba6de24a582e3cc8b1bd5d4b803da8dbfcb78aec08fb1192faff60940",
+        "llm-d-inference-sim@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "gateway-helm-v1.10.1",
+        "ai-gateway-helm-v1.3.0",
+        "llm-d-router-gateway-v1.1.0",
+        "Gateway API v1.6.1 experimental"
+      ],
+      "verify": [
+        "[[ $(llmlab_helm list -A -q | wc -l) -eq 4 ]]"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Cleanup",
+      "line": 1308,
+      "lang": "bash",
+      "sha256": "2e1429431c9160c3bc2e3799d36b547aa0d509957545a30b433acc05d7a21887",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckne-llmlab-",
+        "Removed kind cluster ckne-llmlab-"
+      ],
+      "verify": [
+        "[[ -z ${LLMLAB_DIR:-} && -z ${LLMLAB_CLUSTER:-} ]]"
+      ]
+    }
+  ]
+}
