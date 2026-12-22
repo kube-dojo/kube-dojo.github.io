@@ -177,7 +177,7 @@ lrwxrwxrwx 1 root root 39 Sep  8 00:13 /etc/resolv.conf -> ../run/systemd/resolv
 nameserver 127.0.0.53
 ```
 
-The file is a link into `/run`, so the next start of its owner replaces your edit. The address is not a DNS server on your network either. It is the local listener of `systemd-resolved`, which forwards the queries. `resolvectl status` shows the servers it really uses. ([`systemd-resolved(8)`](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html)) `/etc` often holds only the interface, while another service owns the content.
+The file is a link into `/run`, so the next start of its owner replaces your edit. The address is not a DNS server on your network either. It is the local listener of `systemd-resolved`, which forwards the queries. `resolvectl status` shows the servers configured for each interface; the queried name and the routing domains decide which of them gets a query. ([`systemd-resolved(8)`](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html)) `/etc` often holds only the interface, while another service owns the content.
 
 ### `/var` as the Place Where Systems Breathe
 
@@ -202,11 +202,11 @@ graph LR
     var --> tmp["tmp/ (Temporary files)"]
 ```
 
-The log names in the diagram are those of Debian and Ubuntu, where the `rsyslog` service writes them. Other distributions use other names, and some keep only the systemd journal. `journalctl` reads the journal on any machine that runs systemd.
+The names `syslog`, `auth.log`, and `kern.log` are not part of the standard. On Ubuntu 24.04 they come from the rules of the `rsyslog` service, which you can read in `/etc/rsyslog.d/50-default.conf`. On another system, look at the rules there, or read the systemd journal with `journalctl`.
 
 The subdirectories differ in how you may repair them. State under `/var/lib` must survive restarts and needs a backup. Logs under `/var/log` can be rotated, shipped, and expired. A cache under `/var/cache` can be rebuilt. Temporary files under `/var/tmp` must survive a reboot, while the standard recommends that `/tmp` is emptied at boot. ([FHS 3.0, sections 3.18 and 5.15](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html))
 
-Distributions carry out the `/tmp` rule in different ways. Ubuntu 24.04 keeps `/tmp` on disk and empties it at boot. Ubuntu 26.04 mounts a memory-backed `tmpfs` there. `findmnt /tmp` prints nothing in the first case and the mount in the second.
+On many systemd machines `/tmp` is a memory-backed `tmpfs`, so a reboot empties it, and old files are also removed by age. ([systemd: Using /tmp/ and /var/tmp/ Safely](https://systemd.io/TEMPORARY_DIRECTORIES/)) Do not assume it: `findmnt /tmp` prints the mount if there is one, and nothing if `/tmp` is an ordinary directory on the disk.
 
 ```bash
 # One level of /var, on this filesystem only, smallest first
@@ -264,7 +264,7 @@ The process directories under `/proc` are especially useful when a service wrapp
 
 ```bash
 # System-wide facts
-grep "model name" /proc/cpuinfo | head -1   # x86 only; ARM kernels print no model name
+head -5 /proc/cpuinfo                       # the fields depend on the CPU architecture
 head -5 /proc/meminfo
 cat /proc/loadavg
 cut -d ' ' -f 1 /proc/uptime                # seconds since boot
@@ -275,7 +275,7 @@ ls -l /proc/$$/fd
 grep -E "^(Name|State|Pid|PPid|Uid)" /proc/$$/status
 ```
 
-`cmdline` separates the arguments with NUL bytes, so `tr` turns them into spaces. In `fd`, the numbers 0, 1, and 2 are standard input, output, and error; in a terminal all three point to a device such as `/dev/pts/0`. The four numbers after `Uid` are the real, effective, saved, and filesystem user ID.
+`cmdline` separates the arguments with NUL bytes, so `tr` turns them into spaces. In `fd`, the numbers 0, 1, and 2 are standard input, output, and error; in a terminal all three point to a device such as `/dev/pts/0`. The four numbers after `Uid` are the real, effective, saved, and filesystem user ID. A script should not expect a field such as `model name` in `cpuinfo`, because each architecture prints its own list. ([`proc_cpuinfo(5)`](https://man7.org/linux/man-pages/man5/proc_cpuinfo.5.html))
 
 `/sys` exposes the kernel's device model in a more structured way than the older process-centered parts of `/proc`. It is where you inspect block devices, network interfaces, cgroup support, driver relationships, and selected kernel attributes. Many files under `/sys` are readable, and some are writable runtime controls. Treat writable entries with the same seriousness you would give to a production control-plane setting, because the apparent file write is actually a request to change kernel behavior.
 
@@ -305,6 +305,8 @@ grep . /sys/block/*/size
 # Which cgroup version does this machine use? cgroup2fs means version 2
 stat -fc %T /sys/fs/cgroup
 ```
+
+Every interface has a directory in `/sys/class/net`. Its file `operstate` holds the state of the link, such as `up` or `down`. ([Kernel: `sysfs-class-net`](https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-net)) The counters for received and sent bytes are in `/proc/net/dev`. ([`proc_pid_net(5)`](https://man7.org/linux/man-pages/man5/proc_pid_net.5.html))
 
 Disk names depend on the hardware: `sda` for SATA and SCSI, `vda` for many virtual machines, `nvme0n1` for NVMe. Listing `/sys/block` is safer than guessing. In Kubernetes 1.35 the cgroup version decides which resource features work. ([Kubernetes: About cgroup v2](https://kubernetes.io/docs/concepts/architecture/cgroups/))
 
@@ -341,14 +343,12 @@ head -c 1M /dev/zero | wc -c
 
 The last command prints `1048576`. `/dev/zero` never ends, so the reader decides how much to take.
 
-The worked diagnostic pattern is to start with the least invasive read-only interface. If a network interface appears down, inspect `/sys/class/net`, read counters in `/proc/net/dev`, and then check service logs under `/var/log` before writing a sysctl or restarting services.
-
-**Pause and predict:** Which approach would you choose first on a production node: changing a kernel setting under `/proc/sys/net`, or collecting `/proc`, `/sys`, and log evidence?
+**Pause and predict:** A backup script writes to `/dev/sdb1` with `cat backup.tar > /dev/sdb1`, as root, and reports success. The machine has only NVMe disks. Where did the data go, and which command shows it?
 
 <details>
 <summary>Check your prediction</summary>
 
-The evidence-first approach protects you from turning an unclear incident into a self-inflicted one. Collect the live kernel and log evidence before writing a sysctl or restarting services.
+There was no device with that name, so the shell created an ordinary file called `sdb1`. `/dev` is a `devtmpfs`, a filesystem in memory, so the "backup" uses memory and is gone after a reboot. `ls -l /dev/sdb1` shows it: the line starts with `-` for a regular file, where a disk partition has `b` for a block device. `findmnt -T /dev/sdb1` names the filesystem. A script that writes to a device should first test it with `[ -b /dev/sdb1 ]`.
 </details>
 
 ## Inodes, Links, and Container Layers
@@ -421,7 +421,11 @@ graph TD
     I3 -- "Own inode, only a path" --> S2[Delete target, symlink breaks]
 ```
 
-A hard link cannot cross filesystem boundaries because an inode number has a meaning only inside one filesystem. The attempt fails with `Invalid cross-device link`. ([`link(2)`](https://man7.org/linux/man-pages/man2/link.2.html)) A different error, `Operation not permitted`, usually comes from a security setting: with `fs.protected_hardlinks` on, a user may not hard-link files of another owner unless they can read and write them. ([`proc_sys_fs(5)`](https://man7.org/linux/man-pages/man5/proc_sys_fs.5.html)) A symbolic link can cross those boundaries because it stores a path string, but that flexibility is also why it can become dangling. When a deployment process creates symlinks such as `current -> releases/2026-05-02`, it gains cheap rollback by moving a pointer, but it must also handle the case where the target is removed too early or mounted somewhere else inside a container namespace.
+A hard link cannot leave its filesystem, because an inode number has a meaning only inside one filesystem. The attempt fails with `Invalid cross-device link`. Linux draws the line at the mount: even two mounts of the same filesystem, such as a bind mount and its source, give this error.
+
+A different error, `Operation not permitted`, has several possible causes. The source may be a directory or carry the immutable or append-only attribute, or the filesystem may not support hard links. ([`link(2)`](https://man7.org/linux/man-pages/man2/link.2.html)) A security setting is another cause. With `fs.protected_hardlinks` set to 1, an unprivileged user may link another owner's file only if it is a regular file that they can read and write, without the set-user-ID bit and without set-group-ID together with group execution. ([`proc_sys_fs(5)`](https://man7.org/linux/man-pages/man5/proc_sys_fs.5.html)) The message does not say which cause applies, so check before you reach for `sudo`.
+
+A symbolic link can cross those boundaries because it stores a path string, but that flexibility is also why it can become dangling. When a deployment process creates symlinks such as `current -> releases/2026-05-02`, it gains cheap rollback by moving a pointer, but it must also handle the case where the target is removed too early or mounted somewhere else inside a container namespace.
 
 ```bash
 # Work in a new, empty directory
@@ -446,9 +450,9 @@ rm -r "$DEMO"
 
 `ls -li` shows the same inode number and a link count of 2 for `original.txt` and `hardlink.txt`, and a different inode for the symbolic link. The first `cat` prints both lines. After `rm`, the hard link still prints both lines, while the last `cat` is meant to fail: `No such file or directory`.
 
-Some programs do not change a file in place. `sed -i` and several editors write a new file and then give it the old name. The name then points to a new inode, and every other hard link keeps the old content. You will see that effect in the exercise.
+Some programs do not change a file in place. `sed -i` writes a temporary file and then renames it to the original name. ([GNU sed manual, `--in-place`](https://github.com/mirror/sed/blob/master/doc/sed.texi)) The name then points to a new inode, and every other hard link keeps the old content. You will see that effect in the exercise.
 
-Container filesystems make inode reasoning more relevant, not less. Image layers are read-only, and a running container usually receives a writable layer above them. When a process opens a file from an image layer for writing, the overlay filesystem first copies the whole file into the writable layer, whatever the size of the change. ([Kernel documentation: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)) This copy-on-write makes startup efficient, because containers share the unchanged files. It can also quietly consume host storage when an application keeps logs, caches, or a database in the container layer instead of a volume.
+Container filesystems make inode reasoning more relevant, not less. Image layers are read-only, and a running container usually receives a writable layer above them. When a process opens a file from an image layer for writing, the overlay filesystem first copies the file up into the writable layer, all of its content and not only the part that changes. ([Kernel documentation: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)) This copy-on-write makes startup efficient, because containers share the unchanged files. It can also quietly consume host storage when an application keeps logs, caches, or a database in the container layer instead of a volume.
 
 ```mermaid
 graph TD
@@ -501,7 +505,7 @@ head -10 /proc/mounts
 
 `findmnt -T` answers the most useful question during an incident: which filesystem will this write go to, and with which options?
 
-Mount options are as important as mount locations. A filesystem mounted read-only prevents writes regardless of directory permissions. Options such as `noexec`, `nosuid`, and `nodev` can reduce risk on temporary or user-controlled paths, while performance options such as `noatime` can reduce metadata writes for selected workloads. The right choice depends on the path's purpose, because an option that makes sense for `/tmp` can break software under `/var/lib` that needs to execute its own helpers. For example, `noexec` on `/var/lib/containerd` would stop every container from starting.
+Mount options are as important as mount locations. A filesystem mounted read-only prevents writes regardless of directory permissions. Options such as `noexec`, `nosuid`, and `nodev` can reduce risk on temporary or user-controlled paths, while performance options such as `noatime` can reduce metadata writes for selected workloads. The right choice depends on the path's purpose, because an option that makes sense for `/tmp` can break software under `/var/lib` that needs to execute its own helpers. ([`mount(8)`](https://man7.org/linux/man-pages/man8/mount.8.html))
 
 Persistent mounts are usually declared in `/etc/fstab`, which the boot process reads to attach filesystems automatically. A bad entry can slow or block boot, mount a filesystem in the wrong place, or silently apply options that change application behavior. Device names such as `/dev/sdb1` can change between boots, so use the UUID that `lsblk -f` shows.
 
@@ -522,12 +526,12 @@ The six fields are the device, the mount point, the filesystem type, the options
 Check a changed `fstab` while you still have a working system:
 
 ```bash
-sudo findmnt --verify          # parses the file and checks every entry
-sudo systemctl daemon-reload   # systemd reads fstab again
-sudo mount -a                  # mounts what is declared and not yet mounted
+sudo findmnt --verify   # reads the file and checks every entry; mounts nothing
 ```
 
-Read every line marked `[E]`. A `[W]` that calls a swap file a regular file is harmless. A mistake that shows up here costs a minute. The same mistake at the next boot can leave the machine at an emergency prompt.
+The last line counts the parse errors, errors, and warnings. Run the check before your edit as well, because it can report entries that you did not touch: some cloud images declare an optional disk that is not attached, and the check marks it `[E]`. An `[E]` line for your own entry stops you here: correct the entry and check again. A `[W]` line needs a decision. That a swap file is not a device, for example, is harmless.
+
+Do not test the file with `mount -a`. It mounts every entry that is not mounted yet, not only the one you changed, and a new mount hides the files that its directory already holds. When the check has no error for your entry, run `sudo systemctl daemon-reload` so that systemd reads the new file, and test this one entry by its mount point: `sudo mount /data`. `findmnt /data` shows the result, and `sudo umount /data` takes it back. A mistake that shows up here costs a minute. The same mistake at the next boot can leave the machine at an emergency prompt.
 
 Memory-backed filesystems illustrate why the path name alone is not enough. A `tmpfs` behaves like a directory, but its contents live in memory (and in swap, when memory is short) and are gone after an unmount or a reboot. ([`tmpfs(5)`](https://man7.org/linux/man-pages/man5/tmpfs.5.html)) That suits scratch data and tests. It is dangerous for anything that must survive.
 
@@ -599,11 +603,11 @@ A reliable system has an explicit answer for where configuration, persistent sta
 
 ### Pattern: Separate Growth Domains with Mounts and Monitoring
 
-Put high-growth data such as logs, container runtime storage, and application state on filesystems whose capacity and inode usage can be monitored independently. This does not mean every server needs many partitions, but production nodes should make deliberate choices about `/var`, runtime data, and workload volumes. The benefit is containment: a verbose application fills its own filesystem, and the root filesystem keeps working. The price is that free space on one filesystem cannot help another, so each needs its own size estimate and alert.
+Put high-growth data such as logs, container runtime storage, and application state on filesystems whose capacity and inode usage can be monitored independently. This does not mean every server needs many partitions, but production nodes should make deliberate choices about `/var`, runtime data, and workload volumes. The benefit is containment: a verbose application fills its own filesystem, and the root filesystem keeps working. The price is that free space on one filesystem cannot help another, so each needs its own size estimate and an alert for both `df -h` and `df -i`.
 
 ### Pattern: Prefer Read-Only Observation Before Runtime Mutation
 
-When investigating kernel or filesystem behavior, first read `/proc`, `/sys`, `findmnt`, `df`, `stat`, logs, and service configuration before writing tunables or restarting daemons. This pattern works because filesystem evidence is often transient, and changing the system too early destroys the state that would have explained the incident. After evidence collection, apply the smallest reversible change, document it, and then make persistence explicit through the correct configuration path rather than relying on an interactive command.
+When investigating kernel or filesystem behavior, first read `/proc`, `/sys`, `findmnt`, `df`, `stat`, logs, and service configuration before writing tunables or restarting daemons. This pattern works because filesystem evidence is often transient, and changing the system too early destroys the state that would have explained the incident. After evidence collection, apply the smallest reversible change through the documented `sysctl` or driver procedure, and write it to the matching configuration file, because a value written into `/proc/sys` is gone after a reboot.
 
 ### Anti-Pattern: Using `/tmp` as an Accidental Database
 
@@ -611,7 +615,7 @@ Teams fall into this pattern because `/tmp` is writable, familiar, and easy to u
 
 ### Anti-Pattern: Editing Generated Files as Though They Were Source
 
-Files such as resolver configuration, runtime socket links, generated unit fragments, and some Kubernetes node artifacts may be rendered by another service. A manual edit can appear to fix the problem until the owning service rewrites the file and the failure returns. The better alternative is to identify the owner with documentation, package metadata, symlinks, comments, and service configuration, then change the upstream source that renders the file.
+Files such as resolver configuration, runtime socket links, generated unit fragments, and some Kubernetes node artifacts may be rendered by another service. A manual edit can appear to fix the problem until the owning service rewrites the file and the failure returns. The better alternative is to identify the owner with documentation, package metadata, symlinks, comments, and service configuration, then change the source that renders the file and reload the owning service.
 
 ### Anti-Pattern: Debugging Containers from Only Inside the Container
 
@@ -634,19 +638,6 @@ Then prove the decision from the shell: `findmnt -T` for the filesystem and its 
 
 Two choices come with a price. A `tmpfs` is fast, but its contents use memory, and memory is a resource that a Kubernetes node defends by evicting pods. `noexec` on an upload directory stops an attacker from starting an uploaded program directly, but it also stops legitimate helpers and does not stop `bash uploaded-script.sh`, because there the executed program is `bash`.
 
-**Pause and decide:** A thumbnail service has four kinds of files: a signing key, the original uploads, generated thumbnails, and a Unix socket. Where does each belong, and which one needs a backup?
-
-<details>
-<summary>Check your decision</summary>
-
-- The signing key is configuration that must stay secret: `/etc/<service>`, readable only by the service account. Restore it from your secret store, not from a general backup.
-- The uploads cannot be recreated: `/var/lib/<service>` or a dedicated volume. They need the backup, and they grow, so a separate filesystem contains the damage.
-- The thumbnails can be generated again from the uploads: `/var/cache/<service>` with a size limit. Losing them costs CPU time, not data.
-- The socket exists only while the service runs: `/run/<service>`.
-
-If you put thumbnails and uploads in one directory, a cleanup during a full-disk incident becomes dangerous, because nobody can tell disposable files from originals.
-</details>
-
 ## Did You Know?
 
 - **The standard is older than most distributions**: its predecessor, FSSTND, was released on February 14, 1994. The name changed to FHS when the scope widened from Linux to other UNIX-like systems. ([FHS 3.0, section 7.2](https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html))
@@ -658,20 +649,29 @@ If you put thumbnails and uploads in one directory, a cleanup during a full-disk
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Putting persistent data in `/tmp` | Development tests use writable scratch space, and nobody defines the data's required lifetime before deployment. | Move durable service data to `/var/lib/<service>` or an explicit volume, then keep only disposable scratch files in temporary paths. |
-| Filling `/var` or `/var/log` partitions | Logs, runtime layers, package caches, or kubelet data grow during normal traffic until the filesystem has no room for critical writes. | Monitor `df -h` and `df -i`, configure log rotation, isolate high-growth paths where appropriate, and investigate the largest directories with `du`. |
-| Modifying files in `/proc` or `/sys` without understanding | The paths look like ordinary files, so operators treat kernel runtime controls as harmless text files. | Prefer read-only inspection first, use documented `sysctl` or driver procedures for changes, and make persistent settings through supported configuration. |
-| Confusing hard links with symbolic links | Both appear as names in a directory, but one shares an inode while the other stores a target path. | Use `ls -li`, `stat`, and `ls -l` to inspect inode numbers and link targets before cleanup, backup, or deployment changes. |
-| Forgetting mount namespaces in containers | The same absolute path exists on the host and in the container, so teams assume both processes see the same filesystem. | Compare the host view, container view, and Kubernetes volume configuration, then pass required paths through explicit volumes or hostPath mounts. |
-| Running out of inodes | Many tiny files consume inode records while block usage still looks healthy, making `df -h` misleading. | Check `df -i`, find directories with excessive file counts, clean the real source, and choose filesystem parameters that match the workload. |
-| Editing generated configuration files | A rendered file appears to be the right target, but another service owns and rewrites it. | Identify the generator, change the upstream source, reload the owning service, and document the durable configuration path. |
+| Answering `target is busy` with `umount -l` | The lazy option returns at once, so the problem looks solved. | The filesystem stays in use until the last process lets go of it. Find that process with `sudo fuser -vm <mount point>`, stop it or change its directory, and unmount normally. ([`umount(8)`](https://man7.org/linux/man-pages/man8/umount.8.html)) |
+| Deleting a directory tree that still contains a mount | `rm -r` follows the visible tree and does not stop at a mount point. | Search the mount list first: `findmnt -rno TARGET \| grep -F <directory>`. Use `rm -r --one-file-system` as a second barrier. ([`rm(1)`](https://man7.org/linux/man-pages/man1/rm.1.html)) |
+| Moving a symbolic link that has a relative target | The link looks intact in its new place. | A relative target is read from the directory of the link, so it now points somewhere else. Create the link again, and test it with `readlink -e`. ([`symlink(7)`](https://man7.org/linux/man-pages/man7/symlink.7.html)) |
 
 ## Quiz
 
 <details>
 <summary>A Kubernetes 1.35 node reports <code>DiskPressure</code> and evicts pods. A teammate runs <code>df -h /var</code>, sees 40 percent used, and calls the alert wrong. What do you check before you agree?</summary>
 
-Run `df --output=target,pcent,ipcent` for `/var/lib/kubelet` and for the image store under `/var/lib/containerd`. The kubelet also watches inodes: by default it evicts when less than 5 percent of the inodes of the node filesystem are free, whatever the free space. ([Node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)) The second possibility is a different filesystem: `findmnt -T` shows whether the image store is on the mount your teammate measured. If inodes are the cause, find the directory with the many small files with `sudo du --inodes -x --max-depth=2 /var | sort -n | tail`; a larger file limit or a deleted archive will not help.
+Run `df --output=target,pcent,ipcent /var/lib/kubelet /var/lib/containerd`. It answers two questions at once.
+
+The first is the resource. The kubelet also watches inodes. By default it acts when less than 5 percent of the inodes are free on the node filesystem or on the image filesystem, however much space is left. The second is the filesystem. If the image store has a mount of its own, your teammate measured the wrong one.
+
+At the threshold the kubelet first tries to reclaim: it removes dead containers and unused images. It evicts pods when that is not enough. So evictions tell you that the cleanup did not find enough to remove. ([Node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/))
+
+If the inodes of the image store are used up, look for the many small files on that filesystem. `du -x` does not cross into other mounts, so it must start at the affected one:
+
+```bash
+AFFECTED=$(findmnt -no TARGET -T /var/lib/containerd)
+sudo du --inodes -x --max-depth=4 "$AFFECTED" | sort -n | tail
+```
+
+A scan that starts at `/var` would skip a separate mount at `/var/lib/containerd` without a word.
 </details>
 
 <details>
@@ -681,15 +681,21 @@ First classify the data by lifetime: if the service requires the data after rebo
 </details>
 
 <details>
-<summary>You delete a large log file, but <code>df -h</code> still shows the filesystem as full. What do you check next?</summary>
+<summary>A database keeps a deleted 60 GB trace file open on descriptor 14, and the filesystem is almost full. You may not restart the database before the weekend. How do you get the space back now, and what do you check first?</summary>
 
-Check whether a running process still has the deleted file open, through `/proc/<pid>/fd` or with `sudo lsof +L1`, which lists open files without a name. Deleting a directory entry removes the name, but the inode and data blocks can remain allocated until the last open file descriptor closes. This is an inode and reference-counting issue, not a failure of `rm`. Restarting or signaling the owning process to reopen logs can release the space, but you should first identify the process and preserve any evidence needed for the incident.
+The file has no name, but `/proc/<pid>/fd/14` still leads to it. `sudo truncate -s 0 /proc/<pid>/fd/14` empties it and releases its blocks while the process runs.
+
+This destroys the content, so first prove that it is the right file: `sudo ls -l /proc/<pid>/fd/14` must show the trace file and `(deleted)`. If the incident needs the trace, copy it from the same path to another filesystem. The descriptor stays open, so the file grows again if the database keeps writing. Turn the trace off as well, and let the planned restart close the descriptor. Deleting more files would have been the wrong reaction, because it treats the symptom and leaves the 60 GB allocated.
 </details>
 
 <details>
-<summary>Two administrators try to hard-link <code>/etc/app.conf</code> into <code>/var/lib/myapp</code>. The first gets <code>Invalid cross-device link</code>, the second, on another server, gets <code>Operation not permitted</code>. What does each error tell you, and what do you suggest instead?</summary>
+<summary>Two administrators try to hard-link <code>/etc/app.conf</code> into <code>/var/lib/myapp</code>. The first gets <code>Invalid cross-device link</code>, the second, on another server, gets <code>Operation not permitted</code>. What does each error establish, what evidence do you still need, and what do you suggest instead?</summary>
 
-The first error means that the two directories are on different filesystems, and an inode belongs to exactly one filesystem. `findmnt -T` on both paths confirms it, and no privilege changes it. The second error means that both paths are on one filesystem, but `fs.protected_hardlinks` refuses the link because an ordinary user neither owns the file nor may write to it. `sudo` would make it work, but a hard link is still the wrong design: the next editor or package update that replaces `/etc/app.conf` creates a new inode, and the copy in `/var/lib/myapp` silently keeps the old content. Let the service read the file in `/etc`, or use a symbolic link, which follows the name.
+The first error establishes that the two paths are not on the same mount. Usually that means two filesystems, but two mounts of one filesystem give the same error. `findmnt -T` on both paths shows which case it is. No privilege changes it.
+
+The second error establishes only that the kernel refused. Collect the evidence that separates the causes: `stat -c '%F %U %A' /etc/app.conf` for the type, owner, and mode, `lsattr /etc/app.conf` for the attributes `i` (immutable) and `a` (append-only), `sysctl fs.protected_hardlinks` for the policy, and `findmnt -T /var/lib/myapp` for the filesystem type. An immutable file refuses the link for root too, so "try it with `sudo`" is a guess and not a diagnosis.
+
+In both cases the hard link is the wrong design. The next editor or package update that replaces `/etc/app.conf` creates a new inode, and the name in `/var/lib/myapp` silently keeps the old content. Let the service read the file in `/etc`, or use a symbolic link, which follows the name.
 </details>
 
 <details>
@@ -699,28 +705,102 @@ Nothing is lost. The pod has its own mount namespace, so the same path can lead 
 </details>
 
 <details>
-<summary>An application image starts small, but every running container slowly consumes host storage without writing to a mounted volume. Which filesystem mechanism explains this?</summary>
+<summary>You attach a new 200 GiB disk to a virtual machine. <code>df -h</code> does not list it, and a colleague wants to open a ticket with the cloud provider. Which evidence shows how far the disk got, and what is probably missing?</summary>
 
-Copy-on-write container storage is the likely mechanism. When the process modifies files from read-only image layers, the runtime copies those files into the container's writable layer, which consumes host storage under the runtime data directory. This often happens when applications write logs, caches, package updates, or mutable state into the container filesystem. Investigate `/var/lib/containerd` or the configured runtime storage path, then move intentional persistence to a volume and disposable output to the expected logging stream.
+`df` lists mounted filesystems, not disks, so its silence proves nothing. Follow the disk through the trees. `grep . /sys/block/*/size` shows whether the kernel sees it: 200 GiB are 419430400 sectors of 512 bytes. `ls -l /dev/vdb`, with the name you found, shows the block device that programs open. If both exist, the provider did its part, and no ticket is needed.
+
+What is missing is the rest of the chain. `sudo lsblk -f` shows whether the disk has a filesystem, `/proc/mounts` whether it is mounted, and `/etc/fstab` whether it will be mounted at the next boot. Create a filesystem only when `lsblk -f` shows none, because `mkfs` destroys existing data. If `/sys/block` does not list the disk, the ticket is justified, and you can attach that evidence.
 </details>
 
 <details>
 <summary>You need to debug why a filesystem is mounted read-only during boot. Which evidence do you gather before changing configuration?</summary>
 
-Compare what is declared with what happened. `findmnt -T <path>` shows the live options, and `/etc/fstab` shows the requested ones. If `fstab` asks for `ro`, somebody chose it. If it does not, the kernel probably switched the filesystem to read-only after an error; ext4 does that when it is mounted or formatted with `errors=remount-ro`. ([`mount(8)`](https://man7.org/linux/man-pages/man8/mount.8.html)) Read the kernel messages with `sudo journalctl -k -b` or `sudo dmesg`. Do not rely on files under `/var/log` alone, because a filesystem that turned read-only could not store the message about it. Remounting it writable, or editing `fstab`, before you know the cause can make the damage worse.
+Compare what is declared with what happened. `findmnt -T <path>` shows the live options, and `/etc/fstab` shows the requested ones. If `fstab` asks for `ro`, somebody chose it. If it does not, the kernel probably switched the filesystem to read-only after an error; ext4 does that when it is mounted or formatted with `errors=remount-ro`. ([`ext4(5)`](https://man7.org/linux/man-pages/man5/ext4.5.html)) Read the kernel messages with `sudo journalctl -k -b` or `sudo dmesg`. Do not rely on files under `/var/log` alone, because a filesystem that turned read-only could not store the message about it. Remounting it writable, or editing `fstab`, before you know the cause can make the damage worse.
 </details>
 
 ## Hands-On Exercise: Filesystem Deep Dive
 
 **Objective**: Answer questions about a running machine from its filesystem, and repair failed writes from evidence.
 
-**Environment**: A disposable Ubuntu 24.04 virtual machine where you may use `sudo`. Everything you create stays in `~/fs-lab`; Parts 4 to 6 mount filesystems inside that directory. To reset, run the cleanup block at the end, or delete the machine. Use one Bash session for all parts, because later blocks reuse variables from earlier ones.
+**Environment**: A disposable Ubuntu 24.04 virtual machine where you may use `sudo`. Everything you create stays in `~/fs-lab`; some parts mount filesystems inside that directory. To reset, run the cleanup block at the end, or delete the machine. Use one Bash session for all parts, because later blocks reuse variables from earlier ones.
 
 Each part states a goal first. Try it before you open the hint, and write your answer down before you open the solution.
 
+### Prepare the Scenarios
+
+Parts 3, 6, and 7 give you a problem to diagnose. Three small scripts create the problems, and this step only writes the scripts to `~/fs-lab/scenario`. Open the box, copy the block with the copy button, and paste it without reading it: the code contains the answers.
+
+You should still know what the scripts do to your machine when you run them later. They write files below `~/fs-lab`, start two background processes that end after two hours, and use `sudo` to mount small filesystems in memory. All of those mounts are inside `~/fs-lab`. Clean Up reverses everything.
+
+<details>
+<summary>Spoiler: the scenario scripts (copy now, read after Part 7)</summary>
+
+```bash
+mkdir -p ~/fs-lab/scenario
+
+cat > ~/fs-lab/scenario/worker.sh <<'EOF'
+#!/usr/bin/env bash
+# Part 3: a program that keeps a deleted file open
+set -euo pipefail
+cd ~/fs-lab
+if [[ -s worker.pid && $(readlink "/proc/$(<worker.pid)/cwd") == */fs-lab/app ]]; then kill "$(<worker.pid)"; fi
+mkdir -p app && cd app
+head -c 20M /dev/zero > export.tmp
+exec 9< export.tmp
+rm export.tmp
+sleep 7201 > service.log 2>&1 &
+echo $! > ../worker.pid
+sleep 1
+EOF
+
+cat > ~/fs-lab/scenario/writes.sh <<'EOF'
+#!/usr/bin/env bash
+# Part 6: three directories, three faults, in random order
+set -euo pipefail
+cd ~/fs-lab
+mapfile -t dirs < <(shuf -e north south west)
+mkdir -p "${dirs[@]}"
+for dir in "${dirs[@]}"; do
+  while mountpoint -q "$dir"; do sudo umount "$dir"; done
+done
+sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${dirs[0]}"
+sudo mount -t tmpfs -o size=8M,mode=1777,nr_inodes=200 tmpfs "${dirs[1]}"
+sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${dirs[2]}"
+head -c 8M /dev/zero > "${dirs[0]}/archive.bin"
+touch "${dirs[1]}"/session-{001..199}
+echo "region=eu" > "${dirs[2]}/settings.conf"
+sudo mount -o remount,ro "${dirs[2]}"
+EOF
+
+cat > ~/fs-lab/scenario/service.sh <<'EOF'
+#!/usr/bin/env bash
+# Part 7: a process with its own mount namespace; run with sudo
+set -euo pipefail
+cd -P "$(dirname "$0")/.."
+# Stop the service of an earlier run, if that PID still has this lab's private mount
+if [[ -s service.pid ]] && grep -qs " $PWD/data " "/proc/$(<service.pid)/mounts"; then kill "$(<service.pid)"; fi
+rm -f service.pid
+mkdir -p data
+echo "order 1001" > data/orders.txt
+# The process writes its own PID, after its mount is ready
+setsid unshare --mount sh -c 'mount -t tmpfs tmpfs data && echo $$ > service.pid && exec sleep 7202' \
+  < /dev/null > /dev/null 2>&1 &
+for _ in {1..20}; do
+  if [[ -s service.pid ]]; then exit 0; fi
+  sleep 0.5
+done
+echo "The service did not start" >&2
+exit 1
+EOF
+```
+
+</details>
+
+**Check**: `ls ~/fs-lab/scenario` lists `service.sh`, `worker.sh`, and `writes.sh`.
+
 ### Part 1: Read the Map
 
-**Goal**: Find out, with commands, which directories directly under `/` are symbolic links, which are mount points, and which DNS servers this machine really asks.
+**Goal**: Find out, with commands, which directories directly under `/` are symbolic links, which are mount points, and which DNS servers are configured for this machine.
 
 <details>
 <summary>Hint</summary>
@@ -744,46 +824,82 @@ grep nameserver /etc/resolv.conf
 resolvectl dns
 ```
 
-You see `/bin`, `/lib`, and `/sbin` pointing into `/usr`, and mounts such as `/`, `/dev`, `/proc`, `/run`, and `/sys`. On a default Ubuntu installation the address in `/etc/resolv.conf` is `127.0.0.53`, a loopback address, so it cannot be a server on your network. `resolvectl dns` lists the real servers per network interface.
+You see `/bin`, `/lib`, and `/sbin` pointing into `/usr`, and mounts such as `/`, `/dev`, `/proc`, `/run`, and `/sys`. On a default Ubuntu installation the address in `/etc/resolv.conf` is `127.0.0.53`, a loopback address, so it cannot be a server on your network. `resolvectl dns` lists the configured servers per network interface. The list does not say which server answers a given query, because that depends on the queried name and the routing domains.
 </details>
 
 **Check**: `mountpoint /proc` answers `/proc is a mountpoint`. Test two directories from each of your lists with `mountpoint` and `readlink`.
 
-### Part 2: Question a Running Process
+### Part 2: Check Two Claims Against the Kernel
 
-This starts a small background program in a directory of its own:
+During an incident, two colleagues make a claim each:
 
-```bash
-mkdir -p ~/fs-lab/app
-( cd ~/fs-lab/app && exec sleep 1801 > service.log 2>&1 ) &
-APP_PID=$!
-sleep 1
-```
+1. "The network card is dead. Reboot the machine."
+2. "Somebody deleted `/dev/null`, and a script created an ordinary file with that name. That file is filling the disk."
 
-**Goal**: Use only files under `/proc` (no `ps`, no `lsof`) to answer: which command is it, in which state is it, in which directory does it run, and where does its output go?
+**Goal**: For each claim, decide whether `/proc`, `/sys`, or `/dev` holds the evidence. Then confirm or refute it by reading files only, without `ip` or `ifconfig`.
 
 <details>
 <summary>Hint</summary>
 
-Each answer is one entry in `/proc/$APP_PID/`. Two of the entries are ordinary text, one is a symbolic link, and one is a directory full of symbolic links.
+A link state is one file per interface. Traffic is a counter, so one reading proves little. For the second claim, ask what type of file it is, not what it contains.
 </details>
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-tr '\0' ' ' < /proc/$APP_PID/cmdline; echo
-grep -E '^(Name|State|PPid)' /proc/$APP_PID/status
-readlink /proc/$APP_PID/cwd
-ls -l /proc/$APP_PID/fd
+# Claim 1: the state of every interface, then the traffic counters twice
+grep . /sys/class/net/*/operstate
+cat /proc/net/dev; sleep 5; cat /proc/net/dev
+
+# Claim 2: the file type and the device numbers
+stat -c '%F, major %t, minor %T' /dev/null
 ```
 
-The command is `sleep 1801` and its state is `S (sleeping)`. `cwd` points to the `app` directory, and descriptors 1 and 2 point to `service.log` in it. With these four reads you can find the log of a service whose documentation you do not have.
+1. `/sys` gives the state and `/proc` the traffic. An interface that is `up` and whose received bytes rise between the two readings is not dead. `up` with counters that stand still moves the question to the network behind the card. The loopback interface `lo` reports `unknown`, which is normal. In both cases a reboot would only have destroyed the evidence.
+2. `/dev/null` is a `character special file` with major 1 and minor 3, the numbers that the kernel reserves for it. ([Kernel: allocated devices](https://docs.kernel.org/admin-guide/devices.html)) An ordinary file would show `regular file` and a size that grows.
 </details>
 
-**Check**: Write a line into the log file you found, then read it through the descriptor: `cat /proc/$APP_PID/fd/1`.
+**Check**: `stat -c %F /etc/hosts` prints `regular file`, so you have seen both answers that the second test can give.
 
-### Part 3: Three Names, One Configuration File
+### Part 3: Question a Running Process
+
+```bash
+bash ~/fs-lab/scenario/worker.sh
+WORKER_PID=$(cat ~/fs-lab/worker.pid)
+```
+
+You take over a program without documentation and know only its PID. An operator adds: "It had a temporary export file. I deleted the file, but the disk space did not come back."
+
+**Goal**: Use only `/proc` (no `ps`, no `lsof`) to answer: which command is it, in which state is it, in which directory does it run, and where does its output go? Then prove where the operator's disk space is.
+
+<details>
+<summary>Hint</summary>
+
+Each answer is an entry in `/proc/$WORKER_PID/`. Two of the entries are ordinary text, one is a symbolic link, and one is a directory full of symbolic links. `stat -L` follows such a link to the open file, even when the file has no name any more.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+tr '\0' ' ' < /proc/$WORKER_PID/cmdline; echo
+grep -E '^(Name|State|PPid)' /proc/$WORKER_PID/status
+readlink /proc/$WORKER_PID/cwd
+ls -l /proc/$WORKER_PID/fd
+
+# The open file without a name: links, size, and allocated blocks of 512 bytes
+stat -L -c '%h links, %s bytes, %b blocks' /proc/$WORKER_PID/fd/9
+```
+
+The command is `sleep 7201` and its state is `S (sleeping)`. `cwd` points to the `app` directory, and descriptors 1 and 2 point to `service.log` in it.
+
+Descriptor 9 points to `export.tmp (deleted)`. The file has `0 links`, so no directory lists it, but it still has 20971520 bytes and its blocks. The operator removed a name, and the kernel frees the data only when the last descriptor is closed. ([`unlink(2)`](https://man7.org/linux/man-pages/man2/unlink.2.html)) Stopping the process does that; Clean Up will.
+</details>
+
+**Check**: Write a line into the log file you found, then read it through the descriptor: `cat /proc/$WORKER_PID/fd/1`.
+
+### Part 4: Three Names, One Configuration File
 
 ```bash
 mkdir -p ~/fs-lab/links
@@ -825,7 +941,7 @@ tail -n +1 ~/fs-lab/links/*.conf
 ```
 
 1. All three names show `port=80` and `debug=on`. There is one inode, and the write changed it.
-2. `app.conf` and `soft.conf` show `port=8080`, while `hard.conf` still shows `port=80`. `sed -i` wrote a new file and gave it the name `app.conf`. The hard link stays with the old inode, whose link count drops to 1. The symbolic link follows the name, so it finds the new file.
+2. `app.conf` and `soft.conf` show `port=8080`, while `hard.conf` still shows `port=80`. `sed -i` wrote a temporary file and renamed it to `app.conf`. The hard link stays with the old inode, whose link count drops to 1. The symbolic link follows the name, so it finds the new file.
 3. `hard.conf` still works. `soft.conf` is broken: `No such file or directory`.
 
 This is why a hard link is a poor way to share a configuration file, and why a backup made of hard links protects against deletion but not against a program that overwrites the file in place.
@@ -833,23 +949,43 @@ This is why a hard link is a poor way to share a configuration file, and why a b
 
 **Check**: `stat -c '%h %n' ~/fs-lab/links/hard.conf` prints a link count of `1`.
 
-### Part 4: Diagnose Three Failed Writes
+### Part 5: Place Four Files
 
-**Exercise scenario:** An application stores data in three directories: `north`, `south`, and `west`. Since this morning it logs `cannot save` for all three, and it does not log the reason. The setup gives each directory a different fault, in random order, so the names tell you nothing.
+A thumbnail service has four kinds of files: a signing key, the original uploads, generated thumbnails, and a Unix socket.
+
+**Goal**: Choose a directory for each, and say which one needs a backup. Then prove from this machine which of your four directories loses its content at a reboot.
+
+<details>
+<summary>Hint</summary>
+
+Use the four questions of the Decision Framework. For the proof, ask which filesystem type lies behind each path.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+- The signing key is configuration that must stay secret: `/etc/<service>`, readable only by the service account. Restore it from your secret store, not from a general backup.
+- The uploads cannot be recreated: `/var/lib/<service>` or a dedicated volume. They need the backup, and they grow, so a separate filesystem contains the damage.
+- The thumbnails can be generated again from the uploads: `/var/cache/<service>` with a size limit. Losing them costs CPU time, not data.
+- The socket exists only while the service runs: `/run/<service>`.
 
 ```bash
-mkdir -p ~/fs-lab/{north,south,west}
-order=($(shuf -e north south west))
-FAULT1=~/fs-lab/${order[0]} FAULT2=~/fs-lab/${order[1]} FAULT3=~/fs-lab/${order[2]}
+for path in /etc /var/lib /var/cache /run; do
+  echo "$path is on: $(findmnt -no TARGET,FSTYPE -T "$path")"
+done
+```
 
-sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "$FAULT1"
-sudo mount -t tmpfs -o size=8M,mode=1777,nr_inodes=200 tmpfs "$FAULT2"
-sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "$FAULT3"
-head -c 8M /dev/zero > "$FAULT1/archive.bin"
-touch "$FAULT2"/session-{001..199}
-echo "region=eu" > "$FAULT3/settings.conf"
-sudo mount -o remount,ro "$FAULT3"
-unset order FAULT1 FAULT2 FAULT3
+`/run` is a `tmpfs`, so a reboot empties it. The others lie on a disk filesystem. If you put thumbnails and uploads in one directory, a cleanup during a full-disk incident becomes dangerous, because nobody can tell disposable files from originals.
+</details>
+
+**Check**: Every directory you chose appears in the Decision Framework table, in the row that matches the lifetime of the file.
+
+### Part 6: Diagnose Three Failed Writes
+
+**Exercise scenario:** An application stores data in three directories: `north`, `south`, and `west`. Since this morning it logs `cannot save` for all three, and it does not log the reason. The script draws the directories at random, so the names tell you nothing.
+
+```bash
+bash ~/fs-lab/scenario/writes.sh
 
 # What the application does; like many programs, it hides the real error
 try_write() {
@@ -885,7 +1021,7 @@ Collect the same evidence for all three directories:
 for d in north south west; do
   df --output=target,pcent,ipcent ~/fs-lab/$d | tail -n 1
   findmnt -no OPTIONS -M ~/fs-lab/$d
-  ls ~/fs-lab/$d | wc -l
+  ls ~/fs-lab/$d | head -n 3
 done
 ```
 
@@ -920,22 +1056,16 @@ Read the first word of the options, not any `ro` in the line: a healthy ext4 mou
 
 **Check**: `try_write` prints `saved` three times, and `ls -l ~/fs-lab/*/archive.bin` still shows 8388608 bytes.
 
-### Part 5: One Path, Two Views
-
-Containers see their own mount tree. You can build that situation without a container:
+### Part 7: The Missing Orders
 
 ```bash
-mkdir -p ~/fs-lab/data
-echo "order 1001" > ~/fs-lab/data/orders.txt
-sudo -v
-sudo unshare --mount sh -c "mount -t tmpfs tmpfs $HOME/fs-lab/data && exec sleep 1802" &
-sleep 2
-SERVICE_PID=$(pgrep -f -x 'sleep 1802')
+sudo bash ~/fs-lab/scenario/service.sh
+SERVICE_PID=$(cat ~/fs-lab/service.pid)
 ```
 
-The process `sleep 1802` stands for a service in a container. Its owner reports: "The directory `data` is empty. Somebody deleted the orders."
+The process with this PID is an order service. Its owner reports: "My service finds no files in `~/fs-lab/data`. Somebody deleted the orders. Restore the backup."
 
-**Goal**: Prove, without stopping the process, that both the owner's observation and your view of the host are true, and that no data is lost. Show the mount that makes the difference.
+**Goal**: Before anybody restores anything, find out whether data was lost. Look at the directory yourself, then look at it as the service does, without stopping the service. If the two views differ, show what causes the difference.
 
 <details>
 <summary>Hint</summary>
@@ -947,24 +1077,27 @@ The process `sleep 1802` stands for a service in a container. Its owner reports:
 <summary>Solution</summary>
 
 ```bash
-# The host's view, then the process's view of the same path
-ls ~/fs-lab/data
-sudo ls -A "/proc/$SERVICE_PID/root$HOME/fs-lab/data" | wc -l
+# Your view, then the service's view of the same path
+ls -lA ~/fs-lab/data
+sudo ls -lA "/proc/$SERVICE_PID/root$HOME/fs-lab/data"
 
-# Two different mount namespaces
-sudo readlink /proc/$$/ns/mnt /proc/$SERVICE_PID/ns/mnt
+# The mount namespaces: yours, then the service's
+readlink /proc/$$/ns/mnt
+sudo readlink "/proc/$SERVICE_PID/ns/mnt"
 
-# The mount that hides the file, visible only inside the namespace
+# What lies on the directory inside the namespace, and what on the host
 sudo nsenter -t "$SERVICE_PID" -m findmnt "$HOME/fs-lab/data"
-findmnt "$HOME/fs-lab/data" || echo "not a mount point on the host"
+mountpoint ~/fs-lab/data
 ```
 
-The host lists `orders.txt`, the process sees `0` entries, and the namespace numbers differ. Inside the namespace a `tmpfs` covers the directory. On the host there is no such mount, so the file was never touched. In Kubernetes the same thing happens when a volume is mounted over a directory that already has content. The repair is a change to the volume definition, not a restore from backup.
+You see `orders.txt`. The service's view prints only `total 0`: the read worked and found nothing. That line matters, because an error message in its place would prove nothing about the content.
+
+The two namespace numbers differ, so the two processes can have different mounts. Inside the namespace a `tmpfs` covers the directory. On the host, `mountpoint` answers that the directory `is not a mountpoint`. Both people were right, and the file was never touched. In Kubernetes the same thing happens when a volume is mounted over a directory that already has content. The repair is a change to the volume definition, not a restore from backup.
 </details>
 
 **Check**: `cat ~/fs-lab/data/orders.txt` on the host prints `order 1001`.
 
-### Part 6: Where Does a Container's Write Go?
+### Part 8: Where Does a Container's Write Go?
 
 An overlay mount combines a read-only lower directory (the image) with a writable upper directory. Container runtimes use the same mechanism. Here `container` is the combined view:
 
@@ -975,18 +1108,18 @@ echo "log_level=info" > "$COW/image/app.conf"
 head -c 5M /dev/zero > "$COW/image/model.bin"
 sudo mount -t overlay overlay -o "lowerdir=$COW/image,upperdir=$COW/writable,workdir=$COW/work" "$COW/container"
 ls "$COW/container"
-du -sh --apparent-size "$COW/writable"
+ls -lA "$COW/writable"
 ```
 
 **Goal**: Predict the answers, then test them:
 
-1. You append one byte to `container/model.bin`. How much does `writable` grow?
+1. You append one byte to `container/model.bin`. What appears in `writable`, and how long is it?
 2. You delete `container/app.conf`. Does `image/app.conf` still exist, and what appears in `writable`?
 
 <details>
 <summary>Hint</summary>
 
-The image layer is read-only, so neither change can happen there. Look at `writable` with `ls -l` and `du` after each step.
+The image layer is read-only, so neither change can happen there. Look at `writable` after each step. `stat` can print the length of a file (`%s`) and the blocks that the filesystem allocated for it (`%b`).
 </details>
 
 <details>
@@ -995,7 +1128,7 @@ The image layer is read-only, so neither change can happen there. Look at `writa
 ```bash
 # One byte more in the container
 printf 'x' >> "$COW/container/model.bin"
-ls -l "$COW/image/model.bin" "$COW/writable/model.bin"
+stat -c '%s bytes, %b blocks: %n' "$COW/image/model.bin" "$COW/writable/model.bin"
 
 # A deletion in the container
 rm "$COW/container/app.conf"
@@ -1003,32 +1136,110 @@ ls "$COW/container"
 ls -l "$COW/image/app.conf" "$COW/writable/app.conf"
 ```
 
-1. By 5 MiB. The whole file was copied up before the byte was added: `image/model.bin` still has 5242880 bytes, and `writable/model.bin` has 5242881.
-2. The image is unchanged. `writable` now holds a character device `app.conf` with the numbers `0, 0`. This marker, called a whiteout, hides the name from the combined view.
+1. A complete second file. It was copied up before the byte was added: `image/model.bin` still has 5242880 bytes, and `writable/model.bin` has 5242881.
+2. The image is unchanged. `writable` now holds a marker that hides the name from the combined view, called a whiteout. On the test machine it is a character device `app.conf` with the numbers `0, 0`. The kernel also accepts an empty file with a special attribute as a whiteout. ([Kernel documentation: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html))
 
-So deleting a large image file in a running container frees no space, and a small change to a large file costs its full size. Data that changes belongs in a volume. ([Kernel documentation: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html))
+Length and disk space are two measurements. The block counts show the space: on the ext4 filesystem of the test machine, the copy also allocated about 5 MiB. A filesystem that lets files share blocks, such as Btrfs, can store the same copy in less, because the kernel tries to clone the data before it copies it. ([Linux 6.8: `copy_up.c`](https://github.com/torvalds/linux/blob/v6.8/fs/overlayfs/copy_up.c))
+
+So deleting an image file in a running container frees no space in the image, and a small change to a large file copies the whole file. Data that changes belongs in a volume.
 </details>
 
 **Check**: `cat ~/fs-lab/cow/image/app.conf` still prints `log_level=info`.
 
-### Clean Up
+### Part 9: Read a Node's Evidence
 
-```bash
-kill "$APP_PID"
-sudo kill "$SERVICE_PID"
-sudo umount ~/fs-lab/{north,south,west} ~/fs-lab/cow/container && sudo rm -r ~/fs-lab
+You do not need a cluster for this part. The output below is constructed for the exercise, with the default eviction thresholds of Kubernetes 1.35. It belongs to a node called `worker-2`.
+
+**Exercise scenario:** `worker-2` reports `DiskPressure` every night. A teammate has already read `kubectl logs` of all pods, found little output, and wants to lower the size at which the kubelet rotates container logs.
+
+```text
+$ df --output=target,pcent,ipcent /var/lib/kubelet /var/lib/containerd
+Mounted on          Use% IUse%
+/                    38%    7%
+/var/lib/containerd  94%   11%
+
+$ sudo du -sh /var/log/pods
+18M     /var/log/pods
+
+$ cd /var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots
+$ sudo du -xh --max-depth=1 . | sort -h | tail -n 3
+212M    ./58
+41G     ./112
+43G     .
+
+$ sudo grep -lE '^overlay / .*upperdir=[^,]*/snapshots/112/fs' /proc/[0-9]*/mounts
+/proc/48213/mounts
+
+$ sudo cat /proc/48213/cmdline | tr '\0' ' '
+/app/report-server --cache-dir=/app/cache
+
+$ kubectl get pod report-7d9c5 -o jsonpath='{.spec.volumes[*].name}'
+kube-api-access-x7k2p
 ```
 
-If `umount` reports `target is busy`, a shell is still standing in one of the directories. Run `cd ~` there and repeat the last line. `findmnt | grep fs-lab` prints nothing when the machine is clean.
+**Goal**: Write down, with one line of evidence each:
+
+1. Which filesystem is under pressure, and is it short of space or of inodes?
+2. Which process writes the data, and does it go to a container log, a volume, or the writable layer?
+3. Would the teammate's change help?
+4. What do you change so that it does not come back, and what must nobody do on the node in the meantime?
+
+<details>
+<summary>Hint</summary>
+
+Snapshot `112` is the `writable` directory of Part 8, seen on a real node. The last command lists the volumes of the pod; `kube-api-access-…` is the API token that Kubernetes mounts by itself.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+1. The filesystem at `/var/lib/containerd`, and it is short of space: 94 percent of the blocks are used, but only 11 percent of the inodes. The default threshold for the image filesystem is less than 15 percent of free space. ([Node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)) The root filesystem, which holds the kubelet's data, is healthy.
+2. The process with PID 48213, `report-server`. Its root is an overlay whose `upperdir` is snapshot `112`, and that directory holds 41G. The command line names `/app/cache`, and the pod declares no volume of its own, so the cache lands in the writable layer.
+3. No. All pod logs together take 18M, and they lie on the other filesystem.
+4. Give the cache a place and a limit: an `emptyDir` with a `sizeLimit` mounted at `/app/cache`, or a PersistentVolumeClaim if the cache must survive the pod. An `ephemeral-storage` limit makes Kubernetes evict this pod before it endangers the others. ([Local ephemeral storage](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/)) Nobody deletes files below `snapshots` by hand, because containerd owns them. Deleting the pod is the supported way to release its writable layer.
+</details>
+
+**Check**: Your four lines name one mount point, one PID, one snapshot, and one change to the pod specification. If a line has no evidence from the output, go back to it.
+
+### Clean Up
+
+You can run this block again at any time, also after an interrupted lab:
+
+```bash
+cd ~
+WORKER_PID=$(cat ~/fs-lab/worker.pid)
+SERVICE_PID=$(cat ~/fs-lab/service.pid)
+
+# Stop each process only if the PID still belongs to this lab
+if [[ $(readlink "/proc/$WORKER_PID/cwd") == */fs-lab/app ]]; then kill "$WORKER_PID"; fi
+if sudo grep -qs "/fs-lab/data tmpfs " "/proc/$SERVICE_PID/mounts"; then sudo kill "$SERVICE_PID"; fi
+
+# Unmount what is still mounted, however often it was mounted
+for dir in ~/fs-lab/{north,south,west} ~/fs-lab/cow/container; do
+  while mountpoint -q "$dir"; do sudo umount "$dir" || break; done
+done
+
+# Delete the directory only when the mount list was read and no longer names it
+if MOUNTS=$(findmnt -rno TARGET) && ! grep -F "$HOME/fs-lab/" <<< "$MOUNTS"; then
+  sudo rm -rf --one-file-system ~/fs-lab && echo "clean"
+else
+  echo "still mounted: leave these directories in every terminal, then run the block again"
+fi
+```
+
+The block ends with `clean`. If `umount` reports `target is busy`, another terminal or program still uses one of the directories, and the block keeps `~/fs-lab`. Run `cd ~` in that terminal and repeat the whole block; it skips what is already done. After a second run, or if you skipped Part 3 or 7, `cat` reports a missing PID file, which is harmless.
 
 ### Success Criteria
 
-- [ ] Separated links, mount points, and ordinary directories under `/`, and named the DNS servers the machine really uses.
-- [ ] Found a process's command, directory, and log file using only `/proc`.
-- [ ] Explained why `sed -i` changed two of the three names in Part 3, and why the third kept the old content.
+- [ ] Separated links, mount points, and ordinary directories under `/`, and named the configured DNS servers.
+- [ ] Confirmed or refuted both claims in Part 2, and named the tree that held the evidence.
+- [ ] Found a process's command, directory, and log file using only `/proc`, and showed where the deleted file's space is.
+- [ ] Explained every row of your Part 4 table with inode numbers.
+- [ ] Chose a place for all four files in Part 5, and proved which one does not survive a reboot.
 - [ ] Matched each failed write to its evidence, and repaired all three without deleting `archive.bin` or `settings.conf`.
-- [ ] Proved with two namespace numbers and one mount that the orders were hidden, not deleted.
-- [ ] Explained why a one-byte change cost 5 MiB in the writable layer.
+- [ ] Explained with evidence why the order service and the host disagreed.
+- [ ] Told the length of the copied file in Part 8 from the space it uses.
+- [ ] Traced the node's `DiskPressure` to one process and one change in the pod specification.
 
 ## Sources
 
@@ -1047,6 +1258,7 @@ If `umount` reports `target is busy`, a shell is still standing in one of the di
 - [Kernel documentation: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html) - Layers, copy-up, and whiteouts.
 - [systemd: Using /tmp/ and /var/tmp/ Safely](https://systemd.io/TEMPORARY_DIRECTORIES/) - Lifetime and risks of temporary directories.
 - [Kubernetes documentation: Node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) - How kubelet reacts to node resource pressure.
+- [Kubernetes documentation: Local ephemeral storage](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/) - Writable layers, `emptyDir`, and their limits.
 - [Kubernetes documentation: Logging architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/) - How Kubernetes handles container and node logs.
 - [Kubernetes documentation: Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) - How kubelet manages static pod manifests.
 - [containerd documentation](https://github.com/containerd/containerd/tree/main/docs) - Runtime documentation for containerd behavior and configuration.

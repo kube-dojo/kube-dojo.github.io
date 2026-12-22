@@ -1,14 +1,26 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
-  "page_sha256": "bdd26a79e06501a0265079630f1259576f3f52223a661944ee4ebf414922c171",
+  "page_sha256": "7035b388158047e403708be6b6649e9c263cc9a53372ea94e10ca6091763adf4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
+      "heading": "Prepare the Scenarios",
+      "line": 739,
+      "lang": "bash",
+      "sha256": "814a339b9090efe638c060a20af1711eae65874d3cb114356a84b5c181fb7886",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "for s in worker writes service; do bash -n ~/fs-lab/scenario/$s.sh || exit 1; done"
+      ]
+    },
+    {
+      "n": 2,
       "heading": "Part 1: Read the Map",
-      "line": 735,
+      "line": 815,
       "lang": "bash",
       "sha256": "97f0b4bb13956788e62dbcdd938838f6a073062535fee119dad58e96bc9d543f",
       "statements": 5,
@@ -25,39 +37,58 @@
       ]
     },
     {
-      "n": 2,
-      "heading": "Part 2: Question a Running Process",
-      "line": 757,
-      "lang": "bash",
-      "sha256": "ca6fc1b5ba4462854dabfbc1832c5b85843c00b8bb8ee9cd0658748f06e9928f",
-      "statements": 4,
-      "run": "required",
-      "verify": [
-        "test \"$(cat /proc/$APP_PID/comm)\" = sleep"
-      ]
-    },
-    {
       "n": 3,
-      "heading": "Part 2: Question a Running Process",
-      "line": 775,
+      "heading": "Part 2: Check Two Claims Against the Kernel",
+      "line": 851,
       "lang": "bash",
-      "sha256": "63ea0b3d6599104e14026f55e48e135a07760d4b3e234f749502542e041c658d",
+      "sha256": "df2fd7d17c44b2c86e6cc54756ce92053eadbce9d1f22514fe50c17dbf0dbaff",
       "statements": 5,
       "run": "required",
       "expect_output": [
-        "sleep 1801",
-        "S (sleeping)",
-        "/fs-lab/app",
-        "/fs-lab/app/service.log"
+        "/operstate:up",
+        "character special file, major 1, minor 3"
       ],
       "verify": [
-        "echo 'found it' >> \"$(readlink /proc/$APP_PID/fd/1)\"; test \"$(cat /proc/$APP_PID/fd/1)\" = 'found it'"
+        "test \"$(stat -c %F /etc/hosts)\" = 'regular file'"
       ]
     },
     {
       "n": 4,
-      "heading": "Part 3: Three Names, One Configuration File",
-      "line": 789,
+      "heading": "Part 3: Question a Running Process",
+      "line": 868,
+      "lang": "bash",
+      "sha256": "f3a43d6ddf76cfe7578ab01b37146079bc60a7baa38d5b2d5a1385833b686bde",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(cat /proc/$WORKER_PID/comm)\" = sleep",
+        "test \"$(readlink /proc/$WORKER_PID/cwd)\" = \"$HOME/fs-lab/app\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 3: Question a Running Process",
+      "line": 886,
+      "lang": "bash",
+      "sha256": "58c35f58173b5e8eeb1154f3007e7ac0e8254dc232b4894e79b675d823c93d7a",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "sleep 7201",
+        "S (sleeping)",
+        "/fs-lab/app/service.log",
+        "/fs-lab/app/export.tmp (deleted)",
+        "0 links, 20971520 bytes"
+      ],
+      "verify": [
+        "test \"$(stat -L -c %b /proc/$WORKER_PID/fd/9)\" -ge 40960",
+        "echo 'found it' >> \"$(readlink /proc/$WORKER_PID/fd/1)\"; test \"$(cat /proc/$WORKER_PID/fd/1)\" = 'found it'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Part 4: Three Names, One Configuration File",
+      "line": 905,
       "lang": "bash",
       "sha256": "237615de2e33b4dda76bfb890130055f830dc59ffb70cd6b7fe0985d94996a20",
       "statements": 5,
@@ -68,9 +99,9 @@
       ]
     },
     {
-      "n": 5,
-      "heading": "Part 3: Three Names, One Configuration File",
-      "line": 814,
+      "n": 7,
+      "heading": "Part 4: Three Names, One Configuration File",
+      "line": 930,
       "lang": "bash",
       "sha256": "e8749ad525b1358dc7dd9909cd58b77d683c5967377ed4470dedb53e1fd3fdb4",
       "statements": 8,
@@ -95,12 +126,29 @@
       ]
     },
     {
-      "n": 6,
-      "heading": "Part 4: Diagnose Three Failed Writes",
-      "line": 841,
+      "n": 8,
+      "heading": "Part 5: Place Four Files",
+      "line": 973,
       "lang": "bash",
-      "sha256": "0b70bf7fb29f720cd18485add627686a50a2768d714cdf7d9e42509932361c0f",
-      "statements": 13,
+      "sha256": "a0b036fef72097c09c5cca9fa15394dc27c42964498fd53329fe29b58cc4ff6f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "/etc is on: /",
+        "/run is on: /run"
+      ],
+      "verify": [
+        "test \"$(findmnt -no FSTYPE -T /run)\" = tmpfs",
+        "type=$(findmnt -no FSTYPE -T /var/lib) && test -n \"$type\" && test \"$type\" != tmpfs"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Part 6: Diagnose Three Failed Writes",
+      "line": 988,
+      "lang": "bash",
+      "sha256": "e20360a9dd41077571e9e2bdd439949190b21031aefde658f660e3f1ad6884d3",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "north: cannot save",
@@ -114,18 +162,24 @@
       ]
     },
     {
-      "n": 7,
-      "heading": "Part 4: Diagnose Three Failed Writes",
-      "line": 885,
+      "n": 10,
+      "heading": "Part 6: Diagnose Three Failed Writes",
+      "line": 1021,
       "lang": "bash",
-      "sha256": "a51963bf9e7a07b2189b02f6987b8d2cec21b87fb7885d655d0b78a40cd6b473",
+      "sha256": "c8fea2462213d9eeab326e30f7f091423c81c251ad63afad9a1cf04d0814a325",
       "statements": 1,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "100%",
+        "archive.bin",
+        "session-001",
+        "settings.conf"
+      ]
     },
     {
-      "n": 8,
-      "heading": "Part 4: Diagnose Three Failed Writes",
-      "line": 903,
+      "n": 11,
+      "heading": "Part 6: Diagnose Three Failed Writes",
+      "line": 1039,
       "lang": "bash",
       "sha256": "092327d82ea010d59ad001adba79d94e01c0305d623564beacacba0ddc86caac",
       "statements": 7,
@@ -138,81 +192,108 @@
       ]
     },
     {
-      "n": 9,
-      "heading": "Part 5: One Path, Two Views",
-      "line": 928,
+      "n": 12,
+      "heading": "Part 7: The Missing Orders",
+      "line": 1062,
       "lang": "bash",
-      "sha256": "068b8b00527e456d880ee62701833e52e69f33a6ffae74b20741505e1e313304",
-      "statements": 6,
+      "sha256": "133f68258362fd253638da61fbeb43b89583ba9fed1a318103331aef696f0539",
+      "statements": 2,
       "run": "required",
       "verify": [
-        "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep"
+        "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep",
+        "sudo grep -q \" $HOME/fs-lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\""
       ]
     },
     {
-      "n": 10,
-      "heading": "Part 5: One Path, Two Views",
-      "line": 950,
+      "n": 13,
+      "heading": "Part 7: The Missing Orders",
+      "line": 1080,
       "lang": "bash",
-      "sha256": "9aed20dca3916f11b7b538b173c2f4e68891948b2b4862acbc2eec393554135d",
-      "statements": 5,
+      "sha256": "7a4189922d5c7496fbbb9d0482db6cbf59fc6bb58e10025cdfe48d9aa9dbc1d8",
+      "statements": 6,
       "run": "required",
+      "expect_failures": [
+        {
+          "statement": 6,
+          "output": [
+            "is not a mountpoint"
+          ]
+        }
+      ],
       "expect_output": [
         "orders.txt",
-        "tmpfs",
-        "not a mount point on the host"
+        "total 0",
+        "tmpfs"
       ],
       "verify": [
-        "test \"$(sudo ls -A \"/proc/$SERVICE_PID/root$HOME/fs-lab/data\" | wc -l)\" = 0",
-        "test \"$(sudo readlink /proc/$SERVICE_PID/ns/mnt)\" != \"$(readlink /proc/$$/ns/mnt)\"",
+        "listing=$(sudo ls -A \"/proc/$SERVICE_PID/root$HOME/fs-lab/data\") && test -z \"$listing\"",
+        "mine=$(readlink /proc/$$/ns/mnt) && theirs=$(sudo readlink \"/proc/$SERVICE_PID/ns/mnt\") && test -n \"$mine\" && test -n \"$theirs\" && test \"$mine\" != \"$theirs\"",
+        "mounts=$(findmnt -rno TARGET) && ! grep -qxF \"$HOME/fs-lab/data\" <<< \"$mounts\"",
         "test \"$(cat ~/fs-lab/data/orders.txt)\" = 'order 1001'"
       ]
     },
     {
-      "n": 11,
-      "heading": "Part 6: Where Does a Container's Write Go?",
-      "line": 972,
+      "n": 14,
+      "heading": "Part 8: Where Does a Container's Write Go?",
+      "line": 1105,
       "lang": "bash",
-      "sha256": "54624e6bdd05942a70063f1eaf7aad856769ed4240bcff251dda02f2760bf873",
+      "sha256": "258637d6ec097be1f3fc3f1c72b92d61921285f29f1a3d5204a7b0e7bc27bd8b",
       "statements": 7,
       "run": "required",
       "expect_output": [
         "app.conf",
-        "model.bin"
+        "model.bin",
+        "total 0"
       ],
       "verify": [
-        "test -z \"$(ls -A \"$COW/writable\")\""
+        "listing=$(ls -A \"$COW/writable\") && test -z \"$listing\""
       ]
     },
     {
-      "n": 12,
-      "heading": "Part 6: Where Does a Container's Write Go?",
-      "line": 996,
+      "n": 15,
+      "heading": "Part 8: Where Does a Container's Write Go?",
+      "line": 1129,
       "lang": "bash",
-      "sha256": "a933af9945c91fe67ba435105e5edc5c2c1783106f87bf6137212538649428ed",
+      "sha256": "4dc4a69ea39e31ce0dd1a999d1b657a9849b5f6a77dfc15b9bd78e6ef3d6fb23",
       "statements": 5,
       "run": "required",
       "expect_output": [
+        "5242880 bytes",
+        "5242881 bytes",
         "0, 0"
       ],
       "verify": [
-        "test \"$(stat -c %s \"$COW/image/model.bin\" \"$COW/writable/model.bin\" | tr '\\n' ' ')\" = '5242880 5242881 '",
-        "test ! -e \"$COW/container/app.conf\"",
+        "test \"$(stat -c %b \"$COW/writable/model.bin\")\" -ge 10240",
+        "test -e \"$COW/container/model.bin\" && test ! -e \"$COW/container/app.conf\"",
         "test -c \"$COW/writable/app.conf\"",
         "test \"$(cat ~/fs-lab/cow/image/app.conf)\" = log_level=info"
       ]
     },
     {
-      "n": 13,
+      "n": 16,
+      "heading": "Part 9: Read a Node's Evidence",
+      "line": 1156,
+      "lang": "text",
+      "sha256": "77fe3c78a9cdaeece72281cb2d117cb778a6a2aa7f545a61641439c4957a5359",
+      "run": "skip",
+      "reason": "Constructed node output that the learner reads; the page labels it as constructed. No command runs."
+    },
+    {
+      "n": 17,
       "heading": "Clean Up",
-      "line": 1017,
+      "line": 1209,
       "lang": "bash",
-      "sha256": "3d125c2ba1a341386425cb71475b84a96d23a6537ef5b2ccdb941a037cd86739",
-      "statements": 3,
+      "sha256": "a241d500b28fc1cea8b708a5605a1969eab42c8648ba6255e158769d264aaeac",
+      "statements": 7,
       "run": "required",
+      "expect_output": [
+        "clean"
+      ],
       "verify": [
         "test ! -e ~/fs-lab",
-        "! findmnt | grep fs-lab"
+        "mounts=$(findmnt -rno TARGET) && ! grep -F \"$HOME/fs-lab/\" <<< \"$mounts\"",
+        "for i in 1 2 3 4 5; do test ! -e /proc/$WORKER_PID && break; sleep 1; done; test ! -e /proc/$WORKER_PID",
+        "for i in 1 2 3 4 5; do test ! -e /proc/$SERVICE_PID && break; sleep 1; done; test ! -e /proc/$SERVICE_PID"
       ]
     }
   ]
