@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz.md",
-  "page_sha256": "138ce4fd5fac3ae51322e523f3bcf5b5a0d2cd493a05b1a1ef42f70c372a63b3",
+  "page_sha256": "00aa936e42e14651fc9a80ceb70534889e18781bde1a421943c407049eae222f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
