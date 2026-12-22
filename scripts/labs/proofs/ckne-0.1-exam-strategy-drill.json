@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "17a95ec2f295e187c4fa77e055066bb0ecfd1c667e4aa776a8eb79535ff69c99",
+  "page_sha256": "4aebbce058fbb3aa582849475a07691d39317e7d5386f177c1194d343d790aa1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -116,8 +116,8 @@
       "heading": "Task 3: Round 1 - Read the First Error",
       "line": 578,
       "lang": "bash",
-      "sha256": "b2c82f8cd1a82da6ba68d7b754977287d45ec8634c7fb4ef85c4a9d3d81a6987",
-      "statements": 5,
+      "sha256": "abd81355b9c805f6976f5ed4fc670853cde0f3237bc60604e7ef374ee2e5f6df",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "configmap/coredns replaced",
@@ -126,7 +126,7 @@
       ],
       "expect_failures": [
         {
-          "statement": 4,
+          "statement": 6,
           "output": [
             "curl: (7) Failed to connect to web:80",
             "Could not connect to server",
@@ -141,7 +141,7 @@
     {
       "n": 7,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 592,
+      "line": 594,
       "lang": "bash",
       "sha256": "9fc749a8f1a6d5063b05c5072564564649cc12bcfb565c88e124c7fd2f61a6b6",
       "statements": 5,
@@ -162,7 +162,7 @@
     {
       "n": 8,
       "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 604,
+      "line": 606,
       "lang": "bash",
       "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
       "statements": 4,
@@ -187,7 +187,7 @@
     {
       "n": 9,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 617,
+      "line": 619,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -209,7 +209,7 @@
     {
       "n": 10,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 625,
+      "line": 627,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -225,7 +225,7 @@
     {
       "n": 11,
       "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 640,
+      "line": 642,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -242,7 +242,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 734,
+      "line": 736,
       "lang": "bash",
       "sha256": "d16bade36087591af2779f79dffa36c2bcadefda87b8df9e559cc5d628e65b81",
       "statements": 2,

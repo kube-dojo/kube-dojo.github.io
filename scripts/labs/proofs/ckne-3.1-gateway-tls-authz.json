@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz.md",
-  "page_sha256": "00aa936e42e14651fc9a80ceb70534889e18781bde1a421943c407049eae222f",
+  "page_sha256": "793b785059b253da130fb07f99d566b622d3a1193dfb198d99017e1b87b8e0b3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -179,7 +179,7 @@
       "heading": "Task 5: Serve a cert-manager Certificate on a Gateway",
       "line": 979,
       "lang": "bash",
-      "sha256": "3cc668a639cd67a7d6f175b989d02570f6d9764b2d0545c06f6f444ba5a89733",
+      "sha256": "e44b5bee73b44f4ef597d6d1cb11ebcac5fdb2aefc0decaf8238ccd7e05a5e9c",
       "statements": 11,
       "run": "required",
       "expect_output": [
@@ -270,7 +270,7 @@
       "heading": "Task 8: Pass TLS Through to the Backend",
       "line": 1184,
       "lang": "bash",
-      "sha256": "8ee83e7f527909b1f71699a9a7e7a36347e5de91e6a6a8beb1f230f6f61c17e8",
+      "sha256": "e10cdd50bde37ce2d7aa8ad5ab0309e36c199636db721c20f6fed3f269f467d6",
       "statements": 6,
       "run": "required",
       "expect_output": [
