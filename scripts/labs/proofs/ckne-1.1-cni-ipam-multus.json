@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
-  "page_sha256": "0e694a012d4ec068f24c97f88978d1edbfc1008b245a6b774320ba2bec706c32",
+  "page_sha256": "69feb85d219f55f0521f7750e2c7cd4aed98a0c4e8fccc4392097b12a856645f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -206,10 +206,11 @@
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
       "line": 751,
       "lang": "bash",
-      "sha256": "856ea6bbbe4ad8ea20d458caccb407cb2a71af76b0be3348e03fcce73b18dfe3",
-      "statements": 2,
+      "sha256": "d05035664ee6d5aaa991ab5a9f6e905a61fbfbb743514fd88f5a253bbdebd7b7",
+      "statements": 6,
       "run": "required",
       "expect_output": [
+        "Multus configuration present and unchanged on both nodes for 10 seconds",
         "00-multus.conflist 05-cilium.conflist multus.d whereabouts.d",
         "\"Name\": \"multus-cni-network\"",
         "\"type\": \"multus\"",
@@ -223,7 +224,7 @@
     {
       "n": 11,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 767,
+      "line": 790,
       "lang": "bash",
       "sha256": "91601c5490aaf83e0834094ee7aaa605d93b8fa545c596be673c2418b02d32ff",
       "statements": 9,
@@ -250,7 +251,7 @@
     {
       "n": 12,
       "heading": "Task 4: Attach a Secondary Interface with Multus and Whereabouts",
-      "line": 833,
+      "line": 856,
       "lang": "bash",
       "sha256": "e1ff15bde38c113b77479cd604583a15e27a9423764efc5b61f3d90d45196f74",
       "statements": 5,
@@ -266,7 +267,7 @@
     {
       "n": 13,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 870,
+      "line": 893,
       "lang": "bash",
       "sha256": "f9599485a928f480637b97d3f252066bcf7bc9da7ea61f034991031a566ba294",
       "statements": 10,
@@ -292,7 +293,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 895,
+      "line": 918,
       "lang": "bash",
       "sha256": "9f57390b48f0506a4b11a593a16538be8ea8ced70e30a105270f4d122189c0cc",
       "statements": 9,
@@ -316,7 +317,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Packets on the Node",
-      "line": 916,
+      "line": 939,
       "lang": "bash",
       "sha256": "471166ac8101fbccbec08bae0803d49af25c7f681806749e866ac28417fa7124",
       "statements": 13,
@@ -339,9 +340,9 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 1006,
+      "line": 1029,
       "lang": "bash",
-      "sha256": "8135e668054db11b13bee7bbafe0cb3469bcc6656798a589d5793224b0d25251",
+      "sha256": "dce0af5ca95038227cdf0fe6b1282755fb9c491879f62bf44724b13935441188",
       "statements": 2,
       "run": "required",
       "expect_output": [
