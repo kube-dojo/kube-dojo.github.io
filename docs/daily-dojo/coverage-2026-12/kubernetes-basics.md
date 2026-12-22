@@ -203,7 +203,7 @@ Pack `kubernetes-basics-module-1.5`: 6 units, 4 missing.
 | A LoadBalancer Service stuck at `<pending>` lacks an integration to provide an address; its path inside the cluster still works. | quiz 6; lab | **question missing** | unit 4 |
 | ClusterIP does not restrict callers inside the cluster; limiting them needs a NetworkPolicy and application authorization. | quiz 2 | **unit missing** | `clusterip-is-not-access-control` |
 | A LoadBalancer also allocates node ports unless `allocateLoadBalancerNodePorts` is false and the integration supports direct routing. | quiz 6; prediction | leave in the lesson |  |
-| **O3. Write manifests with selectors, port, numeric and named targetPort, and protocol** | unit 2, 3 | **partly practised** | |
+| **O3. Write manifests with selectors, port, numeric and named targetPort, and protocol** | unit 2, 3, 6 | **partly practised** | |
 | A selector picks only Pods that carry every listed pair; extra Pod labels do not matter. | unit 2, 6; quiz 3; prediction; lab | practised |  |
 | The labels a Service must match come from the Deployment's Pod template, not from the Deployment's own fixed selector. | lab | leave in the lesson |  |
 | `port` is the number clients call on the Service; `targetPort` is the number the application listens on. | unit 3; quiz 5; lab | practised |  |

@@ -143,7 +143,7 @@ Pack `git-deep-dive-undo-recovery`: 5 units, 4 missing.
 |---|---|---|---|
 | **O1. Choose soft, mixed or hard reset by predicting index and working tree** | unit 1 | **partly practised** | |
 | `git reset --soft` moves only the branch, so the removed commit's changes stay staged for a new commit. | unit 1; quiz 1; prediction; lab | practised |  |
-| `git reset --mixed`, the default, keeps the files but empties the staging, which suits splitting a commit. | unit 1; quiz 1; lab | practised |  |
+| `git reset --mixed`, the default, keeps the files but empties the staging, which suits splitting a commit. | quiz 1; lab | **question missing** | unit 1 |
 | `git reset --hard` also overwrites tracked files, so uncommitted edits to them are gone. | quiz 2; lab | **question missing** | unit 1 |
 | After a mixed reset, edits staged after the commit lose their staging, and a file with two versions keeps only the working one. | lab | better in the lab |  |
 | Before a hard reset, inspect with `git status` and `git diff`, and stash or commit what matters, including untracked and ignored files. | nothing | leave in the lesson |  |
@@ -253,7 +253,7 @@ Pack `git-deep-dive-troubleshooting`: 4 units, 12 missing.
 
 ## Module 7: Professional Collaboration — Remotes and PRs
 
-Pack `git-deep-dive-remotes-prs`: 5 units, 7 missing.
+Pack `git-deep-dive-remotes-prs`: 5 units, 6 missing.
 
 | Outcome or idea | Practised in | Rating | Unit |
 |---|---|---|---|
@@ -263,7 +263,7 @@ Pack `git-deep-dive-remotes-prs`: 5 units, 7 missing.
 | The fetch refspec maps `refs/heads/*` on the remote to `refs/remotes/origin/*`; `+` allows non-fast-forward updates. | nothing | leave in the lesson |  |
 | `git fetch --prune` also removes tracking refs for branches deleted on the remote. | nothing | leave in the lesson |  |
 | `git fetch` leaves the working tree alone; merge, rebase and pull are the commands that change files. | prediction | leave in the lesson |  |
-| When both sides have new commits, rebase only commits nobody has built on; otherwise merge; fast-forward cannot join them. | quiz 2 | **unit missing** | `choose-how-to-integrate` |
+| When both sides have new commits, rebase only commits nobody has built on; otherwise merge; fast-forward cannot join them. | quiz 2 | **unit missing** | `choose-how-to-integrate` (same idea as in another lesson of this track) |
 | With no method configured, `git pull` on a diverged branch fails instead of creating a merge commit. | quiz 2 | leave in the lesson |  |
 | **O2. Implement a fork-and-pull workflow with origin and upstream** | unit 2 | **practised** | |
 | `origin` is your fork, where you push; `upstream` is the project, where you usually cannot push. | prediction; lab | leave in the lesson |  |
