@@ -1,0 +1,220 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
+  "page_sha256": "09d5c03def8aaa38e59b594e650e88991c3f6a105a5ebf2213fb43c4605be28b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Part 1: Read the Map",
+      "line": 735,
+      "lang": "bash",
+      "sha256": "97f0b4bb13956788e62dbcdd938838f6a073062535fee119dad58e96bc9d543f",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "/bin -> usr/bin",
+        "/proc proc",
+        "nameserver "
+      ],
+      "verify": [
+        "mountpoint /proc",
+        "test -L /bin",
+        "resolvectl dns | grep -E '([0-9]+\\.){3}[0-9]+'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Part 2: Question a Running Process",
+      "line": 757,
+      "lang": "bash",
+      "sha256": "ca6fc1b5ba4462854dabfbc1832c5b85843c00b8bb8ee9cd0658748f06e9928f",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(cat /proc/$APP_PID/comm)\" = sleep"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Part 2: Question a Running Process",
+      "line": 775,
+      "lang": "bash",
+      "sha256": "63ea0b3d6599104e14026f55e48e135a07760d4b3e234f749502542e041c658d",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "sleep 1801",
+        "S (sleeping)",
+        "/fs-lab/app",
+        "/fs-lab/app/service.log"
+      ],
+      "verify": [
+        "echo 'found it' >> \"$(readlink /proc/$APP_PID/fd/1)\"; test \"$(cat /proc/$APP_PID/fd/1)\" = 'found it'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Part 3: Three Names, One Configuration File",
+      "line": 789,
+      "lang": "bash",
+      "sha256": "237615de2e33b4dda76bfb890130055f830dc59ffb70cd6b7fe0985d94996a20",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(stat -c '%i %h' ~/fs-lab/links/app.conf)\" = \"$(stat -c '%i %h' ~/fs-lab/links/hard.conf)\"",
+        "test \"$(stat -c %h ~/fs-lab/links/hard.conf)\" = 2"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 3: Three Names, One Configuration File",
+      "line": 814,
+      "lang": "bash",
+      "sha256": "e8749ad525b1358dc7dd9909cd58b77d683c5967377ed4470dedb53e1fd3fdb4",
+      "statements": 8,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 8,
+          "output": [
+            "soft.conf",
+            "No such file or directory",
+            "port=80\ndebug=on"
+          ]
+        }
+      ],
+      "expect_output": [
+        "port=8080\ndebug=on"
+      ],
+      "verify": [
+        "test \"$(cat ~/fs-lab/links/hard.conf)\" = $'port=80\\ndebug=on'",
+        "test \"$(stat -c '%h' ~/fs-lab/links/hard.conf)\" = 1",
+        "test -L ~/fs-lab/links/soft.conf"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Part 4: Diagnose Three Failed Writes",
+      "line": 841,
+      "lang": "bash",
+      "sha256": "0b70bf7fb29f720cd18485add627686a50a2768d714cdf7d9e42509932361c0f",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "north: cannot save",
+        "south: cannot save",
+        "west: cannot save"
+      ],
+      "verify": [
+        "test \"$(ls -d ~/fs-lab/*/archive.bin | wc -l)\" = 1",
+        "test \"$(ls -d ~/fs-lab/*/session-001 | wc -l)\" = 1",
+        "test \"$(ls -d ~/fs-lab/*/settings.conf | wc -l)\" = 1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Part 4: Diagnose Three Failed Writes",
+      "line": 885,
+      "lang": "bash",
+      "sha256": "a51963bf9e7a07b2189b02f6987b8d2cec21b87fb7885d655d0b78a40cd6b473",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Part 4: Diagnose Three Failed Writes",
+      "line": 903,
+      "lang": "bash",
+      "sha256": "9b2e661971a8f0848b40d95959aaab0fc1c22d0776b0e4c1fab5eb57a6da14f5",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test -n \"$READ_ONLY\" && test -n \"$NO_INODES\" && test -n \"$NO_SPACE\"",
+        "test \"$(try_write | grep -c ': saved$')\" = 3",
+        "test \"$(stat -c %s \"$NO_SPACE/archive.bin\")\" = 8388608",
+        "test \"$(cat \"$READ_ONLY/settings.conf\")\" = region=eu"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Part 5: One Path, Two Views",
+      "line": 928,
+      "lang": "bash",
+      "sha256": "068b8b00527e456d880ee62701833e52e69f33a6ffae74b20741505e1e313304",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Part 5: One Path, Two Views",
+      "line": 950,
+      "lang": "bash",
+      "sha256": "9aed20dca3916f11b7b538b173c2f4e68891948b2b4862acbc2eec393554135d",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "orders.txt",
+        "tmpfs",
+        "not a mount point on the host"
+      ],
+      "verify": [
+        "test \"$(sudo ls -A \"/proc/$SERVICE_PID/root$HOME/fs-lab/data\" | wc -l)\" = 0",
+        "test \"$(sudo readlink /proc/$SERVICE_PID/ns/mnt)\" != \"$(readlink /proc/$$/ns/mnt)\"",
+        "test \"$(cat ~/fs-lab/data/orders.txt)\" = 'order 1001'"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Part 6: Where Does a Container's Write Go?",
+      "line": 972,
+      "lang": "bash",
+      "sha256": "54624e6bdd05942a70063f1eaf7aad856769ed4240bcff251dda02f2760bf873",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "app.conf",
+        "model.bin"
+      ],
+      "verify": [
+        "test -z \"$(ls -A \"$COW/writable\")\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Part 6: Where Does a Container's Write Go?",
+      "line": 996,
+      "lang": "bash",
+      "sha256": "a933af9945c91fe67ba435105e5edc5c2c1783106f87bf6137212538649428ed",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "0, 0"
+      ],
+      "verify": [
+        "test \"$(stat -c %s \"$COW/image/model.bin\" \"$COW/writable/model.bin\" | tr '\\n' ' ')\" = '5242880 5242881 '",
+        "test ! -e \"$COW/container/app.conf\"",
+        "test -c \"$COW/writable/app.conf\"",
+        "test \"$(cat ~/fs-lab/cow/image/app.conf)\" = log_level=info"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Clean Up",
+      "line": 1017,
+      "lang": "bash",
+      "sha256": "3d125c2ba1a341386425cb71475b84a96d23a6537ef5b2ccdb941a037cd86739",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test ! -e ~/fs-lab",
+        "! findmnt | grep fs-lab",
+        "set +e\nrun_blocks() {  # page, keep|drop, section regex\n  python3 -I - \"$1\" \"$2\" \"$3\" \"$4\" <<'PY'\nimport re, sys, pathlib\npage, mode, rx, out = sys.argv[1:5]\nout = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)\nsec, lang, body, n = \"\", None, [], 0\nfor i, line in enumerate(pathlib.Path(page).read_text().splitlines(), 1):\n    m = re.match(r\"```(\\w*)\", line)\n    if lang is None and line.startswith(\"## \"): sec = line\n    if m and lang is None: lang, body, first = m.group(1) or \"none\", [], i + 1\n    elif line.startswith(\"```\") and lang is not None:\n        if lang == \"bash\" and bool(re.search(rx, sec)) == (mode == \"keep\"):\n            n += 1; (out / f\"{n:02d}-line{first}.sh\").write_text(\"\\n\".join(body) + \"\\n\")\n        lang = None\n    elif lang is not None: body.append(line)\nPY\n  for f in \"$4\"/*.sh; do\n    echo \"=================== $1 ${f##*/}\"\n    ( cd \"$HOME\" && timeout 60 bash -v \"$f\" </dev/null 2>&1 | cut -c1-220 | head -170; echo \"exit ${PIPESTATUS[0]}\" )\n  done\n}\nD=src/content/docs/linux/foundations/system-essentials\ncd \"$GITHUB_WORKSPACE\"\nchain_ab() {\necho \"######## A. body of the new Module 1.3\"\nrun_blocks $D/module-1.3-filesystem-hierarchy.md drop 'Hands-On' /tmp/p13\necho \"######## B. Module 1.3 as published\"\ngit fetch -q --depth 1 origin aaa6b0090 2>&1 || git fetch -q --depth 1 https://github.com/$GITHUB_REPOSITORY main\ngit show FETCH_HEAD:$D/module-1.3-filesystem-hierarchy.md > /tmp/old13.md\nrun_blocks /tmp/old13.md keep '.' /tmp/o13\n}\nchain_c() {\necho \"######## C. facts for 1.3\"\n( set -x\n  cat /etc/os-release | head -3; findmnt /tmp; grep -v '^#' /usr/lib/tmpfiles.d/tmp.conf\n  cat /sys/block/*/size; lsblk -b -d -o NAME,SIZE\n  ls -l /proc/meminfo; cat /proc/sys/fs/protected_hardlinks\n  ln /etc/shadow /tmp/hl1; ln /etc/passwd /dev/shm/hl2; ls -l /var/lib/kubelet\n  sudo du -xh --max-depth=1 /var | sort -h | tail -4; du -xh --max-depth=1 /var 2>/dev/null | sort -h | tail -4\n  sudo du --inodes -x --max-depth=2 /var | sort -n | tail -4\n  mkdir /tmp/nx; sudo mount -t tmpfs -o noexec,mode=1777 tmpfs /tmp/nx; printf '#!/bin/bash\\necho ran\\n' > /tmp/nx/s.sh; chmod +x /tmp/nx/s.sh; /tmp/nx/s.sh; bash /tmp/nx/s.sh; sudo umount /tmp/nx\n) 2>&1 | cut -c1-200\n}\nchain_de() {\necho \"######## D. Module 1.4 as published\"\nrun_blocks $D/module-1.4-users-permissions.md keep '.' /tmp/o14\necho \"######## E. facts for 1.4\"\n( set -x\n  dpkg-query -W acl libcap2-bin auditd podman sudo passwd; dpkg -S /etc/pam.d/common-session; grep -h -v '^#' /etc/pam.d/common-session /etc/pam.d/common-auth; grep -E '^(UMASK|USERGROUPS_ENAB|HOME_MODE)' /etc/login.defs; grep -v '^#' /etc/adduser.conf | head; cat /etc/nsswitch.conf | grep -v '^#'\n  sudo useradd -m -s /bin/bash kdu1; sudo -u kdu1 bash -c umask; sudo su - kdu1 -c umask; sudo -i -u kdu1 bash -c umask; ls -ld /home/kdu1\n  sudo groupadd kdg1\n  sudo -u kdu1 sleep 555 >/dev/null 2>&1 & sleep 1; P=$(pgrep -f -x 'sleep 555'); sudo usermod -aG kdg1 kdu1; grep ^Groups /proc/$P/status; id kdu1; sudo -u kdu1 id; sudo kill $P\n  sudo apt-get install -y pamtester >/dev/null 2>&1; echo 'kdu1:right-pass-1' | sudo chpasswd\n  printf 'auth required pam_env.so\\nauth requisite pam_faillock.so preauth silent audit deny=5 unlock_time=900\\nauth sufficient pam_unix.so try_first_pass\\nauth required pam_faillock.so authfail audit deny=5 unlock_time=900\\naccount required pam_unix.so\\n' | sudo tee /etc/pam.d/kd-page\n  printf 'auth required pam_faillock.so preauth silent deny=5 unlock_time=900\\nauth sufficient pam_unix.so\\nauth [default=die] pam_faillock.so authfail deny=5 unlock_time=900\\nauth required pam_deny.so\\naccount required pam_faillock.so\\naccount required pam_unix.so\\n' | sudo tee /etc/pam.d/kd-man\n  for s in kd-page kd-man; do for w in wrong-pass right-pass-1; do echo \"## $s $w\"; echo $w | sudo pamtester $s kdu1 authenticate; echo \"exit $?\"; done; done; sudo faillock --user kdu1\n  capsh --print | head -12; grep Cap /proc/self/status\n  sudo -u kdu1 python3 -c 'import ctypes; l=ctypes.CDLL(None,use_errno=True); print(l.prctl(47,2,10,0,0), ctypes.get_errno())'\n  sudo ls -l /etc/sudoers.d; sudo systemctl is-active auditd; which auditctl\n) 2>&1 | cut -c1-220\n}\nchain_ab > /tmp/chain-ab.log 2>&1 &\nchain_c > /tmp/chain-c.log 2>&1 &\nchain_de > /tmp/chain-de.log 2>&1 &\nwait\ncat /tmp/chain-ab.log /tmp/chain-c.log /tmp/chain-de.log\nexit 0\n"
+      ]
+    }
+  ]
+}
