@@ -745,13 +745,14 @@ netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 
 Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes at most, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails:
 
 ```bash
 netlab_stable=0; netlab_prev=
 for netlab_try in {1..150}; do
   netlab_now=$(for netlab_node in "${NETLAB_CP:?run the Setup block first}" "$NETLAB_WORKER"; do
     docker exec "$netlab_node" sha256sum /etc/cni/net.d/00-multus.conflist 2>/dev/null || echo "missing on $netlab_node"; done)
+  [[ -n $netlab_now && -n ${NETLAB_WORKER:-} ]] || break
   if [[ -n $netlab_now && $netlab_now != *missing* && $netlab_now == "$netlab_prev" ]]; then netlab_stable=$((netlab_stable + 1)); else netlab_stable=0; fi
   netlab_prev=$netlab_now
   (( netlab_stable >= 5 )) && break
