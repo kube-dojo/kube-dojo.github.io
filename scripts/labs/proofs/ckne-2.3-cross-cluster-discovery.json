@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing.md",
-  "page_sha256": "9c26b1832d74e7554a29c327ada68941ad74f92149f7edac91ced8a4f3bc6cf5",
+  "page_sha256": "6c063b396a600103cf9318089b0cb9a1dd4f875a5b1e9b9daef53a3f7307869a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [

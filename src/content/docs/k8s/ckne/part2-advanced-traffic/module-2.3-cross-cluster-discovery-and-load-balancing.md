@@ -260,7 +260,7 @@ The gateway listens on port 15443 in `AUTO_PASSTHROUGH` mode. It reads the TLS s
 | Setting | Where | If it is wrong |
 |---|---|---|
 | A shared root of trust | A `cacerts` Secret in `istio-system` in each cluster, before Istio is installed, with intermediates from one root | Each cluster has its own root, and cross-cluster calls fail during the TLS handshake |
-| The same `meshID` and a different `clusterName` | Istio installation values | With the same `clusterName` on both sides, `istiod` ignores the other cluster's secret, and only local endpoints appear |
+| The same `meshID` and a different `clusterName` | Istio installation values | If the other cluster's remote secret carries this cluster's own name, `istiod` ignores it, and only local endpoints appear |
 | A `network` value, and the label `topology.istio.io/network` on `istio-system` | Installation values and the namespace | Istio treats remote Pods as directly reachable and hands out their Pod IPs instead of the gateway |
 | An east-west gateway Service with a reachable address and the network label | `istio-system` in each cluster | Istio knows no gateway for the remote network and hands out remote Pod IPs. An external address that is still pending has the same effect |
 | The `cross-network-gateway` resource, which opens port 15443 for `*.local` | `istio-system` in each cluster | The endpoint list looks right, and calls fail at the remote gateway |
@@ -278,7 +278,7 @@ One line per endpoint: the local Pod IP, and for the other cluster its **gateway
 - **Only the local line.** Check that the other cluster has the same Service with a Ready Pod. Then check the remote secret: the control plane may not be able to read the other cluster. If `istioctl remote-clusters` says `synced`, check that the remote Pods have sidecars and that mTLS is not disabled for them, because Istio leaves out remote endpoints it cannot reach with mTLS.
 - **A remote Pod IP instead of the gateway.** Istio does not see two networks, or it knows no address for the remote gateway. Check the network label and value, then the gateway Service's external address.
 
-One setting on the Cilium side matters as well. The lab keeps kube-proxy, which Cilium recommends together with Istio. If Cilium replaces kube-proxy, set `socketLB.hostNamespaceOnly=true`, so that its socket-level load balancing does not interfere with the sidecar, and `cni.exclusive=false`, so that Istio's own CNI plugin can be installed. This module uses sidecars throughout; Istio's ambient mode crosses networks through a different gateway and is not covered here. [Multi-Cloud Service Mesh](/cloud/enterprise-hybrid/module-10.7-multi-cloud-mesh/) covers the design choices around this shape: primary-remote, certificate rotation and cost.
+One setting on the Cilium side matters as well. The lab keeps kube-proxy, which Cilium recommends together with Istio. If Cilium replaces kube-proxy, set `socketLB.hostNamespaceOnly=true`, so that its socket-level load balancing does not interfere with the sidecar. If you install Istio's own CNI plugin, set `cni.exclusive=false`, with or without kube-proxy. This module uses sidecars throughout; Istio's ambient mode crosses networks through a different gateway and is not covered here. [Multi-Cloud Service Mesh](/cloud/enterprise-hybrid/module-10.7-multi-cloud-mesh/) covers the design choices around this shape: primary-remote, certificate rotation and cost.
 
 ### Locality failover, and the setting that keeps it from working
 
@@ -417,7 +417,7 @@ A tunnel adds bytes to every packet. VXLAN costs 50 of them, so on a 1500-byte n
 
 Why the large packet disappears depends on the mode:
 
-- **Native routing.** The router before the small link should answer "fragmentation needed", and the sender then uses smaller packets. The black hole appears where a firewall filters that answer.
+- **Native routing.** The router before the small link should answer "fragmentation needed", and the sender then uses smaller packets. The black hole appears where a firewall filters that answer, or where a switch or link drops the packet without sending one.
 - **Tunnel mode.** Cilium does not forbid fragmentation of the outer packet, so a router may split it and nothing is lost. The black hole appears where a link drops the oversized packet outright, as in the lab, or where a firewall drops fragments.
 
 Test it with pings that may not be fragmented, and get the size right: `ping -s` sets the payload, and the ICMP and IPv4 headers add 28 bytes. Read the kind of failure, not just the fact of it:
