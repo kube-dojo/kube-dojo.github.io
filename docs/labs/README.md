@@ -45,6 +45,7 @@ jobs run two kinds of proof:
   - CKNE 1.2, kube-proxy Replacement, CoreDNS, Endpoint Availability and Gateway API (`proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, [PR #4802 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4802/checks))
   - CKNE 2.1, Optimizing LLM Traffic (`proofs/ckne-2.1-llm-traffic-routing.json`, [PR #4828 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4828/checks))
   - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
+  - CKNE 3.1, Network Policies, Gateway TLS, Encryption and Pod AuthN/AuthZ (`proofs/ckne-3.1-gateway-tls-authz.json`, [PR #4849 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4849/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.

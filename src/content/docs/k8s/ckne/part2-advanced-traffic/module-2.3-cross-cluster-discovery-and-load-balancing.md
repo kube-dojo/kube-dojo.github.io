@@ -1243,4 +1243,4 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 
 ## Next Module
 
-Part 3 moves to network security and observability. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.
+[Module 3.1: Network Policies, Gateway TLS, Encryption & Pod AuthN/AuthZ](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/) opens Part 3 and turns from where traffic goes to who may send it: network policies, certificates for gateways, encryption between nodes and workloads, and authorization.
