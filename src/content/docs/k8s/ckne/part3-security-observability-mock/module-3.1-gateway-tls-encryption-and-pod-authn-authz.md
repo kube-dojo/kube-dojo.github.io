@@ -81,7 +81,7 @@ On top of these, three kinds of rule decide who may use a path at all. They act 
 | A connection that opens and closes without an HTTP answer (`curl` exit 56 in the lab) | A sidecar that accepts only mTLS got plaintext, or an `AuthorizationPolicy` refused a connection on a port that is not HTTP | `PeerAuthentication`, and whether the client has a sidecar; then `AuthorizationPolicy` |
 | `403` with the body `Access denied` | Cilium's HTTP rule | `CiliumNetworkPolicy` with `rules.http` |
 | `403` with the body `RBAC: access denied` | Istio's authorization | `AuthorizationPolicy` for the called Pod |
-| `401` with a message about the JWT | Istio rejected the token itself | `RequestAuthentication`: issuer, keys, token |
+| `401` with a message about the JWT | Istio rejected the token itself, or its absence where a rule requires one | `RequestAuthentication`: issuer, keys, `presence`; the token |
 | `503` from a gateway | The gateway could not open a verified connection to the backend, or found no healthy one | The gateway's access log |
 
 The codes and texts are what the lab shows on its pinned versions. A dropped packet can also mean a routing fault, so confirm a timeout with the list of policies before you change one.
@@ -313,8 +313,10 @@ A request can carry two identities. The **peer** identity says which workload op
 | Object | Question | On its own, it does not |
 |---|---|---|
 | `PeerAuthentication` | Must the connection use mTLS? | Limit which workload may call |
-| `RequestAuthentication` | If there is a token, is it valid? | Require a token |
+| `RequestAuthentication` | If there is a token, is it valid? | Require a token, unless its rule says so (see below) |
 | `AuthorizationPolicy` | May this identity make this request? | Verify a certificate or a token; it relies on the other two |
+
+By default, `RequestAuthentication` lets a request without a token pass. Istio 1.32 added a field that changes this: with `presence: REQUIRED` in a JWT rule, a missing token gets 401 as well. The field says nothing about who the token belongs to or what the request may do. That still needs an `AuthorizationPolicy`, which also works on older versions. <!-- exam-version-literal: example 1.32 -->
 
 ### Requiring mTLS
 
@@ -330,16 +332,17 @@ Switch to `STRICT` after every client has a sidecar. To check the mode that appl
 
 Istio evaluates policies for the called Pod in a fixed order: `CUSTOM`, then `DENY`, then `ALLOW`.
 
-1. If a `DENY` rule matches, the request is refused.
-2. If no `ALLOW` policy applies to the workload, the request is allowed.
-3. Otherwise some `ALLOW` rule has to match.
+1. If a `CUSTOM` policy matches, an external authorizer is asked. If it says no, the request is refused.
+2. If a `DENY` rule matches, the request is refused.
+3. If no `ALLOW` policy applies to the workload, the request is allowed.
+4. Otherwise some `ALLOW` rule has to match.
 
 So the first `ALLOW` policy you apply closes everything it does not mention. Inside a rule, `from`, `to` and `when` must all match. Several rules, and several `ALLOW` policies, are alternatives.
 
 Two details are easy to miss:
 
 - **A `DENY` rule with HTTP fields can match more than you mean.** On a plain TCP port there is no path or header to compare, and Istio treats the missing value as a match in a `DENY` rule. Name the port in `to.operation.ports`.
-- **Paths are compared as text.** By default Istio does not merge slashes, so `/data//secret` does not match a `DENY` rule for `/data/secret`, while many applications treat both as the same page. Prefer `ALLOW` rules, where a strange path is refused, or configure path normalization.
+- **Paths are cleaned up only in part.** By default Istio resolves `/a/../b` to `/b`, but it does not merge slashes. So `/data//secret` does not match a `DENY` rule for `/data/secret`, while an application may treat both as the same page. Prefer `ALLOW` rules with `paths`, where a strange path is refused, or configure stricter path normalization.
 
 ### After a change, ask more than once
 
@@ -417,7 +420,7 @@ The policy selects the Pod for egress, so everything it does not allow is droppe
 <details>
 <summary>2. Three clients call the same API Pod. The first times out, the second gets <code>403</code> with the body <code>RBAC: access denied</code>, the third gets <code>401</code>. Which layer refused each one, and what did each client already pass?</summary>
 
-The first was stopped by the network plugin: a `NetworkPolicy` or a layer 3 or 4 rule dropped its packets, so it never reached the Pod. The second passed the network rules and reached the API's sidecar, which refused the request because of an `AuthorizationPolicy`. If mTLS is `STRICT`, it also proved an identity. The third reached the sidecar too, with a token that `RequestAuthentication` did not accept. Its identity as a workload is not the problem. Fix the policy that selects the Pods for the first, the authorization rule for the second, and the token or the issuer's keys for the third. A timeout can also be a routing fault, so check that a policy selects one of the Pods before you change anything.
+The first was stopped by the network plugin: a `NetworkPolicy` or a layer 3 or 4 rule dropped its packets, so it never reached the Pod. The second passed the network rules and reached the API's sidecar, which refused the request because of an `AuthorizationPolicy`. If mTLS is `STRICT`, it also proved an identity. The third reached the sidecar too, where `RequestAuthentication` did not accept its token, or missed one that a rule with `presence: REQUIRED` demands. Its identity as a workload is not the problem. Fix the policy that selects the Pods for the first, the authorization rule for the second, and the token or the issuer's keys for the third. A timeout can also be a routing fault, so check that a policy selects one of the Pods before you change anything.
 
 </details>
 
@@ -1389,7 +1392,7 @@ seclab_until 200 10 mesh client-b http://api.mesh:8080/hostname -H "$SECLAB_BEAR
 seclab_until 200 10 mesh client-b http://api.mesh:8080/hostname
 ```
 
-Expected results: a malformed token gets `HTTP 401`, the sample token gets 200, and a request **without** a token also gets 200. `RequestAuthentication` checks a token that is there. It does not ask for one. An `AuthorizationPolicy` does:
+Expected results: a malformed token gets `HTTP 401`, the sample token gets 200, and a request **without** a token also gets 200. With its default settings, `RequestAuthentication` checks a token that is there and does not ask for one. An `AuthorizationPolicy` can demand a token from a certain issuer and subject, for certain paths:
 
 ```bash
 seclab -n mesh apply -f - <<'EOF'
@@ -1590,7 +1593,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - Gateway API v1.7.1 types: [`gateway_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/gateway_types.go) — listener TLS modes, `certificateRefs`, `RefNotPermitted` and `InvalidCertificateRef`; [`backendtlspolicy_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/backendtlspolicy_types.go) — `hostname`, `subjectAltNames`, `caCertificateRefs` with `ca.crt`, support levels, failing connections for an invalid CA reference, and `TLSRoute` with termination as a target; [`tlsroute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/tlsroute_types.go) — SNI matching and `Passthrough` listeners; [`referencegrant_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/referencegrant_types.go) — grants for Secrets, and an omitted name covering every object of the kind. [Release v1.7.1](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.7.1) — the CRDs the lab installs.
 - [Istio 1.32.2 release notes](https://istio.io/latest/news/releases/1.32.x/announcing-1.32.2/) — `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION` and what `hostname` does without it. <!-- exam-version-literal: example 1.32 --> [ISTIO-SECURITY-2026-006](https://istio.io/latest/news/security/istio-security-2026-006/) — CVE-2026-144418, sidecars that sent plaintext when a CA reference could not be resolved, and gateways that failed closed.
 - [Istio: Security concepts](https://istio.io/latest/docs/concepts/security/) — identities, `PERMISSIVE` and `STRICT`, policy scope, requests without a token, the evaluation order, `rules` that match nothing or everything, mTLS as a condition for `principals`, and policies reaching workloads at different times.
-- [Istio: Authorization Policy reference](https://istio.io/latest/docs/reference/config/security/authorization-policy/) — missing HTTP attributes in a `DENY` rule on TCP traffic, and scoping such a rule to a port. [TCP authorization task](https://istio.io/latest/docs/tasks/security/authorization/authz-tcp/) — a refused TCP connection. [PeerAuthentication reference](https://istio.io/latest/docs/reference/config/security/peer_authentication/) and [RequestAuthentication reference](https://istio.io/latest/docs/reference/config/security/request_authentication/) — modes, and tokens that are validated but not required.
+- [Istio: Authorization Policy reference](https://istio.io/latest/docs/reference/config/security/authorization-policy/) — missing HTTP attributes in a `DENY` rule on TCP traffic, and scoping such a rule to a port. [TCP authorization task](https://istio.io/latest/docs/tasks/security/authorization/authz-tcp/) — a refused TCP connection. [PeerAuthentication reference](https://istio.io/latest/docs/reference/config/security/peer_authentication/) and [RequestAuthentication reference](https://istio.io/latest/docs/reference/config/security/request_authentication/) — modes, tokens that are validated but not required by default, and `presence`.
 - [Istio: Security best practices](https://istio.io/latest/docs/ops/best-practices/security/) — path normalization, a process that bypasses its sidecar, and `NetworkPolicy` as defence in depth. [Health checking of Istio services](https://istio.io/latest/docs/ops/configuration/mesh/app-health-check/) — probe rewriting.
 - [Istio: Ambient mode overview](https://istio.io/latest/docs/ambient/overview/) — ztunnel and waypoint proxies. [Istio: Kubernetes Gateway API](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) — the generated Deployment and Service and the `minimal` profile. [Istio annotations source, release 1.32](https://github.com/istio/api/blob/release-1.32/annotation/annotations.yaml) — `networking.istio.io/service-type`, an alpha annotation. [istioctl describe](https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-describe/). [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes and Gateway API versions for the snapshot. <!-- exam-version-literal: example 1.32 -->
 - [Envoy Gateway: backend TLS](https://gateway.envoyproxy.io/docs/tasks/security/backend-tls/) — another implementation of `BackendTLSPolicy`.
