@@ -13,6 +13,7 @@ import { loadKubernetesVersionMarkers, remarkExamVersion } from './scripts/quali
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
 import { remarkTimeline } from './src/components/timeline.ts';
+import { resolvePreviewFlag, selectDesign } from './src/design-preview/select.mjs';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 const GOOGLE_SITE_VERIFICATION_NAME = 'google-site-verification';
@@ -83,6 +84,25 @@ const ignoredDevWatchPaths = [
   '.worktrees',
   'logs',
 ].map((dir) => `${projectRoot}${dir}/**`);
+
+// The site design preview (docs/design/design.md §3). Off is the live site. Turning
+// the default on is the public cutover: it needs the owner's GO at that moment.
+export const DESIGN_PREVIEW_DEFAULT = false;
+export const designPreview = resolvePreviewFlag(process.env.KUBEDOJO_DESIGN_PREVIEW, DESIGN_PREVIEW_DEFAULT);
+// The live files. A design card lists its counterparts in the selection module.
+export const design = selectDesign(designPreview, {
+  components: {
+    Head: './src/components/Head.astro',
+    Header: './src/components/Header.astro',
+    Footer: './src/components/Footer.astro',
+    Sidebar: './src/components/Sidebar.astro',
+    PageTitle: './src/components/PageTitle.astro',
+  },
+  customCss: ['./src/css/custom.css', './src/components/timeline.css', 'katex/dist/katex.min.css'],
+  alias: {
+    '~starlight-style': starlightStyleDir,
+  },
+});
 
 export default defineConfig({
   site: 'https://kube-dojo.github.io',
@@ -2680,9 +2700,7 @@ export default defineConfig({
     resolve: {
       // Vite: https://vite.dev/config/shared-options.html#resolve-alias
       // Astro passes `vite` through: https://docs.astro.build/en/reference/configuration-reference/#vite
-      alias: {
-        '~starlight-style': starlightStyleDir,
-      },
+      alias: design.alias,
     },
     server: {
       watch: {
@@ -2753,19 +2771,13 @@ export default defineConfig({
         },
       ],
       credits: false,
-      components: {
-        Head: './src/components/Head.astro',
-        Header: './src/components/Header.astro',
-        Footer: './src/components/Footer.astro',
-        Sidebar: './src/components/Sidebar.astro',
-        PageTitle: './src/components/PageTitle.astro',
-      },
+      components: design.components,
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },
         uk: { label: 'Українська', lang: 'uk' },
       },
-      customCss: ['./src/css/custom.css', './src/components/timeline.css', 'katex/dist/katex.min.css'],
+      customCss: design.customCss,
       sidebar: [
 
         // ── 1. Foundations: beginner entry points ──
@@ -3331,5 +3343,6 @@ export default defineConfig({
     routeManifestIntegration(),
     progressIntegration(),
     googleSiteVerificationCheckIntegration(),
+    ...design.integrations,
   ],
 });
