@@ -136,8 +136,8 @@ complete -o default -F __start_kubectl k
 k get endpointslices -l kubernetes.io/service-name=web
 # yq: pull one field out of a manifest or live object.
 k get service web -o yaml | yq '.spec.selector'
-# curl: a contract check that prints only the status code and fails fast.
-curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 3 http://web.example.svc.cluster.local/
+# curl: print only the status code and fail fast. Service names resolve inside Pods, not in the host's shell, so ask for the address.
+curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 3 "http://$(k get service web -o jsonpath='{.spec.clusterIP}')/"
 # man: reference pages on the host, including curl's exit codes.
 man curl
 ```
