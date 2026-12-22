@@ -875,7 +875,7 @@ kill "$STOPPED"
 
 #### Part 6: Check Disk Space
 
-Answer three questions about your own machine. Which filesystem has the highest `Use%`? Which disk or partition holds it? Which top-level directory is the largest? You delete nothing here; you separate filesystem capacity from directory size before any cleanup. The commands are in the disk section of the lesson. `du` on `/` reads every directory, so it can take several minutes on a full machine.
+Answer three questions about your own machine. Which filesystem has the highest `Use%`? Which disk or partition holds it? Which directory directly under `/var` is the largest? You delete nothing here; you separate filesystem capacity from directory size before any cleanup. The commands are in the disk section of the lesson.
 
 <details><summary>Solution for the disk survey</summary>
 
@@ -883,17 +883,15 @@ Answer three questions about your own machine. Which filesystem has the highest 
 # Get the big picture
 df -h
 
-# Find the largest directories at the root level
-du -sh /* 2>/dev/null | sort -rh | head -10
-
-# Drill into the largest directory (adjust path based on your output)
+# Find the largest directories under /var, without and with root
 du -sh /var/* 2>/dev/null | sort -rh | head -5
+sudo du -xh --max-depth=1 /var | sort -rh | head -5
 
 # Check what physical disks and partitions exist
 lsblk
 ```
 
-Your largest directories depend on the system. For complete totals, run `du` with `sudo` where that is appropriate. Compare `du -sh /var/lib` with `sudo du -sh /var/lib`: without root, `du` leaves out what it cannot read. On the Ubuntu 24.04 test machine the first reported 662 MB and the second 4.3 GB.
+Compare the two answers for `/var/lib`. Without root, `du` leaves out what it cannot read, and the redirect hides that it did. In one run on the Ubuntu 24.04 test machine the first command reported 662 MB for `/var/lib` and the second 4.3 GB. The first line of the second list is the total for `/var` itself. To survey the whole machine, start one level higher with the `/*` form from the lesson; it reads every directory and can take several minutes.
 
 </details>
 
@@ -1002,7 +1000,7 @@ jobs
 
 If you kept the shell from Part 1, the job numbers continue from your earlier jobs; use the number that `jobs` shows for `sleep 200`. `killall sleep` is acceptable here because the machine is yours and you created only disposable `sleep` processes. The same command would be a poor production default because it affects every process with that name that you are allowed to signal.
 
-After `killall sleep`, `jobs` lists the jobs as `Terminated` once. Run `jobs` again and the list is empty.
+After `killall sleep`, Bash reports each job as `Terminated`, and the next `jobs` prints nothing.
 
 </details>
 
@@ -1018,7 +1016,7 @@ rm -r ~/process-lab
 - [ ] Explained why `ps` and `top` can report different `%CPU` values for the same process
 - [ ] Stopped a process with SIGTERM and verified the result with `ps`
 - [ ] Matched each unknown job to its evidence, and used SIGKILL only for the job that had ignored SIGTERM
-- [ ] Named the filesystem with the highest `Use%` and the largest directory you found on it
+- [ ] Named the filesystem with the highest `Use%`, and explained why `du` gives different totals for `/var` with and without `sudo`
 - [ ] Found the process that held a deleted file open and got the space back
 - [ ] Showed that `sleep` as PID 1 survives SIGTERM, and explained what that means for pod shutdown
 - [ ] Used `jobs`, `fg`, `bg`, and `killall` to manage several background jobs
