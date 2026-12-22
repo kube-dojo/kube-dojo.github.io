@@ -150,7 +150,7 @@ Module 1.2 showed what the policy does to the source address on one node. With B
 | Who may receive a request | Every node forwards to any ready endpoint | Only a node with a ready local endpoint |
 | What Cilium advertises | The address from every peering node, even one without a Pod | The address only from nodes with a local endpoint |
 | Client source address | Can be lost: if the request crosses to another node in SNAT mode, the Pod sees an address of the first node | Kept |
-| Spread of traffic | Even across nodes, then across all Pods | Even across advertising nodes; a node with one Pod gets the same share as a node with three |
+| Spread of traffic | Across the nodes, then across all ready Pods | Across the advertising nodes only; a node with one Pod gets about the same share as a node with three |
 | When a node's last Pod goes away | The route stays | The route is withdrawn from that node |
 
 In the lab, one Pod runs on the worker. Under `Cluster`, the router holds two next hops, and a request that enters through the control-plane node reaches the Pod with that node's address as its source. Under `Local`, the router holds one next hop and every request keeps the client's address.
@@ -238,7 +238,7 @@ These points come from the Cilium documentation. The lab shows the fail-closed b
 
 - **New Pods have a gap.** There is a delay before the policy applies to a new Pod. Its first connections can leave with another address. An application that connects once at startup may need to retry.
 - **More than one gateway is not load balancing for a Pod.** With `egressGateways`, each Pod is assigned to one gateway from the list, and a change in the list reassigns Pods and breaks their existing connections. The remote side must allow every gateway's address.
-- **Cloud networks have to agree.** A cloud usually delivers return traffic only to addresses it knows about. The documentation's AWS example is extra network interfaces with extra addresses attached to the gateway nodes. Some clouds and managed clusters also offer a NAT gateway, which gives a whole subnet one address and cannot tell Pods apart.
+- **Cloud networks have to agree.** The network around the nodes has to route traffic to and from the egress address. The documentation's AWS example is extra network interfaces with extra addresses, attached to the instances that serve as gateway nodes.
 - **Some features exclude it.** Egress gateway does not work with Cluster Mesh, with `CiliumEndpointSlice` or with the `kvstore` identity mode.
 
 ---
@@ -257,13 +257,13 @@ A blocked host, a broken route and a missing gateway all look like "the external
 
 | State | What the client gets | What the sidecar's log names | Meaning |
 |---|---|---|---|
-| Host not registered, no HTTP listener for the port | A reset connection; `curl` prints code `000` | `UH`, `BlackHoleCluster` | Blocked by `REGISTRY_ONLY` as raw TCP |
+| Host not registered, no HTTP listener for the port | A closed connection without a response; `curl` prints code `000` | `UH`, `BlackHoleCluster` | Blocked by `REGISTRY_ONLY` as raw TCP |
 | Host not registered, another host is registered on the same port | HTTP `502` | `block_all` | Blocked by `REGISTRY_ONLY` as HTTP |
 | Host registered | HTTP `200` | `outbound\|8080\|\|external.lab` | Direct from the sidecar to the host |
 | Routed through the egress gateway | HTTP `200` | `outbound\|80\|external-lab\|istio-egressgateway...` | Sidecar to gateway; the gateway's own log shows the second leg |
 | Routed, but the gateway has no Pods | HTTP `503` | Not checked in the lab | The route exists and has no endpoint |
 
-The first two rows are the same policy decision with two symptoms. Registering one host creates an HTTP listener on its port, and from then on Envoy can read requests to that port and refuse them with a proper response. An error that changes from `000` to `502` after an unrelated `ServiceEntry` appears is not a new fault.
+The first two rows are the same policy decision with two symptoms. Without a listener for the port, the sidecar's default outbound listener hands the raw connection to `BlackHoleCluster`, which has no endpoints. Registering one HTTP host creates a listener on its port, and so does a mesh Service with an HTTP port. From then on Envoy can read requests to that port and refuse unknown hosts with a proper response. An error that changes from `000` to `502` after an unrelated `ServiceEntry` appears is not a new fault.
 
 ### Two legs, one VirtualService
 
@@ -321,7 +321,7 @@ A Pod with a sidecar keeps working. Its sidecar redirects the request to the gat
 
 Neither of these is exercised in the lab:
 
-- **TLS origination.** If the application itself uses HTTPS, the sidecar and the gateway see only the server name in the handshake, so they can route and count connections but not requests. With TLS origination, the application sends plain HTTP and a proxy opens the HTTPS connection to the outside. The proxies can then see paths and response codes. Istio's guide warns you to set the CA certificates, subject alternative names and `sni` in the `DestinationRule`, so that the proxy verifies the server it connects to.
+- **TLS origination.** If the application itself uses HTTPS, the proxies can route by the server name in the TLS handshake, but they cannot read the requests inside. With TLS origination, the application sends plain HTTP and a proxy opens the HTTPS connection to the outside. The proxies can then see paths and response codes. Istio's guide warns you to set the CA certificates, subject alternative names and `sni` in the `DestinationRule`, so that the proxy verifies the server it connects to.
 - **Ambient mode.** Without sidecars, a waypoint proxy acts as the egress gateway. Traffic to a `ServiceEntry` in a namespace that uses the waypoint goes through it, without the two-leg `VirtualService`. The bypass question stays the same: ask what stops a Pod that is not in the mesh.
 
 ---
@@ -330,7 +330,7 @@ Neither of these is exercised in the lab:
 
 | Requirement | Control | Why the others do not meet it |
 |---|---|---|
-| "The partner allowlists one source address" | Cilium egress gateway, or a cloud NAT gateway if a whole subnet may share it | An Istio gateway leaves from the node its Pod runs on |
+| "The partner allowlists one source address" | Cilium egress gateway | An Istio gateway's traffic leaves from the node its Pod runs on |
 | "Only these external host names" | Istio `REGISTRY_ONLY` with `ServiceEntry` | A CIDR policy cannot separate host names that share an address |
 | "Log every external request from the mesh" | Istio egress gateway with access logs | Packet-level controls do not see requests |
 | "No Pod in this namespace may bypass the gateway" | NetworkPolicy | `REGISTRY_ONLY` covers only Pods with a sidecar |
@@ -361,7 +361,7 @@ The last row is what the lab builds. The NetworkPolicy forces traffic to the Ist
 
 - **A pool written as a CIDR can hand out its first address.** Cilium's LB IPAM uses every address of a CIDR by default, including the ones that look like network and broadcast addresses. Set `allowFirstLastIPs: "No"` to reserve them, or use a `start` and `stop` range, as the lab does.
 - **`Cluster` keeps advertising a Service that has no Pods.** By default, Cilium advertises a `Cluster` Service's address from every peering node even when all its backends are gone. With `Local`, the route disappears together with the last endpoint.
-- **The Istio gateway chart can fight your scale command.** The `gateway` chart enables autoscaling by default. The lab turns it off, so that scaling the gateway to zero for a failure test is not reversed.
+- **An autoscaler does not undo a scale to zero.** Istio's `gateway` chart turns autoscaling on by default. Even so, a HorizontalPodAutoscaler with a minimum above zero stops adjusting a target that you scale to zero, until you raise the replica count yourself. An egress gateway that someone scaled to zero stays down.
 - **A NetworkPolicy's destination is the address the packet carries when it is checked.** That is why the lab's policy never mentions the external server and the mesh client still reaches it.
 
 ---
@@ -412,9 +412,9 @@ No row means that the policy does not match the Pod. The label may be wrong or m
 </details>
 
 <details>
-<summary>5. In a REGISTRY_ONLY mesh, calls to api.partner.example on port 443 failed with a connection reset last week. Today, after another team registered a different host, a call to an unregistered HTTP host on port 8080 returns 502 instead of a reset. Is the partner failing in a new way?</summary>
+<summary>5. In a REGISTRY_ONLY mesh, plain HTTP calls to api.partner.example on port 8080 ended without any response last week. Today, after another team registered a different HTTP host on the same port, the same calls return 502. Is the partner failing in a new way?</summary>
 
-No. Both results are the sidecar's own refusal. With no listener for a port, the sidecar's catch-all listener sends the connection to `BlackHoleCluster`, and the client sees a reset. Once any host is registered as HTTP on port 8080, the sidecar has an HTTP listener there, reads the request, finds no matching host and answers 502 from the `block_all` route. Neither request left the Pod. Confirm it in the sidecar's access log, then register the host if the mesh should reach it.
+No. Both results are the sidecar's own refusal, and the partner's host is still not registered. With no listener for the port, the sidecar's default outbound listener sent the connection to `BlackHoleCluster`, and the client got no response. Now that another host is registered as HTTP on port 8080, the sidecar has an HTTP listener there. It reads the request, finds no matching host and answers 502 from the `block_all` route. Neither request reached the partner. Confirm it in the sidecar's access log, then register the host if the mesh should reach it.
 
 </details>
 
@@ -876,7 +876,7 @@ The policy fails closed. Cilium's documentation says that it drops traffic to th
 
 ### Task 6: Control Mesh Egress with REGISTRY_ONLY
 
-Install Istio's control plane with `REGISTRY_ONLY` and access logs, and an egress gateway from the `gateway` chart. Autoscaling is off so that Task 7 can scale the gateway to zero.
+Install Istio's control plane with `REGISTRY_ONLY` and access logs, and an egress gateway from the `gateway` chart. Autoscaling is off, because this cluster has no metrics server and Task 7 sets the replica count by hand.
 
 ```bash
 edgelab_istio=https://blob.istio.io/istio-release/charts
@@ -948,7 +948,7 @@ Expected results: `HTTP 200` for `external.lab`, with `outbound|8080||external.l
 <details>
 <summary>Solution notes for Task 6</summary>
 
-Both `000` and `502` mean "blocked by `REGISTRY_ONLY`". Before the `ServiceEntry`, the sidecar had no HTTP listener for port 8080, so its catch-all listener sent the raw connection to `BlackHoleCluster`, and `curl` never saw an HTTP response. Once a registered host created an HTTP listener on that port, Envoy could read the request, find no matching host and answer `502` itself. Neither code came from the external server. Read the sidecar's log before you blame the destination.
+Both `000` and `502` mean "blocked by `REGISTRY_ONLY`". Before the `ServiceEntry`, the sidecar had no HTTP listener for port 8080, so its default outbound listener sent the raw connection to `BlackHoleCluster`, and `curl` never saw an HTTP response. Once a registered host created an HTTP listener on that port, Envoy could read the request, find no matching host and answer `502` itself. Neither code came from the external server. Read the sidecar's log before you blame the destination.
 
 </details>
 
@@ -1179,7 +1179,7 @@ Their connections to the destination fail. The egress IP must be assigned to a d
 - [ ] Explained why a Service with an external address had no route, and fixed it with the object at fault.
 - [ ] Predicted and checked next hops, source address and NodePort behaviour under `Cluster` and `Local`.
 - [ ] Pinned a Pod's exit address to the gateway node, and showed that the policy fails closed when no node matches.
-- [ ] Told a `BlackHoleCluster` reset, a `block_all` 502 and a missing-gateway 503 apart from their evidence.
+- [ ] Told a `BlackHoleCluster` refusal, a `block_all` 502 and a missing-gateway 503 apart from their evidence.
 - [ ] Sent a registered host through the Istio egress gateway, then gave that traffic one source address with a Cilium policy.
 - [ ] Showed the bypass of a Pod without a sidecar, and closed it with a NetworkPolicy while mesh egress kept working.
 
@@ -1250,9 +1250,10 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Cilium: Egress Gateway, v1.20](https://docs.cilium.io/en/v1.20/network/egress-gateway/egress-gateway/) — the two required features, the policy's fields, the namespace label, excluded cluster addresses, dropped traffic when no node matches, `No Egress IP configured`, no reaction to later address changes, the delay for new Pods, multiple gateways, incompatible features, the AWS example, and `cilium-dbg bpf egress list`. <!-- exam-version-literal: example 1.20 -->
 - [Cilium: Masquerading, v1.20](https://docs.cilium.io/en/v1.20/network/concepts/masquerading/) — traffic that leaves the cluster is masqueraded to the node's address. [Cilium: Integration with Istio, v1.20](https://docs.cilium.io/en/v1.20/network/servicemesh/istio/) — `socketLB.hostNamespaceOnly` and `cni.exclusive=false` with kube-proxy replacement. [Cilium: Kubernetes compatibility, v1.20](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions. <!-- exam-version-literal: example 1.20 -->
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — `externalTrafficPolicy` values, and no forwarding under `Local` without a node-local endpoint. [Kubernetes: Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) — the source address under `Cluster` and `Local`, shown with kube-proxy.
+- [Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) — implicit deactivation when the target's replica count is set to 0.
 - [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — egress isolation, additive rules, selectors, and enforcement by the network plugin.
 - [Istio: Egress Gateways](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/) — the `ServiceEntry`, `Gateway`, `DestinationRule` and `VirtualService` for an egress gateway, the `resolution: NONE` loop, the `DestinationRule` lookup warning, "cannot securely enforce", and the NetworkPolicy that allows `istio-system` and DNS.
-- [Istio: Accessing External Services](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-control/) — `ALLOW_ANY` as the default, and `REGISTRY_ONLY`. [Istio: Security Best Practices](https://istio.io/latest/docs/ops/best-practices/security/) — `REGISTRY_ONLY` as "best-effort", and the `DestinationRule` fields for TLS origination. [Istio: Egress TLS Origination](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-tls-origination/).
+- [Istio: Accessing External Services](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-control/) — `ALLOW_ANY` as the default, and `REGISTRY_ONLY`. [Istio: Security Best Practices](https://istio.io/latest/docs/ops/best-practices/security/) — `REGISTRY_ONLY` as "best-effort", and the `DestinationRule` fields for TLS origination. [Istio: Egress TLS Origination](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-tls-origination/) — the application sends HTTP and Istio opens the HTTPS connection. [Istio blog: Monitoring Blocked and Passthrough External Service Traffic](https://istio.io/latest/blog/2019/monitoring-external-service-traffic/) — `BlackHoleCluster`, the listeners that registered ports create, and the `block_all` route with its direct 502 response.
 - [Istio: Egress gateways in ambient mode](https://istio.io/latest/docs/ambient/usage/egress-gateway/) — a waypoint as the egress gateway. [Istio: Install with Helm](https://istio.io/latest/docs/setup/install/helm/) — the chart repository. [Istio: Supported Releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for each release. [Istio `gateway` chart values, 1.32.2](https://github.com/istio/istio/blob/1.32.2/manifests/charts/gateway/values.yaml) — autoscaling on by default. <!-- exam-version-literal: example 1.32 -->
 - [FRR: BGP](https://docs.frrouting.org/en/latest/bgp.html) — `bgp listen range`, `bgp listen limit` (100 by default), `bgp ebgp-requires-policy` with RFC 8212 and the `(Policy)` mark, and `maximum-paths`.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins. <!-- exam-version-literal: example 1.37 -->

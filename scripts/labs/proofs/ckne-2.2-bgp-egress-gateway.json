@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "841a338847efcd2fc67cbc851c4842e4bb0c0e34d65915a8e18f6bf8a016d096",
+  "page_sha256": "fa91a4517276d68d1cb574be7c964642fc1f7885244259f96fbfab456d34649b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
