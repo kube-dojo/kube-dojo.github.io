@@ -40,6 +40,7 @@ jobs run two kinds of proof:
   - Cloud Native 101 1.2, Docker Fundamentals (`proofs/cn101-1.2-docker-fundamentals.json`, [PR #4270 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4270/checks))
   - Cloud Native 101 1.3, What Is Kubernetes? (`proofs/cn101-1.3-what-is-kubernetes.json`)
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
+  - Linux Everyday Use 0.1, The CLI Power User, and 0.2, Environment & Permissions (`proofs/linux-0.1-cli-power-user.json`, `proofs/linux-0.2-environment-permissions.json`)
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))

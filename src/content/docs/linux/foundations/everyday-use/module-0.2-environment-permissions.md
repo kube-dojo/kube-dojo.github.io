@@ -23,143 +23,137 @@ lab:
 
 ## Prerequisites
 
-Before starting this module, make sure you can move around the filesystem, run simple commands, and edit a user-owned text file without using elevated privileges.
+Before starting this module, make sure you can move around the filesystem, run simple commands, and edit a text file that belongs to you.
 
 - **Required**: [Module 0.1: The CLI Power User](../module-0.1-cli-power-user/)
-- **Environment**: Any Linux system, including a VM, WSL, or native install
+- **Environment**: A Linux system you may change, such as a VM or WSL. Work as an ordinary user, not as root. Section 5 and Task 5 also need `sudo`.
 - **Helpful**: Basic comfort with `cd`, `ls`, command history, and editing a text file
 
 ## Learning Outcomes
 
 After this module, you will be able to perform these troubleshooting tasks in a terminal session and explain the reasoning behind each repair.
 
-- **Configure** shell environment variables such as `PATH`, `HOME`, `PS1`, `EDITOR`, and `KUBECONFIG` so child commands inherit the settings you intend.
-- **Debug** command lookup failures by tracing how the shell searches `PATH`, resolves aliases, and treats explicit paths such as `./deploy.sh`.
-- **Evaluate** file permission strings and numeric modes so you can choose least-privilege settings for scripts, directories, SSH material, and shared project files.
-- **Diagnose** ownership and privilege problems with `ls -l`, `chmod`, `chown`, `chgrp`, and targeted `sudo` commands without turning a small fix into a root-owned mess.
+- **Configure** environment variables such as `PATH`, `EDITOR`, and `KUBECONFIG` so child commands inherit the settings you intend.
+- **Debug** command lookup failures by tracing how the shell resolves aliases, searches `PATH`, and treats explicit paths such as `./deploy.sh`.
+- **Evaluate** file permission strings and numeric modes so you can choose least-privilege settings for scripts, directories, SSH keys, and shared project files.
+- **Diagnose** ownership and privilege problems with `ls -l`, `id`, `chmod`, `chown`, `chgrp`, and targeted `sudo` commands without turning a small fix into a root-owned mess.
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** A small platform team loses most of a release window because a deployment helper exists on disk, passes code review, and still refuses to run on the production jump host. The engineer on call tried `deploy.sh` and got one error, tried `./deploy.sh` and got another, then escalated to a root shell because the clock was moving and the rollback window was closing. The immediate outage cost was measured in delayed customer migrations rather than a public headline, but the internal post-incident review found a familiar chain: unclear `PATH`, missing execute permission, a file edited with `sudo`, and a service account that could no longer read its own configuration.
+**Hypothetical scenario:** A release window is open, and the deployment script does not run. The engineer types its name, then its path, and gets two different errors:
 
 ```text
+$ deploy.sh
+deploy.sh: command not found
+$ ./deploy.sh
 bash: ./deploy.sh: Permission denied
 ```
 
-```text
-bash: deploy.sh: command not found
+Under time pressure, the engineer opens a root shell. The script now runs, but it writes files that belong to root. An hour later the application cannot save its own settings.
+
+To a beginner the first error looks like a missing file, the second like a hostile system, and `sudo` like the way out. In fact Linux answered two separate questions. The **shell** looked for a command by name and did not find one. Then the **kernel** was given the exact file and saw that nobody may run it. Neither answer calls for root.
+
+This module teaches you to ask those questions in order. Who is running this? Where is the command found? Which settings did it inherit? Which permission is missing, and for whom? The same questions come back in Kubernetes, where a container also runs as some user, inherits some environment, and reads files that have modes.
+
+> **Checked on 2026-12-22** with Ubuntu 26.04 LTS, Bash 5.3.9 and an ordinary user account. Other systems can word messages differently. In an SSH session the prefix is `-bash:` instead of `bash:`, and Ubuntu's shell setup replaces some "command not found" messages with a suggestion of which package to install.
+
+Create a practice directory for the examples:
+
+```bash
+mkdir -p ~/perm-practice
+cd ~/perm-practice
 ```
-
-Those symptoms feel unrelated when you are new to Linux. "Command not found" sounds like a missing file, "Permission denied" sounds like a hostile operating system, and `sudo` feels like a universal escape hatch. In reality, all three are usually signs that Linux is doing exactly what it was designed to do: separating identity, location, inheritance, and authority. The shell needs a search path before it can find a command by name, the kernel needs an execute bit before it can run a file as a program, and privileged operations need an accountable way to borrow root power.
-
-The same mental model follows you into Kubernetes 1.35 and newer. A container still runs as a user, a mounted Secret still has file modes, a ServiceAccount still needs scoped authority, and a command launched with a broken environment still behaves like any other child process. This module gives you a practical way to reason about those failures before the pressure is high. You will learn to ask who is running, where the command is found, which variables are inherited, which permission bit is missing, and whether `sudo` is solving the actual problem or hiding it.
 
 ## 1. The Environment Is a Contract Between Parent and Child
 
-Environment variables are not magic shell decorations. They are name-value pairs that a process carries around and optionally passes to the processes it starts. Your terminal shell has an environment, every command you run receives an environment, and each child process gets a copy rather than a live connection back to the parent. That copy-on-start behavior is why environment bugs can be confusing: a value may look correct in your current prompt while a script, editor, daemon, or test process sees something different.
+Every process has an environment: a list of names and values, such as `HOME=/home/alice`. When a process starts another one, the new process receives a **copy**. The copy is made once, at the start. Later changes in the parent do not reach the child, and changes in the child never reach the parent.
 
-Think of the environment like the settings sheet handed to a contractor at the start of a job. It says where home base is, which editor to open, what language to use, where commands are searched, and which cluster configuration should be read. If the sheet is wrong or never handed over, the contractor does not know your intentions. Linux will not guess that a deployment script needs your unexported variable, and it will not search your Downloads folder just because you recently saved a binary there.
-
-The basic inspection commands are deliberately simple. `env` and `printenv` show exported environment variables, while `echo $NAME` asks the shell to expand a specific variable before the command runs. The dollar sign matters because it tells the shell, not the program, to substitute the variable's value. That distinction becomes important later when you debug scripts that behave differently from the commands you type by hand.
+This explains a common puzzle: a value looks right at your prompt, but a script or an editor does not see it.
 
 ```bash
-# See ALL your environment variables (there are a lot!)
-env
-
-# Or use printenv for the same thing
+# Every variable that programs started from here will receive
 printenv
 
-# See just one specific variable - the $ says "give me the value"
-echo $USER
-echo $HOME
+# One variable: $ asks the shell to insert the value
+echo "$USER"
+echo "$HOME"
 ```
 
-The most useful variables are not useful because they are exotic; they are useful because so many tools quietly depend on them. `$HOME` tells programs where to store user-level configuration, `$SHELL` explains which shell was assigned to your account, `$PWD` tracks the current working directory, and `$PATH` determines how command names become executable files. `$EDITOR` and `$KUBECONFIG` are especially common in operations work because tools need to know which editor to launch and which Kubernetes cluster configuration to read.
+In `echo "$HOME"`, the shell replaces `$HOME` before `echo` starts. `echo` never sees the dollar sign.
 
 | Variable | What It Stores | Example Value |
 | :--- | :--- | :--- |
-| `$USER` | Your current username | `alice` |
-| `$HOME` | Path to your home directory | `/home/alice` |
-| `$SHELL` | Your default shell program | `/bin/bash` |
-| `$PWD` | Your current working directory | `/home/alice/projects` |
-| `$EDITOR` | Your preferred text editor | `vim` or `nano` |
-| `$LANG` | Your language and encoding | `en_US.UTF-8` |
-| `$HOSTNAME` | The name of this machine | `web-server-01` |
+| `$USER` | Your username | `alice` |
+| `$HOME` | Your home directory | `/home/alice` |
+| `$SHELL` | Your login shell | `/bin/bash` |
+| `$PWD` | Your current directory | `/home/alice/projects` |
+| `$LANG` | Your language and text encoding | `en_US.UTF-8` |
 | `$TERM` | Your terminal type | `xterm-256color` |
-| `$PATH` | Where to find commands | A colon-separated directory list |
+| `$PATH` | Where the shell looks for commands | A list of directories, separated by colons |
+| `$EDITOR` | The editor that tools should open, often not set | `nano` |
+| `$KUBECONFIG` | The cluster configuration `kubectl` should read, often not set | `/home/alice/.kube/config` |
 
-Run a few checks on your own machine and read the output as a status report, not as trivia. If `$HOME` is unexpected, tools may write config in a surprising place. If `$SHELL` is not the shell whose startup file you edited, your aliases may never load. If `$PWD` is not where you think you are, relative paths will point to the wrong files. These checks are small, but they build the habit of confirming assumptions before reaching for broader fixes.
+Not every shell variable is in the environment. `PS1` holds the text of your Bash prompt, and Bash sets `HOSTNAME` itself. Both are normally known only to the shell, so `echo "$HOSTNAME"` prints a name while `printenv HOSTNAME` prints nothing.
 
-```bash
-echo "Hello, $USER! You are on $HOSTNAME."
-echo "Your home is $HOME and your shell is $SHELL."
-echo "You are currently in $PWD."
-```
-
-Pause and predict: if a script prints an empty value for `$PROJECT_NAME` but your prompt prints the expected value, what process boundary should you investigate first? Commit to an answer before revealing one below, and phrase your guess as a hypothesis you could test with one read-only command, such as `env | grep PROJECT_NAME` run inside the child shell itself.
-
-<details><summary>Reveal the predicted answer</summary>
-
-The right answer is usually not "the script is broken." It is usually "the variable exists in the parent shell but was never exported to the child process," or "the command was launched from a different shell that never loaded the same configuration."
-
-</details>
-
-`PS1` deserves special mention because it proves that environment and shell settings overlap but are not identical. `PS1` controls the interactive prompt in shells such as Bash, and changing it can help you display the current directory, cluster name, or user. However, prompt changes are a convenience for humans, not a permission control. A prompt that says `prod` does not prove your commands target production, and a prompt that says `dev` does not protect you from a dangerous `KUBECONFIG`.
-
-When you set a variable in the current shell without `export`, the shell can expand it, but child processes do not automatically receive it. When you export a variable, you mark it for inheritance so future child processes receive a copy at startup. The distinction is easy to demonstrate and worth practicing until it becomes instinctive, because many deployment failures are caused by a local value that never left the parent shell.
+That is the difference between a **shell variable** and an **environment variable**. A plain assignment creates the first kind. `export` marks the variable, so that programs started afterwards receive a copy.
 
 ```bash
 # Setting a variable WITHOUT export
 GREETING="Hello from parent"
-echo $GREETING        # Works! Prints: Hello from parent
+echo "$GREETING"      # Prints: Hello from parent
 bash                  # Start a child shell (a new process)
-echo $GREETING        # Nothing! Empty! The child does not know about it
-exit                  # Return to parent shell
+echo "$GREETING"      # Prints an empty line: the child never received it
+exit                  # Return to the parent shell
 
-# Setting a variable WITH export
-export GREETING="Hello from parent"
-echo $GREETING        # Works! Prints: Hello from parent
-bash                  # Start a child shell
-echo $GREETING        # Works! Prints: Hello from parent
-exit                  # Return to parent shell
+# Marking the same variable for export
+export GREETING
+bash                  # Start another child shell
+echo "$GREETING"      # Prints: Hello from parent
+exit                  # Return to the parent shell
+
+# Removing it
+unset GREETING
 ```
 
-Use unexported variables for values that only your current shell needs, such as a temporary file name used in one interactive sequence. Use exported variables for values that programs need to read after they start. Kubernetes work commonly uses exported `KUBECONFIG`, editor tooling commonly uses exported `EDITOR`, and language toolchains often use exported variables such as `JAVA_HOME`. The rule is not about importance; it is about whether a child process must see the value.
+You can also set a variable for one command only. This leaves your shell unchanged, which is useful for a test:
 
 ```bash
-# Common exports you will see in Kubernetes work
-export KUBECONFIG=~/.kube/config
-export EDITOR=vim
-export JAVA_HOME=/usr/lib/jvm/java-17
+GREETING="just once" bash -c 'echo "$GREETING"'   # Prints: just once
+echo "$GREETING"                                  # Prints an empty line
+```
 
-# Quick throwaway - no export needed
+The rule is simple: export a value when a **program** has to read it, and leave it unexported when only your shell needs it.
+
+```bash
+# Programs read these
+export EDITOR=nano
+export KUBECONFIG="$HOME/.kube/config"
+
+# Only this shell uses this one
 BACKUP_DATE=$(date +%Y-%m-%d)
 echo "Backing up for $BACKUP_DATE"
 ```
 
-If a value should no longer exist, remove it instead of setting it to a blank value and hoping every tool interprets that blank the same way. `unset` deletes the variable from the current shell, and future children will not inherit it unless you set it again. This is especially useful when you stop using a temporary cluster config or a one-off build flag and want to return to normal behavior.
+To remove a value, use `unset`. An empty value is not the same as no value, and programs can treat the two differently.
 
-```bash
-# Remove a variable entirely
-unset GREETING
-echo $GREETING    # Nothing - it is gone
-```
+**Pause and predict:** a script prints an empty value for `$PROJECT_NAME`, but `echo "$PROJECT_NAME"` at your prompt prints the right one. Name one read-only command that shows whether the script can receive the value.
+
+<details><summary>Check your prediction</summary>
+
+Run `printenv PROJECT_NAME` at the same prompt. `printenv` is a separate program, so it sees exactly what a script started there would see. If it prints nothing, the variable exists only in your shell and needs `export`. `echo "$PROJECT_NAME"` cannot answer this question, because the shell inserts the value itself. If `printenv` does print the value, the script was probably started from somewhere else, such as another terminal or a scheduled job.
+
+</details>
 
 ## 2. PATH Turns Command Names Into Files
 
-When you type `ls`, the shell does not search your entire disk. It walks through the directories listed in `$PATH`, from left to right, and runs the first executable file with the matching name. This is a performance decision and a security decision. It keeps command lookup predictable, and it prevents arbitrary files in random directories from being treated as commands just because they happen to share a name with something you typed.
+When you type `ls`, the shell does not search your whole disk. It first checks whether the word is an alias, a function, or a command built into the shell itself, such as `cd`. If not, it goes through the directories in `$PATH` from left to right and runs the first executable file with that name.
 
 ```bash
-echo $PATH
+echo "$PATH"
+# /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:...
 ```
 
-You will usually see a colon-separated list. Each directory is a place the shell is allowed to search by command name. The order matters because the first match wins, which is why putting a custom directory before `/usr/bin` can intentionally override a system command, while putting it after `/usr/bin` keeps the system command as the default.
-
-```text
-/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/home/alice/bin
-```
-
-Here is the lookup process when you type a command such as `kubectl`. In KubeDojo labs we define the standard shortcut with `alias k=kubectl` or the quoted form `alias k='kubectl'`, and after that point you can use commands such as `k get pods` when the module asks you to inspect Kubernetes resources. The alias is a shell shortcut, but the underlying lookup still depends on an executable named `kubectl` being found in `PATH`.
+The order decides who wins. A directory in front of `/usr/bin` can replace a system command. A directory behind it cannot.
 
 ```mermaid
 flowchart TD
@@ -171,65 +165,70 @@ flowchart TD
     F -- "NO" --> G{"/sbin/kubectl<br/>exists?"}
     G -- "NO" --> H{"/home/alice/bin/kubectl<br/>exists?"}
     H -- "YES" --> I["RUN IT!"]
-    H -- "NO" --> J["bash: kubectl: command not found"]
+    H -- "NO" --> J["kubectl: command not found"]
 ```
 
-This explains why `./deploy.sh` and `deploy.sh` can fail differently while referring to the same file. `deploy.sh` is only a command name, so the shell searches `PATH` and does not automatically include the current directory. `./deploy.sh` is an explicit relative path, so the shell skips `PATH` lookup and asks the kernel to run the file at that location. If the file exists but lacks execute permission, the problem has moved from command lookup to file mode.
+A word that contains a slash is a path, not a name. The shell then skips the search and hands that file to the kernel. This is why `deploy.sh` and `./deploy.sh` can fail in different ways for the same file: the first fails in the search, the second at the permission check.
+
+`type` shows how the shell understands a word:
 
 ```bash
-# which - shows the full path of a command
-which ls
-# Output: /usr/bin/ls
-
-which python3
-# Output: /usr/bin/python3
-
-# type - shows what the shell thinks a command is
-type ls
-# Output: ls is aliased to 'ls --color=auto'   (if aliased)
-# Output: ls is /usr/bin/ls                    (if not)
-
 type cd
-# Output: cd is a shell builtin                (built into bash itself)
+# cd is a shell builtin
 
-# A script file is not a command name unless a directory in PATH contains it
-type deploy.sh
-# Output: deploy.sh is /usr/local/bin/deploy.sh   (when that path is in PATH)
-# Output: bash: type: deploy.sh: not found        (when the file exists only in .)
+type python3
+# python3 is /usr/bin/python3
+
+type ls
+# ls is aliased to `ls --color=auto'      (Ubuntu's default setup)
+
+# -a lists every meaning, in the order the shell tries them
+type -a ls
+# ls is aliased to `ls --color=auto'
+# ls is /usr/bin/ls
+# ls is /bin/ls
 ```
 
-`which` is useful, but `type` is often better during shell debugging because it can reveal aliases, functions, and builtins. If `type k` says the command is an alias, the shell expands it before normal lookup continues. If `type cd` says the command is a builtin, there is no external executable to find. This layered resolution model is why "command not found" is only one possible failure among several, and why the first diagnostic step should be identifying what the shell believes the word means.
+You will also see `which`. On Ubuntu it is a separate program that searches only `PATH`, so it cannot tell you about aliases, functions or builtins. When you debug, `type` is the better first question.
 
-Adding a personal script directory to `PATH` is normal, but the placement is a deliberate choice. Put your directory at the front when you intentionally want your tool to win over a system tool with the same name. Put it at the end when you want system tools to keep priority. In either case, use an absolute or home-relative directory, and make the change permanent only after you have tested the temporary export in the current shell.
+**Pause and predict:** a file `deploy.sh` is in your current directory, and no directory in `PATH` contains that name. What does `type deploy.sh` report?
+
+<details><summary>Check your prediction</summary>
+
+It reports `bash: type: deploy.sh: not found`. The file exists, but the current directory is not part of the search. Note the wording. "not found" from `type` means that the lookup failed. "command not found" is what you get when you try to **run** the name. Both point to the lookup, not to permissions.
+
+</details>
+
+### Changing PATH Safely
+
+Test a change in the current shell first:
 
 ```bash
-# Temporary - lasts until you close the terminal
+mkdir -p ~/bin
 export PATH="$HOME/bin:$PATH"
-
-# Verify it worked
-echo $PATH
-# Now /home/alice/bin appears at the front
+echo "$PATH"
+# /home/alice/bin:/usr/local/sbin:...
 ```
 
-Do not add the current directory, `.`, to the beginning of `PATH`. The convenience looks harmless until you stand in a directory controlled by someone else. A malicious executable named `ls`, `ssh`, or `kubectl` can then win command lookup simply because the shell checks the current directory first. Saving two characters with `./` is not worth allowing untrusted directories to become command sources.
+Always keep `$PATH` in the new value. Without it, you replace the whole list, and even `ls` is no longer found in that shell. Put your directory in front if your tools should win over system tools with the same name, and at the end if they should not.
 
-**Hypothetical scenario:** A team inherits an old build host where root's `PATH` began with `.` because an administrator wanted local helper scripts to feel convenient. During an incident, a temporary directory contained a file named `ls` from a failed tool extraction. A root shell entered that directory and ran `ls`, which executed the local file instead of `/usr/bin/ls`. The compromise was contained quickly, but the root cause was not an advanced exploit; it was command lookup order combined with unnecessary root authority.
+Do not put the current directory into `PATH`. If `.` comes first and you stand in a directory that someone else can write to, their file named `ls` runs instead of the real one, with your rights. An **empty** entry has the same effect: a colon at the start or end of `PATH`, or two colons in a row, means "the current directory" ([POSIX, Environment Variables](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html)). So check for stray colons too. Typing `./` is a small price for knowing what you run.
 
-Before running this, what output do you expect from `type deploy.sh` when `deploy.sh` exists in the current directory but no directory in `PATH` contains that name? Commit to a prediction before revealing one below.
+**Decide:** you downloaded one tool to `~/downloads`. Would you add `~/downloads` to `PATH`, move the tool to `~/bin`, or run it as `~/downloads/tool`?
 
-<details><summary>Reveal the predicted answer</summary>
+<details><summary>Compare with our answer</summary>
 
-If you expect "command not found," you are tracking the shell's perspective correctly. Existence in the current directory is not enough for name-based lookup, and the shell does not treat visible files as commands unless the path rules say it should.
+For a single use, run it by its path. For a tool you trust and use every week, move it to `~/bin`. Do not add the downloads directory: every file that lands there and is executable would become a command, and downloads are often unreviewed.
 
 </details>
 
 ## 3. Startup Files Make Settings Persistent
 
-Interactive shell changes disappear when the shell exits because they live in process memory. To keep aliases, exports, prompt settings, and `PATH` additions across new terminals, you place them in startup files that your shell reads when it begins. The confusing part is that "a new shell" does not always mean the same kind of shell. SSH sessions, graphical terminal tabs, login shells, and non-login interactive shells can read different files depending on the shell program and operating system defaults.
+A change at the prompt lives in the memory of that shell and ends with it. To keep a setting, write it into a file that Bash reads at startup. Which file is read depends on how the shell was started ([Bash manual: Startup Files](https://www.gnu.org/software/bash/manual/bash.html#Bash-Startup-Files)):
 
 ```mermaid
 flowchart TD
-    subgraph Login ["LOGIN SHELL (SSH session, first terminal on Linux)"]
+    subgraph Login ["LOGIN SHELL (SSH session, text console login)"]
         L1["Runs: /etc/profile<br/>then the FIRST one found of:<br/>~/.bash_profile<br/>~/.bash_login<br/>~/.profile"]
         L2>"Think: #quot;Welcome! Let me set up your entire session.#quot;"]
         L1 --> L2
@@ -242,116 +241,67 @@ flowchart TD
     end
 ```
 
-For Bash users, the common operational pattern is to keep interactive settings in `~/.bashrc` and make `~/.bash_profile` source it. That way, login shells and non-login interactive shells converge on the same practical configuration. For Zsh users, especially on macOS, `~/.zshrc` is the usual place for interactive aliases and exports. The exact file matters less than verifying which shell you use and which startup path it actually reads.
+Three facts save a lot of searching on Ubuntu and Debian:
+
+- The default `~/.profile` loads `~/.bashrc`. A line in `~/.bashrc` therefore works in both kinds of interactive shell. `~/.profile` also adds `~/bin` to `PATH` if that directory exists when you log in.
+- Only the **first** of the three personal login files is read. If you create `~/.bash_profile`, Bash ignores `~/.profile`, and the `PATH` entry for `~/bin` silently disappears. If a tool gave you a `~/.bash_profile`, make it load the other file with the line `. ~/.profile`.
+- The default `~/.bashrc` stops at once when the shell is not interactive. Scripts and scheduled jobs do not get your aliases or exports from it. They must set what they need themselves.
+
+Zsh, the default shell on macOS, reads `~/.zshrc` instead.
+
+Editing a startup file does not change a shell that is already running. Load it once by hand, or open a new terminal:
 
 ```bash
-# Contents of ~/.bash_profile
-if [ -f ~/.bashrc ]; then
-    source ~/.bashrc
-fi
-```
-
-Reloading matters because editing a startup file does not change the environment of the already-running shell. A shell reads its startup files at startup, then continues with its in-memory state. If you add `export PATH="$HOME/bin:$PATH"` to `~/.bashrc`, the current prompt will not notice until you source the file or start a new interactive shell. This detail explains many "I edited the file but nothing changed" reports.
-
-```bash
-# Reload .bashrc immediately
 source ~/.bashrc
-
-# Shorthand (does the same thing)
-. ~/.bashrc
 ```
 
-Aliases are expanded by the interactive shell before the command is executed. They are excellent for repeatable shortcuts, but they are not a replacement for scripts when logic becomes conditional or multi-line. In this module, the important alias is `k='kubectl'`, which is the short form used throughout KubeDojo after the alias has been defined. If a lab says `k get pods`, it means the shell expands `k` to `kubectl` before command execution, and Kubernetes 1.35 command behavior comes from the real CLI.
+### Aliases
+
+An alias is a short name for a command, expanded by an interactive shell before it looks anything up:
 
 ```bash
-# Create an alias
 alias ll='ls -la'
 alias ..='cd ..'
-alias ...='cd ../..'
-alias cls='clear'
-alias ports='ss -tulnp'
-```
+alias ports='ss -tuln'
 
-These aliases are typical because they shorten commands people run constantly, but they also show the boundary of alias usefulness. `ll` is a harmless display preference, while `rm='rm -i'` changes safety behavior and deserves a team convention. Aliases are personal shell features, so they should never be required for automation unless the script defines its own behavior explicitly. A CI job should call the real command or a committed wrapper script, not depend on someone's private `.bashrc`.
-
-```bash
-# Kubernetes - the k alias is used throughout KubeDojo
+# Kubernetes: this one is used throughout KubeDojo
 alias k='kubectl'
-alias kgp='kubectl get pods'
-alias kgs='kubectl get svc'
-alias kgn='kubectl get nodes'
-alias kaf='kubectl apply -f'
-alias kdel='kubectl delete -f'
-alias klog='kubectl logs -f'
 
-# Docker
-alias dps='docker ps'
-alias dimg='docker images'
-alias dex='docker exec -it'
-
-# Safety nets - ask before overwriting
-alias cp='cp -i'
-alias mv='mv -i'
+# Ask before deleting
 alias rm='rm -i'
-
-# Quick system info
-alias meminfo='free -h'
-alias diskinfo='df -h'
-alias cpuinfo='lscpu'
 ```
 
-Make aliases permanent by placing them in your startup file, then reload the file in the current shell. If an alias works immediately after you type it but disappears tomorrow, persistence is the issue. If an alias still does not work after sourcing the file, inspect the shell type, the startup file path, and whether a later line redefines or removes it.
+Aliases can hide what really runs. Inspect or bypass them when a command behaves strangely:
 
 ```bash
-# Open your .bashrc and add aliases at the bottom
-nano ~/.bashrc
-
-# After adding aliases, reload
-source ~/.bashrc
-```
-
-You also need to know how to inspect and bypass aliases, because they can hide the real command during debugging. A backslash before a command disables alias expansion for that invocation, while `command ls` asks the shell to run the command without shell functions. This is useful when a safety alias or display alias makes output differ from a script, another user's terminal, or a production host.
-
-```bash
-# See all your current aliases
+# List all aliases, then show one
 alias
-
-# See what a specific alias expands to
 alias ll
-# Output: alias ll='ls -la'
+# alias ll='ls -la'
 
-# Temporarily bypass an alias (use the real command)
+# Run the real command once, without the alias
 \ls
-command ls
 
-# Remove an alias for this session
-unalias ll
+# Remove an alias from this shell
+unalias rm
 ```
 
-Which approach would you choose here and why: add `~/downloads` to `PATH`, move one trusted binary into `~/bin`, or run it by explicit path from `~/downloads`? Commit to a choice before revealing one below.
-
-<details><summary>Reveal a recommended choice</summary>
-
-For a one-time tool, explicit path is usually clearest. For a trusted personal tool you use every week, `~/bin` is reasonable. Adding a general downloads directory to `PATH` is weak because downloads are often unreviewed and cluttered.
-
-</details>
-
----
+Aliases are for your own prompt. Bash does not expand them in scripts, so a script must use the real command. When a shortcut becomes part of how a team works, turn it into a script that everyone can read.
 
 ## 4. Permissions Decide What Identity Can Do
 
-Linux permissions exist because Linux is a multi-user operating system even when only one human logs in. System services run as separate users such as `www-data`, `postgres`, or `systemd-network`, and those identities limit damage when one process is compromised. A web server should not read your SSH private key, a database should not rewrite your shell startup file, and a deployment script should not become editable by every account on the machine.
+Linux separates users even when only one person uses the machine. Services run under their own accounts, such as `www-data` for a web server. If that service is broken into, the attacker gets the rights of `www-data` and not yours.
 
 ```bash
-ls -l /etc/passwd /bin/ls /home
-
-# Output looks like:
-# -rwxr-xr-x 1 root root  142144 Sep 5 2023 /bin/ls
-# -rw-r--r-- 1 root root    2775 Mar 10 14:22 /etc/passwd
-# drwxr-xr-x 3 root root    4096 Mar 10 14:22 /home
+ls -ld /etc/passwd /home /usr/bin/bash
+# -rw-r--r-- 1 root root    1705 Dec 22 17:54 /etc/passwd
+# drwxr-xr-x 4 root root    4096 Dec 22 17:54 /home
+# -rwxr-xr-x 1 root root 1540520 Feb 13  2026 /usr/bin/bash
 ```
 
-The first column in `ls -l` is a compact permission report. The first character tells you the file type, and the next nine characters are grouped into owner, group, and others. Each group has read, write, and execute positions. That string is not just display text; it is the fastest way to decide whether the user running a command has the authority needed for the action being attempted.
+`-l` asks for details. `-d` asks for the directory `/home` itself; without it, `ls` would list the directories inside `/home`. Sizes and dates will differ on your system.
+
+The first character is the type of the entry. The next nine are three groups of three:
 
 ```mermaid
 flowchart LR
@@ -361,487 +311,584 @@ flowchart LR
     P --> O["r-x : OTHERS"]
 ```
 
-File and directory permissions use the same letters, but the directory meanings are different enough to cause real bugs. Read on a directory lets you list names. Execute on a directory lets you traverse into it and access known names. Write on a directory lets you create, delete, and rename entries inside it. That means a file can be writable while the containing directory blocks deletion, or a directory can be enterable while its contents cannot be listed.
+The letters mean different things for files and for directories, and this difference causes many real problems:
 
 | Permission | On a File | On a Directory |
 | :--- | :--- | :--- |
-| `r` (read) | View the file contents with `cat` or `less` | List the directory contents with `ls` |
-| `w` (write) | Modify or overwrite the file | Create, rename, or delete files inside it |
-| `x` (execute) | Run the file as a program | Enter the directory with `cd` |
-| `-` (none) | Cannot do the action | Cannot do the action |
+| `r` (read) | Read the contents | List the names inside |
+| `w` (write) | Change the contents | Create, rename, or delete entries (only together with `x`) |
+| `x` (execute) | Run the file as a program | Pass through it and reach what is inside |
 
-The directory distinction is why `Permission denied` can appear even when a file itself looks readable. If you cannot traverse one parent directory on the path, Linux cannot reach the file on your behalf. A directory without execute permission is like a locked hallway. A directory with execute but without read is like a hallway you can walk through only if you already know the exact door name.
-
-| String | Owner | Group | Others | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| `-rwxr-xr-x` | rwx | r-x | r-x | Typical program: everyone can run it, only owner can edit |
-| `-rw-r--r--` | rw- | r-- | r-- | Typical config file: everyone can read, only owner can edit |
-| `-rw-------` | rw- | --- | --- | Private file: only owner can read and write |
-| `-rwx------` | rwx | --- | --- | Private script: only owner can run it |
-| `drwxr-xr-x` | rwx | r-x | r-x | Typical directory: everyone can enter and list, only owner can modify |
-| `drwx------` | rwx | --- | --- | Private directory: only owner can enter |
-
-`chmod` changes the mode, which is the permission bit pattern. Symbolic mode is readable and minimizes mistakes when you only need one adjustment, such as adding execute permission for the owner. Numeric mode is compact and precise when you want to set the full owner, group, and others pattern in one operation. Both are valid; the operational skill is choosing the one that makes the intended change obvious.
+Think of a directory as a corridor. `r` lets you read the list on the wall, and `x` lets you walk through. With `x` but no `r`, you can reach a room only if you already know its name. Try it:
 
 ```bash
-# Make a script executable for the owner
-chmod u+x deploy.sh
+cd ~/perm-practice
+mkdir box
+echo "found" > box/note.txt
 
-# Remove write permission from group and others
-chmod go-w config.yaml
+chmod 111 box        # --x--x--x : pass through, but no list
+ls box
+# ls: cannot open directory 'box': Permission denied
+cat box/note.txt
+# found
 
-# Give everyone read permission
-chmod a+r README.md
+chmod 444 box        # r--r--r-- : a list, but no way in
+cat box/note.txt
+# cat: box/note.txt: Permission denied
 
-# Set exact permissions - owner gets rwx, everyone else gets nothing
-chmod u=rwx,go= secret-script.sh
-
-# Add execute for everyone
-chmod +x run-tests.sh        # Without specifying who, + applies to all
-
-# Remove all permissions from others
-chmod o= private-notes.txt   # = with nothing after it means "set to nothing"
+chmod 755 box        # back to normal
 ```
 
-Numeric mode comes from adding read as 4, write as 2, and execute as 1 for each of owner, group, and others. A 7 means all three bits, a 6 means read plus write, a 5 means read plus execute, and a 0 means no permission. Once you see the bits, values such as `755`, `644`, `600`, and `700` become descriptions rather than memorized magic numbers.
+Two consequences follow. To reach a file, you need `x` on **every** directory in its path. And deleting a file is a change to the **directory**, so its own mode does not protect it: you can delete a read-only file from a directory you can write to. Shared directories such as `/tmp` add the *sticky bit*, shown as a final `t` in `drwxrwxrwt`, so that users cannot delete each other's files ([inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html)).
+
+### Changing the Mode With Letters
+
+`chmod` changes the mode. The letters `u`, `g`, `o` and `a` stand for the owner (user), the group, others, and all three. `+` adds, `-` removes, and `=` sets exactly.
+
+```bash
+touch deploy.sh config.yaml README.md secret-script.sh run-tests.sh private-notes.txt
+
+chmod u+x deploy.sh                 # Owner may run it
+chmod go-w config.yaml              # Group and others may not change it
+chmod a+r README.md                 # Everyone may read it
+chmod u=rwx,go= secret-script.sh    # Owner everything, nobody else anything
+chmod o= private-notes.txt          # Others nothing
+stat -c '%a %A %n' *.sh *.yaml *.md *.txt
+```
+
+`stat -c '%a %A %n'` prints the mode as a number, as letters, and the file name. Keep it in mind for the next part.
+
+What does `chmod +x` do, with no letter in front? It is **not** always "for everyone". `chmod` then respects the *umask*, a setting that holds back permissions for new files. Bits that are set in the umask are left alone ([chmod(1)](https://man7.org/linux/man-pages/man1/chmod.1.html)):
+
+```bash
+umask
+# 0002 on this Ubuntu system; 0022 is also common
+
+chmod 600 run-tests.sh
+( umask 077; chmod +x run-tests.sh )
+stat -c '%a %A %n' run-tests.sh
+# 700 -rwx------ run-tests.sh
+```
+
+The parentheses run both commands in a child shell, so your own umask stays as it is. With a umask of `0002` or `0022`, the same `chmod +x` would add `x` for all three classes. Say whom you mean, `u+x` or `a+x`, and the result does not depend on the machine.
+
+The umask also explains the modes of new files. An ordinary new file starts from `666`, and the umask removes bits: `0002` leaves `664`, and `0022` leaves `644`.
+
+### Changing the Mode With Numbers
+
+Each class can also be written as one digit: read is 4, write is 2, execute is 1, and you add them up.
 
 ```text
-Permission  Binary  Decimal
----------   -----   -------
-  ---        000       0     (no permissions)
-  --x        001       1     (execute only)
-  -w-        010       2     (write only)
-  -wx        011       3     (write + execute)
-  r--        100       4     (read only)
-  r-x        101       5     (read + execute)
-  rw-        110       6     (read + write)
-  rwx        111       7     (read + write + execute)
+Permission  Binary  Digit
+---------   -----   -----
+  ---        000      0     (no permissions)
+  --x        001      1     (execute only)
+  -w-        010      2     (write only)
+  -wx        011      3     (write + execute)
+  r--        100      4     (read only)
+  r-x        101      5     (read + execute)
+  rw-        110      6     (read + write)
+  rwx        111      7     (read + write + execute)
 ```
+
+| Mode | Letters | Typical Use |
+| :--- | :--- | :--- |
+| `755` | `rwxr-xr-x` | Programs, scripts and directories that everyone may use |
+| `644` | `rw-r--r--` | Ordinary files that everyone may read |
+| `600` | `rw-------` | Private files, such as an SSH private key |
+| `700` | `rwx------` | Private directories and scripts, such as `~/.ssh` |
+| `775` | `rwxrwxr-x` | A directory that a group edits together |
+| `664` | `rw-rw-r--` | A file that a group edits together |
 
 ```bash
-# 755 - owner: rwx (7), group: r-x (5), others: r-x (5)
-# Standard for scripts and programs
+touch practice-key
+mkdir private
+
+chmod 600 practice-key
+chmod 700 private
 chmod 755 deploy.sh
-
-# 644 - owner: rw- (6), group: r-- (4), others: r-- (4)
-# Standard for regular files
 chmod 644 config.yaml
-
-# 600 - owner: rw- (6), group: --- (0), others: --- (0)
-# Private files (SSH keys, passwords)
-chmod 600 ~/.ssh/id_rsa
-
-# 700 - owner: rwx (7), group: --- (0), others: --- (0)
-# Private directories, private scripts
-chmod 700 ~/.ssh
-
-# 444 - owner: r-- (4), group: r-- (4), others: r-- (4)
-# Read-only for everyone
-chmod 444 important-record.txt
+stat -c '%a %A %n' practice-key private deploy.sh config.yaml
+# 600 -rw------- practice-key
+# 700 drwx------ private
+# 755 -rwxr-xr-x deploy.sh
+# 644 -rw-r--r-- config.yaml
 ```
 
-Pause and predict: you have a directory where users should be able to enter and list files but must not create or delete anything. Which bits are required on the directory, and which bit must be absent? Commit to a prediction before revealing one below, and express it as a numeric mode rather than only a list of letters so you can compare it directly against real `ls -ld` output.
+Letters change one thing and leave the rest alone. Numbers set all nine bits at once. Use letters for a small correction, and numbers when the whole result has to be exact.
 
-<details><summary>Reveal the predicted answer</summary>
+**Pause and predict:** everyone on a server, including the owner, should be able to enter a directory and list it, but nobody should be able to create or delete anything in it. Which numeric mode is that? How would you check it on a real directory?
 
-Read plus execute are required for listing and traversal, while write must be absent. For owner-only access that pattern is `500`; for a typical shared read-only directory it may appear as `755` when the owner still needs write permission.
+<details><summary>Check your prediction</summary>
+
+`555`. Listing needs read (4), entering needs execute (1), and write is left out for all three classes. If the owner should still maintain the contents, use `755`. To compare numbers with numbers, run `stat -c '%a %A %n' directory`. `ls -ld directory` shows the same mode as letters: `dr-xr-xr-x`. As always, root is not stopped by these bits.
 
 </details>
 
-| Pattern | Numeric | Use Case |
-| :--- | :--- | :--- |
-| `rwxr-xr-x` | `755` | Programs, scripts, directories |
-| `rw-r--r--` | `644` | Regular files, config files |
-| `rw-------` | `600` | SSH private keys, secret-like local files |
-| `rwx------` | `700` | SSH directory, private scripts |
-| `rwxrwxr-x` | `775` | Shared project directories |
-| `rw-rw-r--` | `664` | Shared project files |
-
-The wrong reflex is `chmod 777` because it appears to fix everything at once. It does, but by granting every user read, write, and execute access. On a shared host, that means another account can replace your script before you run it. In a container image, it can turn a minor application compromise into persistent tampering. Least privilege is not ceremony; it is the discipline of granting the missing bit to the identity that actually needs it.
+`chmod 777` makes many errors disappear, because it gives every account on the machine every right. That includes the right to replace your script just before you run it. Find the one missing bit and give it to the one identity that needs it.
 
 ## 5. Ownership, Groups, and Sudo Connect Identity to Authority
 
-Every file has an owner and a group, and permissions are evaluated against the identity of the process trying to act. If the process user is the owner, owner bits apply. If the process is not the owner but belongs to the file's group, group bits apply. If neither condition matches, the others bits apply. This is why changing ownership can be more secure than widening "others" permissions for everyone on the system.
+Every file has one owner and one group. When a process opens a file, the kernel picks **one** class and looks only at its three bits ([path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)):
+
+1. Is the process running as the owner? Use the owner bits.
+2. If not, is the file's group one of the groups of the process? Use the group bits.
+3. If not, use the bits for others.
+
+The first match decides, even if a later class would allow more. So "is it readable?" is never a complete question. Ask "readable for whom?"
+
+To diagnose ownership and privilege problems, put two outputs side by side. `ls -l` shows the file's owner, group and mode, and `id` shows your user and groups. What differs tells you which tool you need: `chmod` if a bit is missing, `chgrp` if the group is wrong, `chown` if the owner is wrong. `sudo` comes last, and only for the one command that needs it.
+
+The commands in this section create an account and a group for practice. Run them only on a machine you may change.
 
 ```bash
-# Check ownership
-ls -l myfile.txt
-# -rw-r--r-- 1 alice developers 1024 Mar 10 14:22 myfile.txt
-#               ^^^^^  ^^^^^^^^^^
-#               owner  group
+cd ~/perm-practice
+sudo useradd --create-home bob
+sudo groupadd developers
+
+touch report.txt
+ls -l report.txt
+id
+
+# Giving a file away is refused
+chown bob report.txt
+# chown: changing ownership of 'report.txt': Operation not permitted (os error 1)
+
+# With root's rights it works
+sudo chown bob report.txt
+sudo chgrp developers report.txt
+ls -l report.txt
+
+# Owner and group in one step; this gives the file back to you
+sudo chown "$USER":developers report.txt
 ```
 
-Changing a file's owner usually requires root authority because ownership affects disk quotas, accountability, and access control. If any user could give large files to someone else, they could evade quotas or frame another account for storage usage. Group changes are sometimes allowed without `sudo` when you own the file and belong to the target group, but ownership changes should still be treated as security decisions rather than routine cleanup.
+Only a privileged process may change the owner of a file. Otherwise you could leave files in someone else's name or fill their disk quota. The group is less strict: you may change the group of your own file to any group that you belong to, without `sudo` ([chown(2)](https://man7.org/linux/man-pages/man2/chown.2.html)).
+
+For shared work, the group is usually the right tool. Keep one owner, give the file the group `developers`, and allow the group what it needs. That is narrower than opening the file to "others", which means every account and every service.
+
+Joining a group has a catch. After `sudo usermod -aG developers alice`, the account has a new group, but shells that are already open do not. A process gets its groups when the session starts. Log out and in again, then check with `id`.
+
+Be careful with `chown -R`. It changes everything below a directory, and there is no undo. Run `ls -ld` on the path first, and ask whether one subdirectory would be enough.
+
+### Root and Sudo
+
+The user `root` has user ID 0, and the permission checks do not stop it. One rule remains: even root cannot run a file as a program if no class has the execute bit.
+
+`sudo` runs one command as another user, by default as root. It normally asks for **your** password, to make sure that it is still you at the keyboard, and it records the command in the system log.
 
 ```bash
-# Change owner (requires sudo because you are giving away a file)
-sudo chown bob myfile.txt
-```
-
-When a team shares project files, the group is often the cleanest unit of access. You can keep the owner as the human or service that manages the file, then set the group to `developers`, `webteam`, or another role-specific group. The file mode can grant the group read or write permission without opening access to every other account. This pattern maps well to services because system accounts can be placed in narrow groups rather than being given broad world-readable access.
-
-```bash
-# Change group only
-sudo chgrp developers myfile.txt
-
-# Change both at once - user:group
-sudo chown bob:developers myfile.txt
-
-# Change ownership of a directory and EVERYTHING inside it (-R = recursive)
-sudo chown -R alice:webteam /var/www/mysite
-
-# Change only the group (useful if you are a member of the target group)
-chgrp devops deployment.yaml     # No sudo needed if you belong to "devops"
-```
-
-Recursive ownership changes deserve extra caution because they turn one command into hundreds or thousands of file changes. If the target path is wrong, `-R` spreads the mistake quickly. Before using `sudo chown -R`, run `ls -ld` on the directory, confirm the path, and consider whether only one subdirectory actually needs the change. When a service cannot read a file, the better first question is "which identity is the service using?" rather than "how do I make everything writable?"
-
-Linux has one special user named `root`, with user ID 0. Root can override normal permissions, manage services, install packages, bind privileged ports, and change system configuration. That power is necessary for administration, but it is also why routine work as root is dangerous. A typo that merely fails as a normal user can destroy important files as root, and a root-owned file accidentally created in your home directory can break applications that later run under your normal account.
-
-```bash
-# Install a package (requires root)
-sudo apt update
-sudo apt install nginx
-
-# Edit a system file (requires root)
-sudo nano /etc/hosts
-
-# Restart a service (requires root)
-sudo systemctl restart nginx
-
-# See who you become when you use sudo
 sudo whoami
-# Output: root
-```
+# root
 
-`sudo` is the preferred way to borrow root authority for a specific command because it leaves an audit trail and keeps the privileged action narrow. It asks for your password because it is verifying the authorized user at the keyboard, not because it knows or needs the root password. A targeted `sudo systemctl restart nginx` is much safer than starting a long-lived root shell and then forgetting which prompt is privileged.
-
-```bash
-# See your sudo privileges
+# What am I allowed to do?
 sudo -l
+# (ALL : ALL) ALL        means any command as any user
+# (ALL) NOPASSWD: ALL    means the same without a password, common on cloud machines
 
-# Common output shows something like:
-# (ALL : ALL) ALL         - you can do anything as any user
-# (ALL) NOPASSWD: ALL     - you can do anything without a password (common on cloud VMs)
+# What has been run with sudo lately?
+sudo journalctl -t sudo -n 4 --no-pager
 ```
 
-The `/etc/sudoers` policy controls who may use `sudo`, and it should be edited with `visudo` rather than a normal editor. `visudo` checks syntax before saving because a broken sudoers file can lock administrators out of privileged access. On Debian and Ubuntu systems, membership in the `sudo` group usually grants sudo access. On RHEL, CentOS, and Fedora families, the equivalent group is often `wheel`.
+On Ubuntu and Debian, members of the group `sudo` may use it. Fedora and Red Hat systems normally use a group called `wheel`. The rules are in `/etc/sudoers`. Edit that file only with `sudo visudo`, which checks the syntax before it saves, because a broken file can lock everyone out of `sudo`.
+
+Use `sudo` for single commands that change the system, such as installing a package, restarting a service, or editing a file in `/etc`. Avoid staying in a root shell with `sudo -i`. Every later typo then runs with full rights, and the log no longer shows the single commands.
+
+Do not use `sudo` for files in your own home directory. A **new** file that a `sudo` command creates belongs to root, and you cannot change it afterwards:
 
 ```bash
-# Check what groups you belong to
-groups
-# Output: alice sudo docker
+sudo touch settings.conf
+ls -l settings.conf
+# -rw-r--r-- 1 root root 0 Dec 22 18:02 settings.conf
+echo "color=blue" >> settings.conf
+# bash: settings.conf: Permission denied
 
-# If "sudo" or "wheel" is in the list, you can use sudo
+sudo chown "$USER":"$(id -gn)" settings.conf    # the repair
+echo "color=blue" >> settings.conf
 ```
 
-Safe sudo usage starts by asking whether privilege is actually required. Reading your own file, editing your own notes, and running a script in your home directory should not need root. If you use `sudo vim notes.txt`, the file may be created or saved as root-owned, leaving your normal account unable to edit it later. This is one of the most common self-inflicted permission problems on development machines.
+Changing a file that already exists is different. In our test, `sudo vim` on an existing file left its owner unchanged. So a file that suddenly belongs to root was probably created, copied or replaced by a root process.
+
+### Why `sudo echo ... >> file` Fails
 
 ```bash
-# DO: Use sudo for specific commands that need it
-sudo systemctl restart nginx
-
-# DO NOT: Start a root shell and work in it
-sudo -i        # Avoid this - you lose the safety net of per-command authorization
-sudo su -      # Avoid this too - same problem
-
-# DO NOT: Use sudo for things that do not need it
-sudo cat myfile.txt    # If you own the file, just use cat!
-sudo vim notes.txt     # The file will end up owned by root - now YOU cannot edit it
+sudo touch root-notes.txt
+sudo echo "one line" >> root-notes.txt
+# bash: root-notes.txt: Permission denied
 ```
 
-**Hypothetical scenario:** A junior engineer runs `sudo vim` to edit a config file in their home directory because they had recently used sudo for a system service and stayed in the habit. The file became owned by root. Hours later, an application running as the normal user crashed with `Permission denied` while reading that config, and the team investigated application code before noticing ownership. The fix was one `chown`, but the lesson was sharper: use privilege for the command that needs it, then put it down.
+`sudo` did its job, but the wrong part was privileged. The shell sets up `>>` before it starts the command, and the shell is still you. Give the right to the program that opens the file:
 
-There is one more sudo trap worth knowing early. Shell redirection happens in your current shell before `sudo` runs the command, so `sudo echo "line" >> /etc/hosts` still asks the unprivileged shell to open `/etc/hosts` for appending. Use `sudo tee -a /etc/hosts` instead when the privileged operation is the write itself. That pattern keeps the privilege narrow while moving it to the process that opens the protected file.
+```bash
+echo "one line" | sudo tee -a root-notes.txt
+# one line
+```
 
-## Patterns & Anti-Patterns
+`tee` writes its input to a file and also to the screen. `-a` appends; without it, `tee` replaces the contents.
 
-The healthy pattern across environment and permissions work is to diagnose in the same layer where the failure occurs. If a command name fails, inspect `type`, `which`, and `PATH` before changing permissions. If an explicit path fails, inspect `ls -l` and parent directory traversal before using `sudo`. If a service cannot read a file, inspect the service user and group before broadening access for everyone. This layered approach avoids the common habit of applying root authority to every unknown error.
+Remove the practice account and group when you are done. A warning that Bob's mail spool was not found is harmless:
 
-For personal shell setup, prefer small, reviewable startup file changes. Add `~/bin` to `PATH` only when it contains tools you trust and maintain. Keep aliases in one startup file, source it intentionally, and use `type` to confirm what the shell will execute. If a shortcut becomes part of a team workflow, move it into documentation or a committed script so the behavior does not depend on one person's terminal history.
+```bash
+sudo userdel --remove bob
+sudo groupdel developers
+```
 
-For file permissions, prefer symbolic changes when the current mode is mostly right and numeric modes when the target state must be exact. `chmod u+x script.sh` communicates "make this executable for the owner" without disturbing group and others bits. `chmod 600 ~/.ssh/id_rsa` communicates "set this private key to owner read-write only" and avoids accidental leftover access. Both are precise because they say what problem they solve.
+## Which Layer Failed?
 
-For shared access, prefer groups over world permissions. A project directory owned by `alice:developers` with group write can support collaboration without giving every local account the same authority. If the group approach becomes hard to reason about, write down the intended identities: who edits, who reads, who executes, and who only traverses. Permissions are easier when they reflect a real role model instead of a sequence of emergency chmod commands.
+Most of these problems can be sorted before you change anything. Every check in this table is read-only:
 
-The major anti-pattern is treating `sudo` as a debugging tool rather than an authority boundary. `sudo` can make a command succeed by bypassing permission checks, but that does not prove the original user had the right access, and it can leave root-owned files behind. Another anti-pattern is widening permissions until the error disappears, especially with `777`. The error disappearing is not the same as the system being correct; it may mean the system is now too open to notice the original mistake.
-
-Another anti-pattern is hiding security-sensitive assumptions in shell startup files. A `.bashrc` that silently changes `KUBECONFIG`, prepends untrusted directories to `PATH`, or aliases destructive commands to unexpected behavior can make one terminal behave differently from another. Keep important context visible, confirm it before sensitive actions, and remember that scripts and non-interactive shells often do not read the same files as your interactive prompt.
-
-## Decision Framework
-
-### Failure-Layer Diagnostic Challenge
-
-Keep Tasks 1–4 for hands-on practice. First, classify these **frozen** failures without changing anything on a machine. For each card, name the failure layer (lookup, mode, export, ownership, directory-write, or sudo-redirection) and write one narrow one-line fix. Do not open the reveal until you have written your answer.
-
-**Card 1.** You run `deploy.sh` and get `command not found`. `ls` in the current directory shows `deploy.sh` is present.
-
-**Card 2.** You run `./deploy.sh` and get `Permission denied`. `ls -l` shows mode `-rw-r--r--`.
-
-**Card 3.** In the parent shell, `echo $PROJECT_NAME` prints a value. A child script started from that shell prints an empty project name.
-
-**Card 4.** You run `sudo echo "10.0.0.5 myserver" >> /etc/hosts` and still get permission denied on `/etc/hosts`.
-
-<details>
-<summary>Check your classifications (and the reference table)</summary>
-
-| Card | Failure layer | One-line fix direction |
-| :--- | :--- | :--- |
-| 1 | Lookup | Run with an explicit path (`./deploy.sh`) or put a trusted copy on `PATH` — do not chmod a name the shell never resolved. |
-| 2 | Mode | Add execute for the intended identity (`chmod u+x deploy.sh` or a precise numeric mode) — not `chmod 777`. |
-| 3 | Export | `export PROJECT_NAME=…` in the parent (or set the variable in the script) so the child process environment carries it. |
-| 4 | Sudo-redirection | Use `echo "…" \| sudo tee -a /etc/hosts` (or an editor under sudo) — the unprivileged shell still opens `>>` targets. |
-
-Use the broader layer table when you are not sure which row applies to a new symptom. Every first check is read-only on purpose.
-
-| Failure layer | Typical symptom | First read-only check | Wrong reflex |
+| Layer | Typical symptom | First check | Tempting but wrong |
 | :--- | :--- | :--- | :--- |
-| Lookup | `command not found` for a command name | `type name`, then inspect `echo $PATH` | Changing permissions on a file the shell never resolved |
-| Mode | `Permission denied` on an explicit path such as `./deploy.sh` | `ls -l file` | Applying `chmod 777` to make the error disappear |
-| Export | Child process or script sees an empty variable | Confirm `export` in the parent, then `env \| grep NAME` in the child | Re-assigning the same unexported value in the parent shell |
-| Ownership | Mode looks correct, but the wrong user or group applies | `ls -l` for owner and group, `id` for the process identity | Widening the "others" bits instead of fixing ownership |
-| Directory-write | `touch` or `rm` inside a directory fails while file modes look fine | `ls -ld` on the directory and its parents | Editing modes of files that do not exist yet or are not the blocker |
-| Sudo-redirection | `sudo echo "line" >> /etc/hosts` still fails | Remember the unprivileged shell opens the redirection target | Opening a root shell instead of using `sudo tee -a` |
+| Lookup | `command not found` for a name | `type name`, then `echo "$PATH"` | Changing the mode of a file the shell never found |
+| Environment | A script or program sees an empty value | `printenv NAME` in the shell that starts it | Assigning the same unexported value again |
+| File mode | `Permission denied` for an explicit path | `ls -l file` | `chmod 777` |
+| Ownership | The mode looks right, but not for you | `ls -l file` and `id` | Opening the file to "others" |
+| Path | `Permission denied` although the file's mode is right | `ls -ld` on each directory in the path | Changing the file again |
+| Directory write | Creating or deleting fails | `ls -ld` on the directory | Changing the file's mode |
+| Redirection | `sudo command > file` is refused | Ask who opens the file | Working in a root shell |
 
-</details>
+Start with the cheapest check and let its output choose the next one. When the layer is found, make the smallest change that repairs it, and run the failing command again as the **same** user. If it works only with `sudo`, you have confirmed that the problem is about rights, but you have not repaired it.
 
-Notice that every first check in the table is read-only. That is deliberate: `type`, `echo $PATH`, `ls -l`, `ls -ld`, `id`, and `env` gather evidence without mutating the system, so you can test a hypothesis before committing to any repair. When two layers seem to apply, run the cheapest check first and let its output pick the row. A `Permission denied` on an explicit path with a correct file mode usually means the real failure lives one row down in ownership or one directory up in traversal, not in the file's own mode bits. Classifying first also gives you a stop condition: once the failing layer is identified and repaired narrowly, you are done, and there is no leftover broad permission to clean up later.
+The same order helps with Kubernetes. If `k get pods` fails before it contacts a cluster, look at the alias, the lookup of `kubectl`, and `KUBECONFIG`. If a container cannot read a mounted file, find out which user it runs as and compare that with the file's owner, group and mode ([Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)). If the API server answers "forbidden", you have left Unix permissions and need [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/).
 
-Start with the error boundary. If the shell says `command not found`, ask whether you typed a command name or a path. For command names, run `type name`, inspect `PATH`, and decide whether the tool belongs in an existing searched directory, a trusted personal directory, or should be run by explicit path. Do not use `chmod` to fix a lookup problem, because execute permission is irrelevant until the shell has resolved the file to execute.
+### When Mode Bits Are Not Enough
 
-If the shell found the file but the kernel says `Permission denied`, inspect `ls -l file` and `ls -ld` on the parent directories. Add execute permission only when the file should be runnable, and add directory execute permission only when users should traverse that directory. If the file is owned by the wrong user or group, correct ownership instead of granting broad access. If the operation touches system paths, use a targeted `sudo` command rather than opening a root shell.
-
-For persistence questions, separate "works now" from "loads later." A command typed at the prompt changes only the current shell unless it edits a startup file. A startup file change affects future shells only after startup or an explicit `source`. If a child process cannot see a variable, check `export`. If a new terminal cannot see an alias, check which shell started and which startup file it read. This framework keeps fixes small and reversible.
-
-Use the following mental flow during incidents: first identify the actor, then identify the path, then identify the permission bit, then identify whether privilege is necessary. The actor is the process user, not necessarily you. The path may be explicit or found through `PATH`. The bit may belong to a file or a directory. Privilege is the last step, not the first, because root can hide the evidence you need to make the lasting fix.
-
-When the failure involves Kubernetes tooling, keep the same sequence instead of treating the cluster as a different universe. If `k get pods` fails before contacting the API server, the problem may be the local alias, the `kubectl` binary lookup, or the exported `KUBECONFIG` value. If a pod starts but cannot read a mounted file, inspect the container user, `runAsUser`, `runAsGroup`, filesystem mode, and directory traversal bits before changing application code. If an operation reaches the API server and returns an authorization error, you have moved beyond Unix file permissions into ServiceAccount and RBAC policy, but the diagnostic habit is still the same: name the actor, name the resource, then inspect the rule that connects them.
-
-During reviews, ask for the smallest command that proves the theory. `type command` proves lookup. `env | grep NAME` proves exported process environment better than a shell-only echo. `ls -ld parent child` proves directory traversal and file bits together. `id` proves user and group membership. `sudo -l` proves privilege policy without changing any files. These checks are boring in the best possible way, because they narrow the problem before anyone changes ownership, widens mode bits, or starts a privileged shell.
-
-If you are unsure which branch of the framework applies, reproduce the failure with the most explicit command you can write. Replace a command name with an absolute path, replace a shell-only variable check with an exported child-process check, and replace a broad permission change with a read-only inspection command. Each substitution removes one possible explanation without mutating the system. That discipline is what separates controlled troubleshooting from accidental configuration drift. Keep a short incident note beside each command.
+Owner, group and others cover one owner and one group per file. If two teams need different rights to the same file, do not stretch the mode until it fits. Create a group for the shared purpose, or use access control lists (`setfacl`, on Ubuntu from the package `acl`), which can name additional users and groups. And if a file holds a real secret, permissions only control who can read it on this machine. They do not help with copies, backups, or anyone who becomes root.
 
 ## Did You Know?
 
-- The `$PATH` variable became a standard part of Unix practice early in Unix history, and Unix Version 7 from 1979 is a common reference point for the environment model many modern shells still resemble. Before command search paths became normal, users had to type more full paths or rely on a smaller set of built-in conventions.
-- Numeric permissions such as `755` are octal, which means each digit represents three binary bits. Read, write, and execute are simply `4`, `2`, and `1`, so `7` is not a mysterious privilege level; it is the sum of all three allowed actions.
-- `sudo` normally logs invocations through the system logging stack, commonly into authentication logs such as `/var/log/auth.log` on Debian and Ubuntu or `/var/log/secure` on RHEL-family systems. The command is designed for accountable privilege, not invisible privilege.
-- The root user's home directory is normally `/root`, not `/home/root`. That path difference is a practical reminder that root is a special administrative identity, not just another regular user with a higher number of permissions.
+- **The digits in `755` are octal.** Each octal digit stands for exactly three bits, which is why three permissions fit into one digit and three classes into three digits.
+- **Root's home directory is `/root`, not `/home/root`.** On Ubuntu its mode is `700`, so an ordinary `ls /root` is refused.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 | :--- | :--- | :--- |
-| "command not found" for a script in the current directory | The current directory `.` is not in `$PATH`, so typing `script.sh` makes the shell search only configured directories. | Run it with `./script.sh` for an explicit path, or move a trusted reusable script into a directory already listed in `$PATH`. |
-| "Permission denied" when running a script | The file exists, but it does not have execute permission for the user, group, or others category that applies to your process. | Run `ls -l script.sh`, then use `chmod u+x script.sh` or a precise numeric mode such as `755` when that matches the intended sharing model. |
-| Alias disappears after closing the terminal | The alias was defined only in the running shell process, so the next shell starts without it. | Add the `alias` line to the correct startup file such as `~/.bashrc` or `~/.zshrc`, then run `source ~/.bashrc` or open a new terminal. |
-| Exported value does not reach a program | The value was assigned without `export`, or the program was launched from a different shell that never received the value. | Use `export NAME=value` before starting the child process, or pass a one-command environment assignment such as `NAME=value command`. |
-| Using `sudo vim` to edit files you own | The editor runs as root and can create or save files with root ownership in your working tree or home directory. | Edit files you own without `sudo`; if damage already happened, inspect with `ls -l` and repair ownership with a targeted `sudo chown $USER file`. |
-| Running as root all the time with `sudo -i` or `sudo su -` | A root shell feels convenient because it avoids repeated prompts, but it removes the per-command pause that catches mistakes. | Use `sudo` for the specific command that needs privilege, then return to normal user operations immediately. |
-| Applying `chmod 777` to "fix" permissions | It removes the error by granting everyone full access, including users who should never edit or execute the file. | Determine the missing bit and the affected identity, then grant the narrowest useful mode such as `u+x`, `644`, `755`, `600`, or a group-specific setting. |
-| Forgetting directory permissions during file debugging | The file mode looks correct, but one parent directory lacks execute permission or the containing directory blocks creation and deletion. | Check each relevant directory with `ls -ld`, remember that directory write controls create/delete, and adjust the directory mode rather than the file mode when appropriate. |
+| Typing `script.sh` for a file in the current directory | The current directory is not in `PATH`. | Use `./script.sh`, or put a trusted script into a directory that is in `PATH`. |
+| Running a script that has no execute bit | A new file never gets execute permission on its own. | Check with `ls -l script.sh`, then `chmod u+x script.sh`. |
+| Expecting a new alias in the next terminal | It was defined only in the running shell. | Add it to `~/.bashrc`, then run `source ~/.bashrc` or open a new terminal. |
+| Creating `~/.bash_profile` on Ubuntu for one setting | Bash then ignores `~/.profile`, which set up `PATH` and loaded `~/.bashrc`. | Put the setting into `~/.bashrc` or `~/.profile`. |
+| A program does not see a value | The variable was not exported, or the program was started elsewhere. | Check with `printenv NAME`. Then `export NAME=value`, or `NAME=value command` for one run. |
+| Creating files in your home directory with `sudo` | New files belong to the user who creates them, here root. | Work without `sudo`. Repair with `sudo chown "$USER":"$(id -gn)" file`. |
+| Checking only the file's mode | A directory in the path lacks `x`. | Run `ls -ld` on every directory in the path. |
+| Running `chmod 777` | The error goes away, so it looks repaired. | Find the missing bit and the identity, then use `u+x`, `640`, or a group. |
 
 ## Quiz
 
-<details><summary><strong>Q1 [Outcome: Debug command lookup]</strong>: A junior developer downloads a binary named <code>kubens</code> into <code>~/downloads</code>. They type <code>kubens</code> and get "command not found", even though <code>ls ~/downloads</code> shows the file. What do you check, and what fix would you choose?</summary>
+<details><summary><strong>Q1 [Outcome: Debug command lookup]</strong>: A colleague downloads a tool named <code>kubens</code> to <code>~/downloads</code>. Typing <code>kubens</code> gives "command not found", although <code>ls ~/downloads</code> shows the file. What do you check, and what do you recommend?</summary>
 
-The shell is searching `PATH`, not every directory where files happen to exist, and `~/downloads` is normally not in `PATH`. First run `type kubens` or inspect `echo $PATH` to confirm the lookup failure. For one-time use, run the binary by explicit path such as `~/downloads/kubens`; for a trusted tool used regularly, move it into `~/bin` or another searched directory. Adding a general downloads directory to `PATH` is weaker because downloads often contain unreviewed files.
+`type kubens` confirms that the lookup fails, and `echo "$PATH"` shows that `~/downloads` is not searched. `ls` proves only that the file exists, which was never in doubt. For one use, run `~/downloads/kubens`. For regular use, move the file to `~/bin` and make sure that `~/bin` is in `PATH`. A downloaded file often has no execute permission, so in both cases you may need `chmod u+x` first. Adding `~/downloads` to `PATH` would turn every future download into a possible command.
 </details>
 
-<details><summary><strong>Q2 [Outcome: Configure inherited environment]</strong>: You set <code>PROJECT_NAME=kubedojo-lab</code>, confirm that <code>echo $PROJECT_NAME</code> works, and then a child script prints an empty value. Why can both observations be true?</summary>
+<details><summary><strong>Q2 [Outcome: Configure inherited environment]</strong>: You run <code>PROJECT_NAME=demo</code> and start <code>./build.sh</code>, which prints an empty project name. In a second terminal you then run <code>export PROJECT_NAME=demo</code>, and start <code>./build.sh</code> again in the <em>first</em> terminal. Is the name still empty? Why?</summary>
 
-The current shell can expand a variable that exists only in its own shell state, but child processes inherit only exported variables. The script starts as a separate process, so it receives a copy of the exported environment at launch time. If `PROJECT_NAME` was not exported, the script has no value to read even though the parent prompt can still echo it. Use `export PROJECT_NAME=kubedojo-lab` before starting the script when the child process must see it.
+Yes. In the first terminal the variable exists but was never exported, so the script does not receive it. The export in the second terminal changed a different process. Environments are copied from parent to child when the child starts, and the two terminals are not parent and child. Run `export PROJECT_NAME` in the first terminal, or start the script once with `PROJECT_NAME=demo ./build.sh`.
 </details>
 
-<details><summary><strong>Q3 [Outcome: Evaluate permissions]</strong>: A script has mode <code>-rw-r--r--</code>. Running <code>script.sh</code> returns "command not found", while running <code>./script.sh</code> returns "Permission denied". Explain both failures and the smallest likely fix.</summary>
+<details><summary><strong>Q3 [Outcome: Evaluate permissions]</strong>: A backup script has mode <code>-rwxrwxrwx</code> and contains a database password. It is owned by <code>backup:operators</code>. The user <code>backup</code> runs and edits it. Members of <code>operators</code> must be able to read it but not run or change it. Everyone else has no business with it. Which numeric mode do you set, and what was the worst problem with the old one?</summary>
 
-The first command uses name-based lookup, so the shell searches `PATH` and does not automatically search the current directory. The second command provides an explicit relative path, so lookup succeeds, but the kernel refuses to execute the file because no execute bit is set. The smallest likely fix is `chmod u+x script.sh` if only the owner should run it, followed by `./script.sh`. Moving the file into `PATH` is a separate decision and should be reserved for trusted reusable commands.
+`740`: `rwx` for the owner (4+2+1), `r--` for the group (4), and nothing for others (0). The worst problem was write access for everyone. Any account could have changed the script, and the change would then run with the rights of `backup`. Also, every account could read the password. Changing the mode does not undo that, so the password should be replaced and moved out of the script. Note that `740` does not stop a group member from copying the script and running the copy with their own rights.
 </details>
 
-<details><summary><strong>Q4 [Outcome: Diagnose directory permission]</strong>: A directory is <code>drwxr-x---</code> and owned by <code>root:devops</code>. Bob belongs to <code>devops</code> and can list the directory, but <code>touch /opt/scripts/new.sh</code> fails. Which bit is missing?</summary>
+<details><summary><strong>Q4 [Outcome: Diagnose directory permission]</strong>: <code>/opt/scripts</code> is <code>drwxr-x---</code> and belongs to <code>root:devops</code>. Bob is a member of <code>devops</code>. He can list the directory, but <code>touch /opt/scripts/new.sh</code> fails. Which bit is missing, and is adding it the right decision?</summary>
 
-Bob is using the group permission triplet because he is a member of `devops`, and that triplet is `r-x`. Read lets him list names, and execute lets him traverse into the directory, but write is required to create, delete, or rename entries inside the directory. The missing bit is group write on the directory, not on a file that does not exist yet. A fix such as `sudo chmod g+w /opt/scripts` may be appropriate only if the group should truly manage entries there.
+Bob is not the owner, so the group bits `r-x` apply. He can list and enter. Creating a file changes the directory, and that needs `w` for the group on `/opt/scripts`. `sudo chmod g+w /opt/scripts` would add it. Whether that is right depends on what the group is for: with write access on the directory, every member can also delete and replace **all** scripts in it, including those owned by root. If the group should only run scripts, let someone with that responsibility add the file instead.
 </details>
 
-<details><summary><strong>Q5 [Outcome: Use sudo narrowly]</strong>: You need to append one line to <code>/etc/hosts</code>. Why does <code>sudo echo "10.0.0.5 myserver" >> /etc/hosts</code> still fail, and what should you run instead?</summary>
+<details><summary><strong>Q5 [Outcome: Use sudo narrowly]</strong>: <code>sudo echo "10.0.0.5 myserver" >> /etc/hosts</code> fails with "Permission denied". A colleague suggests <code>sudo -i</code> and then repeating the command. Explain the failure and give a narrower solution.</summary>
 
-The shell performs `>> /etc/hosts` before `sudo` starts `echo`, so the unprivileged shell is the process trying to open the protected file for writing. `sudo` only applies to `echo`, which is not the operation being denied. A safer fix is `echo "10.0.0.5 myserver" | sudo tee -a /etc/hosts`, because `tee` runs with privilege and performs the append. This keeps the privileged operation narrow without opening a full root shell.
+Your shell opens `/etc/hosts` for `>>` before `sudo` starts, and your shell has no right to write there. Only `echo` would have run as root, and `echo` does not need it. Use `echo "10.0.0.5 myserver" | sudo tee -a /etc/hosts`, because then `tee` opens the file and `tee` runs as root. The root shell would work too, but everything you type afterwards also runs as root.
 </details>
 
-<details><summary><strong>Q6 [Outcome: Diagnose ownership]</strong>: After editing a project config with <code>sudo vim</code>, your normal application process can no longer update the file. <code>ls -l</code> shows the owner is <code>root</code>. What happened, and how do you recover without making the file world-writable?</summary>
+<details><summary><strong>Q6 [Outcome: Diagnose ownership]</strong>: Your application can no longer save <code>settings.json</code>. <code>ls -l</code> shows <code>-rw-r--r-- 1 root root</code>. You had created that file with <code>sudo vim</code>. The older <code>theme.json</code>, which you also edited with <code>sudo vim</code>, still belongs to you. Explain the difference and repair it.</summary>
 
-The editor ran as root and saved the file with root ownership, so the normal application user no longer matches the owner permissions. Making the file world-writable would hide the symptom while granting unnecessary authority to every local account. Inspect the intended owner and group, then use a targeted command such as `sudo chown alice:developers config.yaml` or the appropriate service identity. After ownership is correct, set a narrow mode such as `640`, `644`, or `660` depending on who should read and write it.
+`settings.json` did not exist before, so a process of root created it, and a new file belongs to the user who creates it. `theme.json` already existed with you as its owner, and the edit kept that owner. Your application runs as you. For `settings.json` you are now neither the owner nor in the group, so only `r--` applies: it can read but not save. Repair it with `sudo chown "$USER":"$(id -gn)" settings.json`. `chmod o+w` would also make the error disappear, but it would let every account change the file.
 </details>
 
-<details><summary><strong>Q7 [Outcome: Choose least privilege]</strong>: A web service running as <code>www-data</code> needs to read <code>app.conf</code>, currently owned by <code>alice:developers</code> with mode <code>-rw-r-----</code>. The service is not in <code>developers</code>. What is better than <code>chmod o+r app.conf</code>?</summary>
+<details><summary><strong>Q7 [Outcome: Choose least privilege]</strong>: A web service runs as <code>www-data</code> and must read <code>/srv/shop/app.conf</code>, which is <code>-rw-r----- alice developers</code>. The service is not in <code>developers</code>. Why not <code>chmod o+r</code>, and what do you do instead? What else do you check if it still fails?</summary>
 
-`chmod o+r` would let every local user read the file, which may be too broad for configuration that contains internal details. A better fix is to align ownership or group membership with the service identity. For example, set the group to one that includes `www-data`, or use `sudo chown alice:www-data app.conf` if that group model is appropriate, while keeping the group read bit and leaving others at zero. The key is to grant read access to the service role, not to the entire machine.
+`o+r` would open the file to every account, although only one more needs it. If `developers` do not need the file, run `sudo chown alice:www-data /srv/shop/app.conf`. The mode `640` then gives exactly one extra identity read access. If both need it, create a group for this purpose with both as members, and restart the service, because a running process does not pick up new groups. If it still fails, check the path: `www-data` needs `x` on `/srv` and on `/srv/shop`. `sudo -u www-data cat /srv/shop/app.conf` tests it as the right user.
 </details>
 
-<details><summary><strong>Q8 [Outcome: Configure PATH precedence]</strong>: You compiled a newer <code>python3</code> in <code>/opt/custom/bin</code>, but <code>python3 --version</code> still reports the system version from <code>/usr/bin</code>. How do you debug and correct the environment?</summary>
+<details><summary><strong>Q8 [Outcome: Configure PATH precedence]</strong>: You installed a newer <code>python3</code> in <code>/opt/custom/bin</code>, but <code>python3 --version</code> still shows the system version. How do you find out why, and what are the risks of changing it?</summary>
 
-Run `type python3` to see what the shell resolves first, then inspect the order of directories in `echo $PATH`. The shell stops at the first matching executable, so `/usr/bin` winning means your custom directory is absent or appears later. To intentionally prefer the custom build in interactive shells, add `export PATH="/opt/custom/bin:$PATH"` to the correct startup file and source it. Be careful with this kind of override because system tools may expect the distribution-provided interpreter.
+`type -a python3` lists every match in search order. If only `/usr/bin/python3` appears, your directory is not in `PATH`. If both appear, it comes too late. `export PATH="/opt/custom/bin:$PATH"` puts it first for this shell, and a line in `~/.bashrc` keeps it for your future interactive shells. The risk is that every program you start from there that looks up `python3` by name gets your version too. If only one project needs it, calling `/opt/custom/bin/python3` directly is safer.
 </details>
 
 ## Hands-On Exercise: Environment and Permissions Triage Lab
 
-You are setting up a development environment on a new server. The goal is not to memorize commands; it is to practice identifying which layer owns each failure. You will inspect inherited environment values, make a shell shortcut persistent, create a script that fails for a real permission reason, repair it narrowly, and secure a local config file without using `sudo` for files you own.
+You set up a small project on a new server. Along the way things fail. For each failure, collect the evidence first, name the layer, and then make the smallest repair.
 
-### Setup
+Work as an ordinary user in a disposable VM, in WSL, or in a lab environment. Only Task 5 uses `sudo`. Task 2 adds a marked block to your `~/.bashrc`, and the cleanup removes it again.
 
-Use a regular user account in a disposable VM, WSL session, or lab environment. Do not run this exercise from a root shell. If you already have a heavily customized `~/.bashrc`, read the commands first and adapt the alias block so you do not overwrite personal settings. The commands append a clearly marked section that you can remove after the lab.
+### Task 1: Decide What a Child Process Receives
 
-### Task 1: Inspect and Export Environment State
-
-Run the commands, then explain why the first child process cannot see `PROJECT_NAME` and the second child process can. This confirms the parent-child inheritance model from the core lesson.
+Before you run this, write down what each of the last four commands will print.
 
 ```bash
-# 1. Display your current username, home directory, and shell
-echo "User: $USER"
-echo "Home: $HOME"
-echo "Shell: $SHELL"
+echo "$PATH" | tr ':' '\n'
 
-# 2. See your entire $PATH, one directory per line (easier to read)
-echo $PATH | tr ':' '\n'
-
-# 3. Set a variable WITHOUT export - verify it does not reach child processes
 PROJECT_NAME="kubedojo-lab"
-echo $PROJECT_NAME
-bash -c 'echo $PROJECT_NAME'
-
-# 4. Now export it and verify the child process CAN see it
-export PROJECT_NAME="kubedojo-lab"
-bash -c 'echo $PROJECT_NAME'
+echo "at the prompt: $PROJECT_NAME"
+bash -c 'echo "in a child: [$PROJECT_NAME]"'
+PROJECT_NAME="only-once" bash -c 'echo "in a child: [$PROJECT_NAME]"'
+export PROJECT_NAME
+bash -c 'echo "in a child: [$PROJECT_NAME]"'
 ```
 
 <details><summary>Solution notes for Task 1</summary>
 
-The unexported value exists only in the current shell, so `echo $PROJECT_NAME` works before the child starts. `bash -c 'echo $PROJECT_NAME'` starts a child shell, and that child receives only exported environment variables. After `export PROJECT_NAME="kubedojo-lab"`, the child shell receives a copy and prints the expected value. This is the same reason deployment tools, test runners, and Kubernetes helpers may miss variables that look correct in your prompt.
+```text
+at the prompt: kubedojo-lab
+in a child: []
+in a child: [only-once]
+in a child: [kubedojo-lab]
+```
+
+The first child receives nothing, because the variable was not exported. The second receives a value that exists for that one command, while your shell keeps its own. After `export`, every new child receives a copy. The single quotes matter: they stop your current shell from inserting the value, so the child has to look it up itself.
 </details>
 
-### Task 2: Persist Aliases Safely
+### Task 2: Make a Shortcut Permanent
 
-Append a small alias block to `~/.bashrc`, reload it, and verify the shell expands your shortcut. The `k` alias is included because KubeDojo uses it after explaining that it expands to `kubectl`.
+Add the alias `k` to `~/.bashrc`, and prove that a **new** interactive shell knows it.
 
 ```bash
-# 5. Add useful aliases to your .bashrc
 cat >> ~/.bashrc << 'EOF'
-
-# --- KubeDojo Lab Aliases ---
-alias ll='ls -la'
-alias cls='clear'
-alias ..='cd ..'
+# >>> kubedojo lab >>>
 alias k='kubectl'
+# <<< kubedojo lab <<<
 EOF
 
-# 6. Reload your config and test
-source ~/.bashrc
-ll
-type k
+bash -ic 'type k'
 ```
+
+Now find out whether the shell you are typing in knows `k` too. If it does not, change that without opening a new terminal.
 
 <details><summary>Solution notes for Task 2</summary>
 
-`source ~/.bashrc` runs the file in the current shell, so you do not need to close the terminal. `ll` should expand to `ls -la`, and `type k` should report that `k` is aliased to `kubectl` if no later line overrides it. If `type k` does not show the alias, confirm you are using Bash and confirm that the alias block was appended to the file you sourced. In a Zsh shell, place the same alias in `~/.zshrc` instead.
-</details>
+`bash -i` starts an interactive shell, which reads `~/.bashrc`, and `-c` gives it one command. It prints:
 
-### Task 3: Create and Repair a Script Permission Failure
+```text
+k is aliased to `kubectl'
+```
 
-Create a project script, attempt to run it, inspect the failure, and add only the permission bit required for the owner to execute it. The point is to distinguish "file exists" from "file is executable."
+`kubectl` does not have to be installed, because an alias is only text. Your current shell read the file before the change. Unless you already defined `k` in this terminal, `type k` reports that it is not found. Load the file by hand:
 
 ```bash
-# 7. Create a project directory structure
-mkdir -p ~/lab-project/{scripts,config,secrets}
+source ~/.bashrc
+type k
+```
 
-# 8. Create a deploy script
+If the new shell does not know the alias, check that you use Bash (`echo "$SHELL"`) and that the block is really in the file (`tail -n 3 ~/.bashrc`).
+</details>
+
+### Task 3: One Script, Two Failures
+
+Create a script, and try to run it in two ways:
+
+```bash
+mkdir -p ~/lab-project/{scripts,config,secrets,bin}
+
 cat > ~/lab-project/scripts/deploy.sh << 'EOF'
 #!/bin/bash
 echo "Deploying $PROJECT_NAME..."
-echo "Deploy complete at $(date)"
 EOF
 
-# 9. Try to run it - observe the error
-~/lab-project/scripts/deploy.sh
-# Expected: Permission denied
-
-# 10. Check current permissions
-ls -l ~/lab-project/scripts/deploy.sh
-# Expected: -rw-r--r-- or -rw-rw-r-- (no x anywhere)
-
-# 11. Add execute permission for the owner only
-chmod u+x ~/lab-project/scripts/deploy.sh
-
-# 12. Verify the permission changed
-ls -l ~/lab-project/scripts/deploy.sh
-# Expected: -rwxr--r-- (x added for owner)
-
-# 13. Run it successfully
-~/lab-project/scripts/deploy.sh
-# Expected: "Deploying kubedojo-lab..." and timestamp
+cd ~/lab-project/scripts
+deploy.sh
+./deploy.sh
 ```
 
-<details><summary>Solution notes for Task 3</summary>
+Both attempts fail. For each one, write down the message, the layer, and one read-only command that proves it. Then make `./deploy.sh` work for the owner only. Finally, make `deploy.sh` work **by name** from any directory in this shell, without adding the whole project to `PATH`.
 
-The file exists and the path is explicit, so `PATH` is not the failure layer in this task. The failure happens because the file mode lacks execute permission, and the kernel refuses to run it as a program. `chmod u+x` adds execute only for the owner and leaves group and others unchanged, which is narrower than `chmod 777`. If the script still prints an empty project name, return to Task 1 and confirm that `PROJECT_NAME` is exported in the same shell.
+<details><summary>Hint</summary>
+
+One error comes from the search, the other from the kernel. `type` answers questions about names, and `ls -l` about modes. An empty directory `~/lab-project/bin` is waiting for commands you trust.
 </details>
 
-### Task 4: Secure Local Files Without Sudo
+<details><summary>Solution for Task 3</summary>
 
-Create a local file that represents sensitive configuration and lock it down with owner-only file and directory modes. This is not a real credential, but the permission pattern is the same one you will use for SSH keys and local secret-like development files.
+The first message contains `command not found`. That is the lookup layer, and `type deploy.sh` confirms it. The second is `Permission denied`. That is the file mode, and `ls -l` shows no `x`: `-rw-rw-r--` with a umask of `0002`, or `-rw-r--r--` with `0022`.
 
 ```bash
-# 14. Create a local config file
-echo "DB_PASSWORD=example-password" > ~/lab-project/secrets/db.env
-
-# 15. Lock it down - only you can read and write (numeric mode)
-chmod 600 ~/lab-project/secrets/db.env
-
-# 16. Verify
-ls -l ~/lab-project/secrets/db.env
-# Expected: -rw------- (only owner has rw)
-
-# 17. Set the secrets directory so only you can enter it
-chmod 700 ~/lab-project/secrets/
-
-# 18. Verify the full structure
-ls -la ~/lab-project/
-ls -la ~/lab-project/scripts/
-ls -la ~/lab-project/secrets/
+chmod u+x deploy.sh
+ls -l deploy.sh
+./deploy.sh
 ```
 
-<details><summary>Solution notes for Task 4</summary>
+The owner part is now `rwx`, and the other two are unchanged: `-rwxrw-r--` or `-rwxr--r--`. The script prints `Deploying kubedojo-lab...`. If the name is missing, `PROJECT_NAME` is not exported in this shell. Go back to Task 1.
 
-The file mode `600` gives the owner read and write while giving group and others no access. The directory mode `700` lets only the owner list, create, delete, and traverse entries in that directory. No `sudo` is required because you created these files under your own home directory and already own them. If you accidentally used `sudo` and the files became root-owned, repair the ownership with a targeted `sudo chown -R "$USER":"$(id -gn)" ~/lab-project`.
+```bash
+cp deploy.sh ~/lab-project/bin/
+export PATH="$PATH:$HOME/lab-project/bin"
+cd ~
+type deploy.sh
+deploy.sh
+```
+
+`type` now prints the full path in `lab-project/bin`. The directory stands at the end of `PATH`, so it can add commands but never replace a system command. Changing the mode first would not have helped the name, and changing `PATH` would not have helped the mode.
+</details>
+
+### Task 4: Lock Down a Secret Without Locking Yourself Out
+
+Protect the file so that only you can read and write it, and the directory so that only you can use it. This is a practice value, not a real password.
+
+```bash
+cd ~/lab-project
+echo "DB_PASSWORD=example-password" > secrets/db.env
+```
+
+A colleague proposes mode `600` for both, "because 600 means private". Predict what happens to `cat secrets/db.env` if you follow that advice. Then test it, collect the evidence, and set the right modes.
+
+<details><summary>Solution for Task 4</summary>
+
+```bash
+chmod 600 secrets/db.env secrets
+cat secrets/db.env
+```
+
+`cat` reports `Permission denied`, although you own the file and its mode lets you read it. The evidence is one level up:
+
+```bash
+ls -ld secrets
+```
+
+The mode is `drw-------`. Without `x` you cannot pass through the directory, so you cannot reach anything in it. A private directory needs `700`:
+
+```bash
+chmod 700 secrets
+cat secrets/db.env
+stat -c '%a %n' secrets secrets/db.env
+```
+
+The last command prints `700 secrets` and `600 secrets/db.env`. "Private" is `600` for a file and `700` for a directory.
+</details>
+
+### Task 5: The Settings That Cannot Be Saved
+
+The first line below stands for an installer that a colleague ran for you. The second is your application, trying to save a setting:
+
+```bash
+echo "region=eu" | sudo tee ~/lab-project/config/app.conf > /dev/null
+echo "debug=true" >> ~/lab-project/config/app.conf
+```
+
+The second command fails. Collect evidence about the file, the directory, and yourself. State which of the three classes applies to you. Then repair it so that the application works **without** `sudo`, and no other account gains any right.
+
+<details><summary>Hint</summary>
+
+Compare the owner and group in `ls -l` with the output of `id`. A repair that changes the bits for others gives rights to everyone.
+</details>
+
+<details><summary>Solution for Task 5</summary>
+
+```bash
+ls -l ~/lab-project/config/app.conf
+ls -ld ~/lab-project/config
+id
+```
+
+The file is `-rw-r--r-- root root`. You are not root and not in the group `root`, so the bits for others apply: `r--`. You can read the file but not change it. The directory belongs to you, so it is not the problem. The wrong part is the owner, not the mode:
+
+```bash
+sudo chown "$USER":"$(id -gn)" ~/lab-project/config/app.conf
+echo "debug=true" >> ~/lab-project/config/app.conf
+cat ~/lab-project/config/app.conf
+```
+
+It prints both settings. `sudo` was needed once, because only root may change an owner. Writing the setting with `sudo tee -a` would have hidden the problem until the next save.
+</details>
+
+### Diagnose From the Evidence
+
+These cards practise the lookup and ownership outcomes on new cases. For each one, name the cause, point to the line that proves it, and write down your repair. Then open the answer. The transcripts come from real runs on a practice machine, shortened to the lines that matter.
+
+**Card 1.** The alias works at the prompt. In the script it does not.
+
+```text
+$ type k
+k is aliased to `kubectl'
+$ cat status.sh
+#!/bin/bash
+k version
+$ ./status.sh
+./status.sh: line 2: k: command not found
+```
+
+<details><summary>What is the cause, and what do you change?</summary>
+
+The script runs in a new, non-interactive Bash. Aliases are not part of the environment, so they are not inherited, and such a shell does not expand aliases anyway. `export` cannot help either, because it works on variables. The message comes from line 2 **inside** the script, which shows that the script itself was found and started. Write `kubectl version` in the script.
+</details>
+
+**Card 2.** Alice owns the file. Other people can read it, but Alice cannot.
+
+```text
+$ id
+uid=1000(alice) gid=1003(alice) groups=1003(alice),27(sudo),1000(developers)
+$ ls -l notes.txt
+----r--r-- 1 alice developers 3 Dec 22 18:18 notes.txt
+$ cat notes.txt
+cat: notes.txt: Permission denied
+```
+
+<details><summary>What is the cause, and what do you change?</summary>
+
+Alice is the owner, so the kernel uses the owner bits, which are `---`. It stops there. That she is also in the group `developers`, and that others may read, does not matter, because the classes are not added together. As the owner she may still change the mode: `chmod u+r notes.txt`, or `u+rw` if she also has to edit it. No `sudo` is needed.
+</details>
+
+**Card 3.** An administrator has just added Alice to the group `reports`.
+
+```text
+$ getent group reports
+reports:x:1005:alice
+$ ls -ld /srv/reports
+drwxrws--- 2 root reports 4096 Dec 22 18:13 /srv/reports
+$ id -nG
+alice sudo developers
+$ ls /srv/reports
+ls: cannot open directory '/srv/reports': Permission denied
+```
+
+<details><summary>What is the cause, and what do you change?</summary>
+
+The group database lists Alice as a member, but the groups of her running shell, shown by `id -nG`, do not include `reports`. Processes keep the groups they had when the session started. The directory is set up correctly, so changing its mode would be wrong. Alice has to log out and in again, and then check `id -nG`. (The `s` in the group bits makes new files in the directory inherit the group `reports`. It plays no part in this error.)
 </details>
 
 ### Success Criteria
 
-- [ ] **[Outcome: Debug command lookup]** You can explain what `PATH` does and why `./script.sh` works differently from `script.sh`.
-- [ ] **[Outcome: Configure inherited environment]** You can show that exported `PROJECT_NAME` reaches a child shell while an unexported value does not.
-- [ ] **[Outcome: Evaluate permissions]** `deploy.sh` has execute permission for the owner and you can justify why `chmod u+x` was narrower than `chmod 777`.
-- [ ] **[Outcome: Diagnose ownership and sudo]** You completed the lab without using `sudo` for files you own, and you can explain when a targeted sudo command would be appropriate.
-- [ ] **[Outcome: Secure local files]** `db.env` is locked down to owner-only access with `600`, and the `secrets/` directory is locked to owner-only traversal with `700`.
+- [ ] **[Configure]** You can explain all four lines of Task 1, and a new shell knows the alias `k`.
+- [ ] **[Debug]** You named the layer behind each of the two errors in Task 3, and `deploy.sh` runs by name from your home directory.
+- [ ] **[Evaluate]** `secrets/` has mode `700` and `db.env` has mode `600`, and you can say why `600` fails for the directory.
+- [ ] **[Diagnose]** `app.conf` belongs to you, contains both settings, and has no new rights for others.
+- [ ] For each card, you pointed to the line that proves the cause.
+
+**Use it on a real system:** pick one service on your machine and find out which user it runs as, for example with `ps aux`. Choose a file in `/etc` or `/var/log` and predict from `ls -l` and `ls -ld` whether that user can read it. Check with `sudo -u thatuser cat file > /dev/null`.
 
 ### Cleanup
 
-Remove the lab directory when you are finished. If you do not want to keep the aliases, open your startup file, remove the marked KubeDojo block, and run `source ~/.bashrc` again. If you use Zsh, make the equivalent cleanup in `~/.zshrc`.
-
 ```bash
-rm -rf ~/lab-project
+cd ~
+rm -rf ~/lab-project ~/perm-practice
+sed -i '/^# >>> kubedojo lab >>>$/,/^# <<< kubedojo lab <<<$/d' ~/.bashrc
 ```
+
+The `sed` command deletes the lines from the first marker to the second. Then open a new terminal, which starts without the changed `PATH` and the exported variables.
 
 ## Sources
 
-- [GNU Bash Manual: Shell Variables](https://www.gnu.org/software/bash/manual/bash.html#Shell-Variables)
 - [GNU Bash Manual: Bash Startup Files](https://www.gnu.org/software/bash/manual/bash.html#Bash-Startup-Files)
 - [GNU Bash Manual: Aliases](https://www.gnu.org/software/bash/manual/bash.html#Aliases)
-- [Linux man-pages: environ(7)](https://man7.org/linux/man-pages/man7/environ.7.html)
+- [Linux man-pages: bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html)
+- [POSIX.1-2024: Environment Variables](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html)
+- [Linux man-pages: ls(1)](https://man7.org/linux/man-pages/man1/ls.1.html)
 - [Linux man-pages: chmod(1)](https://man7.org/linux/man-pages/man1/chmod.1.html)
 - [Linux man-pages: chown(1)](https://man7.org/linux/man-pages/man1/chown.1.html)
+- [Linux man-pages: chown(2)](https://man7.org/linux/man-pages/man2/chown.2.html)
+- [Linux man-pages: path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)
+- [Linux man-pages: inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html)
 - [Linux man-pages: sudo(8)](https://man7.org/linux/man-pages/man8/sudo.8.html)
-- [sudo project documentation](https://www.sudo.ws/docs/)
+- [Ubuntu Server documentation: User management](https://documentation.ubuntu.com/server/how-to/security/user-management/)
 - [Kubernetes documentation: Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
-- [Kubernetes documentation: ServiceAccounts](https://kubernetes.io/docs/concepts/security/service-accounts/)
 - [Kubernetes documentation: RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 
 ## Next Module

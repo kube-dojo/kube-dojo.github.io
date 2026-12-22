@@ -1,0 +1,251 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.1-cli-power-user.md",
+  "page_sha256": "e59d6d7287631196b48216a88a8b1274081a1bb9804e729ca62c2c852a1ee8ae",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 300,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 747,
+      "lang": "bash",
+      "sha256": "5fdc93edaac240e5e8708bc911ecc41f05482ac03e69d30576961fc3572881ad",
+      "statements": 9,
+      "run": "required",
+      "preconditions": [
+        "test \"$(id -u)\" -ne 0",
+        "test ! -e ~/investigation"
+      ],
+      "verify": [
+        "test \"$(ls ~/investigation/logs | wc -l)\" -eq 3",
+        "test -f ~/investigation/archive/\"web old.log\"",
+        "test \"$(stat -c %a ~/investigation/archive/locked.log)\" = 0"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "",
+      "line": 796,
+      "lang": "bash",
+      "sha256": "5aa602acfb1bc42852c0ac87d9eac2df505ff0f8c350c700f65462b0b58dc023",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "logs/app.log\n",
+        "logs/db.log\n",
+        "logs/web.log\n"
+      ],
+      "verify": [
+        "test \"$(ls ~/investigation/logs/*.log | wc -l)\" -eq 3"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "",
+      "line": 808,
+      "lang": "bash",
+      "sha256": "3f76c7f0babe1b1070d00321d6a938a786fbf03095956140e700dfbc36b74d1f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "10\n"
+      ],
+      "verify": [
+        "test \"$(grep -c \"/logs/[a-z]*\\.log:.* ERROR \" ~/investigation/all_errors.txt)\" -eq 10",
+        "test \"$(grep -vc ERROR ~/investigation/all_errors.txt)\" -eq 0"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "",
+      "line": 821,
+      "lang": "bash",
+      "sha256": "d946bd169f5a6b922b69871426921787e6f412dc2c3460cc59f092a7f238bc9c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "logs/app.log:3",
+        "logs/db.log:3",
+        "logs/web.log:4"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "",
+      "line": 827,
+      "lang": "text",
+      "sha256": "bb70cf197f67fb2e1e5b39a616a5d8f385139ae1550162f7edf34b3d6728bb40",
+      "run": "skip",
+      "reason": "Expected output, not a command. The block above it is run and checked for this text."
+    },
+    {
+      "n": 6,
+      "heading": "",
+      "line": 845,
+      "lang": "bash",
+      "sha256": "a1cb8ff92603211240a938aec8affa97cb4f94fe8225fa95002c39f4075cd4d3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "app.log-2024-03-15 08:04:00 INFO Circuit breaker closed for payment-gateway",
+        "app.log:2024-03-15 08:07:14 ERROR Memory usage exceeded threshold: 95%",
+        "web.log-2024-03-15 08:01:13 INFO Response sent: 200 OK",
+        "web.log:2024-03-15 08:02:44 ERROR Connection to database timed out",
+        "web.log-2024-03-15 08:05:30 INFO Request received: GET /api/products",
+        "web.log:2024-03-15 08:07:15 ERROR OutOfMemoryError: heap space exhausted"
+      ],
+      "verify": [
+        "test \"$(grep -i -B 1 -E \"ERROR.*(database|memory)\" ~/investigation/logs/*.log | wc -l)\" -eq 8",
+        "! grep -B 1 \"ERROR\" ~/investigation/logs/*.log | grep -i -E \"database|memory\" | grep -q \"Response sent\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "",
+      "line": 851,
+      "lang": "text",
+      "sha256": "e737315706f9a3ff5afb5d72160f1717995aea54b0a21cb7b916e851c01d0797",
+      "run": "skip",
+      "reason": "Expected output, not a command. The block above it is run and checked for this text."
+    },
+    {
+      "n": 8,
+      "heading": "",
+      "line": 870,
+      "lang": "bash",
+      "sha256": "9c15a1b8e08d21bf8443571089fc77a7819c69da870577ecb2e62819dd792733",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "/investigation/config.txt",
+        "/investigation/notes.txt",
+        "/investigation/all_errors.txt"
+      ],
+      "verify": [
+        "test \"$(find ~/investigation -type f -name \"*.txt\" | wc -l)\" -eq 3"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "",
+      "line": 888,
+      "lang": "bash",
+      "sha256": "f27ac6d3c404525b7b0fa72396b7cd31bc60e00bbd9a9042a101d7dd27c0c6ef",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "      5 08:02\n      5 08:07\n"
+      ],
+      "verify": [
+        "test \"$(grep -h \"ERROR\" ~/investigation/logs/*.log | cut -d\" \" -f2 | cut -d: -f1,2 | sort -u | wc -l)\" -eq 2"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "",
+      "line": 894,
+      "lang": "text",
+      "sha256": "c44b85b74abf408027497fa9f232460c6cfcb2f6888270981165e992f7e66541",
+      "run": "skip",
+      "reason": "Expected output, not a command. The block above it is run and checked for this text."
+    },
+    {
+      "n": 11,
+      "heading": "",
+      "line": 907,
+      "lang": "bash",
+      "sha256": "c475fd4d0f4d95d9722290cb9adab83f8a60033fb193d275e960d2e5ed927e88",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "2024-03-15 08:07:10 ERROR Disk space critical: /var/lib/mysql at 98%\n2024-03-15 08:07:14 ERROR Memory usage exceeded threshold: 95%\n2024-03-15 08:07:15 ERROR Initiating graceful shutdown\n2024-03-15 08:07:15 ERROR OutOfMemoryError: heap space exhausted\n2024-03-15 08:07:16 ERROR Service crashed - restarting\n"
+      ],
+      "verify": [
+        "test \"$(wc -l < ~/investigation/recent_critical.txt)\" -eq 5",
+        "sort -c ~/investigation/recent_critical.txt"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "",
+      "line": 914,
+      "lang": "text",
+      "sha256": "f6a8af654df1a1024989b7f17c89e25ee0756b845666c5a16766227813dbf72e",
+      "run": "skip",
+      "reason": "Expected output, not a command. The block above it is run and checked for this text."
+    },
+    {
+      "n": 13,
+      "heading": "",
+      "line": 936,
+      "lang": "bash",
+      "sha256": "92c7ea5d1e87ccb5c3813b993e291eeec6a8cb74de56be522c415ad85ab2fd38",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Something went wrong: read skipped.txt",
+        "logs/web.log:2024-03-15 08:02:44 ERROR Connection to database timed out",
+        "logs/db.log:2024-03-15 08:02:43 ERROR Query timeout",
+        "archive/web old.log:2024-03-14 23:10:02 ERROR Request timed out",
+        "archive/locked.log: Permission denied"
+      ],
+      "verify": [
+        "test \"$(wc -l < ~/investigation/timeouts.txt)\" -eq 3",
+        "test \"$(wc -l < ~/investigation/skipped.txt)\" -eq 1",
+        "test \"$(cat ~/investigation/logs/*.log | sort | uniq -c | awk '{print $1}' | sort -u)\" = 1",
+        "test \"$(cat ~/investigation/logs/*.log | awk '{print $3}' | sort | uniq -c | sort -rn | awk '{printf \"%s=%s \", $2, $1}')\" = \"INFO=11 ERROR=10 WARN=3 \"",
+        "! find ~/investigation/logs -name \"*.log\" | grep \"ERROR\"",
+        "test \"$(find ~/investigation/logs -name \"*.log\" -exec grep -H \"ERROR\" {} + | wc -l)\" -eq 10"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Diagnose From the Evidence",
+      "line": 955,
+      "lang": "text",
+      "sha256": "31ee18f5a12ad082af798099318b25d0a84627f23504c705ecce2e9e6b9f82ed",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. It uses check.sh from section 3, outside this section. The recorded run is in the pull request."
+    },
+    {
+      "n": 15,
+      "heading": "Diagnose From the Evidence",
+      "line": 970,
+      "lang": "text",
+      "sha256": "5a45ed5ba874312f7d7cd5859b399031887b7284ab3b5d53d8372a7de6878952",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. It uses a throwaway names.txt that the page does not create. The recorded run is in the pull request."
+    },
+    {
+      "n": 16,
+      "heading": "Diagnose From the Evidence",
+      "line": 988,
+      "lang": "text",
+      "sha256": "e19eec73481e1c642fd9b2e53836f7ba2f9e49b383b84f942e50795ab1aeba0d",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. Block 13 verifies its counts and the corrected command."
+    },
+    {
+      "n": 17,
+      "heading": "Diagnose From the Evidence",
+      "line": 1003,
+      "lang": "text",
+      "sha256": "60a76cf51f108dbef0a199e371b48e6611e33ea8a1c0a25dbde8139753f6f2b8",
+      "run": "skip",
+      "reason": "Transcript for a diagnosis card, not a command block. Block 13 verifies its empty result and the corrected command."
+    },
+    {
+      "n": 18,
+      "heading": "Cleanup",
+      "line": 1028,
+      "lang": "bash",
+      "sha256": "b28835935f9464c9c387f6777b9b7fbe568bd709171bb6751c5cef742c7ae429",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e ~/investigation && test ! -e ~/cli-practice"
+      ]
+    }
+  ]
+}
