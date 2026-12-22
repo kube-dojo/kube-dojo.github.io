@@ -1,8 +1,10 @@
-# KubeDojo Site Design v1 — Cloud Atlas with Kube Isles Switch
+# KubeDojo Site Design v2 — Cloud Atlas with Kube Isles Switch
 
-- **Version:** `1` (reconstructed canonical record; tracks versioning alongside `#4524`)
+- **Version:** `2` (reconstructed canonical record; tracks versioning alongside `#4524`)
+- **Change note (v2, 2026-12-22):** adds the preview-only rule (build-time flag, flag-off production, owner-visible preview build, owner-GO cutover) to §2, §3, §10 and §11, with consistency edits in §1, §6–§8; no other design decision changed. Consequence: Card 1's lab-count correction reaches the live site only at the cutover.
+- **Change note (v2, council conditions, 2026-12-22):** folds in the council's six conditions (`#4773`): evidence bound to what ships, preview checks on the built output, flag-off comparison matching today's deploy, production deploys only from `main`, card split rule, and the §6 lab-count contradiction; also corrects two contrast minimums in §4.
 - **Tracking issue:** `kube-dojo/kube-dojo.github.io#4773` (parent epic `#2272`; supersedes planning record `learn-ukrainian/learn-ukrainian.github.io#13904`)
-- **Status:** Reconstructed from surviving 2026-12-12 design outputs and council reviews (`APPROVE` on round-3 corrected packet); awaits designated approval (`AC-03` on `#4773`) before Card 1 implementation starts.
+- **Status:** Reconstructed from surviving 2026-12-12 design outputs and council reviews (`APPROVE` on round-3 corrected packet, which covered the v1 design only). The council approved v2 on 2026-12-22 with six conditions, recorded on `#4773` (`AC-03`); this text carries them, and the build cards are filed from it.
 - **Verified baseline commit:** `085a68a97` (`origin/main`, 2026-12-20; Astro `^7.4.14`, Starlight `^0.43.2`, `axe-core` `4.14.1`)
 - **Offline prototype:** [`prototype/index.html`](prototype/index.html) (8 HTML pages + shared CSS/JS, zero external requests)
 
@@ -17,7 +19,7 @@ The original 2026-12-12 `design.md` (`sha256: 2692a0b0...`), `issues.md`, and se
 3. Three rounds of independent council review (Claude Opus 5.5 and Gemini 4 Neon High), culminating in a round-3 `APPROVE` verdict that froze the dark-mode tokens, 24-state matrix, positional v1 data shard schema, Starlight responsive header contract, storage/reset schema, Daily Dojo manifest and invariants, deferred SVG mounting, and serialized 7-card delivery order.
 4. Direct live verification of all repository inventories, component lines, and contrast math against `origin/main` (`085a68a97`).
 
-No published site pages (`src/content/docs/**` or `src/pages/**`) are modified by this design commit. Implementation proceeds only through the seven ordered issues filed under `#2272` after designated approval (`#4773` AC-03).
+No published site pages (`src/content/docs/**` or `src/pages/**`) are modified by this design commit. Implementation proceeds only through the seven ordered card issues filed under `#2272` after designated approval (`#4773` AC-03), with Card 1 delivered as at least two PRs (1a, 1b and any further split, §11), followed by a separate cutover step that needs the owner's present-tense GO (§11).
 
 ---
 
@@ -35,6 +37,7 @@ KubeDojo presents one curriculum in two switchable study modes:
 3. **Explicit, reversible credit:** Opening a Killercoda lab in a new tab never awards completion credit; the UI clearly notes that Killercoda runs externally and restarts a fresh environment on return. Every reading mark and lab mark is reversible and updates the UI **only after** `localStorage` confirms the write.
 4. **No gamification gates:** No locked islands, no points, and no new streaks introduced by Cloud Atlas or Kube Isles. Daily Dojo's existing streak counter (`src/components/daily/DailyPackView.astro`) stays untouched on `/daily/`.
 5. **Visibly distinct states everywhere:** Every reading, split-module, lab, Daily Dojo, and editorial state has its own non-color-only label, icon, border/fill treatment, forced-colors styling, and screen-reader announcement. Issue `#4734` (closed) fixed the local API only; public-site sidebar (`Sidebar.astro` green-only `✓`) and part/lesson state displays are delivered by Cards 3–5.
+6. **Preview only until the owner's cutover GO:** Every learner-visible change from Cards 1–7 renders only when the build-time flag `KUBEDOJO_DESIGN_PREVIEW` is on. The flag is off in the production Pages build (`.github/workflows/deploy.yml`), so landing a card leaves the live site's learner-visible output unchanged (checked per card by G6, §10). The owner reviews the new design on a preview build of the same commit with the flag on, published as a GitHub Actions workflow artifact (no new server; see §3 "Design preview flag and preview build"). The public cutover is one flag flip that needs the owner's present-tense GO at that moment; no lane, card or driver takes it, and an approval recorded earlier (this document, a card, an issue) never stands in for it.
 
 ---
 
@@ -78,6 +81,22 @@ Verified repository inventory at `origin/main` (`085a68a97`):
 - Visual markers are strictly bounded so large parts (e.g., 73-chapter `ai-history` or multi-level Platform Toolkits) never overflow: render at most **10 lesson lights** and **8 lab buoys**, paired with exact text counts (`X of Y lessons`, `A of B labs`).
 - **Deferred SVG mounting (`src/assets/isles.svg?no-inline`):** Import with Vite's `?no-inline` query so Card 7 does not touch `astro.config.mjs`. Fetch once on first Kube Isles activation, parse strictly as `image/svg+xml` (rejecting parse errors, scripts, or foreign elements), import `<defs>` once into a document-local `aria-hidden="true"` `<svg>`, and reference symbols by local fragment (`#land1`, `#horizon`) so `[data-theme='dark']` CSS custom properties on `<stop>` elements remain live. Missing or failed SVG loads degrade gracefully to Cloud Atlas framing without hiding route text or controls.
 
+### Design preview flag and preview build (binding for Cards 1–7)
+
+Verified at `e276d338d` (2026-12-22): this repository's Pages site (`https://kube-dojo.github.io/`, build type `workflow`) is deployed only by `.github/workflows/deploy.yml`, which runs on push to `main` and also accepts `workflow_dispatch` with no main-ref condition in the file (Card 1a adds one, below), and `actions/deploy-pages` (pinned `v5.0.1`) documents its `preview` input as alpha and "not available to the public". A repository has one Pages site, so any deployment from a card branch would replace production; per-PR Pages previews are therefore not available. Two other routes are rejected: a subpath preview inside the live site (for example `/preview/`) would change the production artifact, publish the preview to every visitor, and the root-absolute links in lesson Markdown would lead out of the preview; a project site from a second repository would need a new repository (an owner decision) and would sit under a subpath with the same link breakage. Being public is not a reason against it: any signed-in GitHub user can download this repository's preview artifacts too.
+
+- **Where the flag lives (Card 1a):** `astro.config.mjs` resolves the flag once from the build environment variable `KUBEDOJO_DESIGN_PREVIEW`: unset means the committed default, which is **off** until the cutover; `1` means on; `0` means off; any other value fails the build. No other file reads the environment variable. The resolved boolean selects everything a card adds to the built site: Starlight `components` overrides and `customCss` entries, a Vite alias for layouts, components and scripts imported outside Starlight overrides (`Homepage.astro`, the `Head.astro` pre-paint script, components mounted from content pages such as `progress.mdx`), injected routes (`scripts/progress-integration.mjs` today injects `/progress-catalog.json` unconditionally; the Card 1 shards, lab triples and Daily manifest are injected only with the flag on), and a compile-time constant for client scripts.
+- **Production entry points (Card 1a):** both jobs of `deploy.yml` run only when `github.ref` is `refs/heads/main`, for `push` and `workflow_dispatch` alike. A guard test, in the same file as the test that pins the committed default, fails when either job lacks that condition or when `deploy.yml` or the npm `build` script sets `KUBEDOJO_DESIGN_PREVIEW`.
+- **The rule for every file that reaches `dist/`:** with the flag off, its built output stays byte-identical to `main` before the card, as G6 compares it. A card never edits such a file in place in a way that changes flag-off output: it reaches the change through a flag-selected counterpart whose flag-off branch renders today's output. This covers Starlight overrides and layouts, client scripts and the storage modules they bundle (`LabProgress.ts` via `LabBanner.astro` and `LabProgressBar.astro`, `progress-tracker.ts`, `progress-actions.ts`, `daily-player.ts`), `custom.css`, content pages (`progress.mdx`), `src/pages/**` and `public/**`. Rendering a component conditionally is not enough when its import still carries styles or scripts into the build. G6's flag-off comparison is the check; the mechanism is guidance. Code that never reaches `dist/` (tests, the Budget B harness, measurement scripts) needs no flag.
+- **How the preview build is produced (Card 1a):** a new workflow `.github/workflows/design-preview.yml`, written under the tracked rule `agents_extensions/claude/rules/github-actions-security.md` (SHA-pinned `uses:` reusing the repository's existing pins: `actions/checkout` and `actions/setup-node` as in `deploy.yml`, `actions/upload-artifact` `v7.0.2` as in `rebind-smoke-report.yml`; workflow `permissions: contents: read`, plus `pull-requests: read` on the `push` job only; `persist-credentials: false`; no inputs; no Pages or OIDC scope; `uvx zizmor --offline --strict-collection .github/` clean). It never deploys. Curriculum, Daily Dojo, redirect, sidebar and live-fix PRs change production output on purpose, so the workflow runs **only for design-card PRs**, marked with the repository label `design-card` (created by Card 1a; every card PR from 1a to 7 carries it). It is **not** a required check, because a conditional required check blocks unrelated PRs (`build-check.yml` header); G6 instead requires each card PR to link its green run, so a card PR without the label has no G6 evidence and cannot land.
+  - **Flag-off comparison (G6):** each flag-off build reproduces `deploy.yml`: a fresh full-history checkout of its own (`fetch-depth: 0`, as `deploy.yml` and `build-check.yml` use since `#4816`), `npm ci` plus the allow-listed native rebuild, no shared Astro cache, and `KUBEDOJO_DESIGN_PREVIEW` **unset** (so a changed committed default shows up as a difference). Known history- and time-dependent input: `/status/` and `/uk/status/` (`PublicStatusPage.astro` runs `git blame` and `git log --since="2 weeks ago"`, and prints the build time in one `<time … data-kd-generated>` element). The comparison normalises only that element, only on those two pages, and Card 1a records it in its determinism proof. No normalisation may rename hashed `_astro/*` assets or drop content without comparing its bytes.
+  - On `pull_request` (`types: [opened, synchronize, reopened, labeled]`, job condition: the PR carries `design-card`): compares the flag-off builds of `refs/pull/N/merge^1` and `refs/pull/N/merge`, then builds the merge commit with the flag on and, before that `dist/` is replaced, runs on it `scripts/check_site_health.py --dist-only dist`, `tests/public-status-e2e.mjs`, `tests/daily-e2e.mjs`, `tests/timeline-render-e2e.mjs` and the accessibility and budget harnesses that exist at that head (each card wires the harness it adds into this workflow). The run summary names the base, head and tested merge SHA. The evidence is void when the base moves: landing needs a run whose base is the current `main` (re-adding the label starts a new run without moving the head). It uploads no artifact.
+  - On `push` to `main`: a first step looks up the pull request associated with every commit in `before..after` and stops (success, no builds) when none carries `design-card`; otherwise it compares, for each design-card commit C and not only the last, the flag-off builds of `C^1` and `C`: the after-landing record that the card left production unchanged. No `concurrency` group may cancel a push run. The run goes beside `deploy.yml` and cannot stop a leak, so when the comparison is red the integration owner reverts that commit at once; the revert restores production, needs no GO, and its PR carries no `design-card` label.
+  - On `workflow_dispatch` (on `main` or a card branch; available only once Card 1a has put the workflow on `main`): builds `github.sha` with the flag on and uploads `dist/` as the workflow artifact `design-preview-<sha>` with `retention-days: 7`. The owner downloads it from the run page or with `gh run download <run-id> --repo kube-dojo/kube-dojo.github.io --name design-preview-<sha>`, unzips it and serves it on their own machine with any static file server, for example `python3 -m http.server 8080 --bind 127.0.0.1 --directory <unzipped-dir>`. It must be served at the root so the site's root-absolute links work; opening files directly (`file://`) does not work, and the local server shows its own 404 page instead of the site's. The preview's `localStorage` belongs to the local origin, so it never touches a learner's live-site progress, and the self-hosted counter (`public/count.js`) skips localhost.
+  - **Cost (`deploy.yml` run `50921113904`):** the build job (checkout, `npm ci`, build, artifact upload) took 4 min 19 s and its Pages artifact is 167,935,326 B. Only design-card PRs pay this: a card PR run is three builds plus the browser checks; the `push` run is two builds per landed design-card commit (other pushes stop after the label lookup); a dispatch run is one build and one artifact. GitHub's billing documentation lists standard GitHub-hosted runners in public repositories as free. Whether artifact storage in a public repository is billed is not stated in the documentation read; Card 1a confirms it before the first dispatch run and keeps `retention-days: 7` either way.
+- **Cutover (after Card 7, owner GO only):** one commit that flips the committed default in `astro.config.mjs` to on (with the unit test that pins it, which runs on every PR in the required `Unit tests (vitest)` check), so production, PR CI and local builds switch together and `deploy.yml` stays unchanged. claude-cto opens and lands it only after recording the owner's present-tense GO; the record names the SHA of the preview artifact the owner reviewed, the PR links the record at its exact head, and the pinning test's failure message names the requirement. The GO replaces no gate: the cutover PR still needs an independent exact-head review and green CI. Any other PR that changes the committed default fails the pinning test; one that sets the flag in `deploy.yml` fails the guard test; one that also edits either test fails G6 (as a card) and is refused in review. The cutover commit also retires the flag-off comparison in `design-preview.yml`, since production is then the flag-on build. Its rollback is the revert of that one commit, prepared alongside it; every card that changes a stored format proves rollback safety with a test that runs the legacy reader on new-format records (for example legacy `LabProgress.ts`, whose `LabEntry.status` knows only `started` and `completed`, on Card 1b's undo records). Removing the flag and the superseded legacy files is a separate follow-up issue filed after the cutover, never part of the flip.
+- **Open items for Card 1a (not yet proven in this repository):** whether two builds of the same commit are byte-identical (G6 depends on it; if not, Card 1a lists every non-deterministic file and the normalisation it applies, within the limits above); the public-repository artifact storage question above. Card 1's corrected lab counts (§6) also render only with the flag on, so the 8 live count mismatches and the `PageTitle.astro:31` substring bug stay on the live site until the cutover unless claude-cto files a separate live bug fix outside this design.
+
 ---
 
 ## 4. Semantic Token System and WCAG 2.2 AA Contrast
@@ -104,13 +123,13 @@ Both modes ship full light and dark palettes keyed by `html[data-mode='atlas'|'i
 
 ### Verified contrast minimums across all 4 palettes
 
-Measured programmatically across all 96 palette pairs:
+Recomputed on 2026-12-22 from the token table above with the WCAG relative-luminance formula; text and `line` pairs are measured on `paper`, `panel` and `soft`:
 
 | Category | WCAG 2.2 AA Floor | Measured Minimum |
 |---|---:|---:|
-| Normal text (`ink`, `sub`, `muted`, `blue`, `deep`, status fg/bg) | 4.50 : 1 | **6.26 : 1** |
+| Normal text (`ink`, `sub`, `muted`, `blue`, `deep`, status fg/bg) | 4.50 : 1 | **5.86 : 1** (Isles Light `muted` on `soft`) |
 | On-fill button text (`on-fill` on `blue`/`deep`) | 4.50 : 1 | **7.34 : 1** |
-| Non-text UI boundaries (`line`, status borders, meters) | 3.00 : 1 | **4.10 : 1** |
+| Non-text UI boundaries (`line`, status borders, meters) | 3.00 : 1 | **3.77 : 1** (Atlas Light `line` on `soft`) |
 | Focus ring (`focus` on `paper`/`panel`) | 3.00 : 1 | **6.77 : 1** |
 | Chart / SVG frames (`chart-frame` on `paper`/`panel`) | 3.00 : 1 | **5.86 : 1** |
 
@@ -165,7 +184,7 @@ In `PartList.astro`, `CourseMap.astro`, and `Sidebar.astro`:
 
 At `085a68a97`, `src/components/labTrackMap.ts` has **8 count mismatches** (`k8s/cka/part2-workloads-scheduling` 9 vs 8, `k8s/cka/part4-storage` 5 vs 4, `k8s/ckad/part5-networking` 3 vs 2, `k8s/cks/part1-cluster-setup` 5 vs 4, `k8s/cks/part2-cluster-hardening` 5 vs 4, `k8s/cks/part3-system-hardening` 4 vs 3, `k8s/cks/part5-supply-chain-security` 4 vs 3, `prerequisites/zero-to-terminal` 5 vs 3), **1 missing section** (`linux/foundations/container-primitives`, 4 actual labs), and a substring-match bug in `PageTitle.astro:31` (`pathname.includes(k)` collides `'linux/operations'` with child sections).
 
-Card 1 removes hardcoded counts and derives lab IDs and durations per **exact section path** from `getCollection('docs')` at build time.
+With the flag on, Card 1b derives lab IDs, counts and durations per **exact section path** from `getCollection('docs')` at build time and does not read `labTrackMap.ts`. The flag-off build keeps `labTrackMap.ts` and its counts unchanged until the post-cutover cleanup removes the file (§3).
 
 ### Positional v1 shard schema
 
@@ -191,7 +210,7 @@ Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 9
 | Home worst-case first-use payload | **≤ 8,448 B** | Resume shard + Daily manifest + Home scripts gzip-9 |
 | Idle main-thread budget (10 s trace) | **0 ms** | Zero page script execution, layout, or paint while idle |
 
-Card 1 delivers a reusable measurement script checked into the build harness so Cards 2–7 append exact numbers to the running Budget B ledger.
+Card 1 delivers a reusable measurement script checked into the build harness so Cards 2–7 append exact numbers to the running Budget B ledger. Budget B is measured on the preview build (flag on) against the flag-off `dist/` of the same commit, which G6 keeps equal to production.
 
 ---
 
@@ -201,7 +220,7 @@ Card 1 delivers a reusable measurement script checked into the build harness so 
 
 Card 2 enforces these exact layout rules:
 
-- **`> 84rem` (desktop):** `StudyMode.astro` mounts as a compact two-option toggle (`Cloud Atlas` | `Kube Isles`) inside `.kd-right`; raise or adjust the collapse breakpoint if measured desktop width exceeds `84rem`, updating `tests/header-overflow.test.ts` in the same PR.
+- **`> 84rem` (desktop):** `StudyMode.astro` mounts as a compact two-option toggle (`Cloud Atlas` | `Kube Isles`) inside `.kd-right`; raise or adjust the collapse breakpoint if measured desktop width exceeds `84rem`, updating `tests/header-overflow.test.ts` in the same PR so it covers both the legacy `Header.astro` (which it reads today) and the flag-selected header.
 - **`<= 84rem` (collapsed bar):** All controls maintain `>= 44×44 px` touch targets (`2.75rem`).
 - **`<= 50rem` (`<= 800px`) and `<= 30rem` (`320–480px`):**
   - Target Starlight's `button.sl-menu-button[popovertarget="starlight__sidebar"]` explicitly and reserve row-1 width so at least **148 px** remain for `Menu` at 320 px viewport width.
@@ -221,13 +240,13 @@ Card 2 enforces these exact layout rules:
 | `kubedojo-study-mode` | `{"v":1,"mode":"atlas"\|"isles"}` | Card 2 | Invalid JSON or unknown mode falls back to `"atlas"` without clobbering raw value; write failures surface accessible status alert. |
 | `kubedojo-last-place` | `{"v":1,"key":"<routeKey>","ts":<epochMs>}` | Card 4 | `key` validated against strict ASCII route-key grammar (`^[a-z0-9][a-z0-9/_.-]{0,511}$`, max 512 chars; max observed at `085a68a97` is 102 chars). Invalid records are ignored safely. |
 | `kubedojo-progress` | Existing `ProgressData` (`progress-state.ts`) | Existing | Unchanged format; upgraded UI read/write error handling. |
-| `kubedojo-labs` | Existing `LabProgress` (`LabProgress.ts`) | Card 1 | Upgraded from silent `catch` to typed `Result`, explicit reversible `undoCompleted`, and defined backup/import merge contract (never silently resurrects an undone lab over a newer explicit undo timestamp when exported/imported). |
+| `kubedojo-labs` | Existing `LabProgress` (`LabProgress.ts`) | Card 1 (in the flag-selected counterpart, §3) | Upgraded from silent `catch` to typed `Result`, explicit reversible `undoCompleted`, and defined backup/import merge contract (never silently resurrects an undone lab over a newer explicit undo timestamp when exported/imported). |
 | `kubedojo-daily-v1` | Existing `DailyProgressState` (`daily-state.ts`) | Existing / Card 6 | Read-only consumption by Starlight/Home (`D1`: `lastOutcome === 'correct'`; `D2`: due/missed). Whale sighting reflects whether the part currently has ≥ 1 unit with `lastOutcome === 'correct'` (clears if a later review marks all units in that part `'missed'`). |
 
 ### Lifecycle and `/progress/` reset scope
 
 - Every interactive script binds idempotently on `DOMContentLoaded` and `astro:page-load`, and listens for cross-tab `window.addEventListener('storage', ...)` events to re-render without reload.
-- In `src/content/docs/progress.mdx` and `src/scripts/progress-actions.ts` (owned by Card 4):
+- In `src/content/docs/progress.mdx` and `src/scripts/progress-actions.ts` (owned by Card 4, through flag-selected counterparts whose flag-off branch renders today's page, §3):
   - Relabel `#kd-clear-btn` from `"Reset All Progress"` to `"Reset reading marks"`.
   - Add an unchecked-by-default `"Also clear saved place"` checkbox in the confirmation flow.
   - Provide independent controls to clear saved place (`kubedojo-last-place`) and reset study mode (`kubedojo-study-mode`).
@@ -255,7 +274,7 @@ Card 2 enforces these exact layout rules:
 
 ## 10. Release Checks (G1–G6) and Verification Commands
 
-Every one of the seven build cards must satisfy **G1–G6** before landing:
+Every build card (1a, 1b and 2–7) must satisfy **G1–G6** before landing. G1–G6 are checked on the **preview build** (the card's merge commit built with `KUBEDOJO_DESIGN_PREVIEW=1` by `.github/workflows/design-preview.yml`), each with the harnesses that exist at that head: Card 1a owes G1, G5 and G6 (its own flag and guard tests and the flag-off comparison) and adds no learner-visible change to check under G2–G4; the Budget B harness (G3) arrives with Card 1b; Card 2, which introduces the modes and themes, adds the site-wide G2 `axe-core` sweep (today `axe-core` runs only in `tests/daily-e2e.mjs` and `tests/timeline-render-e2e.mjs`). G6 also checks that the production build with the flag off is unchanged. The required PR check `Astro build (render + schema)` keeps building the production configuration (flag off).
 
 | Gate | Requirement |
 |---|---|
@@ -264,7 +283,7 @@ Every one of the seven build cards must satisfy **G1–G6** before landing:
 | **G3 — Budget B Performance & Idle Hygiene** | Cumulative route additions ≤ 25 KiB gzip-9 total and ≤ 15 KiB gzip-9 script + data; shard/manifest ceilings met; 0 ms idle script/layout/paint over 10 s; `/daily/` zero analytics (`#3919`) and closed-book gate (`#4417`) intact. |
 | **G4 — Visibly Distinct States & Honest Storage** | Automated test per applicable state asserts distinct label/icon/class and fails if blank or collapsed to done; no credit without confirmed storage write; storage failure alert verified; cross-tab `storage` and `astro:page-load` verified. |
 | **G5 — Locale & Content Integrity** | Zero edits to lesson markdown or Zod schema; EN + UK parity via shared UI strings; new/changed Ukrainian copy verified with `verify-ukrainian` + `sources` MCP by a P2 Ukrainian seat; EN-only Daily links clean on `/uk/`. |
-| **G6 — Build, Tests & Cross-Family Gate** | `npm run build`, `npm test`, `npm run lint`, `tests/daily-e2e.mjs`, `tests/timeline-render-e2e.mjs`, `tests/header-overflow.test.ts`, and `.venv/bin/python -m pytest` pass; exact-head cross-family `APPROVE` and green CI Gate + merge-group CI recorded. |
+| **G6 — Build, Tests & Cross-Family Gate** | `npm run build`, `npm test`, `npm run lint`, `scripts/check_site_health.py --dist-only dist`, `tests/public-status-e2e.mjs`, `tests/daily-e2e.mjs`, `tests/timeline-render-e2e.mjs`, `tests/header-overflow.test.ts`, and `.venv/bin/python -m pytest` pass; exact-head cross-family `APPROVE` recorded and the five required checks on `main` green at that head (`Incident dedup gate`, `Site health link check`, `Astro build (render + schema)`, `Unit tests (vitest)`, `Unit tests (pytest)`; `main` has no merge queue today). Build and tests pass with the flag on and with it off; the card PR links the green `design-preview.yml` run for its exact head and names that run's base, head and tested merge SHA; the evidence is void when the base moves (§3). **Production unchanged:** the production build (flag off) of the card's merge commit is byte-identical, file for file under `dist/`, to the flag-off build of its first parent (`main` before the card), as compared by `design-preview.yml` (§3), with the green `push` comparison of the landed commit linked after landing; a red one means an immediate revert (§3). The only allowed differences are the build-time element on the two status pages and files Card 1a recorded as non-deterministic, under its recorded normalisation; any other HTML, CSS, JS, JSON or asset difference fails G6. No card sets the flag in `deploy.yml` or changes its committed default. |
 
 ### Verification commands
 
@@ -273,9 +292,13 @@ Every one of the seven build cards must satisfy **G1–G6** before landing:
   - Gzip-9 budget check: `gzip -9 -c docs/design/prototype/<page>.html docs/design/prototype/shared.css docs/design/prototype/shared.js | wc -c` ≤ 25,600 bytes per page.
   - Headless Chrome + `axe-core` sweep across all 8 HTML pages × `{atlas, isles}` × `{light, dark}` × `{320, 360, 768, 1280}px`: 0 console errors, 0 page errors, 0 external network requests, 0 horizontal overflow, 0 `axe-core` violations, reduced-motion hides `#replay`, storage failure surfaces `#storage-warn` without mutating state.
 - **Production verification (Cards 1–7):**
-  - `npm run build`
+  - `npm run build` (production configuration, flag off) and `KUBEDOJO_DESIGN_PREVIEW=1 npm run build` (preview); prefer the `design-preview.yml` run to local full builds on a shared machine
+  - G6 production unchanged: `diff -r` of the base and merge-commit flag-off `dist/` trees (run by `design-preview.yml`)
   - `npm test`
   - `npm run lint`
+  - On the built `dist/`, before it is replaced: the next four commands
+  - `.venv/bin/python scripts/check_site_health.py --dist-only dist`
+  - `node tests/public-status-e2e.mjs`
   - `node tests/daily-e2e.mjs`
   - `node tests/timeline-render-e2e.mjs`
   - `.venv/bin/python scripts/check_site_health.py --base-ref origin/main`
@@ -284,25 +307,30 @@ Every one of the seven build cards must satisfy **G1–G6** before landing:
 
 ### NOT CHECKED (explicit limitations of this design commit)
 
-- Physical low-end mobile device CPU/memory profiling (deferred to post-Card-7 live testing).
+- Physical low-end mobile device CPU/memory profiling (deferred to the preview build after Card 7, before the cutover, and repeated live after it).
 - Full manual WCAG 2.2 AA conformance with NVDA, VoiceOver, and TalkBack (automated `axe-core`, contrast, keyboard, focus, and DOM accessibility semantics are checked; human screen-reader evaluation remains mandatory during Cards 2–7 and the pre-Card-7 new-reader check).
 - Live Killercoda session persistence behavior across browser sessions (treated conservatively as non-persistent; copy states the environment restarts).
-- Production Astro build byte deltas (no production page is built in this PR; measured live in Cards 1–7 via Card 1's Budget B harness).
+- Preview build byte deltas (no page is built in this PR; measured in Cards 1–7 on the preview build via Card 1's Budget B harness; the flag-off production delta must be zero under G6).
+- The preview flag and `design-preview.yml` are named here, not built: build determinism, the flag-off comparison and public-repository artifact storage stay unproven until Card 1a (§3).
 
 ---
 
 ## 11. Serialized Build Sequence (Cards 1–7)
 
-Implementation is strictly serialized (`1 → 2 → 3 → 4 → 5 → 6 → pre-Card-7 reader check → 7`) because `Homepage.astro`, `PageTitle.astro`, `Sidebar.astro`, and `custom.css` are shared across cards. Every card stays under the 20-file PR ceiling:
+Implementation is strictly serialized (`1a → 1b → 2 → 3 → 4 → 5 → 6 → pre-Card-7 reader check → 7 → owner preview review → cutover`) because `Homepage.astro`, `PageTitle.astro`, `Sidebar.astro`, and `custom.css` (and their flag-selected preview counterparts) are shared across cards. Every card renders its learner-visible change only with the flag on (§2 invariant 6) and stays under 20 files: each card is re-estimated when it is filed, and at 20 or more files it is split into serialized parts (Cards 1b, 3, 4 and 6 are at risk). Every part carries the `design-card` label and meets G1–G6, and the next card depends on the last part. Card 1 is at least two PRs (1a, 1b) because the flag and the preview workflow would take its 19 files over the ceiling:
 
 | Card | Scope summary | Depends on | Est. owned files |
 |---|---|---|---:|
-| **Card 1** | Course order, positional v1 shards, build-time lab truth (replacing `labTrackMap.ts`), active Daily manifest, `LabProgress.ts` typed `Result` + undo, Budget B harness | `#4773` AC-01 merged + AC-03 approval | 19 |
-| **Card 2** | Study mode shell (`Cloud Atlas` / `Kube Isles`), pre-paint `Head.astro` hydration, responsive Starlight header & `Sidebar.astro` close button, 2×2 light/dark tokens, shared EN/UK UI strings | Card 1 | 13 |
+| **Card 1a** | Preview flag `KUBEDOJO_DESIGN_PREVIEW` resolved in `astro.config.mjs` (committed default off, pinned by a test), `deploy.yml` restricted to `main` with a guard test against a production flag override, and `.github/workflows/design-preview.yml` (flag-off base/merge-commit comparison and flag-on checks on PRs; flag-on `dist/` artifact on `workflow_dispatch`); build-determinism proof and artifact-storage check (§3) | `#4773` AC-01 merged + AC-03 approval | 6 |
+| **Card 1b** | Course order, positional v1 shards, build-time lab truth (instead of `labTrackMap.ts` with the flag on), active Daily manifest, `LabProgress.ts` typed `Result` + undo, Budget B harness; shards, triples, manifest and corrected counts emitted only with the flag on, through flag-selected counterparts (§3), with the legacy-reader rollback test | Card 1a | 19 (v1 estimate, before the counterparts; split expected) |
+| **Card 2** | Study mode shell (`Cloud Atlas` / `Kube Isles`), pre-paint `Head.astro` hydration, responsive Starlight header & `Sidebar.astro` close button, 2×2 light/dark tokens, shared EN/UK UI strings | The last split part of Card 1b | 13 |
 | **Card 3** | 24-state presentation matrix across `CourseMap`, `PartList`, `PageTitle`, `Sidebar` (replacing green-only `✓`), and `study-status.ts`; sibling `aria-describedby` chips + mutation test | Card 2 | 18 |
-| **Card 4** | Home resume hero (`Homepage.astro`), frozen `kubedojo-last-place` storage, and `/progress/` (`progress.mdx` + `progress-actions.ts`) scoped reset controls | Card 3 | 17 |
+| **Card 4** | Home resume hero (`Homepage.astro`), frozen `kubedojo-last-place` storage, and `/progress/` (`progress.mdx` + `progress-actions.ts`, through flag-selected counterparts) scoped reset controls | Card 3 | 17 |
 | **Card 5** | Lesson reading, lab panel (`#kd-lab`), and inline finish (`#kd-finish`) polish with all 5 accessibility/storage guardrails | Card 4 | 11 |
 | **Card 6** | Daily Dojo return path, Home due-review card, and Starlight saved-outcome hook (`D1`/`D2`), preserving zero analytics (`#3919`) and closed-book gate (`#4417`) | Card 5 | 19 |
 | **Card 7** | Kube Isles deferred SVG sprite (`src/assets/isles.svg?no-inline`), deterministic 4-landmark archipelago across 138 parts, bounded lights/buoys, lighthouse/pier/whale cues | Card 6 + pre-Card-7 new-reader check | 13 |
+| **Cutover** (not a card) | One commit flipping the committed default of `KUBEDOJO_DESIGN_PREVIEW` to on and retiring the flag-off comparison (§3), with its prepared revert; removing the flag and legacy files afterwards is filed separately | Card 7 merged with G1–G6 green, the pre-Card-7 new-reader check done on the preview build, the owner's review of the `main` preview artifact, the owner's present-tense GO recorded by claude-cto at that moment with that artifact's SHA, an independent exact-head review and green CI | 3 (`astro.config.mjs`, its pinning test, `design-preview.yml`) |
 
-Full issue-ready specifications (outcomes, acceptance criteria, non-goals, denominators, verify commands, and G1–G6 checks) are delivered separately to `claude-cto` as `cards.md` for filing under `#2272`.
+The pre-Card-7 new-reader check and the owner's review run on the preview build of `main` (the `design-preview.yml` dispatch artifact), never on the live site. The KubeDojo coordinator runs the reader check with at least one person who has not worked on the design or seen the preview; it passes when that reader, unaided and at both phone and desktop width, resumes a lesson, says which lessons are read, in progress and unread, marks a lesson read and undoes it, and opens a lab knowing that its environment restarts. Any failed task is fixed and rechecked before Card 7 starts. No lane takes the cutover step; claude-cto lands it only after recording the owner's present-tense GO.
+
+Full issue-ready specifications (outcomes, acceptance criteria, non-goals, denominators, verify commands, and G1–G6 checks) are delivered separately to `claude-cto` as one issue body per card, regenerated from this version, for filing under `#2272`; the v1 `cards.md` is superseded.
