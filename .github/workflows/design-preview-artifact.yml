@@ -1,0 +1,56 @@
+name: Design preview artifact
+
+# Builds the new site design from `main` and keeps it for 7 days as an artifact, so that the
+# owner can open it on their own computer (docs/design/design.md §3). It never deploys.
+# It runs only by hand and only for `main` (guarded by tests/design-preview-flag.test.ts).
+# It uses no cache and nothing from design-preview.yml, which builds code from pull requests.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Build the preview for download
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '22.23.4'
+          package-manager-cache: false
+
+      - name: Build with the flag on
+        run: |
+          npm ci
+          npm rebuild esbuild sharp --ignore-scripts=false
+          KUBEDOJO_DESIGN_PREVIEW=1 npm run build
+
+      - name: Upload the preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: design-preview-${{ github.sha }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Say how to open it
+        run: |
+          {
+            echo "Preview of \`$GITHUB_SHA\`. To open it on your own computer:"
+            echo
+            echo '```bash'
+            echo "gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name design-preview-$GITHUB_SHA --dir design-preview"
+            echo "python3 -m http.server 8080 --bind 127.0.0.1 --directory design-preview"
+            echo '```'
+            echo
+            echo "Then open http://127.0.0.1:8080/ in a browser."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,230 @@
+name: Design preview
+
+# Keeps the new site design out of the live site until the owner's GO
+# (docs/design/design.md §3 and §10 G6). It never deploys.
+#
+#   pull_request       a PR labelled `design-card`: the flag-off build must be the same
+#                      before and after the PR, then the flag-on build is checked.
+#   push to main       every landed design commit: the same flag-off comparison again.
+#
+# The preview that the owner downloads comes from design-preview-artifact.yml, so code from
+# pull requests never shares a workflow with it.
+#
+# Not a required check: it runs only for design PRs, and a required check that does not
+# run blocks every other PR. There is no `concurrency` group, so no run cancels another.
+# Labels, titles and branch names never reach a shell command, and nothing here saves to
+# the npm cache, which deploy.yml reads.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Fixes the two commits once: the tip of main and the PR head. Every later step uses these
+  # full SHAs. GitHub's own merge commit (github.sha) is not used: after main moves it can keep
+  # the old base for 12 hours, also when the label is added again.
+  pull-request:
+    name: Resolve the pull request's two commits
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-card')
+    runs-on: ubuntu-latest
+    outputs:
+      pairs: ${{ steps.pairs.outputs.pairs }}
+    steps:
+      - name: Resolve base and head
+        id: pairs
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          jq -nc --arg base "$base" --arg commit "$HEAD_SHA" '[{base: $base, commit: $commit}]' | sed 's/^/pairs=/' >> "$GITHUB_OUTPUT"
+
+  landed:
+    name: Find landed design commits
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pairs: ${{ steps.pairs.outputs.pairs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # Checks every first-parent commit of the push, not only the last one. A commit whose
+      # pull request cannot be found fails the run: nobody knows whether it is a design commit.
+      - name: Look up the pull request of every pushed commit
+        id: pairs
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commits=$(git rev-list --first-parent --reverse "$BEFORE..$AFTER")
+          if [ -z "$commits" ]; then
+            echo "::error::The push contains no commit, so nothing was compared."
+            exit 1
+          fi
+          pairs='[]'
+          unknown=0
+          for commit in $commits; do
+            for attempt in 1 2 3 4 5; do
+              # The lookup can lag behind the push, so an empty or failed answer is asked again.
+              labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" \
+                --jq 'map(select(.merged_at != null and .base.ref == "main")) | if . == [] then "" else map(.labels[].name) | tojson end') || labels=''
+              if [ -n "$labels" ] || [ "$attempt" = 5 ]; then break; fi
+              sleep 15
+            done
+            if [ -z "$labels" ]; then
+              echo "::error::No merged pull request found for $commit."
+              echo "- \`$commit\`: no merged pull request found" >> "$GITHUB_STEP_SUMMARY"
+              unknown=1
+            elif jq -e 'index("design-card") != null' <<< "$labels" > /dev/null; then
+              base=$(git rev-parse --verify "$commit^1")
+              echo "- \`$commit\`: design commit, to be compared with \`$base\`" >> "$GITHUB_STEP_SUMMARY"
+              pairs=$(jq -c --arg base "$base" --arg commit "$commit" '. + [{base: $base, commit: $commit}]' <<< "$pairs")
+            else
+              echo "- \`$commit\`: not a design commit" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [ "$pairs" = '[]' ]; then
+            echo "**Compared nothing:** no design commit was found in this push. This run is not G6 evidence." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "pairs=$pairs" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$unknown"
+
+  # Two flag-off builds, each in its own fresh checkout with full history and its own
+  # node_modules, so they share no Astro cache. The build steps are those of deploy.yml.
+  compare:
+    name: Compare the flag-off builds
+    needs: [pull-request, landed]
+    if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: ${{ fromJSON(needs.pull-request.outputs.pairs || needs.landed.outputs.pairs) }}
+    steps:
+      - name: Checkout the base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ matrix.pair.base }}
+          path: base
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The head of a fork's pull request is on no branch here. The action then fetches it by its SHA.
+      - name: Checkout the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ matrix.pair.commit }}
+          path: commit
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The merge GitHub would make, on the base fixed above. The base's date and a fixed name
+      # give the same SHA every time. Fails on a conflict, or when main already has the head.
+      - name: Merge the pull request into the base
+        if: github.event_name == 'pull_request'
+        id: merge
+        working-directory: commit
+        env:
+          BASE_SHA: ${{ matrix.pair.base }}
+          HEAD_SHA: ${{ matrix.pair.commit }}
+        run: |
+          git checkout -q --detach "$BASE_SHA"
+          date=$(git show -s --format=%cI "$BASE_SHA")
+          GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git -c user.name=design-preview -c user.email=design-preview@example.invalid \
+            merge -q --no-ff -m "Merge $HEAD_SHA into $BASE_SHA" "$HEAD_SHA"
+          base=$(git rev-parse --verify HEAD^1)
+          head=$(git rev-parse --verify HEAD^2)
+          [ "$base $head" = "$BASE_SHA $HEAD_SHA" ]
+          {
+            echo "| Commit | SHA |"
+            echo "|---|---|"
+            echo "| Base (tip of main when the run started) | \`$base\` |"
+            echo "| Head | \`$head\` |"
+            echo "| Tested merge | \`$(git rev-parse HEAD)\` |"
+            echo
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '22.23.4'
+          package-manager-cache: false
+
+      - name: Build the base (flag unset)
+        working-directory: base
+        run: |
+          npm ci
+          npm rebuild esbuild sharp --ignore-scripts=false
+          env -u KUBEDOJO_DESIGN_PREVIEW npm run build
+
+      - name: Build the commit (flag unset)
+        working-directory: commit
+        run: |
+          npm ci
+          npm rebuild esbuild sharp --ignore-scripts=false
+          env -u KUBEDOJO_DESIGN_PREVIEW npm run build
+
+      - name: Compare the two flag-off builds
+        run: |
+          base=$(git -C base rev-parse HEAD)
+          commit=$(git -C commit rev-parse HEAD)
+          { echo "Compared the flag-off builds of \`$base\` and \`$commit\`."; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
+          node commit/scripts/quality/design-preview-compare.mjs same base/dist commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the commit with the flag on
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: |
+          mv dist ../flag-off
+          rm -rf .astro node_modules/.astro node_modules/.vite
+          KUBEDOJO_DESIGN_PREVIEW=1 npm run build
+
+      - name: Check that no page disappeared
+        if: github.event_name == 'pull_request'
+        run: |
+          node commit/scripts/quality/design-preview-compare.mjs pages flag-off commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Python
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: commit/.python-version
+
+      - name: Check internal links in the preview
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: python3 -I scripts/check_site_health.py --dist-only dist
+
+      - name: Check recent changes on the preview's status pages
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: node tests/public-status-e2e.mjs
+
+      - name: Daily Dojo browser check on the preview
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: node tests/daily-e2e.mjs
+
+      - name: Timeline browser check on the preview
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: node tests/timeline-render-e2e.mjs

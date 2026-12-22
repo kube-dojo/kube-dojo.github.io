@@ -572,12 +572,14 @@ The client's search list starts with `drill.svc.cluster.local`, but the Corefile
 
 </details>
 
-Fix the Corefile at its owner, the `coredns` ConfigMap, then restart CoreDNS so the new Pods read it straight away, and rerun the contract until the DNS error is gone. `drill_recheck 6 28` waits while the contract still fails with either code the DNS fault produced:
+Fix the Corefile at its owner, the `coredns` ConfigMap, then restart CoreDNS so the new Pods read it straight away, wait until the old Pods are gone, and rerun the contract until the DNS error is gone. The wait matters: until an old Pod has gone, it can still answer a query from the broken Corefile, so one good answer would not prove that the next lookup works. `drill_recheck 6 28` waits while the contract still fails with either code the DNS fault produced:
 
 ```bash
 drill -n kube-system get configmap coredns -o yaml | sed 's/kubernetes cluster\.lokal /kubernetes cluster.local /' | drill -n kube-system replace -f -
+mapfile -t drill_old < <(drill -n kube-system get pods -l k8s-app=kube-dns -o name)
 drill -n kube-system rollout restart deployment/coredns
 drill -n kube-system rollout status deployment/coredns --timeout=180s
+drill -n kube-system wait --for=delete "${drill_old[@]}" --timeout=120s
 drill_recheck 6 28
 echo "Round 1 finished at $((SECONDS - drill_t0)) seconds"
 ```
