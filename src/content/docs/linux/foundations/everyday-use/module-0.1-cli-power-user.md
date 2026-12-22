@@ -510,7 +510,7 @@ grep "timeout" app.log deploy.log
 grep -r "db.example.com" tree/
 ```
 
-System logs often need more rights. On Ubuntu, `/var/log/syslog` can be read only by root and the group `adm`, so an ordinary user gets "Permission denied" and needs `sudo grep -i "error" /var/log/syslog`.
+System logs often need more rights. On an Ubuntu server, `/var/log/syslog` can be read by its owner `syslog`, the group `adm`, and root. Any other user gets "Permission denied" and needs `sudo grep -i "error" /var/log/syslog`.
 
 ### Context
 
@@ -560,8 +560,8 @@ The backslash in `\.conf$` makes the dot a real dot. In a `grep` pattern, a plai
 `grep` also filters the output of other commands:
 
 ```bash
-# What listens on port 22? (add sudo before ss to see the program names)
-ss -tln | grep ":22 "
+# What listens on port 22? (with sudo, ss also shows the program names)
+ss -tlnp | grep ":22 "
 
 # Is a package installed? (Debian and Ubuntu)
 dpkg -l | grep "openssh"
@@ -805,7 +805,7 @@ ls ~/investigation/logs/*.log
 The shell replaces the pattern with three names: `app.log`, `db.log` and `web.log`, each with its full path.
 </details>
 
-**Check:** this counts what is in the directory. Your list should have the same number of lines.
+**Check:** this counts what is in the directory. Your list should show the same number of names. In a wide terminal, `ls` can put several names on one line.
 
 ```bash
 ls ~/investigation/logs | wc -l

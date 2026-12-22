@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.1-cli-power-user.md",
-  "page_sha256": "bab1b5824e1947637e5cfbf030f81e4aad40b708f6f3324c271f210d969ab2ad",
+  "page_sha256": "972736852ea8326fb009e6e02824d5b302d577181370a65942abe5672c178f6b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
