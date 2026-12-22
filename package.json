@@ -40,7 +40,7 @@
     "undici": "^8.12.2",
     "source-map-js": "^1.2.2",
     "postcss-nested": "^7.0.2",
-    "postcss-selector-parser": "^7.1.6",
+    "postcss-selector-parser": "^7.2.1",
     "http-cache-semantics": "^4.3.0",
     "katex": "$katex",
     "picomatch": "$picomatch",
