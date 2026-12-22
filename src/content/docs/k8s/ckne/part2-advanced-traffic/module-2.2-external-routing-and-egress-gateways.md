@@ -228,7 +228,7 @@ Each row is one selected Pod and one destination. No row means that the selector
 <details>
 <summary>Reveal the answer</summary>
 
-They lose the bank. Cilium drops traffic to the policy's destinations when no node matches the gateway selector. That is the safer failure, since a fallback would send traffic from an address the bank does not expect. It also means that the gateway's label is now part of your node replacement procedure. The lab breaks the selector on purpose, so you can see what this outage looks like.
+They lose the bank. Cilium drops traffic to the policy's destinations when no node matches the gateway selector, and the agent's egress list shows `Not Found` as the gateway. That is the safer failure, since a fallback would send traffic from an address the bank does not expect. It also means that the gateway's label is now part of your node replacement procedure. The lab breaks the selector on purpose, so you can see what this outage looks like.
 
 </details>
 
@@ -865,7 +865,7 @@ for edgelab_try in {1..30}; do [[ $(edgelab_source 2>/dev/null) == "$EDGELAB_CP_
 echo "gateway restored: the server saw $(edgelab_source)"
 ```
 
-Expected results: `curl` times out, the server saw `''`, and the worker's egress list shows no usable gateway for the row. Restoring the selector brings the control-plane address back.
+Expected results: `curl` times out (exit code 28), the server saw `''`, and the worker's egress list still has the Pod's row, with `Not Found` in the `Gateway IP` column. Restoring the selector brings the control-plane address back.
 
 <details>
 <summary>Solution notes for Task 5</summary>
@@ -914,7 +914,7 @@ sleep 3
 edgelab -n mesh-lab logs client -c istio-proxy --tail=3
 ```
 
-Expected results: `istio-proxy` runs as an init container next to `istio-init`, and the request ends with `command terminated with exit code 56` and `HTTP 000`. The sidecar's access log names `BlackHoleCluster` with the response flag `UH`.
+Expected results: `istio-proxy` runs as an init container next to `istio-init`, and the request ends with `HTTP 000`: the sidecar accepted the connection and closed it without a response. `curl`'s exit code was 52 (empty reply) in some hosted runs and 56 (receive failure) in others, so do not build a diagnosis on it. The sidecar's access log names `BlackHoleCluster` with the response flag `UH`.
 
 Register the host, and then call a second name that is still unregistered.
 
@@ -954,10 +954,10 @@ Both `000` and `502` mean "blocked by `REGISTRY_ONLY`". Before the `ServiceEntry
 
 ### Task 7: Route Through the Istio Egress Gateway
 
-Four objects send the registered host through the gateway: the `ServiceEntry` you already have, a `Gateway` that opens a port on the egress gateway for the host, a `DestinationRule` for the gateway's Service, and a `VirtualService` with one rule for each leg.
+Four objects send the registered host through the gateway: the `ServiceEntry` you already have, a `Gateway` that opens a port on the egress gateway for the host, a `DestinationRule` for the gateway's Service, and a `VirtualService` with one rule for each leg. The `Gateway` lives beside the proxy it configures, and the two routing objects live beside the client.
 
 ```bash
-edgelab apply -f - <<EOF
+edgelab -n istio-system apply -f - <<EOF
 apiVersion: networking.istio.io/v1
 kind: Gateway
 metadata:
@@ -973,7 +973,8 @@ spec:
       protocol: HTTP
     hosts:
     - external.lab
----
+EOF
+edgelab -n mesh-lab apply -f - <<EOF
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
 metadata:

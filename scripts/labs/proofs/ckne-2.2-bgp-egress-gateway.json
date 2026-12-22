@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
-  "page_sha256": "fa91a4517276d68d1cb574be7c964642fc1f7885244259f96fbfab456d34649b",
+  "page_sha256": "3a1e4e98ab23d5553b37aed37adb1093a9f4ec8d746ea6265951b2b232fb439e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -214,6 +214,8 @@
       "run": "required",
       "expect_output": [
         "ciliumegressgatewaypolicy.cilium.io/pin-egress-client configured",
+        "exit code 28",
+        "Not Found",
         "gateway selector matches no node: the server saw ''",
         "gateway restored: the server saw 1"
       ],
@@ -250,7 +252,7 @@
       "run": "required",
       "expect_output": [
         "pod/client condition met",
-        "command terminated with exit code 56",
+        "command terminated with exit code 5",
         "BlackHoleCluster",
         "external.lab, not registered: HTTP 000",
         " UH "
@@ -282,11 +284,12 @@
       "heading": "Task 7: Route Through the Istio Egress Gateway",
       "line": 960,
       "lang": "bash",
-      "sha256": "a00d9388c5ed96ffa18db37feae649c378bb5d4563d3a6c366db2c9e1be19bac",
-      "statements": 7,
+      "sha256": "27af9e6e176fed30cfd8a75441cad4d5e20d89f9195a16c3acb3e89f7f9cf9f6",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "gateway.networking.istio.io/external-egress created",
+        "destinationrule.networking.istio.io/egressgateway-for-external-lab created",
         "virtualservice.networking.istio.io/external-lab-via-egress created"
       ],
       "verify": [
@@ -299,7 +302,7 @@
     {
       "n": 16,
       "heading": "Task 7: Route Through the Istio Egress Gateway",
-      "line": 1035,
+      "line": 1036,
       "lang": "bash",
       "sha256": "6a96cdc9a2d0cc6111972e944f04ea003068bf79f8745caf4cc824710c140199",
       "statements": 4,
@@ -314,7 +317,7 @@
     {
       "n": 17,
       "heading": "Task 7: Route Through the Istio Egress Gateway",
-      "line": 1046,
+      "line": 1047,
       "lang": "bash",
       "sha256": "01c4712596484982e00235fdde28be72d9aeed43f1277cf692391bb64c9628cc",
       "statements": 6,
@@ -331,7 +334,7 @@
     {
       "n": 18,
       "heading": "Task 8: Close the Bypass",
-      "line": 1085,
+      "line": 1086,
       "lang": "bash",
       "sha256": "554743382947c5645015a355d3f96d1a1dfa17557186e19dd4521ee92a518b11",
       "statements": 6,
@@ -348,7 +351,7 @@
     {
       "n": 19,
       "heading": "Task 8: Close the Bypass",
-      "line": 1102,
+      "line": 1103,
       "lang": "bash",
       "sha256": "59b551dce79c998a349802c529c53c327ed64e89c7eef252b663ddc5f833234c",
       "statements": 5,
@@ -367,7 +370,7 @@
     {
       "n": 20,
       "heading": "Task 8: Close the Bypass",
-      "line": 1147,
+      "line": 1148,
       "lang": "bash",
       "sha256": "e164496663175e9a5fa74d0f4dc036294a1b78ce564f9dad675c1dc3ea764829",
       "statements": 3,
@@ -386,7 +389,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1191,
+      "line": 1192,
       "lang": "bash",
       "sha256": "22417ac4de76aac7d99d6406b6480c24ea5fd01588fa8a5309e431991f16afc9",
       "statements": 2,
