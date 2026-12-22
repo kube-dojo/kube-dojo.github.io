@@ -371,7 +371,7 @@ Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task num
 <details>
 <summary>7. Classify each error and name the first evidence to collect: (a) <code>curl: (28)</code> from one namespace and success from another; (b) HTTP 404 with a <code>server: envoy</code> header; (c) a Pod stuck in <code>ContainerCreating</code> with a <code>FailedCreatePodSandBox</code> event.</summary>
 
-(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. Read `k get networkpolicy -n <destination namespace>` and compare its `ingress.from` selectors with the failing source. (b) The Gateway or mesh layer: DNS and TCP worked, and an Envoy-based proxy answered without finding a route, so read the route's `status.conditions`, its hostnames and its path matches. (c) The Pod network: the runtime could not set up the Pod's network, so read the event text, which names the plugin and the error, then the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
+(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. An egress policy in the failing source's namespace can look the same. Read `k get networkpolicy -A`, then compare the `ingress.from` selectors at the destination and any `egress` rules at the source with the failing request. (b) The Gateway or mesh layer: DNS and TCP worked, and an Envoy-based proxy answered without finding a route, so read the route's `status.conditions`, its hostnames and its path matches. (c) The Pod network: the runtime could not set up the Pod's network, so read the event text, which names the plugin and the error, then the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
 
 </details>
 
@@ -671,10 +671,15 @@ Expected: `service/web patched`, a contract that still fails, now with `curl: (2
 
 </details>
 
-> **Pause and predict:** suppose the selector had been right, but neither `web` Pod had passed its readiness probe. What would the client have seen, and which command would tell that fault from the one you just repaired?
+<details>
+<summary>After the repair: one more question</summary>
+
+**Pause and predict:** suppose the selector had been right, but neither `web` Pod had passed its readiness probe. What would the client have seen, and which command would tell that fault from the one you just repaired? Answer before you open the next reveal.
+
+</details>
 
 <details>
-<summary>Reveal the answer</summary>
+<summary>Reveal the answer to that question</summary>
 
 The client would have seen the same refusal. By default kube-proxy sends traffic only to ready endpoints, so a Service whose endpoints are all unready is treated like a Service without endpoints. The evidence differs: the EndpointSlice would list both Pod addresses with the condition `ready: false`, which `drill get endpointslices -l kubernetes.io/service-name=web -o yaml` shows, and `drill get pods` would show `0/1` in the READY column. The owner would be the Pod or its probe, not the Service.
 
@@ -802,7 +807,7 @@ The symptom is round 3's, exit code `28`, but the owner is not. You removed the 
 
 </details>
 
-**The loop carries over to the layers this drill did not break.** Only the contract and the evidence change: a Gateway task starts from an HTTP status and the route's `status.conditions`, and a Pod stuck in `ContainerCreating` starts from its events. Choose one row of the [layer map](#from-error-to-layer) that you have not practised here. Write down the contract check you would run for it, the error you would expect, and the first command you would type. Then compare your answer with the lesson for that layer: [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) for the Pod network or [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for the Service datapath, DNS and the Gateway.
+**The loop carries over to the layers this drill did not break.** Only the contract and the evidence change: a Gateway task starts from an HTTP status and the route's `status.conditions`, and a Pod stuck in `ContainerCreating` starts from its events. Choose the Pod network row or the Gateway and mesh row of the [layer map](#from-error-to-layer). Write down the contract check you would run for it, the error you would expect, and the first command you would type. Then compare your answer with the lesson for that layer: [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) for the Pod network, or [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for the Gateway.
 
 ### Task 6: Pacing Review and Plan
 
@@ -844,7 +849,7 @@ Do these lookups in a browser, using only the allowed sources and the man page, 
 4. In the Cilium documentation, find the command the troubleshooting guide runs inside a Cilium agent Pod to check its health.
 5. In the Istio documentation, find the diagnostic tool that checks your mesh configuration for problems.
 6. In `man curl`, find the option that limits the time of the whole transfer, not only the connection phase. (Locally, use your own `man curl`; on the exam it is on every host.)
-7. On `kubernetes.io/docs`, open the Virtual IPs and Service Proxies page and find the feature-state note about NodePort Services on `127.0.0.1` in nftables mode. Compare it with the server version that `drill version` prints. Can you rely on that feature in this cluster?
+7. On `kubernetes.io/docs`, open the Virtual IPs and Service Proxies page and find the feature-state note about NodePort Services on `127.0.0.1` in nftables mode. Compare it with the server version that `drill version` prints. Which state is the feature in on this cluster, and where does the documentation say so?
 
 <details>
 <summary>Hint: where to start</summary>
@@ -862,7 +867,7 @@ Choose the area before you search. Questions about a procedure, such as 1, usual
 4. [Cilium Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/): `cilium-dbg status`, run in the agent Pod.
 5. [Istio Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/): "Diagnose your Configuration with Istioctl Analyze", which uses `istioctl analyze`.
 6. `--max-time`, or `-m`.
-7. No. On 2026-12-22 the note on [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) said "Beta since Kubernetes v1.38", and this cluster's server is `v1.37.0`. The page describes a newer minor than the cluster in front of you, so the feature is not there to use, whatever its default is. <!-- exam-version-literal: example 1.37 1.38 -->
+7. Alpha, and off by default. On 2026-12-22 the note on [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) said "Beta since Kubernetes v1.38; enabled by default", but this cluster's server is `v1.37.0`. The [feature gates](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) page lists every stage of `KubeProxyNFTablesLocalhostNodePorts`: Alpha and off in 1.37, Beta and on from 1.38. A feature-state note tells you when the current state began, not when the feature first appeared, so check the gate's history before you decide that a feature is missing or on. <!-- exam-version-literal: example 1.37 1.38 -->
 
 </details>
 
@@ -974,7 +979,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints, and adding the `log` plugin to see queries.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile with `kubernetes cluster.local in-addr.arpa ip6.arpa`, the `reload` plugin and "allow two minutes for your changes to take effect".
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `ready`, `serving` and `terminating` conditions.
-- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with a timeline that the 2026-11-16 blog post below revises; the feature-state note for NodePort Services on `127.0.0.1` in nftables mode.
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with a timeline that the 2026-11-16 blog post below revises; the feature-state note for NodePort Services on `127.0.0.1` in nftables mode; [Feature Gates](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — the stages of `KubeProxyNFTablesLocalhostNodePorts`.
 - [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — a policy selects Pods with `podSelector` and allows sources with `ingress.from`; [kind v0.24.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0) — "Out-of-the-box support for network policy".
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the concept page, which links to `gateway-api.sigs.k8s.io`.
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/) — `source <(kubectl completion bash)` with "bash-completion package should be installed first"; "You can also use a shorthand alias for kubectl that also works with completion", `alias k=kubectl` and `complete -o default -F __start_kubectl k`.

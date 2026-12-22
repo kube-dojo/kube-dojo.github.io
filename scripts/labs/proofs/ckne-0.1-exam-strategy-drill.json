@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "bc9d413f944c80f1bbc5217b489d63e81c934a3bfeb9da88e04fdb357ca10eee",
+  "page_sha256": "24d7d26a7c06cdad1745228137024ca5045f7f7fab5c00b2a65b9ebc196e338c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -187,7 +187,7 @@
     {
       "n": 9,
       "heading": "Task 5: Round 3",
-      "line": 707,
+      "line": 712,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -209,7 +209,7 @@
     {
       "n": 10,
       "heading": "Task 5: Round 3",
-      "line": 715,
+      "line": 720,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -225,7 +225,7 @@
     {
       "n": 11,
       "heading": "Task 5: Round 3",
-      "line": 735,
+      "line": 740,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -242,7 +242,7 @@
     {
       "n": 12,
       "heading": "Stretch: One More Fault (Optional)",
-      "line": 761,
+      "line": 766,
       "lang": "bash",
       "sha256": "ce2a298337765a1267a302b6889db5b669363fe9fa362262fea53721b8c6cf11",
       "statements": 2,
@@ -268,7 +268,7 @@
     {
       "n": 13,
       "heading": "Stretch: One More Fault (Optional)",
-      "line": 792,
+      "line": 797,
       "lang": "bash",
       "sha256": "50df0de7837022a005035db7b449684793615efd9e14545406feb479ecede656",
       "statements": 5,
@@ -289,7 +289,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 922,
+      "line": 927,
       "lang": "bash",
       "sha256": "d16bade36087591af2779f79dffa36c2bcadefda87b8df9e559cc5d628e65b81",
       "statements": 2,
