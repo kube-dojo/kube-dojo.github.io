@@ -745,7 +745,7 @@ netlab -n kube-system rollout status daemonset/whereabouts --timeout=300s
 
 Expected results: the node architecture (`x86_64` on the hosted run), five `OK` lines from `sha256sum`, one for the plugins archive and four for the manifests, `macvlan` in the worker's `/opt/cni/bin/` beside `cilium-cni`, every `image: ghcr.io/...` line pinned to `v4.3.2@sha256:...` or `v0.9.4@sha256:...`, the created objects, and both DaemonSets `successfully rolled out`.
 
-A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails:
+A rolled-out DaemonSet does not prove that each node's runtime now runs Multus. The Multus daemon writes its configuration after its container starts, and a Pod whose sandbox is created before that gets Cilium's `eth0` only, with no error. In earlier runs of this lab the file was missing on one node right after the rollout reported success, and in one hosted run the worker still had no file two minutes later. Wait, for about five minutes, until the file exists on both nodes and has not changed for ten seconds, because a file that is still being written or replaced is no better than none; then ask containerd which network it loaded. If a node still has no file, or the file never settles, the block says so, prints the last checksum reading and, for a node without the file, that node's Multus Pod, its events and its log; the last command, which checks both nodes and the wait, then fails. If a Multus container has restarted, the block also prints why the last one ended: its exit code, the reason Kubernetes recorded and that container's own log, which `kubectl logs` shows only with `--previous`:
 
 ```bash
 netlab_stable=0; netlab_prev=
@@ -767,8 +767,13 @@ fi
 for netlab_node in "$NETLAB_CP" "$NETLAB_WORKER"; do
   echo "$netlab_node: $(docker exec "$netlab_node" ls /etc/cni/net.d/ | tr '\n' ' ')"
   docker exec "$netlab_node" sh -c 'crictl info | grep -o "\"Name\": *\"[^\"]*\"" | sort -u'
+  netlab_pod=$(netlab -n kube-system get pods -l app=multus --field-selector spec.nodeName="$netlab_node" -o name); netlab_last=
+  [[ -n $netlab_pod ]] && netlab_last=$(netlab -n kube-system get "$netlab_pod" -o jsonpath='{range .status.containerStatuses[?(@.lastState.terminated)]}{.name}{" restarted "}{.restartCount}{" time(s); last exit code "}{.lastState.terminated.exitCode}{", reason "}{.lastState.terminated.reason}{"\n"}{end}')
+  if [[ -n $netlab_last ]]; then
+    echo "$netlab_node: $netlab_last. Log of the container that ended (empty if it printed nothing):" >&2
+    netlab -n kube-system logs "$netlab_pod" -c kube-multus --previous --tail=30 >&2
+  fi
   if ! docker exec "$netlab_node" test -s /etc/cni/net.d/00-multus.conflist; then
-    netlab_pod=$(netlab -n kube-system get pods -l app=multus --field-selector spec.nodeName="$netlab_node" -o name)
     echo "No Multus configuration on $netlab_node after about five minutes. Its Multus Pod, events and log:" >&2
     if [[ -n $netlab_pod ]]; then
       netlab -n kube-system get "$netlab_pod" -o wide >&2
