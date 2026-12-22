@@ -1,0 +1,389 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing.md",
+  "page_sha256": "b61a4ab0f97c396c04228ed7813f4a895116f7b3f2ed695636d985257b949798",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 630,
+      "lang": "bash",
+      "sha256": "1c19b8f58a5d02c07bd20345093b54e0910b4f3304c269a84d102fe258d5b06e",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0",
+        "server: https://",
+        "region1",
+        "region2",
+        "kind network: "
+      ],
+      "verify": [
+        "[[ $(ka get nodes --no-headers | wc -l) -eq 1 && $(kb get nodes --no-headers | wc -l) -eq 1 ]]",
+        "[[ $(ka get nodes --no-headers) == *NotReady* && $(kb get nodes --no-headers) == *NotReady* ]]",
+        "[[ $(grep server: \"$MESH_DIR/a.kubeconfig\") != \"$(grep server: \"$MESH_DIR/b.kubeconfig\")\" ]]",
+        "[[ $(<\"$MESH_DIR/docker-id\") == \"$MESH_DOCKER_ID\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Connect the Clusters and Find Out Why They Refuse",
+      "line": 706,
+      "lang": "bash",
+      "sha256": "4f9f0192566d318f3d88dfe0b925c68cc4c4a9a6654b733655980f82b97553b7",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "[10.10.0.0/24]",
+        "[10.20.0.0/24]",
+        "0/1 remote clusters ready",
+        "not-ready, 0 nodes",
+        "etcd: 1/1 connected",
+        "retrieved=false"
+      ],
+      "verify": [
+        "ka wait --for=condition=Ready node --all --timeout=10s && kb wait --for=condition=Ready node --all --timeout=10s",
+        "for k in ka kb; do \"$k\" -n kube-system rollout status deployment/clustermesh-apiserver --timeout=10s || exit 1; done",
+        "[[ $(ka -n kube-system get pods --no-headers -l k8s-app=cilium) == *Running* && $(kb -n kube-system get pods --no-headers -l k8s-app=cilium) == *Running* ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Connect the Clusters and Find Out Why They Refuse",
+      "line": 760,
+      "lang": "bash",
+      "sha256": "9b45a5b0f60ce99567ef585580fbde08854956b6dea690ac95a11f2dfe66dc5b",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ready: the troubleshoot command names the certificate problem",
+        "Hostname resolved to: ",
+        "TCP connection successfully established to ",
+        "Cannot establish TLS connection to cluster-b.mesh.cilium.io:32379",
+        "certificate signed by unknown authority",
+        "ka CA: ",
+        "kb CA: "
+      ],
+      "verify": [
+        "a=$(ka -n kube-system get secret cilium-ca -o jsonpath=\"{.data.ca\\.crt}\") && b=$(kb -n kube-system get secret cilium-ca -o jsonpath=\"{.data.ca\\.crt}\") && [[ -n $a && -n $b && $a != \"$b\" ]]",
+        "for k in ka kb; do [[ $(\"$k\" -n kube-system get secret cilium-ca -o jsonpath=\"{.data.ca\\.crt}\" | base64 -d | openssl x509 -noout -subject) == *\"Cilium CA\"* ]] || exit 1; done"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Repair the Trust and Prove the Path",
+      "line": 785,
+      "lang": "bash",
+      "sha256": "332766f16c2e2d8f078af752aed988c940b9415cad0f8c939ceb165713296374",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "secret/cilium-ca patched",
+        "STATUS: deployed",
+        "ready: cluster-a is connected to cluster-b",
+        "ready: cluster-b is connected to cluster-a",
+        "1/1 remote clusters ready",
+        "cluster-b: ready",
+        "clustermesh"
+      ],
+      "verify": [
+        "[[ $(ka -n kube-system get secret cilium-ca -o jsonpath=\"{.data.ca\\.crt}\") == \"$(kb -n kube-system get secret cilium-ca -o jsonpath=\"{.data.ca\\.crt}\")\" ]]",
+        "ka -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg node list | grep -qE \"^cluster-b/.* 10\\.20\\.0\\.0/24 .*clustermesh\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
+      "line": 806,
+      "lang": "bash",
+      "sha256": "aec34136c579c37ad75f164d03e99d52e7b28ee550e343863cadee864ffd69c0",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "ready: answers from both clusters",
+        "echo-region1 HTTP 200",
+        "echo-region2 HTTP 200"
+      ],
+      "verify": [
+        "out=$(mesh_backends) && grep -qE \"=> 10\\.10\\.0\\.[0-9]+:8080\" <<<\"$out\" && grep -qE \"=> 10\\.20\\.0\\.[0-9]+:8080\" <<<\"$out\"",
+        "[[ $(ka -n web get endpointslices -l kubernetes.io/service-name=echo -o jsonpath=\"{.items[*].endpoints[*].addresses[*]}\") =~ ^10\\.10\\.0\\.[0-9]+$ ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
+      "line": 868,
+      "lang": "bash",
+      "sha256": "832d57bcbd4d7b685e1360290704fd6295184801255130993b80a0776411b979",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "service/echo annotated",
+        "ready: only cluster-a's backend is left in the service table",
+        "ready: 10 of 10 answers from region1"
+      ],
+      "verify": [
+        "out=$(mesh_backends) && grep -qE \"=> 10\\.10\\.0\\.[0-9]+:8080\" <<<\"$out\" && ! grep -qE \"=> 10\\.20\\.0\\.\" <<<\"$out\"",
+        "[[ $(tr -s \" \" < \"$MESH_DIR/files/answers.txt\") == \" 10 echo-region1 HTTP 200\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
+      "line": 878,
+      "lang": "bash",
+      "sha256": "689c5b8b3a1bbc9273ecee3148a2f18b0353ad39111b4dfc81e13e56b5a798a8",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ready: 10 of 10 answers from region2 with no local backend",
+        "ready: only cluster-b's backend is left in the service table"
+      ],
+      "verify": [
+        "[[ $(tr -s \" \" < \"$MESH_DIR/files/answers.txt\") == \" 10 echo-region2 HTTP 200\" ]]",
+        "out=$(mesh_backends) && grep -qE \"=> 10\\.20\\.0\\.[0-9]+:8080\" <<<\"$out\" && ! grep -qE \"=> 10\\.10\\.0\\.\" <<<\"$out\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "42ac74655d4fe4bbbee641e28b40b466714464c6c79b1db9b15ec74c768279d0",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "ready: 10 of 10 answers are region1's 503",
+        "10 region1-failing HTTP 503",
+        "1/1"
+      ],
+      "verify": [
+        "[[ $(ka -n web get pods -l app=echo --sort-by=.metadata.creationTimestamp -o jsonpath=\"{.items[-1:].status.conditions[?(@.type==\\\"Ready\\\")].status}\") == True ]]",
+        "out=$(mesh_backends) && grep -qE \"=> 10\\.10\\.0\\.[0-9]+:8080\" <<<\"$out\" && ! grep -qE \"=> 10\\.20\\.0\\.\" <<<\"$out\"",
+        "[[ $(kb -n web get deployment echo-region2 -o jsonpath=\"{.status.readyReplicas}\") == 1 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Export a Service with the MCS API",
+      "line": 913,
+      "lang": "bash",
+      "sha256": "4828fa94da09363cbbad24961a8b2ddff55d58a346b6c75d94c65b47ff6a7d57",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "kubernetes cluster.local clusterset.local",
+        "multicluster clusterset.local",
+        "status: NXDOMAIN",
+        "serviceexport.multicluster.x-k8s.io/orders created"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Export a Service with the MCS API",
+      "line": 933,
+      "lang": "bash",
+      "sha256": "4572af947340f3e7b33158425781b38d0e763ee9bb44e936571d88c4c0c41302",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "ready: ServiceImport web/orders has an address in cluster-a",
+        "Valid=True",
+        "Ready=True",
+        "Conflict=False",
+        "derived-",
+        "ready: every CoreDNS Pod in cluster-a resolves the shared name",
+        "ready: an answer through the shared name",
+        "answered by orders-"
+      ],
+      "verify": [
+        "ip=$(ka -n web get serviceimport orders -o jsonpath=\"{.spec.ips[0]}\") && [[ $ip == 10.110.* && $(ka -n web get services) == *derived-*\"$ip\"* ]]",
+        "[[ $(ka -n web get service orders 2>&1) == *NotFound* ]]",
+        "[[ $(ka -n web exec client -- dig orders.web.svc.cluster.local) == *\"status: NXDOMAIN\"* ]]",
+        "[[ $(ka -n web get pod \"$MESH_ANSWER\" 2>&1) == *NotFound* ]] && kb -n web get pod \"$MESH_ANSWER\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Export a Service with the MCS API",
+      "line": 960,
+      "lang": "bash",
+      "sha256": "f74cc9176e189a7da9f0e3d44bdf3edde24c5b0ddeaeed155f61fc32a919d907",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "serviceexport.multicluster.x-k8s.io \"orders\" deleted",
+        "ready: the import is gone and the name answers NXDOMAIN"
+      ],
+      "verify": [
+        "[[ $(kb -n web get deployment orders -o jsonpath=\"{.status.readyReplicas}\") == 1 ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Find a Path MTU Black Hole",
+      "line": 979,
+      "lang": "bash",
+      "sha256": "2e365550ec54d9bcb6435346e2daa995d22bba50628500b82ca79da43dc8cee1",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "route MTU: 1450",
+        "1422(1450) bytes of data",
+        "3 received, 0% packet loss",
+        "Message too large",
+        "refused by the sender, as expected"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Find a Path MTU Black Hole",
+      "line": 989,
+      "lang": "bash",
+      "sha256": "0761e3319c61c00dbd42712cb730dc8e72864cf69a7448ab62ce639fac41e8cb",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "ready: full-size packets disappear without an error",
+        "56(84) bytes of data",
+        "1322(1350) bytes of data",
+        "3 received, 0% packet loss",
+        "100% packet loss",
+        "no answer and no error message"
+      ],
+      "verify": [
+        "[[ $(docker exec \"$MESH_B-control-plane\" cat /sys/class/net/eth0/mtu) == 1400 ]]",
+        "mesh_ping 1322",
+        "mesh_lost"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Find a Path MTU Black Hole",
+      "line": 1002,
+      "lang": "bash",
+      "sha256": "2225b0260e90cb284ef93c33af98b84a7583dc4836e995b502bba937f6df309c",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ready: full-size packets cross again",
+        "ready: cluster-a can open a new connection to cluster-b's control plane"
+      ],
+      "verify": [
+        "[[ $(docker exec \"$MESH_B-control-plane\" cat /sys/class/net/eth0/mtu) == 1500 ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 6: Build an Istio Mesh Across Two Networks",
+      "line": 1018,
+      "lang": "bash",
+      "sha256": "e8f51f7ee0baa5c6f04cd0dbc808e7e6f9f7ae636a237cb7b12cb25d54b15d69",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "metallb.yaml: OK",
+        "ready: address pool in cluster-a",
+        "ready: address pool in cluster-b"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 6: Build an Istio Mesh Across Two Networks",
+      "line": 1046,
+      "lang": "bash",
+      "sha256": "ce25bc5c2ffb5e35bb84012b192d7936973cc2667a7d065824e1e9fdcb21eead",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "istio.tar.gz: OK",
+        "root-cert.pem",
+        "ready: east-west gateway address in cluster-a",
+        "ready: east-west gateway address in cluster-b",
+        "both clusters share one root certificate"
+      ],
+      "verify": [
+        "[[ $(ka get namespace istio-system -o jsonpath=\"{.metadata.labels.topology\\.istio\\.io/network}\") == network1 && $(kb get namespace istio-system -o jsonpath=\"{.metadata.labels.topology\\.istio\\.io/network}\") == network2 ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 6: Build an Istio Mesh Across Two Networks",
+      "line": 1087,
+      "lang": "bash",
+      "sha256": "88f168ab4c0aa34aee9c951d4cda78561a0ad4468502fcf27eb5e9dd8cd0fca2",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "ready: cluster-a's istiod has read cluster-b",
+        "ready: cluster-b's istiod has read cluster-a",
+        "ready: the client's sidecar has both endpoints",
+        ":15443",
+        "echo-region1 HTTP 200",
+        "echo-region2 HTTP 200"
+      ],
+      "verify": [
+        "gw=$(kb -n istio-system get service istio-eastwestgateway -o jsonpath=\"{.status.loadBalancer.ingress[0].ip}\") && out=$(mesh_endpoints) && [[ -n $gw && $out == *\"$gw:15443\"* && $out != *10.20.* && $(grep -cE \"HEALTHY +OK\" <<<\"$out\") -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 7: Make Traffic Leave the Failing Region",
+      "line": 1118,
+      "lang": "bash",
+      "sha256": "3cbe24ecf343a316c5d9c1c685160811d1a24995c494d91ae67b8fb67cc552a6",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "ready: 10 of 10 answers from region1",
+        "ready: 10 of 10 answers are region1's 503",
+        "10 region1-failing HTTP 503",
+        ":15443"
+      ],
+      "verify": [
+        "[[ $(tr -s \" \" < \"$MESH_DIR/files/answers.txt\") == \" 10 region1-failing HTTP 503\" ]]",
+        "both_ok() { local out; out=$(mesh_endpoints) && [[ $(grep -cE \"HEALTHY +OK\" <<<\"$out\") -eq 2 && $out != *FAILED* ]]; }; mesh_wait 30 \"two endpoints, none ejected\" both_ok"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 7: Make Traffic Leave the Failing Region",
+      "line": 1157,
+      "lang": "bash",
+      "sha256": "2199ad01be2bc7f4cadcdf0d701c60ab31e1466c0f421545f54f1274a9d423a2",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "destinationrule.networking.istio.io/echo patched",
+        "ready: 10 of 10 answers from region2",
+        "10 echo-region2 HTTP 200",
+        "FAILED",
+        "2/2"
+      ],
+      "verify": [
+        "out=$(mesh_endpoints) && grep -qE \"^10\\.10\\.[0-9.]+:8080 +HEALTHY +FAILED\" <<<\"$out\" && grep -qE \":15443 +HEALTHY +OK\" <<<\"$out\"",
+        "[[ $(ka -n sample get pods -l app=echo --sort-by=.metadata.creationTimestamp -o jsonpath=\"{.items[-1:].status.conditions[?(@.type==\\\"Ready\\\")].status}\") == True ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Cleanup",
+      "line": 1183,
+      "lang": "bash",
+      "sha256": "de3bb75119b35bb78e4f7d3ba92417c50de35550bc87173a1e97633214f3668e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster",
+        "Removed both clusters of ckne-mesh-"
+      ],
+      "verify": [
+        "[[ -z ${MESH_DIR:-} && -z ${MESH_NAME:-} ]]",
+        "! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | grep -q \"^ckne-mesh-\""
+      ]
+    }
+  ]
+}
