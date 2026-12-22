@@ -396,25 +396,27 @@ kube-proxy can write its Service rules with iptables, `nftables`, or IPVS, a loa
 
 kube-proxy does not switch to another mode. In Kubernetes 1.35 it [checks whether it can use IPVS and exits with an error](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kube-proxy/app/server_linux.go) if it cannot. Pods on the node keep running, but nobody updates the Service rules there. Another restart only repeats the check.
 
-Read the whole message before you touch the node, because the check covers [more than one prerequisite](https://github.com/kubernetes/kubernetes/blob/release-1.35/pkg/proxy/ipvs/proxier.go). A message about the `ipset version` points to a user-space tool. A message such as `Ipvs not supported` points to the kernel, and there the configured scheduler counts too: each scheduler is a module of its own, such as `ip_vs_rr`.
+Read the whole message before you touch the node, because the check covers [more than one prerequisite](https://github.com/kubernetes/kubernetes/blob/release-1.35/pkg/proxy/ipvs/proxier.go). A message about the `ipset version` points to a user-space tool. A message such as `Ipvs not supported` points to the kernel.
 
-Suppose the message points to the kernel. Is the module loaded, and is there a file for this kernel on the disk?
+Suppose the message points to the kernel. Then two parts must work: the base module `ip_vs`, and the scheduler that kube-proxy wants to use. The scheduler is a module of its own. Its name is in the field `ipvs.scheduler` of the kube-proxy configuration; if the field is empty, kube-proxy uses `rr`, and the module is `ip_vs_rr`. Check both parts:
 
 ```bash
-lsmod | grep '^ip_vs' || echo "ip_vs is not loaded"
+lsmod | grep '^ip_vs' || echo "no IPVS module is loaded"
 modinfo -F filename ip_vs
+modinfo -F filename ip_vs_rr
 ```
 
-If `modinfo` prints a file, the module can be loaded. Load it in a controlled way and read the kernel's answer. This changes the running kernel and also loads the modules that `ip_vs` depends on; on a practice machine, a reboot takes them out again:
+A path proves that the file is installed for the running kernel, not that the module loads. So load the scheduler in a controlled way and read the kernel's answer. `modprobe` loads `ip_vs` first, because the scheduler depends on it. This changes the running kernel; on a practice machine, a reboot takes the modules out again:
 
 ```bash
-sudo modprobe ip_vs
+sudo modprobe ip_vs_rr
+lsmod | grep '^ip_vs'
 sudo dmesg | tail -n 5
 ```
 
-If `modinfo` fails, there is no module file for the running kernel. Compare the kernel and its packages with a healthy node.
+If `modinfo` fails for one of the two, there is no file of that module for the running kernel. Compare the kernel and its packages with a healthy node.
 
-The diagnosis is complete only when kube-proxy itself starts. If the module loads and kube-proxy still exits, its new message names the next prerequisite.
+The diagnosis is complete only when kube-proxy itself starts. If both modules load and kube-proxy still exits, its new message names the next prerequisite.
 
 > **Snapshot — as of 2026-12. Verify before you rely on it.** Kubernetes [deprecated IPVS mode in 1.35](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs), plans to disable it by default from 1.40 and to remove it in 1.43, and recommends `nftables` mode instead. `nftables` mode [needs kernel 5.13 or later and the `nft` tool in version 1.0.1 or later](https://kubernetes.io/docs/reference/node/kernel-version-requirements/).
 
@@ -453,7 +455,7 @@ flowchart TD
     Host --- HW
 ```
 
-If Docker Engine runs directly on this Linux machine, compare the kernel release inside and outside:
+If your `docker` command talks to a Docker Engine on this same Linux machine, compare the kernel release inside and outside:
 
 ```bash
 echo "Host kernel: $(uname -r)"
@@ -462,7 +464,7 @@ docker run --rm alpine uname -r
 docker run --rm ubuntu uname -r
 ```
 
-All three lines show the same release, because `uname` asks the running kernel. The images only change the files around the process. The rule is: a container reports the kernel of the machine on which the Docker **engine** runs. [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/) runs the engine in a virtual machine, on Linux too, and a remote Docker context runs it on another host. In those cases the first line differs from the other two.
+All three lines show the same release, because `uname` asks the running kernel. The images only change the files around the process. The rule is: a container reports the kernel of the machine on which the Docker **engine** runs. [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/) runs the engine in a virtual machine, on Linux too, and a remote Docker context runs it on another host. In those cases the first line may differ from the other two. `docker context ls` marks the engine that your command uses.
 
 | Runtime Model | Kernel Ownership | Isolation Boundary | Practical Consequence |
 |---|---|---|---|
@@ -582,9 +584,9 @@ An older image changes only user-space files. `uname` asks the running kernel, a
 </details>
 
 <details>
-<summary>The kube-proxy configuration says <code>mode: ipvs</code>. On one of forty nodes kube-proxy restarts constantly. Its log ends with <code>can't use the IPVS proxier: Ipvs not supported</code>. Pods on that node run. Which tools show whether the running kernel has the module or only has not loaded it, and what does each result mean for the repair?</summary>
+<summary>The kube-proxy configuration says <code>mode: ipvs</code>. On one of forty nodes kube-proxy restarts constantly. Its log ends with <code>can't use the IPVS proxier: Ipvs not supported</code>. Pods on that node run. The configuration names no scheduler. Which tools show whether the running kernel has the modules or only has not loaded them, and what does each result mean for the repair?</summary>
 
-The end of the message points to the kernel; a message about the ipset version would have sent you elsewhere. `lsmod | grep '^ip_vs'` shows whether the module and the scheduler modules are loaded, and `modinfo -F filename ip_vs` shows whether there is a file for the running kernel on the disk. If a file is printed, the module can be loaded, and the question is why nothing loaded it here. If `modinfo` fails, the kernel and its module package do not match the other nodes, so compare `uname -r` and `/lib/modules` with a healthy node and repair the image or the packages. The proof of the repair is that kube-proxy starts and stays up. The running Pods prove nothing about Service rules. In the longer term the team should leave IPVS mode, because Kubernetes deprecated it.
+The end of the message points to the kernel; a message about the ipset version would have sent you elsewhere. Two modules are needed: `ip_vs`, and `ip_vs_rr` for the default scheduler. `lsmod | grep '^ip_vs'` shows which of them are loaded, and `modinfo -F filename` shows for each one whether there is a file for the running kernel on the disk. If both files exist, load the scheduler with `sudo modprobe ip_vs_rr`: an error now names the fault in the kernel, and success raises the question why nothing loaded it here. If only the scheduler is missing, a healthy `ip_vs` does not help, and kube-proxy fails all the same. If `modinfo` fails, the kernel and its module package do not match the other nodes, so compare `uname -r` and `/lib/modules` with a healthy node and repair the image or the packages. The proof of the repair is that kube-proxy starts and stays up. The running Pods prove nothing about Service rules. In the longer term the team should leave IPVS mode, because Kubernetes deprecated it.
 </details>
 
 <details>
@@ -639,7 +641,7 @@ cd "$LAB"
 echo "Lab directory: $LAB"
 ```
 
-Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it.
+Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it. A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, go back to your snapshot or reboot first; otherwise you would record the changed state as the original one.
 
 ### Task 1: Reconstruct the Boot
 
@@ -748,10 +750,10 @@ IPVS: ipvs loaded.
 
 ```bash
 grep -w ext4 /proc/filesystems
-[ "$(module_state ip_vs)" = "$before" ] && echo "ip_vs is back in its earlier state"
+[ -n "$before" ] && now=$(module_state ip_vs) && [ "$now" = "$before" ] && echo "ip_vs is back in its earlier state"
 ```
 
-If the second line is missing, run `module_state ip_vs` and `lsmod | grep '^ip_vs'`. `rmmod: ERROR: Module ip_vs is in use` means that another module or program uses it now, for example a scheduler such as `ip_vs_rr`. Remove that one first.
+The second command first makes sure that it has a recorded state to compare with. If its line is missing, run `echo "$before"`, `module_state ip_vs` and `lsmod | grep '^ip_vs'`. An empty first line or `command not found` means that you are in a new terminal: see the note at the start of the exercise. `rmmod: ERROR: Module ip_vs is in use` means that another module or program uses it now, for example a scheduler such as `ip_vs_rr`. Remove that one first.
 
 ### Task 3: Same Result, Different Cost
 
@@ -1029,7 +1031,7 @@ cd ~
 rm -r -- "${LAB:?}"
 ```
 
-Two things remain on the machine: the packages `strace` and `python3`, if they were not installed before, and the modules that `ip_vs` brought along. A reboot removes the modules. For a complete reset, go back to your snapshot or delete the virtual machine.
+Some things remain on the machine: the packages `strace` and `python3`, if they were not installed before, the modules that `ip_vs` brought along, and the images `alpine` and `ubuntu`, if you ran the Docker part. A reboot removes the modules. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
