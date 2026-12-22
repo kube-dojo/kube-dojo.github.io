@@ -1016,14 +1016,17 @@ Expected results: both Pods report `pod/<name> patched` and become Ready. Both `
 Finally, delete the zone-b Pod, and read the endpoints during its 20-second `preStop` sleep.
 
 ```bash
+SVCLAB_REMOTE=$(svclab get pods -l app=avail --field-selector spec.nodeName="${SVCLAB_CP:?run the Setup block first}" -o jsonpath='{.items[0].metadata.name}') &&
+  echo "avail Pod in zone-a: $SVCLAB_REMOTE"
 svclab delete pod "${SVCLAB_LOCAL:?run the previous block first}" --wait=false
 sleep 3
 svclab_slices avail
-for svclab_try in 1 2 3 4 5 6; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort | uniq -c
+svclab_seen=$(for svclab_try in 1 2 3 4 5 6; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort | uniq -c) &&
+  printf '%s\n' "$svclab_seen"
 svclab get pods -l app=avail -o wide
 ```
 
-Expected results: three endpoints. The deleted Pod is `ready=false serving=true terminating=true`; the control-plane Pod is `ready=true serving=true terminating=false`; the replacement Pod the Deployment created is `ready=false serving=false`, waiting for its gate. All 6 requests reach the control-plane Pod, in the other zone, and the deleted Pod shows `Terminating`.
+Expected results: three endpoints. The deleted Pod is `ready=false serving=true terminating=true`; the control-plane Pod is `ready=true serving=true terminating=false`; the replacement Pod the Deployment created is `ready=false serving=false`, waiting for its gate. All 6 requests reach the zone-a Pod the block named first, in the other zone, although the deleted Pod is still running its `preStop` sleep and shows `Terminating`.
 
 <details>
 <summary>Solution notes for Task 5</summary>
@@ -1229,7 +1232,7 @@ svclab_cleanup() {
   unset SVCLAB_CREATED SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_CP SVCLAB_WORKER SVCLAB_AGENT SVCLAB_SVC \
     SVCLAB_LB SVCLAB_HCNP SVCLAB_COREDNS_IMG SVCLAB_CORP SVCLAB_LOCAL SVCLAB_GW \
     svclab_minor svclab_helm_version svclab_chain svclab_ok svclab_try svclab_node svclab_fam svclab_ip svclab_r svclab_p \
-    svclab_np svclab_wip svclab_cip svclab_net \
+    svclab_np svclab_wip svclab_cip svclab_net SVCLAB_REMOTE svclab_seen \
     svclab_code
   unset -f svclab svclab_helm svclab_dns_wait svclab_slices svclab_route svclab_outside
 }
