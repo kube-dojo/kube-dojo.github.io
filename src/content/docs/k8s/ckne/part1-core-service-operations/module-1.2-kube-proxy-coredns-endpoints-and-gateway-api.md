@@ -21,16 +21,16 @@ After this module, you will be able to:
 - **Compare** kube-proxy's `iptables` and `nftables` modes with Cilium's kube-proxy replacement, and **diagnose** which component translated a given Service connection from its counters, its connection-tracking entries and the agent's service table.
 - **Replace** kube-proxy with Cilium on a running cluster, and **verify** ClusterIP, LoadBalancer and `externalTrafficPolicy: Local` behaviour without kube-proxy.
 - **Customize** the CoreDNS Corefile with `hosts`, `rewrite` and a stub domain, **verify** that every replica loaded the change, and **recover** from a Corefile that does not parse.
-- **Configure** Pod endpoint availability with readiness probes, readiness gates, `publishNotReadyAddresses`, a `preStop` drain and `trafficDistribution`, and **interpret** the EndpointSlice conditions each one produces.
+- **Configure** Pod endpoint availability with readiness probes, readiness gates, `publishNotReadyAddresses`, a `preStop` drain and `trafficDistribution`, and **interpret** the EndpointSlice conditions and hints they produce.
 - **Configure** Gateway API routing with a `Gateway`, an `HTTPRoute` with filters and a `ReferenceGrant`, and **troubleshoot** a route from its status conditions.
 
 ---
 
 ## Why This Module Matters
 
-Domain 2 of the CKNE curriculum, Service Networking and DNS, is 25% of the exam, the largest share together with network security. Its six competencies cover how a Service becomes packets: L4 Services, kube-proxy and its alternatives, CoreDNS, Service troubleshooting, Pod endpoint availability and the Gateway API. Every one of them fails in a way that looks like "the Service is down", and the fix depends on which layer you are in.
+Domain 2 of the CKNE curriculum, Service Networking and DNS, is 25% of the exam, the largest share together with network security. Its six competencies cover how a Service becomes packets: L4 Services, kube-proxy and its alternatives, CoreDNS, Service troubleshooting, Pod endpoint availability and the Gateway API. To a client, a fault in any of these layers can look like "the Service is down", and the fix depends on the layer.
 
-Module 1.1's lab ended on an open question. A Pod's request to a ClusterIP reached a backend, kube-proxy's NAT rules for that Service existed, and yet netfilter's connection tracking recorded nothing. Something translated the request before netfilter saw it. This module starts there, because "which component translates this Service on this node?" is the first question of almost every Service fault, and the answer changes with the cluster's configuration.
+Module 1.1's lab ended on an open question. A Pod's request to a ClusterIP reached a backend, kube-proxy's NAT rules for that Service existed, and yet netfilter's connection tracking recorded nothing. Something translated the request before netfilter saw it. This module starts there: until you know which component translates a Service on a node, you cannot know which evidence to read, and the answer changes with the cluster's configuration.
 
 Hypothetical scenario: after a platform team enables a new feature in their CNI, half of the Pods in one namespace start timing out against a database Service, while `kubectl get endpointslices` lists healthy endpoints. One engineer edits kube-proxy's rules, which change nothing; another restarts CoreDNS, which changes nothing either. The fault is in a component neither of them looked at, because both assumed kube-proxy owned the Service. Proving who owns the translation would have taken one status line and one counter.
 
@@ -43,14 +43,14 @@ The lab in this module runs on kind, so some of its steps exist only to imitate 
 | You will see | What it is | On the exam |
 |---|---|---|
 | `docker exec <node> ...` | kind's way to run a command on a node, because a kind node is a container | `ssh <host>`, then `sudo -i` where the task needs root, following [Part 0](/k8s/ckne/part0-exam-readiness/) and the LF Important Instructions |
-| The `svclab` and `svclab_helm` helpers | Wrappers that pin this run's kubeconfig, context and namespace | Plain `kubectl` (or `k`) and `helm` on the task host, against the context the task names |
+| The `svclab` and `svclab_helm` helpers | Wrappers that pin this run's kubeconfig and context; `svclab` also sets the namespace | Plain `kubectl`, or its alias `k`, on the host you reach with `ssh` |
 | Envoy Gateway as the Gateway API controller | Illustrative tooling: one implementation of the Gateway API, chosen because it installs in one Helm command | Whatever controller the task's cluster runs; the `Gateway`, `HTTPRoute` and `ReferenceGrant` objects and their status conditions are the same |
-| A second CoreDNS Pod playing a company DNS server | Lab scaffolding, so the stub domain has something to forward to | The task names the upstream server's address |
+| A second CoreDNS Pod playing a company DNS server | Lab scaffolding, so the stub domain has something to forward to | Lab only |
 | A `CiliumLoadBalancerIPPool` | Lab scaffolding, so `LoadBalancer` Services get an address on a laptop | A cloud load balancer, MetalLB or Cilium LB IPAM, as the task's cluster provides |
 | `nicolaka/netshoot` and `agnhost` Pods | Illustrative tooling: `dig` and `curl` in a client, and a backend that answers with its own name | Use what the task's Pods and nodes provide |
-| kube-proxy modes, `cilium-dbg`, Cilium Helm values, the Corefile, EndpointSlice conditions, readiness gates, `trafficDistribution`, Gateway API objects and conditions | Exam knowledge | The same commands and objects |
+| kube-proxy modes, `cilium-dbg`, Cilium Helm values, the Corefile, EndpointSlice conditions, readiness gates, `trafficDistribution`, Gateway API objects and conditions | This module's choice of what to practise for the Domain 2 competencies | The curriculum names topics, not commands or fields |
 
-The CKNE's allowed documentation is `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io`, `istio.io/latest/docs` and the task's Quick Reference box. The CoreDNS plugin pages and the Gateway API project site are not on that list. Kubernetes' own pages cover the parts you need most: [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) shows the default Corefile and a stub domain, and the [Gateway API concept page](https://kubernetes.io/docs/concepts/services-networking/gateway/) shows the resource model. Learn the `hosts`, `rewrite` and `forward` syntax and the `ReferenceGrant` shape well enough to write them without a browser.
+The CKNE's allowed documentation is `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io`, `istio.io/latest/docs` and the task's Quick Reference box. The CoreDNS plugin pages and the Gateway API project site are not on that list. Kubernetes' own pages cover the parts you need most: [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) shows the default Corefile and a stub domain, and the [Gateway API concept page](https://kubernetes.io/docs/concepts/services-networking/gateway/) shows the resource model. **Lesson advice.** Learn the `hosts`, `rewrite` and `forward` syntax and the `ReferenceGrant` shape well enough to write them without a browser.
 
 ---
 
@@ -83,7 +83,7 @@ On Linux, kube-proxy has three modes. The Kubernetes documentation describes the
 
 | Mode | How it translates | Status and notes |
 |---|---|---|
-| `iptables` | NAT chains in the kernel's netfilter, one `KUBE-SVC-*` chain per Service port and protocol, and one `KUBE-SEP-*` chain for each endpoint of that port, chosen with a random-probability match | The default on Linux; kind uses it unless its configuration says otherwise |
+| `iptables` | NAT chains in the kernel's netfilter: for a Service port and protocol, a `KUBE-SVC-*` chain that picks one endpoint's `KUBE-SEP-*` chain, with a random-probability match on every endpoint rule but the last | The default on Linux; kind uses it unless its configuration says otherwise |
 | `nftables` | The kernel's nftables API: an `ip kube-proxy` table (and `ip6 kube-proxy` for IPv6), with a `service-ips` map from address, protocol and port to each Service's chain | Needs kernel 5.13 or later; the documentation calls the nftables API the successor to iptables and notes behaviour differences, such as accepting NodePort traffic only on the node's primary addresses by default (`--nodeport-addresses primary`) |
 | `ipvs` | The kernel's IP Virtual Server load balancer; kube-proxy binds each ClusterIP to a dummy interface, `kube-ipvs0`, so finding the address there is normal in this mode | Deprecated since Kubernetes 1.35; the documentation says it will be disabled by default from 1.40 and removed in 1.43 <!-- exam-version-literal: historical 1.35 1.40 1.43 --> |
 
@@ -108,7 +108,7 @@ Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyRe
 
 With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` and on each `sendmsg()` and `recvmsg()`, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly: set `k8sServiceHost` and `k8sServicePort`, as the Cilium guide does, or use `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
 
-Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `kube-proxy` DaemonSet and its ConfigMap (so a kubeadm upgrade does not reinstall it), remove kube-proxy's leftover rules on every node, and install or upgrade Cilium with the replacement on. The guide's rule removal, `iptables-save | grep -v KUBE | iptables-restore`, is for the iptables mode; for the nftables mode, deleting the `kube-proxy` tables removes its rules. `kube-proxy --cleanup` also removes leftover rules (the 1.37 source cleans all three modes with it), but the Kubernetes documentation calls the cleanup function "not an official feature". The guide warns that removing kube-proxy breaks existing Service connections and stops Service traffic until Cilium's replacement is running. On the exam, read the task: it may ask for exactly this migration, or for evidence of which mode a cluster runs.
+Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `kube-proxy` DaemonSet and its ConfigMap (so a kubeadm upgrade does not reinstall it), remove kube-proxy's leftover rules on every node, and install or upgrade Cilium with the replacement on. The guide's rule removal, `iptables-save | grep -v KUBE | iptables-restore`, is for the iptables mode; for the nftables mode, deleting the `kube-proxy` tables removes its rules. `kube-proxy --cleanup` also removes leftover rules (the 1.37 source cleans all three modes with it), but the Kubernetes documentation calls the cleanup function "not an official feature". The guide warns that removing kube-proxy breaks existing Service connections and stops Service traffic until Cilium's replacement is running. **Lesson advice.** On the exam, make this change only if the task asks for it, because it interrupts Service traffic.
 
 **Lesson advice.** Outside a lab, choose the place for this change with care. The Cilium guide says that kube-proxy and the replacement work independently, with NAT tables that do not know about each other, so existing connections break even if both run for a while; it calls that harmless only on a new node or cluster without user traffic. So prefer new nodes or a new cluster, and use a running one only in a maintenance window. Before you remove anything:
 
@@ -116,7 +116,7 @@ Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `
 2. Write down the probes that must pass afterwards, and run them now: a ClusterIP from a Pod and from a node, a NodePort or load balancer address from outside, and a DNS name.
 3. Check that every node reaches the API server at the address you will give Cilium.
 
-If the probes still fail when the new agents are ready, go back: `helm rollback` the Cilium release, apply the saved kube-proxy objects, restart the agents, and run the same probes. This lab does not run that way back.
+Rehearse the way back on a test cluster before you need it. `helm rollback` returns the Cilium release to an earlier revision, and the saved objects are what you need to run kube-proxy again. The Cilium guide warns that connections break in this direction too, and this lab does not run it, so prove your own order of steps with the same probes.
 
 **Lesson advice.** Which of the three should a cluster run?
 
@@ -138,16 +138,16 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf lb list 
 
 When a request arrives at a NodePort or LoadBalancer address on one node and its backend runs on another, the first node forwards it. By default, Cilium does this in SNAT mode: the receiving node rewrites the source to an address of its own, so the backend sees that node, not the client. Two features change that:
 
-- **`externalTrafficPolicy: Local`** sends external traffic only to endpoints on the node that received it, so no forwarding and no source rewrite happens. A node without a local endpoint does not forward the traffic. For `LoadBalancer` Services with this policy, Kubernetes allocates a `healthCheckNodePort`. kube-proxy answers it with HTTP 200 while it is healthy and the node has a *ready* local endpoint, and with 503 otherwise. So during a drain, a node whose last local endpoint is terminating already answers 503 while that endpoint still serves: the load balancer moves away before the endpoint is gone. In the lab, Cilium answered 200 on such a node and 503 on a node without one. An external load balancer that polls the port sends traffic only to nodes that can serve it.
+- **`externalTrafficPolicy: Local`** sends external traffic only to endpoints on the node that received it, so no forwarding and no source rewrite happens. A node without a local endpoint does not forward the traffic. For `LoadBalancer` Services with this policy, Kubernetes allocates a `healthCheckNodePort`. kube-proxy answers it with HTTP 200 while it is healthy and the node has a *ready* local endpoint, and with 503 otherwise. So during a drain, a node whose last local endpoint is terminating already answers 503 while that endpoint still serves: the load balancer can stop sending new clients there before the endpoint is gone. How soon it does depends on how often it polls. In the lab, Cilium answered 200 on the node with a ready endpoint and 503 on the node without one. An external load balancer that polls the port can leave out the nodes that fail the check.
 - **DSR (direct server return)**, Cilium's `loadBalancer.mode=dsr`, forwards the request with the original client address and lets the backend's node reply to the client directly. The Cilium documentation lists the client source address preservation as an advantage and states the cost: the IP-option and IPIP dispatch methods need native routing and do not work in encapsulation mode, IPIP also needs the Service's port to equal the backend's port, and the Geneve dispatch works with native routing or Geneve tunnelling, not with VXLAN. A `hybrid` mode uses DSR for TCP and SNAT for UDP.
 
 The lab runs Cilium in its default VXLAN tunnel mode, so it does not enable DSR. Know which knob preserves the source address, and what each requires.
 
 ### Troubleshooting Service traffic
 
-[CKA 5.6](/k8s/cka/part5-troubleshooting/module-5.6-services/) teaches the Service troubleshooting ladder. The CKNE adds the translator layer to it. **Lesson advice.** Work from the object model down to the node, and stop at the first layer that is wrong:
+[CKA 5.6](/k8s/cka/part5-troubleshooting/module-5.6-services/) teaches the Service troubleshooting ladder. The CKNE adds Cilium's replacement to its translator step. **Lesson advice.** Work from the object model down to the node, and stop at the first layer that is wrong:
 
-1. **Selector and endpoints.** `kubectl get endpointslices -l kubernetes.io/service-name=<svc>`: if the Service has no endpoints, compare its selector with the Pods' labels. A Service without a selector gets no EndpointSlices from Kubernetes, so look for whoever should create them. If endpoints exist but none is `ready`, find out why the Pods are not ready; a readiness probe can fail for a network reason too. The Endpoint Availability section below covers the conditions.
+1. **Selector and endpoints.** `kubectl get endpointslices -l kubernetes.io/service-name=<svc>`: if the Service has no endpoints, compare its selector with the Pods' labels. A Service without a selector gets no EndpointSlices from Kubernetes, so look for whoever should create them. If endpoints exist but none is `ready`, read their other conditions: `serving=false` points to a Pod that is not ready, and a readiness probe can fail for a network reason too; `terminating=true` means that the Pod is being deleted. The Endpoint Availability section below covers the conditions.
 2. **Backend reachable directly.** `curl <pod-ip>:<target-port>` from a Pod. If this fails, go back to Module 1.1's Pod connectivity checks.
 3. **Translator.** Identify it (`kube-proxy` mode, or `cilium-dbg status`), then read its table for the Service: a missing frontend, a stale backend or zero counters while clients send traffic.
 4. **Name.** Only once the address works, test the name with `dig`. The CoreDNS section covers what can go wrong there.
@@ -186,7 +186,7 @@ CoreDNS reads its configuration, the Corefile, from the `coredns` ConfigMap in `
 }
 ```
 
-`.:53` opens a server block for every name on port 53. Each line inside is a plugin. Two facts about plugins decide whether an edit works:
+`.:53` opens a server block for every name on port 53. Each directive directly inside the block is a plugin, and some plugins take settings in braces of their own. Two facts about plugins decide whether an edit works:
 
 - **Order in the file is not order of execution.** The CoreDNS manual states that the order of plugins in the Corefile does not determine the order of the plugin chain; the order is fixed in `plugin.cfg` when CoreDNS is built. Where you put `rewrite` inside the block does not matter: it always runs before `hosts` and `kubernetes`.
 - **A plugin that owns a name ends the chain, unless it falls through.** `hosts` answers the names it knows. For an `A` or `AAAA` query about any other name in its zones, which default to the server block's zones, it answers `SERVFAIL` itself unless you add `fallthrough`, which passes the query on to the next plugin.
@@ -215,7 +215,7 @@ corp.example:53 {
 
 - **`hosts`** answers `legacy.lab.internal` from an inline entry. `fallthrough` keeps every other name working.
 - **`rewrite name exact`** rewrites the query name before the `kubernetes` plugin sees it, so `db.lab.internal` resolves to the `web` Service's ClusterIP. For an `exact` rule, CoreDNS also rewrites the answer back to the name the client asked about. The other match types (`prefix`, `suffix`, `substring`, `regex`) need an `answer` option such as `answer auto` for that, and the CoreDNS documentation warns that some resolvers treat an answer that does not match the question as an attack.
-- **A stub domain** is a second server block for one zone, here `corp.example`, whose `forward` plugin sends those queries to another DNS server. The Kubernetes page on customizing DNS uses the same shape for a Consul domain. The target is usually an IP address. Since CoreDNS 1.14.4 it also accepts a host name there, which it resolves once, at startup, through the resolver in CoreDNS's `/etc/resolv.conf` unless the `resolver` option names another. The plugin page names a cluster Service name such as `my-dns.svc.cluster.local` as a possible target, and its example pairs a host-name target with a `resolver` that can answer it. The Kubernetes page still says that CoreDNS does not support FQDNs for stub domains and nameservers; that note predates host-name support in `forward`. **Lesson advice.** On the exam, use the IP address: it works with every CoreDNS version. In the lab, the target is the ClusterIP of the `corp-dns` Service, in front of a second CoreDNS Pod that plays the company DNS server.
+- **A stub domain** is a second server block for one zone, here `corp.example`, whose `forward` plugin sends those queries to another DNS server. The Kubernetes page on customizing DNS uses the same shape for a Consul domain. The target is usually an IP address. Since CoreDNS 1.14.4 it also accepts a host name there, which it resolves once, at startup, through the resolver in CoreDNS's `/etc/resolv.conf` unless the `resolver` option names another. The plugin page names a cluster Service name such as `my-dns.svc.cluster.local` as a possible target, and its example pairs a host-name target with a `resolver` that can answer it. The Kubernetes page still says that CoreDNS does not support FQDNs for stub domains and nameservers; that note predates host-name support in `forward`. **Lesson advice.** On the exam, use the IP address: it needs no name lookup when CoreDNS starts. In the lab, the target is the ClusterIP of the `corp-dns` Service, in front of a second CoreDNS Pod that plays the company DNS server.
 
 ### Reload, per replica
 
@@ -225,7 +225,7 @@ Each CoreDNS replica reloads on its own schedule. While one has the new Corefile
 
 ### A Corefile that does not parse
 
-The `reload` plugin is safe in one direction: if the new Corefile does not parse, CoreDNS keeps running the old configuration and logs an error. In the lab the log line is `[ERROR] plugin/reload: Corefile changed but reload failed: ...`, and DNS keeps answering with the previous configuration. That safety ends at the next restart. A CoreDNS Pod that starts with a broken Corefile exits, so the next node drain, rollout or eviction turns a silent mistake into a DNS outage. The plugin page also names a change that is not safe: if you move the port of `health` or `prometheus` to one that is already in use, the reload fails after the old listener has closed. DNS runs on with the old configuration, but that endpoint is broken.
+The `reload` plugin is safe in one direction: if the new Corefile does not parse, CoreDNS keeps running the old configuration and logs an error. In the lab the log line is `[ERROR] plugin/reload: Corefile changed but reload failed: ...`, and DNS keeps answering with the previous configuration. That safety ends at the next restart. A CoreDNS Pod that starts with a broken Corefile exits, so each node drain, rollout or eviction can cost you a replica, and once no old replica is left, a silent mistake has become a DNS outage. The plugin page also names a change that is not safe: if you move the port of `health` or `prometheus` to one that is already in use, the reload fails after the old listener has closed. DNS runs on with the old configuration, but that endpoint is broken.
 
 **Lesson advice.** Two habits protect you from a Corefile that does not parse:
 
@@ -281,7 +281,7 @@ Hypothetical scenario: a Service has four Pods, two in zone A and two in zone B,
 
 Without the field, all four Pods stay under their limit, but part of the traffic crosses zones. With `PreferSameZone` alone, zone A is overloaded while zone B idles, and as long as the overloaded Pods stay ready, nothing sends their traffic elsewhere. The setting fits once zone A has the capacity for its own clients. The Kubernetes page suggests spreading Pods with topology spread constraints, or a separate Deployment for each zone that scales on its own.
 
-**Lesson advice.** Before you turn the preference on, compare each zone's request rate with the capacity of its own Pods. Afterwards, watch request rate and latency per zone, not only the total: the total stays the same while one zone gets slower.
+**Lesson advice.** Before you turn the preference on, compare each zone's request rate with the capacity of its own Pods. Afterwards, watch request rate and latency per zone, not only the total: a total does not show that one zone is over its limit.
 
 </details>
 
@@ -307,7 +307,7 @@ The lab labels its two kind nodes as two zones. It tests the zone preference wit
   Service  ->  EndpointSlices  ->  Pods
 ```
 
-The Gateway API is an add-on: its CRDs and a controller must be installed, and nothing happens until a controller accepts the `GatewayClass` through its `controllerName`. The CRDs come in two channels, `standard` and `experimental`; the lab's controller installs Gateway API v1.6.1 from the experimental channel, so its cluster serves both standard and experimental kinds.
+The Gateway API is an add-on: its CRDs and a controller must be installed, and nothing happens until a controller accepts the `GatewayClass` through its `controllerName`. The CRDs come in two channels, `standard` and `experimental`; the lab's controller installs Gateway API v1.6.1 from the experimental channel.
 
 ### Attaching a route
 
@@ -353,7 +353,7 @@ spec:
     name: catalog                # omit to allow every Service in shop
 ```
 
-`ReferenceGrant` moved to `v1` in Gateway API v1.5; older installations serve it only as `v1beta1`. Check what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io` before you write the manifest.
+`ReferenceGrant` was promoted to `v1` in Gateway API v1.5, so an older installation does not serve that version. Check what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io` before you write the manifest.
 
 > **Pause and predict:** a listener allows a route's namespace, the route names a Service in a third namespace, and no grant exists. Does the route attach to its Gateway? What does a client receive?
 
@@ -371,7 +371,7 @@ The route is still accepted, because attachment is the listener's decision. Its 
 | Object | Condition | Look for |
 |---|---|---|
 | `GatewayClass` | `Accepted` | `Unknown` with reason `Pending` ("Waiting for controller", the CRD's default status): no controller has processed the class yet. Check that a controller runs and that it owns this `controllerName`. `False`: a controller looked at the class and rejected it |
-| `Gateway` | `Accepted`, `Programmed` | Both `Unknown`/`Pending`: no controller has processed it, often because its class is unclaimed. `Programmed=False` with `AddressNotAssigned`: the controller could not assign the Gateway an address |
+| `Gateway` | `Accepted`, `Programmed` | Both `Unknown`/`Pending`: no controller has processed it; look at its class first. `Programmed=False` with `AddressNotAssigned`: the controller could not assign the Gateway an address |
 | `Gateway` listeners | `attachedRoutes`, per-listener conditions | `0` attached routes while you expect one |
 | Route | No entry for the parent | No controller took the route for that parent. Check the name and namespace in `parentRefs`, and that the Gateway's class is accepted |
 | Route, per parent | `Accepted` | `NotAllowedByListeners`, `NoMatchingListenerHostname`, `NoMatchingParent` |
@@ -388,11 +388,11 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 
 ## Version Snapshot
 
-> **Landscape snapshot — as of 2026-12, checked 2026-12-21. These projects release often; verify against each project's release page and compatibility list before relying on specifics.**
+> **Landscape snapshot — as of 2026-12, checked 2026-12-22. Verify against each project's release page and compatibility list before relying on specifics.**
 >
 > | Component | Version in the lab | Note |
 > |---|---|---|
-> | Kubernetes, kube-proxy | 1.37.0 (kind node image) <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`; kube-proxy runs the node image's version. |
+> | Kubernetes | 1.37.0 (kind node image) <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`. |
 > | Cilium | 1.20.6 <!-- exam-version-literal: example 1.20 --> | Its compatibility list names Kubernetes 1.33 to 1.36 as e2e tested; the lab runs it on a 1.37 node image, which shows this lab working, not upstream support. <!-- exam-version-literal: example 1.33 1.36 1.37 --> |
 > | CoreDNS | 1.14.6 | The version in the kind node image's cluster; the lab reuses this image for its stub DNS server. |
 > | Envoy Gateway | 1.10.1 | Its compatibility matrix lists Kubernetes 1.34 to 1.37 and Gateway API v1.6.1 for the 1.10 release. <!-- exam-version-literal: example 1.34 1.37 --> |
@@ -432,7 +432,7 @@ It is wrong. With the replacement off, Cilium still load-balances ClusterIP traf
 <details>
 <summary>2. A task asks you to move a kubeadm cluster's kube-proxy from iptables to nftables mode. You change <code>mode</code> in the <code>kube-proxy</code> ConfigMap. Ten minutes later, <code>iptables-save -t nat</code> still shows every <code>KUBE-SVC-*</code> chain. What did you miss, and how do you prove the switch?</summary>
 
-kube-proxy reads its configuration file when it starts, so nothing changes until its Pods restart: `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real exam node, also check the kernel, since the nftables mode needs 5.13 or later.
+kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode: `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
 
 </details>
 
@@ -446,7 +446,7 @@ Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP unti
 <details>
 <summary>4. A <code>LoadBalancer</code> Service uses <code>externalTrafficPolicy: Local</code> and has one backend Pod. The cloud load balancer marks one of three nodes healthy. A developer wants all three healthy "for redundancy" and proposes switching to <code>Cluster</code>. What does each choice cost?</summary>
 
-With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so the load balancer sends traffic only to the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, every node accepts the traffic and forwards it to the one backend, so all nodes look healthy, but the extra hop rewrites the source to an address of the forwarding node in Cilium's default SNAT mode (in the lab, one from that node's Pod range, not its node address). Redundancy comes from more replicas spread across nodes, not from the policy. If the source address must survive cross-node forwarding, Cilium's DSR mode is the other option, with its routing requirements.
+With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so a load balancer that checks the port uses the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, any healthy node can accept the traffic and forward it to the one backend, so the load balancer can use all three, but in Cilium's default SNAT mode the extra hop hides the client's address from the backend (in the lab, the backend saw one from the forwarding node's Pod range, not its node address). Redundancy comes from more replicas spread across nodes, not from the policy. If the source address must survive cross-node forwarding, Cilium's DSR mode is the other option, with its routing requirements.
 
 </details>
 
@@ -467,7 +467,7 @@ No. `reload` kept the old configuration, so DNS works now, but the ConfigMap hol
 <details>
 <summary>7. A Deployment's Pods show <code>1/1</code> containers ready and <code>Running</code>, but the Service has no ready endpoints and <code>kubectl get pod -o wide</code> shows <code>0/1</code> under <code>READINESS GATES</code>. What is happening, and who should fix it? Then compare a Pod whose gate condition is already <code>True</code> but whose readiness probe fails: what do <code>ContainersReady</code>, <code>Ready</code>, <code>serving</code> and <code>ready</code> say for each of the two?</summary>
 
-The Pods declare a readiness gate whose condition is missing or `False`. A Pod is `Ready` only when its containers are ready and every gate condition is `True`, so the endpoints stay `serving=false` and `ready=false`, and the Pod conditions show `ContainersReady=True` with `Ready=False`. The condition is set by the controller the gate was made for, such as a load-balancer controller registering the Pod. Find out why that controller has not set it; patching the condition by hand, as the lab does with the `status` subresource, is only appropriate when you are that controller.
+The Pods declare a readiness gate whose condition is missing or `False`. A Pod is `Ready` only when its containers are ready and every gate condition is `True`, so the endpoints stay `serving=false` and `ready=false`, and the Pod conditions show `ContainersReady=True` with `Ready=False`. The condition is set by the controller the gate was made for, such as a load-balancer controller registering the Pod. **Lesson advice.** Find out why that controller has not set it. If you patch the condition by hand, as the lab does with the `status` subresource, the Pod becomes `Ready` even if the thing the gate waits for has not happened.
 
 The second Pod's container is not ready, so it shows `ContainersReady=False` and `Ready=False`. Both Pods have the same endpoint conditions, `serving=false` and `ready=false`, so the EndpointSlice cannot tell them apart; `ContainersReady` can. In a Service with `publishNotReadyAddresses: true`, both endpoints would say `ready=true` and still `serving=false`.
 
@@ -476,14 +476,14 @@ The second Pod's container is not ready, so it shows `ContainersReady=False` and
 <details>
 <summary>8. An <code>HTTPRoute</code> in namespace <code>net-lab</code> sends <code>/shop</code> to Service <code>catalog</code> in namespace <code>shop</code>. The route shows <code>Accepted=True</code>, yet <code>/shop</code> requests through the Gateway return 500 while <code>/</code> works. What do you read before you change anything? If it says <code>RefNotPermitted</code>, what is the fix, and where does it go?</summary>
 
-Read the `ResolvedRefs` condition and its reason for this Gateway, and check that its `observedGeneration` is current. A 500 alone does not name the cause: a wrong Service name (`BackendNotFound`) or an unsupported kind (`InvalidKind`) makes the backend invalid too, and a grant would fix neither. With `RefNotPermitted`, the route attached, but its cross-namespace backend reference is not permitted. Create a `ReferenceGrant` in the `shop` namespace, from `HTTPRoute` in `net-lab` to `Service` (optionally named `catalog`). The grant lives with the target because the target's owner decides who may reference it. Check which API version the cluster serves first: `v1` since Gateway API v1.5, `v1beta1` before.
+Read the `ResolvedRefs` condition and its reason for this Gateway, and check that its `observedGeneration` is current. A 500 alone does not name the cause: a wrong Service name (`BackendNotFound`) or an unsupported kind (`InvalidKind`) makes the backend invalid too, and a grant would fix neither. With `RefNotPermitted`, the route attached, but its cross-namespace backend reference is not permitted. Create a `ReferenceGrant` in the `shop` namespace, from `HTTPRoute` in `net-lab` to `Service` (optionally named `catalog`). The grant lives with the target because the target's owner decides who may reference it. Check which API version the cluster serves first: `ReferenceGrant` has a `v1` only since Gateway API v1.5.
 
 </details>
 
 <details>
 <summary>9. A Service has <code>internalTrafficPolicy: Local</code> and two backends, both on node A. Pods on node A reach it; Pods on node B time out, although <code>kubectl get endpointslices</code> lists both endpoints as ready. A colleague suggests <code>trafficDistribution: PreferSameNode</code> instead. Explain the timeouts and compare the two settings.</summary>
 
-`internalTrafficPolicy: Local` sends in-cluster traffic only to endpoints on the client's own node, and when that node has none, kube-proxy drops it: node B has no endpoint, so its Pods time out while the endpoints themselves are healthy. `trafficDistribution: PreferSameNode` is a preference instead of a rule: node A's Pods still get their local endpoints, and node B's Pods fall back to the same zone and then to the whole cluster. Use `Local` only when a node-local backend is guaranteed, such as a DaemonSet; otherwise prefer the distribution setting or spread the replicas. If both are set, the `Local` policy wins for internal traffic.
+`internalTrafficPolicy: Local` sends in-cluster traffic only to endpoints on the client's own node, and when that node has none, kube-proxy drops it: node B has no endpoint, so its Pods time out while the endpoints themselves are healthy. `trafficDistribution: PreferSameNode` is a preference instead of a rule: node A's Pods still get their local endpoints, and node B's Pods fall back to the same zone and then to the whole cluster. **Lesson advice.** Use `Local` only when every node that runs clients also runs a backend; otherwise prefer the distribution setting or spread the replicas. If both are set, the `Local` policy wins for internal traffic.
 
 </details>
 
@@ -491,11 +491,11 @@ Read the `ResolvedRefs` condition and its reason for this Gateway, and check tha
 
 ## Hands-On Exercise
 
-This exercise follows the module on a disposable two-node kind cluster: find who translates a Service with Cilium and kube-proxy side by side, switch kube-proxy to nftables, replace kube-proxy with Cilium, customize and roll back CoreDNS, drive EndpointSlice conditions, and route through a Gateway. Blocks that you can see at once prepare the scene or check your work. Your own part is stated as a goal, and its hints, commands and results are closed until you open them. The check blocks look for the names a goal gives, so use those names. The repository's lab harness runs every block of this exercise, solutions included, on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm (3.22.1 when this page was written). Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
+This exercise follows the module on a disposable two-node kind cluster: find who translates a Service with Cilium and kube-proxy side by side, switch kube-proxy to nftables, replace kube-proxy with Cilium, customize and roll back CoreDNS, drive EndpointSlice conditions, and route through a Gateway. Blocks that you can see at once prepare the scene or check your work. Your own part is stated as a goal, and its hints, commands and results are closed until you open them. The check blocks look for the names a goal gives, so use those names. The repository's lab harness runs every block of this exercise, solutions included, on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
-You need Docker with a running daemon (every `kind` command selects kind's Docker provider, and node-level steps run inside the kind node containers with `docker exec`), kind v0.33.0, a `kubectl` client from 1.36 to 1.38 (inside the one-minor skew of the 1.37 node image), Helm 3.22 or later or Helm 4, and network access to the Helm repositories and container registries. Use one Bash session for the whole exercise. Task 3 also runs a short-lived `nicolaka/netshoot` container on kind's `kind` Docker network, as a client outside the cluster. Give Docker at least 4 CPUs and 8 GB of memory, on a Linux kernel 5.13 or later, which Task 2 needs. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+You need Docker with a running daemon (every `kind` command selects kind's Docker provider, and node-level steps run inside the kind node containers with `docker exec`), kind v0.33.0, a `kubectl` client from 1.36 to 1.38 (inside the one-minor skew of the 1.37 node image), Helm 3.22 or later or Helm 4, and network access to the Helm repositories and container registries. Use one Bash session for the whole exercise. Task 3 also runs a short-lived `nicolaka/netshoot` container on kind's `kind` Docker network, as a client outside the cluster. Task 2 needs a Linux kernel 5.13 or later. As a planning estimate, give Docker 4 CPUs and 8 GB of memory. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 The block refuses to run if this shell already records a lab cluster, if the `kubectl` client or Helm is outside the supported range, or if Docker reports no daemon ID. Each refusal prints its reason and leaves the block with a non-zero status. It then makes a private directory with `mktemp -d`, derives the cluster name from that directory's random suffix, writes the Docker daemon ID to a `docker-id` file before creating anything (so Cleanup can refuse to run against a different daemon), and creates a two-node cluster from the `kindest/node:v1.37.0` image pinned by the digest recorded in `docs/pins/kubernetes.yaml`. The kind configuration sets `disableDefaultCNI: true`, so kind installs no network plugin, and labels the two nodes as zones `zone-a` and `zone-b` for the traffic-distribution task. kind keeps its default kube-proxy in `iptables` mode. The cluster's kubeconfig is written only into the run directory.
 
@@ -556,7 +556,7 @@ EOF
 fi
 ```
 
-Continue only when the block printed the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines, `namespace/net-lab created`, a server version of `v1.37.0`, and two nodes, `<cluster name>-control-plane` in `zone-a` and `<cluster name>-worker` in `zone-b`, both `NotReady`. NotReady is expected: there is no network plugin yet. The node check expects exactly those two node names; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails, and open the recovery steps below.
+Continue only when the block printed the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines, `namespace/net-lab created`, a server version of `v1.37.0`, and two nodes, `<cluster name>-control-plane` in `zone-a` and `<cluster name>-worker` in `zone-b`, both `NotReady`. NotReady is expected here: the configuration turned kind's default network plugin off, and Task 1 installs one. The node check expects exactly those two node names; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails, and open the recovery steps below.
 
 <details>
 <summary>If Setup fails</summary>
@@ -565,11 +565,11 @@ If kind reports that nodes already exist for a cluster with this name, that clus
 
 </details>
 
-`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot fall back to another cluster: Bash names the missing variable, prints `run the Setup block first`, and runs nothing. A `-n kube-system` on a `svclab` command overrides its default namespace but never its kubeconfig or context.
+`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot fall back to another cluster: Bash prints `run the Setup block first` and runs nothing. Some `svclab` commands add `-n kube-system` to read another namespace; the kubeconfig and the context stay this run's.
 
 ### Task 1: Find Who Translates a Service
 
-This block builds the scene, so run it as it is. It installs Cilium with its defaults, which leave kube-proxy in charge of Service translation on paper, then creates a two-replica `web` Service spread over both nodes and a `client` Pod on the worker.
+This block builds the scene, so run it as it is. It installs Cilium without turning the kube-proxy replacement on, which leaves kube-proxy in charge of Service translation on paper, then creates a two-replica `web` Service spread over both nodes and a `client` Pod on the worker.
 
 ```bash
 svclab -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:'
@@ -640,7 +640,7 @@ svclab_chain=$(docker exec "${SVCLAB_WORKER:?run the Setup block first}" iptable
   echo "kube-proxy chain for net-lab/web: $svclab_chain"
 ```
 
-The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. A finished rollout does not mean that either proxy has caught up, so the block then waits up to about 30 seconds until kube-proxy's rules and Cilium's map both hold the two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
+The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then waits up to about 30 seconds until kube-proxy's rules and Cilium's map both hold the two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
 
 **Step 1. Goal:** `client` sends six requests to the ClusterIP of `web`. Decide which component translated them, and prove it with evidence from the worker node. One reading is not proof: you need one that shows the translator at work, and one that shows the other candidate idle.
 
@@ -649,14 +649,14 @@ The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and th
 <details>
 <summary>Hint 1: what to compare</summary>
 
-There are two candidates on this node, kube-proxy and the Cilium agent, and each leaves traces of its own. A rule that exists proves nothing; a counter that moved does. Think about which of the two sees a Pod's packet first.
+There are two candidates on this node, kube-proxy and the Cilium agent, and each leaves traces of its own. A rule that exists does not show that it was used; a counter that moved during your requests does. Think about which of the two sees a Pod's packet first.
 
 </details>
 
 <details>
 <summary>Hint 2: where to look</summary>
 
-For kube-proxy: the chain in `$svclab_chain`, in the NAT table, and netfilter's connection tracking for the ClusterIP. For Cilium: the agent's status, its service list and its own connection-tracking table. [kube-proxy's modes](#kube-proxys-modes) and [Cilium with and without kube-proxy replacement](#cilium-with-and-without-kube-proxy-replacement) show the commands. The first kind runs on the node (`docker exec "$SVCLAB_WORKER" ...`), the second inside the agent (`svclab -n kube-system exec "$SVCLAB_AGENT" -c cilium-agent -- ...`).
+For kube-proxy: the chain in `$svclab_chain`, in the NAT table, and netfilter's connection tracking for the ClusterIP. For Cilium: the agent's status, its service list and its own connection-tracking table. [kube-proxy's modes](#kube-proxys-modes) and [Cilium with and without kube-proxy replacement](#cilium-with-and-without-kube-proxy-replacement) show the commands, except the one for the last table: `cilium-dbg bpf ct list global`. The first kind runs on the node (`docker exec "$SVCLAB_WORKER" ...`), the second inside the agent (`svclab -n kube-system exec "$SVCLAB_AGENT" -c cilium-agent -- ...`).
 
 </details>
 
@@ -697,7 +697,7 @@ docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 
 Expected results: `answered from the node: 5 of 5`. The `KUBE-SVC-*` chain's endpoint rules now count 5 packets between them, one per new connection. The chain's `KUBE-MARK-MASQ` rule counts 5 too: the node's own address is outside the cluster's Pod range (`! -s 10.244.0.0/16`), so kube-proxy marks those connections for source NAT. `conntrack` shows 5 entries whose original destination is the ClusterIP and whose reply source is a `web` Pod's address.
 
-The node's own `curl` has no Cilium-managed interface in front of it, so its connections went through kube-proxy's chain, which counts the first packet of each connection, and conntrack recorded the translation. On the exam, run the same reads on the node over SSH.
+The counters show that the node's own connections went through kube-proxy's chain. The NAT table is consulted for the first packet of a new connection, so five requests count as five packets. On the exam, run the same reads on the node over SSH.
 
 </details>
 
@@ -730,7 +730,7 @@ svclab -n kube-system rollout restart daemonset/kube-proxy
 svclab -n kube-system rollout status daemonset/kube-proxy --timeout=180s
 ```
 
-The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. On an exam node you edit the ConfigMap with `kubectl -n kube-system edit configmap kube-proxy` instead of `sed`.
+The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. By hand, you would edit the ConfigMap with `kubectl -n kube-system edit configmap kube-proxy` instead of `sed`.
 
 </details>
 
@@ -758,7 +758,7 @@ docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 
 Each node lists `table ip kube-proxy` and, on the hosted runner, `table ip6 kube-proxy` too. Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. Each node reports `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`. `conntrack` then shows three entries whose original destination is the ClusterIP and whose reply source is a `web` Pod. That adds what the map cannot show: the map says that kube-proxy programmed the Service, the entries say that connections were translated.
 
-The DaemonSet can report itself rolled out before kube-proxy has written its rules, so the loop waits up to a minute on each node until the Service is in the table's map, and five seconds more for the `ip6` table.
+The block does not rely on the rollout alone: the loop waits up to a minute on each node until the Service is in the table's map, and five seconds more for the `ip6` table.
 
 The restart made the change, not the ConfigMap edit alone. If the check still counts `KUBE-SVC` chains or finds no `kube-proxy` table, look in this order: the mode stored in the ConfigMap, the age of the kube-proxy Pods, and their logs. Zero chains is evidence that kube-proxy's cleanup at start worked.
 
@@ -835,7 +835,7 @@ done
 <details>
 <summary>What the check should show</summary>
 
-The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries the node's requests in Tasks 1 and 2 left behind (they stay in `TIME_WAIT` for up to two minutes; on a slow machine they may have expired already, and the block says so). The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. If a count is not `0`, go back to the goal's list: the migration is not finished, even if the requests succeed.
+The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries that Task 2's requests from the node left behind. By default they stay in `TIME_WAIT` for 120 seconds, so they may have expired already, and the block says so. The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. If a count is not `0`, go back to the goal's list: the migration is not finished, even if the requests succeed.
 
 The empty conntrack result has a different cause than in Task 1: socket-level load balancing picked the backend when the socket connected, so no packet addressed to the ClusterIP reached netfilter.
 
@@ -929,7 +929,7 @@ done; echo "load balancer address answered: ${svclab_r:-nothing}"
 
 The Service gets an address from the pool and a health check node port. The control-plane node answers `503 {"service":{"namespace":"net-lab","name":"solo"},"localEndpoints":0}` and the worker answers `200 {"service":{"namespace":"net-lab","name":"solo"},"localEndpoints":1}`. The request from `client` to the load-balancer address returns the `solo` Pod's name. Both checks retry for a short time, because each agent opens the health check port and programs the address a moment after the Service has them.
 
-These answers are what a cloud load balancer polls for an `externalTrafficPolicy: Local` Service: it would send traffic only to the worker. The pool's addresses exist only inside this cluster; Cilium programs them on the nodes, and making them reachable from outside would need BGP or L2 announcements, which Part 2 covers.
+These answers are what a cloud load balancer polls for an `externalTrafficPolicy: Local` Service: it would learn from them to use only the worker. The pool's addresses exist only inside this cluster; Cilium programs them on the nodes, and making them reachable from outside would need BGP or L2 announcements, which Part 2 covers.
 
 </details>
 
@@ -1087,7 +1087,7 @@ It prints `saved 23 lines`, the CoreDNS image and `corp-dns answers app.corp.exa
 <details>
 <summary>Hint 1: which plugin for which name</summary>
 
-One name needs a fixed answer, one is another name for a Service, and one is a whole zone that another server owns. [Three customizations](#three-customizations) shows one plugin for each. Two go into the main server block; the third needs a block of its own.
+One name needs a fixed answer, one is another name for a Service, and one is a whole zone that another server owns. [Three customizations](#three-customizations) shows one plugin for each. Two go into the main server block; the third gets a block of its own there.
 
 </details>
 
@@ -1114,7 +1114,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. On the exam, `kubectl -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. By hand, `kubectl -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
 
 </details>
 
@@ -1436,7 +1436,7 @@ for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c "forNodes=$
 <details>
 <summary>What the check should show</summary>
 
-Each endpoint now also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so the loop waits up to 20 seconds for them before printing.
+Each endpoint now also carries `forNodes` with its own node's name. The EndpointSlice controller writes the hints after the Service changes, so the loop waits up to 20 seconds for them before printing.
 
 </details>
 
@@ -1464,7 +1464,7 @@ for svclab_try in $(seq 1 30); do svclab_new=$(svclab_slices avail | grep -vE "^
 
 Three endpoints, in two steps. The deleted Pod is `ready=false serving=true terminating=true`; the control-plane Pod is `ready=true serving=true terminating=false`; the replacement Pod the Deployment created appears once it has an address, `ready=false serving=false`, waiting for its gate. The first loop waits, for less than the `preStop` sleep, until the deleted Pod is listed as terminating and the zone-a Pod is first in the worker's map. All 6 requests reach the zone-a Pod the block named first, in the other zone, although the deleted Pod is still running its `preStop` sleep and shows `Terminating`.
 
-`serving` follows the Pod's `Ready` condition and `ready` adds "not terminating", so the gate held both at `false` until you set it, and deletion moved only `ready` and `terminating`. The draining Pod stayed `serving=true` because its readiness probe still passed; with another ready endpoint left, the proxy stopped choosing it because it was terminating, which is the point of a drain. The preference for nearby endpoints is only a preference: with no ready endpoint left in `zone-b`, Cilium sent the client to `zone-a`. The replacement Pod will wait at `0/1` gates until something sets its condition, as a real readiness-gate controller would.
+`serving` follows the Pod's `Ready` condition and `ready` adds "not terminating", so the gate held both at `false` until you set it, and deletion moved only `ready` and `terminating`. The draining Pod stayed `serving=true` because the Pod was still `Ready`; with another ready endpoint left, the proxy stopped choosing it because it was terminating, which is the point of a drain. The preference for nearby endpoints is only a preference: with no ready endpoint left in `zone-b`, Cilium sent the client to `zone-a`. The replacement Pod will wait at `0/1` gates until something sets its condition, as a real readiness-gate controller would.
 
 If you missed the 20 seconds, set the gate on the replacement Pod as in step 2, run that step's check block again, which finds the new zone-b Pod, and repeat the test.
 
@@ -1487,7 +1487,7 @@ svclab -n shop expose deployment catalog --port=80 --target-port=8080
 svclab -n shop rollout status deployment/catalog --timeout=180s
 ```
 
-The CRDs report `v1.6.1 experimental`, and the API group serves `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute` and `ReferenceGrant`, among others, all at `gateway.networking.k8s.io/v1`.
+The CRDs report `v1.6.1 experimental`, and the API group serves `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute` and `ReferenceGrant`, all at `gateway.networking.k8s.io/v1`, and some other kinds.
 
 **Step 1. Goal:** publish `web` and `catalog` behind one address. You need:
 
@@ -1669,7 +1669,7 @@ echo "other host -> $(svclab exec client -- curl -s -o /dev/null -w '%{http_code
 
 `Accepted=True Accepted` and `ResolvedRefs=True ResolvedRefs`, and `/shop/hostname -> 200`. `/shop/hostname` returns a `catalog-...` Pod name: the rewrite turned `/shop/hostname` into `/hostname` before `catalog` saw it. `/shop/header?key=X-Lab-Route` returns `shop`, the header the filter added. `/hostname` still returns a `web-...` Pod name, and a request for `other.lab.example` gets `404`, because no route claims that host name.
 
-Two different consents were missing, and the status said which. The listener's `allowedRoutes` decides whether a route may attach (`Accepted`); a `ReferenceGrant` in the target namespace decides whether a route may use a Service there (`ResolvedRefs`). On the exam the controller and the class name differ, so read `kubectl get gatewayclass` first; the objects, conditions and reasons are the ones you used here.
+Two different consents were missing, and the status said which. The listener's `allowedRoutes` decides whether a route may attach (`Accepted`); a `ReferenceGrant` in the target namespace decides whether a route may use a Service there (`ResolvedRefs`). On another cluster the controller and the class name can differ, so read `kubectl get gatewayclass` first; the kinds, conditions and reasons are part of the API.
 
 </details>
 
@@ -1710,7 +1710,7 @@ Two lines come back, one for `web` and one for `catalog`; together they count 10
 
 The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. That is worth knowing before you write a grant. `ResolvedRefs` would report a missing one.
 
-Each request is an independent choice, so 100 of them will rarely give exactly 10. A count from about 4 to 16 is ordinary; 0 or 50 is not. To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
+If the proxy chooses for each request on its own, 100 requests will rarely give exactly 10. A count from about 4 to 16 is then ordinary; 0 or 50 is not. To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
 
 </details>
 
@@ -1723,7 +1723,7 @@ On a two-node cluster that runs kube-proxy, a `LoadBalancer` Service with `exter
 <details>
 <summary>Check your three answers</summary>
 
-Before: both nodes answer 200, because each has a ready local endpoint. During: node A still answers 200, and node B answers 503, because the check counts only ready endpoints and a terminating one is not ready. A connection that reaches node B is served all the same: with no ready local endpoint left, kube-proxy falls back to the local endpoint that is terminating but still serving. That overlap is the point of the drain. The load balancer sees the 503 and moves new clients to node A before the Pod is gone. After: node B still answers 503 and has no endpoint, so it drops what still arrives. To test this, read the port with `kubectl get service <name> -o jsonpath='{.spec.healthCheckNodePort}'` and request it with `curl` on both nodes' addresses while you scale.
+Before: both nodes answer 200, because each has a ready local endpoint. During: node A still answers 200, and node B answers 503, because the check counts only ready endpoints and a terminating one is not ready. A connection that reaches node B is served all the same: with no ready local endpoint left, kube-proxy falls back to the local endpoint that is terminating but still serving. That overlap is the point of the drain. A load balancer that polls often enough sees the 503 and moves new clients to node A before the Pod is gone. After: node B still answers 503 and has no endpoint, so it drops what still arrives. To test this, read the port with `kubectl get service <name> -o jsonpath='{.spec.healthCheckNodePort}'` and request it with `curl` on both nodes' addresses while you scale.
 
 </details>
 
@@ -1738,7 +1738,7 @@ Before: both nodes answer 200, because each has a ready local endpoint. During: 
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster, which also removes every object the exercise created inside it, and the run's private directory. The function refuses to run unless this session created the cluster and `SVCLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `SVCLAB_DIR`. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's cache, Helm state, saved files, kubeconfig and directory. It never touches another kind cluster, your usual kubeconfig, or your own Helm or `kubectl` caches.
+Remove only what Setup created: this run's kind cluster, which also removes every object the exercise created inside it, and the run's private directory. The function refuses to run unless `SVCLAB_CREATED` is `true`, which Setup sets once it has created the cluster, and `SVCLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `SVCLAB_DIR`. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's cache, Helm state, saved files, kubeconfig and directory. It never touches another kind cluster, your usual kubeconfig, or your own Helm or `kubectl` caches.
 
 ```bash
 svclab_cleanup() {
@@ -1782,9 +1782,9 @@ Expected: kind prints `Deleting cluster "ckne-svclab-..."`, then the `Removed ki
 <details>
 <summary>If Cleanup stops, or you lost the Bash session</summary>
 
-If Cleanup reports files left in the directory, move those files out, leave `docker-id` in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, remove that file and its lock with `rm -f "$SVCLAB_DIR/kubeconfig" "$SVCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again; the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
+**Lesson advice.** If Cleanup reports files left in the directory, move those files out, leave `docker-id` in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, remove that file and its lock with `rm -f "$SVCLAB_DIR/kubeconfig" "$SVCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again; the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
 
-If you lose the Bash session, paste the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines Setup printed into a new Bash session, in that order (if you no longer have them, `ls -d /tmp/ckne-svclab.*` shows run directories, and each cluster name is `ckne-svclab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; leave any directory without that record alone). If you reconstructed the values, set `SVCLAB_DIR` and `SVCLAB_CLUSTER` before reading the daemon ID. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and passes the run's own kubeconfig to `kind delete cluster`, so kind updates that file. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
+If you lose the Bash session, paste the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines Setup printed into a new Bash session, in that order (if you no longer have them, `ls -d /tmp/ckne-svclab.*` shows run directories, and each cluster name is `ckne-svclab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; leave any directory without that record alone). If you reconstructed the values, set `SVCLAB_DIR` and `SVCLAB_CLUSTER` before reading the daemon ID. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a cluster name that do not belong together, and passes the run's own kubeconfig to `kind delete cluster`, so kind updates that file. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
 
 </details>
 
@@ -1792,19 +1792,19 @@ If you lose the Bash session, paste the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` a
 
 ## Sources
 
-All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, checks the stated results on every run.
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, lists the output and the state that each run must show.
 
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) and the [LF CKNE product page](https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/) — the five domains and weights (Service Networking and DNS 25%) and the Domain 2 competencies this module covers.
 - [LF Certification Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — the allowed sites (`kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io`, `istio.io/latest/docs`, Quick Reference).
 - [LF Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — the Kubernetes version of the exam environment (recorded in `docs/pins/kubernetes.yaml`) and the SSH host workflow.
-- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/), the same text in the [1.37 documentation](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy's `iptables`, `ipvs` and `nftables` modes; `iptables` as the Linux default; the `ipvs` deprecation since 1.35, default-off from 1.40 and removal in 1.43; nftables' kernel 5.13 requirement, its description as the successor to iptables and its `--nodeport-addresses primary` default; `externalTrafficPolicy: Local` health checks; `trafficDistribution` values, the `PreferSameNode` fallback to the zone and then the cluster, and the precedence of a `Local` traffic policy, and the overload warning with its mitigations; `sessionAffinity: ClientIP` with its 10800-second default timeout; `internalTrafficPolicy: Local` dropping traffic when the node has no local endpoint. <!-- exam-version-literal: historical 1.35 1.40 1.43 -->
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/), also in its [1.37 version](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy's `iptables`, `ipvs` and `nftables` modes; `iptables` as the Linux default; the `ipvs` deprecation since 1.35, default-off from 1.40 and removal in 1.43; nftables' kernel 5.13 requirement, its description as the successor to iptables and its `--nodeport-addresses primary` default; `externalTrafficPolicy: Local` health checks; `trafficDistribution` values, the `PreferSameNode` fallback to the zone and then the cluster, and the precedence of a `Local` traffic policy, and the overload warning with its mitigations; `sessionAffinity: ClientIP` with its 10800-second default timeout; `internalTrafficPolicy: Local` dropping traffic when the node has no local endpoint. <!-- exam-version-literal: historical 1.35 1.40 1.43 -->
 - [kube-proxy reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/) — `--proxy-mode` values and the configuration file. [kube-proxy source, v1.37.0, `cmd/kube-proxy/app/server_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go) — `platformCleanup` removes iptables and ipvs rules when starting in nftables mode, and nftables rules when starting in an iptables-based mode, and all three with `--cleanup`. [Kubernetes Blog: NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) — in nftables mode, kube-proxy deletes existing iptables or ipvs rules, and the reverse when switching back. kube-proxy source, v1.37.0: [`pkg/proxy/topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), the fallback to local endpoints that are terminating but still serving; [`pkg/proxy/healthcheck/service_health.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go), the health check node port's 200 and 503; [`pkg/proxy/iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), where the chain names are derived from the Service port name and protocol, and [`pkg/proxy/ipvs/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/ipvs/proxier.go), which binds each ClusterIP to `kube-ipvs0`. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes: Service](https://kubernetes.io/docs/concepts/services-networking/service/) — `externalTrafficPolicy` and `internalTrafficPolicy` as strict policies and `trafficDistribution` as a preference, the NodePort range and `--nodeport-addresses`, `allocateLoadBalancerNodePorts` and `loadBalancerClass`. [Creating an External Load Balancer](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/) — `externalTrafficPolicy: Local` preserves the client source IP. [Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/service-v1/) — `healthCheckNodePort` for `LoadBalancer` Services with `externalTrafficPolicy: Local`, and `publishNotReadyAddresses` with its primary use case, a StatefulSet's headless Service for peer discovery.
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `serving`, `terminating` and `ready` conditions, `ready` always `true` with `publishNotReadyAddresses`, and proxies' use of serving and terminating endpoints.
 - [Kubernetes: Topology Aware Routing](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) — `trafficDistribution` as the recommended way to enable it, `PreferSameZone` and `PreferSameNode`, hints, and the legacy `topology-mode: Auto` annotation taking precedence over `trafficDistribution`. [Kubernetes: Dual-stack](https://kubernetes.io/docs/concepts/services-networking/dual-stack/) — `ipFamilyPolicy` values.
 - [Kubernetes: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — readiness gates, the condition defaulting to `False`, Ready only when containers are ready and all gate conditions are `True`, the `ContainersReady` condition, and the 30-second default grace period.
 - [Kubernetes: Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) — the `sleep` handler run by the kubelet, and the grace period countdown starting before `PreStop`.
-- [`kubectl patch` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/) — the `--subresource` flag for patching `status`.
+- [`kubectl patch` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/) — the `--subresource` flag.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile and its plugins, allowing two minutes for a ConfigMap change, and the stub-domain example with `forward`.
 - [CoreDNS manual](https://coredns.io/manual/toc/) — the Corefile's plugin order does not determine the chain; `plugin.cfg` does. CoreDNS plugin pages: [`reload`](https://coredns.io/plugins/reload/) (30-second interval, 15-second jitter, an error keeps the old configuration, and the listener that stays closed after a failed port change), [`hosts`](https://coredns.io/plugins/hosts/) (inline entries, `fallthrough`), [`rewrite`](https://coredns.io/plugins/rewrite/) (`name` rewrites, answers for `exact` rules always rewritten back, `answer auto` for other match types, and resolvers that reject a mismatched answer), [`forward`](https://coredns.io/plugins/forward/) (`forward FROM TO`; a host name as **TO** is resolved at startup, through the system resolver unless `resolver` is set, a cluster Service name as a possible target, and the example that forwards to `dns.example.local` with a `resolver`), added in the [CoreDNS 1.14.4 release](https://coredns.io/2026/06/09/coredns-1.14.4-release/). [CoreDNS source, v1.14.6, `plugin/reload/reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go) — the `Corefile changed but reload failed` message. [`plugin.cfg`, v1.14.6](https://github.com/coredns/coredns/blob/v1.14.6/plugin.cfg) — `rewrite` before `hosts`, and `hosts` before `kubernetes`. [`plugin/hosts/hosts.go`, v1.14.6](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/hosts.go) — `SERVFAIL` for a name it does not know when `fallthrough` is not set. [`plugin/kubernetes/README.md`, v1.14.6](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/README.md#startup) — serving delayed for up to 5 seconds while the plugin synchronizes, then `SERVFAIL` for records not yet synchronized.
 - [Cilium: Kubernetes Without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) — `kubeProxyReplacement`, its `false` default enabling only per-packet ClusterIP load balancing, `k8sServiceHost` and `k8sServicePort`, removing kube-proxy from a running cluster and its warnings, `cilium-dbg status --verbose` and `cilium-dbg service list`, socket-LB, SNAT and DSR modes and their routing requirements, hybrid mode, `externalTrafficPolicy=Local`, session affinity keyed on the network namespace cookie under socket-LB, and `loadBalancer.serviceTopology`.
@@ -1818,9 +1818,9 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the add-on model, `GatewayClass`, `Gateway`, `HTTPRoute` and `GRPCRoute`.
 - [Gateway API v1.6.1 types: `gateway_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/gateway_types.go) — `allowedRoutes.namespaces.from` defaulting to `Same`, the default `Unknown`/`Pending` status ("Waiting for controller"), and `AddressNotAssigned`; [`gatewayclass_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/gatewayclass_types.go) — the class's default `Unknown`/`Pending` status and `Accepted=False` when a controller rejects it; [`shared_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/shared_types.go) — the route reasons `NotAllowedByListeners`, `NoMatchingListenerHostname`, `NoMatchingParent`, `RefNotPermitted`, `BackendNotFound` and `InvalidKind`; [`referencegrant_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/referencegrant_types.go) — the grant lives in the target's namespace, and cross-namespace references other than route attachment require one; [`httproute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/httproute_types.go) — HTTP 500 for requests that would have been routed to an invalid backend, and `RequestMirror` ignoring the mirror's responses. [Gateway API v1.5 changelog](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/CHANGELOG/1.5-CHANGELOG.md) — ReferenceGrant promoted to `v1`; [`httproute_types.go` hostnames](https://github.com/kubernetes-sigs/gateway-api/blob/v1.6.1/apis/v1/httproute_types.go) — listener and route host names must intersect.
 - [GEP-1364: Status and Conditions](https://gateway-api.sigs.k8s.io/geps/gep-1364/) — `Accepted` and `Programmed`, and a route whose cross-namespace backend has no ReferenceGrant: `ResolvedRefs` `False` with `RefNotPermitted`, and 500 responses from the data plane.
-- [Gateway API: Troubleshooting and Status](https://gateway-api.sigs.k8s.io/docs/concepts/troubleshooting/) — comparing `observedGeneration` with `metadata.generation`, and route status per parent.
+- [Gateway API: Troubleshooting and Status](https://gateway-api.sigs.k8s.io/docs/concepts/troubleshooting/) — comparing `observedGeneration` with `metadata.generation`, and why a route with an invalid parent has no status for it.
 - [Envoy Gateway quickstart](https://gateway.envoyproxy.io/docs/tasks/quickstart/) — the Helm install that also installs the Gateway API CRDs. [Envoy Gateway compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/) — the tested Kubernetes versions and Gateway API version per release.
-- [`agnhost` netexec, Kubernetes source](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname`, `/readyz`, `/header` and `/clientip` endpoints the lab's backends serve; `/clientip` returns the request's remote address as `ip:port`.
+- [`agnhost` netexec, Kubernetes source](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname`, `/readyz`, `/header` and `/clientip` endpoints; `/clientip` returns the request's remote address.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins, recorded there from the kind v0.33.0 release notes.
 
 ## Next Module

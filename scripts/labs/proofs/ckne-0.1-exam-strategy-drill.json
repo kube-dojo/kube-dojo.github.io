@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "4aebbce058fbb3aa582849475a07691d39317e7d5386f177c1194d343d790aa1",
+  "page_sha256": "95fcf319a8af64489db1bdab4838e0849062f5d00029b3e51eb0ab46c2d8ebc2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 399,
+      "line": 400,
       "lang": "bash",
       "sha256": "ba66a4afd94aea8bdbcb37553b1cc6fee584a272cd2f9ad32020b3075522d545",
       "statements": 3,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1: Deploy the Service and Write the Contract",
-      "line": 445,
+      "line": 446,
       "lang": "bash",
       "sha256": "252a7441a8d8fde7e87c7b5fdfd7afb41d26c5409ff811e1cf8aa796a109f879",
       "statements": 7,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 2: Inject Three Faults",
-      "line": 533,
+      "line": 534,
       "lang": "bash",
       "sha256": "12d0c2fbc855ebf11795f87b76f5b50157e502d00d7397efd5bf81def187f91a",
       "statements": 8,
@@ -69,8 +69,8 @@
     },
     {
       "n": 4,
-      "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 552,
+      "heading": "Task 3: Round 1",
+      "line": 553,
       "lang": "bash",
       "sha256": "5d651569687fdaa057d5c0d176d48361b411055dd4a14130d6131f316e9e515f",
       "statements": 3,
@@ -94,8 +94,8 @@
     },
     {
       "n": 5,
-      "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 559,
+      "heading": "Task 3: Round 1",
+      "line": 579,
       "lang": "bash",
       "sha256": "c79cfc3b3751a663e774505493dcfb68d2a9f1ed227eee54fd2b7d0eaa823ea0",
       "statements": 5,
@@ -113,8 +113,8 @@
     },
     {
       "n": 6,
-      "heading": "Task 3: Round 1 - Read the First Error",
-      "line": 578,
+      "heading": "Task 3: Round 1",
+      "line": 603,
       "lang": "bash",
       "sha256": "abd81355b9c805f6976f5ed4fc670853cde0f3237bc60604e7ef374ee2e5f6df",
       "statements": 7,
@@ -140,8 +140,8 @@
     },
     {
       "n": 7,
-      "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 594,
+      "heading": "Task 4: Round 2",
+      "line": 642,
       "lang": "bash",
       "sha256": "9fc749a8f1a6d5063b05c5072564564649cc12bcfb565c88e124c7fd2f61a6b6",
       "statements": 5,
@@ -161,8 +161,8 @@
     },
     {
       "n": 8,
-      "heading": "Task 4: Round 2 - The Service Layer",
-      "line": 606,
+      "heading": "Task 4: Round 2",
+      "line": 664,
       "lang": "bash",
       "sha256": "9aaf6a772bb349f0554e6e1c46ecf7a9102c02a4faa9efd2b6eab32bd595aadc",
       "statements": 4,
@@ -186,8 +186,8 @@
     },
     {
       "n": 9,
-      "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 619,
+      "heading": "Task 5: Round 3",
+      "line": 712,
       "lang": "bash",
       "sha256": "763ee2027b2683e09ba57f70efd81951572c9207f9062f8808463f348bf4fb80",
       "statements": 3,
@@ -208,8 +208,8 @@
     },
     {
       "n": 10,
-      "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 627,
+      "heading": "Task 5: Round 3",
+      "line": 720,
       "lang": "bash",
       "sha256": "87a4fc8281b9c55228ed311d25675d9ca5c11bc4c083d7409d611d5eb82b30eb",
       "statements": 1,
@@ -224,8 +224,8 @@
     },
     {
       "n": 11,
-      "heading": "Task 5: Round 3 - Narrow It to a Node",
-      "line": 642,
+      "heading": "Task 5: Round 3",
+      "line": 740,
       "lang": "bash",
       "sha256": "b4c1f48960f43413f99b341d891d1d727d306b7d02d0a5b5335b7a4c88039954",
       "statements": 3,
@@ -241,8 +241,55 @@
     },
     {
       "n": 12,
+      "heading": "Stretch: One More Fault (Optional)",
+      "line": 766,
+      "lang": "bash",
+      "sha256": "ce2a298337765a1267a302b6889db5b669363fe9fa362262fea53721b8c6cf11",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-allow-frontend created"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "curl: (28)",
+            "command terminated with exit code 28"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $(drill get networkpolicy web-allow-frontend -o jsonpath='{.spec.ingress[0].from[0].podSelector.matchLabels.role}') == frontend ]]",
+        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}{\"\\n\"}{end}' | grep -c '^true$') -eq 2 ]]",
+        "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ $rc -eq 28 && $out == *Trying* ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Stretch: One More Fault (Optional)",
+      "line": 797,
+      "lang": "bash",
+      "sha256": "50df0de7837022a005035db7b449684793615efd9e14545406feb479ecede656",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "web-allow-frontend",
+        "app=web",
+        "role=frontend",
+        "pod/client labeled",
+        "web-"
+      ],
+      "verify": [
+        "[[ $(drill get pod client -o jsonpath='{.metadata.labels.role}') == frontend ]]",
+        "[[ $(drill_contract 2>/dev/null) == web-* ]]",
+        "[[ $(drill get networkpolicy web-allow-frontend -o jsonpath='{.metadata.name}') == web-allow-frontend ]]"
+      ]
+    },
+    {
+      "n": 14,
       "heading": "Cleanup",
-      "line": 736,
+      "line": 927,
       "lang": "bash",
       "sha256": "d16bade36087591af2779f79dffa36c2bcadefda87b8df9e559cc5d628e65b81",
       "statements": 2,

@@ -42,6 +42,7 @@ of proof:
   - Cloud Native 101 1.2, Docker Fundamentals (`proofs/cn101-1.2-docker-fundamentals.json`, [PR #4270 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4270/checks))
   - Cloud Native 101 1.3, What Is Kubernetes? (`proofs/cn101-1.3-what-is-kubernetes.json`)
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
+  - Linux Everyday Use 0.1, The CLI Power User (`proofs/linux-0.1-cli-power-user.json`, [PR #4867 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4867/checks))
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))
@@ -50,6 +51,7 @@ of proof:
   - CKNE 3.1, Network Policies, Gateway TLS, Encryption and Pod AuthN/AuthZ (`proofs/ckne-3.1-gateway-tls-authz.json`, [PR #4849 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4849/checks))
   - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
   - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
+  - CKNE 3.3, Full Mock Exam (`proofs/ckne-3.3-mock-exam-checks.json`, [PR #4861 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4861/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.
