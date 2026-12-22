@@ -440,7 +440,7 @@ sudo du -xh --max-depth=1 /var | sort -rh | head -10
 1.9G    /var/cache
 ```
 
-The first line is the total. If it is far below what `df` reports as used for `/var`, the missing space is on this same filesystem, but where `du` cannot see it: in a deleted file that a process still has open, or in files hidden underneath a directory on which another filesystem is mounted. A filesystem mounted further down is a separate case. It has its own line in `df` and is not part of the usage of `/var`, so survey it only if its own line is the full one. Here `/var/log` is the likely problem, but the fix still depends on the exact file or log family. Continue one more level so you can distinguish one oversized rotated file from a broader logging or retention problem.
+The first line is the total. If it is far below what `df` reports as used for `/var`, the missing space is on this same filesystem, but where `du` did not walk. Two common causes are a deleted file that a process still has open, and files hidden underneath a directory on which another filesystem is mounted. On a filesystem with snapshots, such as Btrfs, a snapshot outside `/var` can also keep old data. ([Btrfs subvolumes and snapshots](https://btrfs.readthedocs.io/en/latest/btrfs-subvolume.html)) A filesystem mounted further down is a separate case. It has its own line in `df` and is not part of the usage of `/var`, so survey it only if its own line is the full one. Here `/var/log` is the likely problem, but the fix still depends on the exact file or log family. Continue one more level so you can distinguish one oversized rotated file from a broader logging or retention problem.
 
 ```bash
 sudo du -xah --max-depth=1 /var/log | sort -rh | head -5
@@ -647,7 +647,7 @@ The ampersand moved the command to the background of the current shell, but it d
 
 <details><summary>Question 4: An alert says a Kubernetes node has disk pressure, <code>df -h</code> shows <code>/var</code> at 95 percent, and <code>top</code> shows high I/O wait. How do you implement the investigation?</summary>
 
-Start with the full filesystem because `df` has already identified `/var` as the pressured mount. Run `sudo du -xh --max-depth=1 /var | sort -rh | head -10`, then repeat the same pattern inside the largest directory, with `-a` to include files, until you isolate the path or file. `-x` keeps the survey on the filesystem that is full; a filesystem mounted below `/var` has its own line in `df` and does not count here. If the total stays far below what `df` reports for `/var`, look for deleted files that are still open, and for files hidden underneath a mount point. Check whether the culprit is logs, container runtime data, or another service before deleting anything. This preserves the link between node disk pressure and the Linux path that is actually consuming space.
+Start with the full filesystem because `df` has already identified `/var` as the pressured mount. Run `sudo du -xh --max-depth=1 /var | sort -rh | head -10`, then repeat the same pattern inside the largest directory, with `-a` to include files, until you isolate the path or file. `-x` keeps the survey on the filesystem that is full; a filesystem mounted below `/var` has its own line in `df` and does not count here. If the total stays far below what `df` reports for `/var`, look first for deleted files that are still open and for files hidden underneath a mount point, and on a filesystem with snapshots also for snapshots. Check whether the culprit is logs, container runtime data, or another service before deleting anything. This preserves the link between node disk pressure and the Linux path that is actually consuming space.
 
 </details>
 
@@ -985,44 +985,51 @@ By default Kubernetes does the same two steps, with a grace period in between: 3
 
 Work at an interactive prompt, and predict the output of `jobs` each time before you run it:
 
-0. Start a new shell with `bash`. Its job list is empty, so the jobs you start get the numbers 1, 2 and 3, and no job number can hit older work.
-1. Start `sleep 100`, `sleep 200` and `sleep 300` in the background.
-2. Bring the second one to the foreground, pause it, and let it continue in the background.
-3. End these three jobs with one command that names them, show that no job is left, and leave the new shell.
+1. Start a new shell with `bash`, so that its job list begins empty.
+2. In the new shell, start `sleep 100`, `sleep 200` and `sleep 300` in the background, and save each PID.
+3. Bring the second one to the foreground, pause it, and let it continue in the background.
+4. End exactly these three, show that no job is left, and leave the new shell.
 
 <details><summary>Solution for Part 8</summary>
 
+Enter each step on its own and wait for the prompt before the next one. If you pasted everything at once, the lines after `bash` would run in your first shell.
+
 ```bash
-# A new shell with an empty job list
 bash
+```
+
+At the new prompt, `jobs` prints nothing, because this shell has not started anything yet:
+
+```bash
 jobs
-
-# Start three background sleeps
-sleep 100 &
-sleep 200 &
-sleep 300 &
-
-# List all jobs
+sleep 100 & FIRST=$!
+sleep 200 & SECOND=$!
+sleep 300 & THIRD=$!
 jobs
+```
 
-# Bring the second one to the foreground
+Bring job 2 to the foreground. The prompt does not come back, because `sleep 200` now holds the terminal. Press Ctrl+Z to pause it.
+
+```bash
 fg %2
+```
 
-# Pause it with Ctrl+Z
-# Then resume it in the background
+`jobs` would now show it as `Stopped`. Let it continue in the background, then end the three processes by their PIDs:
+
+```bash
 bg %2
-
-# End exactly these three
-kill %1 %2 %3
-
-# Verify they are all gone, then go back to the first shell
+kill "$FIRST" "$SECOND" "$THIRD"
+sleep 1
 jobs
+```
+
+This `jobs` lists all three as `Terminated`; run it again and it prints nothing. Now leave the new shell. Do this only once; a second `exit` would close your first shell.
+
+```bash
 exit
 ```
 
-In a shell that already has jobs, the new ones get other numbers, and `kill %1` would end older work. Always read the numbers from `jobs` before you use them. `killall sleep` would be shorter, but it ends every `sleep` you are allowed to signal, including one in another session or a script.
-
-Bash reports each ended job as `Terminated` once, either before a prompt or in the output of `jobs`. After that, `jobs` prints nothing.
+A job number such as `%2` is short to type, but it means whatever is number 2 in the current shell, so read `jobs` before you use one. A saved PID keeps pointing at the process you started. `killall sleep` would be shorter still, but it ends every `sleep` you are allowed to signal, including one in another session or a script.
 
 </details>
 
@@ -1043,7 +1050,7 @@ rm -r "${LAB_DIR:?}"
 - [ ] Named the filesystem with the highest `Use%`, and explained why `du` gives different totals for `/var` with and without `sudo`
 - [ ] Found the process that held a deleted file open and got the space back
 - [ ] Showed that `sleep` as PID 1 survives SIGTERM, and explained what that means for pod shutdown
-- [ ] Used `jobs`, `fg`, `bg`, and `kill %N` to manage several background jobs, and ended only your own
+- [ ] Used `jobs`, `fg` and `bg` to manage several background jobs, and ended only your own
 
 ## Sources
 
@@ -1061,6 +1068,7 @@ rm -r "${LAB_DIR:?}"
 - [Linux `bash(1)` manual page: Signals and Job Control](https://man7.org/linux/man-pages/man1/bash.1.html#SIGNALS)
 - [Linux `nohup(1)` manual page](https://man7.org/linux/man-pages/man1/nohup.1.html)
 - [`logind.conf(5)` manual page](https://man7.org/linux/man-pages/man5/logind.conf.5.html) and [its Ubuntu 24.04 version](https://manpages.ubuntu.com/manpages/noble/man5/logind.conf.5.html)
+- [Btrfs documentation: subvolumes and snapshots](https://btrfs.readthedocs.io/en/latest/btrfs-subvolume.html)
 - [Linux `unlink(2)` manual page](https://man7.org/linux/man-pages/man2/unlink.2.html)
 - [Linux `proc_pid_fd(5)` manual page](https://man7.org/linux/man-pages/man5/proc_pid_fd.5.html)
 - [Linux `htop(1)` manual page](https://man7.org/linux/man-pages/man1/htop.1.html) and the [Fedora and EPEL package index for `htop`](https://packages.fedoraproject.org/pkgs/htop/htop/)

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
-  "page_sha256": "05ade4e31e631cd2d7393b6ee22cc3435e8bad3b2c3c4aa3e2acc893d8f844ba",
+  "page_sha256": "878dd5219471c16ee32934670946d03ce266ce6459483da3eb57d615ebca7288",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -227,16 +227,52 @@
     {
       "n": 16,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 996,
+      "line": 998,
       "lang": "bash",
-      "sha256": "9dd1a12fa41d8119007462478dc58f6ab46b052a2b20312d7a0ac5cc2eabefd0",
+      "sha256": "7f2899874b54240c9710dcfc7392d4a03dd3f4b7cd84ba7b05e7d8642dc468b5",
       "run": "skip",
-      "reason": "Job control with fg, Ctrl+Z and bg needs an interactive shell with a terminal; the harness shell has neither. The PR records a run of this block on a pseudo-terminal on the same runner image."
+      "reason": "Part 8 needs an interactive shell with a terminal; the harness shell has neither. The commands jobs, fg, Ctrl+Z and bg ran in a terminal on a hosted Ubuntu 24.04 runner (run 51166544676). The five steps as printed, pasted one by one with an older job in the first shell, ran on Ubuntu 26.04."
     },
     {
       "n": 17,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 1034,
+      "line": 1004,
+      "lang": "bash",
+      "sha256": "9b9e1e38ba0d98e9021109b2a8d35d017e454867a390ae94b3a1a1d068552729",
+      "run": "skip",
+      "reason": "Part 8 needs an interactive shell with a terminal; the harness shell has neither. The commands jobs, fg, Ctrl+Z and bg ran in a terminal on a hosted Ubuntu 24.04 runner (run 51166544676). The five steps as printed, pasted one by one with an older job in the first shell, ran on Ubuntu 26.04."
+    },
+    {
+      "n": 18,
+      "heading": "Process & Resource Scavenger Hunt",
+      "line": 1014,
+      "lang": "bash",
+      "sha256": "4d9ea47af5106fad7cbdfde8e1ae96e3b0735082e85069f02b917484b5c01228",
+      "run": "skip",
+      "reason": "Part 8 needs an interactive shell with a terminal; the harness shell has neither. The commands jobs, fg, Ctrl+Z and bg ran in a terminal on a hosted Ubuntu 24.04 runner (run 51166544676). The five steps as printed, pasted one by one with an older job in the first shell, ran on Ubuntu 26.04."
+    },
+    {
+      "n": 19,
+      "heading": "Process & Resource Scavenger Hunt",
+      "line": 1020,
+      "lang": "bash",
+      "sha256": "e5ce936b2845fbbcdd13eb5be534fbdc8460acc0859a8913941f409cdb422342",
+      "run": "skip",
+      "reason": "Part 8 needs an interactive shell with a terminal; the harness shell has neither. The commands jobs, fg, Ctrl+Z and bg ran in a terminal on a hosted Ubuntu 24.04 runner (run 51166544676). The five steps as printed, pasted one by one with an older job in the first shell, ran on Ubuntu 26.04."
+    },
+    {
+      "n": 20,
+      "heading": "Process & Resource Scavenger Hunt",
+      "line": 1029,
+      "lang": "bash",
+      "sha256": "9577a8bfed904bd55390ba203f1a233be1981b36fa945537eb3be5b2446de031",
+      "run": "skip",
+      "reason": "Part 8 needs an interactive shell with a terminal; the harness shell has neither. The commands jobs, fg, Ctrl+Z and bg ran in a terminal on a hosted Ubuntu 24.04 runner (run 51166544676). The five steps as printed, pasted one by one with an older job in the first shell, ran on Ubuntu 26.04."
+    },
+    {
+      "n": 21,
+      "heading": "Process & Resource Scavenger Hunt",
+      "line": 1041,
       "lang": "bash",
       "sha256": "88e329b411047b7141ed930d4ab1f5a5fde2d6b0106ed6ce5df72d673a851091",
       "statements": 1,
