@@ -152,7 +152,14 @@ Suppose `web` calls `orders`, and `orders` calls `payments`. All requests to the
 | `payments`, reported by `source` | **slow** | **slow** | fast |
 | `orders`, reported by `destination` | **slow** | **slow** | **slow** |
 
-**Stop and think:** in case B, which team would a dashboard blame that shows only `reporter="destination"`? It shows a slow `orders` and a fast `payments`, exactly as in case C. The team that owns `orders` would search its code for a delay that is on the network.
+**Stop and think:** a dashboard shows only the rows with `reporter="destination"`. In case B, which team would it blame? Decide before you open the answer.
+
+<details>
+<summary>Check your answer</summary>
+
+The team that owns `orders`. The dashboard shows a slow `orders` and a fast `payments`, exactly as in case C. That team would search its code for a delay that is on the network. The row that tells the two cases apart, `payments` reported by `source`, is the one that the dashboard leaves out.
+
+</details>
 
 Two limits belong to this method. The numbers from `histogram_quantile` are estimates: Prometheus interpolates inside a bucket, and the buckets are wide at the slow end. In the lab, a constant delay of 900 ms reads as 975. And the pattern describes all requests of the last minutes together. It does not say that any single request went this way. For that you need a trace.
 
