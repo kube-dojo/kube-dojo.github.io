@@ -29,11 +29,11 @@ Use a Linux machine that you may break and rebuild, such as a virtual machine, w
 
 After this module, you will be able to:
 
-- **Analyze** how the Linux kernel mediates between applications, hardware, and protected resources when a program reads files, opens sockets, or allocates memory.
+- **Analyze** how the Linux kernel mediates between applications, hardware, and protected resources when a program reads files or opens sockets.
 - **Trace** a Linux boot sequence from firmware through bootloader, kernel initialization, `initramfs`, PID 1, and user-space service startup.
 - **Compare** monolithic, modular monolithic, and microkernel designs using concrete trade-offs around performance, fault isolation, driver behavior, and operational risk.
 - **Diagnose** kernel-adjacent failures by choosing and interpreting tools such as `uname`, `/proc`, `dmesg`, `lsmod`, `modinfo`, `strace`, and `systemd-analyze`.
-- **Evaluate** container and Kubernetes node compatibility by reasoning about shared host kernels, kernel modules, cgroups, namespaces, eBPF, and kernel-version-dependent features.
+- **Evaluate** container and Kubernetes node compatibility by reasoning about shared host kernels, kernel modules, cgroups, namespaces, and kernel-version-dependent features.
 
 ## Why This Module Matters
 
@@ -119,7 +119,7 @@ Linux separates execution into user space and kernel space because the two have 
 | Owns hardware-facing decisions and global resource arbitration. | Owns application logic, user workflows, and service-specific behavior. |
 | Exposes controlled entry points through system calls. | Uses libraries and runtime code that eventually invoke system calls. |
 
-The CPU enforces this separation. On x86 processors, the kernel runs in ring 0 and user programs run in ring 3, and each system call or interrupt is a [transition between the two](https://docs.kernel.org/arch/x86/x86_64/fred.html). Other CPU architectures use other names, but the principle is the same.
+The CPU enforces this separation. On x86 processors, the kernel runs in ring 0 and user programs run in ring 3. A system call [takes the CPU from ring 3 to ring 0](https://docs.kernel.org/arch/x86/x86_64/fred.html), and the return goes back. Other CPU architectures use other names, but the principle is the same.
 
 ```mermaid
 flowchart TD
@@ -147,7 +147,7 @@ sequenceDiagram
     K->>K: 4. Kernel validates file descriptor, permissions, and buffer
     K->>K: 5. Filesystem and storage path provide bytes or an error
     K-->>L: 6. Kernel returns result and switches back to user mode
-    L-->>U: 7. Program receives byte count, data, or errno
+    L-->>U: 7. Program gets the byte count (data is in its buffer), or -1 and errno
 ```
 
 Each crossing costs CPU time, and it buys safety: the kernel can stop invalid memory access, unauthorized reads, and unsafe hardware operations. Applications should not try to avoid the boundary. They should avoid crossing it wastefully, for example by reading a file one byte at a time.
@@ -165,16 +165,16 @@ A traced program runs more slowly than an untraced one, so think before you atta
 Start with a summary. `-c` counts calls instead of printing them:
 
 ```bash
-strace -c ls /tmp
+strace -c ls /usr
 ```
 
 Even this small command makes many calls. Most of them load the program and its libraries (`openat`, `mmap`, `close`). The names and counts depend on the distribution and the version of `ls`, so do not memorize them. Next, print only the calls that do the listing:
 
 ```bash
-strace -e trace=openat,getdents64,write ls /tmp
+strace -e trace=openat,getdents64,write ls /usr
 ```
 
-Read the output from the end. `openat` opens the directory `/tmp`, `getdents64` reads its entries, and `write` sends the names to your terminal. The lines above are the startup of the program.
+Read the output from the end. `openat` opens the directory `/usr`, `getdents64` reads its entries, and `write` sends the names to your terminal. (For an empty directory there would be no `write`, because there is nothing to print.) The lines above are the startup of the program.
 
 Now follow one file. `-P` shows only the calls that touch a given path:
 
@@ -336,7 +336,7 @@ lsmod | grep '^dummy'
 sudo rmmod dummy
 ```
 
-Two commands remove modules, and the difference matters. `rmmod` removes exactly one module. [`modprobe -r`](https://man7.org/linux/man-pages/man8/modprobe.8.html) also removes the modules that it depended on, if their use count is 0. The count does not cover every kind of use. While this page was tested on a machine with Docker, `lsmod` showed `bridge` with 0 users, although Docker's network interface `docker0` is a bridge. `sudo modprobe -r br_netfilter` then removed `bridge` as well, and every new container failed with `adding interface ... to bridge docker0 failed: Device does not exist`. So a use count of 0 is no permission to remove a module on a machine that matters.
+Two commands remove modules, and the difference matters. `rmmod` removes exactly one module. [`modprobe -r`](https://man7.org/linux/man-pages/man8/modprobe.8.html) also removes the modules that it depended on, if their use count is 0. The count does not cover every kind of use. While this page was tested on a machine with Docker, `lsmod` showed `bridge` with 0 users, although Docker's network interface `docker0` is a bridge. `sudo modprobe -r br_netfilter` then removed `bridge` as well, and every new container on Docker's default network failed with `adding interface ... to bridge docker0 failed: Device does not exist`. So a use count of 0 is no permission to remove a module on a machine that matters.
 
 > **Pause and predict:** A node lacks a loaded module. You run `sudo modprobe` for it, and the fault is gone. Two weeks later it is back, right after a reboot. What happened, and where does the lasting repair belong?
 
@@ -380,7 +380,7 @@ Check the cgroup version by asking for the filesystem type of the mount point:
 stat -fc %T /sys/fs/cgroup
 ```
 
-`cgroup2fs` means cgroup v2. `tmpfs` means the older cgroup v1. The difference decides whether a node can join a current cluster: [Kubernetes deprecated cgroup v1 in version 1.35](https://kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1), and from that version the kubelet does not start on a cgroup v1 node unless an administrator sets `failCgroupV1: false`.
+`cgroup2fs` means cgroup v2. `tmpfs` means that the host still uses the older cgroup v1, alone or in a mix with v2. The difference decides whether a node can join a current cluster: [Kubernetes deprecated cgroup v1 in version 1.35](https://kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1), and from that version the kubelet does not start on a cgroup v1 node unless an administrator sets `failCgroupV1: false`.
 
 Kernel logs show module loading, driver errors, and network warnings:
 
@@ -392,27 +392,31 @@ An empty result means that nothing matched in the kept part of the log. It does 
 
 ### Worked Diagnosis: kube-proxy Does Not Start in IPVS Mode
 
-kube-proxy can write its Service rules with iptables, `nftables`, or IPVS, a load balancer inside the kernel. Suppose a cluster sets the mode to `ipvs`, and on one node kube-proxy restarts again and again. Its log says `can't use the IPVS proxier`.
+kube-proxy can write its Service rules with iptables, `nftables`, or IPVS, a load balancer inside the kernel. Suppose a cluster sets the mode to `ipvs`, and on one node kube-proxy restarts again and again. Its log says `can't use the IPVS proxier`, followed by a reason.
 
-kube-proxy does not switch to another mode. In Kubernetes 1.35 it [checks whether the kernel supports IPVS and exits with an error](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kube-proxy/app/server_linux.go) if it does not. Pods on the node keep running, but nobody updates the Service rules there. Another restart only repeats the check.
+kube-proxy does not switch to another mode. In Kubernetes 1.35 it [checks whether it can use IPVS and exits with an error](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kube-proxy/app/server_linux.go) if it cannot. Pods on the node keep running, but nobody updates the Service rules there. Another restart only repeats the check.
 
-So test what the kernel can provide. Is the module loaded, and does it exist for this kernel?
+Read the whole message before you touch the node, because the check covers [more than one prerequisite](https://github.com/kubernetes/kubernetes/blob/release-1.35/pkg/proxy/ipvs/proxier.go). A message about the `ipset version` points to a user-space tool. A message such as `Ipvs not supported` points to the kernel, and there the configured scheduler counts too: each scheduler is a module of its own, such as `ip_vs_rr`.
+
+Suppose the message points to the kernel. Is the module loaded, and is there a file for this kernel on the disk?
 
 ```bash
 lsmod | grep '^ip_vs' || echo "ip_vs is not loaded"
 modinfo -F filename ip_vs
 ```
 
-If `modinfo` prints a file, the module is available. Load it in a controlled way and read the kernel's answer:
+If `modinfo` prints a file, the module can be loaded. Load it in a controlled way and read the kernel's answer. This changes the running kernel and also loads the modules that `ip_vs` depends on; on a practice machine, a reboot takes them out again:
 
 ```bash
 sudo modprobe ip_vs
 sudo dmesg | tail -n 5
 ```
 
-If `modinfo` fails, the running kernel has no such module. Compare the kernel and its packages with a healthy node. Either way, the symptom in Kubernetes is now explained by evidence from the kernel.
+If `modinfo` fails, there is no module file for the running kernel. Compare the kernel and its packages with a healthy node.
 
-> **Snapshot — as of 2026-12. Verify before you rely on it.** Kubernetes [deprecated IPVS mode in 1.35](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs), plans to disable it by default from 1.40 and to remove it in 1.43, and recommends `nftables` mode instead. `nftables` mode [needs kernel 5.13 or later](https://kubernetes.io/docs/reference/node/kernel-version-requirements/).
+The diagnosis is complete only when kube-proxy itself starts. If the module loads and kube-proxy still exits, its new message names the next prerequisite.
+
+> **Snapshot — as of 2026-12. Verify before you rely on it.** Kubernetes [deprecated IPVS mode in 1.35](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs), plans to disable it by default from 1.40 and to remove it in 1.43, and recommends `nftables` mode instead. `nftables` mode [needs kernel 5.13 or later and the `nft` tool in version 1.0.1 or later](https://kubernetes.io/docs/reference/node/kernel-version-requirements/).
 
 > **Pause and predict:** A colleague sees that all Pods on the node are still `Running` and closes the alert. What have they not checked?
 
@@ -449,7 +453,7 @@ flowchart TD
     Host --- HW
 ```
 
-If Docker runs on your Linux machine, compare the kernel release inside and outside:
+If Docker Engine runs directly on this Linux machine, compare the kernel release inside and outside:
 
 ```bash
 echo "Host kernel: $(uname -r)"
@@ -458,7 +462,7 @@ docker run --rm alpine uname -r
 docker run --rm ubuntu uname -r
 ```
 
-All three lines show the same release, because `uname` asks the running kernel. The images only change the files around the process. On macOS and Windows, Docker runs a Linux virtual machine, so the containers report the kernel of that machine.
+All three lines show the same release, because `uname` asks the running kernel. The images only change the files around the process. The rule is: a container reports the kernel of the machine on which the Docker **engine** runs. [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/) runs the engine in a virtual machine, on Linux too, and a remote Docker context runs it on another host. In those cases the first line differs from the other two.
 
 | Runtime Model | Kernel Ownership | Isolation Boundary | Practical Consequence |
 |---|---|---|---|
@@ -578,15 +582,15 @@ An older image changes only user-space files. `uname` asks the running kernel, a
 </details>
 
 <details>
-<summary>The kube-proxy configuration says <code>mode: ipvs</code>. On one of forty nodes kube-proxy restarts constantly. Pods on that node run. Which tools show whether the running kernel has the module or only has not loaded it, and what does each result mean for the repair?</summary>
+<summary>The kube-proxy configuration says <code>mode: ipvs</code>. On one of forty nodes kube-proxy restarts constantly. Its log ends with <code>can't use the IPVS proxier: Ipvs not supported</code>. Pods on that node run. Which tools show whether the running kernel has the module or only has not loaded it, and what does each result mean for the repair?</summary>
 
-`lsmod | grep '^ip_vs'` shows whether the module is loaded, and `modinfo -F filename ip_vs` shows whether the running kernel has it. If a file is printed, the module can be loaded, and the question is why nothing loaded it here. If `modinfo` fails, the kernel and its module package do not match the other nodes, so compare `uname -r` and `/lib/modules` with a healthy node and repair the image or the packages. The running Pods prove nothing about Service rules. In the longer term the team should leave IPVS mode, because Kubernetes deprecated it.
+The end of the message points to the kernel; a message about the ipset version would have sent you elsewhere. `lsmod | grep '^ip_vs'` shows whether the module and the scheduler modules are loaded, and `modinfo -F filename ip_vs` shows whether there is a file for the running kernel on the disk. If a file is printed, the module can be loaded, and the question is why nothing loaded it here. If `modinfo` fails, the kernel and its module package do not match the other nodes, so compare `uname -r` and `/lib/modules` with a healthy node and repair the image or the packages. The proof of the repair is that kube-proxy starts and stays up. The running Pods prove nothing about Service rules. In the longer term the team should leave IPVS mode, because Kubernetes deprecated it.
 </details>
 
 <details>
 <summary>A database host shows 70% CPU time in system mode. The application reports thousands of tiny file reads per second. The team wants to order more CPU cores. Which measurement do you take first, and what result would support or refute their plan?</summary>
 
-Count the system calls of the process for a short time with `strace -c`, or run a safe copy of the workload under it. If the count of `read` or `pread64` calls is huge and each call returns only a few bytes, the time goes into crossing the boundary. Larger reads or a cache then remove the work, and more cores only pay for it. If there are few calls and each moves much data, the tiny-read theory is wrong, and you look elsewhere. Remember that `strace` slows the process, so measure briefly.
+Two short measurements, best on a safe copy of the workload. `strace -c` counts the calls, but it does not show how many bytes each one moves. A short trace with `strace -e trace=read,pread64` does: the number after `=` is the size of each read. Many calls that return a few bytes support the theory that tiny reads cause the load. To confirm it, run the same work with a larger buffer or a cache and compare the system time. If it falls, more cores would only have paid for waste. If the reads are few or large, the theory is wrong, and you look elsewhere. `strace` slows the process, so keep it brief and do not read exact times from it.
 </details>
 
 <details>
@@ -625,14 +629,17 @@ You take over a Linux host that should become a Kubernetes node. Nobody can tell
 
 Try each task before you open the hint. Keep notes: for every statement about the host, write down the command that proves it.
 
-**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo`. A container or WSL is not enough, because the exercise reads the boot log and loads a kernel module. Do not use a shared or production machine. Work in one terminal session, because later tasks reuse files and functions.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo`. If your virtualization offers snapshots, take one now: going back to it is the complete reset. A container or WSL is not enough, because the exercise reads the boot log and loads a kernel module. Do not use a shared or production machine. Work in one terminal session, because later tasks reuse files and functions.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y strace python3
-mkdir -p /tmp/kernel-lab
-chmod 755 /tmp/kernel-lab
-cd /tmp/kernel-lab
+LAB=$(mktemp -d /tmp/kernel-lab.XXXXXX)
+chmod 755 "$LAB"
+cd "$LAB"
+echo "Lab directory: $LAB"
 ```
+
+Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it.
 
 ### Task 1: Reconstruct the Boot
 
@@ -653,8 +660,12 @@ grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
 grep 'as init process' boot.log
 grep 'running in system mode' boot.log | tail -n 1
-timeout 120 systemctl is-system-running --wait || systemctl list-jobs
-systemd-analyze
+if timeout 120 systemctl is-system-running --wait || [ $? -ne 124 ]; then
+  systemd-analyze
+else
+  echo "still booting after two minutes; it waits for:"
+  systemctl list-jobs
+fi
 ```
 
 This is the result on an Ubuntu 24.04 machine. Names and long lines are shortened:
@@ -668,7 +679,7 @@ Startup finished in 3.845s (kernel) + 21.590s (userspace) = 25.436s
 graphical.target reached after 21.256s in userspace.
 ```
 
-The `timeout` line waits until the boot has finished, because `systemd-analyze` has no result before that. It prints `running`, or `degraded` if a unit failed during the boot.
+The `if` waits until the boot has finished, because `systemd-analyze` has no result before that. It prints `running`, or `degraded` if a unit failed during the boot; both mean that the boot is over. If two minutes are not enough, you see the pending jobs instead. Run the block again when they are done.
 
 `Run /init as init process` means that the kernel started the program from the `initramfs`. `Run /sbin/init` means that it mounted the root filesystem itself. The line `running in system mode` marks the point where `systemd` runs as PID 1. In some distributions, such as Ubuntu 26.04, [`systemd` already works inside the `initramfs`](https://man7.org/linux/man-pages/man7/bootup.7.html). Then the last such line belongs to the real system, and `systemd-analyze` shows a separate `initrd` phase. In the sample there is none, so `kernel` includes the time in the `initramfs`: the kernel started `/init` after 0.57 seconds, and most of the other 3.3 seconds passed there.
 </details>
@@ -680,9 +691,11 @@ grep -qF "Linux version $(uname -r) " boot.log && echo "kernel release matches"
 grep -qF -- "$(cat /proc/cmdline)" boot.log && echo "boot parameters match"
 ```
 
+If a line is missing, look at the size of the file with `wc -l boot.log`. An empty or very short file usually means that `sudo` was missing, or that you left out `-b` or `-k`. If only the first lines of the boot are missing, the journal has already removed them; `sudo dmesg` may still have them, and a reboot brings them back.
+
 ### Task 2: What Can This Kernel Provide?
 
-**Goal:** Sort `ext4`, `overlay`, `br_netfilter`, `ip_vs` and the invented name `kubedojo_fs` into the four states: built in, loaded, available, absent. Write a shell function `module_state` that prints the state of one name, so that you can reuse it on other hosts. Then load `ip_vs`, find the kernel's own message about it, and put the machine back into its earlier state.
+**Goal:** Sort `ext4`, `overlay`, `br_netfilter`, `ip_vs` and the invented name `kubedojo_fs` into the four states: built in, loaded, available, absent. Write a shell function `module_state` that prints the state of one name, so that you can reuse it on other hosts. Then load `ip_vs`, find the kernel's own message about it, and unload it again if it was not loaded before.
 
 <details>
 <summary>Hint</summary>
@@ -710,7 +723,7 @@ module_state() {
 for m in ext4 overlay br_netfilter ip_vs kubedojo_fs; do module_state "$m"; done
 ```
 
-Now change the kernel and look at the evidence. The last command removes the module only if you loaded it, and `rmmod` leaves its dependencies alone:
+Now change the kernel and look at the evidence. The last command removes the module only if you loaded it. `rmmod` leaves the modules that `ip_vs` depends on in place, and a reboot removes them:
 
 ```bash
 before=$(module_state ip_vs)
@@ -731,25 +744,31 @@ IPVS: ipvs loaded.
 `overlay` and `br_netfilter` may be loaded or only available, depending on what ran on the machine. If you had asked only `lsmod`, then `ext4` and `kubedojo_fs` would have looked the same, although one holds your root filesystem and the other does not exist.
 </details>
 
-**Check:** the first command proves with a second source that the kernel supports `ext4`. The second one confirms the reset.
+**Check:** the first command proves with a second source that the kernel supports `ext4`. The second one confirms that `ip_vs` is as it was.
 
 ```bash
 grep -w ext4 /proc/filesystems
 [ "$(module_state ip_vs)" = "$before" ] && echo "ip_vs is back in its earlier state"
 ```
 
+If the second line is missing, run `module_state ip_vs` and `lsmod | grep '^ip_vs'`. `rmmod: ERROR: Module ip_vs is in use` means that another module or program uses it now, for example a scheduler such as `ip_vs_rr`. Remove that one first.
+
 ### Task 3: Same Result, Different Cost
 
-Two programs read the same file. Users say that one of them wastes a lot of CPU time. The setup decides at random which one that is:
+Two programs read the same file. Users say that one of them wastes a lot of CPU time. The setup decides at random which one that is.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
 head -c 32768 /dev/zero > data.bin
 set -- $(shuf -e 1 4096)
-printf '#!/bin/sh\nexec dd if=/tmp/kernel-lab/data.bin of=/dev/null bs=%s status=none\n' "$1" > reader-a
-printf '#!/bin/sh\nexec dd if=/tmp/kernel-lab/data.bin of=/dev/null bs=%s status=none\n' "$2" > reader-b
+printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$1" > reader-a
+printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$2" > reader-b
 set --
 chmod 755 reader-a reader-b
 ```
+</details>
 
 **Goal:** Find the wasteful program and explain what it does wrong. Then write `reader-fixed`, which reads the same file with fewer than 100 `read` calls. Treat `reader-a` and `reader-b` as compiled programs: do not open them.
 
@@ -772,7 +791,7 @@ done
 One program needs more than 32768 `read` calls: one for every byte, plus a few to start. The other needs only a few. Both deliver the same data. The fix is a larger buffer, not a faster CPU:
 
 ```bash
-printf '#!/bin/sh\nexec dd if=/tmp/kernel-lab/data.bin of=/dev/null bs=64K status=none\n' > reader-fixed
+printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed
 chmod 755 reader-fixed
 ```
 
@@ -785,17 +804,23 @@ The same pattern hides in real programs that read or write without buffering, or
 strace -c -e trace=read ./reader-fixed 2>&1 | awk '$NF == "read" { print $4 }'
 ```
 
+A number above 32768 means that your version still reads single bytes. If nothing is printed, the program did not start: run `./reader-fixed` alone and read its error.
+
 ### Task 4: Three Services That Do Not Start
 
-Three services run as the unprivileged user `nobody`. Each prints only `start failed`. The setup gives each service one of three faults, in random order:
+Three services run as the unprivileged user `nobody`. Each prints only `start failed`. The setup gives each service one of three faults, in random order.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
+import os
 import socket
 import sys
 
-LAB = "/tmp/kernel-lab"
+LAB = os.path.dirname(os.path.abspath(__file__))
 FAMILIES = {
     "inet": (socket.AF_INET, socket.SOCK_STREAM),
     "x25": (9, socket.SOCK_SEQPACKET),
@@ -823,19 +848,22 @@ echo "records" > data.db
 set -- $(shuf -e 1 2 3)
 for s in svc-a svc-b svc-c; do
   echo "$1" > .role-$s
-  printf 'port=80\ndata=/tmp/kernel-lab/data.db\ntransport=x25\n' > $s.conf
+  printf 'port=80\ndata=%s/data.db\ntransport=x25\n' "$LAB" > $s.conf
   shift
 done
 chmod 755 service.py
 chmod 644 .role-* svc-*.conf
 chmod 600 data.db
 ```
+</details>
 
-Run one to see the symptom:
+See the symptom. All three must fail before you start:
 
 ```bash
-sudo -u nobody ./service.py svc-a
+for s in svc-a svc-b svc-c; do sudo -u nobody ./service.py $s || true; done
 ```
+
+If one of them already prints `started`, your machine has another rule than a standard Ubuntu, for example a lower limit for privileged ports. Work on the other two.
 
 **Goal:** For each service, name the system call that the kernel refused, the error, and the kernel rule behind it. Then make all three start. Change only what your evidence names, and do not run a service as root. All three configuration files are equal, so they do not tell you which setting matters. Do not read `service.py` or the `.role` files; on a real host you would have a compiled program.
 
@@ -869,9 +897,9 @@ Your order differs, but you find these three:
 |---|---|---|---|
 | `bind(... htons(80) ...)` = `EACCES` | Ports below the limit need `CAP_NET_BIND_SERVICE` | `sysctl net.ipv4.ip_unprivileged_port_start` | Use a higher port |
 | `openat(... data.db ...)` = `EACCES` | File permissions: `nobody` may not read the file | `ls -l data.db` | Let the service read this one file |
-| `socket(AF_X25 ...)` = `EAFNOSUPPORT` | The running kernel has no support for this protocol family | `modprobe --showconfig \| grep net.pf.9` | Use a transport that the kernel supports |
+| `socket(AF_X25 ...)` = `EAFNOSUPPORT` | This protocol family is not available to the process: no module for it is loaded, and none was loaded on demand | `modinfo -F filename x25` and `modprobe --showconfig \| grep net.pf.9` | Use a transport that is available |
 
-`EACCES` appears twice, with two different causes. The error alone is not a diagnosis; you need the call as well. In the third case, Ubuntu [blocks the automatic loading](https://man7.org/linux/man-pages/man5/modprobe.d.5.html) of rarely used network protocols, because unused kernel code is attack surface. Forcing the module in would work against that decision.
+`EACCES` appears twice, with two different causes. The error alone is not a diagnosis; you need the call as well. The third case needs one more question, because `EAFNOSUPPORT` does not say why the family is missing. On Ubuntu, `modinfo` can find an `x25` module on the disk, and the second command prints `alias net_pf_9 off`. So the module may exist, and a rule stops its automatic loading. The rule stands in `/etc/modprobe.d/blacklist-rare-network.conf`, and its first lines give the reason: security flaws in rarely used protocols. The [`alias`](https://man7.org/linux/man-pages/man5/modprobe.d.5.html) maps protocol family 9 to `off`, a module that does not exist. If `modinfo` found no file, the module would not be installed at all. In both cases, the right repair for this service is another transport, and not a module that the distribution blocked on purpose.
 
 These commands apply each repair to the service whose trace asks for it:
 
@@ -892,6 +920,8 @@ done
 for s in svc-a svc-b svc-c; do sudo -u nobody ./service.py $s; done
 ```
 
+If a service still fails, trace it again. The same refused call means that your change did not reach it: check the name of the file and its spelling. A different refused call is a new fault, for example `EADDRINUSE` if your new port is taken.
+
 ### Task 5: What Belongs to a Container, and What to the Host?
 
 **Goal:** Start a process with a hostname of its own, without Docker, and predict before you run it: does the process see another hostname, another kernel release, or both? If you have Docker, repeat the comparison with two images.
@@ -910,7 +940,7 @@ sudo unshare --uts sh -c 'hostname lab-box; echo "inside:  $(hostname) on kernel
 echo "outside: $(hostname) on kernel $(uname -r)"
 ```
 
-The hostname differs and the kernel release does not. A namespace gives a process its own view of one resource. No namespace gives it another kernel. With Docker, the files differ as well:
+The hostname differs and the kernel release does not. A namespace gives a process its own view of one resource. No namespace gives it another kernel. With a Docker engine on this machine, the files differ as well:
 
 ```bash
 for image in alpine ubuntu; do
@@ -939,7 +969,7 @@ free disk space               410 GB                  12 GB
 Pods wanted by the team       yes, urgently           yes
 ```
 
-**Goal:** Write a script `node-check.sh` that tests the three requirements on your own host. Then decide for host-b and host-c: accept or reject, the lines that decide it, and the next action. Which lines do not matter for the decision?
+**Goal:** Write a script `node-check.sh` that screens your own host for the three kernel requirements. Then decide for host-b and host-c: does the host pass the screen or not, which lines decide it, and what is the next action? Finally, name two things that such a screen cannot prove. Which lines do not matter for the decision?
 
 <details>
 <summary>Hint</summary>
@@ -971,38 +1001,44 @@ EOF
 chmod 755 node-check.sh
 ```
 
-**host-b: reject.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Setting `failCgroupV1: false` would remove only the first obstacle.
+**host-b: does not pass.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Setting `failCgroupV1: false` would remove only the first obstacle.
 
-**host-c: reject for now.** The version and the cgroup type are fine. But the running kernel is `6.8.0-45`, and the only module directory belongs to `6.8.0-51`. The host was updated and not rebooted, and the modules of the old kernel were removed. Next action: reboot into the installed kernel and run the check again. The fault is not in the version number.
+**host-c: does not pass for now.** The version and the cgroup type are fine. But the running kernel is `6.8.0-45`, and the only module directory belongs to `6.8.0-51`. That is the observation. A likely explanation is an update without a reboot, after which the modules of the old kernel were removed. Confirm it before you act: compare the packages in `/boot` with `uname -r`, and read the package log. If it is true, the next action is a reboot into the installed kernel, and then the screen again. The fault is not in the version number.
 
 The urgency of the team does not matter for compatibility. Free disk space matters for operation, but none of the three requirements depends on it.
+
+**What the screen cannot prove.** It reads the kernel version, the cgroup type and the presence of a module file. kube-proxy also needs an `nft` tool in version 1.0.1 or later where it runs. The runtime needs a disk filesystem that [OverlayFS accepts as its upper layer](https://docs.kernel.org/filesystems/overlayfs.html). So a pass means "worth a trial", not "ready". The proof is a test node: kube-proxy stays up, a container starts, and a Service answers.
 </details>
 
 **Check:** on a current Ubuntu machine the script prints `pass` three times and exits with status 0.
 
 ```bash
-./node-check.sh && echo "this host may join"
+./node-check.sh && echo "this host passes the first screen"
 ```
+
+If a line says `FAIL`, run the command of that test by hand and read its output: `uname -r`, `stat -fc %T /sys/fs/cgroup`, or `modinfo -F filename overlay`. An error in the script itself looks different: Bash names the line.
 
 **Transfer:** Choose a tool that you use and that needs a kernel feature, for example an eBPF network plugin or a VPN. Find its kernel requirement in its documentation, and add one `check` line for it.
 
 ### Clean Up
 
-The exercise changed nothing permanent: Task 2 restored the module, and everything else is in one directory.
+This removes the directory of this run and nothing else:
 
 ```bash
 cd ~
-rm -r /tmp/kernel-lab
+rm -r -- "${LAB:?}"
 ```
+
+Two things remain on the machine: the packages `strace` and `python3`, if they were not installed before, and the modules that `ip_vs` brought along. A reboot removes the modules. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
 - [ ] Reconstructed the boot with one log line for each stage, and named the longest phase
-- [ ] Sorted five names into the four module states, and restored the machine after loading `ip_vs`
+- [ ] Sorted five names into the four module states, and unloaded `ip_vs` if it was not loaded before
 - [ ] Found the wasteful program by counting system calls, and wrote a version with fewer than 100 reads
 - [ ] Named the refused call, the error and the kernel rule for all three services, and started them without root
 - [ ] Showed that a namespace changes the hostname and not the kernel release
-- [ ] Accepted or rejected each host with the evidence that decides it, and named a next action
+- [ ] Judged each host with the evidence that decides it, named a next action, and named what the screen cannot prove
 
 ## Sources
 
@@ -1022,9 +1058,10 @@ rm -r /tmp/kernel-lab
 - [`lsmod(8)`](https://man7.org/linux/man-pages/man8/lsmod.8.html), [`modinfo(8)`](https://man7.org/linux/man-pages/man8/modinfo.8.html), [`modprobe(8)`](https://man7.org/linux/man-pages/man8/modprobe.8.html), [`modprobe.d(5)`](https://man7.org/linux/man-pages/man5/modprobe.d.5.html), and [`modules-load.d(5)`](https://man7.org/linux/man-pages/man5/modules-load.d.5.html)
 - [`uts_namespaces(7)`](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html)
 - [Wikipedia: Linux kernel, on its monolithic and modular design](https://en.wikipedia.org/wiki/Linux_kernel)
+- [Docker Desktop on Linux](https://docs.docker.com/desktop/setup/install/linux/)
 - [Docker: What is a container?](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
 - [Kubernetes: Virtual IPs and Service proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
-- [Kubernetes 1.35 source: kube-proxy startup on Linux](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kube-proxy/app/server_linux.go)
+- Kubernetes 1.35 source: [kube-proxy startup on Linux](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kube-proxy/app/server_linux.go) and [its IPVS checks](https://github.com/kubernetes/kubernetes/blob/release-1.35/pkg/proxy/ipvs/proxier.go)
 - [Kubernetes: About cgroup v2](https://kubernetes.io/docs/concepts/architecture/cgroups/)
 - [Kubernetes: Linux kernel version requirements](https://kubernetes.io/docs/reference/node/kernel-version-requirements/)
 - [Kubernetes: Linux kernel security constraints](https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/)
