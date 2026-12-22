@@ -14,9 +14,7 @@ The exam runs Kubernetes {{exam-version ckne}}. The modules assume that you can 
 |---|--------|--------------|------|--------|
 | 2.1 | [Optimizing LLM Traffic on Kubernetes](module-2.1-optimizing-llm-traffic/) | Optimizing LLM traffic | 60-75 min reading, about 60 min lab | Published |
 | 2.2 | [Routing to Expose Networks & Cluster Egress Gateways](module-2.2-external-routing-and-egress-gateways/) | Implementing routing to expose networks; configuring egress gateways for cluster exit traffic | 60-75 min reading, about 60 min lab | Published |
-| 2.3 | Cross-Cluster Service Discovery & Load Balancing | Implementing cross-cluster service discovery and load balancing | - | Unpublished |
-
-Until Module 2.3 is published, the [Domain 3 study map](/k8s/ckne/#domain-3-advanced-traffic-management-20) lists the existing lessons for its competency.
+| 2.3 | [Cross-Cluster Service Discovery & Load Balancing](module-2.3-cross-cluster-discovery-and-load-balancing/) | Implementing cross-cluster service discovery and load balancing | 60-75 min reading, about 60 min lab | Published |
 
 ## Before you start
 

@@ -1329,4 +1329,4 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 2.3 (not yet published) connects clusters to each other: cross-cluster service discovery and load balancing. Until it is published, the [CKNE track overview](/k8s/ckne/) maps that competency to existing lessons.
+[Module 2.3: Cross-Cluster Service Discovery & Load Balancing](/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing/) connects clusters to each other: cross-cluster service discovery, load balancing and failover between regions.
