@@ -28,7 +28,7 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-CKNE tasks are networking problems, and a networking problem does not announce its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has its own owner and its own first command, as the layer map below shows. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, you can rule layers out before you open anything.
+CKNE tasks are networking problems, and a networking problem does not announce its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has its own owner and its own evidence, as the layer map below shows. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, you can rule layers out before you open anything.
 
 The exam environment has rules of its own. Every task runs on a designated host that you reach over SSH, and the base system you start from has none of the task tools; the CKA and CKAD instructions describe the same host model. The allowed documentation is where CKNE differs from the CKA: it adds the Cilium and Istio sites to the Kubernetes documentation, the Kubernetes Blog and each task's Quick Reference box, and it leaves out the Helm and Gateway API sites that the CKA list includes. None of this is hard. Learn it before exam day, not during the exam.
 
@@ -234,7 +234,7 @@ flowchart TD
 
 The `28` row matters because `--connect-timeout` covers name resolution too: in the man page's words, "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." A DNS fault can therefore end in `28` instead of `6`. Do not rely on the wording of the timeout message to tell the two apart: curl 8.24 has more than one place that reports a timeout before a connection is made, and one of them says `Connection timeout after ... ms` without naming the phase. The verbose output does tell the phases apart, because curl prints its `Trying` line only once it has an address to connect to. In this module's lab, kube-proxy in its iptables mode adds a REJECT rule for a Service with no endpoints, so a client gets exit code `7` straight away rather than a timeout. That is why a refused connection points at the Service first.
 
-The full layer map for CKNE, with the owner and the first command for each layer, looks like this. The drill at the end breaks three of its rows and leaves you to find out which:
+The full layer map for CKNE, with the owner and the first evidence for each layer, looks like this. The drill at the end breaks three of its rows and leaves you to find out which:
 
 | Layer | Owner | Typical symptom | First evidence |
 |---|---|---|---|
@@ -343,7 +343,7 @@ It is the wrong first step. Exit code `6` means the name never resolved, so `cur
 <details>
 <summary>3. After you fix DNS, the same check prints exit code 7 straight away. The Service exists and its port is 80. What two reads tell you whether the Service layer is at fault, and what do you expect them to show?</summary>
 
-Read the Service's selector and its EndpointSlices: `k get service web -o wide` and `k get endpointslices -l kubernetes.io/service-name=web`. If the EndpointSlice lists no ready endpoints, compare the selector with the Pod labels from `k get pods --show-labels`. An immediate refusal with no endpoints fits kube-proxy's REJECT rule for a Service without endpoints in iptables mode. If the endpoints are there, check the Service's `targetPort` against the port the container listens on, because a wrong target port also produces a refusal.
+Read the Service's selector and its EndpointSlices: `k get service web -o wide` and `k get endpointslices -l kubernetes.io/service-name=web`. If the EndpointSlice lists no endpoints, compare the selector with the Pod labels from `k get pods --show-labels`. An immediate refusal with no endpoints fits kube-proxy's REJECT rule for a Service without endpoints in iptables mode. If endpoints are listed, read their `ready` condition with `-o yaml`, because the short output does not show it, and then check the Service's `targetPort` against the port the container listens on, because a wrong target port also produces a refusal.
 
 </details>
 
@@ -687,7 +687,7 @@ The client would have seen the same refusal. By default kube-proxy sends traffic
 
 ### Task 5: Round 3
 
-Exit code `28` is back, but this is not round 1 again. Work the loop once more, and before you collect anything, write down what the last two rounds have already ruled out.
+The contract now ends in exit code `28`, but this is not round 1 again. Work the loop once more, and before you collect anything, write down what the last two rounds have already ruled out.
 
 <details>
 <summary>Hint 1: which layer?</summary>
