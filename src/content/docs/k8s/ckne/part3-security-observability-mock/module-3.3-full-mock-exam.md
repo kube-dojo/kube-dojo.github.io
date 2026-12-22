@@ -55,8 +55,8 @@ A mock score is not a prediction. It tells you which skills held up under time a
 ## How to Take the Mock
 
 1. **Set up first, then start the clock.** Setup is not part of the 120 minutes. Run its blocks without studying them, because they contain the faults.
-2. **Use only the allowed documentation:** `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io` and `istio.io/latest/docs`. [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/#the-allowed-resources) lists the rules. For cert-manager and the Inference Extension, which are not on that list, each task gives you the names you need.
-3. **Pace yourself in three passes.** The minutes on each task add up to 110 and leave 10 for a last check. When a task reaches its limit, note where you are and go on. No task depends on another, so you can take them in any order.
+2. **Use only the allowed documentation:** `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io` and `istio.io/latest/docs`. [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/#the-allowed-resources) lists the rules. CoreDNS's plugins, cert-manager and the Inference Extension are documented on other sites. Tasks 5, 8 and 13 link the page you need, in the way that the exam's Quick Reference box does.
+3. **Pace yourself in three passes.** The minutes on each task add up to 112 and leave 8 for a last check. When a task reaches its limit, note where you are and go on. You can take the tasks in any order, with one thing to remember: until Task 1 is solved, no new Pod can start on `west`. Tasks 4, 5 and 10 do not need one.
 4. **Leave the hints and solutions closed.** On a first attempt a nudge can teach you more than a score. If you open a hint, count that task as missed.
 5. **Check your own work, not with the checker.** The exam gives you no grader. Send the request, read the status, and run `mock_check all` only when time is up.
 
@@ -66,7 +66,7 @@ Two habits prevent expensive mistakes here. Read which cluster a task names befo
 |---|---|---|---:|---:|
 | 1 | Core Infrastructure and CNI | `west` | 6 | 5 |
 | 2 | Core Infrastructure and CNI | `east` | 7 | 5 |
-| 3 | Core Infrastructure and CNI | `east` | 7 | 5 |
+| 3 | Core Infrastructure and CNI | `east` | 9 | 5 |
 | 4 | Service Networking and DNS | `west` | 7 | 6 |
 | 5 | Service Networking and DNS | `west` | 7 | 6 |
 | 6 | Service Networking and DNS | `east` | 6 | 6 |
@@ -80,7 +80,7 @@ Two habits prevent expensive mistakes here. Read which cluster a task names befo
 | 14 | Network Security and Policy | `east` | 5 | 6 |
 | 15 | Observability | `east` | 7 | 7 |
 | 16 | Observability | `east` | 9 | 8 |
-| | **Total** | | **110** | **100** |
+| | **Total** | | **112** | **100** |
 
 ---
 
@@ -150,13 +150,13 @@ The policy, not CoreDNS. The other Pod shows that the name exists and that CoreD
 
 ### Setup
 
-You need an x86-64 Linux machine with its own Docker Engine, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, Helm 3.22 or a later 3.x release, `curl`, `tar`, `jq`, `openssl` and `sha256sum`. The kernel must support WireGuard, and kube-proxy's nftables mode needs kernel 5.13 or later. The mock has run only on the repository's hosted Linux runner; Docker Desktop, rootless Docker, arm64 and Helm 4 are untested, and Setup refuses them. <!-- exam-version-literal: example 1.36 1.38 -->
+You need an x86-64 Linux machine with its own Docker Engine, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, Helm 3.22 or a later 3.x release, `curl`, `tar`, `jq`, `openssl` and `sha256sum`. Paste the blocks into Bash 5 or later. The kernel must be 5.13 or later, for kube-proxy's nftables mode, and must support WireGuard. The mock has run only on the repository's hosted Linux runner; Docker Desktop, rootless Docker, arm64 and Helm 4 are untested, and Setup refuses them. <!-- exam-version-literal: example 1.36 1.38 -->
 
 **What the full run needs.** On the hosted runner (4 CPUs, 16 GB of memory), the three nodes used 5.7 GB of memory at the end of the exam, and they received about 2.8 GB, mostly container images. We recommend 4 CPUs, 10 GB of free memory and 25 GB of free disk space; those are our estimates with some headroom, and we have not tested the lower limit. If Pods report `too many open files`, raise the inotify limits that [kind's known issues](https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files) page gives.
 
 Setup creates two kind clusters. `east` has two nodes and most of the tasks. `west` has one node, and it keeps the tasks that change node networking, kube-proxy and CoreDNS away from the rest. Three small containers outside the clusters play a router and two remote servers.
 
-The first block checks your tools and refuses to run, with a printed reason, when something is missing. It then makes a private directory and writes the helpers there:
+The first block checks your tools and your kernel, and refuses to run, with a printed reason, when something is missing. It then makes a private directory and writes the helpers there:
 
 | Command | What it does |
 |---|---|
@@ -165,19 +165,26 @@ The first block checks your tools and refuses to run, with a printed reason, whe
 | `mock_helm <east or west> ...` | `helm` against that cluster |
 | `mock_check <numbers or all>` | Grades tasks. Leave it alone until the time is up |
 
-**In a second terminal**, run `source <directory>/mock.sh` with the directory the first block prints as `MOCK_DIR`. Without that, `east` and `west` do not exist there, so nothing can reach another cluster by accident.
+**In a second terminal**, start Bash and run `source <directory>/mock.sh` with the directory that the first block prints as `MOCK_DIR`. Do it after all Setup blocks have finished, because the later blocks add addresses and the checker. Without that command, `east` and `west` do not exist there, so nothing can reach another cluster by accident.
 
 ```bash
 mock_missing=$(for mock_tool in docker kind kubectl helm curl tar jq openssl sha256sum; do command -v "$mock_tool" >/dev/null || printf '%s ' "$mock_tool"; done)
 mock_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 mock_helm_version=$(helm version --template '{{.Version}}' 2>/dev/null)
-if [[ -n ${MOCK_DIR:-} ]]; then
+mock_kernel=$(uname -r | sed -n 's/^\([0-9]*\)\.\([0-9]*\).*/\1 \2/p')
+if [[ ${BASH_VERSINFO[0]:-0} -lt 5 ]]; then
+  echo "These blocks need Bash 5 or later; start it with 'bash' and paste them there." >&2; false
+elif [[ -n ${MOCK_DIR:-} ]]; then
   echo "This shell already has a mock exam in $MOCK_DIR. Run the Cleanup block first." >&2; false
 elif [[ -n $mock_missing ]]; then
   echo "Missing tools: ${mock_missing}- install them first." >&2; false
 elif [[ $(uname -sm) != 'Linux x86_64' || $(docker info --format '{{.OperatingSystem}}' 2>/dev/null) == 'Docker Desktop' ||
   $(docker info --format '{{.SecurityOptions}}' 2>/dev/null) == *rootless* ]]; then
   echo "The mock needs an x86-64 Linux machine with its own Docker Engine, not Docker Desktop or rootless Docker." >&2; false
+elif (( ${mock_kernel% *}0 * 1000 + ${mock_kernel#* }0 < 50130 )); then
+  echo "Linux $(uname -r) is older than 5.13, which kube-proxy's nftables mode needs." >&2; false
+elif ! modinfo wireguard >/dev/null 2>&1 && ! /sbin/modinfo wireguard >/dev/null 2>&1 && [[ ! -d /sys/module/wireguard ]]; then
+  echo 'The kernel offers no WireGuard module, which Task 12 needs.' >&2; false
 elif [[ -z $mock_minor || $mock_minor -lt 36 || $mock_minor -gt 38 ]]; then
   echo "kubectl client minor '${mock_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif [[ ! $mock_helm_version =~ ^v3\.(2[2-9]|[3-9][0-9])\. ]]; then
@@ -591,6 +598,16 @@ spec:
       - {name: client, image: "$MOCK_NETSHOOT", command: ["sleep", "infinity"]}
 ---
 apiVersion: v1
+kind: Pod
+metadata: {name: node-tools}
+spec:
+  hostNetwork: true
+  terminationGracePeriodSeconds: 0
+  nodeSelector: {kubernetes.io/hostname: $worker}
+  containers:
+  - {name: tools, image: "$MOCK_NETSHOOT", command: ["sleep", "infinity"], securityContext: {capabilities: {add: [NET_ADMIN, NET_RAW]}}}
+---
+apiVersion: v1
 kind: Service
 metadata: {name: archive}
 spec: {ports: [{name: http, port: 8080}]}
@@ -620,7 +637,7 @@ spec:
     allowedRoutes: {namespaces: {from: Selector, selector: {matchLabels: {edge-access: public}}}}
 EOF
     east -n web wait --for=condition=Ready pod --all --timeout=300s && east -n storefront wait --for=condition=Ready pod --all --timeout=300s &&
-    east -n uplink rollout status deployment/collector --timeout=300s && east -n edge wait --for=condition=Programmed gateway/public --timeout=300s
+    east -n uplink rollout status deployment/collector --timeout=300s && east -n uplink wait --for=condition=Ready pod/node-tools --timeout=300s && east -n edge wait --for=condition=Programmed gateway/public --timeout=300s
 }
 mock_multus() {  # Multus and the macvlan plugin on east, for Task 2
   local node
@@ -775,7 +792,9 @@ mock_security() {  # Tasks 11 to 14
   local ns
   for ns in payments vault legacy ledger portal certs; do east create namespace "$ns" || return; done
   east label namespace vault ledger istio-injection=enabled &&
-    { mock_identity balance server; mock_identity db server; mock_client frontend; mock_client other; } | east -n payments apply -f - &&
+    { mock_identity balance server; mock_identity audit server; mock_client frontend; mock_client other
+      mock_identity db server | sed "s#^  - {name: web, .*#&\n  - {name: admin, image: \"$MOCK_AGNHOST\", args: [\"netexec\", \"--http-port=9090\", \"--udp-port=9091\"]}#"
+    } | east -n payments apply -f - &&
     { mock_identity vault server; mock_identity teller client; } | east -n vault apply -f - &&
     mock_client outsider | east -n legacy apply -f - &&
     { mock_identity ledger server; mock_identity accounting client; mock_identity reporting client; } | east -n ledger apply -f - &&
@@ -828,7 +847,7 @@ mock_depot() {  # Task 15: one warehouse, three callers, one policy and one call
   local caller url
   east create namespace depot && {
     mock_web warehouse warehouse 1; mock_service warehouse warehouse 8080
-    for caller in scanner=http://warehouse.depot:8080/hostname forklift=http://warehouse.depot:8080/hostname planner=http://warehose.depot.svc.cluster.local:8080/hostname; do
+    for caller in scanner=http://warehouse.depot.svc.cluster.local.:8080/hostname forklift=http://warehouse.depot.svc.cluster.local.:8080/hostname planner=http://warehose.depot.svc.cluster.local.:8080/hostname; do
       url=${caller#*=}; caller=${caller%%=*}
       cat <<EOF
 ---
@@ -945,7 +964,7 @@ Expected results: seven `ok:` lines. The last two commands list Pods that are no
 ```bash
 cat > "${MOCK_DIR:?run the Setup blocks first}/check.sh" <<'EOF'
 # The checker of the CKNE mock exam. It reads both clusters and sends test requests; it changes nothing.
-MOCK_PARTS='1a:5 2a:3 2b:2 3a:5 4a:3 4b:3 5a:3 5b:3 6a:4 6b:2 7a:3 7b:4 8a:4 8b:2 9a:4 9b:4 10a:3 10b:3 11a:4 11b:2 12a:4 12b:3 13a:6 14a:6 15a:4 15b:3 16a:4 16b:4'
+MOCK_PARTS='1a:5 2a:3 2b:2 3a:3 3b:2 4a:3 4b:3 5a:3 5b:3 6a:4 6b:2 7a:3 7b:4 8a:4 8b:2 9a:4 9b:4 10a:3 10b:3 11a:4 11b:2 12a:4 12b:3 13a:6 14a:6 15a:4 15b:3 16a:4 16b:4'
 no() { echo "$*"; return 1; }  # the reason why a part is not done
 mock_get() {  # usage: mock_get <cluster> <namespace> <client> <url> [curl options]; prints "<status> <body>", 000 when nothing answered
   local cluster=$1 ns=$2 client=$3 url=$4 out; shift 4
@@ -979,10 +998,15 @@ part_2b() {
 }
 part_3a() {
   [[ $(mock_field east uplink deployment/collector '{.spec.template.spec.hostNetwork}{.spec.template.spec.nodeSelector.kubernetes\.io/hostname}') == "$MOCK_NAME-east-worker" ]] || no 'collector no longer runs on the worker with a Pod address' || return
+  [[ $(east -n uplink get endpointslices -l kubernetes.io/service-name=archive -o json | jq -r '[.items[].endpoints[]?.addresses[]] | join(" ")') == "$MOCK_ARCHIVE_IP" ]] || no 'the Service archive points somewhere else than before' || return
   mock_times 3 '200 *' east uplink deploy/collector http://archive.uplink:8080/hostname
 }
+part_3b() { [[ -n ${MOCK_EAST_WORKER_IP:-} && $(mock_field east uplink configmap/capture '{.data.source}') == "$MOCK_EAST_WORKER_IP" ]] || no 'ConfigMap capture does not hold the source address that leaves the worker'; }
 part_4a() {
-  mock_times 5 '200 invoices-*' west billing caller http://invoices.billing/hostname || return
+  local i answers=''
+  mock_times 1 '200 invoices-*' west billing caller http://invoices.billing/hostname || return
+  for i in {1..10}; do answers+=$(mock_get west billing caller http://invoices.billing/hostname)$'\n'; done
+  [[ $(grep . <<<"$answers" | sort -u | wc -l) -eq 1 ]] || no 'ten requests from one client did not all reach the same Pod' || return
   [[ $(mock_field west billing service/invoices '{.spec.sessionAffinity} {.spec.sessionAffinityConfig.clientIP.timeoutSeconds}') == 'ClientIP 600' ]] || no 'the Service does not keep a client on one Pod for 600 seconds' || return
   [[ $(west -n billing get endpointslices -l kubernetes.io/service-name=invoices -o json | jq '[.items[].endpoints[]? | select(.conditions.ready)] | length') == 2 ]] || no 'the Service does not have both Pods as endpoints' || return
   mock_kept west billing deployment/invoices
@@ -1007,7 +1031,8 @@ part_6a() {
 }
 part_6b() {
   east -n web get deployment checkout-stable -o json | jq -e '.spec.template.spec as $p | $p.containers[0].lifecycle.preStop as $h
-    | (($h.sleep.seconds // ([$h.exec.command[]? | scan("[0-9]+") | tonumber] | max) // 0) >= 10) and $p.terminationGracePeriodSeconds > ($h.sleep.seconds // 10)' >/dev/null || no 'checkout-stable has no preStop delay of 10 seconds or more inside its grace period' || return
+    | ($h.sleep.seconds // ([$h.exec.command[]? | scan("[0-9]+") | tonumber] | max) // 0) as $delay
+    | $delay >= 10 and $p.terminationGracePeriodSeconds > $delay' >/dev/null || no 'checkout-stable has no preStop delay of 10 seconds or more inside its grace period' || return
   [[ $(mock_field east web deployment/checkout-stable '{.status.updatedReplicas}{.status.readyReplicas}') == 11 ]] || no 'checkout-stable has not finished rolling out'
 }
 part_7a() { mock_times 5 '200 site-*' east storefront visitor "http://$(mock_gateway edge public)/hostname" -H 'Host: shop.mock.example' && mock_kept east edge gateway/public; }
@@ -1021,7 +1046,10 @@ part_8a() {
     [[ $pod == '200 sim-1' ]] || no "request $i of 12 got '$pod', not the idle Pod" || return
   done
 }
-part_8b() { east -n llm get httproute chat -o json | jq -e '.spec.rules[0].timeouts.request // "" | . == "0s" or (capture("^(?<n>[0-9]+)(?<u>[sm])$") | (.n | tonumber) * (if .u == "m" then 60 else 1 end) >= 120)' >/dev/null 2>&1 || no 'the route still ends a request before 120 seconds'; }
+part_8b() {
+  east -n llm get httproute chat -o json | jq -e '.spec.rules[0].timeouts // {} | [.request, .backendRequest] | all(. == null or
+    ([scan("([0-9]+)(ms|h|m|s)") | (.[0] | tonumber) * {ms: 0.001, s: 1, m: 60, h: 3600}[.[1]]] | add | . == 0 or . >= 120))' >/dev/null 2>&1 || no 'the route still ends a request before 120 seconds'
+}
 mock_outside_get() { docker run --rm --network "container:$MOCK_NAME-router" --entrypoint curl "$MOCK_AGNHOST" -s --max-time 4 "$1" 2>/dev/null; }  # a client behind the router
 part_9a() {
   local ip hops seen
@@ -1044,7 +1072,11 @@ part_11a() {
   [[ $(mock_get east payments frontend 'http://balance.payments:8080/echo?msg=hi') != 200* ]] || no 'frontend can still call a path other than /hostname' || return
   [[ $(mock_get east payments frontend http://balance.payments:8080/hostname -X POST) != 200* ]] || no 'frontend can still use POST'
 }
-part_11b() { mock_times 3 '200 db*' east payments balance http://db.payments:8080/hostname && mock_times 2 '000 *' east payments balance http://site.storefront:8080/hostname; }
+part_11b() {
+  local db; db=$(mock_field east payments pod/db '{.status.podIP}'); [[ -n $db ]] || no 'the Pod db has no address' || return
+  mock_times 3 '200 db*' east payments balance http://db.payments:8080/hostname && mock_times 2 '000 *' east payments balance http://audit.payments:8080/hostname &&
+    mock_times 2 '000 *' east payments balance "http://$db:9090/hostname" && mock_times 2 '000 *' east payments balance http://site.storefront:8080/hostname
+}
 part_12a() {
   local c pod pods
   for c in east west; do
@@ -1055,14 +1087,18 @@ part_12a() {
     done
   done
 }
-part_12b() { mock_times 3 '200 vault*' east vault teller http://vault.vault:8080/hostname && mock_times 3 '000 *' east legacy outsider http://vault.vault:8080/hostname; }
+part_12b() {
+  mock_times 3 '200 vault*' east vault teller http://vault.vault:8080/hostname && mock_times 3 '000 *' east legacy outsider http://vault.vault:8080/hostname || return
+  east get peerauthentications.security.istio.io -A -o json | jq -e '[.items[] | select(.metadata.namespace == "vault" or .metadata.namespace == "istio-system")
+    | select((.spec.selector.matchLabels // {app: "vault"}) == {app: "vault"}) | .spec.mtls.mode] | any(. == "STRICT")' >/dev/null 2>&1 || no 'outsider is blocked, but no policy makes the workloads refuse plaintext'
+}
 part_13a() { mock_times 3 '200 site-*' east portal browser https://portal.mock.example/hostname --cacert /mock-ca/ca.crt --resolve "portal.mock.example:443:$(mock_gateway portal portal)" && mock_kept east portal gateway/portal httproute/portal; }
 part_14a() {
   mock_times 5 '200 ledger*' east ledger accounting http://ledger.ledger:8080/hostname && mock_times 5 '403 *' east ledger reporting http://ledger.ledger:8080/hostname &&
     mock_times 3 '403 *' east ledger accounting http://ledger.ledger:8080/hostname -X POST
 }
 mock_finding() { [[ $(mock_field east "$1" configmap/findings "{.data.$2}") == "$3" ]] || no "ConfigMap findings: $2 is missing or wrong"; }  # usage: mock_finding <namespace> <key> <value>
-part_15a() { mock_finding depot blocked-client forklift && mock_kept east depot networkpolicy/warehouse-in deployment/forklift; }
+part_15a() { mock_finding depot blocked-client forklift && mock_kept east depot networkpolicy/warehouse-in ciliumnetworkpolicy/callers-out deployment/warehouse deployment/scanner deployment/forklift deployment/planner; }
 part_15b() { mock_finding depot missing-name-client planner && mock_finding depot missing-name warehose.depot.svc.cluster.local; }
 mock_jaeger() { east get --raw "/api/v1/namespaces/monitoring/services/jaeger:16686/proxy/api/$1" 2>/dev/null; }
 part_16a() {
@@ -1109,13 +1145,13 @@ source "$MOCK_DIR/mock.sh" && tr ' ' '\n' <<<"$MOCK_PARTS" | awk -F: '{n += $2} 
 
 </details>
 
-Expected results: `28 parts, 100 points`. Now grade the untouched clusters once. Every part must report `not done`, which proves that the points you get later come from your work.
+Expected results: `29 parts, 100 points`. Now grade the untouched clusters once. Every part must report `not done`, which proves that the points you get later come from your work.
 
 ```bash
 mock_check all
 ```
 
-Expected results: 28 `not done` lines and `Score: 0 of 100`. If a part already reports `done`, or Setup printed `FAILED`, run Cleanup and Setup again.
+Expected results: 29 `not done` lines and `Score: 0 of 100`. If a part already reports `done`, or Setup printed `FAILED`, run Cleanup and Setup again.
 
 **Start your timer now.**
 
@@ -1189,18 +1225,19 @@ Part b has a trap. `Node.spec.podCIDR` shows a range that Kubernetes assigned, b
 
 ### Task 3: One Node Cannot Reach the Archive
 
-**Cluster:** `east` | **Time:** 7 minutes | **Points:** 5
+**Cluster:** `east` | **Time:** 9 minutes | **Points:** 5 (a: 3, b: 2)
 
 The Deployment `collector` in the namespace `uplink` runs on the worker. It must download from a server outside the cluster, which the Service `archive` in the same namespace points to. Every attempt fails.
 
-- From the `collector` Pod, `http://archive.uplink:8080/hostname` must answer with status 200.
-- `collector` must stay on `east-worker` and keep its own Pod address.
-- Do not change the Service or its EndpointSlice.
+- **a.** From the `collector` Pod, `http://archive.uplink:8080/hostname` must answer with status 200. `collector` must stay on `east-worker` and keep its own Pod address. Do not change the Service or its EndpointSlice.
+- **b.** The archive's owner wants to know which address to allow. Capture `collector`'s request on the worker's interface `eth0`, and create the ConfigMap `capture` in `uplink`. Its key `source` must hold the source address that the packets carry there.
+
+The Pod `node-tools` in `uplink` runs in the worker's own network and has `tcpdump`.
 
 <details>
 <summary>Hint for Task 3</summary>
 
-Run the request and read the error, fix that layer, and run it again: the second error is a different one. For the second fault, ask both nodes the same question about the archive's address and compare the answers.
+Run the request and read the error, fix that layer, and run it again: the second error is a different one. For the second fault, ask both nodes the same question about the archive's address and compare the answers. For part b, start the capture first, limit it to a few packets, and then send the request.
 
 </details>
 
@@ -1218,11 +1255,20 @@ mock_node east-control-plane ip route get "$mock_archive"
 mock_node east-worker ip route get "$mock_archive" || echo "the worker has no usable route"
 mock_node east-worker ip route show type blackhole
 mock_node east-worker ip route del blackhole "$mock_archive"
+east -n uplink exec node-tools -- timeout 30 tcpdump -nn -l -c 2 -i eth0 "tcp port 8080 and dst host $mock_archive" > "${MOCK_DIR:?run the Setup blocks first}/files/capture.txt" 2>&1 &
+mock_capture=$!
+mock_wait 20 'tcpdump is listening' grep -q 'listening on' "$MOCK_DIR/files/capture.txt"
+east -n uplink get pods -l app=collector -o wide && east -n uplink exec deploy/collector -- curl -s --max-time 5 http://archive.uplink:8080/hostname && echo
+wait "$mock_capture"; cat "$MOCK_DIR/files/capture.txt"
+mock_source=$(sed -n 's/.* IP \([0-9]*\.[0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]* > .*/\1/p' "$MOCK_DIR/files/capture.txt" | head -n 1) && echo "source on the wire: $mock_source"
+east -n uplink create configmap capture --from-literal=source="${mock_source:?the capture shows no packet}"
 ```
 
 Two layers are broken, one behind the other. The first error is about the name: with `dnsPolicy: Default` the Pod uses the node's resolver, which knows nothing about Services. After that fix the error changes to a connection that never opens. The Service's only endpoint is an address outside the cluster, so ask each node how it would get there. The control-plane node has a normal route. The worker answers with an error, because somebody added a `blackhole` route for exactly this address.
 
 `ip route get <address>` is the fastest question to ask a node: it shows the decision, not the whole table.
+
+Part b shows why a capture beats a guess. The Pod has an address of its own, but on `eth0` the packets carry the worker's address, because the node masquerades traffic that leaves the cluster. An allow list with the Pod's address would never match. The filter names the port and the destination, and `-c 2` ends the capture after two packets.
 
 </details>
 
@@ -1255,7 +1301,7 @@ mock_wait 60 'kube-proxy answers in nftables mode' eval '[[ $(mock_node west-con
 
 Compare three things: the Service's selector, the Pods' labels and the port the containers listen on. The selector says `invoice`, the Pods say `invoices`, and the target port is 80 while the server listens on 8080. Fixing only the selector gives the Service endpoints and still no answer.
 
-For part b, the ConfigMap edit changes nothing until kube-proxy restarts, because it reads its configuration at start. The mode it reports on port 10249 of the node is the proof.
+For part b, the ConfigMap edit changes nothing until kube-proxy restarts, because it reads its configuration at start. The mode it reports on port 10249 of the node is the proof. Do not use `caller`'s requests as the proof: on this cluster Cilium translates a Pod's connections to a ClusterIP before kube-proxy's rules see them, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
 
 </details>
 
@@ -1268,12 +1314,16 @@ A company DNS server runs behind the Service `corp-dns` in the namespace `corp`.
 - **a.** It sends queries for `corp.internal` to the company DNS server. `wiki.corp.internal` must resolve to `10.99.0.42`, and cluster names must still resolve.
 - **b.** It answers `db.legacy.example` with the address of the Service `postgres` in the namespace `data`.
 
-The Pod `caller` in `billing` has `dig`.
+The Pod `caller` in `billing` has `dig`. Quick reference: CoreDNS's [forward](https://coredns.io/plugins/forward/) and [rewrite](https://coredns.io/plugins/rewrite/) plugins.
+
+:::caution
+If you have not solved Task 1 yet, do not restart CoreDNS: no new Pod can start on this node. A restart is not needed here.
+:::
 
 <details>
 <summary>Hint for Task 5</summary>
 
-Both changes belong in CoreDNS's configuration file. One needs a server block of its own, the other a plugin inside the main block. Kubernetes' page on customizing DNS and CoreDNS's `rewrite` plugin have the forms. Give the change time to arrive before you judge it.
+Both changes belong in CoreDNS's configuration file. One needs a server block of its own, the other a plugin inside the main block. Kubernetes' page on customizing DNS and the two plugin pages have the forms. Give the change time to arrive before you judge it.
 
 </details>
 
@@ -1393,7 +1443,7 @@ Two owners have to agree. The Gateway selects namespaces by the label `edge-acce
 
 **Cluster:** `east` | **Time:** 5 minutes | **Points:** 6 (a: 4, b: 2)
 
-In the namespace `llm`, the route `chat` spreads requests over two model servers, although one of them reports a long queue. An Endpoint Picker and its `InferencePool` named `sim-pool` (API group `inference.networking.k8s.io`) are installed and not used.
+In the namespace `llm`, the route `chat` spreads requests over two model servers, although one of them reports a long queue. An Endpoint Picker and its `InferencePool` named `sim-pool` (API group `inference.networking.k8s.io`) are installed and not used. Quick reference: [InferencePool](https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/).
 
 - **a.** Requests to `/v1/chat/completions` through the Gateway `inference` must go to the server that the Endpoint Picker chooses. The response header `x-inference-pod` names the server that answered.
 - **b.** The route must not end a long answer early. Allow at least 120 seconds for a request, or no limit.
@@ -1418,7 +1468,7 @@ east -n llm get inferencepool sim-pool -o jsonpath='{range .status.parents[*]}{.
 
 The route pointed at a plain Service, which cannot see a model server's queue. A backend that is not a Service must name its `group` and `kind`; without them the gateway looks for a Service called `sim-pool`. Once the route uses the pool, the pool's own status lists the Gateway as a parent, which is the quickest proof that the reference works.
 
-`"0s"` turns the request timeout off in the Gateway API. On a real system you would then add an idle timeout, so that a stuck stream still ends.
+`"0s"` turns the request timeout off in the Gateway API. Removing the field works here as well, because Istio sets no request timeout by default. Another gateway may have a default of its own, so the explicit value travels better. On a real system you would then add an idle timeout, so that a stuck stream still ends.
 
 </details>
 
@@ -1603,7 +1653,7 @@ The Gateway `portal` in the namespace `portal` should serve `https://portal.mock
 - The listener must serve a certificate for `portal.mock.example`, issued by the cert-manager `ClusterIssuer` named `mock-ca` (API group `cert-manager.io/v1`).
 - Do not change the Gateway or the route.
 
-The Pod `browser` in `portal` has the CA certificate at `/mock-ca/ca.crt`.
+The Pod `browser` in `portal` has the CA certificate at `/mock-ca/ca.crt`. Quick reference: cert-manager's [Certificate](https://cert-manager.io/docs/usage/certificate/).
 
 <details>
 <summary>Hint for Task 13</summary>
@@ -1685,7 +1735,7 @@ Deleting the policy would also have ended the errors, and it would have opened t
 Three workloads in the namespace `depot` call a warehouse service: `scanner`, `forklift` and `planner`. Two of them never get an answer. Nobody may change the workloads or the policies today. Report what you find in a ConfigMap named `findings` in `depot`:
 
 - **a.** `blocked-client`: the name of the Deployment whose connections a network policy drops.
-- **b.** `missing-name-client`: the name of the Deployment that asks DNS for a name that does not exist, and `missing-name`: the full name that it looks for. The resolver also tries the name with search domains appended; leave those out, and the dot at the end.
+- **b.** `missing-name-client`: the name of the Deployment that asks DNS for a name that does not exist, and `missing-name`: that full name, without the dot at the end.
 
 Prometheus runs as the Service `prometheus` in `monitoring` (port 9090) and collects Hubble's metrics. Each Cilium agent has the `hubble` command.
 
@@ -1703,16 +1753,17 @@ Part a: Hubble counts dropped packets with labels for the source. Part b: it als
 
 ```bash
 mock_prom() { east get --raw "/api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1/query?query=$(jq -rn --arg q "$1" '$q | @uri')" | jq -r '.data.result[] | "\(.value[1]) \(.metric)"'; }
-mock_prom 'topk(3, sum by (source_app, destination_app, reason) (rate(hubble_drop_total{source_namespace="depot"}[2m])))'
-mock_prom 'topk(5, sum by (destination_app, query, rcode) (rate(hubble_dns_responses_total{destination_namespace="depot", rcode!="No Error"}[2m])))'
+mock_prom 'sort_desc(sum by (source_app, destination_app, reason) (rate(hubble_drop_total{destination_namespace="depot"}[2m])))'
+mock_prom 'count by (destination_app, rcode) (rate(hubble_dns_responses_total{destination_namespace="depot"}[2m]) > 0)'
+mock_prom 'sum by (destination_app, query, rcode) (rate(hubble_dns_responses_total{destination_namespace="depot", destination_app="planner"}[2m]))'
 for mock_pod in $(east -n kube-system get pods -l k8s-app=cilium -o name); do
   east -n kube-system exec "$mock_pod" -c cilium-agent -- hubble observe --namespace depot --verdict DROPPED --last 3
-  east -n kube-system exec "$mock_pod" -c cilium-agent -- hubble observe --namespace depot --protocol dns --last 60 | grep -m 2 'Non-Existent Domain' || true
+  east -n kube-system exec "$mock_pod" -c cilium-agent -- hubble observe --namespace depot --protocol dns --last 60 | grep -m 2 warehose || true
 done
 east -n depot create configmap findings --from-literal=blocked-client=forklift --from-literal=missing-name-client=planner --from-literal=missing-name=warehose.depot.svc.cluster.local
 ```
 
-Start with the metric that already has the answer. `hubble_drop_total`, grouped by source, names the workload whose packets are dropped, and its `reason` label says that a policy did it. The flow log then confirms one packet, with source, destination and port. For the name, `hubble_dns_responses_total` has a label `rcode`. Filter on answers other than `No Error`, and the workload and the misspelled name appear together: `warehose`, not `warehouse`. The shortest query is the name itself. The longer ones are the same name with a search domain behind it.
+Start with the metric that already has the answer. `hubble_drop_total`, grouped by source and destination, shows that `forklift` is dropped on its way to `warehouse`, and the label `reason` says that a policy did it. The flow log then confirms one packet, with source, destination and port. For the name, `hubble_dns_responses_total` has a label `rcode`. `scanner` and `forklift` get `No Error`, and `planner` gets only `Non-Existent Domain`. Its query shows why: `warehose`, not `warehouse`. These callers use full names with a dot at the end, so each lookup is one query. With a short name, the resolver tries search domains first, and healthy workloads collect `Non-Existent Domain` answers too. Then look for the workload that never gets a `No Error`.
 
 Hubble has these DNS records only because a policy in `depot` sends the callers' DNS traffic through Cilium's DNS proxy. Without a policy that has DNS rules, the metric is empty, and CoreDNS's own log would be the next place to look.
 
@@ -1855,9 +1906,10 @@ All sources were checked on 2026-12-22. Results come from hosted runs of this mo
 - [Cilium Helm values, v1.20.6](https://github.com/cilium/cilium/blob/v1.20.6/install/kubernetes/cilium/values.yaml) — `cni.exclusive` renames other plugins' configuration files unless it is off, as in this lab; `tls.ca`. <!-- exam-version-literal: example 1.20 -->
 - [containerd go-cni](https://github.com/containerd/go-cni/blob/main/opts.go) — the runtime sorts the network configuration files by name and uses the first one.
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the nftables mode requires kernel 5.13 or later. kube-proxy source, v1.37.0: [`server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server.go) serves `/proxyMode`, on port 10249 by default ([`ports.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/cluster/ports/ports.go)). <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — stub domains with the `forward` plugin; "allow two minutes for your changes to take effect". [CoreDNS: reload](https://coredns.io/plugins/reload/) — automatic reload of a changed Corefile.
+- [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — stub domains with the `forward` plugin; "allow two minutes for your changes to take effect". CoreDNS: [reload](https://coredns.io/plugins/reload/) — automatic reload of a changed Corefile; [rewrite](https://coredns.io/plugins/rewrite/) — `rewrite name exact`.
 - [Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — with `Recreate`, "All existing Pods are killed before new ones are created". [Container lifecycle hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) — the grace period includes the time of the `preStop` hook.
 - Gateway API source, v1.7.1: [`httproute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/httproute_types.go) — a timeout of `"0s"` should disable the timeout; [`referencegrant_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/referencegrant_types.go) — cross-namespace references are allowed from the namespace that is referred to. [GEP-1364](https://gateway-api.sigs.k8s.io/geps/gep-1364/) — `ResolvedRefs` `False` with the reason `RefNotPermitted`. <!-- exam-version-literal: example 1.7 -->
+- [Istio: VirtualService reference](https://istio.io/latest/docs/reference/config/networking/virtual-service/) — "Timeout for HTTP requests, default is disabled."
 - [Istio: Security concepts](https://istio.io/latest/docs/concepts/security/) — `STRICT`: "Workloads only accept mutual TLS traffic."; requests that match no `ALLOW` policy are denied when one exists.
 - [Istio: Telemetry reference](https://istio.io/latest/docs/reference/config/telemetry/) — tracing providers and `randomSamplingPercentage`, "if no prior sampling decision has been made". [Egress gateways](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/) — exit points from the mesh.
 - [KubeDojo: CKNE lab feasibility report for Modules 2.1 and 2.2](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) — Istio as a tested gateway for an `InferencePool`.
