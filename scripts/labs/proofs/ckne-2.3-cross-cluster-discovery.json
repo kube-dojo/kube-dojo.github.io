@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing.md",
-  "page_sha256": "b61a4ab0f97c396c04228ed7813f4a895116f7b3f2ed695636d985257b949798",
+  "page_sha256": "1237f639c25ab6241e77b3e39f711b614ff7cbc2534df2eb3d01fb61b13e13d6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 630,
+      "line": 632,
       "lang": "bash",
       "sha256": "1c19b8f58a5d02c07bd20345093b54e0910b4f3304c269a84d102fe258d5b06e",
       "statements": 11,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1: Connect the Clusters and Find Out Why They Refuse",
-      "line": 706,
+      "line": 708,
       "lang": "bash",
       "sha256": "4f9f0192566d318f3d88dfe0b925c68cc4c4a9a6654b733655980f82b97553b7",
       "statements": 11,
@@ -53,7 +53,7 @@
     {
       "n": 3,
       "heading": "Task 1: Connect the Clusters and Find Out Why They Refuse",
-      "line": 760,
+      "line": 762,
       "lang": "bash",
       "sha256": "9b45a5b0f60ce99567ef585580fbde08854956b6dea690ac95a11f2dfe66dc5b",
       "statements": 5,
@@ -75,7 +75,7 @@
     {
       "n": 4,
       "heading": "Task 2: Repair the Trust and Prove the Path",
-      "line": 785,
+      "line": 787,
       "lang": "bash",
       "sha256": "332766f16c2e2d8f078af752aed988c940b9415cad0f8c939ceb165713296374",
       "statements": 9,
@@ -97,7 +97,7 @@
     {
       "n": 5,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 806,
+      "line": 808,
       "lang": "bash",
       "sha256": "aec34136c579c37ad75f164d03e99d52e7b28ee550e343863cadee864ffd69c0",
       "statements": 12,
@@ -115,7 +115,7 @@
     {
       "n": 6,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 868,
+      "line": 870,
       "lang": "bash",
       "sha256": "832d57bcbd4d7b685e1360290704fd6295184801255130993b80a0776411b979",
       "statements": 5,
@@ -133,7 +133,7 @@
     {
       "n": 7,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 878,
+      "line": 880,
       "lang": "bash",
       "sha256": "689c5b8b3a1bbc9273ecee3148a2f18b0353ad39111b4dfc81e13e56b5a798a8",
       "statements": 5,
@@ -150,7 +150,7 @@
     {
       "n": 8,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 890,
+      "line": 892,
       "lang": "bash",
       "sha256": "42ac74655d4fe4bbbee641e28b40b466714464c6c79b1db9b15ec74c768279d0",
       "statements": 4,
@@ -169,7 +169,7 @@
     {
       "n": 9,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 913,
+      "line": 915,
       "lang": "bash",
       "sha256": "4828fa94da09363cbbad24961a8b2ddff55d58a346b6c75d94c65b47ff6a7d57",
       "statements": 6,
@@ -184,7 +184,7 @@
     {
       "n": 10,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 933,
+      "line": 935,
       "lang": "bash",
       "sha256": "4572af947340f3e7b33158425781b38d0e763ee9bb44e936571d88c4c0c41302",
       "statements": 12,
@@ -209,7 +209,7 @@
     {
       "n": 11,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 960,
+      "line": 962,
       "lang": "bash",
       "sha256": "f74cc9176e189a7da9f0e3d44bdf3edde24c5b0ddeaeed155f61fc32a919d907",
       "statements": 3,
@@ -225,7 +225,7 @@
     {
       "n": 12,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 979,
+      "line": 981,
       "lang": "bash",
       "sha256": "2e365550ec54d9bcb6435346e2daa995d22bba50628500b82ca79da43dc8cee1",
       "statements": 5,
@@ -241,7 +241,7 @@
     {
       "n": 13,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 989,
+      "line": 991,
       "lang": "bash",
       "sha256": "0761e3319c61c00dbd42712cb730dc8e72864cf69a7448ab62ce639fac41e8cb",
       "statements": 6,
@@ -263,7 +263,7 @@
     {
       "n": 14,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 1002,
+      "line": 1004,
       "lang": "bash",
       "sha256": "2225b0260e90cb284ef93c33af98b84a7583dc4836e995b502bba937f6df309c",
       "statements": 5,
@@ -279,7 +279,7 @@
     {
       "n": 15,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1018,
+      "line": 1020,
       "lang": "bash",
       "sha256": "e8f51f7ee0baa5c6f04cd0dbc808e7e6f9f7ae636a237cb7b12cb25d54b15d69",
       "statements": 6,
@@ -293,7 +293,7 @@
     {
       "n": 16,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1046,
+      "line": 1048,
       "lang": "bash",
       "sha256": "ce25bc5c2ffb5e35bb84012b192d7936973cc2667a7d065824e1e9fdcb21eead",
       "statements": 11,
@@ -312,7 +312,7 @@
     {
       "n": 17,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1087,
+      "line": 1089,
       "lang": "bash",
       "sha256": "88f168ab4c0aa34aee9c951d4cda78561a0ad4468502fcf27eb5e9dd8cd0fca2",
       "statements": 15,
@@ -332,7 +332,7 @@
     {
       "n": 18,
       "heading": "Task 7: Make Traffic Leave the Failing Region",
-      "line": 1118,
+      "line": 1120,
       "lang": "bash",
       "sha256": "3cbe24ecf343a316c5d9c1c685160811d1a24995c494d91ae67b8fb67cc552a6",
       "statements": 7,
@@ -351,7 +351,7 @@
     {
       "n": 19,
       "heading": "Task 7: Make Traffic Leave the Failing Region",
-      "line": 1157,
+      "line": 1159,
       "lang": "bash",
       "sha256": "2199ad01be2bc7f4cadcdf0d701c60ab31e1466c0f421545f54f1274a9d423a2",
       "statements": 4,
@@ -371,7 +371,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 1183,
+      "line": 1185,
       "lang": "bash",
       "sha256": "de3bb75119b35bb78e4f7d3ba92417c50de35550bc87173a1e97633214f3668e",
       "statements": 2,
