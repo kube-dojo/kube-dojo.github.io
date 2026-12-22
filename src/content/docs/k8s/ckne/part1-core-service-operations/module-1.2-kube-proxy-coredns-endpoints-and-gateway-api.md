@@ -730,11 +730,14 @@ svclab -n kube-system rollout restart daemonset/kube-proxy
 svclab -n kube-system rollout status daemonset/kube-proxy --timeout=180s
 ```
 
-The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. By hand, you would edit the ConfigMap with `kubectl -n kube-system edit configmap kube-proxy` instead of `sed`.
+The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. By hand, you would edit the ConfigMap with `svclab -n kube-system edit configmap kube-proxy` instead of `sed`.
 
 </details>
 
-**Check your work.** This block reads the three proofs and sends requests from the node:
+**Check your work.** Write down your three places first. The next block reads them and sends requests from the node. Open it and run it.
+
+<details>
+<summary>Check block</summary>
 
 ```bash
 for svclab_node in "${SVCLAB_CP:?run the Setup block first}" "$SVCLAB_WORKER"; do
@@ -747,11 +750,17 @@ for svclab_node in "${SVCLAB_CP:?run the Setup block first}" "$SVCLAB_WORKER"; d
 done
 for svclab_p in $(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name); do svclab -n kube-system logs "$svclab_p" | grep -F 'Proxier'; done
 docker exec "$SVCLAB_WORKER" nft list map ip kube-proxy service-ips | grep -F -- "$SVCLAB_SVC"
-for svclab_node in "$SVCLAB_CP" "$SVCLAB_WORKER"; do docker exec "$svclab_node" iptables-save -t nat | awk -v node="$svclab_node" '/^:KUBE-SVC-/ {n++} END {print node ": KUBE-SVC chains left in iptables:", n + 0}'; done
+for svclab_node in "$SVCLAB_CP" "$SVCLAB_WORKER"; do
+  svclab_rules=$(docker exec "$svclab_node" iptables-save -t nat) &&
+    echo "$svclab_node: KUBE-SVC chains left in iptables: $(grep -c '^:KUBE-SVC-' <<<"$svclab_rules")" ||
+    { echo "$svclab_node: could not read its iptables rules" >&2; false; }
+done
 docker exec "$SVCLAB_WORKER" conntrack -D -p tcp -d "$SVCLAB_SVC" || echo "no earlier entries to delete"
 svclab_ok=0; for svclab_try in 1 2 3; do docker exec "$SVCLAB_WORKER" curl -s --max-time 5 "http://$SVCLAB_SVC/hostname" && svclab_ok=$((svclab_ok + 1)); echo; done; echo "answered from the node: $svclab_ok of 3"
 docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 ```
+
+</details>
 
 <details>
 <summary>What the check should show</summary>
@@ -988,13 +997,18 @@ svclab patch service web -p '{"spec":{"sessionAffinity":"ClientIP"}}'
 
 </details>
 
-**Check your work.** The block sends 12 requests and counts the answers by Pod. Its last line turns the setting off again:
+**Check your work.** Make your change first. The next block sends 12 requests and counts the answers by Pod. Its last line turns the setting off again.
+
+<details>
+<summary>Check block</summary>
 
 ```bash
 sleep 5
 for svclab_try in $(seq 1 12); do svclab exec client -- curl -s --max-time 5 "http://$SVCLAB_SVC/hostname"; echo; done | sort | uniq -c
 svclab patch service web -p '{"spec":{"sessionAffinity":"None"}}'
 ```
+
+</details>
 
 <details>
 <summary>What the check should show</summary>
@@ -1114,14 +1128,14 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. By hand, `kubectl -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
 
 </details>
 
 **Check your work.** The block waits for every replica to reload, asks each replica directly for `db.lab.internal`, and then tests the three names and one that must not change, `web`'s own Service name:
 
 ```bash
-svclab_dns_wait 'Reloading complete'
+svclab_src=ok; svclab_dns_wait 'Reloading complete' || svclab_src=failed
 for svclab_ip in $(svclab -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
   for svclab_try in $(seq 1 20); do
     svclab_r=$(svclab exec client -- dig +noall +comments +answer +time=2 +tries=1 @"$svclab_ip" db.lab.internal)
@@ -1135,6 +1149,8 @@ svclab exec client -- dig +short legacy.lab.internal
 svclab exec client -- dig +noall +answer db.lab.internal
 svclab exec client -- dig +short app.corp.example
 echo "unchanged name web: $(svclab exec client -- dig +short web.net-lab.svc.cluster.local)"
+[[ $svclab_src == ok && $svclab_a == "$SVCLAB_SVC" && $(svclab exec client -- dig +short app.corp.example) == 10.99.0.42 ]] ||
+  { echo 'Not proved yet: a replica did not report the reload, or a name has the wrong answer. Read the lines above.' >&2; false; }
 ```
 
 <details>
@@ -1153,7 +1169,7 @@ If a replica never reports the reload, read its log. A `reload failed` line mean
 **Step 2.** A colleague now edits your Corefile and applies it without a check. Apply their change. It is encoded, so that you can diagnose it instead of reading it here:
 
 ```bash
-awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
+awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
   { ! cmp -s "$SVCLAB_DIR/files/Corefile.new" "$SVCLAB_DIR/files/Corefile.broken" || { echo 'Corefile.new has no corp.example block; finish step 1 first.' >&2; false; }; } &&
   svclab -n kube-system create configmap coredns --from-file=Corefile="$SVCLAB_DIR/files/Corefile.broken" --dry-run=client -o yaml |
   svclab -n kube-system apply -f -
@@ -1182,12 +1198,13 @@ A CoreDNS Pod that starts with a broken file exits. So start one that nobody dep
 
 ```bash
 diff "$SVCLAB_DIR/files/Corefile.new" "$SVCLAB_DIR/files/Corefile.broken" || true
-svclab_dns_wait 'Corefile changed but reload failed'
+svclab_src=ok; svclab_dns_wait 'Corefile changed but reload failed' || svclab_src=failed
 svclab -n kube-system logs -l k8s-app=kube-dns --tail=-1 --prefix | grep -F 'reload failed'
 for svclab_n in legacy.lab.internal db.lab.internal app.corp.example; do
   echo "$svclab_n: $(svclab exec client -- dig +short "$svclab_n")"
 done
 svclab -n kube-system get pods -l k8s-app=kube-dns
+[[ $svclab_src == ok ]] || { echo 'Not every replica has logged the failed reload yet; run this block again.' >&2; false; }
 ```
 
 The `diff` shows the one added `hostz` line inside the `corp.example` block. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
@@ -1245,17 +1262,22 @@ Each CoreDNS Pod reports `1 x Reloading complete` since the rollback, and only t
 **Check your work:**
 
 ```bash
+svclab_src=failed
 for svclab_ip in $(svclab -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}'); do
-  echo "CoreDNS $svclab_ip: web '$(svclab exec client -- dig +short @"$svclab_ip" web.net-lab.svc.cluster.local)', legacy.lab.internal '$(svclab exec client -- dig +short @"$svclab_ip" legacy.lab.internal)'"
+  svclab_r=$(svclab exec client -- dig +short @"$svclab_ip" web.net-lab.svc.cluster.local)
+  svclab_a=$(svclab exec client -- dig +short @"$svclab_ip" legacy.lab.internal)
+  echo "CoreDNS $svclab_ip: web '$svclab_r', legacy.lab.internal '$svclab_a'"
+  [[ $svclab_r == "$SVCLAB_SVC" && -z $svclab_a ]] && svclab_src=ok || { svclab_src=failed; break; }
 done
 svclab delete pod corefile-check
 svclab delete configmap corefile-check
+[[ $svclab_src == ok ]] || { echo 'The rollback is not proved: no ready CoreDNS replica, or one with the wrong answers.' >&2; false; }
 ```
 
 <details>
 <summary>What the check should show</summary>
 
-Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works, so the empty second one means something. The last two commands delete the objects of the throwaway check; they report `NotFound` if you used other names, so delete yours instead.
+Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works, so the empty second one means something. The two `delete` commands remove the objects of the throwaway check; they report `NotFound` if you used other names, so delete yours instead.
 
 </details>
 
@@ -1675,7 +1697,7 @@ Two different consents were missing, and the status said which. The listener's `
 
 ### Task 7: Split Traffic on Your Own
 
-This last task has no hints. **Goal:** the `shop` team wants to try `catalog` on a tenth of the ordinary traffic. Change the route `app` so that `catalog` receives about one in ten of the requests that the route's last rule matches (`/`, everything without the path prefix `/shop`), and `web` the rest. The `/shop` rule and its filters must keep working. Then check the split with 100 requests.
+This last task has no hints. **Goal:** the `shop` team wants to try `catalog` on a tenth of the ordinary traffic. Change the route `app` so that `catalog` receives about one in ten of the requests that the route's rule for `/` handles (everything without the path prefix `/shop`), and `web` the rest. The `/shop` rule and its filters must keep working. Then check the split with 100 requests.
 
 Before you change anything, answer three questions. Which consents does the new reference need, and do they already exist? Which condition would tell you if one were missing? How far from 10 may the count be before you suspect the route?
 
@@ -1683,12 +1705,16 @@ Before you change anything, answer three questions. Which consents does the new 
 <summary>One solution</summary>
 
 ```bash
-svclab patch httproute app --type=json -p='[{"op":"replace","path":"/spec/rules/1/backendRefs","value":[{"name":"web","port":80,"weight":9},{"name":"catalog","namespace":"shop","port":80,"weight":1}]}]'
+svclab_rule=$(svclab get httproute app -o jsonpath='{range .spec.rules[*]}{.matches[0].path.value}{"\n"}{end}' | grep -nx / | cut -d: -f1) && [[ -n $svclab_rule ]] &&
+  svclab patch httproute app --type=json -p='[{"op":"replace","path":"/spec/rules/'"$((svclab_rule - 1))"'/backendRefs","value":[{"name":"web","port":80,"weight":9},{"name":"catalog","namespace":"shop","port":80,"weight":1}]}]'
 ```
 
 </details>
 
-**Check your work.** The block changes nothing. It waits until `catalog` answers for the first time, prints the route's conditions, and counts 100 requests by Service:
+**Check your work.** The block changes nothing. It waits until `catalog` answers for the first time, prints the route's conditions, and counts 100 requests by Service. Open it once you have changed the route.
+
+<details>
+<summary>Check block</summary>
 
 ```bash
 for svclab_try in $(seq 1 30); do
@@ -1699,9 +1725,13 @@ done
 svclab_route
 svclab_split=$(svclab exec client -- sh -c 'for i in $(seq 1 100); do curl -s --max-time 5 -H "Host: app.lab.example" "http://$1/hostname"; echo; done' _ "$SVCLAB_GW" | sed 's/-.*//' | sort | uniq -c) &&
   printf '%s\n' "$svclab_split"
-echo "weights of the last rule: $(svclab get httproute app -o jsonpath='{range .spec.rules[-1:].backendRefs[*]}{.name}={.weight} {end}')"
-echo "/shop still works: $(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/shop/header?key=X-Lab-Route")"
+svclab get httproute app -o jsonpath='{range .spec.rules[*]}{"rule "}{.matches[0].path.value}{": "}{range .backendRefs[*]}{.name}={.weight} {end}{"\n"}{end}'
+svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/shop/header?key=X-Lab-Route"); echo "/shop still works: $svclab_r"
+[[ $(awk '$2 == "web" || $2 == "catalog" {n++; s += $1} END {print n + 0, s + 0}' <<<"$svclab_split") == '2 100' && $svclab_r == shop ]] ||
+  { echo 'Not proved yet: the 100 answers did not come from both Services, or /shop no longer works.' >&2; false; }
 ```
+
+</details>
 
 <details>
 <summary>What the check should show, and the three answers</summary>
@@ -1721,7 +1751,7 @@ This card practises Task 3's node-local health check on a case the task did not 
 On a two-node cluster that runs kube-proxy, a `LoadBalancer` Service with `externalTrafficPolicy: Local` has one backend on each node. Someone scales the Deployment to one replica. The Pod that goes, on node B, has a `preStop` sleep of 20 seconds and still passes its readiness probe. What do both nodes answer on the health check node port before, during and after those 20 seconds? If a client's connection reaches node B during the sleep, is it served?
 
 <details>
-<summary>Check your three answers</summary>
+<summary>Check your answers</summary>
 
 Before: both nodes answer 200, because each has a ready local endpoint. During: node A still answers 200, and node B answers 503, because the check counts only ready endpoints and a terminating one is not ready. A connection that reaches node B is served all the same: with no ready local endpoint left, kube-proxy falls back to the local endpoint that is terminating but still serving. That overlap is the point of the drain. A load balancer that polls often enough sees the 503 and moves new clients to node A before the Pod is gone. After: node B still answers 503 and has no endpoint, so it drops what still arrives. To test this, read the port with `kubectl get service <name> -o jsonpath='{.spec.healthCheckNodePort}'` and request it with `curl` on both nodes' addresses while you scale.
 
@@ -1769,7 +1799,7 @@ svclab_cleanup() {
     SVCLAB_LB SVCLAB_HCNP SVCLAB_COREDNS_IMG SVCLAB_CORP SVCLAB_LOCAL SVCLAB_GW \
     svclab_minor svclab_helm_version svclab_chain svclab_ok svclab_try svclab_node svclab_fam svclab_ip svclab_r svclab_p \
     svclab_np svclab_wip svclab_cip svclab_net SVCLAB_REMOTE svclab_seen \
-    svclab_code svclab_want svclab_a svclab_map svclab_split svclab_left svclab_tables svclab_n svclab_src svclab_new
+    svclab_code svclab_want svclab_a svclab_map svclab_split svclab_left svclab_tables svclab_n svclab_src svclab_new svclab_rules svclab_rule
   unset -f svclab svclab_helm svclab_lb svclab_dns_wait svclab_slices svclab_route svclab_outside
 }
 if ! svclab_cleanup; then

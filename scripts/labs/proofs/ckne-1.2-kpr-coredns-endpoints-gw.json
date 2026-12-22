@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "9acb4b336392a140f63657772ab7054decefd53c76b1760ed6aa7cb2225ac964",
+  "page_sha256": "19ac5c4b8986adde9d2a5deb3033f5dc872ca61123b47c489ac2a834534a0e70",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -124,9 +124,9 @@
     {
       "n": 6,
       "heading": "Task 2: Switch kube-proxy to nftables Mode",
-      "line": 740,
+      "line": 743,
       "lang": "bash",
-      "sha256": "187d0fe095a8c1c9a0c82f84de9f75d62bba52ec8a3081e9cd73de8d0dbac9da",
+      "sha256": "20558215ab884ab7f38a9ba72f431ddc1271f4323e4f50b2f6bf6cd668faaf95",
       "statements": 9,
       "run": "required",
       "expect_output": [
@@ -138,6 +138,7 @@
         "KUBE-SVC chains left in iptables: 0",
         "answered from the node: 3 of 3",
         "-control-plane: KUBE-SVC chains left in iptables: 0",
+        "-worker: KUBE-SVC chains left in iptables: 0",
         "3 flow entries have been shown"
       ],
       "verify": [
@@ -148,7 +149,7 @@
     {
       "n": 7,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 791,
+      "line": 800,
       "lang": "bash",
       "sha256": "05f8fbd913909bba6e8e27465aa1931fca3a1c9a04a908a9685cbd9bb5c41b56",
       "statements": 8,
@@ -171,7 +172,7 @@
     {
       "n": 8,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 820,
+      "line": 829,
       "lang": "bash",
       "sha256": "5c4f106bdf205688203e2193bd1036aac7c230f547c8c33634a85480bf83253f",
       "statements": 12,
@@ -197,7 +198,7 @@
     {
       "n": 9,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 857,
+      "line": 866,
       "lang": "bash",
       "sha256": "ef82ea805f1739653cebb9fbf0818f4e3e3e19c53911e19d0dd357592daeafa9",
       "statements": 2,
@@ -212,7 +213,7 @@
     {
       "n": 10,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 906,
+      "line": 915,
       "lang": "bash",
       "sha256": "0131a571f5f75efd56c3bb5b3ab9b0c963340fb5e9db52da91b68f7385d50dfe",
       "statements": 5,
@@ -232,7 +233,7 @@
     {
       "n": 11,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 951,
+      "line": 960,
       "lang": "bash",
       "sha256": "9335efefc742e3f7e3b100d268f577ee5fbc4d44f94e4565a91e3443903014b1",
       "statements": 11,
@@ -252,7 +253,7 @@
     {
       "n": 12,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 986,
+      "line": 995,
       "lang": "bash",
       "sha256": "249587578037ede16b6062ed10bcc88e4cd9c0215da2c50b347c3c7c6c86728b",
       "statements": 1,
@@ -264,7 +265,7 @@
     {
       "n": 13,
       "heading": "Task 3: Replace kube-proxy with Cilium",
-      "line": 994,
+      "line": 1006,
       "lang": "bash",
       "sha256": "3b7534b0cd9bf2098f64c6950ea2a252c62fb3b61dcc1e3ce4fd80677f4b6313",
       "statements": 3,
@@ -280,7 +281,7 @@
     {
       "n": 14,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1011,
+      "line": 1025,
       "lang": "bash",
       "sha256": "898991aee730158417a9674faa65f548fbe71e65bc0916e11959c3d9ca166fa7",
       "statements": 8,
@@ -302,7 +303,7 @@
     {
       "n": 15,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1105,
+      "line": 1119,
       "lang": "bash",
       "sha256": "7fe33078fcf6dc0a8b4b36776383036bf075b261ae81804f3cc012b2ae8ffa6c",
       "statements": 3,
@@ -320,10 +321,10 @@
     {
       "n": 16,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1124,
+      "line": 1138,
       "lang": "bash",
-      "sha256": "71b2bec0d76c6fcb77f0d962642da97cc505701144ace1b69eb7fea09156518c",
-      "statements": 6,
+      "sha256": "a31af6bd1570ab54960c71834f811a2287d68b6e155607c19befbd644be7d343",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         ": 1 x Reloading complete",
@@ -345,9 +346,9 @@
     {
       "n": 17,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1156,
+      "line": 1172,
       "lang": "bash",
-      "sha256": "f929ac8ca0cb4325e4396afa58db4eaa5ad8df068edd213568f03fac08f03f12",
+      "sha256": "1387bced710abdb2e7b317251f3d66bb2a08718b24ad468e08607657c98f1f1e",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -357,10 +358,10 @@
     {
       "n": 18,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1184,
+      "line": 1200,
       "lang": "bash",
-      "sha256": "c029e899ea90725e31c3c38acb5d6c50dc15839f0531cc3af5a38fd8bc47d3e7",
-      "statements": 5,
+      "sha256": "ecfc2578d1c7e7553fb90f1a4120954e128fabcc588ba3217b7e70108c3e7185",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         ">     hostz",
@@ -381,7 +382,7 @@
     {
       "n": 19,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1203,
+      "line": 1220,
       "lang": "bash",
       "sha256": "5913c3225b1a695b4239b9f7b9652231f158467b72de1f665280e5ea82193c24",
       "statements": 4,
@@ -399,7 +400,7 @@
     {
       "n": 20,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1234,
+      "line": 1251,
       "lang": "bash",
       "sha256": "733d8c3e5b32f24aa8690ed45fb9ec96b41c01e72d305935c94c94b8209fc83d",
       "statements": 1,
@@ -417,10 +418,10 @@
     {
       "n": 21,
       "heading": "Task 4: Customize and Roll Back CoreDNS",
-      "line": 1248,
+      "line": 1265,
       "lang": "bash",
-      "sha256": "88b0c15357dad7d59485c47092064b107d228d39c96a31eea47ba9a550a9bb3c",
-      "statements": 3,
+      "sha256": "7b6b66f4b881099195d870d1f80a651dc74467f290a824d14fd1429bb5adf610",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "legacy.lab.internal ''",
@@ -436,7 +437,7 @@
     {
       "n": 22,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1283,
+      "line": 1305,
       "lang": "bash",
       "sha256": "f9645269ab3f75e646b3305a02e13466a7988ae4fcb048dc233cef6048246444",
       "statements": 1,
@@ -450,7 +451,7 @@
     {
       "n": 23,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1340,
+      "line": 1362,
       "lang": "bash",
       "sha256": "fafe09ff763efb395d7d1f84125b073574872b05ec8164d2fed46f7575e6dacb",
       "statements": 11,
@@ -475,7 +476,7 @@
     {
       "n": 24,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1378,
+      "line": 1400,
       "lang": "bash",
       "sha256": "82e618e49f6d4f94f44cc623c734d5fa75931bf0763bed588ab5757837bc008b",
       "statements": 2,
@@ -488,7 +489,7 @@
     {
       "n": 25,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1393,
+      "line": 1415,
       "lang": "bash",
       "sha256": "b8fe8b549592c48c2255113da046e77a5425d976e080ffadc8bf85fbfa7fc083",
       "statements": 9,
@@ -508,7 +509,7 @@
     {
       "n": 26,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1420,
+      "line": 1442,
       "lang": "bash",
       "sha256": "4d1e5ab93372e382091c44d2c40340fac53103dee748347b4b352f3a5159d7ef",
       "statements": 1,
@@ -520,7 +521,7 @@
     {
       "n": 27,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1431,
+      "line": 1453,
       "lang": "bash",
       "sha256": "85032f7346b067fc2a404a0c80982e226fe603f872a8f99fd8347692331f746a",
       "statements": 2,
@@ -536,7 +537,7 @@
     {
       "n": 28,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1449,
+      "line": 1471,
       "lang": "bash",
       "sha256": "e8bdf16e233bedbbfc5d7e77b3696a74650031bd8587822bef461a9920b5c762",
       "statements": 9,
@@ -557,7 +558,7 @@
     {
       "n": 29,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1478,
+      "line": 1500,
       "lang": "bash",
       "sha256": "a33c8acb8f9d65bf2642313aad9b2bff7311614bf001b0860b8be2c31db40958",
       "statements": 9,
@@ -579,7 +580,7 @@
     {
       "n": 30,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1511,
+      "line": 1533,
       "lang": "bash",
       "sha256": "573f5875a0bebe5b18a63678dde64907103179ea58f8b9e5fd854dec2dac9687",
       "statements": 3,
@@ -593,7 +594,7 @@
     {
       "n": 31,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1570,
+      "line": 1592,
       "lang": "bash",
       "sha256": "c3ead28da8a95bf7b3c9578317b4108200e8f23a85764c4a49f85537f927fd7c",
       "statements": 6,
@@ -615,7 +616,7 @@
     {
       "n": 32,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1596,
+      "line": 1618,
       "lang": "bash",
       "sha256": "f4b2caace7dbc2e3383ec1af729fe0cd7cd0951ad405df631548b0f4dd5146c2",
       "statements": 1,
@@ -627,7 +628,7 @@
     {
       "n": 33,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1607,
+      "line": 1629,
       "lang": "bash",
       "sha256": "8e6c061838652b6d34c904af775e8bd0cefe7aa5abcbc626f42bb42ed3477823",
       "statements": 6,
@@ -643,7 +644,7 @@
     {
       "n": 34,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1638,
+      "line": 1660,
       "lang": "bash",
       "sha256": "066c24be5aec990a59c05f9ae2b8f710b5410becca1e29378dbd8191a30fa7d1",
       "statements": 1,
@@ -655,7 +656,7 @@
     {
       "n": 35,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1656,
+      "line": 1678,
       "lang": "bash",
       "sha256": "a8780c10282e2a416e99b0a732ee078d16470d4e25fc1733fbc64abaee835830",
       "statements": 11,
@@ -678,9 +679,9 @@
     {
       "n": 36,
       "heading": "Task 7: Split Traffic on Your Own",
-      "line": 1686,
+      "line": 1708,
       "lang": "bash",
-      "sha256": "1da64c473428aed5eff1429cf99e7f54c23201dd393699b0ce8e21e742a28a1e",
+      "sha256": "9774ade7d67d03dfc4cce8a100bfb9c438720fcf1ce423bc2c4a6b5a7c41ba1f",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -690,17 +691,18 @@
     {
       "n": 37,
       "heading": "Task 7: Split Traffic on Your Own",
-      "line": 1694,
+      "line": 1720,
       "lang": "bash",
-      "sha256": "16a4ab9dab265c525513d360abf8a77331aa72f313adc2e278de8f965a9d769f",
-      "statements": 5,
+      "sha256": "944accb43a4459b12bb48aafdd51ce18f666f579662df05f320273a7679898a0",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "Accepted=True Accepted",
         "ResolvedRefs=True ResolvedRefs",
         " web",
         " catalog",
-        "weights of the last rule: web=9 catalog=1",
+        "rule /: web=9 catalog=1",
+        "rule /shop: catalog=1",
         "/shop still works: shop"
       ],
       "verify": [
@@ -713,9 +715,9 @@
     {
       "n": 38,
       "heading": "Cleanup",
-      "line": 1744,
+      "line": 1774,
       "lang": "bash",
-      "sha256": "9977b653f426f19d41a556b800bc9f3990d4ebc04c689e7026279c393eec2881",
+      "sha256": "a83a69b3b7932f129543947474314fd8a4d8f3e25562ddbd84aca7a58572868a",
       "statements": 2,
       "run": "required",
       "expect_output": [
