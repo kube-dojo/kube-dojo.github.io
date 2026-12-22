@@ -71,7 +71,7 @@ All required certifications must be active at the same time. If you will not hol
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) published, not yet accepted |
 | [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
 | [Part 2: Advanced Traffic Management](/k8s/ckne/part2-advanced-traffic/) | Domain 3 | 20% | Modules 2.1, 2.2 and 2.3 published, not yet accepted |
-| [Part 3: Network Security, Observability & Mock Exam](/k8s/ckne/part3-security-observability-mock/) | Domains 4 and 5, plus a timed rehearsal | 40% | Module 3.1 published, not yet accepted; Modules 3.2 and 3.3 unpublished |
+| [Part 3: Network Security, Observability & Mock Exam](/k8s/ckne/part3-security-observability-mock/) | Domains 4 and 5, plus a timed rehearsal | 40% | Modules 3.1 and 3.2 published, not yet accepted; Module 3.3 unpublished |
 
 Planned module numbers appear in the study map so that you can see where each topic will land. They become links when the modules are published.
 
@@ -126,9 +126,9 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
-| Analyzing Network Health Using Metrics | [Prometheus](/platform/toolkits/observability-intelligence/observability/module-1.1-prometheus/), [PromQL Deep Dive](/k8s/pca/module-1.1-promql-deep-dive/), [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) | 3.2, unpublished |
-| Troubleshooting End-to-End Network Performance with Tracing | [Istio Observability](/k8s/ica/module-1.4-istio-observability/), [Distributed Tracing](/platform/toolkits/observability-intelligence/observability/module-1.5-tracing/) | 3.2, unpublished |
-| Auditing Traffic with Logs | [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) for flow records, [Istio Observability](/k8s/ica/module-1.4-istio-observability/) for Envoy access logs | 3.2, unpublished |
+| Analyzing Network Health Using Metrics | [Prometheus](/platform/toolkits/observability-intelligence/observability/module-1.1-prometheus/), [PromQL Deep Dive](/k8s/pca/module-1.1-promql-deep-dive/), [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) | [3.2](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/), published, not yet accepted |
+| Troubleshooting End-to-End Network Performance with Tracing | [Istio Observability](/k8s/ica/module-1.4-istio-observability/), [Distributed Tracing](/platform/toolkits/observability-intelligence/observability/module-1.5-tracing/) | [3.2](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/), published, not yet accepted |
+| Auditing Traffic with Logs | [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) for flow records, [Istio Observability](/k8s/ica/module-1.4-istio-observability/) for Envoy access logs | [3.2](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/), published, not yet accepted |
 
 The last competency is about network traffic. Kubernetes API server audit logs, which CKS teaches, record API requests and do not cover it.
 
