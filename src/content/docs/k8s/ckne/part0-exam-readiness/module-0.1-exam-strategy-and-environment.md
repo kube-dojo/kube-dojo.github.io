@@ -107,7 +107,7 @@ base$
 
 Three rules from the Important Instructions shape it. "Nested ssh is not supported", so you never `ssh` from one host to another; you `exit` to base first. You must not reboot `base`, because "Rebooting the base system will NOT restart your exam environment." And everything you need is on the host, because "all tasks on this exam must be completed on a designated `SSH` host".
 
-Two consequences are easy to miss. First, anything you set in a shell (a variable, an alias, a `cd`) is gone when you `exit`. Do not build an elaborate shell setup at the start; the `k` alias and completion are already there. Second, the instructions describe the tools as installed for the SSH hosts, but they do not say what a root shell from `sudo -i` contains. If you open one, check before you rely on it: `type k` shows whether the alias exists, and `k get nodes` shows whether root has a kubeconfig. When you need root for a single node command, such as `iptables` or `tcpdump`, `sudo <command>` from your own shell keeps your user's environment for everything else.
+Two consequences are easy to miss. First, anything you set in a shell (a variable, an alias, a `cd`) is gone when you `exit`. Do not build an elaborate shell setup at the start; the `k` alias and completion are already there. Second, the instructions describe the tools as installed for the SSH hosts, but they do not say what a root shell from `sudo -i` contains. If you open one, check before you rely on it: `type k` shows whether the alias exists, and `kubectl get nodes` shows whether root has a kubeconfig that works. When you need root for a single node command, such as `iptables` or `tcpdump`, `sudo <command>` from your own shell keeps your user's environment for everything else.
 
 ### Terminal and editor keys
 
@@ -138,7 +138,7 @@ k get endpointslices -l kubernetes.io/service-name=web
 k get service web -o yaml | yq '.spec.selector'
 # curl: a contract check that prints only the status code and fails fast.
 curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 3 http://web.example.svc.cluster.local/
-# man: the reference for every host tool, including curl's exit codes.
+# man: reference pages on the host, including curl's exit codes.
 man curl
 ```
 
@@ -174,7 +174,7 @@ The allowance "includes all available language translations" of these sites, but
 
 ### Version skew between the docs and the exam
 
-The documentation sites move faster than the exam. `kubernetes.io/docs` documents the newest Kubernetes minor as soon as it ships, while the exam follows "within approximately 4 to 8 weeks", so for weeks at a time the allowed docs describe a newer minor than the exam cluster (the Version Snapshot below shows the gap on the day we checked). The site keeps "documentation for the current and previous 4 versions of Kubernetes", but the older versions live on separate hosts named `vX-YY.docs.kubernetes.io`, and those hosts are not on the CKNE list. The Istio and Cilium links point to `latest` and `stable` in the same way.
+The documentation can be ahead of the exam. `kubernetes.io/docs` documents the newest Kubernetes minor, while the exam follows "within approximately 4 to 8 weeks", so for weeks at a time the allowed docs describe a newer minor than the exam cluster (the Version Snapshot below shows the gap on the day we checked). The site keeps "documentation for the current and previous 4 versions of Kubernetes", but the older versions live on separate hosts named `vX-YY.docs.kubernetes.io`, and those hosts are not on the CKNE list. The Istio and Cilium links point to `latest` and `stable` in the same way.
 
 The documentation you are allowed to read may therefore describe a newer release than the cluster in front of you. Two habits handle that. Read the feature-state note at the top of a section, and check the cluster's own schema with `k explain` before you rely on a new field. For a Cilium or Istio command, check the installed version on the host first, for example from the agent's image tag in `k -n kube-system get daemonset cilium -o wide`, and treat a flag the installed version rejects as a version difference, not a typo.
 
