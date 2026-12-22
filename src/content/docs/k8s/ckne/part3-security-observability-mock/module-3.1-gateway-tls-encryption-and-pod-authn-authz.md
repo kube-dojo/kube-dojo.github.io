@@ -354,9 +354,9 @@ Policies travel from the API server to every proxy and every node, and that take
 
 Each layer closes a gap that the others leave open, so use several. Three combinations deserve thought.
 
-**Cilium and Istio need matching settings.** The lab keeps kube-proxy, which Cilium's Istio guide recommends for most installations. On a cluster where Cilium replaces kube-proxy, as in Module 1.2, set `socketLB.hostNamespaceOnly=true`. Otherwise Cilium picks a backend inside the Pod's own socket call, before the sidecar sees the Service address. Set `cni.exclusive=false` as well, so that Cilium leaves Istio's CNI plugin alone if you use it. The lab does not use that plugin. The guide also says that `istiod` must run with `hostNetwork: true` when automatic sidecar injection meets an overlay network, so that the API server can reach it. In the hosted runs of this lab, injection worked without it. Remember the setting if new Pods come up without a sidecar.
+**Cilium and Istio need matching settings.** The lab keeps kube-proxy, which Cilium's Istio guide recommends for most installations. On a cluster where Cilium replaces kube-proxy, as in Module 1.2, set `socketLB.hostNamespaceOnly=true`. Otherwise Cilium picks a backend inside the Pod's own socket call, before the sidecar sees the Service address. With or without kube-proxy, set `cni.exclusive=false` if you use Istio's CNI plugin, which ambient mode requires. By default, Cilium disables the configuration of other CNI plugins on the node. The lab does not use that plugin. The guide also says that `istiod` must run with `hostNetwork: true` when automatic sidecar injection meets an overlay network, so that the API server can reach it. In the hosted runs of this lab, injection worked without it. Remember the setting if the API server refuses new Pods with `failed calling webhook`.
 
-**`NetworkPolicy` under a mesh works well.** The sidecar shares the Pod's network with the application, and a process that has enough rights inside the Pod could bypass it. Istio's security guide therefore recommends network policies as a second layer. A policy that admits only the namespaces that should call a Service also keeps everyone else from reaching the sidecar at all. You build this one in Task 12.
+**`NetworkPolicy` under a mesh works well.** The sidecar shares the Pod's network with the application, and a process that has enough rights inside the Pod could bypass it. Istio's security guide therefore recommends network policies as a second layer. A policy that admits only the namespaces that should call a Service also keeps everyone else from reaching the sidecar at all. You build this one in Task 12. In ambient mode, the policy must also allow TCP port 15008, because traffic between mesh Pods arrives through a tunnel on that port.
 
 **Cilium's HTTP rules and Istio's mTLS do not mix on the same traffic.** Cilium's proxy sits outside the Pods. With mTLS between the sidecars, it sees only encrypted bytes and cannot find a path in them. Cilium's Istio guide tells you to pick one of the two for HTTP rules: either write them as an `AuthorizationPolicy`, or disable mTLS for the workloads that Cilium should inspect. In a mesh, the first choice keeps the encryption.
 
@@ -434,7 +434,7 @@ That this traffic is not encrypted by WireGuard, and the peer count does not cha
 <details>
 <summary>4. A platform team must guarantee that no Pod on the Pod network, in any namespace, can reach the cloud metadata address, whatever application teams write in their own policies. Why can a <code>NetworkPolicy</code> in each namespace not give that guarantee, and what kind of object can?</summary>
 
-`NetworkPolicy` has only allow rules, and they add up. A team can always add a policy that allows the address again, and a new namespace starts without any policy. The guarantee needs a cluster-scoped rule that is evaluated first or that wins. A `ClusterNetworkPolicy` in the `Admin` tier with a `Deny` rule does this, if the network plugin supports it. On a Cilium cluster, a `CiliumClusterwideNetworkPolicy` with `egressDeny` also works against anything application teams write, because deny rules take precedence over the allow rules of `NetworkPolicy` and Cilium's own policies. Check with `kubectl api-resources` which kinds the cluster serves. Neither object selects Pods with `hostNetwork: true`, which use the node's own address. Restrict who may create those, for example with Pod Security admission, or use Cilium's host firewall.
+`NetworkPolicy` has only allow rules, and they add up. A team can always add a policy that allows the address again, and a new namespace starts without any policy. The guarantee needs a cluster-scoped rule that is evaluated first or that wins. A `ClusterNetworkPolicy` in the `Admin` tier with a `Deny` rule does this, if the network plugin supports it. On a Cilium cluster, a `CiliumClusterwideNetworkPolicy` with `egressDeny` also works against anything application teams write, because deny rules take precedence over the allow rules of `NetworkPolicy` and Cilium's own policies. Check with `kubectl api-resources` which kinds the cluster serves. Written for Pods, neither rule covers a Pod with `hostNetwork: true`, which uses the node's own address. Restrict who may create such Pods, for example with Pod Security admission, or enable Cilium's host firewall and write a second `CiliumClusterwideNetworkPolicy` with a `nodeSelector`.
 
 </details>
 
@@ -626,6 +626,7 @@ Define two capture helpers and take the first capture. `seclab_watch` starts a 1
 ```bash
 seclab_watch() {  # usage: seclab_watch <interface> <file name> <filter>
   local try
+  : "${SECLAB_DIR:?run the Setup block first}"
   seclab -n wire exec capture -- timeout 15 tcpdump -l -A -nn -i "$1" "$3" \
     > "${SECLAB_DIR:?run the Setup block first}/files/$2" 2>&1 &
   SECLAB_WATCH+=("$!")
@@ -659,8 +660,7 @@ seclab_peers() {  # prints one line per node: the agent's encryption status
     seclab -n kube-system exec "$pod" -c cilium-agent -- cilium-dbg status | grep Encryption
   done
 }
-: "${SECLAB_DIR:?run the Setup block first}"
-for seclab_try in {1..60}; do [[ $(seclab_peers 2>/dev/null | grep -c 'Peers: 1') -eq 2 ]] && break; sleep 3; done
+: "${SECLAB_DIR:?run the Setup block first}"; for seclab_try in {1..60}; do [[ $(seclab_peers 2>/dev/null | grep -c 'Peers: 1') -eq 2 ]] && break; sleep 3; done
 seclab_peers
 seclab -n kube-system exec daemonset/cilium -c cilium-agent -- cilium-dbg encrypt status
 seclab_until 200 5 wire client "http://$SECLAB_SERVER_IP:8080/hostname"
@@ -1072,6 +1072,7 @@ seclab_gateway_restart() {  # usage: seclab_gateway_restart <text the gateway's 
     seclab -n edge rollout status deployment/edge-istio --timeout=180s
 }
 seclab_tls_error() {  # prints the first upstream certificate failure in the gateway's access log
+  : "${SECLAB_DIR:?run the Setup block first}"
   seclab -n edge logs deployment/edge-istio | grep -oE 'CERTIFICATE_VERIFY_FAILED[^" }]*' | awk 'NR == 1 {print; found = 1} END {exit !found}'
 }
 seclab_upstream
@@ -1332,7 +1333,7 @@ seclab_until 403 10 mesh client-a 'http://api.mesh:8080/echo?msg=hi'
 
 Expected results: `client-b` gets `RBAC: access denied` with `HTTP 403`, although no rule mentions it. `client-a` gets 200 on `/hostname` and 403 on `/echo`. The checks ask for ten answers in a row, because old and new answers can alternate for a few seconds after a change.
 
-**Predict first:** the next policy denies requests that carry a debug header. `client-a`'s request to `/hostname` then matches an ALLOW rule and a DENY rule. Which one wins?
+Now deny requests that carry a debug header. `client-a`'s request to `/hostname` then matches an ALLOW rule and a DENY rule at the same time, so the evaluation order decides.
 
 ```bash
 seclab -n mesh apply -f - <<'EOF'
@@ -1356,10 +1357,12 @@ seclab_until 403 10 mesh client-a http://api.mesh:8080/hostname -H 'x-debug: tru
 seclab_until 200 10 mesh client-a http://api.mesh:8080/hostname
 ```
 
-<details>
-<summary>Check the order</summary>
+Expected results: with the header, `client-a` gets 403 on the path it is allowed to call; without it, 200.
 
-DENY wins: Istio checks `CUSTOM`, then `DENY`, then `ALLOW` policies, whatever order you applied them in. Without the header, no DENY rule matches, and the ALLOW rule decides. The DENY rule names port 8080 on purpose. Istio's reference recommends scoping a DENY rule that uses HTTP attributes to a port, because on plain TCP traffic the missing attributes count as matches.
+<details>
+<summary>Solution notes for Task 10</summary>
+
+Istio checks DENY policies before ALLOW policies, whatever order you applied them in. Without the header, no DENY rule matches, and the ALLOW rule decides. The DENY rule names port 8080 on purpose. Istio's reference recommends scoping a DENY rule that uses HTTP attributes to a port, because on plain TCP traffic the missing attributes count as matches.
 
 </details>
 
@@ -1425,7 +1428,7 @@ Build this without copying from the tasks above. Use the Kubernetes, Cilium and 
 
 1. The gateway `edge` must also serve `https://audit.ckne.test/`, with a certificate of its own from the issuer `lab-ca`, and forward it to `backend`. Do not write a `Certificate`.
 2. `client-b` must be able to call `GET /clientip` on the mesh API without a token. Everything that Task 11 refuses must stay refused.
-3. A Pod outside the namespace `mesh` must not be able to open a connection to the mesh API at all. Use the portable Kubernetes object, not a Cilium one.
+3. A Pod on the Pod network outside the namespace `mesh` must not be able to open a connection to the mesh API at all. Use the portable Kubernetes object, not a Cilium one.
 
 Decide first which existing objects you have to change, and which requirement needs a new one.
 
@@ -1585,7 +1588,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Cilium: Network Policy](https://docs.cilium.io/en/stable/network/kubernetes/policy/) — the policy kinds it supports, `ClusterNetworkPolicy` from version 1.20 with `k8sClusterNetworkPolicy.enabled`, and the three tiers. <!-- exam-version-literal: example 1.20 -->
 - [Cilium: Layer 7 policies](https://docs.cilium.io/en/stable/security/policy/layer7/) — HTTP `method` and `path` as regular expressions, 403 instead of a drop, the node-local Envoy proxy, a layer 7 rule that has no effect beside a similar layer 4 rule, the DNS proxy, and intercepting only the cluster's DNS service. [Layer 3 policies](https://docs.cilium.io/en/stable/security/policy/layer3/) — `toFQDNs`, address rules generated from DNS answers, and lifetimes. [Deny policies](https://docs.cilium.io/en/stable/security/policy/deny/) — precedence over allow rules, and no support for layer 7 or `toFQDNs`. [Policy enforcement](https://docs.cilium.io/en/stable/security/policy/intro/) — default deny per direction, dropped packets that end in a timeout.
 - [Cilium: WireGuard encryption](https://docs.cilium.io/en/stable/security/network/encryption-wireguard/) — the Helm values, UDP port 51871, keys in `CiliumNode`, the peer count, same-node traffic, double encapsulation in tunnel mode, node-to-node encryption as beta with the control-plane opt-out, and the table of encrypted traffic. [IPsec encryption](https://docs.cilium.io/en/stable/security/network/encryption-ipsec/) — the `cilium-ipsec-keys` Secret, key rotation and same-node traffic.
-- [Cilium: Integration with Istio](https://docs.cilium.io/en/stable/network/servicemesh/istio/) — one layer 7 HTTP policy engine at a time, `mtls.mode=DISABLE` for workloads that Cilium should inspect, kube-proxy as the recommended setup, `socketLB.hostNamespaceOnly` and `cni.exclusive` without it, and `hostNetwork` for `istiod` with an overlay. [Host firewall](https://docs.cilium.io/en/stable/security/host-firewall/) — host policies cover Pods in the host network.
+- [Cilium: Integration with Istio](https://docs.cilium.io/en/stable/network/servicemesh/istio/) — one layer 7 HTTP policy engine at a time, `mtls.mode=DISABLE` for workloads that Cilium should inspect, kube-proxy as the recommended setup, `socketLB.hostNamespaceOnly` without it, `cni.exclusive` for other CNI plugins, and `hostNetwork` for `istiod` with an overlay. [Host firewall](https://docs.cilium.io/en/stable/security/host-firewall/) — host policies cover Pods in the host network.
 - [Cilium: HTTPS example for the Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/https/) and [`BackendTLSPolicy` example](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/backendtlspolicy/) — the two pages on the exam's allowed list that show these objects.
 - [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
 - [Network Policy API: overview](https://network-policy-api.sigs.k8s.io/api-overview/), [`clusternetworkpolicy_types.go`, v0.3.1](https://github.com/kubernetes-sigs/network-policy-api/blob/v0.3.1/apis/v1beta1/clusternetworkpolicy_types.go) and [CHANGELOG](https://github.com/kubernetes-sigs/network-policy-api/blob/v0.3.1/CHANGELOG.md) — tiers, priority, `Accept`, `Deny` and `Pass`, `networks` as an egress peer, and `ClusterNetworkPolicy` replacing `AdminNetworkPolicy` and `BaselineAdminNetworkPolicy`.
@@ -1595,7 +1598,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Istio: Security concepts](https://istio.io/latest/docs/concepts/security/) — identities, `PERMISSIVE` and `STRICT`, policy scope, requests without a token, the evaluation order, `rules` that match nothing or everything, mTLS as a condition for `principals`, and policies reaching workloads at different times.
 - [Istio: Authorization Policy reference](https://istio.io/latest/docs/reference/config/security/authorization-policy/) — missing HTTP attributes in a `DENY` rule on TCP traffic, and scoping such a rule to a port. [TCP authorization task](https://istio.io/latest/docs/tasks/security/authorization/authz-tcp/) — a refused TCP connection. [PeerAuthentication reference](https://istio.io/latest/docs/reference/config/security/peer_authentication/) and [RequestAuthentication reference](https://istio.io/latest/docs/reference/config/security/request_authentication/) — modes, tokens that are validated but not required by default, and `presence`.
 - [Istio: Security best practices](https://istio.io/latest/docs/ops/best-practices/security/) — path normalization, a process that bypasses its sidecar, and `NetworkPolicy` as defence in depth. [Health checking of Istio services](https://istio.io/latest/docs/ops/configuration/mesh/app-health-check/) — probe rewriting.
-- [Istio: Ambient mode overview](https://istio.io/latest/docs/ambient/overview/) — ztunnel and waypoint proxies. [Istio: Kubernetes Gateway API](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) — the generated Deployment and Service and the `minimal` profile. [Istio annotations source, release 1.32](https://github.com/istio/api/blob/release-1.32/annotation/annotations.yaml) — `networking.istio.io/service-type`, an alpha annotation. [istioctl describe](https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-describe/). [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes and Gateway API versions for the snapshot. <!-- exam-version-literal: example 1.32 -->
+- [Istio: Ambient mode overview](https://istio.io/latest/docs/ambient/overview/) — ztunnel and waypoint proxies. [Ambient and Kubernetes NetworkPolicy](https://istio.io/latest/docs/ambient/usage/networkpolicy/) — port 15008. [Istio CNI node agent](https://istio.io/latest/docs/setup/additional-setup/cni/) — required in ambient mode. [Sidecar injection problems](https://istio.io/latest/docs/ops/common-problems/injection/) — `failed calling webhook`. [Istio: Kubernetes Gateway API](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) — the generated Deployment and Service and the `minimal` profile. [Istio annotations source, release 1.32](https://github.com/istio/api/blob/release-1.32/annotation/annotations.yaml) — `networking.istio.io/service-type`, an alpha annotation. [istioctl describe](https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-describe/). [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes and Gateway API versions for the snapshot. <!-- exam-version-literal: example 1.32 -->
 - [Envoy Gateway: backend TLS](https://gateway.envoyproxy.io/docs/tasks/security/backend-tls/) — another implementation of `BackendTLSPolicy`.
 - [`agnhost` netexec, Kubernetes source](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname`, `/echo`, `/header` and `/clientip` endpoints the lab's servers answer.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins.
