@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "bb19e421bd24304e9a33ba3be21f59b57b1097ffadefdd8d553932dbb4b94f1f",
+  "page_sha256": "b7ced6bae12347609cafa515527c990e94987d167467dbb4bb89131b7e345479",
   "section": "## Probe",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 549,
+      "line": 799,
       "lang": "bash",
-      "sha256": "ccf0a45c69cd8db06d0746268ba3bb830ac94e496bab3bd91cd45f3f434a54ad",
+      "sha256": "a615fb3bf553c056d93ddf13a041cab08926de76e64a70ff07f5a203b69d06da",
       "statements": 1,
       "run": "required"
     }
