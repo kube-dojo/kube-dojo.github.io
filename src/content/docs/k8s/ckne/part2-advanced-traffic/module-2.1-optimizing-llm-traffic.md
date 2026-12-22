@@ -80,7 +80,7 @@ Two measurements follow from this picture. **Time to first token** (TTFT) is wha
 
 ### The state that makes replicas unequal
 
-During generation, the server keeps intermediate results for every token it has seen in the **KV cache**, in GPU memory. That memory is finite, and it couples requests together: vLLM's documentation explains that when there is not enough KV-cache space, the server preempts requests and later recomputes them, which hurts end-to-end latency. A replica with a nearly full cache is therefore a poor choice even when it is answering few requests.
+During generation, the server keeps intermediate results (the attention keys and values) for every token it has seen in the **key-value (KV) cache**, in GPU memory. That memory is finite, and it couples requests together: vLLM's documentation explains that when there is not enough KV-cache space, the server preempts requests and later recomputes them, which hurts end-to-end latency. A replica with a nearly full cache is therefore a poor choice even when it is answering few requests.
 
 The same cache can also make a replica a *better* choice. With **prefix caching**, a server that has already processed the beginning of a prompt reuses those cached blocks for a new request that starts the same way, and skips that part of prefill. Chat applications produce such requests constantly: every call may carry the same long system prompt, and every turn of a conversation repeats the previous turns.
 
@@ -94,11 +94,11 @@ So three facts about a replica matter, and a Service knows none of them:
 
 ### What ordinary balancers see
 
-kube-proxy chooses a backend for each new *connection*. A client that keeps one HTTP connection open sends all its requests to the same Pod, however busy that Pod becomes. A layer-7 gateway improves on that by choosing for each *request*. Many can also count the requests they have in flight to each backend and prefer the lowest count; that policy, least request, is Envoy Gateway's default.
+kube-proxy chooses a backend for each new *connection*. A client that keeps one HTTP connection open sends all its requests to the same Pod, however busy that Pod becomes. A layer-7 gateway improves on that by choosing for each *request*. Many can also count the requests they have in flight to each backend and prefer a lower count; that policy, least request, is Envoy Gateway's default. (With many backends, Envoy compares a small random sample of them, two by default, and not the whole list.)
 
 Counting requests is still only a guess about load. Two requests in flight may be two one-line questions or two hundred-page summaries. A gateway replica also counts only its own requests, not those another gateway replica sent to the same Pod. Neither count says anything about cache memory or shared prefixes.
 
-> **Pause and predict:** a gateway uses least request in front of two replicas. Replica A has one request in flight: a 60,000-token document to summarize. Replica B has three in flight: short chat turns that are nearly finished. Where does the next request go, and is that a good choice?
+> **Pause and predict:** a gateway uses least request in front of two replicas, and compares both. Replica A has one request in flight: a 60,000-token document to summarize. Replica B has three in flight: short chat turns that are nearly finished. Where does the next request go, and is that a good choice?
 
 <details>
 <summary>Reveal the answer</summary>
@@ -138,7 +138,7 @@ The Gateway API Inference Extension keeps the `Gateway` and `HTTPRoute` you know
                                      +-------------------+   +-------------------+
 ```
 
-Follow the numbers. The proxy matches the route as usual. Because the backend is a pool, it asks the EPP which endpoint to use, over Envoy's external processing protocol (`ext_proc`). The EPP already holds recent metrics for each Pod, so it scores them and answers with an address. The proxy then sends the request directly to that Pod. The EPP never carries the traffic from proxy to model server, but it is asked about every request, which is why its failure matters so much later in this module.
+Follow the numbers. The proxy matches the route as usual. Because the backend is a pool, it asks the EPP which endpoint to use, over Envoy's external processing protocol (`ext_proc`). The EPP already holds recent metrics for each Pod, so it scores them and answers with an address. The proxy then opens its own connection to that Pod. The EPP does not stand between the proxy and the model server, but it is close to the traffic: the proxy sends it every request, including the prompt, because matching a prefix needs the text. In the lab's gateway the response passes through the EPP as well. That is why its failure matters so much later in this module, and why it deserves the same care with private prompts as the gateway itself.
 
 ### Reading an InferencePool
 
@@ -171,9 +171,9 @@ It looks like a Service because it does the same first job, selecting Pods by la
 | Who picks the endpoint? | kube-proxy, its replacement, or the gateway's balancing policy | The Endpoint Picker it references |
 | What does the picker know? | Which endpoints are ready; at best, request counts | What the model servers report, and the request itself |
 | Which port do you name? | The Service port, mapped to `targetPort` | The Pod's port, in `targetPorts` |
-| Where is its health reported? | EndpointSlices | `status.parents`, one entry for each Gateway that uses it |
+| What does its status tell you? | EndpointSlices show which endpoints are ready | `status.parents` shows only whether each Gateway accepted the pool and resolved its picker reference, not whether anything is healthy |
 
-`failureMode` states what the gateway should do when the EPP does not respond. `FailOpen` means the gateway forwards the request to an endpoint of its own choosing. `FailClose`, the default when the field is unset, means it drops the request. Read that as the API's *intent*. The lab shows a gateway that does not carry it out, so test this behaviour on your own gateway before you rely on it.
+`failureMode` states what the gateway should do when the EPP fails to pick an endpoint or does not respond. `FailOpen` means the gateway forwards the request to an endpoint of its own choosing. `FailClose`, the default when the field is unset, means it drops the request. Read that as the API's *intent*, and test it on your own gateway before you rely on it.
 
 ### Pointing a route at the pool
 
@@ -227,40 +227,40 @@ An EPP turns the reported state into one address in three steps. **Filters** rem
 | Filter: `utilization-detector` | Keep endpoints with fewer than 5 waiting requests **and** KV-cache use below 0.8. If that removes everyone, ignore the filter | - |
 | Score: `queue-scorer` | Compare queues with each other: the shortest gets 1, the longest gets 0, equal queues all get 1 | 2 |
 | Score: `kv-cache-utilization-scorer` | 1 minus KV-cache use | 2 |
-| Score: `prefix-cache-scorer` | Share of the prompt's blocks this endpoint has probably cached | 3 |
+| Score: `prefix-cache-scorer` | Share of the prompt this endpoint has probably cached. The picker cuts the prompt into fixed-size blocks and counts how many match from the start | 3 |
 | Pick: highest total | Endpoints with the same total take turns | - |
 
 ### A worked example
 
 Both replicas are idle, each reports KV-cache use of 0.05, and the prompt is new to both. Each scores `2 x 1 + 2 x 0.95 + 3 x 0 = 3.9`. The totals tie, so requests alternate.
 
-Now sim-0 reports 2 waiting requests and sim-1 reports none:
+Now both are working. sim-0 reports 1 waiting request and KV-cache use of 0.20. sim-1 reports 4 waiting and 0.60:
 
-- sim-0: the longest queue, so `2 x 0 + 2 x 0.95 + 0 = 1.9`
-- sim-1: the shortest queue, so `2 x 1 + 2 x 0.95 + 0 = 3.9`
+- sim-0: the shortest queue, so `2 x 1 + 2 x 0.80 + 0 = 3.6`
+- sim-1: the longest queue, so `2 x 0 + 2 x 0.40 + 0 = 0.8`
 
-Every request goes to sim-1. Notice how sharp that is. The queue scorer compares endpoints *with each other*, so a difference of two requests costs sim-0 the full weight of 2, exactly as a difference of four would. The KV-cache scorer uses the value itself, so its effect is gradual.
+sim-0 gets the request. The two scorers behave differently. The queue scorer compares endpoints *with each other*, so between two endpoints the longer queue always loses the full weight of 2, whatever the difference. The KV-cache scorer uses the value itself, so its effect is gradual.
 
 > **Pause and predict:** complete the next one yourself. sim-0 reports 0 waiting and KV-cache use of 0.70. sim-1 reports 4 waiting and 0.75. The prompt is new to both. Does the filter remove anyone, what are the two totals, and which Pod wins?
 
 <details>
 <summary>Reveal the answer</summary>
 
-The filter keeps both: 0 and 4 are fewer than 5, and 0.70 and 0.75 are below 0.8. sim-0 scores `2 x 1 + 2 x 0.30 = 2.6`. sim-1 scores `2 x 0 + 2 x 0.25 = 0.5`. sim-0 wins every request. A trial run of this lab logged the same two totals.
+The filter keeps both: 0 and 4 are fewer than 5, and 0.70 and 0.75 are below 0.8. sim-0 scores `2 x 1 + 2 x 0.30 = 2.6`. sim-1 scores `2 x 0 + 2 x 0.25 = 0.5`. sim-0 wins every request, although its cache is nearly as full as sim-1's.
 
 </details>
 
 ### Affinity pulls against balance
 
-The prefix scorer rewards sending a request where its prefix already is, which concentrates traffic. The other two scorers spread it. Their weights settle the argument, and the lab makes you find the point where it flips: a Pod that holds the prefix keeps winning with a short queue, and loses once its cache is also filling up.
+The prefix scorer rewards sending a request where its prefix already is, which concentrates traffic. The other two scorers spread it. Their weights settle the argument, and the lab makes you calculate the point where it flips.
 
 That tension is a design choice, not a detail. Weight affinity too low, and every replica repeats the same prefill for the same system prompt. Weight it too high, and one popular prompt turns one replica into a hot spot while others idle. The filter is the safety limit: past its thresholds, affinity cannot win at all unless every other endpoint is past them too.
 
 ### The information is always slightly old
 
-An EPP acts on what it last scraped. A burst that arrives between two scrapes all sees the same numbers and can all be sent to the same "idle" Pod. The llm-d documentation describes this as a thundering herd. It also explains why missing data matters: this EPP's filter drops endpoints whose metrics are stale. A model server whose `/metrics` endpoint is on another port, or blocked by a NetworkPolicy, is not merely unmonitored; the picker is working without it.
+An EPP acts on what it last scraped. A burst that arrives between two scrapes all sees the same numbers and can all be sent to the same "idle" Pod. The llm-d documentation describes this as a thundering herd. It also explains why missing data matters: this EPP's filter drops endpoints whose metrics are stale. Metrics are an input to routing here, not just something for dashboards.
 
-The picker also reacts only to signals its configuration names. In the lab, a Pod that reports five *running* requests and no queue scores the same as an idle one, because no scorer in this profile reads that metric.
+The picker also reacts only to the signals its configuration names. A model server publishes dozens of metrics, and this profile scores two of them plus the prefix estimate.
 
 ---
 
@@ -278,7 +278,7 @@ That difference decides which timeout can hurt you:
 | Stream idle timeout (an implementation setting) | Have *any* bytes moved recently? | Survives while tokens keep arriving | Fails if generation is longer than the limit, because it is silent |
 | Connection idle timeout (an implementation setting) | Has this connection been without *any request*? | Does not apply during a request | Does not apply during a request |
 
-Envoy's own guidance follows from the table: its route timeout covers the whole response and defaults to 15 seconds, so for streaming responses set it to 0 or long enough, and use the idle timeout instead. Gateway API spells "no request timeout" as `request: "0s"`, and says that the behaviour of an *unset* timeout depends on the implementation. Set it deliberately on every LLM route.
+Envoy's own guidance follows from the table: its route timeout covers the whole response and defaults to 15 seconds, so for streaming responses set it to 0 or long enough, and use the idle timeout instead. Gateway API spells "no request timeout" as `request: "0s"`, and says that the behaviour of an *unset* timeout depends on the implementation. Set it deliberately on every LLM route, and set the idle limit deliberately too: an idle timeout may already apply by default (5 minutes in Envoy), so a long silent answer can be cut even with no request timeout at all.
 
 A streamed response that hits the request timeout fails in a way that is easy to miss. The status line, `200`, was sent with the first token. When the proxy later cuts the stream, it cannot change that status. The client sees a `200`, part of an answer and a broken transfer. A dashboard that counts status codes counts a success. Look for the missing `[DONE]`, the client's transfer error, or the `UT` (upstream request timeout) flag in Envoy's access log.
 
@@ -419,14 +419,14 @@ Look at the second row again. Every condition is `True` and every request fails.
 > | kind / node image | 0.33.0 / Kubernetes 1.37.0 <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`. |
 > | Helm | 3.22.1 on the lab runner | The lab accepts Helm 3.22 or a later 3.x. Helm 4 is untested here. |
 >
-> **Other gateways.** The Inference Extension's implementations page lists Istio, Agentgateway and NGINX Gateway Fabric as conformant. Agent Router was not on that page on the date above. The same pool, picker and simulator versions as this lab also ran behind Istio 1.32.2 in this repository's feasibility trial, with one visible difference: with the EPP down and `FailOpen` set, Istio still served the requests.
+> **Other gateways.** On the date above, the Inference Extension's implementations page listed five gateways: Alibaba Cloud Container Service for Kubernetes, Istio, Agentgateway, Higress and NGINX Gateway Fabric. Agent Router was not on it. The same pool, picker and simulator versions as this lab also ran behind Istio 1.32.2 in this repository's feasibility trial.
 
 ---
 
 ## Did You Know?
 
 - **An `InferencePool` has no address.** It gets no cluster IP and no DNS name of its own, so "curl the pool" is not a test you can run. You reach it only through a Gateway whose route names it.
-- **`endpointPickerRef` used to be required.** It became optional in v1.5.0 of the Inference Extension, so that a gateway can offer its own balancing without a separate picker. Most implementations still require it.
+- **`endpointPickerRef` used to be required.** It became optional in v1.5.0 of the Inference Extension, so that a gateway can work without a picker that you manage. The API's own comments in v1.6.2 say that most implementations still require it, and the gateway in this lab does.
 - **The picker in the lab estimates prefix hits; it does not ask the servers.** It remembers which Pods recently served which prompt blocks and assumes those blocks are still cached. It can be wrong when a server has evicted them.
 - **A tie is broken in turn, not at random.** Equal scores rotate through the tied endpoints, which is why the lab's idle test splits 20 requests evenly.
 
@@ -450,56 +450,63 @@ Look at the second row again. Every condition is `True` and every request fails.
 ## Quiz
 
 <details>
-<summary>1. A team moves from a Service to an <code>InferencePool</code>. Their in-cluster batch job, which called <code>http://chat-svc:8000</code>, is now configured with <code>http://chat-pool:8000</code> and fails with a DNS error. The pool's conditions are all True. What is wrong, and what should the job call?</summary>
+<summary>1. A platform team wants an Endpoint Picker in front of every model service. Evaluate the plan for two of them. The <strong>embedding</strong> service has 6 replicas, requests of about 200 tokens each, and servers that are rarely more than a third busy. The <strong>contract assistant</strong> also has 6 replicas; its prompts range from 500 to 80,000 tokens, all start with the same 4,000-token policy text, and KV-cache use is often above 0.8.</summary>
+
+Use inference-aware routing for the contract assistant, and an ordinary route or Service for the embedding service. The embedding requests are short and alike, and the servers have room, so any even spread is close to the best one; a picker would add a critical component to every request with little to gain. The assistant has all the conditions that make request counts misleading: very uneven request sizes, servers near the limit of their cache, and a long shared prefix whose prefill can be skipped. "Both have 6 replicas" and "both run models" are not the deciding facts. The shape of the requests and the state of the servers are. Whatever you choose, measure time to first token before and after.
+
+</details>
+
+<details>
+<summary>2. A team moves from a Service to an <code>InferencePool</code>. Their in-cluster batch job, which called <code>http://chat-svc:8000</code>, is now configured with <code>http://chat-pool:8000</code> and fails with a DNS error. The pool's conditions are all True. What is wrong, and what should the job call?</summary>
 
 Nothing is wrong with the pool. An `InferencePool` is only a route backend: it has no cluster IP and no DNS name, so `chat-pool` does not resolve. The job must call the Gateway's address with a path that matches the route. If the Gateway is meant for outside traffic only, add an internal Gateway or listener for in-cluster callers. Keeping the old Service would also work, but those requests would bypass the Endpoint Picker, and it would only see their effect later through the servers' metrics.
 
 </details>
 
 <details>
-<summary>2. Three replicas report these values. A: 0 waiting, KV cache 0.82. B: 3 waiting, KV cache 0.40. C: 1 waiting, KV cache 0.60. The prompt is new to all of them. With the lab's filter and weights, which one gets the request?</summary>
+<summary>3. Three replicas report these values. A: 0 waiting, KV cache 0.82. B: 3 waiting, KV cache 0.40. C: 1 waiting, KV cache 0.60. The prompt is new to all of them. With the lab's filter and weights, which one gets the request?</summary>
 
 C. The filter removes A first, because 0.82 is not below 0.8, even though A has no queue. Between B and C, the queue scorer gives C (the shorter queue) 1 and B 0. B totals `2 x 0 + 2 x 0.60 = 1.2` and C totals `2 x 1 + 2 x 0.40 = 2.8`. The order of the steps matters here. Scored without the filter, A would win: its empty queue earns the full 2, for a total of 2.36, while C, now in the middle of the queue range, drops to about 2.13.
 
 </details>
 
 <details>
-<summary>3. Users report that long streamed answers "just stop" after exactly 30 seconds. The error dashboard, which counts 4xx and 5xx responses, is flat. Where is the evidence, what is the likely cause, and what do you change?</summary>
+<summary>4. Users report that long streamed answers "just stop" after exactly 30 seconds. The error dashboard, which counts 4xx and 5xx responses, is flat. Where is the evidence, what is the likely cause, and what do you change?</summary>
 
 The likely cause is a 30-second request timeout on the route or a proxy in front of it. The status `200` was sent with the first token, so cutting the stream later cannot change it, and the dashboard counts a success. The evidence is in the access log: durations clustered at 30 seconds with a timeout flag (`UT` in Envoy), and on the client side a transfer error with no `[DONE]`. Set `timeouts.request` to `"0s"` or above the longest answer you accept, and use a stream idle timeout to catch servers that stop sending. Then alert on the flag, not only on the status.
 
 </details>
 
 <details>
-<summary>4. A colleague proposes this for a chat route: retry up to three times on any 5xx, with a 10-second per-attempt timeout, "so users never see an error". Evaluate it.</summary>
+<summary>5. A colleague proposes this for a chat route: retry up to three times on any 5xx, with a 10-second per-attempt timeout, "so users never see an error". Evaluate it.</summary>
 
 Reject it as written. A generation `POST` is not idempotent, and a `5xx` or a slow first byte does not prove that no server started work. During an overload, prompts that wait more than 10 seconds for a first token would each be sent up to three more times, while earlier attempts may still be running, so the retries deepen the overload that caused them. The per-attempt timeout also does nothing once a stream has started. A safer version retries only failures that happen before the request is sent, such as a refused connection, and returns `429` or `503` to clients, which back off and try again.
 
 </details>
 
 <details>
-<summary>5. Every request to an LLM route returns 500. The <code>HTTPRoute</code> shows <code>ResolvedRefs=True</code>, and the pool shows <code>Accepted=True</code> and <code>ResolvedRefs=True</code>. The model servers answer when called directly by Pod IP. What do you check next, and why did the conditions not tell you?</summary>
+<summary>6. Every request to an LLM route returns 500. The <code>HTTPRoute</code> shows <code>ResolvedRefs=True</code>, and the pool shows <code>Accepted=True</code> and <code>ResolvedRefs=True</code>. The model servers answer when called directly by Pod IP. What do you check next, and why did the conditions not tell you?</summary>
 
-Check the Endpoint Picker: its Pods, its Service's endpoints and the gateway's access log. The model servers are fine, the references resolve, and the failure is in between, where the proxy asks the picker. In the access log, an external-processing error with no upstream host confirms it. The conditions could not show it, because `ResolvedRefs` says that the referenced Service exists, not that anything behind it answers. Also check `failureMode`: if it says `FailOpen` and requests still fail, this gateway does not honour it, and the picker's availability is your route's availability.
+Check the Endpoint Picker: its Pods, its Service's endpoints and the gateway's access log. The model servers are fine, the references resolve, and the failure is in between, where the proxy asks the picker. In the access log, an external-processing error with no upstream host confirms it. The conditions could not show it, because `ResolvedRefs` says that the referenced Service exists, not that anything behind it answers. Finally, compare the pool's `failureMode` with what clients actually see during the outage. If the two disagree, the picker's availability is your route's availability, whatever the field says.
 
 </details>
 
 <details>
-<summary>6. An interactive assistant and a nightly report job share a pool. During the report run, chat latency triples. The job's requests are few but very large. Would a limit of 10 requests a minute on the job, a negative priority for the job, or both, address this best?</summary>
+<summary>7. An interactive assistant and a nightly report job share a pool. During the report run, chat latency triples. The job's requests are few but very large. Would a limit of 10 requests a minute on the job, a negative priority for the job, or both, address this best?</summary>
 
 Negative priority addresses the stated problem: when the pool is saturated, the job's requests are refused and chat's are not, and when there is room the job runs at full speed. The request limit measures the wrong thing, because the job sends few requests and each is huge; ten large prompts a minute may already be too many. A token limit would fit the job's cost better, but it still acts whether or not the pool is busy. Whichever you choose, check that the job handles `429` by waiting. Shedding does not stop work already running, so chat may still feel requests that were admitted before saturation.
 
 </details>
 
 <details>
-<summary>7. A support bot sends the same 6,000-token system prompt with every question. After the team enables an Endpoint Picker with prefix scoring, one of five replicas receives most of the traffic, and its queue stays at 3 or 4. The others are nearly idle. Is this a fault? What would you look at before changing a weight?</summary>
+<summary>8. A support bot sends the same 6,000-token system prompt with every question. After the team enables an Endpoint Picker with prefix scoring, one of five replicas receives most of the traffic, and its queue stays at 3 or 4. The others are nearly idle. Is this a fault? What would you look at before changing a weight?</summary>
 
-It is the configured behaviour, and may even be right: the replica that holds the shared prefix skips most of the prefill, and a queue of 3 or 4 is below the filter's limit, so affinity keeps winning. Whether it is *good* depends on latency. Compare time to first token on the hot replica with that of an idle replica that must process the full prompt. If the hot one is slower, affinity is costing more than it saves: lower the prefix weight, or the filter's queue threshold, one at a time, and measure again. Do not switch prefix scoring off just to make the traffic graph look even; an even split is not the goal.
+It is the configured behaviour, and may even be right: the replica that holds the shared prefix skips most of the prefill, and a queue of 3 or 4 is below the filter's limit, so affinity keeps winning as long as that replica's KV cache is not much fuller than the others'. Whether it is *good* depends on latency. Compare time to first token on the hot replica with that of an idle replica that must process the full prompt. If the hot one is slower, affinity is costing more than it saves: lower the prefix weight and measure again. Lowering the queue threshold would also spread the load, but in this picker the same threshold decides when the pool counts as saturated, so low-priority requests would be refused sooner. Do not switch prefix scoring off just to make the traffic graph look even; an even split is not the goal.
 
 </details>
 
 <details>
-<summary>8. On an exam-style task host, <code>kubectl api-resources</code> lists <code>inferencepools</code> in <code>inference.networking.k8s.io/v1</code>. You are asked to route <code>/v1/</code> on an existing Gateway to an existing pool. You have never used this cluster's gateway. Which allowed page helps most, and which commands show that you are done?</summary>
+<summary>9. On an exam-style task host, <code>kubectl api-resources</code> lists <code>inferencepools</code> in <code>inference.networking.k8s.io/v1</code>. You are asked to route <code>/v1/</code> on an existing Gateway to an existing pool. You have never used this cluster's gateway. Which allowed page helps most, and which commands show that you are done?</summary>
 
 The Istio task page for the Gateway API Inference Extension is within the allowed `istio.io/latest/docs`, and it shows a complete `HTTPRoute` with an `InferencePool` backend; the route has the same shape on any gateway that supports the kind. Confirm the fields with `kubectl explain httproute.spec.rules.backendRefs`. You are done when the route reports `Accepted=True` and `ResolvedRefs=True`, the pool's `status.parents` lists your Gateway with both conditions `True`, *and* a real request through the Gateway returns an answer from a model server. The last one matters because the conditions do not test the picker.
 
@@ -578,12 +585,12 @@ Continue only when the block printed the `LLMLAB_DIR=...`, `LLMLAB_CLUSTER=...` 
 
 ### Task 1: Install a Gateway That Understands InferencePool
 
-This task is mostly scaffolding, with one idea worth keeping. First install the CRDs: the Inference Extension's `InferencePool`, two llm-d objects, and the Gateway API and Envoy Gateway CRDs. Every raw download is checked against a pinned SHA-256.
+This task is mostly scaffolding, with one idea worth keeping. First install the CRDs: the Inference Extension's `InferencePool`, two llm-d objects, and the Gateway API and Envoy Gateway CRDs. Every raw download is checked against a pinned SHA-256, and a file that fails the check is removed, so no later step can apply it.
 
 ```bash
 llmlab_get() {  # usage: llmlab_get <file name> <sha256> <url>
   curl -fsSL --retry 3 -o "${LLMLAB_DIR:?run the Setup block first}/files/$1" "$3" &&
-    echo "$2  $LLMLAB_DIR/files/$1" | sha256sum -c -
+    echo "$2  $LLMLAB_DIR/files/$1" | sha256sum -c - || { rm -f -- "$LLMLAB_DIR/files/$1"; return 1; }
 }
 llmlab_get inferencepool-crd.yaml f410dfca474608c02903087b47f1ac081706dfb6dfe7f83d00a7cc7e00c4ad0d \
   https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/v1.6.2/v1-manifests.yaml
@@ -1048,7 +1055,7 @@ llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 | Request timeout 3s | `HTTP 200`, then cut off: `curl exit 18` (transfer closed with data outstanding), no `[DONE]` | `HTTP 504` after 3 seconds |
 | Request timeout 60s, idle timeout 2s | Finishes: `HTTP 200`, `curl exit 0`, `[DONE]` | `HTTP 504` after 2 seconds |
 
-Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. An idle timeout cannot tell a slow answer from a stuck server unless the client streams.
+Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. The second log shows the difference too: the ended request carries the flag `SI`, stream idle timeout, and the stream carries none. An idle timeout cannot tell a slow answer from a stuck server unless the client streams.
 
 </details>
 
@@ -1177,7 +1184,7 @@ The responses are `503 rejected-no-endpoints`. Every condition is `True`, and th
 
 ```bash
 llmlab get inferencepool sim-pool -o jsonpath='pool selects {.spec.selector.matchLabels}{"\n"}'
-llmlab logs deployment/sim-pool-epp --since=60s | grep -o 'failed to find endpoint candidates[^"]*' | tail -n 1
+llmlab logs deployment/sim-pool-epp | grep -o 'failed to find endpoint candidates[^"]*' | tail -n 1
 llmlab patch inferencepool sim-pool --type=merge -p '{"spec":{"selector":{"matchLabels":{"app":"sim"}}}}'
 sleep 5
 LLMLAB_REPAIR_FIRST=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_FIRST"
@@ -1228,7 +1235,7 @@ llmlab_send 5 short -H 'x-lab-backend: service' | tee "${LLMLAB_DIR:?run the Set
 
 The responses are `500` again, but every condition is `True`, including the pool's `ResolvedRefs`. That combination sends you to the access log, where the details begin with `ext_proc_error`: the proxy asked the picker and got no connection. There is no upstream, and the Pod list has no `sim-pool-epp`. The plain route still answers, so the model servers and the gateway are healthy.
 
-The pool says `FailOpen`, which should have let the gateway choose a Pod itself. It did not. In this release of the gateway's extension, the filter it builds for a pool sets Envoy's `failure_mode_allow` to false and does not read the pool's field, which is consistent with what you see. The lesson is not "this product is wrong". It is that a field states an intent, and only a test shows what your gateway does with it.
+The pool says `FailOpen`, which should have let the gateway choose a Pod itself. It did not. In this release of the gateway's extension, the filter it builds for a pool sets Envoy's `failure_mode_allow` to false and does not read the pool's field, which is consistent with what you see. In this repository's feasibility trial, Istio 1.32.2 served every request in the same situation. The lesson is not that one product is wrong. It is that a field states an intent, and only a test shows what your gateway does with it.
 
 ```bash
 llmlab scale deployment sim-pool-epp --replicas=1
@@ -1268,12 +1275,12 @@ The picker no longer gets fresh queue and cache numbers from any Pod, so its loa
 
 </details>
 
-**Card B.** A cluster has a working Istio ingress and no inference support enabled. Someone installs the `InferencePool` CRD, a pool, a running picker and the `HTTPRoute`. `kubectl get inferencepool` lists the pool. Every request fails.
+**Card B.** After a release, users of a chat route report that roughly one answer in three comes from the wrong model. Every response is `200`. The route's and the pool's conditions are all `True`, the picker is healthy, and its log shows sensible scores for three endpoints. Last week there were two.
 
 <details>
-<summary>Check what to read first</summary>
+<summary>Check what to compare</summary>
 
-Read the pool's status: `kubectl get inferencepool <name> -o yaml`. With no controller handling the kind, `status.parents` stays empty. Then read the route's `ResolvedRefs` condition, which should show that the gateway did not accept that kind of backend. The objects are all correct; the gateway has not been told to support them. In Istio that is a setting on the control plane, shown in the allowed Istio task page, not a change to the pool or the route.
+Compare the pool's selector with every Pod it matches: read `spec.selector.matchLabels`, then run `kubectl get pods -l <that label> --show-labels`. A pool is only a label selector, so any Pod in the namespace that carries the label joins it. Here a different model server was probably deployed with the same label. Nothing reports an error, because the Pod exists, answers on the port and publishes the same metrics; the picker scores load, not whether the Pod runs the right model. Give each interchangeable set of servers its own label, and select on that. This is the opposite of a selector that matches nothing, and it is harder to see because every status looks healthy.
 
 </details>
 
@@ -1340,7 +1347,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Kubernetes blog: Introducing Gateway API Inference Extension](https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/) (June 2025) — LLM sessions "long-running, resource-intensive, and partially stateful"; the request flow; the benchmark with comparable throughput and lower latency at higher request rates; the older `InferenceModel` resource.
 - [Istio: Kubernetes Gateway API Inference Extension](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api-inference-extension/) — the walkthrough within the exam's allowed documentation, and the control-plane setting that enables support.
 - [Inference Extension: InferencePool](https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/) and [API overview](https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/) — the pool's purpose and fields, members sharing compute configuration, accelerator, base model and model server, `endpointPickerRef` optional since v1.5.0, the `ext_proc` integration, and the current resource list.
-- [`InferencePool` v1 types, v1.6.2](https://github.com/kubernetes-sigs/gateway-api-inference-extension/blob/v1.6.2/api/v1/inferencepool_types.go) — same-namespace selection, `FailOpen` and `FailClose` (the default), `status.parents`, and the `Accepted` and `ResolvedRefs` conditions.
+- [`InferencePool` v1 types, v1.6.2](https://github.com/kubernetes-sigs/gateway-api-inference-extension/blob/v1.6.2/api/v1/inferencepool_types.go) — same-namespace selection, `FailOpen` and `FailClose` (the default), `status.parents`, the `Accepted` and `ResolvedRefs` conditions, and the comment that `endpointPickerRef` "is still required by most implementations".
 - [Inference Extension v1.6.0 release notes](https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/tag/v1.6.0), [FAQ](https://gateway-api-inference-extension.sigs.k8s.io/faq/) and [implementations](https://gateway-api-inference-extension.sigs.k8s.io/implementations/gateways/) — the move of the Endpoint Picker to llm-d, the removed alpha APIs, the planned move into Gateway API, and the conformant gateways.
 - [Gateway API specification](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/) and [HTTP timeouts guide](https://gateway-api.sigs.k8s.io/guides/user-guides/http-timeouts/) — `timeouts.request` for the whole transaction, `"0s"` to disable it, and implementation-specific behaviour when it is unset; `backendRefs` group and kind.
 - [vLLM: Optimization and Tuning](https://docs.vllm.ai/en/stable/configuration/optimization/) — compute-bound prefill, memory-bound decode, and preemption with recomputation when KV-cache space runs out. [vLLM: Automatic Prefix Caching](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/) — reuse of a shared prefix's cache. [vLLM: Metrics](https://docs.vllm.ai/en/stable/design/metrics/) — `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc` as a fraction, TTFT and TPOT.
@@ -1349,7 +1356,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Envoy: How do I configure timeouts?](https://www.envoyproxy.io/docs/envoy/latest/faq/configuration/timeouts) — the 15-second default route timeout, its effect on streaming responses, the idle timeout, and the per-try timeout that applies only until the response starts. [Envoy: Substitution formatter](https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter) — the `UT` flag.
 - [RFC 9110, HTTP Semantics, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) — idempotent methods and "A proxy MUST NOT automatically retry non-idempotent requests."
 - [llm-d-router v1.1.0: architecture](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/architecture.md) — filter, score, pick, and the default saturation filter. [`utilization-detector`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/flowcontrol/saturationdetector/utilization/README.md) — thresholds 5 and 0.8, the averaged saturation, stale metrics, the fallback, and the thundering herd. [`queue-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/queuedepth/queue.go), [`prefix-cache-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/prefix/README.md), [approximate prefix producer](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/requesthandling/dataproducer/approximateprefix/README.md) and [max score picker](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/picker/maxscore/README.md) — the scoring rules and the tie rotation. [Admission](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/requestcontrol/admission.go) — negative priorities rejected at saturation 1.0. [Operations](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/operations.md) — replica modes.
-- [Agent Router v1.3: compatibility](https://theagentrouter.ai/docs/compatibility/), [HTTPRoute with InferencePool](https://theagentrouter.ai/docs/capabilities/inference/httproute-inferencepool/) and [usage-based rate limiting](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/) — the rename, the Envoy Gateway requirement, one pool for each rule on Envoy Gateway v1.10, and token usage charged after the response. [`inferencepool.go` at v1.3.0](https://github.com/theagentrouter/agent-router/blob/v1.3.0/internal/extensionserver/inferencepool.go) — the filter's `FailureModeAllow: false`. <!-- exam-version-literal: example 1.10 -->
+- [Agent Router v1.3: compatibility](https://theagentrouter.ai/docs/compatibility/), [HTTPRoute with InferencePool](https://theagentrouter.ai/docs/capabilities/inference/httproute-inferencepool/) and [usage-based rate limiting](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/) — the rename, the Envoy Gateway requirement, one pool for each rule on Envoy Gateway v1.10, and token usage charged after the response. [`inferencepool.go` at v1.3.0](https://github.com/theagentrouter/agent-router/blob/v1.3.0/internal/extensionserver/inferencepool.go) — the filter's `FailureModeAllow: false`, and the processing modes that send request and response bodies to the picker. <!-- exam-version-literal: example 1.10 -->
 - [llm-d-inference-sim v1.1.0](https://github.com/llm-d/llm-d-inference-sim/blob/v1.1.0/README.md) and its [configuration guide](https://github.com/llm-d/llm-d-inference-sim/blob/v1.1.0/docs/configuration.md) — what the simulator imitates, reported metrics set at runtime, and the `x-inference-pod` response header.
 - [CKNE lab feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) — the Istio comparison run, including its `FailOpen` result.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins.

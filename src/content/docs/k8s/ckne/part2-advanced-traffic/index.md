@@ -23,4 +23,4 @@ Until Modules 2.2 and 2.3 are published, the [Domain 3 study map](/k8s/ckne/#dom
 - [Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for `Gateway`, `HTTPRoute` and their status conditions.
 - [CKA 3.5: Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) if those objects are new to you.
 
-Each module's lab runs on a local kind cluster and is proved end to end by the repository's lab harness. The labs use specific products to make an idea concrete, and each module separates that tooling from what the exam's competencies name.
+Each published module's lab runs on a local kind cluster and is proved end to end by the repository's lab harness. The labs use specific products to make an idea concrete, and each module separates that tooling from what the exam's competencies name.

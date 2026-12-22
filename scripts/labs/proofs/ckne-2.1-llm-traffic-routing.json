@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "07cc3262d756d887c0b57f3ef3bc5f1b9172446c4232a9c96e6281c57bd8c050",
+  "page_sha256": "3dfe46d462cc858b811189e1afad241c18c4430e5856563a6f48dfe731cff658",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 525,
+      "line": 532,
       "lang": "bash",
       "sha256": "6b3c8401ea95c56ee53355c2de642ef6476f4e21ab8198e3c806dacd36cc8fe9",
       "statements": 5,
@@ -29,9 +29,9 @@
     {
       "n": 2,
       "heading": "Task 1: Install a Gateway That Understands InferencePool",
-      "line": 584,
+      "line": 591,
       "lang": "bash",
-      "sha256": "b06d4f0f2264e2aa241d2297f357b625e5146a5e5d4629fdea0a224a01b3d2c9",
+      "sha256": "a0c117ec73903d22589ffaafb26076961e89c594b29dc4e697dd6dd4d161a003",
       "statements": 11,
       "run": "required",
       "preconditions": [
@@ -57,7 +57,7 @@
     {
       "n": 3,
       "heading": "Task 1: Install a Gateway That Understands InferencePool",
-      "line": 615,
+      "line": 622,
       "lang": "bash",
       "sha256": "fbf978dd2c036b245833675735268da9891043099146d4a1230138ffe7720c69",
       "statements": 8,
@@ -76,7 +76,7 @@
     {
       "n": 4,
       "heading": "Task 2: Start the Model Servers and the Endpoint Picker",
-      "line": 645,
+      "line": 652,
       "lang": "bash",
       "sha256": "8ff678e42ed656ceb4a51894fe60f9b7724fb4085a0734ddbf36718f6ea20370",
       "statements": 4,
@@ -92,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 2: Start the Model Servers and the Endpoint Picker",
-      "line": 728,
+      "line": 735,
       "lang": "bash",
       "sha256": "2484f747f82e9189d9988d015b4c9f108c1e340d4ac809bfbbfdd2ae5c56900d",
       "statements": 4,
@@ -116,7 +116,7 @@
     {
       "n": 6,
       "heading": "Task 3: Route to the Pool and Prove Resolution",
-      "line": 760,
+      "line": 767,
       "lang": "bash",
       "sha256": "b3203369dcccd269d07e6f233863b79f5a4e68228a0ffc3f2dfebaf0734c8e6f",
       "statements": 8,
@@ -138,7 +138,7 @@
     {
       "n": 7,
       "heading": "Task 3: Route to the Pool and Prove Resolution",
-      "line": 860,
+      "line": 867,
       "lang": "bash",
       "sha256": "b1db6be966c50b6e4fd755e4e9a423f6694ec3cb2b7b2b80b6a64bbcc0fe1d43",
       "statements": 7,
@@ -157,7 +157,7 @@
     {
       "n": 8,
       "heading": "Task 4: Predict the Pick",
-      "line": 903,
+      "line": 910,
       "lang": "bash",
       "sha256": "ea11da6b74de869582b0dc32efc38fcc77750096d64421ef30c72dd92a440dde",
       "statements": 4,
@@ -174,7 +174,7 @@
     {
       "n": 9,
       "heading": "Task 4: Predict the Pick",
-      "line": 922,
+      "line": 929,
       "lang": "bash",
       "sha256": "5c6e61b61070f8feff95ae2ba6dec20b16283a4367d1b6adb1d225c9fcd12e46",
       "statements": 5,
@@ -190,7 +190,7 @@
     {
       "n": 10,
       "heading": "Task 5: Find Where Affinity Gives Way",
-      "line": 949,
+      "line": 956,
       "lang": "bash",
       "sha256": "a6444435b97288cfd0d4717f04b9fd755074ed37786dd38271a86621d7aaaac8",
       "statements": 6,
@@ -209,7 +209,7 @@
     {
       "n": 11,
       "heading": "Task 5: Find Where Affinity Gives Way",
-      "line": 961,
+      "line": 968,
       "lang": "bash",
       "sha256": "e6d654eeaa03dd06ec78685ea29bcda2cdd812c9a92e84ed3fb5b0fe9f07aeb9",
       "statements": 10,
@@ -226,7 +226,7 @@
     {
       "n": 12,
       "heading": "Task 6: Time Out a Stream",
-      "line": 984,
+      "line": 991,
       "lang": "bash",
       "sha256": "2103f6185e36df1c18b9ce32c57ea0376ad0f5c1cb5f7e68fbf4b0ae45ba5eb9",
       "statements": 4,
@@ -242,7 +242,7 @@
     {
       "n": 13,
       "heading": "Task 6: Time Out a Stream",
-      "line": 1017,
+      "line": 1024,
       "lang": "bash",
       "sha256": "dc2612d008ea374314f37f14d407f5f8b92f0a96a522848533476e2f4180910a",
       "statements": 10,
@@ -257,7 +257,7 @@
     {
       "n": 14,
       "heading": "Task 6: Time Out a Stream",
-      "line": 1058,
+      "line": 1065,
       "lang": "bash",
       "sha256": "1e03984ec76dc87e43aa59becc45575079a9fa5cc5a45391e477213a2096a864",
       "statements": 2,
@@ -271,7 +271,7 @@
     {
       "n": 15,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1070,
+      "line": 1077,
       "lang": "bash",
       "sha256": "ea0a3c21b22188475a4a31f46c4b0188389d9881184d6c3a7033502866d1c939",
       "statements": 10,
@@ -281,18 +281,16 @@
         "inferenceobjective.llm-d.ai/batch created"
       ],
       "verify": [
-        "grep -qE ' 200 sim-' \"$LLMLAB_DIR/files/objective-idle-batch.txt\"",
-        "! grep -qE ' 429 ' \"$LLMLAB_DIR/files/objective-idle-batch.txt\"",
+        "[[ $(awk '$2 == 200 && $3 ~ /^sim-/ {n += $1} END {print n + 0}' \"$LLMLAB_DIR/files/objective-idle-batch.txt\") -eq 5 ]]",
         "grep -qE '^ *5 429 +rejected-saturated' \"$LLMLAB_DIR/files/objective-saturated-batch.txt\"",
         "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/objective-saturated-batch.txt\") -eq 1 ]]",
-        "grep -qE ' 200 sim-' \"$LLMLAB_DIR/files/objective-saturated-chat.txt\"",
-        "! grep -qE ' 429 ' \"$LLMLAB_DIR/files/objective-saturated-chat.txt\""
+        "[[ $(awk '$2 == 200 && $3 ~ /^sim-/ {n += $1} END {print n + 0}' \"$LLMLAB_DIR/files/objective-saturated-chat.txt\") -eq 5 ]]"
       ]
     },
     {
       "n": 16,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1106,
+      "line": 1113,
       "lang": "bash",
       "sha256": "baf5ed3696b2522b20b8ed0c998e4d251083a67819dccb61ff17369d33b33368",
       "statements": 7,
@@ -307,7 +305,7 @@
     {
       "n": 17,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1124,
+      "line": 1131,
       "lang": "bash",
       "sha256": "6a82bc053d03921c7d0010c35b1854d8dba26f215f8a29c059fc7adb038cb984",
       "statements": 8,
@@ -324,7 +322,7 @@
     {
       "n": 18,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1160,
+      "line": 1167,
       "lang": "bash",
       "sha256": "b0c5bebd5b3af55b501eb7f379306571da03add5fe5cbf9a9f6f995a39a16b2e",
       "statements": 4,
@@ -336,9 +334,9 @@
     {
       "n": 19,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1179,
+      "line": 1186,
       "lang": "bash",
-      "sha256": "1a22cd64b0c7d18792096b6d8b206b1de289ee9f229cd0c894d37cad45d2a72b",
+      "sha256": "10745600014b9233ef0720b4412e64286e3031a22b4b9d852897c9e08865c035",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -352,7 +350,7 @@
     {
       "n": 20,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1193,
+      "line": 1200,
       "lang": "bash",
       "sha256": "2e36e35f2fe368986bcd99c60aee34e644f385c6d2d8d7724727af29db1547e8",
       "statements": 3,
@@ -365,7 +363,7 @@
     {
       "n": 21,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1204,
+      "line": 1211,
       "lang": "bash",
       "sha256": "8575734ff0a23af4f8fb3eb5d1cc6ae76df0bc1ce1132e223b4e2b536e64b3ea",
       "statements": 4,
@@ -380,7 +378,7 @@
     {
       "n": 22,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1217,
+      "line": 1224,
       "lang": "bash",
       "sha256": "b8f67e290d1e77fdab252a777ce685b0cb87cae55c5484cf1c7f01216ff611e6",
       "statements": 7,
@@ -397,7 +395,7 @@
     {
       "n": 23,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1234,
+      "line": 1241,
       "lang": "bash",
       "sha256": "8abcbc184433043180cb8387d8a469d54e26f9884d778379bd7309f81f0eec3a",
       "statements": 4,
@@ -409,7 +407,7 @@
     {
       "n": 24,
       "heading": "Record What Ran",
-      "line": 1251,
+      "line": 1258,
       "lang": "bash",
       "sha256": "16b690117a5d26c09962cf4606e708bbf8dd149630a2932a071a243e44cbde5d",
       "statements": 3,
@@ -431,7 +429,7 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1295,
+      "line": 1302,
       "lang": "bash",
       "sha256": "c686052faf4729354624f0b1f0d85d7eef436f9b7b44f792306d2f24891ff970",
       "statements": 2,
