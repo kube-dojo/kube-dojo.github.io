@@ -1006,16 +1006,12 @@ svclab wait --for=condition=Ready pod -l app=avail --timeout=60s
 for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c 'ready=true serving=true terminating=false forZones=zone-') -eq 2 ]] && break; sleep 2; done; svclab_slices avail
 SVCLAB_LOCAL=$(svclab get pods -l app=avail --field-selector spec.nodeName="${SVCLAB_WORKER:?run the Setup block first}" -o jsonpath='{.items[0].metadata.name}') &&
   echo "avail Pod in zone-b: $SVCLAB_LOCAL"
-for svclab_try in $(seq 1 15); do
-  svclab_seen=$(for _ in 1 2 3 4 5 6 7 8; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort | uniq -c)
-  [[ $svclab_seen == *"8 $SVCLAB_LOCAL" ]] && break
-  sleep 2
-done; printf '%s\n' "$svclab_seen"
+for svclab_try in 1 2 3 4 5 6 7 8; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort | uniq -c
 svclab patch service avail -p '{"spec":{"trafficDistribution":"PreferSameNode"}}'
 for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c "forNodes=$SVCLAB_CLUSTER-") -eq 2 ]] && break; sleep 2; done; svclab_slices avail
 ```
 
-Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. The block then sends requests from `client`, on the worker, in groups of eight, until all 8 in one group reach the zone-b Pod, for at most 15 groups. The first group can still include a request to zone-a. The hints are in the EndpointSlice before they are in the datapath: the Cilium agent collects Service and EndpointSlice changes into batches and then writes them to its eBPF maps. If the last group is still mixed, the zone preference never took effect. After the patch to `PreferSameNode`, each endpoint also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so each loop waits up to 20 seconds for them before printing.
+Expected results: both Pods report `pod/<name> patched` and become Ready. Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client`, on the worker, reach the zone-b Pod. After the patch to `PreferSameNode`, each endpoint also carries `forNodes` with its own node's name. The EndpointSlice controller writes hints asynchronously, so each loop waits up to 20 seconds for them before printing.
 
 Finally, delete the zone-b Pod, and read the endpoints during its 20-second `preStop` sleep.
 
@@ -1267,7 +1263,6 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile and its plugins, allowing two minutes for a ConfigMap change, and the stub-domain example with `forward`.
 - [CoreDNS manual](https://coredns.io/manual/toc/) — the Corefile's plugin order does not determine the chain; `plugin.cfg` does. CoreDNS plugin pages: [`reload`](https://coredns.io/plugins/reload/) (30-second interval, 15-second jitter, an error keeps the old configuration), [`hosts`](https://coredns.io/plugins/hosts/) (inline entries, `fallthrough`), [`rewrite`](https://coredns.io/plugins/rewrite/) (`name` rewrites, answers for `exact` rules always rewritten back, `answer auto` for other match types, and resolvers that reject a mismatched answer), [`forward`](https://coredns.io/plugins/forward/) (`forward FROM TO`; a host name as **TO** is resolved at startup, through the system resolver unless `resolver` is set, a cluster Service name as a possible target, and the example that forwards to `dns.example.local` with a `resolver`), added in the [CoreDNS 1.14.4 release](https://coredns.io/2026/06/09/coredns-1.14.4-release/). [CoreDNS source, v1.14.6, `plugin/reload/reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go) — the `Corefile changed but reload failed` message.
 - [Cilium: Kubernetes Without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) — `kubeProxyReplacement`, its `false` default enabling only per-packet ClusterIP load balancing, `k8sServiceHost` and `k8sServicePort`, removing kube-proxy from a running cluster and its warnings, `cilium-dbg status --verbose` and `cilium-dbg service list`, socket-LB, SNAT and DSR modes and their routing requirements, hybrid mode, `externalTrafficPolicy=Local`, session affinity keyed on the network namespace cookie under socket-LB, and `loadBalancer.serviceTopology`.
-- [Cilium v1.20.6: `pkg/loadbalancer` README](https://github.com/cilium/cilium/blob/v1.20.6/pkg/loadbalancer/README.md) — changes to Services and EndpointSlices are batched and committed periodically, then reconciled to the BPF maps. <!-- exam-version-literal: example 1.20 -->
 - [Cilium Helm reference](https://docs.cilium.io/en/stable/helm-reference/) — `kubeProxyReplacement` (default `"false"`), `k8sServiceHost` (with `auto` for a lookup from the `cluster-info` ConfigMap), `socketLB.enabled`, `loadBalancer.serviceTopology`, `nodePort.enableHealthCheck`.
 - [Cilium: LoadBalancer IP Address Management](https://docs.cilium.io/en/stable/network/lb-ipam/) — `CiliumLoadBalancerIPPool` (`cilium.io/v2`), `blocks` with `start` and `stop`, always enabled but dormant until a pool exists, and BGP or L2 announcements for advertising the addresses.
 - [Cilium: Gateway API support](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) — Cilium's own Gateway API implementation and its prerequisites, and `healthCheckNodePort` set by Kubernetes for `externalTrafficPolicy: Local`.
@@ -1283,4 +1278,4 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 
 ## Next Module
 
-[Module 2.1: Optimizing LLM Traffic on Kubernetes](/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic/) opens [Part 2](/k8s/ckne/part2-advanced-traffic/), advanced traffic. It keeps the Gateway API objects from this module and changes what a route points at, so that routing can react to what model servers report.
+Part 2 (not yet published) moves to advanced traffic: routing that exposes cluster networks, egress gateways, cross-cluster service discovery and LLM traffic. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.

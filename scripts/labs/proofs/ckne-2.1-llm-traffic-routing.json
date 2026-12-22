@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "55eac6f1782d88e094bb5b53a9b34482c20de332086d67c294d23ff19c8e3b33",
+  "page_sha256": "8fa76aeadf4749b838fa9806f96cb896b47111615ebd446b761cf08171e49638",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -243,7 +243,7 @@
       "heading": "Task 6: Time Out a Stream",
       "line": 1030,
       "lang": "bash",
-      "sha256": "e94af6627a33d28dc479289f8145f45b40b4698b61aa8851523259a6179aafa3",
+      "sha256": "85147c1372ffa724d93f2834563aa0357c943b2326f34fc816637f4a17e3da18",
       "statements": 10,
       "run": "required",
       "verify": [
@@ -256,7 +256,7 @@
     {
       "n": 14,
       "heading": "Task 6: Time Out a Stream",
-      "line": 1077,
+      "line": 1073,
       "lang": "bash",
       "sha256": "1e03984ec76dc87e43aa59becc45575079a9fa5cc5a45391e477213a2096a864",
       "statements": 2,
@@ -270,7 +270,7 @@
     {
       "n": 15,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1089,
+      "line": 1085,
       "lang": "bash",
       "sha256": "ea0a3c21b22188475a4a31f46c4b0188389d9881184d6c3a7033502866d1c939",
       "statements": 10,
@@ -289,7 +289,7 @@
     {
       "n": 16,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1125,
+      "line": 1121,
       "lang": "bash",
       "sha256": "baf5ed3696b2522b20b8ed0c998e4d251083a67819dccb61ff17369d33b33368",
       "statements": 7,
@@ -304,7 +304,7 @@
     {
       "n": 17,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1143,
+      "line": 1139,
       "lang": "bash",
       "sha256": "6a82bc053d03921c7d0010c35b1854d8dba26f215f8a29c059fc7adb038cb984",
       "statements": 8,
@@ -321,7 +321,7 @@
     {
       "n": 18,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1179,
+      "line": 1175,
       "lang": "bash",
       "sha256": "f132b0179f5ec03cf3c3c1cf2bb819834d4ae271c18670ce2272ebb02462dea6",
       "statements": 4,
@@ -333,7 +333,7 @@
     {
       "n": 19,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1198,
+      "line": 1194,
       "lang": "bash",
       "sha256": "eca9bb7cbd2cf5ff150b1302d5bb2fd78d16ed0487a017282eff6ff76cb90c9c",
       "statements": 5,
@@ -349,7 +349,7 @@
     {
       "n": 20,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1212,
+      "line": 1208,
       "lang": "bash",
       "sha256": "cf22c4136ade871e698b45c8973ac4516eeda061e50ffe9363eb4f11f65a1908",
       "statements": 3,
@@ -362,7 +362,7 @@
     {
       "n": 21,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1223,
+      "line": 1219,
       "lang": "bash",
       "sha256": "f97c618fbe87fd9691f684b12b4014f8507c8cc5cd5586407c509d44be4fe9ff",
       "statements": 4,
@@ -377,9 +377,9 @@
     {
       "n": 22,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1236,
+      "line": 1232,
       "lang": "bash",
-      "sha256": "1b237a0230010bcc4f0209e4268830223dbf66935c39635ae9482ce8adf62220",
+      "sha256": "b8f67e290d1e77fdab252a777ce685b0cb87cae55c5484cf1c7f01216ff611e6",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -394,7 +394,7 @@
     {
       "n": 23,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1253,
+      "line": 1249,
       "lang": "bash",
       "sha256": "901ad2de9cac7e0af9c6b554ab64bf09dd547ee7d24ed5f004124220b83baaf6",
       "statements": 4,
@@ -406,7 +406,7 @@
     {
       "n": 24,
       "heading": "Record What Ran",
-      "line": 1268,
+      "line": 1264,
       "lang": "bash",
       "sha256": "16b690117a5d26c09962cf4606e708bbf8dd149630a2932a071a243e44cbde5d",
       "statements": 3,
@@ -428,9 +428,9 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1312,
+      "line": 1308,
       "lang": "bash",
-      "sha256": "7fd326d7425e4c096332c6ed4a3af014e0f99aab95be4decd65b2097fc2c29f1",
+      "sha256": "2e1429431c9160c3bc2e3799d36b547aa0d509957545a30b433acc05d7a21887",
       "statements": 2,
       "run": "required",
       "expect_output": [

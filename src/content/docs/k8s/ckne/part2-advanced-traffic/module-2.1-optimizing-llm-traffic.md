@@ -859,7 +859,7 @@ Now define the helpers that the rest of the exercise uses. Read what each one do
 | Helper | What it does |
 |---|---|
 | `llmlab_send <n> <system prompt> [curl options]` | Sends *n* chat requests through the Gateway, one after another, each with a random question. Prints how many came back with each status, serving Pod and refusal reason |
-| `llmlab_settle working` or `llmlab_settle failing` | Waits, for up to about a minute, until three requests in a row succeed or fail. A changed object is accepted before the proxy and the picker act on it, so measuring at once can catch the old behaviour |
+| `llmlab_settle working` or `llmlab_settle failing` | Waits, for about a minute at most when requests answer quickly, until three requests in a row succeed or fail. A changed object is accepted before the proxy and the picker act on it, so measuring at once can catch the old behaviour |
 | `llmlab_report <pod> <running> <waiting> <kv>` | Tells one simulator which load to *report* |
 | `llmlab_scores` | Prints the scores from the picker's latest decision |
 | `llmlab_case <name> <sim-0's three values> <sim-1's three values>` | Sets both loads, sends 20 requests, prints the split and the scores, and keeps a copy in `files/case-<name>.txt` |
@@ -1019,7 +1019,7 @@ llmlab_both request-60s
 
 Expected results: both finish with `HTTP 200` and `curl exit 0` after about 8.3 seconds. The streamed answer's first byte arrives after about half a second; the other's arrives only at the end.
 
-Now predict the next four results. First the route's request timeout drops to 3 seconds. Then it returns to 60 seconds, and an Envoy Gateway policy sets a stream *idle* timeout of 2 seconds instead.
+Now predict the next four results. First the route's request timeout drops to 3 seconds. Then it returns to 60 seconds, and an Envoy Gateway policy sets a stream *idle* timeout of 2 seconds instead. Each change gets 15 seconds to reach the proxy.
 
 | | Streamed: finishes, or fails how? | Not streamed: finishes, or fails how? |
 |---|---|---|
@@ -1028,11 +1028,8 @@ Now predict the next four results. First the route's request timeout drops to 3 
 
 ```bash
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/timeouts/request","value":"3s"}]'
-sleep 5
-for llmlab_try in 1 2 3; do  # again only if both answers still finish: the proxy has not applied the change yet
-  llmlab_both request-3s
-  [[ $(grep -c 'HTTP 200.*curl exit 0' "${LLMLAB_DIR:?run the Setup block first}/files/timeout-request-3s.txt") -lt 2 ]] && break
-done
+sleep 15
+llmlab_both request-3s
 llmlab_access 2 | tee "${LLMLAB_DIR:?run the Setup block first}/files/access-request-3s.txt"
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/timeouts/request","value":"60s"}]'
 llmlab apply -f - <<'EOF'
@@ -1051,11 +1048,8 @@ spec:
 EOF
 llmlab wait --for=jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")].status}'=True \
   backendtrafficpolicy/idle-limit --timeout=60s
-sleep 5
-for llmlab_try in 1 2 3; do  # again only if both answers still finish: the proxy has not applied the change yet
-  llmlab_both idle-2s
-  [[ $(grep -c 'HTTP 200.*curl exit 0' "${LLMLAB_DIR:?run the Setup block first}/files/timeout-idle-2s.txt") -lt 2 ]] && break
-done
+sleep 15
+llmlab_both idle-2s
 llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 ```
 
@@ -1066,6 +1060,8 @@ llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 |---|---|---|
 | Request timeout 3s | `HTTP 200`, then cut off: `curl exit 18` (transfer closed with data outstanding), no `[DONE]` | `HTTP 504` after 3 seconds |
 | Request timeout 60s, idle timeout 2s | Finishes: `HTTP 200`, `curl exit 0`, `[DONE]` | `HTTP 504` after 2 seconds |
+
+If a row on your cluster matches the case before it instead, the proxy had not applied the change yet: run that `llmlab_both` line again.
 
 Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. The second log shows the difference too: the ended request carries the flag `SI`, stream idle timeout, and the stream carries none. An idle timeout can tell a slow answer from a stuck server only when the client streams, and only once tokens have started. This stream's first token took half a second; with a long queue or prompt it could exceed 2 seconds, and the same limit would cut a healthy stream.
 
@@ -1235,7 +1231,7 @@ The third change removes the picker. Two things you have read now disagree. The 
 ```bash
 llmlab scale deployment sim-pool-epp --replicas=0
 llmlab wait --for=delete pod -l llm-d-router-gateway=sim-pool-epp --timeout=180s
-llmlab_settle failing
+sleep 5
 llmlab_triage third
 echo "failureMode: $(llmlab get inferencepool sim-pool -o jsonpath='{.spec.endpointPickerRef.failureMode}')"
 echo '--- the plain route during the same outage'
@@ -1335,7 +1331,7 @@ llmlab_cleanup() {
   echo "Removed kind cluster $LLMLAB_CLUSTER and $LLMLAB_DIR."
   unset LLMLAB_CREATED LLMLAB_CLUSTER LLMLAB_DIR LLMLAB_DOCKER_ID LLMLAB_URL LLMLAB_WATCH_BEFORE LLMLAB_WATCH_AFTER \
     LLMLAB_PREFIX LLMLAB_HOT LLMLAB_PICK_QUEUE LLMLAB_PICK_BOTH LLMLAB_REPAIR_FIRST LLMLAB_REPAIR_SECOND LLMLAB_REPAIR_THIRD \
-    llmlab_minor llmlab_helm_version llmlab_try llmlab_pod
+    llmlab_minor llmlab_helm_version llmlab_pod
   unset -f llmlab llmlab_helm llmlab_get llmlab_status llmlab_send llmlab_settle llmlab_report llmlab_scores llmlab_case llmlab_both \
     llmlab_access llmlab_objective llmlab_triage
 }

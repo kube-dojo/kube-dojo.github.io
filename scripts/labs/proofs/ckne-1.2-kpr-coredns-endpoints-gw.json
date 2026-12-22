@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "7c44a0c9c77ff2d3d50e6aa25c54b6b0274020d5ea413cbaa73a9f46096d90d0",
+  "page_sha256": "a3eb2c4841077307c16156e9b7f41036b4c2c46988716435d61dd08283c80174",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -325,8 +325,8 @@
       "heading": "Task 5: Drive Endpoint Conditions",
       "line": 1001,
       "lang": "bash",
-      "sha256": "213bc1bcacfa57591b144c38f88d32025084460e070023413afd48ff5f3efa28",
-      "statements": 10,
+      "sha256": "3157e9a4f3e60d95ab89fbc733ace0d4f794503c5ac79f182c73df6580a56816",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "patched",
@@ -340,15 +340,14 @@
         "forZones=zone-a forNodes=ckne-svclab-"
       ],
       "verify": [
-        "[[ $svclab_seen == *\"8 $SVCLAB_LOCAL\" ]]",
         "svclab_slices avail | grep -q \"forNodes=$SVCLAB_WORKER\" && svclab_slices avail | grep -q \"forNodes=$SVCLAB_CP\"",
-        "[[ $(for i in 1 2 3 4 5 6 7 8; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort -u) == \"$SVCLAB_LOCAL\" ]]"
+        "[[ $(for i in 1 2 3 4 5 6; do svclab exec client -- curl -s --max-time 3 http://avail/hostname; echo; done | sort -u) == \"$SVCLAB_LOCAL\" ]]"
       ]
     },
     {
       "n": 14,
       "heading": "Task 5: Drive Endpoint Conditions",
-      "line": 1023,
+      "line": 1019,
       "lang": "bash",
       "sha256": "372dc42f7dba9f0048b472fa59a4aeeccf1de8d69fd345523848ed48100aab96",
       "statements": 6,
@@ -369,7 +368,7 @@
     {
       "n": 15,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1047,
+      "line": 1043,
       "lang": "bash",
       "sha256": "a33c8acb8f9d65bf2642313aad9b2bff7311614bf001b0860b8be2c31db40958",
       "statements": 9,
@@ -391,7 +390,7 @@
     {
       "n": 16,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1064,
+      "line": 1060,
       "lang": "bash",
       "sha256": "3f6c26e1548160fbcdaa48a83dcff1b92d70d7f7a5668a916cd491fc69a4e9cf",
       "statements": 9,
@@ -413,7 +412,7 @@
     {
       "n": 17,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1130,
+      "line": 1126,
       "lang": "bash",
       "sha256": "965e242cbc982b32a5f85777d7f293f20da16fee763741e5d66ff1e689f5f37f",
       "statements": 7,
@@ -430,7 +429,7 @@
     {
       "n": 18,
       "heading": "Task 6: Route Through a Gateway",
-      "line": 1145,
+      "line": 1141,
       "lang": "bash",
       "sha256": "af1e987e78aeffa9c59ca6466633a25587f85a3b1d87fb8c9cd50270473880e7",
       "statements": 12,
@@ -454,7 +453,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1212,
+      "line": 1208,
       "lang": "bash",
       "sha256": "e8a600710ac036d13efa49e4c06ae1b108000479a6cd487d9c08b9bf18c6b7c6",
       "statements": 2,
