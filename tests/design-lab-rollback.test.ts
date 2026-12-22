@@ -3,12 +3,12 @@ import * as live from '../src/components/LabProgress';
 import * as preview from '../src/design-preview/LabProgress';
 
 // If the new design is withdrawn, the live code reads what the new code saved (docs/design/design.md §3).
-let saved: string | null;
+const saved = new Map<string, string>();
 beforeEach(() => {
-  saved = null;
+  saved.clear();
   vi.stubGlobal('localStorage', {
-    getItem: () => saved,
-    setItem: (_key: string, value: string) => { saved = value; },
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => { saved.set(key, value); },
   });
   preview.markStarted('started');
   preview.markCompleted('completed');
@@ -40,7 +40,7 @@ describe('the live code on records of the preview', () => {
 
   it('exports and imports the records (defect class: a backup that the live code cannot read)', () => {
     const backup = live.exportProgress();
-    saved = null;
+    saved.clear();
     expect(live.importProgress(backup)).toBe(4);
     expect(statuses()).toEqual(expected);
   });

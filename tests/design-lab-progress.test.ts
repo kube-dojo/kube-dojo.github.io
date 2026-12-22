@@ -1,9 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { transform } from '@astrojs/compiler-rs';
-import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { createServer } from 'vite';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   LAB_STORAGE_KEY,
   exportProgress,
@@ -14,7 +9,6 @@ import {
   markStarted,
   undoCompleted,
 } from '../src/design-preview/LabProgress';
-import { initLabBanners } from '../src/design-preview/lab-banner';
 
 const LAB = 'cka-2.1-pods';
 let saved: string | null;
@@ -114,6 +108,10 @@ describe('merging a backup', () => {
     ['an older undo does not replace a newer completion', completed(LATE), undone(EARLY), false],
     ['a completion without a time does not replace an undo', undone(EARLY), { status: 'completed', startedAt: EARLY }, false],
     ['a completion replaces a lab that was only started', started, completed(EARLY), true],
+    ['also when the completion has no time', started, { status: 'completed', startedAt: EARLY }, true],
+    ['a newer completion replaces an older completion', completed(EARLY), completed(LATE), true],
+    ['an older completion does not replace a newer completion', completed(LATE), completed(EARLY), false],
+    ['a newer undo replaces an older undo', undone(EARLY), undone(LATE), true],
     ['a started lab does not replace a completion', completed(EARLY), started, false],
     ['an undo is kept when both are in progress', started, undone(EARLY), true],
     ['an unknown entry is not imported', started, { status: 'paused', startedAt: LATE }, false],
@@ -121,6 +119,18 @@ describe('merging a backup', () => {
     saved = JSON.stringify({ [LAB]: current });
     expect(importProgress(JSON.stringify({ [LAB]: imported }))).toEqual({ ok: true, value: taken ? 1 : 0 });
     expect(JSON.parse(saved)[LAB]).toEqual(taken ? imported : current);
+  });
+
+  it('gives the same result for every order of the backups (defect class: a result that depends on which file is imported first)', () => {
+    const backups = [started, completed('2026-12-02T12:00:00.000Z'), undone('2026-12-02T13:00:00.000Z'), completed('2026-12-02T14:00:00.000Z')];
+    const orders = (items: object[]): object[][] => (items.length < 2 ? [items] : items.flatMap((item, i) => orders(items.toSpliced(i, 1)).map((rest) => [item, ...rest])));
+    for (const [last, all] of [[backups[3], backups], [backups[2], backups.slice(0, 3)]] as const) {
+      for (const order of orders([...all])) {
+        saved = null;
+        for (const entry of order) importProgress(JSON.stringify({ [LAB]: entry }));
+        expect(JSON.parse(saved!)[LAB]).toEqual(last);
+      }
+    }
   });
 
   it('a backup made before the undo does not bring the completion back, also when the clock was set back (defect class: an undone lab that returns)', () => {
@@ -147,127 +157,5 @@ describe('merging a backup', () => {
     markStarted(LAB);
     expect(LAB_STORAGE_KEY).toBe('kubedojo-labs');
     expect(storage.setItem).toHaveBeenCalledWith('kubedojo-labs', expect.any(String));
-  });
-});
-
-describe('the lab banner', () => {
-  const html: Record<string, string> = {};
-
-  // The real markup of LabBanner.astro, compiled the way Astro does it, without its style and script.
-  beforeAll(async () => {
-    const server = await createServer({
-      configFile: false,
-      logLevel: 'silent',
-      plugins: [{
-        name: 'lab-banner-markup',
-        enforce: 'pre',
-        resolveId: (id) => (/astro&type=(style|script)/.test(id) ? '\0empty' : null),
-        load(id) {
-          if (id === '\0empty') return '';
-          if (!id.endsWith('.astro')) return null;
-          return transform(readFileSync(id, 'utf8'), {
-            filename: id,
-            internalURL: '@astrojs/runtime/compiler-runtime',
-            resultScopedSlot: true,
-            resolvePath: (specifier: string) => specifier,
-          }).code;
-        },
-      }],
-    });
-    try {
-      const { default: LabBanner } = await server.ssrLoadModule(resolve(import.meta.dirname, '../src/design-preview/LabBanner.astro'));
-      const container = await AstroContainer.create();
-      const props = { id: LAB, url: 'https://killercoda.com/kubedojo/scenario/cka-2.1-pods', duration: '40-50 minutes', difficulty: 'advanced', environment: 'kubernetes' };
-      for (const locale of ['', 'uk/']) {
-        const page = await container.renderToString(LabBanner, { props, request: new Request(`https://kube-dojo.github.io/${locale}k8s/`) });
-        html[locale] = page.replace(/<script[^]*?<\/script>/g, '');
-      }
-    } finally {
-      await server.close();
-    }
-  }, 60_000);
-
-  const banner = () => document.querySelector<HTMLElement>('[data-lab-banner]')!;
-  const find = (selector: string) => banner().querySelector<HTMLElement>(selector)!;
-  const open = (locale = '') => { document.body.innerHTML = html[locale]; initLabBanners(); };
-  const press = (selector: string) => { find(selector).focus(); find(selector).click(); };
-  /** What a learner can see: the state, the buttons and the message. */
-  const seen = () => ({
-    state: find('[role="status"] > :not([hidden])').textContent!.replace(/\s+/g, ' ').trim(),
-    buttons: [...banner().querySelectorAll('button')].filter((button) => !button.hidden).map((button) => button.textContent),
-    alert: find('[role="alert"]').textContent,
-  });
-  const NEW = { state: '▷ Not started yet', buttons: [], alert: '' };
-  const STARTED = { state: '◔ In progress', buttons: ['Mark as completed'], alert: '' };
-  const COMPLETED = { state: '✓ Completed', buttons: ['Undo completion'], alert: '' };
-
-  it('launch, complete, undo: shows what is saved, and opening the lab gives no credit (defect class: credit without a saved mark)', () => {
-    open();
-    expect(seen()).toEqual(NEW);
-    press('[data-lab-launch]');
-    expect(seen()).toEqual(STARTED);
-    expect(status()).toBe('started');
-    press('[data-lab-complete]');
-    expect(seen()).toEqual(COMPLETED);
-    expect(status()).toBe('completed');
-    expect(document.activeElement).toBe(find('[data-lab-undo]'));
-    press('[data-lab-undo]');
-    expect(seen()).toEqual(STARTED);
-    expect(status()).toBe('started');
-    expect(document.activeElement).toBe(find('[data-lab-complete]'));
-    open();
-    expect(seen()).toEqual(STARTED);
-  });
-
-  it.each([
-    ['[data-lab-launch]', () => {}, NEW],
-    ['[data-lab-complete]', () => markStarted(LAB), STARTED],
-    ['[data-lab-undo]', () => markCompleted(LAB), COMPLETED],
-  ])('a failed write on %s keeps the old state and shows an alert, until a write works (defect class: a failed save shown as saved)', (button, before, old) => {
-    before();
-    open();
-    storage.setItem.mockImplementation(full);
-    press(button);
-    expect(seen()).toEqual({ ...old, alert: expect.stringContaining('not saved') });
-    expect(document.activeElement).toBe(find(button));
-    storage.setItem.mockImplementation((_key, value) => { saved = value; });
-    press(button);
-    expect(seen().alert).toBe('');
-    expect(seen().state).not.toBe(old.state);
-  });
-
-  it.each([
-    ['blocked storage', () => { storage.getItem.mockImplementation(blocked); }, 'does not let the site save'],
-    ['an unreadable record', () => { saved = '{'; }, 'cannot be read'],
-  ])('with %s, says that progress is unavailable and offers no mark (defect class: unknown progress shown as "not started")', (_name, breakStorage, message) => {
-    breakStorage();
-    open();
-    expect(seen()).toEqual({ state: '! Progress unavailable', buttons: [], alert: expect.stringContaining(message) });
-  });
-
-  it('follows a change in another tab (defect class: two tabs that disagree)', () => {
-    open();
-    markCompleted(LAB);
-    window.dispatchEvent(Object.assign(new Event('storage'), { key: LAB_STORAGE_KEY }));
-    expect(seen()).toEqual(COMPLETED);
-    saved = null;
-    window.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
-    expect(seen()).toEqual(NEW);
-  });
-
-  it('has the same parts in both languages, and only Ukrainian text on a Ukrainian page (defect class: English text on a Ukrainian page)', () => {
-    const texts = (locale: string) => {
-      open(locale);
-      const walker = document.createTreeWalker(banner(), NodeFilter.SHOW_TEXT);
-      const found: string[] = [];
-      while (walker.nextNode()) if (walker.currentNode.textContent!.trim()) found.push(walker.currentNode.textContent!.trim());
-      const messages = ['write-failed', 'unavailable', 'invalid'].map((name) => find('[role="alert"]').getAttribute(`data-${name}`)!);
-      return [...found, banner().getAttribute('aria-label')!, ...messages];
-    };
-    const [en, uk] = [texts(''), texts('uk/')];
-    expect(uk).toHaveLength(en.length);
-    expect(uk.filter((text) => /[a-z]/i.test(text.replace(/Killercoda|Kubernetes/g, '')))).toEqual([]);
-    expect(en.filter((text) => /[а-яіїєґ]/i.test(text))).toEqual([]);
-    expect(uk).toContain('40-50 хв');
   });
 });

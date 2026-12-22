@@ -117,16 +117,14 @@ export function exportProgress(): LabResult<string> {
   return progress.ok ? ok(JSON.stringify(progress.value, null, 2)) : progress;
 }
 
-const isLater = (a: string | undefined, b: string | undefined) => Date.parse(a ?? '') > Date.parse(b ?? '');
+/** When the lab was last completed or undone; 0 when it was only started, or the time cannot be read. */
+const lastChange = ({ status, completedAt, undoneAt }: LabEntry) => Date.parse((status === 'completed' ? completedAt : undoneAt) ?? '') || 0;
 
-/** Whether an imported entry replaces the saved one: the later of a completion and an undo wins. */
+/** The later change wins, so the order in which backups are imported does not matter. */
 function replaces(imported: LabEntry, saved: LabEntry): boolean {
-  if (imported.status === 'completed') {
-    return saved.status === 'started' && (saved.undoneAt === undefined || isLater(imported.completedAt, saved.undoneAt));
-  }
-  if (imported.undoneAt === undefined) return false;
-  if (saved.status === 'completed') return isLater(imported.undoneAt, saved.completedAt);
-  return saved.undoneAt === undefined || isLater(imported.undoneAt, saved.undoneAt);
+  const [theirs, ours] = [lastChange(imported), lastChange(saved)];
+  // Without times, a completion still beats a lab that was only started, as on the live site.
+  return theirs > ours || (theirs === 0 && ours === 0 && imported.status === 'completed' && saved.status === 'started');
 }
 
 /** Merge a backup into the saved marks. Returns how many labs changed. */
