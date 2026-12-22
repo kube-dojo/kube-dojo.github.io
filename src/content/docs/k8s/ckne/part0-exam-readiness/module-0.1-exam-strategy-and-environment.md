@@ -6,7 +6,7 @@ sidebar:
 ---
 > **Complexity**: `[MEDIUM]` - Exam mechanics, layered triage and pacing under a clock
 >
-> **Time to Complete**: 45-60 minutes for the reading; allow about 40 minutes more for the hands-on drill. Both are unmeasured planning estimates; cluster creation and image pulls are excluded.
+> **Time to Complete**: 45-60 minutes for the reading; allow about 50 minutes more for the hands-on drill. Both are unmeasured planning estimates; cluster creation and image pulls are excluded.
 >
 > **Prerequisites**: CKA-level Kubernetes administration, the [CKNE hub](/k8s/ckne/) and [Part 0 overview](/k8s/ckne/part0-exam-readiness/), [CKA 0.4: kubernetes.io Navigation](/k8s/cka/part0-environment/module-0.4-k8s-docs/) and [CKA 0.5: Exam Strategy - Three-Pass Method](/k8s/cka/part0-environment/module-0.5-exam-strategy/)
 >
@@ -20,7 +20,7 @@ After this module, you will be able to:
 
 - **Execute** the CKNE host workflow for one task: reach the designated host, confirm where you are, raise privileges only where the task needs them, and return to the base system before the next task.
 - **Classify** a networking fault by layer from the exact error a contract check prints, and **choose** the first piece of evidence to collect at that layer.
-- **Diagnose and repair** three stacked faults (DNS, Service endpoints and a node firewall rule) by rerunning one contract check until it passes.
+- **Diagnose and repair** three stacked faults, each in a different layer, by rerunning one contract check until it passes.
 - **Locate** an answer in the allowed resources (the Kubernetes documentation and blog, the Cilium and Istio documentation, the task's Quick Reference and the host's man pages) and **evaluate** whether that source matches the exam cluster's version.
 - **Plan** a three-pass time budget for 15-20 tasks in 2 hours, and **decide** when to stop working on a task and move on.
 
@@ -28,7 +28,7 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-CKNE tasks are networking problems, and a networking problem rarely announces its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has a different owner and a different tool. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, it usually tells you where to start.
+CKNE tasks are networking problems, and a networking problem does not announce its layer. "The client cannot reach the service" can be a Corefile, a Service selector, a kube-proxy rule, a NetworkPolicy, a Gateway route or a firewall rule on one node. Each of those has its own owner and its own first command, as the layer map below shows. If you guess the layer, you spend the task's minutes reading the wrong objects. If you read the error, you can rule layers out before you open anything.
 
 The exam environment has rules of its own. Every task runs on a designated host that you reach over SSH, and the base system you start from has none of the task tools; the CKA and CKAD instructions describe the same host model. The allowed documentation is where CKNE differs from the CKA: it adds the Cilium and Istio sites to the Kubernetes documentation, the Kubernetes Blog and each task's Quick Reference box, and it leaves out the Helm and Gateway API sites that the CKA list includes. None of this is hard, but each of these points can cost you minutes on the day if you meet it there for the first time.
 
@@ -81,7 +81,7 @@ Each task starts on the base system and ends there. The task's infobox gives you
 ```text
   Remote desktop (Firefox for the allowed docs, a Linux terminal)
   +--------------------------------------------------------------------+
-  |  base  (hostname "base"; no kubectl, yq, curl or man)               |
+  |  base  (hostname "base"; no kubectl, yq, curl or man)              |
   |    |                                                               |
   |    |  ssh <host from the task's infobox>                           |
   |    v                                                               |
@@ -228,13 +228,13 @@ flowchart TD
 | Exit code and meaning (`man curl`) | What it tells you | Where to look next |
 |---|---|---|
 | `6` Could not resolve host | A DNS server answered that the name does not exist, or resolution failed outright; nothing below DNS has been tested | The Pod's `/etc/resolv.conf`, the CoreDNS Pods and the `kube-dns` endpoints, then the Corefile |
-| `7` Failed to connect to host | The name resolved, and the connection was turned away straight away | A Service without ready endpoints first, then the Service's ports; also a REJECT rule in a firewall or policy, or no route to the address. Add `-v` to see the kernel's reason, such as `Connection refused` |
+| `7` Failed to connect to host | The name resolved, and the connection was turned away straight away | A Service without ready endpoints first, then the Service's ports; also a REJECT rule in a firewall, or no route to the address. Add `-v` to see the kernel's reason, such as `Connection refused` |
 | `28` Operation timeout | Something did not answer in time, either the DNS lookup or the connection | Rerun with `-v`. No `Trying <address>:<port>...` line: the name never resolved, so treat it as DNS (CoreDNS, its endpoints, or an egress policy or rule that blocks port 53 to `kube-dns`). A `Trying` line: the name resolved and the connection got no reply, so look at the path: a NetworkPolicy, a node firewall rule, a route |
 | `0` with an HTTP status such as 404 or 503 | DNS and TCP both worked | The layer 7 hop: a Gateway route, a mesh rule or the application itself (add `-w '%{http_code}'`) |
 
 The `28` row matters because `--connect-timeout` covers name resolution too: in the man page's words, "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." A DNS fault can therefore end in `28` instead of `6`. Do not rely on the wording of the timeout message to tell the two apart: curl 8.24 has more than one place that reports a timeout before a connection is made, and one of them says `Connection timeout after ... ms` without naming the phase. The verbose output does tell the phases apart, because curl prints its `Trying` line only once it has an address to connect to. In this module's lab, kube-proxy in its iptables mode adds a REJECT rule for a Service with no endpoints, so a client gets exit code `7` straight away rather than a timeout. That is why a refused connection points at the Service first.
 
-The full layer map for CKNE, with the owner and the first command for each layer, looks like this. The drill at the end works through three of its rows, DNS, the Service datapath and the node kernel, in that order:
+The full layer map for CKNE, with the owner and the first command for each layer, looks like this. The drill at the end breaks three of its rows and leaves you to find out which:
 
 | Layer | Owner | Typical symptom | First evidence |
 |---|---|---|---|
@@ -243,7 +243,7 @@ The full layer map for CKNE, with the owner and the first command for each layer
 | Service datapath | kube-proxy, or an eBPF replacement such as Cilium's | Refused or timed-out ClusterIP while the Pod IP works | EndpointSlices, then the proxy's rules (`iptables-save`, `nft list ruleset`, `cilium-dbg service list`) |
 | DNS | CoreDNS | `Could not resolve host` | The Pod's `/etc/resolv.conf`, CoreDNS Pods and endpoints, the Corefile |
 | Policy | NetworkPolicy and CNI-specific policy | Timeouts from some sources only | `k get networkpolicy -A`, policy-verdict flows in Hubble where Cilium runs |
-| Gateway and mesh | Gateway controller, Envoy, Istio | HTTP errors from a proxy; a route not accepted | `status.conditions` on the Gateway and route; `istioctl analyze` |
+| Gateway and mesh | Gateway controller, Envoy, Istio | HTTP errors from a proxy; a route not accepted | `status.conditions` on the Gateway, `status.parents[].conditions` on the route; `istioctl analyze` |
 | Node kernel | Netfilter, routes, interfaces | Timeouts on one path; a growing DROP counter | `iptables -L -n -v`, `ip route get`, a bounded `tcpdump` |
 
 The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) page walks a similar path from the top: "Does the Service exist?", "Any Network Policy Ingress rules affecting the target Pods?", "Does the Service work by DNS name?", "Does the Service work by IP?", "Is the Service defined correctly?", "Does the Service have any EndpointSlices?", "Are the Pods working?", "Is the kube-proxy working?" It is on the allowed list, so you can keep it open as a checklist.
@@ -252,7 +252,7 @@ The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-app
 
 A fix belongs to whatever owns the broken state. If the Corefile is wrong, fix the `coredns` ConfigMap, not the client Pod's DNS settings. If a Service selector is wrong, fix the Service, not the Pod labels that other objects may depend on. The repair in the drill follows that rule three times.
 
-Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect". On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. A restart has its own risk: a new Pod that cannot load the Corefile does not become ready, so watch the rollout, and if it stalls, read the new Pod's logs before you change anything else. Endpoint and proxy-rule updates take a few seconds as well, so rerun the contract until its error changes rather than trusting a single run.
+Some fixes take time to arrive. The Customizing DNS Service page says that after you edit the CoreDNS ConfigMap you should "allow two minutes for your changes to take effect". On an exam clock you can restart the CoreDNS Deployment instead, so that new Pods read the corrected ConfigMap when they start. A restart has its own risk: a new Pod that cannot load the Corefile does not become ready, so watch the rollout, and if it stalls, read the new Pod's logs before you change anything else. Endpoint and proxy-rule updates are not instant either, so rerun the contract until its error changes rather than trusting a single run.
 
 > **Pause and predict:** a contract check returns exit code `28`, and the same request with `-v` shows a `Trying` line for the Service's ClusterIP. You run the same `curl` against one backend Pod's IP and target port from the same client, and it also times out. Which layers can you rule out, and which host do you reach next?
 
@@ -267,7 +267,7 @@ DNS worked: the `Trying` line shows that the name resolved to the ClusterIP, and
 
 ## Pacing: A Three-Pass Budget
 
-Two hours for 15-20 tasks is 6 to 8 minutes per task on average. Networking tasks vary widely: creating a Service is a few commands, while a fault behind two layers can take most of half an hour. [CKA 0.5](/k8s/cka/part0-environment/module-0.5-exam-strategy/) explains the three-pass method; this is a CKNE version of the budget. The numbers are KubeDojo's planning suggestions, not exam rules:
+Two hours for 15-20 tasks is 6 to 8 minutes per task on average. Networking tasks vary widely: creating a Service is a few commands, while a fault behind two layers takes several rounds of evidence and repair. [CKA 0.5](/k8s/cka/part0-environment/module-0.5-exam-strategy/) explains the three-pass method; this is a CKNE version of the budget. The numbers are KubeDojo's planning suggestions, not exam rules:
 
 | Pass | What you do | Cap per task | Aim to finish by |
 |---|---|---|---|
@@ -276,9 +276,11 @@ Two hours for 15-20 tasks is 6 to 8 minutes per task on average. Networking task
 | 3 | Spend the remaining time on the deepest faults, one at a time | What is left | Minute 115 |
 | Last minutes | Start nothing new; rerun the contract checks of tasks you changed in pass 3 | - | Minute 120 |
 
+Five minutes is a ceiling, not a booking. Eighteen tasks at five minutes each would take 90 minutes, so pass 1 fits into 50 only because you leave most of the harder tasks after a minute or two: reach the host, read the task, note its number and the layer you suspect, and `exit`. If minute 50 arrives while some tasks are still unread, do not abandon pass 1. Tighten it: give each unread task about 3 minutes, and keep only what you can finish and verify in that time.
+
 The cap is the decision point. When a task reaches it and the contract still fails, write down the last error and the layer you were in, `exit` to base, and move on. The note matters: in pass 3 you return with a starting point instead of a blank screen. Because the timer cannot be paused, a stuck task costs the same minutes as a solved one.
 
-Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so a task that looks like one command still takes a minute to reach and verify. And documentation lookups on a networking task often span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
+Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so even a task that looks like one command costs you the time to reach the host, verify the result and leave. And documentation lookups on a networking task can span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
 
 ---
 
@@ -299,9 +301,8 @@ Two CKNE-specific costs belong in the budget. Each task has its own SSH round tr
 
 ## Did You Know?
 
-- **The Kubernetes documentation keeps five versions, but only one sits at `kubernetes.io/docs`.** The site's version menu sends older minors to hosts such as `v1-37.docs.kubernetes.io`, which are not on the CKNE allowed list.
-- **The allowed documentation includes its translations.** The Resources Allowed page says the allowance "includes all available language translations", and still recommends English because "Localized documentation may not reflect the latest changes and is not updated with every release."
-- **The Quick Reference box can widen the allowed list for one task.** The Linux Foundation describes it as "links to documentation for various tools that might be needed to solve a task", so a tool's site that is not on the list can still become allowed for one task.
+- **The exam expects tools you have not used.** The Important Instructions say that a CKNE "is expected to complete tasks using unfamiliar tools by relying on help and documentation available in the exam". That is why this module trains the lookup as well as the commands.
+- **You can make room for long output.** The panel that shows the tasks can be resized by dragging the border between it and the remote desktop, and the "+" and "-" buttons on the secure browser's toolbar change the font size in the remote desktop.
 - **Installing a tool on the exam may take more than an install command.** The Exam Technical Instructions warn that "Installation of services and applications included in this exam may require modification of system security policies to successfully complete." If an install of a CNI plugin or a mesh stalls, check what the host's policy allows before you retry it.
 
 ---
@@ -363,14 +364,14 @@ The allowed Cilium link opens the `stable` documentation, which may describe a n
 <details>
 <summary>6. Fifty minutes into the exam you have finished 7 of 18 tasks. Task 8 is a Gateway that returns HTTP 503, you have spent 9 minutes on it, and you suspect the backend Service. What do you do, and what do you write down?</summary>
 
-Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route), then `exit` to base. You are also behind the budget: pass 1 should end at minute 50, and 10 tasks are still unseen. Do not abandon pass 1; tighten it. Skim the remaining tasks with a cap of about 3 minutes each and bank only the ones you can finish and verify at once, which pushes pass 2 later but keeps the cheap points. Protect the last minutes in the budget as planned. In pass 2 you return to Task 8 with a starting point: read the route's `status.conditions` and the backend Service's EndpointSlices first.
+Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route), then `exit` to base. You are also behind the budget: pass 1 should end at minute 50, and 10 tasks are still unseen. Do not abandon pass 1; tighten it. Skim the remaining tasks with a cap of about 3 minutes each and bank only the ones you can finish and verify at once, which pushes pass 2 later but keeps the cheap points. Protect the last minutes in the budget as planned. In pass 2 you return to Task 8 with a starting point: read the route's `status.parents[].conditions` and the backend Service's EndpointSlices first.
 
 </details>
 
 <details>
 <summary>7. Classify each error and name the first evidence to collect: (a) <code>curl: (28)</code> from one namespace and success from another; (b) HTTP 404 with a <code>server: envoy</code> header; (c) a Pod stuck in <code>ContainerCreating</code> with a <code>FailedCreatePodSandBox</code> event.</summary>
 
-(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. Read `k get networkpolicy -n <destination namespace>` and compare its `ingress.from` selectors with the failing source. (b) The Gateway or mesh layer: DNS and TCP worked, and an Envoy-based proxy answered without finding a route, so read the route's `status.conditions`, its hostnames and its path matches. (c) The Pod network: the runtime could not set up the Pod's network, so read the event text, which names the plugin and the error, then the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
+(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. An egress policy in the failing source's namespace can look the same. Read `k get networkpolicy -A`, then compare the `ingress.from` selectors at the destination and any `egress` rules at the source with the failing request. (b) The Gateway or mesh layer: DNS and TCP worked, and the header shows that an Envoy proxy handled the response. Either the proxy found no matching route or the backend itself answered 404, so read the route's `status.parents[].conditions`, its hostnames and its path matches first, then ask the backend directly. (c) The Pod's sandbox, which is where the runtime sets up the Pod network. The event alone does not prove a network fault, so read its message: if it carries an error from a CNI plugin, go to the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
 
 </details>
 
@@ -385,7 +386,7 @@ The Virtual IPs and Service Proxies reference page describes each proxy mode; fo
 
 ## Hands-On Exercise
 
-This drill rehearses the whole contract-first loop on a disposable two-node kind cluster. You deploy a web Service and a client, write a contract check, inject three faults in different layers, and repair them one error at a time while you time each round. A pacing review, a docs lookup drill and a written host routine follow. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
+This drill rehearses the whole contract-first loop on a disposable two-node kind cluster. You deploy a web Service and a client, run a contract check, inject three faults in different layers, and repair them one error at a time while you time each round. The rounds give you hints instead of instructions; the commands are in the last hint. An optional fourth fault, a pacing plan, a docs lookup drill and a written host routine follow. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image. Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -524,7 +525,7 @@ Expected: `deployment.apps/web created`, `service/web created`, `pod/client crea
 
 ### Task 2: Inject Three Faults
 
-Run the next block without studying it; the point of the drill is to find the faults from their symptoms. It changes one setting in each of three layers and starts a timer.
+Run the next block without studying it; the point of the drill is to find the faults from their symptoms. It changes one setting in each of three layers and starts a timer. Its output names what it touched, so run `clear` before you go on.
 
 <details>
 <summary>Fault-injection block (open it, run it, and read it only after the drill)</summary>
@@ -540,20 +541,39 @@ drill -n kube-system wait --for=delete "${drill_old[@]}" --timeout=120s
 drill_t0=$SECONDS
 ```
 
+Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by `pod/coredns-... condition met` for each old CoreDNS Pod that was still terminating, or no output if they were already gone. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
+
 </details>
 
-Expected: `service/web patched`, no output from `docker exec`, `configmap/coredns replaced`, and a CoreDNS rollout that restarts and completes, followed by `pod/coredns-... condition met` for each old CoreDNS Pod that was still terminating, or no output if they were already gone; hosted runs have shown both. The block waits for those old Pods to be gone because they would otherwise keep answering with the previous Corefile for a few seconds, and the drill should show one fault at a time.
+### Task 3: Round 1
 
-### Task 3: Round 1 - Read the First Error
-
-Run the contract and read the error and the exit code before you do anything else.
+Goal: make the contract's first error change. Run the contract, and read the error and the exit code before you do anything else.
 
 ```bash
 drill_contract; drill_rc=$?
 echo "Round 1 contract exit code: $drill_rc"
 ```
 
-The block keeps the exit code in `drill_rc` and prints it. Expected: the contract fails either with exit code `6` (`curl: (6) Could not resolve host: web`), if the lookups come back quickly as names that do not exist, or within about five seconds with exit code `28` and a timeout message, if they do not finish in time. The hosted runs on 2026-12-21 gave exit code `28` with `curl: (28) Connection timeout after 5001 ms` (the milliseconds vary slightly from run to run). Either way, do not guess the layer from the code alone. The first command below repeats the request with `-v` and keeps only the lines that show how far curl got; then the block collects the DNS evidence from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile.
+The block keeps the exit code in `drill_rc` and prints it. Now work the loop yourself. Write down the layer you suspect, the first evidence you would collect there, and who owns the setting you would change. Collect that evidence, repair the fault, and run `drill_recheck <code>` with the exit code you saw. Open the hints one at a time, and only when you are stuck.
+
+<details>
+<summary>Hint 1: which layer?</summary>
+
+The contract fails either with exit code `6` (`curl: (6) Could not resolve host: web`), if the lookups come back quickly as names that do not exist, or within about five seconds with exit code `28` and a timeout message, if they do not finish in time. A hosted run of this lab gave exit code `28` with `curl: (28) Connection timeout after 5001 ms` (the milliseconds can differ). Do not guess the layer from the code alone: repeat the request with `-v` and look for a `Trying` line. The table in [From error to layer](#from-error-to-layer) says what its absence means.
+
+</details>
+
+<details>
+<summary>Hint 2: which evidence?</summary>
+
+Work from the client outward: the client's resolver settings, the CoreDNS Pods, the `kube-dns` endpoints and the Corefile. Most of what you read will look healthy. Compare the names the client asks for with the names CoreDNS is configured to serve.
+
+</details>
+
+<details>
+<summary>Hint 3: the commands</summary>
+
+The first command repeats the request with `-v` and keeps only the lines that show how far curl got. The others collect the evidence in the order of Hint 2.
 
 ```bash
 drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep -E 'Trying|timeout|timed out|resolve'
@@ -563,14 +583,19 @@ drill -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
 drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'
 ```
 
-> **Pause and predict:** the verbose run printed no `Trying` line, so curl never got an address. The CoreDNS Pods are `Running` and ready, and `kube-dns` has endpoints. Compare the search domains in the client's `/etc/resolv.conf` with the zone on the `kubernetes` line of the Corefile. What does CoreDNS do with a query for `web.drill.svc.cluster.local`?
+</details>
+
+> **Pause and predict:** before you repair anything, say in one sentence which setting is wrong. Every Pod involved is `Running` and ready. Why does that not help the client?
 
 <details>
-<summary>Reveal the answer</summary>
+<summary>Check your diagnosis</summary>
 
-The client's search list starts with `drill.svc.cluster.local`, but the Corefile's `kubernetes` plugin serves the zone `cluster.lokal`. No Kubernetes zone covers `cluster.local`, so CoreDNS passes the query to its `forward` plugin, and the upstream resolver knows nothing about `cluster.local` names. No search expansion produces an address, whether the lookups end quickly with "does not exist" or run past curl's five seconds, so curl never reaches the point of trying a connection. The DNS service is up; its configuration answers for the wrong domain. A running, ready DNS Pod tells you the server works, not that it serves the right zone.
+The verbose run printed no `Trying` line, so curl never got an address. The CoreDNS Pods are `Running` and ready, and `kube-dns` has endpoints. The client's search list starts with `drill.svc.cluster.local`, but the Corefile's `kubernetes` plugin serves the zone `cluster.lokal`. No Kubernetes zone covers `cluster.local`, so CoreDNS passes the query to its `forward` plugin, and the upstream resolver knows nothing about `cluster.local` names. No search expansion produces an address, whether the lookups end quickly with "does not exist" or run past curl's five seconds, so curl never reaches the point of trying a connection. The DNS service is up; its configuration answers for the wrong domain. A running, ready DNS Pod tells you the server works, not that it serves the right zone.
 
 </details>
+
+<details>
+<summary>Check your repair</summary>
 
 Fix the Corefile at its owner, the `coredns` ConfigMap, then restart CoreDNS so the new Pods read it straight away, wait until the old Pods are gone, and rerun the contract until the DNS error is gone. The wait matters: until an old Pod has gone, it can still answer a query from the broken Corefile, so one good answer would not prove that the next lookup works. `drill_recheck 6 28` waits while the contract still fails with either code the DNS fault produced:
 
@@ -586,9 +611,32 @@ echo "Round 1 finished at $((SECONDS - drill_t0)) seconds"
 
 On the exam you would make the same change with `k -n kube-system edit configmap coredns`. Expected: the contract still fails, but the error has changed to `curl: (7) Failed to connect to web:80 ...: Could not connect to server` with `command terminated with exit code 7`. That is progress: the name now resolves, and you are one layer further down.
 
-### Task 4: Round 2 - The Service Layer
+If the first error stays, check your repair before you look for another fault. An old CoreDNS Pod may still be answering, or a new one may not be ready: list both with `drill -n kube-system get pods -l k8s-app=kube-dns`, and read the logs of a Pod that does not become ready.
 
-Exit code `7` came back at once, and curl's message, `Could not connect to server`, does not say why. Rerun the contract once with `-v`, which prints the reason the kernel gave for the failed connection, then collect the Service-layer evidence: the Service and its selector, its EndpointSlices, the Pods' labels, and the rule kube-proxy wrote for this Service on the client's node.
+</details>
+
+### Task 4: Round 2
+
+The error changed, so the first repair landed and you are looking at a different fault. Work the loop again: name the layer, collect its evidence, repair the fault at its owner, and run `drill_recheck <code>`.
+
+<details>
+<summary>Hint 1: which layer?</summary>
+
+Exit code `7` came back at once, and curl's message, `Could not connect to server`, does not say why. Rerun the contract once with `-v`, which prints the reason the kernel gave for the failed connection. An immediate refusal is an answer: something turned the connection away. Ask what a Service needs before it has anywhere to send traffic.
+
+</details>
+
+<details>
+<summary>Hint 2: which evidence?</summary>
+
+Read the Service and its selector, its EndpointSlices, and the labels on the Pods it should select. Then read what kube-proxy wrote for this Service on the client's node.
+
+</details>
+
+<details>
+<summary>Hint 3: the commands</summary>
+
+The first command shows the reason for the refusal. The others collect the evidence in the order of Hint 2.
 
 ```bash
 drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1 | grep 'failed:'
@@ -598,7 +646,17 @@ drill get pods -l app=web --show-labels -o wide
 docker exec "$DRILL_CP" iptables-save -t filter | grep 'drill/web'
 ```
 
-Expected: a verbose line that ends in `failed: Connection refused`, so something actively refused the connection rather than dropping it. The Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints (`<unset>` in the ENDPOINTS column), the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` with the target `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
+</details>
+
+<details>
+<summary>Check your diagnosis</summary>
+
+The verbose line ends in `failed: Connection refused`, so something actively refused the connection rather than dropping it. The Service's selector is `app=web-v2`, its EndpointSlice lists no endpoints (`<unset>` in the ENDPOINTS column), the two `web` Pods are `Running` with the label `app=web`, and the node's filter table holds a rule commented `drill/web has no endpoints` with the target `-j REJECT`. That REJECT rule is why the client was refused at once instead of timing out. The Pods were healthy all along; the Service did not select them.
+
+</details>
+
+<details>
+<summary>Check your repair</summary>
 
 Fix the selector on the Service, which owns it, and rerun the contract until the refusal is gone:
 
@@ -611,9 +669,44 @@ echo "Round 2 finished at $((SECONDS - drill_t0)) seconds"
 
 Expected: `service/web patched`, a contract that still fails, now with `curl: (28)` and `command terminated with exit code 28` after about five seconds, and an EndpointSlice that lists the two `web` Pods. The name resolves and the Service has endpoints, so something on the path now drops the traffic.
 
-### Task 5: Round 3 - Narrow It to a Node
+</details>
 
-Exit code `28` again, but this time DNS is not in doubt: round 1 fixed it, and round 2's verbose line showed curl connecting to the Service's ClusterIP, so the name resolves. Nothing answered the connection. First rule out the Service translation by going around it: send the request straight to one `web` Pod's IP and target port. Then read which node runs that Pod.
+<details>
+<summary>After the repair: one more question</summary>
+
+**Pause and predict:** suppose the selector had been right, but neither `web` Pod had passed its readiness probe. What would the client have seen, and which command would tell that fault from the one you just repaired? Answer before you open the next reveal.
+
+</details>
+
+<details>
+<summary>Reveal the answer to that question</summary>
+
+The client would have seen the same refusal. By default kube-proxy sends traffic only to ready endpoints, so a Service whose endpoints are all unready is treated like a Service without endpoints. The evidence differs: the EndpointSlice would list both Pod addresses with the condition `ready: false`, which `drill get endpointslices -l kubernetes.io/service-name=web -o yaml` shows, and `drill get pods` would show `0/1` in the READY column. The owner would be the Pod or its probe, not the Service.
+
+</details>
+
+### Task 5: Round 3
+
+Exit code `28` is back, but this is not round 1 again. Work the loop once more, and before you collect anything, write down what the last two rounds have already ruled out.
+
+<details>
+<summary>Hint 1: which layer?</summary>
+
+DNS is not in doubt: round 1 fixed it, and round 2's verbose line showed curl connecting to the Service's ClusterIP, so the name resolves. This time nothing answered the connection. Find out whether the Service translation is involved by going around it.
+
+</details>
+
+<details>
+<summary>Hint 2: which evidence?</summary>
+
+Send the request straight to one `web` Pod's IP and target port, and read which node runs that Pod. If the direct request fails too, the fault is below the Service, on the way to that Pod, so the next evidence comes from the node. The layer map names the tools that count packets there.
+
+</details>
+
+<details>
+<summary>Hint 3: the commands</summary>
+
+First go around the Service:
 
 ```bash
 DRILL_POD_IP=$(drill get pods -l app=web -o jsonpath='{.items[0].status.podIP}')
@@ -621,20 +714,25 @@ drill get pods -l app=web -o wide
 drill exec client -- curl -sS --connect-timeout 5 "http://$DRILL_POD_IP:8080/hostname"
 ```
 
-Expected: both `web` Pods run on the worker, and the direct request also fails with `curl: (28)` and `command terminated with exit code 28`. The fault is below the Service, on the way to the worker's Pods, so the next evidence comes from that node. On the exam this is `ssh <worker host>` and `sudo iptables ...`; in the lab, `docker exec` runs the same command on the worker node as root.
+Expected: both `web` Pods run on the worker, and the direct request also fails with `curl: (28)` and `command terminated with exit code 28`. The fault is below the Service, on the way to the worker's Pods, so read the worker's rules and counters. On the exam this is `ssh <worker host>` and `sudo iptables ...`; in the lab, `docker exec` runs the same command on the worker node as root.
 
 ```bash
 docker exec "$DRILL_WORKER" iptables -L FORWARD -n -v --line-numbers
 ```
 
-> **Pause and predict:** in the `FORWARD` chain, which line would you expect to explain the timeouts, and what in its counters confirms that it is matching your traffic?
+</details>
+
+> **Pause and predict:** you have found something on the path that could explain the timeouts. What would prove that it is dropping your requests, and is not just sitting there?
 
 <details>
-<summary>Reveal the answer</summary>
+<summary>Check your diagnosis</summary>
 
-Line 1: a `DROP` rule for `tcp dpt:8080`, the web Pods' target port, with a `pkts` count above zero. Cross-node Pod traffic is routed through the worker, so it passes the `FORWARD` chain, and this rule sits before every rule that kube-proxy and kind's network plugin added. The packet counter is what turns a suspicion into evidence: it grows each time you rerun the contract. If the counter stayed at zero, the traffic would be dropped somewhere else and you would capture on the node next.
+Line 1 of the worker's `FORWARD` chain is a `DROP` rule for `tcp dpt:8080`, the web Pods' target port, with a `pkts` count above zero. Cross-node Pod traffic is routed through the worker, so it passes the `FORWARD` chain, and this rule sits before every rule that kube-proxy and kind's network plugin added. The packet counter is what turns a suspicion into evidence: it grows each time you rerun the contract. If the counter stayed at zero, the traffic would be dropped somewhere else and you would capture on the node next.
 
 </details>
+
+<details>
+<summary>Check your repair</summary>
 
 Remove the rule on the node that holds it, then rerun the contract until the timeout is gone:
 
@@ -644,7 +742,11 @@ drill_recheck 28
 echo "Round 3 finished at $((SECONDS - drill_t0)) seconds"
 ```
 
-Expected: the contract passes and prints the name of a `web-...` Pod, followed by the elapsed time. One contract, three errors, three layers: DNS, then the Service, then a node. Each fix changed the error, which is how you knew the fix landed and that the next problem was a different one.
+Expected: the contract passes and prints the name of a `web-...` Pod, followed by the elapsed time.
+
+</details>
+
+One contract, three errors, three layers. Each repair changed the error, which is how you knew that it had landed and that the next problem was a different one.
 
 <details>
 <summary>Solution notes for Tasks 3 to 5</summary>
@@ -653,38 +755,119 @@ The order came from the errors, not from a fixed checklist. Exit code `6`, or `2
 
 </details>
 
-### Task 6: Pacing Review
+### Stretch: One More Fault (Optional)
 
-Compare your round times with the budget. Each round here involved one layer, roughly a pass 1 or pass 2 repair on the exam.
+This round has no hints. The task now has a second requirement: "Only Pods labelled `role=frontend` may reach the `web` Pods, and that restriction must stay in force." Run the block without studying it, then work the loop until the contract passes and both requirements hold.
+
+<details>
+<summary>Fault-injection block (open it, run it, and read it only after the round)</summary>
+
+```bash
+drill apply -f - <<EOF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-allow-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: frontend
+    ports:
+    - protocol: TCP
+      port: 8080
+EOF
+drill_recheck 0
+```
+
+Expected: `networkpolicy.networking.k8s.io/web-allow-frontend created`, then a contract that fails with `curl: (28)` and `command terminated with exit code 28`.
+
+</details>
+
+<details>
+<summary>Compare your round</summary>
+
+```bash
+drill get networkpolicy
+drill describe networkpolicy web-allow-frontend
+drill get pod client --show-labels
+drill label pod client role=frontend
+drill_recheck 28
+```
+
+Expected: the policy selects `app=web` and admits only Pods labelled `role=frontend`, the client has no such label, and after `pod/client labeled` the contract prints the name of a `web-...` Pod.
+
+The symptom is round 3's, exit code `28`, but the owner is not. You removed the DROP rule yourself, so the next owner on the path to the Pod is policy, and listing the policies costs one command. Deleting the policy would also make the contract pass, and it would break the second requirement. The policy already says who may connect, so the repair is to give the client the label it asks for.
+
+</details>
+
+**The loop carries over to the layers this drill did not break.** Only the contract and the evidence change: a Gateway task starts from an HTTP status and the route's `status.parents[].conditions`, and a Pod stuck in `ContainerCreating` starts from its events. Choose the Pod network row or the Gateway and mesh row of the [layer map](#from-error-to-layer). Write down the contract check you would run for it, the error you would expect, and the first command you would type. Then compare your answer with the lesson for that layer: [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) for the Pod network, or [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for the Gateway.
+
+### Task 6: Pacing Review and Plan
+
+Compare your round times with the budget. The drill's timer starts at the fault injection and keeps running, so subtract the previous round's time to get the length of rounds 2 and 3. Each round here involved one layer, roughly a pass 1 or pass 2 repair on the exam.
 
 | Round | Your time | Target |
 |---|---|---|
-| 1: DNS | | About 5 minutes, from the first error to the changed error |
-| 2: Service | | About 3 minutes |
-| 3: Node | | About 5 minutes, including the node round trip |
+| 1 | | About 5 minutes, from the first error to the changed error |
+| 2 | | About 3 minutes |
+| 3 | | About 5 minutes, including the node round trip |
 
 If a round took more than twice its target, find where the minutes went: reading the error, choosing the evidence, or finding the fix. Repeat the drill (Cleanup, then Setup) until each round fits. The targets are KubeDojo's suggestions for practice, not exam rules.
+
+Now plan a whole exam. The numbers are invented for the exercise. You have 18 tasks. Nine look like quick tasks of about 4 minutes each, six need about 8 minutes each, and three are deep faults you cannot size. Reading and noting a task you leave for later costs about 1.5 minutes. Write down when each pass ends and how much time is left for the deep faults. Then decide: it is minute 72, you are 11 minutes into one of the 8-minute tasks, and its contract still fails with the same error. What do you do?
+
+<details>
+<summary>Hint</summary>
+
+Pass 1 pays for two things: the quick tasks you solve and the notes on the nine tasks you leave. Compare each pass with the budget table before you move on to the next one.
+
+</details>
+
+<details>
+<summary>Compare your plan</summary>
+
+Pass 1 takes 9 x 4 = 36 minutes of solving and 9 x 1.5 = 13.5 minutes of notes, so it ends at about minute 50. Pass 2 takes 6 x 8 = 48 minutes and ends at about minute 98. That leaves 17 minutes until minute 115 for three deep faults, which is enough for one or perhaps two, so choose the one whose layer you already named.
+
+At minute 72, stop. Eleven minutes is past the pass 2 cap of about 10, and an unchanged error means that the last repair did not land or was in the wrong layer. Note the error and the layer, `exit`, and take the next task. Staying would spend the time of a task you know how to finish on one you do not.
+
+</details>
 
 ### Task 7: Docs Lookup Drill
 
 Do these lookups in a browser, using only the allowed sources and the man page, and give yourself about one minute each. Write down the page and the answer before you open the solution.
 
-1. On `kubernetes.io/docs`, find the default Corefile. Which plugin reloads a changed Corefile, and how long does the page say to allow?
+1. On `kubernetes.io/docs`, find how to make CoreDNS log the queries it receives. Which plugin do you add, and on which page did you find it?
 2. On `kubernetes.io/docs`, find which EndpointSlice condition is a shortcut for "`serving` and not `terminating`".
-3. On the Kubernetes Blog, find the release announcement for the exam's Kubernetes minor, then its section on deprecations and removals. Name one networking item in it.
+3. On the Kubernetes Blog, find the post about the nftables mode for kube-proxy. Which kernel version does it say that mode needs?
 4. In the Cilium documentation, find the command the troubleshooting guide runs inside a Cilium agent Pod to check its health.
 5. In the Istio documentation, find the diagnostic tool that checks your mesh configuration for problems.
-6. In `man curl`, find the meaning of exit code `28`. (Locally, use your own `man curl`; on the exam it is on every host.)
+6. In `man curl`, find the option that limits the time of the whole transfer, not only the connection phase. (Locally, use your own `man curl`; on the exam it is on every host.)
+7. On `kubernetes.io/docs`, open the Virtual IPs and Service Proxies page and find the feature-state note about NodePort Services on `127.0.0.1` in nftables mode. Compare it with the server version that `drill version` prints. Which state is the feature in on this cluster, and where does the documentation say so?
+
+<details>
+<summary>Hint: where to start</summary>
+
+Choose the area before you search. For a procedure, such as question 1, start under Tasks; for an object or a component, such as questions 2 and 7, start under Concepts or Reference. Search the site for the object's exact name, open one result, and use `Ctrl+F` for the word from the question. The blog is ordered by date.
+
+</details>
 
 <details>
 <summary>Answers</summary>
 
-1. [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/): the `reload` plugin; "allow two minutes for your changes to take effect".
+1. The `log` plugin, on [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/).
 2. [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/): `ready`, which the page calls "essentially a shortcut for checking "`serving` and not `terminating`"".
-3. The answer depends on the exam's minor; work back through the blog's posts by date to its announcement. For the announcement in the Version Snapshot, the section "Deprecations, removals and community updates" includes "Deprecating kube-proxy's support for ipvs mode" and "Deprecation of kube-dns", which concerns the older DNS add-on, not the `kube-dns` Service that CoreDNS answers behind.
+3. [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/): "currently it requires a 5.13 or newer kernel".
 4. [Cilium Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/): `cilium-dbg status`, run in the agent Pod.
 5. [Istio Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/): "Diagnose your Configuration with Istioctl Analyze", which uses `istioctl analyze`.
-6. "Operation timeout", in the exit-code section of the man page.
+6. `--max-time`, or `-m`.
+7. Alpha, and off by default. On 2026-12-22 the note on [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) said "Beta since Kubernetes v1.38; enabled by default", but this cluster's server is `v1.37.0`. The [feature gates](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) page lists every stage of `KubeProxyNFTablesLocalhostNodePorts`: Alpha and off in 1.37, Beta and on from 1.38. A feature-state note tells you when the current state began, not when the feature first appeared, so check the gate's history before you decide that a feature is missing or on. <!-- exam-version-literal: example 1.37 1.38 -->
 
 </details>
 
@@ -696,6 +879,13 @@ kind has no SSH hosts, so practise the host routine in writing, then in the Kill
 - Task 5, infobox `ssh cluster2-controlplane`: "In namespace `shop`, make Pod `client` reach Service `web` by name on port 80."
 
 Write every command you would type from the moment Task 4 starts on `base` until Task 5's contract passes and you are back on `base`. Mark which commands need root, and how you get it.
+
+<details>
+<summary>Hint</summary>
+
+Both tasks have the same frame: reach the host, confirm where you are, do the work, check the result, and leave. Only reading netfilter rules and writing outside your home directory can need root.
+
+</details>
 
 <details>
 <summary>Compare your routine</summary>
@@ -710,6 +900,7 @@ Write every command you would type from the moment Task 4 starts on `base` until
 | `base` | `hostname` | Prints `base` |
 | `base` | `ssh cluster2-controlplane` | From Task 5's infobox |
 | `cluster2-controlplane` | `hostname` | Confirm the host |
+| `cluster2-controlplane` | `k get nodes` | Confirm which cluster `k` talks to |
 | `cluster2-controlplane` | `k -n shop exec client -- curl -sS --connect-timeout 5 http://web/` | The contract, first |
 | `cluster2-controlplane` | ... | Triage from the error, fix, rerun the contract |
 | `cluster2-controlplane` | `exit` | Back to `base` |
@@ -720,13 +911,13 @@ Two commands need root on Task 4: reading the netfilter rules and writing under 
 
 ### Success Criteria
 
-- [ ] Wrote the contract check and showed that it passes on the healthy cluster before injecting faults.
-- [ ] Named the layer from each exit code (`6`, `7`, `28`) before collecting evidence, and collected that layer's evidence.
+- [ ] Ran the contract check on the healthy cluster and saw it pass before you injected faults.
+- [ ] Wrote down the layer you suspected in each round before you collected evidence, and collected that layer's evidence.
 - [ ] Fixed each fault at its owner: the `coredns` ConfigMap, the `web` Service's selector and the worker's `FORWARD` rule.
 - [ ] Used the direct Pod IP request to rule out the Service layer, and the rule's packet counter to confirm the node fault.
-- [ ] Recorded your round times and compared them with the budget.
+- [ ] Recorded your round times, compared them with the budget, and planned three passes for an 18-task exam.
 - [ ] Wrote a two-task host routine that never nests SSH and uses root only where a command needs it.
-- [ ] Answered the six lookups from the allowed sources and the man page.
+- [ ] Answered the seven lookups from the allowed sources and the man page, and checked one documented feature against the cluster's version.
 
 ### Cleanup
 
@@ -775,9 +966,9 @@ Expected: kind prints `Deleting cluster "ckne-drill-..."`, then the `Removed kin
 
 ## Sources
 
-All sources were checked on 2026-12-21. Lab observations come from hosted runs of this module's drill through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-0.1-exam-strategy-drill.json`, checks the stated results on every run.
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's drill through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-0.1-exam-strategy-drill.json`, checks the stated results on every run.
 
-- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; the featured tools, introduced as "examples of what may be included in the CKNE exam", and "you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies"; the Exam Technical Instructions (do not reboot `base`; "Use Ctrl+Alt+W instead of Ctrl+W." with "Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome."; `Ctrl+Shift+C` and `Ctrl+Shift+V`; the prohibited INSERT key and `i`; "Installation of services and applications included in this exam may require modification of system security policies to successfully complete."); "the secure browser is Chrome-based"; the CKNE Exam Environment tab ("You must complete each task in this exam on a designated `host`.", the infobox, `exit` to `base`, "Nested ssh is not supported", `sudo -i`, `sudo` at any time, the four preinstalled tools, the bare `base` system, the sentence giving the environment's Kubernetes version (recorded in `docs/pins/kubernetes.yaml`), and alignment "within approximately 4 to 8 weeks of the K8s release date"); `Ctrl+F` for Find in Page in Firefox; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."
+- [Linux Foundation: Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — "The exams consist of 15-20 performance-based tasks."; "Candidates have 2 hours to complete the CKNE exam."; a CKNE "is expected to complete tasks using unfamiliar tools by relying on help and documentation available in the exam"; the featured tools, introduced as "examples of what may be included in the CKNE exam", and "you will NOT be tested on deep, tool-specific knowledge unless it is referenced in the domains and competencies"; the Exam Technical Instructions (do not reboot `base`; "Use Ctrl+Alt+W instead of Ctrl+W." with "Ctrl+W is a keyboard shortcut that will close the current tab in Google Chrome."; `Ctrl+Shift+C` and `Ctrl+Shift+V`; the prohibited INSERT key and `i`; "Installation of services and applications included in this exam may require modification of system security policies to successfully complete."); "the secure browser is Chrome-based"; the CKNE Exam Environment tab ("You must complete each task in this exam on a designated `host`.", the infobox, `exit` to `base`, "Nested ssh is not supported", `sudo -i`, `sudo` at any time, the four preinstalled tools, the bare `base` system, the sentence giving the environment's Kubernetes version (recorded in `docs/pins/kubernetes.yaml`), and alignment "within approximately 4 to 8 weeks of the K8s release date"); `Ctrl+F` for Find in Page in Firefox; the resizable Content Panel and the font-size buttons; "Candidates are not allowed to have other applications or browser windows running except the one on which the Exam is being shown."
 - [Linux Foundation: Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — "Use the browser within the VM to access the following"; the Kubernetes documentation (with the search note), Kubernetes Blog, Cilium documentation (linked to `/en/stable`) and Istio documentation; the Quick Reference box and its "links to documentation for various tools that might be needed to solve a task"; documents under `/usr/share`; distribution packages; "This includes all available language translations", the English version recommended "as it is the most up-to-date", and "Localized documentation may not reflect the latest changes and is not updated with every release." The same page's CKA and CKAD section lists the Helm documentation and "CKA only: Gateway API Documentation".
 - [Linux Foundation: Important Instructions: CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) — the same designated-host model: "You must complete each task in this exam on a designated `host`.", "Nested ssh is not supported" and the bare `base` system.
 - [Linux Foundation: Frequently Asked Questions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ckne) — "a score of 67% or above must be earned to pass"; "exams are scored automatically" with a score report within 24 hours; the Killer.sh simulator "allowing you to experience the exam environment", two attempts per registration and 36 hours of access each.
@@ -785,16 +976,17 @@ All sources were checked on 2026-12-21. Lab observations come from hosted runs o
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — the five domains and the competencies that name `iptables`, `ip`, `tcpdump`, kube-proxy, CoreDNS and the Gateway API.
 - [Kubernetes Documentation home](https://kubernetes.io/docs/home/) — the version menu, "documentation for the current and previous 4 versions of Kubernetes", and older minors on `vX-YY.docs.kubernetes.io` hosts.
 - [Kubernetes: Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the section headings quoted in Contract-First Triage, in page order.
-- [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints.
+- [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — checking the local `resolv.conf`, the DNS Pods, the DNS Service and its endpoints, and adding the `log` plugin to see queries.
 - [Kubernetes: Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the default Corefile with `kubernetes cluster.local in-addr.arpa ip6.arpa`, the `reload` plugin and "allow two minutes for your changes to take effect".
 - [Kubernetes: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the `ready`, `serving` and `terminating` conditions.
-- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with a timeline that the 2026-11-16 blog post below revises.
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the kube-proxy modes, with `iptables` the Linux default; the IPVS proxy mode marked deprecated in its feature-state note, with a timeline that the 2026-11-16 blog post below revises; the feature-state note for NodePort Services on `127.0.0.1` in nftables mode; [Feature Gates](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — the stages of `KubeProxyNFTablesLocalhostNodePorts`.
+- [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — a policy selects Pods with `podSelector` and allows sources with `ingress.from`; [kind v0.24.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0) — "Out-of-the-box support for network policy".
 - [Kubernetes: Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/) — the concept page, which links to `gateway-api.sigs.k8s.io`.
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/) — `source <(kubectl completion bash)` with "bash-completion package should be installed first"; "You can also use a shorthand alias for kubectl that also works with completion", `alias k=kubectl` and `complete -o default -F __start_kubectl k`.
 - [Kubernetes Blog](https://kubernetes.io/blog/) — posts by date; [Kubernetes v1.37: Garhwal](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (2026-08-26), with its section "Deprecations, removals and community updates", the items "Deprecation of kube-dns" and "Deprecating kube-proxy's support for ipvs mode", the rationale, "now log a deprecation warning on startup", and the `kube-proxy` ConfigMap check, including "By v1.40, ipvs mode for kube-proxy is expected to be disabled by default" and "By v1.43, support for ipvs mode would be removed entirely"; [Scheduling the removal of the kube-proxy IPVS backend](https://kubernetes.io/blog/2026/11/16/ipvs-removal/) (2026-11-16): "now plan to remove it in Kubernetes 1.40"; [NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) (2025-02-28). <!-- exam-version-literal: example 1.37 1.40 1.43 -->
 - [Cilium: Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/) — `cilium-dbg status` run in the context of the agent Pod. The [`stable` documentation home](https://docs.cilium.io/en/stable/) has the page title "Welcome to Cilium's documentation! — Cilium 1.20.6 documentation". <!-- exam-version-literal: example 1.20 -->
 - [Istio: Diagnostic Tools](https://istio.io/latest/docs/ops/diagnostic-tools/) — "Diagnose your Configuration with Istioctl Analyze"; the [Istio documentation](https://istio.io/latest/docs/) labels its current release in the version menu.
-- [curl man page](https://curl.se/docs/manpage.html) — exit codes `6` "Could not resolve host.", `7` "Failed to connect to host.", `28` "Operation timeout."; `--connect-timeout` "only limits the connection phase", and "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." curl 8.24.0 source: [`lib/cf-ip-happy.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-ip-happy.c) reports a timeout in its connect filter as "Connection timeout after ... ms", and [`lib/multi.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/multi.c) has a separate "Resolving"/"Connection" "timed out after" message; [`lib/cf-socket.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-socket.c) prints the verbose "Trying ..." line when it starts a connection to an address, and the "connect to ... failed:" line with the system error.
+- [curl man page](https://curl.se/docs/manpage.html) — exit codes `6` "Could not resolve host.", `7` "Failed to connect to host.", `28` "Operation timeout."; `--max-time`; `--connect-timeout` "only limits the connection phase", and "The connection phase is usually considered complete when the DNS lookup and requested TCP, TLS or QUIC handshakes are done." curl 8.24.0 source: [`lib/cf-ip-happy.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-ip-happy.c) reports a timeout in its connect filter as "Connection timeout after ... ms", and [`lib/multi.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/multi.c) has a separate "Resolving"/"Connection" "timed out after" message; [`lib/cf-socket.c`](https://github.com/curl/curl/blob/curl-8_24_0/lib/cf-socket.c) prints the verbose "Trying ..." line when it starts a connection to an address, and the "connect to ... failed:" line with the system error.
 - [agnhost netexec](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname` endpoint and the `--http-port` flag the drill's web Pods use.
 - [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/) — the default network plugin and the default `iptables` kube-proxy mode.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the CKNE exam pin and the `kindest/node:v1.37.0` digest the drill uses.
