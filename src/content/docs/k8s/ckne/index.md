@@ -68,7 +68,7 @@ All required certifications must be active at the same time. If you will not hol
 
 | Part | Covers | Exam weight | Status |
 |---|---|---|---|
-| [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; Module 0.1 in progress |
+| [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) published, not yet accepted |
 | [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
 | Part 2: Advanced Traffic Management | Domain 3 | 20% | Unpublished |
 | Part 3: Network Security, Observability & Mock Exam | Domains 4 and 5, plus a timed rehearsal | 40% | Unpublished |
