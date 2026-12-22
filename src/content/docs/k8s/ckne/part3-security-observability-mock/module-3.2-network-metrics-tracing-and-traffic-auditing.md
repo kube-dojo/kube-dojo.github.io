@@ -1420,7 +1420,7 @@ Look for a `server` bar that starts early and a `client` bar of the same service
 <details>
 <summary>Hint 2: what happens without a proxy</summary>
 
-An application does one thing with the network before it calls another service by name. Ask the flow log for that traffic: `obslab_hubble observe --from-pod shop/<service> --port <port> --last 12`.
+An application does one thing with the network before it calls another service by name. Ask the flow log for that traffic: `obslab_hubble observe --from-pod shop/<service> --port <port> --last 12`. Hubble's buffer keeps only the last few minutes, so send new traffic with `obslab_shop 5` first.
 
 </details>
 
@@ -1431,6 +1431,7 @@ An application does one thing with the network before it calls another service b
 OBSLAB_TRACE=$(obslab_slowest) && echo "trace: $OBSLAB_TRACE"
 obslab_trace "$OBSLAB_TRACE" 7
 obslab_answer 6a orders
+obslab_shop 5   # new traffic, because Hubble keeps only the last few minutes
 obslab_hubble observe --from-pod shop/orders --port 53 --last 12
 obslab_answer 6b old-dns
 ```
@@ -1705,7 +1706,7 @@ They answer different questions. Hubble reports what happened to packets, and ev
 <details>
 <summary>Hint 1: the Corefile</summary>
 
-It is in the ConfigMap `coredns` in `kube-system`. The `log` plugin goes into the server block `.:53`, and its option `class denial` selects the answers you need. The theory section "The other two logs" has the lines.
+It is in the ConfigMap `coredns` in `kube-system`. The `log` plugin goes into the server block `.:53`, and its option `class denial` selects the answers you need. The theory section "The other two logs" has the lines. Save the old Corefile to a file before you change it: if CoreDNS does not start with your version, you can put the old one back.
 
 </details>
 
@@ -1739,9 +1740,10 @@ The log also contains the search-list tries of healthy Pods. Filter for the exac
 
 ### Task 11: Try a Policy Before You Enforce It
 
-The team that owns `ledger` wants a stricter policy: only `billing` may connect. Today's policy, `ledger-in`, also admits `batch`, and nobody remembers why. First repair `batch`, whose wrong name you found in Task 10, so that it is a working client again. The helper `obslab_gets_is` checks the last status that a caller got.
+The team that owns `ledger` wants a stricter policy: only `billing` may connect. Today's policy, `ledger-in`, also admits `batch`, and nobody remembers why. First repair `batch`, whose wrong name you found in Task 10, so that it is a working client again. The block also stores the name of the Cilium agent on the node of the `ledger` Pod. The helper `obslab_gets_is` checks the last status that a caller got.
 
 ```bash
+OBSLAB_AGENT=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}')" -o jsonpath='{.items[0].metadata.name}') && echo "agent on the ledger's node: $OBSLAB_AGENT"
 obslab_caller batch http://ledger.ledger:8080/hostname | obslab -n ledger apply -f -
 obslab -n ledger rollout status deployment/batch --timeout=120s
 obslab_gets() { obslab -n ledger logs "deployment/$1" --tail=1; }  # the last HTTP status that a caller got; 000 means no answer
@@ -1766,7 +1768,7 @@ Expected results: `batch` and `billing` get `HTTP 200`, and `stats` still gets `
 <details>
 <summary>Hint 1: audit mode for one Pod</summary>
 
-It is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <endpoint ID> PolicyAuditMode=Enabled`. The endpoint ID is in the Pod's `CiliumEndpoint` object, in `.status.id`. `$OBSLAB_AGENT` from Task 9 is the right agent.
+It is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <endpoint ID> PolicyAuditMode=Enabled`. The endpoint ID is in the Pod's `CiliumEndpoint` object, in `.status.id`. `$OBSLAB_AGENT` from the first block of this task is the right agent.
 
 </details>
 
@@ -1791,7 +1793,7 @@ The Hubble filter is `--verdict AUDIT`. Each caller tries about once a second, s
 obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy audit mode for the ledger Pod only
   local id
   id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
-    obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
+    obslab -n kube-system exec "${OBSLAB_AGENT:?run the first block of Task 11}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
 }
 obslab_admit() {  # usage: obslab_admit '<JSON list of apps>'; replaces the list of apps that the policy admits
   obslab -n ledger patch networkpolicy ledger-in --type=json \
@@ -1830,7 +1832,7 @@ Check the result. This block changes nothing:
 obslab_wait 60 obslab_gets_is stats 000
 obslab_wait 60 obslab_gets_is batch 200
 obslab_wait 60 obslab_gets_is billing 200
-obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- \
+obslab -n kube-system exec "${OBSLAB_AGENT:?run the first block of Task 11}" -c cilium-agent -- \
   cilium-dbg endpoint config "$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}')" | grep PolicyAuditMode
 ```
 
@@ -1862,7 +1864,7 @@ A slow error is often a connection that nobody accepts. Do not start with a trac
 <details>
 <summary>Hint 2: the flag says that no connection was made</summary>
 
-`UF` means that the proxy could not connect to its upstream. The called proxy never saw a request, so its log is silent. Something below HTTP decided. Ask the layer that sees packets.
+`UF` means that the proxy could not connect to its upstream. The called proxy never saw a request, so its log is silent. Something below HTTP decided. Ask the layer that sees packets, and call the shop once more just before, so that the packets are still in Hubble's buffer.
 
 </details>
 
