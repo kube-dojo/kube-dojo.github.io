@@ -1,243 +1,469 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md",
-  "page_sha256": "f66c864981b86590f2eaa41f9e09702015d891ad4388b6b23ef17a85a6fed05f",
+  "page_sha256": "cf61bc23b87febc5787dfa20dc891da416cdf8518bbb1d92ed0aa289bf9754b9",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1260,
+  "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 14,
+      "line": 170,
       "lang": "bash",
-      "sha256": "d439006dbfa1d7ff9a83f6482187d95461ae4ea444b02f1bb99759aec37265e2",
+      "sha256": "690940c5c129acd538b4e5f09abe9d4c37cbea6c94d3d4fba80d32c30983de89",
       "statements": 4,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "MOCK_NAME=ckne-mock-",
+        "MOCK_DOCKER_ID="
+      ]
     },
     {
       "n": 2,
       "heading": "Setup",
-      "line": 83,
+      "line": 241,
       "lang": "bash",
-      "sha256": "b1c4cface53f13b17e67ef57f3390c8d78d71eef73876211f815a24023f4c49a",
-      "statements": 12,
-      "run": "required"
+      "sha256": "17c15a0734ecd98979bf4e65ddd25cc44d7c2eb84af5ff4a21f71e753a68a8cd",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "ready: east is connected to west",
+        "ready: west is connected to east"
+      ],
+      "verify": [
+        "[[ $(east get nodes -o name | wc -l) -eq 2 && $(west get nodes -o name | wc -l) -eq 1 ]]"
+      ]
     },
     {
       "n": 3,
       "heading": "Setup",
-      "line": 155,
+      "line": 316,
       "lang": "bash",
-      "sha256": "2dc936619082a6c6282be062abe1243f43c39e13033aa9250230d61b38529e76",
-      "statements": 2,
-      "run": "required"
+      "sha256": "a15ec89733547d47090c56806e444b20ba67d5548984d8f4ba7499eb5a4e1181",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "ok: mock_istio",
+        "ok: mock_certs",
+        "ok: mock_monitoring"
+      ]
     },
     {
       "n": 4,
       "heading": "Setup",
-      "line": 303,
+      "line": 468,
       "lang": "bash",
-      "sha256": "f61a034b71e8ccec65ed71758e0605334ec5e54519ce7d08ef6f4b92474490d3",
+      "sha256": "2081e5c99b4a87a485855307b8739cce9ef843eaa2a58dfa053b385c60106ad7",
       "statements": 14,
       "run": "required"
     },
     {
       "n": 5,
       "heading": "Setup",
-      "line": 752,
+      "line": 933,
       "lang": "bash",
-      "sha256": "feac5462fcfc4db5d03bd34b4efb04329647e70af25b4e2ea30f7b79ac417fe2",
-      "statements": 2,
-      "run": "required"
+      "sha256": "9e3b13b7e411803555b796dfe2e4df744e20fe3fedc46abf28dd9ed481a3c48e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "ok: mock_west_tasks",
+        "ok: mock_llm",
+        "ok: mock_security",
+        "ok: mock_depot",
+        "ok: mock_shop"
+      ]
     },
     {
       "n": 6,
       "heading": "Setup",
-      "line": 759,
+      "line": 945,
       "lang": "bash",
-      "sha256": "2d9aeda064088d68da7aff74aceb91db5a2fa67fc1013027a2b81f6600f5306e",
+      "sha256": "47851a494812ac2354f772b0bfab4694a9347245ac169748d6cd42c54ab6a924",
       "statements": 3,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "28 parts, 100 points"
+      ]
     },
     {
       "n": 7,
-      "heading": "Baseline",
-      "line": 912,
+      "heading": "Setup",
+      "line": 1114,
       "lang": "bash",
-      "sha256": "6b639a4293feb3585cc091dbc0b9076387209854cca76efd6524897cb93ca86f",
-      "statements": 2,
-      "run": "required"
+      "sha256": "801bc7ab43ee422fa7ed272b231bc9efeaa8e2b90b36f6e6a675f7c320ec95e3",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Score: 0 of 100",
+            "Task 1a: not done, 0 of 5: ",
+            "Task 2a: not done, 0 of 3: ",
+            "Task 2b: not done, 0 of 2: ",
+            "Task 3a: not done, 0 of 5: ",
+            "Task 4a: not done, 0 of 3: ",
+            "Task 4b: not done, 0 of 3: ",
+            "Task 5a: not done, 0 of 3: ",
+            "Task 5b: not done, 0 of 3: ",
+            "Task 6a: not done, 0 of 4: ",
+            "Task 6b: not done, 0 of 2: ",
+            "Task 7a: not done, 0 of 3: ",
+            "Task 7b: not done, 0 of 4: ",
+            "Task 8a: not done, 0 of 4: ",
+            "Task 8b: not done, 0 of 2: ",
+            "Task 9a: not done, 0 of 4: ",
+            "Task 9b: not done, 0 of 4: ",
+            "Task 10a: not done, 0 of 3: ",
+            "Task 10b: not done, 0 of 3: ",
+            "Task 11a: not done, 0 of 4: ",
+            "Task 11b: not done, 0 of 2: ",
+            "Task 12a: not done, 0 of 4: ",
+            "Task 12b: not done, 0 of 3: ",
+            "Task 13a: not done, 0 of 6: ",
+            "Task 14a: not done, 0 of 6: ",
+            "Task 15a: not done, 0 of 4: ",
+            "Task 15b: not done, 0 of 3: ",
+            "Task 16a: not done, 0 of 4: ",
+            "Task 16b: not done, 0 of 4: "
+          ]
+        }
+      ]
     },
     {
       "n": 8,
-      "heading": "Task 1",
-      "line": 920,
+      "heading": "Task 1: Pods That Never Start",
+      "line": 1135,
       "lang": "bash",
-      "sha256": "58782454078419a7222c0b1aa4b77898fbac64fd6bb8db61cfa58396a28633d3",
-      "statements": 2,
-      "run": "required"
+      "sha256": "0b777ebfa8a77afce63a0f418a057545b0544188c65ee3e118ff642fc9e1c151",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 1"
+      ],
+      "verify": [
+        "mock_check 1"
+      ],
+      "expect_output": [
+        "plugin type=\"old-bridge\" failed",
+        "00-old-bridge.conflist"
+      ]
     },
     {
       "n": 9,
-      "heading": "Task 2",
-      "line": 932,
+      "heading": "Task 2: A Second Interface Without Enough Addresses",
+      "line": 1158,
       "lang": "bash",
-      "sha256": "421c26b150ab514f47dcabacfc92fc201e3a459be29cf8a94dd8eec893555eba",
-      "statements": 2,
-      "run": "required"
+      "sha256": "543f1a66725ee83e20531fb3815a2c43e8213c5807246f652a6bb9838829732a",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 2"
+      ],
+      "verify": [
+        "mock_check 2"
+      ],
+      "expect_output": [
+        "no IP addresses available in range set"
+      ]
     },
     {
       "n": 10,
-      "heading": "Task 3",
-      "line": 945,
+      "heading": "Task 3: One Node Cannot Reach the Archive",
+      "line": 1185,
       "lang": "bash",
-      "sha256": "f29830f690d2e3b0500eddfd71f163e1bb3562a3f27ac425b250ce59ef0935e1",
-      "statements": 2,
-      "run": "required"
+      "sha256": "62f86f4ee10c97046bb800933f03d22a6964b9aa93128122b71d6daa5d26073e",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 3"
+      ],
+      "verify": [
+        "mock_check 3"
+      ],
+      "expect_output": [
+        "RTNETLINK answers: Invalid argument",
+        "the worker has no usable route",
+        "blackhole "
+      ]
     },
     {
       "n": 11,
-      "heading": "Task 4",
-      "line": 961,
+      "heading": "Task 4: An Invoice Service and a New Proxy Mode",
+      "line": 1212,
       "lang": "bash",
-      "sha256": "dcc29ae5e0a94dd116017571d48d22039128e2a492710c44948508f2e23dba89",
-      "statements": 2,
-      "run": "required"
+      "sha256": "a23eb72e4b1be7dc721db72ea7a860e71ac4f6f2ae64064162327681b32f7d72",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 4"
+      ],
+      "verify": [
+        "mock_check 4"
+      ],
+      "expect_output": [
+        "{\"app\":\"invoice\"}",
+        "ready: kube-proxy answers in nftables mode"
+      ]
     },
     {
       "n": 12,
-      "heading": "Task 5",
-      "line": 974,
+      "heading": "Task 5: Two Names That CoreDNS Must Learn",
+      "line": 1240,
       "lang": "bash",
-      "sha256": "29132fd744784bb1c20d1a21d873afb7144d403db19bc5ae7db306df048fb8ba",
-      "statements": 2,
-      "run": "required"
+      "sha256": "109eca545ac17f0336c0a877f0355196048fcd166fb03456a2ca37fa1b00c411",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 5"
+      ],
+      "verify": [
+        "mock_check 5"
+      ],
+      "expect_output": [
+        "rewrite name exact db.legacy.example",
+        "ready: every CoreDNS replica answers both names"
+      ]
     },
     {
       "n": 13,
-      "heading": "Task 6",
-      "line": 989,
+      "heading": "Task 6: Keep a Bad Version Out of the Service",
+      "line": 1268,
       "lang": "bash",
-      "sha256": "3199f052c9d9b47c0b1af4323393f736a183a69573a42be390561e982bf91e64",
-      "statements": 2,
-      "run": "required"
+      "sha256": "577b0ebcf191cd369d809d293ac4dcb6229f5fd947c084260e16b65c035ca12b",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 6"
+      ],
+      "verify": [
+        "mock_check 6"
+      ],
+      "expect_output": [
+        "ready=true",
+        "ready=false"
+      ]
     },
     {
       "n": 14,
-      "heading": "Task 7",
-      "line": 1002,
+      "heading": "Task 7: Publish a Shop Through a Shared Gateway",
+      "line": 1298,
       "lang": "bash",
-      "sha256": "603bbdc0eac747a2995d95cc1f9141b297f52d179ce1cce3da471b7d366618ec",
-      "statements": 2,
-      "run": "required"
+      "sha256": "8ec7d7b5ed844200ff52110f5adb4f107f60ad92865b4876f845c77234b2eb7b",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 7"
+      ],
+      "verify": [
+        "mock_check 7"
+      ],
+      "expect_output": [
+        "Accepted=True",
+        "ResolvedRefs=True"
+      ]
     },
     {
       "n": 15,
-      "heading": "Task 8",
-      "line": 1034,
+      "heading": "Task 8: Send Chat Requests to the Idle Model Server",
+      "line": 1341,
       "lang": "bash",
-      "sha256": "5611d8e61def93ba13b6adb0cca7b0e5eae6af6025aaf86f6c12f52103f37d27",
-      "statements": 2,
-      "run": "required"
+      "sha256": "dec990c7a915b5822e2a6bbb26af876fae78176f12fbe02db0f512ac6a177978",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 8"
+      ],
+      "verify": [
+        "mock_check 8"
+      ],
+      "expect_output": [
+        "inference:",
+        "ResolvedRefs=True"
+      ]
     },
     {
       "n": 16,
-      "heading": "Task 9",
-      "line": 1045,
+      "heading": "Task 9: Control Both Edges of the Cluster",
+      "line": 1365,
       "lang": "bash",
-      "sha256": "9fdf976672c2fb3ae04eacf9b732617b8154dfed486a9a213c08639552598863",
-      "statements": 2,
-      "run": "required"
+      "sha256": "3f3a6966399a53a16d3405a0dc8a3e6f0a1d12254a2467c5e407c64f49aca2bf",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 9"
+      ],
+      "verify": [
+        "mock_check 9"
+      ],
+      "expect_output": [
+        "east-worker established",
+        "\"expose\":\"bgp\"",
+        "ready: the partner sees the gateway node"
+      ]
     },
     {
       "n": 17,
-      "heading": "Task 10",
-      "line": 1072,
+      "heading": "Task 10: Use a Service in the Other Cluster",
+      "line": 1407,
       "lang": "bash",
-      "sha256": "ee8c0110d53d9661f49da3a95f097dca4bdf98295d399c3128e1c627c03c4a18",
-      "statements": 2,
-      "run": "required"
+      "sha256": "36031c7422a9b7f33d30bf1a38bc9796bfc8770f37e9e18fce0a1ae64c51abc0",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 10"
+      ],
+      "verify": [
+        "mock_check 10"
+      ],
+      "expect_output": [
+        "ready: stock answers from west and prices from east"
+      ]
     },
     {
       "n": 18,
-      "heading": "Task 11",
-      "line": 1083,
+      "heading": "Task 11: Close a Payment Service",
+      "line": 1429,
       "lang": "bash",
-      "sha256": "6194f5b8151e5ef1fa414ee94e93552ede6b417f1b511c3bdc0562b07efc90b7",
+      "sha256": "5bc4a65d173faba0851cf3a3175edc6e28c563477171ac571ba6faf7b2d23ac9",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "preconditions": [
+        "! mock_check 11"
+      ],
+      "verify": [
+        "mock_check 11"
+      ],
+      "expect_output": [
+        "ready: the policy decides in both directions"
+      ]
     },
     {
       "n": 19,
-      "heading": "Task 12",
-      "line": 1109,
+      "heading": "Task 12: Encrypt Between Nodes and Between Pods",
+      "line": 1466,
       "lang": "bash",
-      "sha256": "d1bf9c0fad33fb027d7a393bb7bef17a911dcdec8bca1110e46fd9d0a0c316f5",
-      "statements": 2,
-      "run": "required"
+      "sha256": "6f6137e39689d3d71a7b312045142aae1d9d267310476159afed3e50cd990a9d",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 12"
+      ],
+      "verify": [
+        "mock_check 12"
+      ],
+      "expect_output": [
+        "Wireguard",
+        "Peers: 2",
+        "ready: vault refuses plaintext"
+      ]
     },
     {
       "n": 20,
-      "heading": "Task 13",
-      "line": 1131,
+      "heading": "Task 13: Give the Portal a Certificate",
+      "line": 1503,
       "lang": "bash",
-      "sha256": "765f62ad78f6e30a6ba080dc3d200afca93c286ced384dbf787b177b22390a67",
-      "statements": 2,
-      "run": "required"
+      "sha256": "fd2140bcc0d5bc7d5e689962637c73fdaeb1431ab4a890f8a03afd1d303eab59",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 13"
+      ],
+      "verify": [
+        "mock_check 13"
+      ],
+      "expect_output": [
+        "RefNotPermitted",
+        "ready: the portal answers with a certificate the client trusts"
+      ]
     },
     {
       "n": 21,
-      "heading": "Task 14",
-      "line": 1158,
+      "heading": "Task 14: Let Accounting In, and Nobody Else",
+      "line": 1543,
       "lang": "bash",
-      "sha256": "be92bae47f0398209cc9b27b17466f5ee29a06b59bd3cb74396192485b0fc426",
-      "statements": 2,
-      "run": "required"
+      "sha256": "99f1e5fcb59ef8f47b006c3e85ae9dd1f70b5ee9f89d093be4664a1929bd9b56",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 14"
+      ],
+      "verify": [
+        "mock_check 14"
+      ],
+      "expect_output": [
+        "cluster.local/ns/ledger/sa/acounting"
+      ]
     },
     {
       "n": 22,
-      "heading": "Task 15",
-      "line": 1169,
+      "heading": "Task 15: Who Is Being Refused, and Who Asks for a Wrong Name?",
+      "line": 1569,
       "lang": "bash",
-      "sha256": "93e8ba8bbbf66814440d2d5960866396bacf32081fe49e42d484c406c272a4d6",
-      "statements": 2,
-      "run": "required"
+      "sha256": "e9d4ac4a898f37602a01cafbf7483022077bbfaa8d6f728849b9eccdee454323",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 15"
+      ],
+      "verify": [
+        "mock_check 15"
+      ],
+      "expect_output": [
+        "\"source_app\":\"forklift\"",
+        "POLICY_DENIED",
+        "Policy denied DROPPED",
+        "\"destination_app\":\"planner\"",
+        "\"query\":\"warehose.depot.svc.cluster.local.\"",
+        "Non-Existent Domain"
+      ]
     },
     {
       "n": 23,
-      "heading": "Task 16",
-      "line": 1185,
+      "heading": "Task 16: Find the Slow Service",
+      "line": 1602,
       "lang": "bash",
-      "sha256": "cc9ea821eae74084ffd231b57f115ab46e9385a06ce1e67d457f0fd8b092d62c",
-      "statements": 2,
-      "run": "required"
+      "sha256": "c0092aa0690d0532a8c3141c5c2b35c393619c256175b5d2a9d71afea4e7f3e9",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "! mock_check 16"
+      ],
+      "verify": [
+        "mock_check 16"
+      ],
+      "expect_output": [
+        "ms  pricing.shop",
+        "ready: new requests produce complete traces"
+      ]
     },
     {
       "n": 24,
-      "heading": "Result",
-      "line": 1205,
+      "heading": "Grade Your Exam",
+      "line": 1627,
       "lang": "bash",
-      "sha256": "6b639a4293feb3585cc091dbc0b9076387209854cca76efd6524897cb93ca86f",
-      "statements": 2,
-      "run": "required"
+      "sha256": "801bc7ab43ee422fa7ed272b231bc9efeaa8e2b90b36f6e6a675f7c320ec95e3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Score: 100 of 100"
+      ]
     },
     {
       "n": 25,
-      "heading": "Result",
-      "line": 1211,
-      "lang": "bash",
-      "sha256": "05251e2ee012aa210b293422cb9dcf264ad9bda5ad9973797ef76d019cd986e2",
-      "statements": 2,
-      "run": "required"
-    },
-    {
-      "n": 26,
       "heading": "Cleanup",
-      "line": 1223,
+      "line": 1666,
       "lang": "bash",
-      "sha256": "4795ee9e8a2eba7d610c96ce240c970bb77615db593d8223df5b65c6035da7fd",
+      "sha256": "3059e4c302e24df6542d9c8321eb192ec184a6ee1560d556b373a6608eb88430",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Removed both clusters, the three containers and /tmp/ckne-mock."
+      ],
+      "verify": [
+        "[[ -z $(docker ps -aq --filter label=ckne-mock) ]]",
+        "! kind get clusters 2>/dev/null | grep -q '^ckne-mock-'"
+      ]
     }
   ]
 }

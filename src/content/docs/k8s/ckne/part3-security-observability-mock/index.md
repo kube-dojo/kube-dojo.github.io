@@ -14,7 +14,7 @@ The exam runs Kubernetes {{exam-version ckne}}. The modules assume the skills fr
 |---|--------|--------------|------|--------|
 | 3.1 | [Network Policies, Gateway TLS, Encryption & Pod AuthN/AuthZ](module-3.1-gateway-tls-encryption-and-pod-authn-authz/) | Securing traffic with network policies; node and Pod level encryption; TLS certificates for the Gateway API; Pod-level authentication and authorization | 60-75 min | Published |
 | 3.2 | Network Observability: Metrics, End-to-End Tracing & Traffic Auditing | Network health metrics; end-to-end tracing; auditing traffic with logs | - | Unpublished |
-| 3.3 | CKNE Full Mock Exam | All 22 competencies, timed | - | Unpublished |
+| 3.3 | [CKNE Full Mock Exam](module-3.3-full-mock-exam/) | All five domains, 16 timed and graded tasks | 120 min | Published |
 
 Until Module 3.2 is published, the [study map on the track hub](/k8s/ckne/#domain-5-observability-15) lists existing lessons for its competencies.
 
