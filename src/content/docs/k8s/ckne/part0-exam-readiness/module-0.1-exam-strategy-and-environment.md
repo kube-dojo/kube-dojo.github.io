@@ -243,7 +243,7 @@ The full layer map for CKNE, with the owner and the first command for each layer
 | Service datapath | kube-proxy, or an eBPF replacement such as Cilium's | Refused or timed-out ClusterIP while the Pod IP works | EndpointSlices, then the proxy's rules (`iptables-save`, `nft list ruleset`, `cilium-dbg service list`) |
 | DNS | CoreDNS | `Could not resolve host` | The Pod's `/etc/resolv.conf`, CoreDNS Pods and endpoints, the Corefile |
 | Policy | NetworkPolicy and CNI-specific policy | Timeouts from some sources only | `k get networkpolicy -A`, policy-verdict flows in Hubble where Cilium runs |
-| Gateway and mesh | Gateway controller, Envoy, Istio | HTTP errors from a proxy; a route not accepted | `status.conditions` on the Gateway and route; `istioctl analyze` |
+| Gateway and mesh | Gateway controller, Envoy, Istio | HTTP errors from a proxy; a route not accepted | `status.conditions` on the Gateway, `status.parents[].conditions` on the route; `istioctl analyze` |
 | Node kernel | Netfilter, routes, interfaces | Timeouts on one path; a growing DROP counter | `iptables -L -n -v`, `ip route get`, a bounded `tcpdump` |
 
 The Kubernetes [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) page walks a similar path from the top: "Does the Service exist?", "Any Network Policy Ingress rules affecting the target Pods?", "Does the Service work by DNS name?", "Does the Service work by IP?", "Is the Service defined correctly?", "Does the Service have any EndpointSlices?", "Are the Pods working?", "Is the kube-proxy working?" It is on the allowed list, so you can keep it open as a checklist.
@@ -267,7 +267,7 @@ DNS worked: the `Trying` line shows that the name resolved to the ClusterIP, and
 
 ## Pacing: A Three-Pass Budget
 
-Two hours for 15-20 tasks is 6 to 8 minutes per task on average. Networking tasks vary widely: creating a Service is a few commands, while a fault behind two layers can take most of half an hour. [CKA 0.5](/k8s/cka/part0-environment/module-0.5-exam-strategy/) explains the three-pass method; this is a CKNE version of the budget. The numbers are KubeDojo's planning suggestions, not exam rules:
+Two hours for 15-20 tasks is 6 to 8 minutes per task on average. Networking tasks vary widely: creating a Service is a few commands, while a fault behind two layers takes several rounds of evidence and repair. [CKA 0.5](/k8s/cka/part0-environment/module-0.5-exam-strategy/) explains the three-pass method; this is a CKNE version of the budget. The numbers are KubeDojo's planning suggestions, not exam rules:
 
 | Pass | What you do | Cap per task | Aim to finish by |
 |---|---|---|---|
@@ -280,7 +280,7 @@ Five minutes is a ceiling, not a booking. Eighteen tasks at five minutes each wo
 
 The cap is the decision point. When a task reaches it and the contract still fails, write down the last error and the layer you were in, `exit` to base, and move on. The note matters: in pass 3 you return with a starting point instead of a blank screen. Because the timer cannot be paused, a stuck task costs the same minutes as a solved one.
 
-Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so a task that looks like one command still takes a minute to reach and verify. And documentation lookups on a networking task often span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
+Two CKNE-specific costs belong in the budget. Each task has its own SSH round trip, so even a task that looks like one command costs you the time to reach the host, verify the result and leave. And documentation lookups on a networking task often span sites (Kubernetes for the object, Cilium or Istio for the tool), so practise those lookups until they take about a minute each, as the Part 0 readiness checklist suggests.
 
 ---
 
@@ -364,14 +364,14 @@ The allowed Cilium link opens the `stable` documentation, which may describe a n
 <details>
 <summary>6. Fifty minutes into the exam you have finished 7 of 18 tasks. Task 8 is a Gateway that returns HTTP 503, you have spent 9 minutes on it, and you suspect the backend Service. What do you do, and what do you write down?</summary>
 
-Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route), then `exit` to base. You are also behind the budget: pass 1 should end at minute 50, and 10 tasks are still unseen. Do not abandon pass 1; tighten it. Skim the remaining tasks with a cap of about 3 minutes each and bank only the ones you can finish and verify at once, which pushes pass 2 later but keeps the cheap points. Protect the last minutes in the budget as planned. In pass 2 you return to Task 8 with a starting point: read the route's `status.conditions` and the backend Service's EndpointSlices first.
+Stop: 9 minutes is past a pass 1 cap of about 5 minutes. Write down the task number, the last error (HTTP 503 from the Gateway), and the layer and object you suspect (the backend Service referenced by the route), then `exit` to base. You are also behind the budget: pass 1 should end at minute 50, and 10 tasks are still unseen. Do not abandon pass 1; tighten it. Skim the remaining tasks with a cap of about 3 minutes each and bank only the ones you can finish and verify at once, which pushes pass 2 later but keeps the cheap points. Protect the last minutes in the budget as planned. In pass 2 you return to Task 8 with a starting point: read the route's `status.parents[].conditions` and the backend Service's EndpointSlices first.
 
 </details>
 
 <details>
 <summary>7. Classify each error and name the first evidence to collect: (a) <code>curl: (28)</code> from one namespace and success from another; (b) HTTP 404 with a <code>server: envoy</code> header; (c) a Pod stuck in <code>ContainerCreating</code> with a <code>FailedCreatePodSandBox</code> event.</summary>
 
-(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. An egress policy in the failing source's namespace can look the same. Read `k get networkpolicy -A`, then compare the `ingress.from` selectors at the destination and any `egress` rules at the source with the failing request. (b) The Gateway or mesh layer: DNS and TCP worked, and an Envoy-based proxy answered without finding a route, so read the route's `status.conditions`, its hostnames and its path matches. (c) The Pod network: the runtime could not set up the Pod's network, so read the event text, which names the plugin and the error, then the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
+(a) Policy: the same destination works from one source and times out from another, which is how a NetworkPolicy that selects the destination and allows only some sources behaves. An egress policy in the failing source's namespace can look the same. Read `k get networkpolicy -A`, then compare the `ingress.from` selectors at the destination and any `egress` rules at the source with the failing request. (b) The Gateway or mesh layer: DNS and TCP worked, and the header shows that an Envoy proxy handled the response. Either the proxy found no matching route or the backend itself answered 404, so read the route's `status.parents[].conditions`, its hostnames and its path matches first, then ask the backend directly. (c) The Pod's sandbox, which is where the runtime sets up the Pod network. The event alone does not prove a network fault, so read its message: if it carries an error from a CNI plugin, go to the CNI configuration on that node, as [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) shows.
 
 </details>
 
@@ -807,11 +807,11 @@ The symptom is round 3's, exit code `28`, but the owner is not. You removed the 
 
 </details>
 
-**The loop carries over to the layers this drill did not break.** Only the contract and the evidence change: a Gateway task starts from an HTTP status and the route's `status.conditions`, and a Pod stuck in `ContainerCreating` starts from its events. Choose the Pod network row or the Gateway and mesh row of the [layer map](#from-error-to-layer). Write down the contract check you would run for it, the error you would expect, and the first command you would type. Then compare your answer with the lesson for that layer: [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) for the Pod network, or [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for the Gateway.
+**The loop carries over to the layers this drill did not break.** Only the contract and the evidence change: a Gateway task starts from an HTTP status and the route's `status.parents[].conditions`, and a Pod stuck in `ContainerCreating` starts from its events. Choose the Pod network row or the Gateway and mesh row of the [layer map](#from-error-to-layer). Write down the contract check you would run for it, the error you would expect, and the first command you would type. Then compare your answer with the lesson for that layer: [Module 1.1](/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage/) for the Pod network, or [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for the Gateway.
 
 ### Task 6: Pacing Review and Plan
 
-Compare your round times with the budget. Each round here involved one layer, roughly a pass 1 or pass 2 repair on the exam.
+Compare your round times with the budget. The drill's timer starts at the fault injection and keeps running, so subtract the previous round's time to get the length of rounds 2 and 3. Each round here involved one layer, roughly a pass 1 or pass 2 repair on the exam.
 
 | Round | Your time | Target |
 |---|---|---|
