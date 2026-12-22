@@ -358,12 +358,17 @@ spec:
 EOF
 c23_local() { c23_sample 10 > "$C23_DIR/local.txt"; [[ $(grep -c '^echo-region1-' "$C23_DIR/local.txt") -eq 10 ]]; }
 c23_wait 120 "10 of 10 requests stay in region1" c23_local || { cat "$C23_DIR/local.txt"; false; }
-C23_R1_POD=$(ka -n sample get pods -l app=echo -o jsonpath='{.items[0].metadata.name}') && echo "draining $C23_R1_POD"
-ka -n sample exec "$C23_R1_POD" -c istio-proxy -- curl -sS -X POST localhost:15000/drain_listeners
-C23_DRAINED_AT=$SECONDS
-c23_failed_over() {  # log every attempt: seconds since the drain, then region1/region2/failed counts of 10 requests
+c23_endpoints() { "$C23_ISTIO/bin/istioctl" --kubeconfig "$C23_DIR/a.kubeconfig" proxy-config endpoints client.sample --cluster 'outbound|8080||echo.sample.svc.cluster.local'; }
+ka -n sample patch deployment echo-region1 --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/args","value":["netexec","--http-port=8080","--http-override=/echo?code=503&msg=region1-failing"]}]'
+ka -n sample rollout status deployment/echo-region1 --timeout=180s
+C23_R1_POD=$(ka -n sample get pods -l version=region1 --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}') &&
+  C23_R1_IP=$(ka -n sample get pod "$C23_R1_POD" -o jsonpath='{.status.podIP}') && echo "region1 Pod $C23_R1_POD at $C23_R1_IP now answers every request with 503"
+c23_new_endpoint() { c23_endpoints | grep -qE "^$C23_R1_IP:8080 +HEALTHY"; }
+c23_wait 120 "client sidecar lists the new region1 endpoint" c23_new_endpoint || { c23_endpoints; false; }
+C23_FAULT_AT=$SECONDS
+c23_failed_over() {  # log every attempt: seconds since the fault, then region1/region2/failed counts of 10 requests
   c23_sample 10 > "$C23_DIR/failover.txt"
-  printf '+%ss region1=%s region2=%s failed=%s other: %s\n' "$((SECONDS - C23_DRAINED_AT))" "$(grep -c '^echo-region1-' "$C23_DIR/failover.txt")" \
+  printf '+%ss region1=%s region2=%s failed=%s other: %s\n' "$((SECONDS - C23_FAULT_AT))" "$(grep -c '^echo-region1-' "$C23_DIR/failover.txt")" \
     "$(grep -c '^echo-region2-' "$C23_DIR/failover.txt")" "$(grep -c '^FAILED' "$C23_DIR/failover.txt")" \
     "$(grep -v -E '^(echo-region[12]-|FAILED|$)' "$C23_DIR/failover.txt" | sort | uniq -c | head -2 | tr -s ' ' | tr '\n' ';')" >> "$C23_DIR/failover-attempts.txt"
   [[ $(grep -c '^echo-region2-' "$C23_DIR/failover.txt") -eq 10 ]]
@@ -371,6 +376,9 @@ c23_failed_over() {  # log every attempt: seconds since the drain, then region1/
 c23_wait 120 "10 of 10 requests fail over to region2" c23_failed_over || { cat "$C23_DIR/failover.txt"; false; }
 cat "$C23_DIR/failover-attempts.txt"
 cat "$C23_DIR/failover.txt"
+c23_endpoints | tee "$C23_DIR/endpoints-after.txt"
+grep -qE "^$C23_R1_IP:8080 +HEALTHY +FAILED" "$C23_DIR/endpoints-after.txt" && echo "outlier detection ejected region1 ($C23_R1_IP): OUTLIER CHECK FAILED"
+[[ $(ka -n sample get pod "$C23_R1_POD" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') == True ]] && echo "region1 Pod $C23_R1_POD is still Ready"
 c23_mem
 echo "istio-failover elapsed: ${SECONDS}s"
 ```

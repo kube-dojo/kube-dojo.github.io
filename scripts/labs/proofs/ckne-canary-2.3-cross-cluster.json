@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "scripts/labs/proofs/ckne-canary-2.3-cross-cluster.md",
-  "page_sha256": "65e18ac5ce8f4aa8bbd6735e26f6491f5f79863f070297895f8e30e8b2df13d8",
+  "page_sha256": "07655540c4aa7b823c265bab62422a736197d6858017a9dc6e1c780960369b71",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -44,6 +44,8 @@
       "run": "required",
       "expect_output": [
         "ready after",
+        "every CoreDNS replica on cluster-a answers the cluster-set name",
+        "five consecutive answers through echo.web.svc.clusterset.local",
         "remote answer from cluster-b pod echo-b-"
       ]
     },
@@ -79,20 +81,24 @@
       "heading": "Task 5: Load-balance across clusters, then fail over by locality",
       "line": 274,
       "lang": "bash",
-      "sha256": "6719d334ad43e17fe043df2fe882436e90ed0d2093517916888306f8afe79add",
-      "statements": 25,
+      "sha256": "e5ec4df0f365b9833a2a93eb60c80fc1a7434129aa92797de6539e96fb1f968e",
+      "statements": 32,
       "run": "required",
       "expect_output": [
+        ":15443",
         "requests answered from both clusters",
         "10 of 10 requests stay in region1",
+        "now answers every request with 503",
         "10 of 10 requests fail over to region2",
-        "region2=10"
+        "region2=10",
+        "OUTLIER CHECK FAILED",
+        "is still Ready"
       ]
     },
     {
       "n": 7,
       "heading": "Task 6: Withdraw the export and watch the name disappear",
-      "line": 381,
+      "line": 389,
       "lang": "bash",
       "sha256": "c0d27f6df8a595aae9541d65f094ec6473a9c99be328d4ce4ea7b4fab160d6fc",
       "statements": 7,
@@ -101,13 +107,14 @@
         "ServiceImport web/echo withdrawn",
         "NotFound",
         "answers NXDOMAIN on cluster-a",
-        "status: NXDOMAIN"
+        "status: NXDOMAIN",
+        "ANSWER: 0"
       ]
     },
     {
       "n": 8,
       "heading": "Task 7: Record the image digests that ran",
-      "line": 393,
+      "line": 401,
       "lang": "bash",
       "sha256": "be6acdd43665f3ecfd6a6cc16b788e2420c1911681231695db5bc5e4a0a46289",
       "statements": 3,
@@ -119,7 +126,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 401,
+      "line": 409,
       "lang": "bash",
       "sha256": "27feb0c0cee559d2387475bedae25301db3d426eeacdde39d63b7c06ed9cb5f6",
       "statements": 4,

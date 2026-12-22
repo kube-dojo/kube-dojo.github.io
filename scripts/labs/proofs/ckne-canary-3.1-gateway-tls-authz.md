@@ -236,6 +236,8 @@ spec:
     command: ["sleep", "infinity"]
 EOF
 k31 -n l7 wait --for=condition=Ready pod --all --timeout=300s || c31_diag
+c31_other_reaches() { [[ $(k31 -n l7 exec other -- curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://api:8080/hostname 2>/dev/null) == 200 ]]; }
+c31_wait 120 "before any policy, the unlabelled Pod reaches api" c31_other_reaches && echo "baseline: other -> api HTTP 200"
 k31 -n l7 apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -292,6 +294,7 @@ if k31 -n l7 exec other -- curl -sS --max-time 5 http://api:8080/hostname; then 
 ### Task 3: Restrict egress to one DNS name with a toFQDNs rule
 
 ```bash
+k31 -n l7 exec egress -- curl -sS --max-time 10 -o /dev/null -w 'baseline: github.com HTTP %{http_code}\n' https://github.com
 k31 -n l7 apply -f - <<'EOF'
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -741,7 +744,7 @@ c31_sequence() {  # usage: c31_sequence <ns> <pod> <path> [curl args...]; HTTP c
 c31_draining() {  # listener filter chains the api sidecar is still draining (observation)
   k31 -n mesh exec api -c istio-proxy -- curl -s localhost:15000/stats | grep -E 'listener_manager\.(total_filter_chains_draining|total_listeners_draining)' || true
 }
-c31_call legacy legacy /hostname
+c31_wait 120 "before STRICT, plaintext from outside the mesh is accepted" c31_expect 3 'api (HTTP 200)' legacy legacy /hostname
 k31 -n mesh apply -f - <<'EOF'
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
@@ -807,7 +810,13 @@ c31_wait 120 "10 consecutive calls show: api (HTTP 200)" c31_expect 10 'api (HTT
 
 ### Task 9: Validate end-user JWTs with RequestAuthentication
 
+Task 8's authorization policies are removed first, so this task shows what
+`RequestAuthentication` does on its own and what the `requestPrincipals`
+rule adds.
+
 ```bash
+k31 -n mesh delete authorizationpolicy api-allow api-deny-debug
+c31_wait 180 "with no AuthorizationPolicy, client-b reaches /hostname" c31_expect 10 'api (HTTP 200)' mesh client-b /hostname
 curl -fsSLo "$C31_DIR/jwks.json" https://raw.githubusercontent.com/istio/istio/1.32.2/security/tools/jwt/samples/jwks.json
 curl -fsSLo "$C31_DIR/demo.jwt" https://raw.githubusercontent.com/istio/istio/1.32.2/security/tools/jwt/samples/demo.jwt
 printf '%s  %s\n' 140682cf86b98a53c51b10d42b8047027d412608bd8663964670c0708746e020 "$C31_DIR/jwks.json" 040a3ece426701f8bb68540cb81844971f78b0ef6815af58d440a0e0d75e80d5 "$C31_DIR/demo.jwt" | sha256sum --check --strict
@@ -824,7 +833,11 @@ spec:
   jwtRules:
   - issuer: testing@secure.istio.io
     jwks: '$C31_JWKS'
----
+EOF
+c31_wait 180 "RequestAuthentication rejects a malformed token" c31_expect 10 'Jwt header is an invalid JSON (HTTP 401)' mesh client-b /hostname -H 'Authorization: Bearer not.a.token'
+c31_wait 120 "RequestAuthentication alone still lets a call without a token through" c31_expect 10 'api (HTTP 200)' mesh client-b /hostname
+c31_wait 120 "the sample token is accepted" c31_expect 10 'api (HTTP 200)' mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN"
+k31 -n mesh apply -f - <<'EOF'
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -842,24 +855,39 @@ spec:
     - operation:
         paths: ["/hostname"]
 EOF
-c31_sequence mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN"
+c31_sequence mesh client-b /hostname
 c31_draining
-c31_wait 180 "a valid token from client-b allowed on 10 consecutive calls" c31_expect 10 'api (HTTP 200)' mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN" || { k31 -n mesh get authorizationpolicy,requestauthentication; false; }
-c31_wait 120 "10 consecutive calls show: Jwt header is an invalid JSON (HTTP 401)" c31_expect 10 'Jwt header is an invalid JSON (HTTP 401)' mesh client-b /hostname -H 'Authorization: Bearer not.a.token'
-c31_wait 120 "10 consecutive calls show: RBAC: access denied (HTTP 403)" c31_expect 10 'RBAC: access denied (HTTP 403)' mesh client-b /hostname
+c31_wait 180 "a call without a token is denied once requestPrincipals is required" c31_expect 10 'RBAC: access denied (HTTP 403)' mesh client-b /hostname
+c31_wait 120 "the sample token is still allowed" c31_expect 10 'api (HTTP 200)' mesh client-b /hostname -H "Authorization: Bearer $C31_TOKEN"
+c31_wait 120 "a malformed token is still rejected" c31_expect 10 'Jwt header is an invalid JSON (HTTP 401)' mesh client-b /hostname -H 'Authorization: Bearer not.a.token'
 c31_mem
 echo "istio-security elapsed: ${SECONDS}s"
 ```
 
 ### Task 10: Check what the gateway verifies on the backend hop
 
-The first two checks record what Istio's gateway does with the policy's
-`hostname` and `subjectAltNames`; they print the gateway Envoy cluster's TLS
-settings and the answer from a fresh gateway Pod without asserting either
-outcome. The third check asserts the rule every implementation must follow:
-a backend certificate that does not chain to the referenced CA breaks the hop.
+The first check records what Istio's gateway does with a `hostname` the
+backend certificate lacks; it prints the gateway Envoy cluster's TLS settings
+and the answer from a fresh gateway Pod without asserting the outcome. The
+second and third checks assert that a name missing from `subjectAltNames` and a
+certificate from another CA each break the hop on a fresh gateway Pod, and that
+the gateway counted the matching TLS verification failure.
 
 ```bash
+c31_gw_stat() {  # usage: c31_gw_stat <stat suffix>; sum of that stat over the gateway's backend clusters
+  local pod
+  pod=$(k31 -n edge get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[0].metadata.name}') &&
+    k31 -n edge exec "$pod" -- curl -s localhost:15000/stats |
+    awk -v s="backend.edge.svc.cluster.local.$1:" 'index($1, s) { n += $2 } END { print n + 0 }'
+}
+c31_gw_fails() {  # 10 consecutive gateway calls must not answer 200
+  local i out
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    out=$(c31_gw gw.ckne.test /hostname 2>&1) || true
+    [[ $out != *'(HTTP 200)'* ]] || { echo "call $i of 10: $out"; return 1; }
+  done
+  echo "10 of 10 calls: $out"
+}
 c31_fresh_gateway() { k31 -n edge delete pod -l gateway.networking.k8s.io/gateway-name=edge --wait=true >/dev/null && k31 -n edge rollout status deployment/edge-istio --timeout=180s; }
 c31_policy_programmed() { [[ $(c31_upstream_tls) == *"$1"* ]]; }
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"hostname":"wrong.edge.svc.cluster.local"}}}'
@@ -871,7 +899,8 @@ k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"valida
 c31_wait 120 "the gateway's Envoy carries the right SNI again" c31_policy_programmed '"sni":"backend.edge.svc.cluster.local"' || { c31_upstream_tls; false; }
 sleep 10 && c31_fresh_gateway && sleep 5
 echo "subjectAltNames mismatch, Envoy TLS settings: $(c31_upstream_tls)"
-echo "subjectAltNames mismatch, fresh gateway answer: $(c31_gw gw.ckne.test /hostname 2>&1)"
+c31_wait 120 "a fresh gateway refuses a backend certificate without the subjectAltNames name" c31_gw_fails
+c31_san=$(c31_gw_stat ssl.fail_verify_san) && echo "gateway ssl.fail_verify_san: $c31_san" && [[ $c31_san -gt 0 ]]
 k31 -n edge patch backendtlspolicy backend-tls --type=json -p '[{"op":"remove","path":"/spec/validation/subjectAltNames"}]'
 k31 apply -f - <<'EOF'
 apiVersion: cert-manager.io/v1
@@ -895,9 +924,8 @@ k31 -n cert-manager wait --for=condition=Ready certificate/other-root-ca --timeo
 k31 -n cert-manager get secret other-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > "$C31_DIR/other-ca.crt" && k31 -n edge create configmap other-ca --from-file=ca.crt="$C31_DIR/other-ca.crt"
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"other-ca"}]}}}'
 sleep 10 && c31_fresh_gateway
-c31_bad_ca() { local out; out=$(c31_gw gw.ckne.test /hostname 2>&1) || true; printf '%s\n' "$out" > "$C31_DIR/wrong-ca.txt"; [[ $out != *'(HTTP 200)'* ]]; }
-c31_wait 120 "a fresh gateway refuses a backend certificate from another CA" c31_bad_ca || { cat "$C31_DIR/wrong-ca.txt"; c31_upstream_tls; false; }
-cat "$C31_DIR/wrong-ca.txt"
+c31_wait 120 "a fresh gateway refuses a backend certificate from another CA" c31_gw_fails || { c31_upstream_tls; false; }
+c31_ca=$(c31_gw_stat ssl.fail_verify_error) && echo "gateway ssl.fail_verify_error: $c31_ca" && [[ $c31_ca -gt 0 ]]
 k31 -n edge patch backendtlspolicy backend-tls --type=merge -p '{"spec":{"validation":{"caCertificateRefs":[{"group":"","kind":"ConfigMap","name":"lab-ca"}]}}}'
 sleep 10 && c31_fresh_gateway
 c31_wait 120 "hop restored with the lab CA" c31_backend_tls
