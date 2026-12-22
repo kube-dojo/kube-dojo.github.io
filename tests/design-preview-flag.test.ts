@@ -117,8 +117,8 @@ function liveFiles(root: string): string[] {
   for (const file of queue) {
     if (files.has(file)) continue;
     files.add(file);
-    if (!/\.(astro|css|[cm]?[jt]sx?|mdx)$/.test(file)) continue;
-    // Any quoted relative path counts: import, import(), new URL(), @import.
+    if (!/\.(astro|css|[cm]?[jt]sx?|json|mdx)$/.test(file)) continue;
+    // Any quoted relative path counts: import, import(), new URL(), @import, "extends".
     for (const [, specifier] of read(file, root).matchAll(/['"`](\.{1,2}\/[^'"`\n?]+)/g)) {
       const target = relative(root, join(root, dirname(file), specifier));
       const found = ['', '.ts', '.mjs', '.js'].map((extension) => target + extension)
@@ -165,11 +165,14 @@ describe('no preview code can reach the live build', () => {
     ['a file that such a script names with new URL', 'scripts/entry.ts', "import x from '../src/design-preview/x';"],
     ['an entry in the config outside the flag switch', 'astro.config.mjs', "import { resolvePreviewFlag, selectDesign } from './src/design-preview/select.mjs';\nconst css = ['./src/design-preview/atlas.css'];"],
     ['a TypeScript path alias', 'tsconfig.json', '{"compilerOptions":{"paths":{"@d/*":["./src/design-preview/*"]}}}'],
+    ['a path alias in a file that tsconfig.json extends', 'tsconfig.paths.json', '{"compilerOptions":{"paths":{"@d/*":["./src/design-preview/*"]}}}'],
     ['a package import alias', 'package.json', '{"imports":{"#d/*":"./src/design-preview/*"}}'],
   ])('is caught: %s (defect class: preview code that the guard does not see)', (_name, path, content) => {
     put('astro.config.mjs', "import { resolvePreviewFlag, selectDesign } from './src/design-preview/select.mjs';\nimport './scripts/load.mjs';\n");
     put('scripts/load.mjs', "new URL('./entry.ts', import.meta.url);");
     put('scripts/entry.ts', '');
+    put('tsconfig.json', '{"extends":"./tsconfig.paths.json"}');
+    put('tsconfig.paths.json', '{}');
     put('src/content/docs/prose.md', 'The design-preview build is not public.');
     put('src/design-preview/select.mjs', "import './own-file.mjs';");
     expect(reachesPreview(scratch)).toEqual([]);
@@ -202,7 +205,7 @@ describe('the live deployment', () => {
 
   it('exists in deploy.yml only (defect class: the preview workflow publishes)', () => {
     const others = readdirSync(join(REPO, '.github/workflows')).filter((name) => name !== 'deploy.yml');
-    expect(others.filter((name) => /pages: *write|write-all|\/deploy-pages@|\/upload-pages-artifact@/.test(read(`.github/workflows/${name}`)))).toEqual([]);
+    expect(others.filter((name) => /pages["']?: *["']?write|write-all|\/deploy-pages@|\/upload-pages-artifact@/.test(read(`.github/workflows/${name}`)))).toEqual([]);
   });
 });
 

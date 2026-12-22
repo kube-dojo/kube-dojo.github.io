@@ -16,7 +16,7 @@ const MAX_LISTED = 50;
 
 // THE normalisation rule, and the only one. Two builds of one commit differ only in:
 //   1. the build time that src/components/PublicStatusPage.astro prints once on each status page;
-//   2. the order of the languages in Pagefind's entry file, which Pagefind writes at random.
+//   2. the order of the languages in Pagefind's entry file, which varies from build to build.
 // Every other byte of these three files, and every byte of every other file, is compared.
 const SEARCH_ENTRY = 'pagefind/pagefind-entry.json';
 const STATUS_PAGES = new Set(['status/index.html', 'uk/status/index.html']);
