@@ -1,0 +1,144 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/proofs/ckne-2.1-trial.md",
+  "page_sha256": "c34402e7e061624cf81fac7b19f3771f71ce822a578b29605a7de06625458e45",
+  "section": "## Trial",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 12,
+      "lang": "bash",
+      "sha256": "c8252f1763567ca1993a239ba228bf4da635f2396f8ba092f9c7fee0277a416c",
+      "statements": 10,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Install the stack",
+      "line": 54,
+      "lang": "bash",
+      "sha256": "d26e62f2034d04791a26ad0b97038644afced31feb359b25d89a7b29300d9213",
+      "statements": 16,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Model servers",
+      "line": 84,
+      "lang": "bash",
+      "sha256": "943f57b5a10ab68f26798fbf98f64095761195d2df27ba5664b736f8d33f4f54",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Endpoint Picker",
+      "line": 165,
+      "lang": "bash",
+      "sha256": "85959a74756054587610e6a990b9e07b89f0b69791e4ed8a50afaaa521ed1d31",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Routes",
+      "line": 182,
+      "lang": "bash",
+      "sha256": "0817e98a53752057bef5e4cebd843c6d630abe26490b466cb531c6c3544cc0c2",
+      "statements": 9,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Baseline",
+      "line": 271,
+      "lang": "bash",
+      "sha256": "774551941e6d401dbb2d16424070583ca92bff54ec109ad5707a63e4f31ee8ba",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Service against pool with one busy Pod",
+      "line": 303,
+      "lang": "bash",
+      "sha256": "d5589d1bc4e32ceff7dc977c5054feeefe8256f38c123e9118943540d195287a",
+      "statements": 8,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "One signal at a time",
+      "line": 312,
+      "lang": "bash",
+      "sha256": "d522f9ea1b0cb1e9c17dcd1419a25ef168305130f04f5d05d0739a68d0dc0bdc",
+      "statements": 37,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Prefix affinity",
+      "line": 330,
+      "lang": "bash",
+      "sha256": "9666d54b4d5c3b456d0e753c8b604fec129049524a4e4430cafbdb54b1c3044d",
+      "statements": 19,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Streaming and the request timeout",
+      "line": 344,
+      "lang": "bash",
+      "sha256": "38a74076f6bf3ad3fd798b3cdccf9fd4cbcd0266827b7850f005b370d578e9bf",
+      "statements": 18,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Priority under saturation",
+      "line": 373,
+      "lang": "bash",
+      "sha256": "ce7197e1b169b9dfd6b00b7304cf2b691dcdb0234214670f20564f77b72b3066",
+      "statements": 21,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Per-tenant request limit",
+      "line": 407,
+      "lang": "bash",
+      "sha256": "4da3c555a41cd75d23440fe19a62c1a1baeeac44a71c012c2d84f992b1f06d06",
+      "statements": 8,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Faults",
+      "line": 438,
+      "lang": "bash",
+      "sha256": "8cdfc53fa2c63ab1cd1b3d7ecd9ff29a52cfcca3a39ba0b790b8935f5560cfc7",
+      "statements": 35,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Record what ran",
+      "line": 472,
+      "lang": "bash",
+      "sha256": "8b4cc6b58ac2a6f65ad0e7e2e230aae567d05254b5ef57136bb330632ebf137f",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Cleanup",
+      "line": 480,
+      "lang": "bash",
+      "sha256": "68fb00feefcba471357b9df2f5f509bf236c0b36dc314ff9abefda7c1e167858",
+      "statements": 3,
+      "run": "required"
+    }
+  ]
+}
