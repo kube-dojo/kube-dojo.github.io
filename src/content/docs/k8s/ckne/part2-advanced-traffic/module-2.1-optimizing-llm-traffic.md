@@ -274,7 +274,7 @@ That difference decides which timeout can hurt you:
 
 | Timeout | Question it asks | Streamed answer | Non-streamed answer |
 |---|---|---|---|
-| Request timeout (`HTTPRoute` `timeouts.request`) | Has the *whole* response finished in time? | Cut off in the middle, however healthy | Fails if generation is longer than the limit |
+| Request timeout (`HTTPRoute` `timeouts.request`) | Has the *whole* response finished in time? | Cut off in the middle if it runs longer than the limit, however healthy | Fails if generation is longer than the limit |
 | Stream idle timeout (an implementation setting) | Have *any* bytes moved recently? | Survives while tokens keep arriving, if the limit is longer than the wait for the *first* token | Fails if generation is longer than the limit, because it is silent |
 | Connection idle timeout (an implementation setting) | Has this connection been without *any request*? | Does not apply during a request | Does not apply during a request |
 
@@ -1198,7 +1198,7 @@ llmlab_settle working
 LLMLAB_REPAIR_FIRST=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_FIRST"
 ```
 
-After the repair, all five requests return `200`. No condition changed at any point: the API does not report "this selector matches nothing" on the pool.
+After the repair, all five requests return `200`. No condition changed at any point: the API does not report "this selector matches nothing" on the pool. The pool's `FailOpen` did not come into play either: the picker was reachable and gave an answer, and the answer was a refusal.
 
 </details>
 
