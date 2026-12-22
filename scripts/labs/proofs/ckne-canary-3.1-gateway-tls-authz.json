@@ -1,0 +1,218 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/proofs/ckne-canary-3.1-gateway-tls-authz.md",
+  "page_sha256": "9de7d24888d59806558b7b65a39ba637631eca47409844db0f55cea03e18b189",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 26,
+      "lang": "bash",
+      "sha256": "c72801793b88540461c91908fc05df20920b89ec6e6315172fcdf8c52f766ff4",
+      "statements": 27,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0",
+        "vCPUs, kernel"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install Cilium with WireGuard and see only ciphertext on the wire",
+      "line": 95,
+      "lang": "bash",
+      "sha256": "9a8df9f557cd917e79898e72c3d334c2b5ad13132e23e8cba882d071f7bff712",
+      "statements": 36,
+      "run": "required",
+      "expect_output": [
+        "cilium-1.20.6.tgz: OK",
+        "Your release version is 1.20.6",
+        "Wireguard",
+        "Peers: 1",
+        "6 packets captured",
+        "0 packets captured",
+        "seen inside cilium_wg0"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Allow one HTTP method and path with an L7 CiliumNetworkPolicy",
+      "line": 178,
+      "lang": "bash",
+      "sha256": "ce54911782ae486a3378e8e93d08ab247d3ad9cfe76f9e46bda5a9dd782bf1da",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "l4-allows-any-path (HTTP 200)",
+        "NetworkPolicy: other Pod blocked",
+        "Access denied",
+        "(HTTP 403)",
+        "other Pod blocked before HTTP"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Restrict egress to one DNS name with a toFQDNs rule",
+      "line": 295,
+      "lang": "bash",
+      "sha256": "fe3aad7a0a093e8ed8e920766c0a00173678948dfd8fcfa5d1100b915ddbe908",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "kubernetes.io: HTTP",
+        "github.com blocked"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Install the Gateway API CRDs, cert-manager and Istio",
+      "line": 333,
+      "lang": "bash",
+      "sha256": "35a86acc09aad22137bf00870b9dd0ec9bbe3f156335ef15007cfd14abde3a3a",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "gateway-api.yaml: OK",
+        "cert-manager-v1.22.0.tgz: OK",
+        "istio.tar.gz: OK"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Terminate TLS at a Gateway with a cert-manager certificate",
+      "line": 352,
+      "lang": "bash",
+      "sha256": "382f5117ffb8236cf25f97af108eb43d581a7a57a095a3abebd93ba24e1007ef",
+      "statements": 20,
+      "run": "required",
+      "expect_output": [
+        "certificate.cert-manager.io/edge-gw-tls condition met",
+        "OpenSSL verify result: 0",
+        "subjectAltName: \"gw.ckne.test\" matches",
+        "issuer: CN=ckne-lab-root-ca",
+        "plain HTTP to the TLS backend fails"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 6: Encrypt the gateway-to-backend hop with BackendTLSPolicy",
+      "line": 522,
+      "lang": "bash",
+      "sha256": "0a08b1ea5909023dbc5cb4c2de6d8558a138b9db7e75a882a4d8734ef740f7c7",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "gateway reaches the backend over verified TLS",
+        "backend (HTTP 200)",
+        "Accepted=True Accepted",
+        "ResolvedRefs=True ResolvedRefs"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 7: Reference a certificate in another namespace with ReferenceGrant",
+      "line": 558,
+      "lang": "bash",
+      "sha256": "e533e4f9a3bd9f3dd6318f5d29d0ecbdf088e066306d49204376937a8d88f166",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "RefNotPermitted",
+        "resolves its certificate",
+        "served with the certs namespace certificate",
+        "subjectAltName: \"shared.ckne.test\" matches"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 7b: Pass TLS through to the backend with a TLSRoute",
+      "line": 590,
+      "lang": "bash",
+      "sha256": "30385d631c042417052157d591e0807280defaafc241be2b144466349b90bf14",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "TLS passed through the gateway to the backend's own certificate",
+        "subjectAltName: \"backend.edge.svc.cluster.local\" matches",
+        "body: backend"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 8: Require mTLS and authorize Pods by identity with Istio",
+      "line": 626,
+      "lang": "bash",
+      "sha256": "f79fe652c11b5a60ce4f6ced97114cf6ba0eb5e80ae4df5f4bf4cca247387efd",
+      "statements": 27,
+      "run": "required",
+      "expect_output": [
+        "legacy plaintext rejected",
+        "server sidecar saw client-a's SPIFFE identity over mTLS",
+        "codes right after the change:",
+        "10 of 10 calls: RBAC: access denied (HTTP 403)",
+        "10 of 10 calls: api (HTTP 200)",
+        "the ALLOW path /header matched a request carrying a query string",
+        "DENY overrides the matching ALLOW on 10 consecutive calls"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 9: Validate end-user JWTs with RequestAuthentication",
+      "line": 801,
+      "lang": "bash",
+      "sha256": "931ddfe28c9d7b0df803727a0c50dcd74b8a50b4de7b11f58a6924142d9f37f8",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "a valid token from client-b allowed on 10 consecutive calls",
+        "10 of 10 calls: Jwt header is an invalid JSON (HTTP 401)",
+        "10 of 10 calls: RBAC: access denied (HTTP 403)"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 10: Check what the gateway verifies on the backend hop",
+      "line": 853,
+      "lang": "bash",
+      "sha256": "4aa69f87f7cf62da76a28df74d6534e1262654fa12ed13cddebad8c0ad3c8b3c",
+      "statements": 25,
+      "run": "required",
+      "expect_output": [
+        "hostname-only mismatch, Envoy TLS settings:",
+        "hostname-only mismatch, fresh gateway answer:",
+        "subjectAltNames mismatch, Envoy TLS settings:",
+        "subjectAltNames mismatch, fresh gateway answer:",
+        "a fresh gateway refuses a backend certificate from another CA",
+        "hop restored with the lab CA",
+        "backend (HTTP 200)"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 11: Record the image digests that ran",
+      "line": 900,
+      "lang": "bash",
+      "sha256": "c7a9ca1486bbdbba10db4a7c2b4de166eec0c40389e023412ddf396ec12e3376",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "peak host memory in use since Setup:"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 908,
+      "lang": "bash",
+      "sha256": "3a940ad59a644e996bce1a39483d0c06294c77fb177896ccaf6462cd6d9b4c32",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "canary cluster deleted",
+        "total elapsed:"
+      ]
+    }
+  ]
+}
