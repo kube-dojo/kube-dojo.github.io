@@ -229,7 +229,7 @@ spec:
     command: ["sh", "-c", "sleep 3600"]
 ```
 
-The feature is still beta, so it belongs in the dated snapshot below rather than in your default habits. The CKAD curriculum names requests, limits, and quotas; per-container stanzas remain the form you will write most often, and they are what LimitRange defaults and most quota examples assume.
+The feature is still beta in Kubernetes 1.37, so it belongs in the dated snapshot below rather than in your default habits. The CKAD curriculum names requests, limits, and quotas; per-container stanzas remain the form you will write most often, and they are what LimitRange defaults and most quota examples assume. <!-- exam-version-literal: example 1.37 -->
 
 > **Feature snapshot — as of 2026-12, for Kubernetes 1.37.** Feature stages change between minors; check the feature-gate reference for your cluster's version before relying on a row. <!-- exam-version-literal: example 1.37 -->
 
@@ -241,6 +241,10 @@ The feature is still beta, so it belongs in the dated snapshot below rather than
 | Pod-level resources | `spec.resources` | Beta since 1.34, on by default <!-- exam-version-literal: historical 1.34 --> | `PodLevelResources` |
 | In-place resize of pod-level resources | same subresource | Beta since 1.36, on by default <!-- exam-version-literal: historical 1.36 --> | `InPlacePodLevelResourcesVerticalScaling` |
 | Sidecar containers | `initContainers[].restartPolicy: Always` | Always on since 1.33; gate removed in 1.37 <!-- exam-version-literal: historical 1.33 1.37 --> | `SidecarContainers` (removed) |
+
+:::caution[Kubernetes 1.38 difference]
+The CKAD exam environment runs Kubernetes {{exam-version ckad}}, so the table above is what an exam cluster shows. In Kubernetes 1.38, [pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L476) and [in-place resize of pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474) are Stable and always on. On cgroup v2 nodes whose kubelet sets `swapBehavior: LimitedSwap`, 1.38 also changes swap: a pod whose pod-level memory request equals its pod-level memory limit gets no swap, even if one of its containers requests less memory than its limit ([1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L432), [1.38 release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#pod-level-resources-swap)). On 1.37 the kubelet [decides swap per container](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go#L303-L328), so that container can still get some. <!-- exam-version-literal: historical 1.37 1.38 -->
+:::
 
 Extended resources and huge pages follow the same general theme: declare what must be reserved before the pod runs, and expect Kubernetes to schedule from that declaration rather than live usage. CKAD resource questions usually stay with CPU and memory, but the underlying lesson transfers. Kubernetes cannot protect shared capacity with guesses hidden inside an application. The pod spec has to state the reservation clearly enough for admission, scheduling, and node enforcement to do their jobs.
 
