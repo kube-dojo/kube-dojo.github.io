@@ -15,7 +15,7 @@ Pack `cloud-native-101-module-1.1`: 6 units, none missing.
 | **O2. Compare containers with VMs and choose one for kernel requirements** | unit 2 | **practised** | |
 | A Linux container uses the host’s kernel, so a workload needing a kernel the host lacks needs a VM. | unit 2; quiz 2 | practised |  |
 | An image also has to match the host’s CPU architecture. | nothing | leave in the lesson |  |
-| **O3. Diagnose a process, port, resource or filesystem symptom by naming its boundary** | unit 3, 4 | **partly practised** | |
+| **O3. Diagnose a process, port, resource or filesystem symptom by naming its boundary** | unit 3, 4, 6 | **partly practised** | |
 | The first process in a container has PID 1 there and another PID in the enclosing namespace. | unit 3; prediction; lab | practised |  |
 | Two containers can both listen on the same port because each has its own network namespace, not because of resource limits. | prediction | **question missing** | unit 3 |
 | Publishing a port makes Docker forward traffic from a host port to a port inside the container. | nothing | leave in the lesson |  |
@@ -174,7 +174,7 @@ Pack `cloud-native-101-module-1.5`: 6 units, 6 missing.
 | Use liveness for a container that is stuck and that a restart could fix. | lab | **question missing** | unit 5 |
 | Put settings that vary by environment in a ConfigMap and credentials in a Secret. | quiz 3; lab | **unit missing** | `settings-or-credentials` |
 | A Deployment runs and gradually updates copies; a Service gives callers a stable name for them. | quiz 3; lab | leave in the lesson |  |
-| **O4. Choose waiting or finishing later; distinguish gateway, sidecar and mesh** | unit 4, 6 | **partly practised** | |
+| **O4. Choose waiting or finishing later; distinguish gateway, sidecar and mesh** | unit 2, 4, 6 | **partly practised** | |
 | An acceptance response means the job is queued, not finished. | unit 2, 4; quiz 2; lab | practised |  |
 | Wait synchronously only when the caller needs the answer for its next step; otherwise hand the work to a queue. | unit 4; lab | practised |  |
 | After a timeout the caller does not know whether the request succeeded, so it should say the status is unknown. | unit 4; lab | practised |  |

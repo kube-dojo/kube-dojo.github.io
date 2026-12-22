@@ -24,7 +24,7 @@ Pack `modern-devops-module-1.1`: 4 units, 7 missing.
 | A policy check judges the requested configuration; a rollout check watches for available replicas. | nothing | leave in the lesson |  |
 | Deployment spec gives the desired count, status the ready count; API acceptance proves neither readiness nor completion. | unit 4; quiz 3; prediction; lab | practised |  |
 | Ready replicas do not prove a service change works; test the service behaviour too. | quiz 3 | leave in the lesson |  |
-| **O4. Diagnose drift by comparing code, recorded deployments and live state** | unit 2 | **partly practised** | |
+| **O4. Diagnose drift by comparing code, recorded deployments and live state** | unit 2, 3 | **partly practised** | |
 | Configuration, tool state, live query and deployment record answer different questions: intent, object identity, current value, requested revision. | lab | **unit missing** | `which-record-answers` |
 | A plan or live query shows that values differ; only a change record shows whether an edit or interrupted apply caused it. | quiz 4; lab | **unit missing** | `which-record-answers` |
 | A difference between two environment files does not show intent; a reviewed change with its reason does. | prediction | **unit missing** | `which-record-answers` |
