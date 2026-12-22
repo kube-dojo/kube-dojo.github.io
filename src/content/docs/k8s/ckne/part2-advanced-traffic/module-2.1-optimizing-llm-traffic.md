@@ -275,10 +275,10 @@ That difference decides which timeout can hurt you:
 | Timeout | Question it asks | Streamed answer | Non-streamed answer |
 |---|---|---|---|
 | Request timeout (`HTTPRoute` `timeouts.request`) | Has the *whole* response finished in time? | Cut off in the middle, however healthy | Fails if generation is longer than the limit |
-| Stream idle timeout (an implementation setting) | Have *any* bytes moved recently? | Survives while tokens keep arriving | Fails if generation is longer than the limit, because it is silent |
+| Stream idle timeout (an implementation setting) | Have *any* bytes moved recently? | Survives while tokens keep arriving, if the limit is longer than the wait for the *first* token | Fails if generation is longer than the limit, because it is silent |
 | Connection idle timeout (an implementation setting) | Has this connection been without *any request*? | Does not apply during a request | Does not apply during a request |
 
-Envoy's own guidance follows from the table: its route timeout covers the whole response and defaults to 15 seconds, so for streaming responses set it to 0 or long enough, and use the idle timeout instead. Gateway API spells "no request timeout" as `request: "0s"`, and says that the behaviour of an *unset* timeout depends on the implementation. Set it deliberately on every LLM route, and set the idle limit deliberately too: an idle timeout may already apply by default (5 minutes in Envoy), so a long silent answer can be cut even with no request timeout at all.
+Envoy's own guidance follows from the table: its route timeout covers the whole response and defaults to 15 seconds, so for streaming responses set it to 0 or long enough, and use the idle timeout instead. Gateway API spells "no request timeout" as `request: "0s"`, and says that the behaviour of an *unset* timeout depends on the implementation. Set it deliberately on every LLM route, and set the idle limit deliberately too, because its default also varies. Envoy's own is 5 minutes, which can cut a long silent answer. Envoy Gateway v1.10 replaces that on a route with a request timeout: with one hour (or the request timeout, if longer), and with *no* idle limit at all when the request timeout is `"0s"`. <!-- exam-version-literal: example 1.10 -->
 
 A streamed response that hits the request timeout fails in a way that is easy to miss. The status line, `200`, was sent with the first token. When the proxy later cuts the stream, it cannot change that status. The client sees a `200`, part of an answer and a broken transfer. A dashboard that counts status codes counts a success. Look for the missing `[DONE]`, the client's transfer error, or the `UT` (upstream request timeout) flag in Envoy's access log.
 
@@ -287,7 +287,7 @@ A streamed response that hits the request timeout fails in a way that is easy to
 <details>
 <summary>Reveal the answer</summary>
 
-It fails after about 60 seconds. The server is working, but no byte moves until the answer is complete, so the stream looks idle. Either raise the idle timeout above the longest silent generation you accept, or have the client stream, which keeps bytes moving. Streaming is usually the better fix, because the idle timeout can then stay short enough to catch servers that really are stuck.
+It fails after about 60 seconds. The server is working, but no byte moves until the answer is complete, so the stream looks idle. Either raise the idle timeout above the longest silent generation you accept, or have the client stream, which keeps bytes moving. Streaming is usually the better fix, because the idle timeout can then be much shorter and still catch servers that really are stuck. It cannot be arbitrarily short: a stream is silent too until its first token, so the limit must exceed the longest queue and prefill you accept.
 
 </details>
 
@@ -386,7 +386,7 @@ Look at the second row again. Every condition is `True` and every request fails.
 
 | Anti-pattern | What goes wrong | Do this instead |
 |---|---|---|
-| Copying a web service's 15 or 30 second request timeout | Long answers are cut in the middle and logged as `200` | Disable or lengthen the request timeout, and bound silence with an idle timeout |
+| Copying a web service's 15 or 30 second request timeout | Long streamed answers are cut in the middle and logged as `200`; long non-streamed ones fail with `504` | Disable or lengthen the request timeout, and bound silence with an idle timeout |
 | Retrying every `5xx` on a generation route | Each retry repeats the most expensive work during an overload | Retry only failures before the request was sent; let clients back off |
 | Raising the prefix weight to improve cache hits, without a load test | One popular prompt creates a hot spot | Change one weight at a time and watch queue depth on every Pod |
 | One priority for everything | Nothing can be shed, so everything slows down together | Give batch work a negative priority and check that its clients handle `429` |
@@ -450,7 +450,7 @@ Look at the second row again. Every condition is `True` and every request fails.
 ## Quiz
 
 <details>
-<summary>1. A platform team wants an Endpoint Picker in front of every model service. Evaluate the plan for two of them. The <strong>embedding</strong> service has 6 replicas, requests of about 200 tokens each, and servers that are rarely more than a third busy. The <strong>contract assistant</strong> also has 6 replicas; its prompts range from 500 to 80,000 tokens, all start with the same 4,000-token policy text, and KV-cache use is often above 0.8.</summary>
+<summary>1. A platform team wants an Endpoint Picker in front of every model service. Evaluate the plan for two of them. The <strong>embedding</strong> service has 6 replicas, requests of about 200 tokens each, and servers that are rarely more than a third busy. The <strong>contract assistant</strong> also has 6 replicas; its prompts range from 4,500 to 80,000 tokens, all start with the same 4,000-token policy text, and KV-cache use is often above 0.8.</summary>
 
 Use inference-aware routing for the contract assistant, and an ordinary route or Service for the embedding service. The embedding requests are short and alike, and the servers have room, so any even spread is close to the best one; a picker would add a critical component to every request with little to gain. The assistant has all the conditions that make request counts misleading: very uneven request sizes, servers near the limit of their cache, and a long shared prefix whose prefill can be skipped. "Both have 6 replicas" and "both run models" are not the deciding facts. The shape of the requests and the state of the servers are. Whatever you choose, measure time to first token before and after.
 
@@ -492,9 +492,9 @@ Check the Endpoint Picker: its Pods, its Service's endpoints and the gateway's a
 </details>
 
 <details>
-<summary>7. An interactive assistant and a nightly report job share a pool. During the report run, chat latency triples. The job's requests are few but very large. Would a limit of 10 requests a minute on the job, a negative priority for the job, or both, address this best?</summary>
+<summary>7. An interactive assistant and a nightly report job share a pool. During the report run, chat latency triples and the picker reports the pool as saturated most of the time. The job's requests are few but very large. Would a limit of 10 requests a minute on the job, a negative priority for the job, or both, address this best?</summary>
 
-Negative priority addresses the stated problem: when the pool is saturated, the job's requests are refused and chat's are not, and when there is room the job runs at full speed. The request limit measures the wrong thing, because the job sends few requests and each is huge; ten large prompts a minute may already be too many. A token limit would fit the job's cost better, but it still acts whether or not the pool is busy. Whichever you choose, check that the job handles `429` by waiting. Shedding does not stop work already running, so chat may still feel requests that were admitted before saturation.
+Negative priority addresses the stated problem: when the pool is saturated, the job's requests are refused and chat's are not, and when there is room the job runs at full speed. The request limit measures the wrong thing, because the job sends few requests and each is huge; ten large prompts a minute may already be too many. A token limit would fit the job's cost better, but it still acts whether or not the pool is busy. Whichever you choose, check that the job handles `429` by waiting. Two limits remain. Shedding does not stop work already running, so chat may still feel requests that were admitted before saturation. And if the pool had *not* been saturated, the priority would have changed nothing.
 
 </details>
 
@@ -518,7 +518,7 @@ The Istio task page for the Gateway API Inference Extension is within the allowe
 
 You will run the whole path on a disposable two-node kind cluster: a gateway, an Endpoint Picker, and two simulated model servers whose reported load you control. You will predict routing decisions and check them against the picker's own scores, cut a stream with a timeout, shed low-priority work, and diagnose three faults. Each task states the result that the repository's lab harness checks when it runs every block on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm (3.22.1 when this page was written). Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
-**What is simulated.** No model runs here. `llm-d-inference-sim` answers the OpenAI-style API with canned text, publishes vLLM's metric names, and lets you set the values it reports and the delays it adds. The gateway, the route, the pool, the picker, its scores and every refusal are real. So the lab proves how routing *reacts to reported load*. It cannot show that routing makes a real model faster: a full KV cache does not slow the simulator down, a prefix hit does not shorten its prefill, and its queue is a number you typed.
+**What is simulated.** No model runs here. `llm-d-inference-sim` answers the OpenAI-style API by echoing the prompt or adding filler text, publishes vLLM's metric names, and lets you set the values it reports and the delays it adds. The gateway, the route, the pool, the picker, its scores and every refusal are real. So the lab proves how routing *reacts to reported load*. It cannot show that routing makes a real model faster: a full KV cache does not slow the simulator down, a prefix hit does not shorten its prefill, and its queue is a number you typed.
 
 ### Setup
 
@@ -859,6 +859,7 @@ Now define the helpers that the rest of the exercise uses. Read what each one do
 | Helper | What it does |
 |---|---|
 | `llmlab_send <n> <system prompt> [curl options]` | Sends *n* chat requests through the Gateway, one after another, each with a random question. Prints how many came back with each status, serving Pod and refusal reason |
+| `llmlab_settle working` or `llmlab_settle failing` | Waits, for up to about a minute, until three requests in a row succeed or fail. A changed object is accepted before the proxy and the picker act on it, so measuring at once can catch the old behaviour |
 | `llmlab_report <pod> <running> <waiting> <kv>` | Tells one simulator which load to *report* |
 | `llmlab_scores` | Prints the scores from the picker's latest decision |
 | `llmlab_case <name> <sim-0's three values> <sim-1's three values>` | Sets both loads, sends 20 requests, prints the split and the scores, and keeps a copy in `files/case-<name>.txt` |
@@ -875,6 +876,16 @@ llmlab_send() {
         -d "{\"model\":\"lab/tiny-chat\",\"max_tokens\":4,\"messages\":[{\"role\":\"system\",\"content\":\"$system\"},{\"role\":\"user\",\"content\":\"$(cat /proc/sys/kernel/random/uuid)\"}]}"
     done' sh "$n" "$system" "${LLMLAB_URL:?run the first block of Task 3 first}" "$@" | sort | uniq -c
 }
+llmlab_settle() {
+  local try out ok
+  for try in {1..20}; do
+    out=$(llmlab_send 3 short) || out=
+    ok=$(awk '$2 == 200 {n += $1} END {print n + 0}' <<<"$out")
+    if [[ $1 == working && $ok -eq 3 ]] || [[ $1 == failing && $ok -eq 0 && -n $out ]]; then return 0; fi
+    sleep 2
+  done
+  echo "requests were not steadily $1 after $try tries; last result: ${out:-none}" >&2; return 1
+}
 llmlab_report() {
   llmlab exec client -- curl -sS -o /dev/null -w "$1 reports running=$2 waiting=$3 kv=$4 (HTTP %{http_code})\n" \
     -H 'Content-Type: application/json' "http://$1.sim:8000/admin/config" \
@@ -889,16 +900,11 @@ llmlab_case() {
   llmlab_report sim-0 "$2" "$3" "$4"; llmlab_report sim-1 "$5" "$6" "$7"; sleep 3
   { llmlab_send 20 short; llmlab_scores; } | tee "$LLMLAB_DIR/files/case-$1.txt"
 }
-for llmlab_try in {1..30}; do
-  llmlab_out=$(llmlab_send 1 short) || llmlab_out=
-  [[ $llmlab_out == *' 200 sim-'* ]] && break
-  sleep 2
-done
-echo "first answer through the pool: $llmlab_out"
+llmlab_settle working && echo "the route answers through the pool"
 llmlab_case idle 0 0 0.05 0 0 0.05
 ```
 
-Expected results: a first answer with status `200` and a Pod name. Then, with both Pods idle, 20 requests split evenly, `10 200 sim-0` and `10 200 sim-1`, and equal scores of 3.9, as in the worked example.
+Expected results: `the route answers through the pool`. Then, with both Pods idle, 20 requests split evenly, `10 200 sim-0` and `10 200 sim-1`, and equal scores of 3.9, as in the worked example.
 
 An even split proves nothing about the picker yet: a plain Service could produce it too. The next task separates them.
 
@@ -960,7 +966,7 @@ LLMLAB_HOT=$(grep -oE 'sim-[01] *$' "$LLMLAB_DIR/files/prefix.txt" | head -n 1 |
   echo "the Pod that holds the prefix: $LLMLAB_HOT"
 ```
 
-Expected results: all 20 requests go to one Pod. Either Pod can win the first request; the rest follow it. Its score is 6.525 against 3.9 for the other. The extra 2.625 is the prefix scorer's weight of 3 times a match of 7 blocks in 8: everything but the end of the prompt, where the random question is.
+Expected results: all 20 requests go to one Pod. Either Pod can win the first request; the rest follow it. Its score is 6.525 against 3.9 for the other. The extra 2.625 is the prefix scorer's weight of 3 times a match of 7 blocks in 8: everything but the end of the prompt, where the random question is. To repeat this task later, change a word in `LLMLAB_PREFIX` first, because the next block teaches the prefix to both Pods.
 
 Now work against the affinity. First the Pod that holds the prefix reports two waiting requests, which was enough to lose *every* request in Task 4. Then it also reports KV-cache use of 0.70. Calculate its score in both cases, using 2.625 for the prefix, and predict where the request goes.
 
@@ -985,7 +991,7 @@ The simulator does not get faster on a prefix hit, so the lab shows the *decisio
 
 ### Task 6: Time Out a Stream
 
-Slow the simulators down so that an answer takes about eight seconds: half a second to the first token, then 0.2 seconds for each of 40 tokens. `llmlab_both` sends the same request twice, streamed and not streamed.
+Slow the simulators down so that an answer takes about eight seconds: half a second to the first token, then 0.2 seconds for each of the other 39. `llmlab_both` sends the same request twice, streamed and not streamed.
 
 ```bash
 for llmlab_pod in sim-0 sim-1; do
@@ -1023,7 +1029,10 @@ Now predict the next four results. First the route's request timeout drops to 3 
 ```bash
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/timeouts/request","value":"3s"}]'
 sleep 5
-llmlab_both request-3s
+for llmlab_try in 1 2 3; do  # again only if both answers still finish: the proxy has not applied the change yet
+  llmlab_both request-3s
+  [[ $(grep -c 'HTTP 200.*curl exit 0' "${LLMLAB_DIR:?run the Setup block first}/files/timeout-request-3s.txt") -lt 2 ]] && break
+done
 llmlab_access 2 | tee "${LLMLAB_DIR:?run the Setup block first}/files/access-request-3s.txt"
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/timeouts/request","value":"60s"}]'
 llmlab apply -f - <<'EOF'
@@ -1043,7 +1052,10 @@ EOF
 llmlab wait --for=jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")].status}'=True \
   backendtrafficpolicy/idle-limit --timeout=60s
 sleep 5
-llmlab_both idle-2s
+for llmlab_try in 1 2 3; do  # again only if both answers still finish: the proxy has not applied the change yet
+  llmlab_both idle-2s
+  [[ $(grep -c 'HTTP 200.*curl exit 0' "${LLMLAB_DIR:?run the Setup block first}/files/timeout-idle-2s.txt") -lt 2 ]] && break
+done
 llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 ```
 
@@ -1055,7 +1067,7 @@ llmlab_access 2 | tee "$LLMLAB_DIR/files/access-idle-2s.txt"
 | Request timeout 3s | `HTTP 200`, then cut off: `curl exit 18` (transfer closed with data outstanding), no `[DONE]` | `HTTP 504` after 3 seconds |
 | Request timeout 60s, idle timeout 2s | Finishes: `HTTP 200`, `curl exit 0`, `[DONE]` | `HTTP 504` after 2 seconds |
 
-Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. The second log shows the difference too: the ended request carries the flag `SI`, stream idle timeout, and the stream carries none. An idle timeout cannot tell a slow answer from a stuck server unless the client streams.
+Read the first access log again. Its first line says `HTTP 200` with the flag `UT`, upstream request timeout. The proxy recorded a success status and a failure flag for the same request, which is why an alert on status codes misses it. The idle timeout did the opposite job: it left the healthy stream alone, because a token arrived every 0.2 seconds, and ended the silent request, which was equally healthy. The second log shows the difference too: the ended request carries the flag `SI`, stream idle timeout, and the stream carries none. An idle timeout can tell a slow answer from a stuck server only when the client streams, and only once tokens have started. This stream's first token took half a second; with a long queue or prompt it could exceed 2 seconds, and the same limit would cut a healthy stream.
 
 </details>
 
@@ -1121,7 +1133,7 @@ llmlab_report sim-0 0 0 0.05; llmlab_report sim-1 0 0 0.05
 
 `batch` is refused, all five times, although sim-1 is idle. The larger ratio for sim-0 is `40 / 5 = 8`. For sim-1 it is `0.05 / 0.8`, about 0.06. The average is about 4, well above 1, so the pool counts as saturated. `chat` is served by sim-1, because the router still sees the individual Pods.
 
-This is a property of averaging, not a bug, and it is worth knowing before an incident: one badly overloaded Pod can shed your batch work while others have room. When `429 rejected-saturated` appears and average load looks fine, look at each Pod's queue.
+This is a property of averaging, not a bug, and it is worth knowing before an incident: one badly overloaded Pod can shed your batch work while others have room. When `429 rejected-saturated` appears although most Pods look idle, look at each Pod's queue.
 
 </details>
 
@@ -1173,7 +1185,7 @@ llmlab_triage() {  # usage: llmlab_triage <name>
   } | tee "${LLMLAB_DIR:?run the Setup block first}/files/triage-$1.txt"
 }
 llmlab patch inferencepool sim-pool --type=merge -p '{"spec":{"selector":{"matchLabels":{"app":"simm"}}}}'
-sleep 5
+llmlab_settle failing
 llmlab_triage first
 ```
 
@@ -1186,7 +1198,7 @@ The responses are `503 rejected-no-endpoints`. Every condition is `True`, and th
 llmlab get inferencepool sim-pool -o jsonpath='pool selects {.spec.selector.matchLabels}{"\n"}'
 llmlab logs deployment/sim-pool-epp | grep -o 'failed to find endpoint candidates[^"]*' | tail -n 1
 llmlab patch inferencepool sim-pool --type=merge -p '{"spec":{"selector":{"matchLabels":{"app":"sim"}}}}'
-sleep 5
+llmlab_settle working
 LLMLAB_REPAIR_FIRST=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_FIRST"
 ```
 
@@ -1198,7 +1210,7 @@ The second change:
 
 ```bash
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"sim-poool"}]'
-sleep 5
+llmlab_settle failing
 llmlab_triage second
 ```
 
@@ -1210,7 +1222,7 @@ The responses are `500` with no reason header, so the picker did not write them.
 ```bash
 llmlab get httproute llm-route -o jsonpath='{range .status.parents[*].conditions[?(@.type=="ResolvedRefs")]}{.message}{"\n"}{end}'
 llmlab patch httproute llm-route --type=json -p '[{"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"sim-pool"}]'
-sleep 5
+llmlab_settle working
 LLMLAB_REPAIR_SECOND=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_SECOND"
 ```
 
@@ -1218,12 +1230,12 @@ After the repair, all five requests return `200`.
 
 </details>
 
-The third change. Before you run it, look back at the pool's `failureMode` in Task 2 and predict what clients will see:
+The third change removes the picker. Two things you have read now disagree. The pool says `failureMode: FailOpen`, so the gateway should choose a Pod itself. The lesson's troubleshooting table gives `500` for a missing picker. Decide which one you expect clients to see here, and which piece of evidence would settle it, before you run the block:
 
 ```bash
 llmlab scale deployment sim-pool-epp --replicas=0
 llmlab wait --for=delete pod -l llm-d-router-gateway=sim-pool-epp --timeout=180s
-sleep 5
+llmlab_settle failing
 llmlab_triage third
 echo "failureMode: $(llmlab get inferencepool sim-pool -o jsonpath='{.spec.endpointPickerRef.failureMode}')"
 echo '--- the plain route during the same outage'
@@ -1240,13 +1252,11 @@ The pool says `FailOpen`, which should have let the gateway choose a Pod itself.
 ```bash
 llmlab scale deployment sim-pool-epp --replicas=1
 llmlab rollout status deployment/sim-pool-epp --timeout=180s
-for llmlab_try in {1..30}; do
-  LLMLAB_REPAIR_THIRD=$(llmlab_send 1 short) || LLMLAB_REPAIR_THIRD=
-  [[ $LLMLAB_REPAIR_THIRD == *' 200 sim-'* ]] && break
-  sleep 2
-done
-echo "after the picker returned: $LLMLAB_REPAIR_THIRD"
+llmlab_settle working
+LLMLAB_REPAIR_THIRD=$(llmlab_send 5 short) && echo "$LLMLAB_REPAIR_THIRD"
 ```
+
+Once the picker is back, all five requests return `200`, without any change to the route or the pool.
 
 </details>
 
@@ -1280,7 +1290,7 @@ The picker no longer gets fresh queue and cache numbers from any Pod, so its loa
 <details>
 <summary>Check what to compare</summary>
 
-Compare the pool's selector with every Pod it matches: read `spec.selector.matchLabels`, then run `kubectl get pods -l <that label> --show-labels`. A pool is only a label selector, so any Pod in the namespace that carries the label joins it. Here a different model server was probably deployed with the same label. Nothing reports an error, because the Pod exists, answers on the port and publishes the same metrics; the picker scores load, not whether the Pod runs the right model. Give each interchangeable set of servers its own label, and select on that. This is the opposite of a selector that matches nothing, and it is harder to see because every status looks healthy.
+Compare the pool's selector with every Pod it matches: read `spec.selector.matchLabels`, then run `kubectl get pods -l <that label> --show-labels`. A pool is only a label selector, so any Pod in the namespace that carries the label joins it. Here a different model server was probably deployed with the same label. It must also announce the same served model name, or it would refuse the requests. Nothing reports an error, because the Pod exists, accepts the request and publishes the same metrics; the picker scores load, not whether the Pod runs the right model. Give each interchangeable set of servers its own label, and select on that. This is the opposite of a selector that matches nothing, and it is harder to see because every status looks healthy.
 
 </details>
 
@@ -1325,8 +1335,8 @@ llmlab_cleanup() {
   echo "Removed kind cluster $LLMLAB_CLUSTER and $LLMLAB_DIR."
   unset LLMLAB_CREATED LLMLAB_CLUSTER LLMLAB_DIR LLMLAB_DOCKER_ID LLMLAB_URL LLMLAB_WATCH_BEFORE LLMLAB_WATCH_AFTER \
     LLMLAB_PREFIX LLMLAB_HOT LLMLAB_PICK_QUEUE LLMLAB_PICK_BOTH LLMLAB_REPAIR_FIRST LLMLAB_REPAIR_SECOND LLMLAB_REPAIR_THIRD \
-    llmlab_minor llmlab_helm_version llmlab_try llmlab_out llmlab_pod
-  unset -f llmlab llmlab_helm llmlab_get llmlab_status llmlab_send llmlab_report llmlab_scores llmlab_case llmlab_both \
+    llmlab_minor llmlab_helm_version llmlab_try llmlab_pod
+  unset -f llmlab llmlab_helm llmlab_get llmlab_status llmlab_send llmlab_settle llmlab_report llmlab_scores llmlab_case llmlab_both \
     llmlab_access llmlab_objective llmlab_triage
 }
 if ! llmlab_cleanup; then
@@ -1352,10 +1362,10 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Gateway API specification](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/) and [HTTP timeouts guide](https://gateway-api.sigs.k8s.io/guides/user-guides/http-timeouts/) — `timeouts.request` for the whole transaction, `"0s"` to disable it, and implementation-specific behaviour when it is unset; `backendRefs` group and kind.
 - [vLLM: Optimization and Tuning](https://docs.vllm.ai/en/stable/configuration/optimization/) — compute-bound prefill, memory-bound decode, and preemption with recomputation when KV-cache space runs out. [vLLM: Automatic Prefix Caching](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/) — reuse of a shared prefix's cache. [vLLM: Metrics](https://docs.vllm.ai/en/stable/design/metrics/) — `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc` as a fraction, TTFT and TPOT.
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy's choice of a backend for each connection.
-- [Envoy Gateway v1.10: Load Balancing](https://gateway.envoyproxy.io/v1.10/tasks/traffic/load-balancing/) — least request as the default. [Local Rate Limit](https://gateway.envoyproxy.io/v1.10/tasks/traffic/local-rate-limit/) — limits per Envoy instance. [API reference](https://gateway.envoyproxy.io/v1.10/api/extension_types/) — `streamIdleTimeout`, `connectionIdleTimeout`, retries disabled unless set, and the default retry conditions. [v1.10.1 release notes](https://gateway.envoyproxy.io/news/releases/notes/v1.10.1/). <!-- exam-version-literal: example 1.10 -->
-- [Envoy: How do I configure timeouts?](https://www.envoyproxy.io/docs/envoy/latest/faq/configuration/timeouts) — the 15-second default route timeout, its effect on streaming responses, the idle timeout, and the per-try timeout that applies only until the response starts. [Envoy: Substitution formatter](https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter) — the `UT` flag.
+- [Envoy Gateway v1.10: Load Balancing](https://gateway.envoyproxy.io/v1.10/tasks/traffic/load-balancing/) — least request as the default. [Local Rate Limit](https://gateway.envoyproxy.io/v1.10/tasks/traffic/local-rate-limit/) — limits per Envoy instance. [API reference](https://gateway.envoyproxy.io/v1.10/api/extension_types/) — `streamIdleTimeout`, `connectionIdleTimeout`, retries disabled unless set, and the default retry conditions. [`route.go` at v1.10.1](https://github.com/envoyproxy/gateway/blob/v1.10.1/internal/xds/translator/route.go) — the idle timeout it derives from a route's request timeout. [v1.10.1 release notes](https://gateway.envoyproxy.io/news/releases/notes/v1.10.1/). <!-- exam-version-literal: example 1.10 -->
+- [Envoy: How do I configure timeouts?](https://www.envoyproxy.io/docs/envoy/latest/faq/configuration/timeouts) — the 15-second default route timeout, its effect on streaming responses, the idle timeout, and the per-try timeout that applies only until the response starts. [Envoy: Substitution formatter](https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter) — the `UT` and `SI` flags.
 - [RFC 9110, HTTP Semantics, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) — idempotent methods and "A proxy MUST NOT automatically retry non-idempotent requests."
-- [llm-d-router v1.1.0: architecture](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/architecture.md) — filter, score, pick, and the default saturation filter. [`utilization-detector`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/flowcontrol/saturationdetector/utilization/README.md) — thresholds 5 and 0.8, the averaged saturation, stale metrics, the fallback, and the thundering herd. [`queue-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/queuedepth/queue.go), [`prefix-cache-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/prefix/README.md), [approximate prefix producer](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/requesthandling/dataproducer/approximateprefix/README.md) and [max score picker](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/picker/maxscore/README.md) — the scoring rules and the tie rotation. [Admission](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/requestcontrol/admission.go) — negative priorities rejected at saturation 1.0. [Operations](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/operations.md) — replica modes.
+- [llm-d-router v1.1.0: architecture](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/architecture.md) — filter, score, pick, and the default saturation filter. [`utilization-detector`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/flowcontrol/saturationdetector/utilization/README.md) — thresholds 5 and 0.8, the averaged saturation, stale metrics, the fallback, and the thundering herd. [`queue-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/queuedepth/queue.go), [`prefix-cache-scorer`](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/scorer/prefix/README.md), [approximate prefix producer](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/requesthandling/dataproducer/approximateprefix/README.md) and [max score picker](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/picker/maxscore/README.md) — the scoring rules and the tie rotation. [Admission](https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/requestcontrol/admission.go) — negative priorities rejected at saturation 1.0. [`InferenceObjective` types](https://github.com/llm-d/llm-d-router/blob/v1.1.0/apix/v1/inferenceobjective_types.go) — priority 0 for a request that names no objective. [Operations](https://github.com/llm-d/llm-d-router/blob/v1.1.0/docs/operations.md) — replica modes.
 - [Agent Router v1.3: compatibility](https://theagentrouter.ai/docs/compatibility/), [HTTPRoute with InferencePool](https://theagentrouter.ai/docs/capabilities/inference/httproute-inferencepool/) and [usage-based rate limiting](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/) — the rename, the Envoy Gateway requirement, one pool for each rule on Envoy Gateway v1.10, and token usage charged after the response. [`inferencepool.go` at v1.3.0](https://github.com/theagentrouter/agent-router/blob/v1.3.0/internal/extensionserver/inferencepool.go) — the filter's `FailureModeAllow: false`, and the processing modes that send request and response bodies to the picker. <!-- exam-version-literal: example 1.10 -->
 - [llm-d-inference-sim v1.1.0](https://github.com/llm-d/llm-d-inference-sim/blob/v1.1.0/README.md) and its [configuration guide](https://github.com/llm-d/llm-d-inference-sim/blob/v1.1.0/docs/configuration.md) — what the simulator imitates, reported metrics set at runtime, and the `x-inference-pod` response header.
 - [CKNE lab feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) — the Istio comparison run, including its `FailOpen` result.

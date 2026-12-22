@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md",
-  "page_sha256": "3dfe46d462cc858b811189e1afad241c18c4430e5856563a6f48dfe731cff658",
+  "page_sha256": "55eac6f1782d88e094bb5b53a9b34482c20de332086d67c294d23ff19c8e3b33",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -138,18 +138,17 @@
     {
       "n": 7,
       "heading": "Task 3: Route to the Pool and Prove Resolution",
-      "line": 867,
+      "line": 868,
       "lang": "bash",
-      "sha256": "b1db6be966c50b6e4fd755e4e9a423f6694ec3cb2b7b2b80b6a64bbcc0fe1d43",
+      "sha256": "7249b06b7f47ba5d6821fe0761013cde61bb5896b914e5752bf280f8a97ec2b6",
       "statements": 7,
       "run": "required",
       "expect_output": [
-        "first answer through the pool:",
+        "the route answers through the pool",
         "10 200 sim-0",
         "10 200 sim-1"
       ],
       "verify": [
-        "[[ $llmlab_out == *' 200 sim-'* ]]",
         "grep -qE '\"llm-lab/sim-0-rank-0\":3.9,\"llm-lab/sim-1-rank-0\":3.9' \"$LLMLAB_DIR/files/case-idle.txt\"",
         "[[ $(grep -cE '^ *[0-9]+ [0-9]{3} ' \"$LLMLAB_DIR/files/case-idle.txt\") -eq 2 ]]"
       ]
@@ -157,7 +156,7 @@
     {
       "n": 8,
       "heading": "Task 4: Predict the Pick",
-      "line": 910,
+      "line": 916,
       "lang": "bash",
       "sha256": "ea11da6b74de869582b0dc32efc38fcc77750096d64421ef30c72dd92a440dde",
       "statements": 4,
@@ -174,7 +173,7 @@
     {
       "n": 9,
       "heading": "Task 4: Predict the Pick",
-      "line": 929,
+      "line": 935,
       "lang": "bash",
       "sha256": "5c6e61b61070f8feff95ae2ba6dec20b16283a4367d1b6adb1d225c9fcd12e46",
       "statements": 5,
@@ -190,7 +189,7 @@
     {
       "n": 10,
       "heading": "Task 5: Find Where Affinity Gives Way",
-      "line": 956,
+      "line": 962,
       "lang": "bash",
       "sha256": "a6444435b97288cfd0d4717f04b9fd755074ed37786dd38271a86621d7aaaac8",
       "statements": 6,
@@ -209,7 +208,7 @@
     {
       "n": 11,
       "heading": "Task 5: Find Where Affinity Gives Way",
-      "line": 968,
+      "line": 974,
       "lang": "bash",
       "sha256": "e6d654eeaa03dd06ec78685ea29bcda2cdd812c9a92e84ed3fb5b0fe9f07aeb9",
       "statements": 10,
@@ -226,7 +225,7 @@
     {
       "n": 12,
       "heading": "Task 6: Time Out a Stream",
-      "line": 991,
+      "line": 997,
       "lang": "bash",
       "sha256": "2103f6185e36df1c18b9ce32c57ea0376ad0f5c1cb5f7e68fbf4b0ae45ba5eb9",
       "statements": 4,
@@ -242,22 +241,22 @@
     {
       "n": 13,
       "heading": "Task 6: Time Out a Stream",
-      "line": 1024,
+      "line": 1030,
       "lang": "bash",
-      "sha256": "dc2612d008ea374314f37f14d407f5f8b92f0a96a522848533476e2f4180910a",
+      "sha256": "e94af6627a33d28dc479289f8145f45b40b4698b61aa8851523259a6179aafa3",
       "statements": 10,
       "run": "required",
       "verify": [
         "grep -qE 'stream=true: HTTP 200, .*curl exit 18, \\[DONE\\] seen: 0' \"$LLMLAB_DIR/files/timeout-request-3s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 3\\.' \"$LLMLAB_DIR/files/timeout-request-3s.txt\"",
         "grep -qE '^HTTP 200 after 3[0-9]{3} ms, flags UT, upstream \".*8000\"' \"$LLMLAB_DIR/files/access-request-3s.txt\" && grep -qE '^HTTP 504 after 3[0-9]{3} ms, flags UT' \"$LLMLAB_DIR/files/access-request-3s.txt\"",
         "grep -qE 'stream=true: HTTP 200, .*curl exit 0, \\[DONE\\] seen: 1' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\" && grep -qE 'stream=false: HTTP 504, first byte 2\\.' \"$LLMLAB_DIR/files/timeout-idle-2s.txt\"",
-        "grep -qE '^HTTP 200 after 8[0-9]{3} ms' \"$LLMLAB_DIR/files/access-idle-2s.txt\" && grep -qE '^HTTP 504 after 2[0-9]{3} ms' \"$LLMLAB_DIR/files/access-idle-2s.txt\""
+        "grep -qE '^HTTP 200 after 8[0-9]{3} ms, flags -,' \"$LLMLAB_DIR/files/access-idle-2s.txt\" && grep -qE '^HTTP 504 after 2[0-9]{3} ms, flags SI,' \"$LLMLAB_DIR/files/access-idle-2s.txt\""
       ]
     },
     {
       "n": 14,
       "heading": "Task 6: Time Out a Stream",
-      "line": 1065,
+      "line": 1077,
       "lang": "bash",
       "sha256": "1e03984ec76dc87e43aa59becc45575079a9fa5cc5a45391e477213a2096a864",
       "statements": 2,
@@ -271,7 +270,7 @@
     {
       "n": 15,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1077,
+      "line": 1089,
       "lang": "bash",
       "sha256": "ea0a3c21b22188475a4a31f46c4b0188389d9881184d6c3a7033502866d1c939",
       "statements": 10,
@@ -290,7 +289,7 @@
     {
       "n": 16,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1113,
+      "line": 1125,
       "lang": "bash",
       "sha256": "baf5ed3696b2522b20b8ed0c998e4d251083a67819dccb61ff17369d33b33368",
       "statements": 7,
@@ -305,7 +304,7 @@
     {
       "n": 17,
       "heading": "Task 7: Refuse the Right Requests",
-      "line": 1131,
+      "line": 1143,
       "lang": "bash",
       "sha256": "6a82bc053d03921c7d0010c35b1854d8dba26f215f8a29c059fc7adb038cb984",
       "statements": 8,
@@ -322,9 +321,9 @@
     {
       "n": 18,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1167,
+      "line": 1179,
       "lang": "bash",
-      "sha256": "b0c5bebd5b3af55b501eb7f379306571da03add5fe5cbf9a9f6f995a39a16b2e",
+      "sha256": "f132b0179f5ec03cf3c3c1cf2bb819834d4ae271c18670ce2272ebb02462dea6",
       "statements": 4,
       "run": "required",
       "verify": [
@@ -334,9 +333,9 @@
     {
       "n": 19,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1186,
+      "line": 1198,
       "lang": "bash",
-      "sha256": "10745600014b9233ef0720b4412e64286e3031a22b4b9d852897c9e08865c035",
+      "sha256": "eca9bb7cbd2cf5ff150b1302d5bb2fd78d16ed0487a017282eff6ff76cb90c9c",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -350,9 +349,9 @@
     {
       "n": 20,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1200,
+      "line": 1212,
       "lang": "bash",
-      "sha256": "2e36e35f2fe368986bcd99c60aee34e644f385c6d2d8d7724727af29db1547e8",
+      "sha256": "cf22c4136ade871e698b45c8973ac4516eeda061e50ffe9363eb4f11f65a1908",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -363,9 +362,9 @@
     {
       "n": 21,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1211,
+      "line": 1223,
       "lang": "bash",
-      "sha256": "8575734ff0a23af4f8fb3eb5d1cc6ae76df0bc1ce1132e223b4e2b536e64b3ea",
+      "sha256": "f97c618fbe87fd9691f684b12b4014f8507c8cc5cd5586407c509d44be4fe9ff",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -378,9 +377,9 @@
     {
       "n": 22,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1224,
+      "line": 1236,
       "lang": "bash",
-      "sha256": "b8f67e290d1e77fdab252a777ce685b0cb87cae55c5484cf1c7f01216ff611e6",
+      "sha256": "1b237a0230010bcc4f0209e4268830223dbf66935c39635ae9482ce8adf62220",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -395,19 +394,19 @@
     {
       "n": 23,
       "heading": "Task 8: Diagnose Three Faults",
-      "line": 1241,
+      "line": 1253,
       "lang": "bash",
-      "sha256": "8abcbc184433043180cb8387d8a469d54e26f9884d778379bd7309f81f0eec3a",
+      "sha256": "901ad2de9cac7e0af9c6b554ab64bf09dd547ee7d24ed5f004124220b83baaf6",
       "statements": 4,
       "run": "required",
       "verify": [
-        "[[ $LLMLAB_REPAIR_THIRD == *' 200 sim-'* ]]"
+        "[[ $(awk '$2 == 200 {n += $1} END {print n}' <<<\"$LLMLAB_REPAIR_THIRD\") -eq 5 ]]"
       ]
     },
     {
       "n": 24,
       "heading": "Record What Ran",
-      "line": 1258,
+      "line": 1268,
       "lang": "bash",
       "sha256": "16b690117a5d26c09962cf4606e708bbf8dd149630a2932a071a243e44cbde5d",
       "statements": 3,
@@ -429,9 +428,9 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1302,
+      "line": 1312,
       "lang": "bash",
-      "sha256": "c686052faf4729354624f0b1f0d85d7eef436f9b7b44f792306d2f24891ff970",
+      "sha256": "7fd326d7425e4c096332c6ed4a3af014e0f99aab95be4decd65b2097fc2c29f1",
       "statements": 2,
       "run": "required",
       "expect_output": [
