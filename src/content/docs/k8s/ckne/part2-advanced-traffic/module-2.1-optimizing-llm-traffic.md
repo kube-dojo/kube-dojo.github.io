@@ -1369,4 +1369,4 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 2.2 (not yet published) turns from traffic inside the cluster to its edges: routing that exposes cluster networks, and egress gateways that control how traffic leaves. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.
+[Module 2.2: Routing to Expose Networks & Cluster Egress Gateways](/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways/) turns from traffic inside the cluster to its edges: routing that exposes cluster networks, and egress gateways that control how traffic leaves.
