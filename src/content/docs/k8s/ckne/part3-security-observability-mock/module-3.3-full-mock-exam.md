@@ -57,7 +57,8 @@ A mock score is not a prediction. It tells you which skills held up under time a
 1. **Set up first, then start the clock.** Setup is not part of the 120 minutes. Run its blocks without studying them, because they contain the faults.
 2. **Use only the allowed documentation:** `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io` and `istio.io/latest/docs`. [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/#the-allowed-resources) lists the rules. For cert-manager and the Inference Extension, which are not on that list, each task gives you the names you need.
 3. **Pace yourself in three passes.** The minutes on each task add up to 110 and leave 10 for a last check. When a task reaches its limit, note where you are and go on. No task depends on another, so you can take them in any order.
-4. **Check your own work, not with the checker.** The exam gives you no grader. Send the request, read the status, and run `mock_check all` only when time is up.
+4. **Leave the hints and solutions closed.** If you are stuck on your first attempt and learn more from a nudge than from a score, open the hint, and count that part as missed.
+5. **Check your own work, not with the checker.** The exam gives you no grader. Send the request, read the status, and run `mock_check all` only when time is up.
 
 Two habits prevent expensive mistakes here. Read which cluster a task names before you type, because `east` and `west` are separate commands. And change only what the task asks for: some checks also look at what had to stay the same.
 
@@ -1129,6 +1130,15 @@ The Deployment `label-printer` in the namespace `intake` has not started a Pod s
 - Do not change the Deployment.
 
 <details>
+<summary>Hint for Task 1</summary>
+
+Start with the events of the stuck Pod. Which component could not do its job, and which file told the runtime to use it? Then look at that directory on the node, and think about which file is read first.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 1` grades this task alone.
+
+<details>
 <summary>Solution for Task 1</summary>
 
 ```bash
@@ -1150,6 +1160,15 @@ The Deployment `recorder` in the namespace `camera` attaches its Pods to the net
 
 - **a.** All three `recorder` Pods must be ready, each with its own `net1` address in `192.168.77.0/24`. Use only addresses from `.10` to `.50`. Keep three replicas.
 - **b.** Create the ConfigMap `ipam-report` in `camera`. Its key `east-worker` must hold the Pod CIDR from which Cilium allocates addresses on the node `east-worker`.
+
+<details>
+<summary>Hint for Task 2</summary>
+
+For part a, read the events of the waiting Pod to the end of the line. For part b, two different objects show a range for each node. Ask which of them Cilium's own address management writes.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 2` grades this task alone.
 
 <details>
 <summary>Solution for Task 2</summary>
@@ -1179,6 +1198,15 @@ The Deployment `collector` in the namespace `uplink` runs on the worker. It must
 - Do not change the Service or its EndpointSlice.
 
 <details>
+<summary>Hint for Task 3</summary>
+
+Run the request and read the error, fix that layer, and run it again: the second error is a different one. For the second fault, ask both nodes the same question about the archive's address and compare the answers.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 3` grades this task alone.
+
+<details>
 <summary>Solution for Task 3</summary>
 
 ```bash
@@ -1204,6 +1232,15 @@ Two layers are broken, one behind the other. The first error is about the name: 
 
 - **a.** Clients in the namespace `billing` get no answer from the Service `invoices`. From the Pod `caller`, `http://invoices.billing/hostname` must reach the `invoices` Pods. Both Pods must be endpoints, and one client must stay on the same Pod for 600 seconds. Do not change the Deployment.
 - **b.** kube-proxy on this cluster must run in `nftables` mode.
+
+<details>
+<summary>Hint for Task 4</summary>
+
+For part a, put three things side by side: what the Service selects, what the Pods are labelled, and where the container listens. For part b, find where kube-proxy keeps its configuration, and ask yourself when it reads it.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 4` grades this task alone.
 
 <details>
 <summary>Solution for Task 4</summary>
@@ -1234,6 +1271,15 @@ A company DNS server runs behind the Service `corp-dns` in the namespace `corp`.
 The Pod `caller` in `billing` has `dig`.
 
 <details>
+<summary>Hint for Task 5</summary>
+
+Both changes belong in CoreDNS's configuration file. One needs a server block of its own, the other a plugin inside the main block. Kubernetes' page on customizing DNS and CoreDNS's `rewrite` plugin have the forms. Give the change time to arrive before you judge it.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 5` grades this task alone.
+
+<details>
 <summary>Solution for Task 5</summary>
 
 ```bash
@@ -1260,6 +1306,15 @@ In the namespace `web`, the Service `checkout` sends requests to two Deployments
 
 - **a.** `http://checkout.web:8080/hostname` must always answer with status 200, tested from the Pod `shopper`. `checkout-next` must keep one replica and its labels, and must return to the Service by itself once it answers correctly. Do not change the Service.
 - **b.** When a `checkout-stable` Pod is deleted, it must go on serving for at least 10 seconds before its container is stopped.
+
+<details>
+<summary>Hint for Task 6</summary>
+
+For part a, ask what tells a Service that a running Pod cannot serve yet. Then ask what happens to the old Pod if the new one never becomes ready. For part b, look at what Kubernetes can run before it stops a container.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 6` grades this task alone.
 
 <details>
 <summary>Solution for Task 6</summary>
@@ -1290,6 +1345,15 @@ The Gateway `public` in the namespace `edge` accepts routes only from namespaces
 - **b.** `/api` must reach the Service `api` in the namespace `catalog`, with the prefix `/api` removed. `/api/hostname` must arrive as `/hostname`.
 
 Put the route in `storefront`. Do not change the Gateway. The Pod `visitor` in `storefront` can send requests to the Service `public-istio` in `edge`.
+
+<details>
+<summary>Hint for Task 7</summary>
+
+Create the route and read its status before you send a request. Two conditions report two different kinds of consent, and each belongs to a different owner.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 7` grades this task alone.
 
 <details>
 <summary>Solution for Task 7</summary>
@@ -1335,6 +1399,15 @@ In the namespace `llm`, the route `chat` spreads requests over two model servers
 - **b.** The route must not end a long answer early. Allow at least 120 seconds for a request, or no limit.
 
 <details>
+<summary>Hint for Task 8</summary>
+
+Compare the kind of backend that the route names with the kind you want. When a backend is not a Service, a route needs more than its name. The pool's status shows whether a Gateway uses it.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 8` grades this task alone.
+
+<details>
 <summary>Solution for Task 8</summary>
 
 ```bash
@@ -1357,6 +1430,15 @@ The route pointed at a plain Service, which cannot see a model server's queue. A
 - **b.** The partner server accepts only the address of the node where the Istio egress gateway runs. Requests from the Pod `courier` in the namespace `outbound` to `http://partner.example:8080` must leave through that gateway. The `ServiceEntry`, the Istio `Gateway` named `partner-egress` in `istio-system` and the `DestinationRule` with the subset `partner` exist. Add what is missing.
 
 To look at the router, run `docker exec "$MOCK_NAME-router" vtysh -c 'show bgp ipv4 unicast'`. For part b, `courier` needs `--resolve "partner.example:8080:$MOCK_PARTNER_IP"`, because no DNS server knows the name.
+
+<details>
+<summary>Hint for Task 9</summary>
+
+Part a: the session is up, so ask which Services the advertisement selects. Then ask why a node without the Pod would announce the address. Part b: a request through an egress gateway takes two legs, and each leg needs its own rule. Istio's egress gateway page has the pattern.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 9` grades this task alone.
 
 <details>
 <summary>Solution for Task 9</summary>
@@ -1401,6 +1483,15 @@ Cilium Cluster Mesh connects the two clusters. Both have a namespace `inventory`
 Do not create or scale any workload.
 
 <details>
+<summary>Hint for Task 10</summary>
+
+Cilium decides this with annotations on the Service, and its Cluster Mesh pages list them. Ask for each annotation in which cluster it has an effect.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 10` grades this task alone.
+
+<details>
 <summary>Solution for Task 10</summary>
 
 ```bash
@@ -1421,6 +1512,15 @@ In the namespace `payments`, any Pod can call `balance`, and `balance` can call 
 
 - **a.** Only Pods labelled `app: frontend` may call it, only on port 8080, and only with `GET /hostname`.
 - **b.** It may open connections only to the Pod labelled `app: db` on port 8080, and to the cluster's DNS.
+
+<details>
+<summary>Hint for Task 11</summary>
+
+Decide first which kind of policy can read an HTTP method. Then remember what happens to all other traffic in a direction as soon as a policy covers that direction. Which lookup does the Pod need before it can call `db` by name?
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 11` grades this task alone.
 
 <details>
 <summary>Solution for Task 11</summary>
@@ -1460,6 +1560,15 @@ If you also add a plain allow rule for the same clients and port, the HTTP rule 
 - **b.** In `east`, the Pod `vault` in the namespace `vault` still accepts unencrypted requests. Workloads in this namespace must accept only mutual TLS. The Pod `teller` must still reach it, and the Pod `outsider` in `legacy`, which has no sidecar, must not.
 
 <details>
+<summary>Hint for Task 12</summary>
+
+Part a: a Helm upgrade can keep the values that are already set. After it, ask whether the running agents know about the change. Part b: Istio has one resource that says whether a workload accepts plaintext.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 12` grades this task alone.
+
+<details>
 <summary>Solution for Task 12</summary>
 
 ```bash
@@ -1495,6 +1604,15 @@ The Gateway `portal` in the namespace `portal` should serve `https://portal.mock
 - Do not change the Gateway or the route.
 
 The Pod `browser` in `portal` has the CA certificate at `/mock-ca/ca.crt`.
+
+<details>
+<summary>Hint for Task 13</summary>
+
+Read the listener's status and the reference in its `certificateRefs`. Two things are missing in the namespace it points to: the object itself, and the permission to use it from outside.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 13` grades this task alone.
 
 <details>
 <summary>Solution for Task 13</summary>
@@ -1537,6 +1655,15 @@ In the namespace `ledger`, every request to the Service `ledger` is refused with
 Test from the Pods `accounting` and `reporting`.
 
 <details>
+<summary>Hint for Task 14</summary>
+
+The answer comes from a policy, so read the one that selects `ledger` word by word, and compare it with the list of ServiceAccounts.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 14` grades this task alone.
+
+<details>
 <summary>Solution for Task 14</summary>
 
 ```bash
@@ -1561,6 +1688,15 @@ Three workloads in the namespace `depot` call a warehouse service: `scanner`, `f
 - **b.** `missing-name-client`: the name of the Deployment that asks DNS for a name that does not exist, and `missing-name`: the full name that it looks for. The resolver also tries the name with search domains appended; leave those out, and the dot at the end.
 
 Prometheus runs as the Service `prometheus` in `monitoring` (port 9090) and collects Hubble's metrics. Each Cilium agent has the `hubble` command.
+
+<details>
+<summary>Hint for Task 15</summary>
+
+Part a: Hubble counts dropped packets with labels for the source. Part b: it also counts DNS answers, with a label for the result. If you prefer single records to counters, use `hubble observe` in the agent on the right node.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 15` grades this task alone.
 
 <details>
 <summary>Solution for Task 15</summary>
@@ -1594,6 +1730,15 @@ In the namespace `shop`, `web` calls `cart`, and `cart` calls `stock` and `prici
 - **b.** Create the ConfigMap `findings` in `shop`. `slow-service` must name the service that spends the time, and `trace-id` must hold the ID of a trace that shows it.
 
 The Pod `tester` can call `http://web.shop:8080/`. Jaeger runs as the Service `jaeger` in `monitoring`, port 16686.
+
+<details>
+<summary>Hint for Task 16</summary>
+
+Istio configures tracing per namespace with a `Telemetry` resource. When you read a trace, a long span is only the cause if no span below it explains the time.
+
+</details>
+
+**Check it yourself:** after the exam, or when you practise without a clock, `mock_check 16` grades this task alone.
 
 <details>
 <summary>Solution for Task 16</summary>

@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md",
-  "page_sha256": "cf61bc23b87febc5787dfa20dc891da416cdf8518bbb1d92ed0aa289bf9754b9",
+  "page_sha256": "17a700ada6910e4978bfcc52562450a78711906c8ab10ed0c326dc07e160577a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 170,
+      "line": 171,
       "lang": "bash",
       "sha256": "690940c5c129acd538b4e5f09abe9d4c37cbea6c94d3d4fba80d32c30983de89",
       "statements": 4,
@@ -21,7 +21,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 241,
+      "line": 242,
       "lang": "bash",
       "sha256": "17c15a0734ecd98979bf4e65ddd25cc44d7c2eb84af5ff4a21f71e753a68a8cd",
       "statements": 11,
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 316,
+      "line": 317,
       "lang": "bash",
       "sha256": "a15ec89733547d47090c56806e444b20ba67d5548984d8f4ba7499eb5a4e1181",
       "statements": 7,
@@ -51,7 +51,7 @@
     {
       "n": 4,
       "heading": "Setup",
-      "line": 468,
+      "line": 469,
       "lang": "bash",
       "sha256": "2081e5c99b4a87a485855307b8739cce9ef843eaa2a58dfa053b385c60106ad7",
       "statements": 14,
@@ -60,7 +60,7 @@
     {
       "n": 5,
       "heading": "Setup",
-      "line": 933,
+      "line": 934,
       "lang": "bash",
       "sha256": "9e3b13b7e411803555b796dfe2e4df744e20fe3fedc46abf28dd9ed481a3c48e",
       "statements": 3,
@@ -76,7 +76,7 @@
     {
       "n": 6,
       "heading": "Setup",
-      "line": 945,
+      "line": 946,
       "lang": "bash",
       "sha256": "47851a494812ac2354f772b0bfab4694a9347245ac169748d6cd42c54ab6a924",
       "statements": 3,
@@ -88,7 +88,7 @@
     {
       "n": 7,
       "heading": "Setup",
-      "line": 1114,
+      "line": 1115,
       "lang": "bash",
       "sha256": "801bc7ab43ee422fa7ed272b231bc9efeaa8e2b90b36f6e6a675f7c320ec95e3",
       "statements": 1,
@@ -133,7 +133,7 @@
     {
       "n": 8,
       "heading": "Task 1: Pods That Never Start",
-      "line": 1135,
+      "line": 1145,
       "lang": "bash",
       "sha256": "0b777ebfa8a77afce63a0f418a057545b0544188c65ee3e118ff642fc9e1c151",
       "statements": 4,
@@ -152,7 +152,7 @@
     {
       "n": 9,
       "heading": "Task 2: A Second Interface Without Enough Addresses",
-      "line": 1158,
+      "line": 1177,
       "lang": "bash",
       "sha256": "543f1a66725ee83e20531fb3815a2c43e8213c5807246f652a6bb9838829732a",
       "statements": 5,
@@ -170,7 +170,7 @@
     {
       "n": 10,
       "heading": "Task 3: One Node Cannot Reach the Archive",
-      "line": 1185,
+      "line": 1213,
       "lang": "bash",
       "sha256": "62f86f4ee10c97046bb800933f03d22a6964b9aa93128122b71d6daa5d26073e",
       "statements": 8,
@@ -190,7 +190,7 @@
     {
       "n": 11,
       "heading": "Task 4: An Invoice Service and a New Proxy Mode",
-      "line": 1212,
+      "line": 1249,
       "lang": "bash",
       "sha256": "a23eb72e4b1be7dc721db72ea7a860e71ac4f6f2ae64064162327681b32f7d72",
       "statements": 5,
@@ -209,7 +209,7 @@
     {
       "n": 12,
       "heading": "Task 5: Two Names That CoreDNS Must Learn",
-      "line": 1240,
+      "line": 1286,
       "lang": "bash",
       "sha256": "109eca545ac17f0336c0a877f0355196048fcd166fb03456a2ca37fa1b00c411",
       "statements": 6,
@@ -228,7 +228,7 @@
     {
       "n": 13,
       "heading": "Task 6: Keep a Bad Version Out of the Service",
-      "line": 1268,
+      "line": 1323,
       "lang": "bash",
       "sha256": "577b0ebcf191cd369d809d293ac4dcb6229f5fd947c084260e16b65c035ca12b",
       "statements": 5,
@@ -247,7 +247,7 @@
     {
       "n": 14,
       "heading": "Task 7: Publish a Shop Through a Shared Gateway",
-      "line": 1298,
+      "line": 1362,
       "lang": "bash",
       "sha256": "8ec7d7b5ed844200ff52110f5adb4f107f60ad92865b4876f845c77234b2eb7b",
       "statements": 5,
@@ -266,7 +266,7 @@
     {
       "n": 15,
       "heading": "Task 8: Send Chat Requests to the Idle Model Server",
-      "line": 1341,
+      "line": 1414,
       "lang": "bash",
       "sha256": "dec990c7a915b5822e2a6bbb26af876fae78176f12fbe02db0f512ac6a177978",
       "statements": 3,
@@ -285,7 +285,7 @@
     {
       "n": 16,
       "heading": "Task 9: Control Both Edges of the Cluster",
-      "line": 1365,
+      "line": 1447,
       "lang": "bash",
       "sha256": "3f3a6966399a53a16d3405a0dc8a3e6f0a1d12254a2467c5e407c64f49aca2bf",
       "statements": 7,
@@ -305,7 +305,7 @@
     {
       "n": 17,
       "heading": "Task 10: Use a Service in the Other Cluster",
-      "line": 1407,
+      "line": 1498,
       "lang": "bash",
       "sha256": "36031c7422a9b7f33d30bf1a38bc9796bfc8770f37e9e18fce0a1ae64c51abc0",
       "statements": 3,
@@ -323,7 +323,7 @@
     {
       "n": 18,
       "heading": "Task 11: Close a Payment Service",
-      "line": 1429,
+      "line": 1529,
       "lang": "bash",
       "sha256": "5bc4a65d173faba0851cf3a3175edc6e28c563477171ac571ba6faf7b2d23ac9",
       "statements": 2,
@@ -341,7 +341,7 @@
     {
       "n": 19,
       "heading": "Task 12: Encrypt Between Nodes and Between Pods",
-      "line": 1466,
+      "line": 1575,
       "lang": "bash",
       "sha256": "6f6137e39689d3d71a7b312045142aae1d9d267310476159afed3e50cd990a9d",
       "statements": 6,
@@ -361,7 +361,7 @@
     {
       "n": 20,
       "heading": "Task 13: Give the Portal a Certificate",
-      "line": 1503,
+      "line": 1621,
       "lang": "bash",
       "sha256": "fd2140bcc0d5bc7d5e689962637c73fdaeb1431ab4a890f8a03afd1d303eab59",
       "statements": 4,
@@ -380,7 +380,7 @@
     {
       "n": 21,
       "heading": "Task 14: Let Accounting In, and Nobody Else",
-      "line": 1543,
+      "line": 1670,
       "lang": "bash",
       "sha256": "99f1e5fcb59ef8f47b006c3e85ae9dd1f70b5ee9f89d093be4664a1929bd9b56",
       "statements": 3,
@@ -398,7 +398,7 @@
     {
       "n": 22,
       "heading": "Task 15: Who Is Being Refused, and Who Asks for a Wrong Name?",
-      "line": 1569,
+      "line": 1705,
       "lang": "bash",
       "sha256": "e9d4ac4a898f37602a01cafbf7483022077bbfaa8d6f728849b9eccdee454323",
       "statements": 5,
@@ -421,7 +421,7 @@
     {
       "n": 23,
       "heading": "Task 16: Find the Slow Service",
-      "line": 1602,
+      "line": 1747,
       "lang": "bash",
       "sha256": "c0092aa0690d0532a8c3141c5c2b35c393619c256175b5d2a9d71afea4e7f3e9",
       "statements": 8,
@@ -440,7 +440,7 @@
     {
       "n": 24,
       "heading": "Grade Your Exam",
-      "line": 1627,
+      "line": 1772,
       "lang": "bash",
       "sha256": "801bc7ab43ee422fa7ed272b231bc9efeaa8e2b90b36f6e6a675f7c320ec95e3",
       "statements": 1,
@@ -452,7 +452,7 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1666,
+      "line": 1811,
       "lang": "bash",
       "sha256": "3059e4c302e24df6542d9c8321eb192ec184a6ee1560d556b373a6608eb88430",
       "statements": 2,
