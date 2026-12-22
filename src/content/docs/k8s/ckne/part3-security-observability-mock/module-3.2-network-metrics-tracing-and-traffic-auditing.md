@@ -226,12 +226,12 @@ metadata:
 spec:
   tracing:
   - providers: [{name: jaeger}]
-    randomSamplingPercentage: 100        # the default is 1
+    randomSamplingPercentage: 100        # always set it yourself, see below
 ```
 
 [Istio Observability](/k8s/ica/module-1.4-istio-observability/) covers the scopes of `Telemetry` and which one wins. Three points matter when no trace appears:
 
-1. **Sampling.** The default is 1%. Ten test requests will usually give you nothing. Raise it for one namespace or workload while you investigate, and lower it afterwards.
+1. **Sampling.** Istio's tracing task names a default of 1%, and the `Telemetry` reference names 0% for the same field. Either way, ten test requests will usually give you nothing, so set the value yourself. Raise it for one namespace or workload while you investigate, and lower it afterwards.
 2. **The first proxy decides.** The percentage applies only to requests that arrive without a decision. If the caller already sent a `traceparent`, Istio respects its flag.
 3. **The provider's name and address.** A `Telemetry` that names a provider the mesh configuration does not define sends nothing. Neither does one that points to a port where Jaeger does not listen: 4317 is the OpenTelemetry protocol over gRPC, 4318 the same over HTTP, 9411 Zipkin's.
 
@@ -264,7 +264,7 @@ The [Hubble lesson](/platform/toolkits/observability-intelligence/observability/
 
 **The buffer forgets.** Each node keeps a fixed number of recent flows in memory, 4095 by default. On a busy node that is minutes or less. A flow that is not in the buffer may have happened. For an audit you need the **exporter**, which writes flows to a file on the node, filtered to what you must keep. A log collector takes it from there. Loki's place in that chain is in [its own lesson](/platform/toolkits/observability-intelligence/observability/module-1.4-loki/).
 
-**Audit mode asks "what would happen?".** With policy audit mode on, Cilium enforces no network policy. It lets a connection pass that layer 3 or 4 rules would refuse, and records it with the verdict `AUDITED`. That gives you the list of clients that a new policy would block, before it blocks them. Switch it on for a single endpoint, for a limited time: while it is on, the Pod is open. The setting for one endpoint is lost when its agent restarts.
+**Audit mode asks "what would happen?".** With policy audit mode on, Cilium enforces no network policy. It lets a connection pass that layer 3 or 4 rules would refuse, and records it with the verdict `AUDITED`. That gives you the list of clients that a new policy would block, before it blocks them. Change the old policy or remove it in the same step. Policies add up, so a strict policy next to an open one refuses nobody, and audits nobody. Switch it on for a single endpoint, for a limited time: while it is on, the Pod is open. The setting for one endpoint is lost when its agent restarts.
 
 ### Access logs
 
@@ -288,7 +288,7 @@ meshConfig:
           trace_id: "%TRACE_ID%"
 ```
 
-The two times are a small trace of their own. If `ms` is much larger than `upstream_ms`, the request waited inside this proxy.
+The two times are a small trace of their own. If `ms` is much larger than `upstream_ms`, the request waited inside this proxy, or the answer took long to send, for example because it was large or the client was slow.
 
 A `503` in this log can mean many things. The **response flags** say what the proxy knows about it:
 
@@ -479,7 +479,7 @@ You can say how many drops there were, when, and with which reason, if `hubble_d
 <details>
 <summary>7. You want to replace a wide-open policy on a payment API with a strict one. A colleague suggests applying it on Friday evening and watching for complaints. Another suggests audit mode for the whole cluster until Monday. Plan something better than both.</summary>
 
-Applying it blind finds the missing clients by breaking them. Audit mode for the whole cluster stops the enforcement of every network policy for a weekend, for the sake of one Pod. Enable audit mode only for the API's own endpoints, apply the strict policy, and collect the flows with the verdict `AUDITED` through Relay or the exporter. Each distinct source is a decision: a client that the policy forgot, or one that should lose access. Run it for as long as the slowest regular client needs, for example over the month's end. Remember that an agent restart resets the setting for an endpoint, in the safe direction for security and the unsafe one for your clients. Then switch audit mode off, and check that a forbidden client really gets nothing.
+Applying it blind finds the missing clients by breaking them. Audit mode for the whole cluster stops the enforcement of every network policy for a weekend, for the sake of one Pod. Enable audit mode only for the API's own endpoints. Then apply the strict policy **and remove the wide-open one**: policies add up, so with the old one still there, every connection would be allowed and nothing would be audited. Collect the flows with the verdict `AUDITED` through Relay or the exporter. Each distinct source is a decision: a client that the policy forgot, or one that should lose access. Run it for as long as the slowest regular client needs, for example over the month's end. Remember that an agent restart resets the setting for an endpoint, in the safe direction for security and the unsafe one for your clients. Then switch audit mode off, and check that a forbidden client really gets nothing.
 
 </details>
 
@@ -539,7 +539,7 @@ obslab_prom() {  # usage: obslab_prom '<PromQL>'; prints one line per series (va
   local query
   query=$(jq -rn --arg q "$1" '$q | @uri') &&
     obslab get --raw "/api/v1/namespaces/monitoring/services/prometheus:9090/proxy/api/v1/query?query=$query" |
-    jq -er '.data.result | if length == 0 then error("no series") else sort_by(.value[1] | tonumber) | reverse[] |
+    jq -er '.data.result | map(select(.value[1] != "NaN")) | if length == 0 then error("no data") else sort_by(.value[1] | tonumber) | reverse[] |
       "\(.value[1] | tonumber | . * 1000 | round / 1000)  \(.metric | del(.__name__) | to_entries | map("\(.key)=\(.value)") | join(" "))" end'
 }
 obslab_log() {  # usage: obslab_log <namespace> <proxy> '<jq condition>'; prints matching access log entries, newest last
@@ -565,6 +565,7 @@ obslab_answer() {  # usage: obslab_answer <question> <your answer>; compares dig
     8b) want=df4108febb1b ;;
     8c) want=ecdba0e2f661 ;;
     9) want=717ddddaed07 ;;
+    11) want=4bb24efc9641 ;;
     *) echo "no question '$1'" >&2; return 1 ;;
   esac
   if [[ $(printf %s "${2:-}" | sha256sum | cut -c1-12) == "$want" ]]; then echo "question $1: correct"; else echo "question $1: not yet"; return 1; fi
@@ -985,7 +986,7 @@ obslab -n shop wait --for=condition=Programmed gateway/shop --timeout=300s
 
 Expected results: three Deployments are rolled out, and the `Gateway` has the condition `Programmed`.
 
-Now the ledger and its three callers, `billing`, `batch` and `stats`. The block contains two faults, so you could find them by reading it. Try not to: Tasks 3, 9 and 11 find them from outside. A Pod `client` in the namespace `outside` plays the shop's customer.
+Now the ledger and its three callers, `billing`, `batch` and `stats`. The block contains two faults, so you could find them by reading it. Try not to: Tasks 3, 9 and 10 find them from outside. A Pod `client` in the namespace `outside` plays the shop's customer.
 
 ```bash
 obslab create namespace ledger && obslab create namespace outside
@@ -1121,6 +1122,12 @@ obslab_wait 60 obslab_log shop web '.code == 200' | tail -n 1
 - **3a:** Which one asks for a name that does not exist?
 - **3b:** Which one is refused by a network policy?
 
+Give the shop some traffic first, so that the numbers are those of a working system. The queries look back one minute, so start within a few seconds, or run the block again after a break:
+
+```bash
+obslab_shop 45
+```
+
 Start with CoreDNS, and notice what it cannot tell you. Then ask Hubble. Check your answers with `obslab_answer 3a <app>` and `obslab_answer 3b <app>`.
 
 <details>
@@ -1208,10 +1215,11 @@ obslab_spans() {
 obslab_slowest() {  # prints the trace ID of the newest slow request in the gateway's access log
   obslab_log shop shop-istio '.ms > 500' | tail -n 1 | jq -er .trace_id
 }
+obslab_shop 45
 obslab_p95
 ```
 
-Expected results: six rows, all below 100 ms. This is the healthy picture; keep it for comparison.
+Expected results: six rows, all below 100 ms. This is the healthy picture; keep it for comparison. If a query answers `no data`, the last traffic is too long ago: run `obslab_shop 45` again.
 
 The next block defines the faults for the rest of the exercise. Open it to copy it, and do not study it. It is much more interesting after Task 12.
 
@@ -1428,6 +1436,8 @@ Both `payments` rows are fast now, below 10 ms, and everything from `orders` out
 
 **6b** is `old-dns`. For each request, the flow log shows UDP packets to `outside/old-dns:53` with `Policy denied DROPPED`, and one second later packets to `kube-system/coredns-...:53` with `FORWARDED`. The resolver of `orders` has an old DNS server first in its list. It asked, waited for the one second that `timeout` allows, and asked the next server.
 
+One detail: these requests take a little more than 1000 ms, and the estimate still reads 975. The metric is coarser than the trace. Use it to find the place, and the trace to measure.
+
 These are the measurements that separate the three tasks:
 
 | | Task 4 | Task 5 | Task 6 |
@@ -1598,17 +1608,20 @@ The exporter writes `/var/run/cilium/hubble/events.log` in the agent's container
 
 ```bash
 obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 4
-obslab_hubble observe --type policy-verdict --to-pod ledger/ledger --last 6
+obslab_hubble observe --type policy-verdict --from-pod ledger/billing --to-pod ledger/ledger --last 2
+obslab_hubble observe --type policy-verdict --from-pod ledger/stats --to-pod ledger/ledger --last 6
 obslab_hubble observe --verdict DROPPED --to-pod ledger/ledger --last 1 -o jsonpb | jq '.flow | {time, verdict, drop_reason_desc, source: .source.labels, port: .l4.TCP.destination_port}'
 OBSLAB_AGENT=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}')" -o jsonpath='{.items[0].metadata.name}') && echo "agent on the ledger's node: $OBSLAB_AGENT"
 obslab -n kube-system exec "$OBSLAB_AGENT" -c cilium-agent -- tail -n 200 /var/run/cilium/hubble/events.log |
-  jq -c '.flow | select(.source.pod_name // "" | startswith("stats-")) | {time, verdict, drop_reason_desc, source: .source.pod_name, destination: .destination.pod_name}' | tail -n 1
+  jq -c '.flow | select((.source.pod_name // "" | startswith("stats-")) and .destination.pod_name == "ledger") | {time, verdict, drop_reason_desc, source: .source.pod_name, destination: .destination.pod_name}' | tail -n 1
 obslab_answer 9 POLICY_DENIED
 ```
 
-`stats` sends SYN packets to `ledger`, and each has two lines, `policy-verdict:none INGRESS DENIED` and `Policy denied DROPPED`. The verdicts show the rest of the story. The connection of `billing` is `ALLOWED` twice, for its egress and for the ingress of `ledger`, with the rule type `L3-L4`. The connection of `stats` is `ALLOWED` at egress and `DENIED` at ingress. So its own policy lets it go, and the policy on `ledger` does not let it in.
+`stats` sends SYN packets to `ledger`, and each has two lines, `policy-verdict:none INGRESS DENIED` and `Policy denied DROPPED`. The verdicts show the rest of the story. The connection of `billing` is `ALLOWED` twice, at its own egress and at the ingress of `ledger`, with the rule type `L3-L4`. A connection of `stats` is `ALLOWED` at egress and `DENIED` at ingress, once for the first SYN and again for each repeated one. So its own policy lets it go, and the policy on `ledger` does not let it in.
 
-The JSON form carries the labels that the policy engine compared, `k8s:app=stats` among them. That is your answer for the auditor: who (`app=stats` in `ledger`), what (TCP port 8080), why (`POLICY_DENIED`, and `none` says that no rule matched). The last line is the same kind of record from the exporter's file. It stays there until the file is rotated away, while Hubble's buffer moves on.
+The JSON form carries the labels that the policy engine compared, `k8s:app=stats` among them. That is your answer for the auditor: who (`app=stats` in `ledger`), what (TCP port 8080), why (`POLICY_DENIED`, and `none` says that no rule matched).
+
+The last command prints the same kind of record from the exporter's file. The filter for source and destination matters. The exporter writes every refused packet on the node, and the newest line may belong to somebody else. In a trial run it was an ICMP packet from `billing`, the client that works. The record stays in the file until the file is rotated away, while Hubble's buffer moves on.
 
 </details>
 
@@ -1673,66 +1686,7 @@ They answer different questions. Hubble reports what happened to packets, and ev
 
 </details>
 
-### Task 10: Try a Policy Before You Enforce It
-
-**Goal:** a list of every client that the policy on `ledger` refuses, made without waiting for complaints. Put only this Pod into policy audit mode, collect the names, and close it again.
-
-These two helpers show what `stats` gets, `000` for no HTTP answer:
-
-```bash
-obslab_stats() { obslab -n ledger logs deployment/stats --tail=1; }  # the last status that stats got
-obslab_stats_is() { [[ $(obslab_stats) == "$1" ]] && echo "stats: HTTP $1"; }
-obslab_stats_is 000
-```
-
-<details>
-<summary>Hint 1: where to switch it on</summary>
-
-Audit mode for one endpoint is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <endpoint ID> PolicyAuditMode=Enabled`. The endpoint ID is in the Pod's `CiliumEndpoint` object, in `.status.id`. `$OBSLAB_AGENT` from Task 9 is the right agent.
-
-</details>
-
-<details>
-<summary>Hint 2: how to see the list</summary>
-
-The Hubble filter is `--verdict AUDIT`. Wait until `stats` gets a `200`; from then on, its connections are recorded.
-
-</details>
-
-<details>
-<summary>Solution</summary>
-
-```bash
-obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy audit mode for the ledger Pod only
-  local id
-  id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
-    obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
-}
-obslab_ledger_audit Enabled
-obslab_wait 60 obslab_stats_is 200
-obslab_audited() { obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 20 -o jsonpb | jq -er '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c | grep .; }
-obslab_wait 60 obslab_audited
-obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 2
-obslab_ledger_audit Disabled
-```
-
-While audit mode is on, `stats` gets `HTTP 200`. The list names one client, `ledger/stats-...`, with port 8080. The flow has the verdict `AUDITED`, where Task 9 showed `DENIED` and `DROPPED`. The filter for it is `--verdict AUDIT`.
-
-`billing` is not on the list, because a rule allows it. So the list is exactly what you want before you enforce a new policy: everybody who would lose access. And the `200` is the price. For that minute, the policy protected nothing.
-
-</details>
-
-Check that the door is closed again. This changes nothing:
-
-```bash
-obslab_wait 60 obslab_stats_is 000
-obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- \
-  cilium-dbg endpoint config "$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}')" | grep PolicyAuditMode
-```
-
-Expected results: `stats: HTTP 000`, and `PolicyAuditMode` with the value `Disabled`.
-
-### Task 11: Ask CoreDNS Who Wants the Missing Name
+### Task 10: Ask CoreDNS Who Wants the Missing Name
 
 **Goal:** Task 3 found the client of the wrong name with Hubble. Imagine a cluster without it. Make CoreDNS log failed lookups, and only those, and find the Pod behind a log line for `ledgr.ledger.svc.cluster.local.`
 
@@ -1770,6 +1724,105 @@ The log lines have the form `[INFO] <client address>:<port> - <query ID> "A IN l
 The log also contains the search-list tries of healthy Pods. Filter for the exact name you are after, as the function does with `ledgr.ledger.svc.cluster.local. ` and its final dot.
 
 </details>
+
+### Task 11: Try a Policy Before You Enforce It
+
+The team that owns `ledger` wants a stricter policy: only `billing` may connect. Today's policy, `ledger-in`, also admits `batch`, and nobody remembers why. First repair `batch`, whose wrong name you found in Task 10, so that it is a working client again. The helper `obslab_gets_is` checks the last status that a caller got.
+
+```bash
+obslab_caller batch http://ledger.ledger:8080/hostname | obslab -n ledger apply -f -
+obslab -n ledger rollout status deployment/batch --timeout=120s
+obslab_gets() { obslab -n ledger logs "deployment/$1" --tail=1; }  # the last HTTP status that a caller got; 000 means no answer
+obslab_gets_is() { [[ $(obslab_gets "$1") == "$2" ]] && echo "$1: HTTP $2"; }
+obslab_wait 60 obslab_gets_is batch 200
+obslab_wait 60 obslab_gets_is billing 200
+obslab_wait 60 obslab_gets_is stats 000
+```
+
+Expected results: `batch` and `billing` get `HTTP 200`, and `stats` still gets `000`, no answer.
+
+**Goal:** find out who would lose access under the strict policy **before** anybody loses it. Then decide, correct the policy, and enforce it. Work in this order, and find the commands yourself:
+
+1. Switch on policy audit mode for the `ledger` Pod, and for no other Pod.
+2. Make the policy strict.
+3. List the clients that Cilium lets through and marks as `AUDITED`.
+4. Decide for each client whether it belongs into the policy. Correct the policy.
+5. Switch audit mode off.
+
+**Predict first:** would it work to leave `ledger-in` as it is, and to add a second, stricter policy next to it? Check the name of the client that has access today and would lose it with `obslab_answer 11 <app>`.
+
+<details>
+<summary>Hint 1: audit mode for one Pod</summary>
+
+It is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <endpoint ID> PolicyAuditMode=Enabled`. The endpoint ID is in the Pod's `CiliumEndpoint` object, in `.status.id`. `$OBSLAB_AGENT` from Task 9 is the right agent.
+
+</details>
+
+<details>
+<summary>Hint 2: the policy</summary>
+
+Policies add up. As long as one policy admits `batch`, a second one cannot take that away. So change the list in `ledger-in` itself: it is in `spec.ingress[0].from[0].podSelector.matchExpressions[0].values`.
+
+</details>
+
+<details>
+<summary>Hint 3: the list</summary>
+
+The Hubble filter is `--verdict AUDIT`. Each caller tries about once a second, so a few seconds are enough here. In a real system you would wait for the slowest regular client.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+obslab_ledger_audit() {  # usage: obslab_ledger_audit Enabled|Disabled; policy audit mode for the ledger Pod only
+  local id
+  id=$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}') &&
+    obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- cilium-dbg endpoint config "$id" "PolicyAuditMode=$1"
+}
+obslab_admit() {  # usage: obslab_admit '<JSON list of apps>'; replaces the list of apps that the policy admits
+  obslab -n ledger patch networkpolicy ledger-in --type=json \
+    -p '[{"op":"replace","path":"/spec/ingress/0/from/0/podSelector/matchExpressions/0/values","value":'"$1"'}]'
+}
+obslab_audited() {  # counts the audited connections to the ledger Pod per client
+  obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 40 -o jsonpb |
+    jq -r '.flow | "\(.source.namespace)/\(.source.pod_name) -> port \(.l4.TCP.destination_port)"' | sort | uniq -c
+}
+obslab_audited_has() { obslab_audited | grep "$1"; }
+obslab_ledger_audit Enabled
+obslab_admit '["billing"]'
+obslab_wait 60 obslab_audited_has batch
+obslab_wait 60 obslab_audited_has stats
+obslab_audited
+obslab_hubble observe --verdict AUDIT --to-pod ledger/ledger --last 2
+obslab_gets_is batch 200
+obslab_answer 11 batch
+obslab_admit '["billing", "batch"]'
+obslab_ledger_audit Disabled
+```
+
+The list names two clients. `stats` is no surprise: it was refused before. **`batch`** is the finding. It has access today, it would have lost it, and it still gets `HTTP 200`, because audit mode only records. The flow says `policy-verdict:none INGRESS AUDITED`, where Task 9 showed `DENIED`. `billing` is not on the list, because the strict rule admits it.
+
+Now somebody has to decide, and no tool does that for you. Here, `batch` belongs to the ledger and goes back into the rule, and `stats` stays out. Then audit mode goes off, and the corrected policy is enforced.
+
+A second policy next to `ledger-in` would have shown nothing. Policies add up, so `batch` would still have matched the old one, and the strict policy would have looked harmless until somebody removed the old one.
+
+Note the price: while audit mode was on, `stats` got answers too. For that time, the policy protected nothing.
+
+</details>
+
+Check the result. This block changes nothing:
+
+```bash
+obslab_wait 60 obslab_gets_is stats 000
+obslab_wait 60 obslab_gets_is batch 200
+obslab_wait 60 obslab_gets_is billing 200
+obslab -n kube-system exec "${OBSLAB_AGENT:?run Task 9 first}" -c cilium-agent -- \
+  cilium-dbg endpoint config "$(obslab -n ledger get ciliumendpoint ledger -o jsonpath='{.status.id}')" | grep PolicyAuditMode
+```
+
+Expected results: `stats` gets `000`, `batch` and `billing` get `200`, and `PolicyAuditMode` is `Disabled`.
 
 ### Task 12: Diagnose a Fault on Your Own
 
@@ -1812,9 +1865,10 @@ A policy selects the destination, and no rule in it matches the source. List the
 <summary>One solution</summary>
 
 ```bash
+OBSLAB_SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)   # Task 8 left a 503 in the same logs
 obslab_call shop.ckne.test
-obslab_wait 60 obslab_log shop web '.code == 503' | tail -n 1
-obslab_wait 60 obslab_log shop orders '.flags | contains("UF")' | tail -n 1
+obslab_wait 60 obslab_log shop web '.code == 503 and .time > "'"$OBSLAB_SINCE"'"' | tail -n 1
+obslab_wait 60 obslab_log shop orders '(.flags | contains("UF")) and .time > "'"$OBSLAB_SINCE"'"' | tail -n 1
 obslab_hubble observe --verdict DROPPED --from-pod shop/orders --to-pod shop/payments --last 2
 obslab -n shop get networkpolicy payments-in -o jsonpath='allowed from: {.spec.ingress[0].from[0].podSelector.matchLabels}{"\n"}'
 obslab -n shop get pod -l app=orders -o jsonpath='labels of orders: {.items[0].metadata.labels.app}{"\n"}'
@@ -1872,7 +1926,7 @@ The time lies between the proxies, before the called side sees the request. Two 
 
 </details>
 
-**Card B.** A cluster runs NodeLocal DNSCache, a DNS cache on every node. The NXDOMAIN share in CoreDNS rises from 10% to 60%. You add `log` with `class denial` to the Corefile, as in Task 11. Thousands of lines for the same missing name arrive, and all of them come from three addresses. No Pod has these addresses in `kubectl get pods -A -o wide`, except Pods in the host network.
+**Card B.** A cluster runs NodeLocal DNSCache, a DNS cache on every node. The NXDOMAIN share in CoreDNS rises from 10% to 60%. You add `log` with `class denial` to the Corefile, as in Task 10. Thousands of lines for the same missing name arrive, and all of them come from three addresses. No Pod has these addresses in `kubectl get pods -A -o wide`, except Pods in the host network.
 
 <details>
 <summary>Check who asked</summary>
@@ -1889,9 +1943,9 @@ The three addresses are nodes. The cache on each node asks CoreDNS on behalf of 
 - [ ] Found the service that lost the trace context, and joined the trace again.
 - [ ] Produced and explained the flags `NR`, `UH`, `UT` and `DC`, and matched one request in the logs of two proxies.
 - [ ] Named a client that was refused by a network policy and one that was refused by the mesh, each with the log of the layer that decided.
-- [ ] Listed who a policy would block in audit mode, then enforced it again and proved it.
 - [ ] Traced a missing DNS name back to the Pod that asks for it.
-- [ ] Diagnosed and repaired a fault without being told its layer.
+- [ ] Tried a stricter policy in audit mode, found the client that it had forgotten, and enforced the corrected policy without breaking anybody.
+- [ ] Diagnosed and repaired a fault without being told its layer, and found its second victim.
 
 ### Cleanup
 
@@ -1923,7 +1977,7 @@ obslab_cleanup() {
   rm -rf -- "$OBSLAB_DIR/cache" "$OBSLAB_DIR/helm" "$OBSLAB_DIR/files" && rm -f -- "$OBSLAB_DIR/kubeconfig" && if ! extra=$(find "$OBSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $OBSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$OBSLAB_DIR/docker-id" && rmdir -- "$OBSLAB_DIR" || { printf '%s\n' "$recorded" > "$OBSLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $OBSLAB_CLUSTER and $OBSLAB_DIR."
   unset OBSLAB_CREATED OBSLAB_CLUSTER OBSLAB_DIR OBSLAB_DOCKER_ID OBSLAB_CP OBSLAB_WORKER OBSLAB_TRACE \
-    OBSLAB_OLD_DNS OBSLAB_DNS OBSLAB_ASKER obslab_minor obslab_helm_version obslab_missing obslab_tool obslab_name
+    OBSLAB_ASKER OBSLAB_AGENT OBSLAB_SINCE obslab_minor obslab_helm_version obslab_missing obslab_tool obslab_name
   unset -f $(compgen -A function | grep '^obslab')
 }
 if ! obslab_cleanup; then
@@ -1946,15 +2000,15 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Cilium: Creating policies from verdicts](https://docs.cilium.io/en/stable/security/policy-creation/) — policy audit mode for an endpoint or the whole agent, layers 3 and 4 only, no enforcement while it is on, the reset by an agent restart, and the outputs `AUDITED` and `DENIED`.
 - [Cilium: Tuning guide](https://docs.cilium.io/en/stable/operations/performance/tuning/) — eBPF host routing bypasses iptables.
 - [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
-- [Istio: Distributed tracing overview](https://istio.io/latest/docs/tasks/observability/distributed-tracing/overview/) — the headers an application must forward. [Jaeger task](https://istio.io/latest/docs/tasks/observability/distributed-tracing/jaeger/) — the OpenTelemetry provider for Jaeger. [Telemetry API for tracing](https://istio.io/latest/docs/tasks/observability/distributed-tracing/telemetry-api/) — the default rate of 1%. [Telemetry reference](https://istio.io/latest/docs/reference/config/telemetry/) — `randomSamplingPercentage` applies when no decision has been made, and access log filters.
+- [Istio: Distributed tracing overview](https://istio.io/latest/docs/tasks/observability/distributed-tracing/overview/) — the headers an application must forward. [Jaeger task](https://istio.io/latest/docs/tasks/observability/distributed-tracing/jaeger/) — the OpenTelemetry provider for Jaeger. [Telemetry API for tracing](https://istio.io/latest/docs/tasks/observability/distributed-tracing/telemetry-api/) — `randomSamplingPercentage`, with a default of 1%. [Telemetry reference](https://istio.io/latest/docs/reference/config/telemetry/) — `randomSamplingPercentage` applies when no decision has been made (this page gives its default as 0%), and access log filters.
 - [Istio: Envoy access logs](https://istio.io/latest/docs/tasks/observability/logs/access-log/) — the default format, and one request in the logs of both proxies. [Global mesh options](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/) — `extensionProviders`, `envoyFileAccessLog` and `connectTimeout`. [Standard metrics](https://istio.io/latest/docs/reference/config/metrics/) — `istio_requests_total`, `istio_request_duration_milliseconds` and the `reporter` label. [Prometheus integration](https://istio.io/latest/docs/ops/integrations/prometheus/) — scraping the sidecars. [Traffic Management Problems](https://istio.io/latest/docs/ops/common-problems/network-issues/) — the flags `NR`, `UO` and `UF`. [Global mesh options](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/#MeshConfig) — two retries by default for failed connections.
 - [Istio: Fault injection](https://istio.io/latest/docs/tasks/traffic-management/fault-injection/) — the delay in Task 5. [Request timeouts for the Gateway API](https://gateway-api.sigs.k8s.io/guides/http-timeouts/) — `timeouts.request` in an `HTTPRoute`. [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for the snapshot.
 - [Envoy: Substitution formatters](https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter) — `%RESPONSE_FLAGS%` with the meaning of each flag, `%RESPONSE_CODE_DETAILS%`, `%DOWNSTREAM_PEER_URI_SAN%` and `%TRACE_ID%`. [Tracing](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/observability/tracing) — context that the services must propagate.
 - [Envoy: Router filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter) — `x-envoy-upstream-service-time`, the time spent by the upstream host and on the network to it.
 - [W3C Trace Context](https://www.w3.org/TR/trace-context/) — the fields of `traceparent` and the sampled flag. [Jaeger: APIs](https://www.jaegertracing.io/docs/latest/architecture/apis/) — the ports, and the internal JSON API that the lab reads.
-- [Prometheus: Histograms and summaries](https://prometheus.io/docs/practices/histograms/) — interpolation inside a bucket, and why quantiles must not be averaged. [node exporter](https://github.com/prometheus/node_exporter/blob/v1.13.1/README.md) — the `conntrack`, `netstat` and `netdev` collectors.
+- [Prometheus: Histograms and summaries](https://prometheus.io/docs/practices/histograms/) — interpolation inside a bucket, and why quantiles must not be averaged. [Prometheus: query functions](https://prometheus.io/docs/prometheus/latest/querying/functions/#histogram_quantile) — `NaN` for a histogram without observations. [node exporter](https://github.com/prometheus/node_exporter/blob/v1.13.1/README.md) — the `conntrack`, `netstat` and `netdev` collectors.
 - [CoreDNS: metrics plugin](https://coredns.io/plugins/metrics/) — the metric names and labels. [CoreDNS: log plugin](https://coredns.io/plugins/log/) — the classes, the line format and the cost of query logging.
-- [Kubernetes: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — search domains, `ndots`, `dnsPolicy` and `dnsConfig`. [Kubernetes: NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) — a cache on each node that queries CoreDNS for its Pods. [Kubernetes: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) — what the API server's audit log records.
+- [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — policies are additive. [Kubernetes: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — search domains, `ndots`, `dnsPolicy` and `dnsConfig`. [Kubernetes: NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) — a cache on each node that queries CoreDNS for its Pods. [Kubernetes: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) — what the API server's audit log records.
 - Linux man pages: [`resolv.conf(5)`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html) — servers tried in order, and `timeout`; [`network_namespaces(7)`](https://man7.org/linux/man-pages/man7/network_namespaces.7.html) — `/proc/net` per namespace; [`iptables-extensions(8)`](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html) — `LOG` as a non-terminating target, and `limit`. [Kernel: nf_conntrack variables](https://www.kernel.org/doc/html/latest/networking/nf_conntrack-sysctl.html) — the count and the maximum. [nftables wiki: Logging traffic](https://wiki.nftables.org/wiki-nftables/index.php/Logging_traffic) — `log prefix`.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins.
 
