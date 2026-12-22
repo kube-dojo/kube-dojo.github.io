@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const IDLE_MS = 10_000;
+const PAGE_LIMIT_MS = 120_000;
 const MARK = 'design-budget';
 const AT_ONCE = 4;
 
@@ -142,14 +143,15 @@ async function serve(dist) {
     response.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
   });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', () => resolve(undefined)); });
-  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 async function startChrome() {
   const profile = mkdtempSync(join(tmpdir(), 'design-budget-'));
   const binary = process.env.CHROME_BIN ?? ['google-chrome', 'chromium', 'chromium-browser'].flatMap((name) => (process.env.PATH ?? '').split(':').map((dir) => join(dir, name))).find((path) => existsSync(path));
   if (!binary) throw new Error('No Chrome or Chromium found (set CHROME_BIN)');
-  const chrome = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-extensions', '--disable-component-update', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const chrome = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-extensions', '--disable-component-update', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  const stopped = new Promise((resolve) => { chrome.once('exit', resolve); });
   const address = await new Promise((resolve, reject) => {
     let log = '';
     chrome.stderr.on('data', (chunk) => {
@@ -180,11 +182,10 @@ async function startChrome() {
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     }),
     async close() {
-      const stopped = new Promise((resolve) => { chrome.once('exit', resolve); });
-      socket.close();
-      chrome.kill();
+      // The whole process group at once: a child that outlives Chrome still writes to the profile.
+      if (chrome.exitCode === null && chrome.signalCode === null) process.kill(-(/** @type {number} */ (chrome.pid)), 'SIGKILL');
       await stopped;
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }
@@ -224,45 +225,60 @@ async function watch(chrome, sessionId, path) {
 async function measure(dist, path) {
   const site = await serve(dist);
   const chrome = await startChrome();
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${path} was not measured within ${PAGE_LIMIT_MS / 1000} s`)), PAGE_LIMIT_MS); });
   try {
-    const { targetInfos } = await chrome.send('Target.getTargets');
-    const { targetId } = targetInfos.find((/** @type {{ type: string }} */ info) => info.type === 'page');
-    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
-    /** @type {Map<string, Resource>} */
-    const resources = new Map();
-    let last = Date.now();
-    let loaded = false;
-    let external = '';
-    chrome.listeners.add(({ method, params }) => {
-      if (method === 'Page.loadEventFired') loaded = true;
-      if (method.startsWith('Network.')) last = Date.now();
-      if (method !== 'Network.responseReceived' || params.response.url.startsWith('data:')) return;
-      const url = new URL(params.response.url);
-      if (url.origin !== site.origin) external = url.href;
-      const kind = { Document: 'html', Stylesheet: 'css', Script: 'js', Fetch: 'data', XHR: 'data' }[params.type] ?? 'other';
-      const file = builtFile(dist, url.pathname);
-      if (existsSync(file)) resources.set(url.pathname, { url: url.pathname, kind, bytes: gzip9(readFileSync(file)) });
-    });
-    await chrome.send('Network.enable', {}, sessionId);
-    await chrome.send('Page.enable', {}, sessionId);
-    await chrome.send('Page.navigate', { url: site.origin + path }, sessionId);
-    const deadline = Date.now() + 60_000;
-    while (!loaded || Date.now() - last < 2000) {
-      if (Date.now() > deadline) throw new Error(`${path} did not finish loading`);
-      await sleep(100);
-    }
-    if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
-    let idle = await watch(chrome, sessionId, path);
-    // Late work of a slow start happens once. Work that never ends is also there in the next 10 seconds.
-    if (Object.values(idle).some((value) => value > 0)) {
-      const again = await watch(chrome, sessionId, path);
-      idle = Object.fromEntries(Object.entries(idle).map(([kind, value]) => [kind, Math.min(value, again[kind])]));
-    }
-    return { resources: [...resources.values()], inline: inlineBytes(readFileSync(builtFile(dist, path), 'utf8')), idle };
+    return await Promise.race([late, observe(site, chrome, dist, path)]);
   } finally {
+    clearTimeout(timer);
     await chrome.close();
     site.close();
   }
+}
+
+/**
+ * @param {Awaited<ReturnType<typeof serve>>} site
+ * @param {Awaited<ReturnType<typeof startChrome>>} chrome
+ * @param {string} dist
+ * @param {string} path
+ * @returns {Promise<Page>}
+ */
+async function observe(site, chrome, dist, path) {
+  const { targetInfos } = await chrome.send('Target.getTargets');
+  const { targetId } = targetInfos.find((/** @type {{ type: string }} */ info) => info.type === 'page');
+  const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
+  /** @type {Map<string, Resource>} */
+  const resources = new Map();
+  let last = Date.now();
+  let loaded = false;
+  let external = '';
+  chrome.listeners.add(({ method, params }) => {
+    if (method === 'Page.loadEventFired') loaded = true;
+    if (method.startsWith('Network.')) last = Date.now();
+    if (method !== 'Network.responseReceived' || params.response.url.startsWith('data:')) return;
+    const url = new URL(params.response.url);
+    if (url.origin !== site.origin) external = url.href;
+    const kind = { Document: 'html', Stylesheet: 'css', Script: 'js', Fetch: 'data', XHR: 'data' }[params.type] ?? 'other';
+    const file = builtFile(dist, url.pathname);
+    if (existsSync(file)) resources.set(url.pathname, { url: url.pathname, kind, bytes: gzip9(readFileSync(file)) });
+  });
+  await chrome.send('Network.enable', {}, sessionId);
+  await chrome.send('Page.enable', {}, sessionId);
+  await chrome.send('Page.navigate', { url: site.origin + path }, sessionId);
+  const deadline = Date.now() + 60_000;
+  while (!loaded || Date.now() - last < 2000) {
+    if (Date.now() > deadline) throw new Error(`${path} did not finish loading`);
+    await sleep(100);
+  }
+  if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
+  let idle = await watch(chrome, sessionId, path);
+  // Late work of a slow start happens once. Work that never ends is also there in the next 10 seconds.
+  if (Object.values(idle).some((value) => value > 0)) {
+    const again = await watch(chrome, sessionId, path);
+    idle = Object.fromEntries(Object.entries(idle).map(([kind, value]) => [kind, Math.min(value, again[kind])]));
+  }
+  return { resources: [...resources.values()], inline: inlineBytes(readFileSync(builtFile(dist, path), 'utf8')), idle };
 }
 
 /** @param {string} off @param {string} on */
@@ -273,7 +289,7 @@ async function main(off, on) {
   const pages = new Map();
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) pages.set(`${job.dist} ${job.route.path}`, await measure(job.dist, job.route.path));
-  }));
+  })).finally(() => { jobs.length = 0; });
   const rows = ROUTES.map((route) => {
     const [live, preview] = [off, on].map((dist) => /** @type {Page} */ (pages.get(`${dist} ${route.path}`)));
     return { route, live, preview, added: additions(live, preview), problems: routeProblems(route, live, preview) };
