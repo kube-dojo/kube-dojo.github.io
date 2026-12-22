@@ -71,7 +71,7 @@ All required certifications must be active at the same time. If you will not hol
 | [Part 0: Exam Readiness](/k8s/ckne/part0-exam-readiness/) | Exam strategy, environment and allowed documentation | - | Overview published; [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) published, not yet accepted |
 | [Part 1: Core Infrastructure, CNI, Services & DNS](/k8s/ckne/part1-core-service-operations/) | Domains 1 and 2 | 40% | Modules 1.1 and 1.2 published, not yet accepted |
 | [Part 2: Advanced Traffic Management](/k8s/ckne/part2-advanced-traffic/) | Domain 3 | 20% | Module 2.1 published, not yet accepted; Modules 2.2 and 2.3 unpublished |
-| Part 3: Network Security, Observability & Mock Exam | Domains 4 and 5, plus a timed rehearsal | 40% | Unpublished |
+| [Part 3: Network Security, Observability & Mock Exam](/k8s/ckne/part3-security-observability-mock/) | Domains 4 and 5, plus a timed rehearsal | 40% | Module 3.1 published, not yet accepted; Modules 3.2 and 3.3 unpublished |
 
 Planned module numbers appear in the study map so that you can see where each topic will land. They become links when the modules are published.
 
@@ -117,10 +117,10 @@ Competency names are quoted from the [CNCF curriculum](https://github.com/cncf/c
 
 | Competency | Study today (not yet accepted) | CKNE module |
 |---|---|---|
-| Securing Traffic with Network Policies | [CKA Network Policies](/k8s/cka/part3-services-networking/module-3.6-network-policies/), then [CKS Network Policies Deep Dive](/k8s/cks/part1-cluster-setup/module-1.1-network-policies/) | 3.1, unpublished |
-| Implementing Node and Pod Level Encryption | [Pod-to-Pod Encryption](/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption/) | 3.1, unpublished |
-| Managing TLS Certificates for Gateway API | [Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) and [cert-manager](/platform/toolkits/infrastructure-networking/platforms/module-7.3-cert-manager/); no lesson joins the two end to end yet | 3.1, unpublished |
-| Implementing Pod-level Authentication and Authorization | [Istio Security & Troubleshooting](/k8s/ica/module-1.3-istio-security-troubleshooting/), [SPIFFE/SPIRE](/platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) | 3.1, unpublished |
+| Securing Traffic with Network Policies | [CKA Network Policies](/k8s/cka/part3-services-networking/module-3.6-network-policies/), then [CKS Network Policies Deep Dive](/k8s/cks/part1-cluster-setup/module-1.1-network-policies/) | [3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), published, not yet accepted |
+| Implementing Node and Pod Level Encryption | [Pod-to-Pod Encryption](/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption/) | [3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), published, not yet accepted |
+| Managing TLS Certificates for Gateway API | [Gateway API](/k8s/cka/part3-services-networking/module-3.5-gateway-api/) and [cert-manager](/platform/toolkits/infrastructure-networking/platforms/module-7.3-cert-manager/) | [3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), published, not yet accepted |
+| Implementing Pod-level Authentication and Authorization | [Istio Security & Troubleshooting](/k8s/ica/module-1.3-istio-security-troubleshooting/), [SPIFFE/SPIRE](/platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) | [3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), published, not yet accepted |
 
 ### Domain 5: Observability (15%)
 
