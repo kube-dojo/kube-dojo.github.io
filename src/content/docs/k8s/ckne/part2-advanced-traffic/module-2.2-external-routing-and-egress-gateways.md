@@ -78,6 +78,7 @@ Module 1.2 covered the first job with a `CiliumLoadBalancerIPPool` and the third
 | | L2 announcement | BGP |
 |---|---|---|
 | How the network learns | One node answers ARP or NDP requests for the address | Nodes open a routing session and advertise the address as a route |
+| Cilium object | `CiliumL2AnnouncementPolicy`, shown in [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) | The BGP objects in the next section |
 | Which nodes receive traffic | One node at a time for each address | Every node that advertises, if the router uses equal-cost multipath (ECMP) |
 | What the network must provide | Clients or a router on the same L2 segment | A router that peers with the nodes |
 | When a node fails | Another node takes over the address and answers for it | The router drops that next hop when the session ends |
@@ -132,12 +133,12 @@ Start at the object nearest to you and walk outward. Stop at the first line that
 | The router holds the route | On the router: the prefix and its next hops | The router's import policy |
 | The node delivers | `curl` to a node that advertises the address | Endpoints and `externalTrafficPolicy` |
 
-> **Pause and predict:** a Service of type `LoadBalancer` shows an `EXTERNAL-IP`. Both nodes report `established`, and the router reports zero prefixes from each. Which two places can hold the mistake, and which one would you check first?
+> **Pause and predict:** a Service of type `LoadBalancer` shows an `EXTERNAL-IP`. Both nodes report `established`, and the router reports zero prefixes from each. Which two label selectors could cause this, and which one would you check first?
 
 <details>
 <summary>Reveal the answer</summary>
 
-Both are label selectors: the peer configuration selects the `CiliumBGPAdvertisement` by label, and the advertisement selects the Service by label. Check the Service first if other Services are already advertised, because that proves the first link. If nothing at all is advertised, start with the peer configuration. A third place, the router's import policy, shows a different symptom in FRR: `(Policy)` instead of `0`.
+The peer configuration selects the `CiliumBGPAdvertisement` by label, and the advertisement selects the Service by label. Check the Service first if other Services are already advertised, because that proves the first link. If nothing at all is advertised, start with the peer configuration. If both match, compare the two ends: when Cilium's `routeCount` says that it advertised the route and the router still counts `0`, look at the router's import filter. FRR prints `(Policy)` instead of a number only when a required import policy is missing altogether, not when a filter rejects your prefix.
 
 </details>
 
@@ -153,9 +154,9 @@ Module 1.2 showed what the policy does to the source address on one node. With B
 | Spread of traffic | Across the nodes, then across all ready Pods | Across the advertising nodes only; a node with one Pod gets about the same share as a node with three |
 | When a node's last Pod goes away | The route stays | The route is withdrawn from that node |
 
-In the lab, one Pod runs on the worker. Under `Cluster`, the router holds two next hops, and a request that enters through the control-plane node reaches the Pod with that node's address as its source. Under `Local`, the router holds one next hop and every request keeps the client's address.
+Task 4 of the lab puts one Pod on one of two nodes and asks you to predict each row.
 
-A NodePort client gets no routing help. Under `Local`, a node without an endpoint does not forward, so in the lab that connection is refused. A load balancer in front of NodePorts learns the same fact from `healthCheckNodePort`, which Module 1.2 reads from both nodes.
+A NodePort client gets no routing help. It chooses a node itself, and under `Local` a node without an endpoint does not forward. A load balancer in front of NodePorts learns the same fact from `healthCheckNodePort`, which Module 1.2 reads from both nodes.
 
 ### What a real fabric adds
 
@@ -221,7 +222,7 @@ Read the result from the agent, not from the policy object:
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf egress list
 ```
 
-Each row is one selected Pod and one destination. No row means that the selector does not match the Pod. On every node except the gateway, the `Egress IP` column shows `0.0.0.0`, which is normal.
+Each row is one selected Pod and one destination. A missing row usually means that the selector does not match the Pod. A Pod that started moments ago may not have its row yet, and Cilium ignores a policy that sets both `egressIP` and `interface`. On every node except the gateway, the `Egress IP` column shows `0.0.0.0`, which is normal.
 
 > **Pause and predict:** the gateway node is replaced, and its successor does not have the label `egress-gateway: "true"`. Do the payments Pods fall back to their own node's address, or do they lose the bank?
 
@@ -253,7 +254,7 @@ By default, a sidecar passes traffic to hosts it does not know (`ALLOW_ANY`). Wi
 
 ### Read the failure from the access log
 
-A blocked host, a broken route and a missing gateway all look like "the external API is down" to the application. The sidecar's access log tells them apart. These are the states the lab produces for an HTTP call to port 8080:
+A blocked host, a broken route and a missing gateway all look like "the external API is down" to the application. The sidecar's access log tells them apart. The lab produces these states for an HTTP call to port 8080, and one more that you will predict:
 
 | State | What the client gets | What the sidecar's log names | Meaning |
 |---|---|---|---|
@@ -261,7 +262,6 @@ A blocked host, a broken route and a missing gateway all look like "the external
 | Host not registered, another host is registered on the same port | HTTP `502` | `block_all` | Blocked by `REGISTRY_ONLY` as HTTP |
 | Host registered | HTTP `200` | `outbound\|8080\|\|external.lab` | Direct from the sidecar to the host |
 | Routed through the egress gateway | HTTP `200` | `outbound\|80\|external-lab\|istio-egressgateway...` | Sidecar to gateway; the gateway's own log shows the second leg |
-| Routed, but the gateway has no Pods | HTTP `503` | Not checked in the lab | The route exists and has no endpoint |
 
 The first two rows are the same policy decision with two symptoms. Without a listener for the port, the sidecar's default outbound listener hands the raw connection to `BlackHoleCluster`, which has no endpoints. Registering one HTTP host creates a listener on its port, and so does a mesh Service with an HTTP port. From then on Envoy can read requests to that port and refuse unknown hosts with a proper response. An error that changes from `000` to `502` after an unrelated `ServiceEntry` appears is not a new fault.
 
@@ -299,7 +299,7 @@ spec:
   podSelector: {}
   policyTypes: ["Egress"]
   egress:
-  - to:                                   # istiod and the egress gateway
+  - to:                                   # all of istio-system: istiod, the gateway
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: istio-system
@@ -315,14 +315,14 @@ spec:
     - {protocol: TCP, port: 53}
 ```
 
-A Pod with a sidecar keeps working. Its sidecar redirects the request to the gateway before the packet leaves the Pod, so the network plugin sees a connection to `istio-system`. A Pod without a sidecar addresses the external host itself, and no rule allows that. In practice, add rules for the in-cluster destinations that the namespace's workloads call; this policy blocks those too.
+A Pod with a sidecar keeps working. Its sidecar redirects the request to the gateway before the packet leaves the Pod, so the network plugin sees a connection to `istio-system`. A Pod without a sidecar addresses the external host itself, and no rule allows that. It can still call the gateway's Service like any other client, as the lab shows. Such a call is logged at the gateway, but nothing in this configuration checks who makes it. Limiting callers takes mutual TLS and an authorization policy. In practice, add rules for the in-cluster destinations that the namespace's workloads call; this policy blocks those too.
 
 ### TLS, and ambient mode
 
 Neither of these is exercised in the lab:
 
 - **TLS origination.** If the application itself uses HTTPS, the proxies can route by the server name in the TLS handshake, but they cannot read the requests inside. With TLS origination, the application sends plain HTTP and a proxy opens the HTTPS connection to the outside. The proxies can then see paths and response codes. Istio's guide warns you to set the CA certificates, subject alternative names and `sni` in the `DestinationRule`, so that the proxy verifies the server it connects to.
-- **Ambient mode.** Without sidecars, a waypoint proxy acts as the egress gateway. Traffic to a `ServiceEntry` in a namespace that uses the waypoint goes through it, without the two-leg `VirtualService`. The bypass question stays the same: ask what stops a Pod that is not in the mesh.
+- **Ambient mode.** Without sidecars, a waypoint proxy acts as the egress gateway. Traffic to a `ServiceEntry` in a namespace that uses the waypoint goes through it, without the two-leg `VirtualService`. Enrolling a namespace does not by itself prevent direct paths: Istio's guide says to add an `AuthorizationPolicy` that allows only the waypoint's identity when egress control is a security requirement. For Pods outside the mesh, the question stays the same as with sidecars.
 
 ---
 
@@ -331,10 +331,12 @@ Neither of these is exercised in the lab:
 | Requirement | Control | Why the others do not meet it |
 |---|---|---|
 | "The partner allowlists one source address" | Cilium egress gateway | An Istio gateway's traffic leaves from the node its Pod runs on |
-| "Only these external host names" | Istio `REGISTRY_ONLY` with `ServiceEntry` | A CIDR policy cannot separate host names that share an address |
+| "Only these external host names" | Cilium `toFQDNs`, enforced outside the Pod; or Istio `REGISTRY_ONLY` with `ServiceEntry`, which reads the host of each HTTP request | A plain CIDR policy needs the addresses in advance |
 | "Log every external request from the mesh" | Istio egress gateway with access logs | Packet-level controls do not see requests |
 | "No Pod in this namespace may bypass the gateway" | NetworkPolicy | `REGISTRY_ONLY` covers only Pods with a sidecar |
 | "All of the above" | NetworkPolicy, then the Istio gateway, then a Cilium policy that selects the gateway's Pods | Each layer answers one question |
+
+The two host-name controls differ. A `toFQDNs` rule in a `CiliumNetworkPolicy` allows the addresses that DNS answers returned for a name. It needs no sidecar, but two names on one address are the same destination to it. [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) lists it among Cilium's policy features; this lab does not exercise it.
 
 The last row is what the lab builds. The NetworkPolicy forces traffic to the Istio gateway, the Istio gateway decides and logs, and the Cilium policy gives the gateway's traffic one address. Build it in the order that lets you test each layer alone, and keep the evidence of each: a blocked direct call, a gateway log line, and the address the other side saw.
 
@@ -443,7 +445,7 @@ Upgrades improve. The agent holds the BGP session, so a restart ends the session
 
 ## Hands-On Exercise
 
-This exercise follows the module on one disposable two-node kind cluster without kube-proxy: install Cilium with its BGP control plane and egress gateway, peer it with an FRR router, advertise a Service, compare the two external traffic policies, pin a Pod's exit address, then control mesh egress with Istio and close the bypass. Each task states the result that the repository's lab harness checks when it runs every block of this exercise on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm (3.22.1 when this page was written). Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
+This exercise follows the module on one disposable two-node kind cluster without kube-proxy: install Cilium with its BGP control plane and egress gateway, peer it with an FRR router, advertise a Service, compare the two external traffic policies, pin a Pod's exit address, then control mesh egress with Istio and close the bypass. Each task states the results to expect. The repository's lab harness runs every block of this exercise and checks the main results on a hosted Linux runner, with kind v0.33.0, the pinned Kubernetes 1.37.0 node image and the runner's Helm (3.22.1 when this page was written). Record what your cluster shows; when it differs, the difference is the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -513,7 +515,7 @@ fi
 
 Continue only when the block printed the `EDGELAB_DIR=...`, `EDGELAB_CLUSTER=...` and `EDGELAB_DOCKER_ID=...` lines, `namespace/net-lab created`, a server version of `v1.37.0`, two nodes, `<cluster name>-control-plane` and `<cluster name>-worker`, both `NotReady`, and the two node addresses with the Docker network's name and subnet. NotReady is expected: there is no network plugin yet. The node check expects exactly those two node names; if it or a later line of the block fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$EDGELAB_DIR/files/kind.yaml"; rmdir "$EDGELAB_DIR/files"; kept_id=$(<"$EDGELAB_DIR/docker-id"); rm -f "$EDGELAB_DIR/docker-id" && rmdir "$EDGELAB_DIR" && unset EDGELAB_DIR EDGELAB_CLUSTER EDGELAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EDGELAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$EDGELAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. **Lesson advice.** Do not assume that a failed `kind create cluster` removed what it started; check for the cluster before you clean up. If `kind get clusters` itself fails, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed and you know that this Setup run created the cluster, run `EDGELAB_CREATED=true` and then the Cleanup block below. If you cannot establish that this run created the cluster, leave it alone. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$EDGELAB_DIR/kubeconfig" "$EDGELAB_DIR/files/kind.yaml"; rmdir "$EDGELAB_DIR/files"; kept_id=$(<"$EDGELAB_DIR/docker-id"); rm -f "$EDGELAB_DIR/docker-id" && rmdir "$EDGELAB_DIR" && unset EDGELAB_DIR EDGELAB_CLUSTER EDGELAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EDGELAB_DIR/docker-id"; false; }`.
 
-`edgelab` and `edgelab_helm` refuse to run when `EDGELAB_DIR` or `EDGELAB_CLUSTER` is unset, so a new terminal cannot fall back to another cluster: Bash names the missing variable, prints `run the Setup block first`, and runs nothing. A `-n kube-system` on an `edgelab` command overrides its default namespace but never its kubeconfig or context.
+`edgelab` and `edgelab_helm` never fall back to another cluster. A new terminal does not have them, so Bash prints `command not found`. When they exist but `EDGELAB_DIR` or `EDGELAB_CLUSTER` is unset, Bash names the missing variable, prints `run the Setup block first`, and does not run that command. The commands that start containers or write files for them carry the same guard, because Bash goes on with the next line of a pasted block after one command stops. A `-n kube-system` on an `edgelab` command overrides its default namespace but never its kubeconfig or context.
 
 ### Task 1: Install Cilium for BGP and Egress
 
@@ -543,7 +545,7 @@ Expected results: `STATUS: deployed`, both rollouts complete, and both nodes `co
 <details>
 <summary>Solution notes for Task 1</summary>
 
-`kubeProxyReplacement` and `bpf.masquerade` are the egress gateway's two prerequisites. `k8sServiceHost` points at the control-plane container because, without kube-proxy, nothing translates the `kubernetes` Service until Cilium runs. The last two values are for Istio in Task 6: socket-level load balancing stays in the host namespace, so that a Pod's connections still reach its sidecar as the application made them, and Cilium leaves other CNI configuration files alone.
+`kubeProxyReplacement` and `bpf.masquerade` are the egress gateway's two prerequisites. `k8sServiceHost` points at the control-plane container because, without kube-proxy, nothing translates the `kubernetes` Service until Cilium runs. The last two values are for Istio in Task 6: socket-level load balancing stays in the host namespace, so that a Pod's connections still reach its sidecar as the application made them, and Cilium leaves other CNI configuration files alone. Cilium's Istio guide also asks for `istiod` with `hostNetwork: true` when sidecar injection meets an overlay network, so that the API server can reach the injection webhook. In the hosted runs of this lab, injection worked without it; remember the setting if Pods start without a sidecar on your cluster.
 
 </details>
 
@@ -554,10 +556,10 @@ Start the router first. It joins the cluster's Docker network as AS 65000, accep
 ```bash
 EDGELAB_FRR=${EDGELAB_CLUSTER:?run the Setup block first}-frr
 EDGELAB_FRR_IMAGE=quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
-mkdir -p "$EDGELAB_DIR/files/frr"
-docker run --rm --entrypoint cat "$EDGELAB_FRR_IMAGE" /etc/frr/daemons | sed 's/^bgpd=no$/bgpd=yes/' > "$EDGELAB_DIR/files/frr/daemons"
-grep -x 'bgpd=yes' "$EDGELAB_DIR/files/frr/daemons"
-cat > "$EDGELAB_DIR/files/frr/frr.conf" <<EOF
+mkdir -p "${EDGELAB_DIR:?run the Setup block first}/files/frr"
+docker run --rm --entrypoint cat "$EDGELAB_FRR_IMAGE" /etc/frr/daemons | sed 's/^bgpd=no$/bgpd=yes/' > "${EDGELAB_DIR:?run the Setup block first}/files/frr/daemons"
+grep -x 'bgpd=yes' "${EDGELAB_DIR:?run the Setup block first}/files/frr/daemons"
+cat > "${EDGELAB_DIR:?run the Setup block first}/files/frr/frr.conf" <<EOF
 frr defaults traditional
 hostname edge-router
 log stdout
@@ -573,9 +575,9 @@ router bgp 65000
  exit-address-family
 !
 EOF
-printf '%s\n' 'service integrated-vtysh-config' > "$EDGELAB_DIR/files/frr/vtysh.conf"
-chmod 0644 "$EDGELAB_DIR/files/frr/daemons" "$EDGELAB_DIR/files/frr/frr.conf" "$EDGELAB_DIR/files/frr/vtysh.conf"
-docker run -d --name "$EDGELAB_FRR" --label "ckne-edgelab=$EDGELAB_CLUSTER" --network "$EDGELAB_NET" \
+printf '%s\n' 'service integrated-vtysh-config' > "${EDGELAB_DIR:?run the Setup block first}/files/frr/vtysh.conf"
+chmod 0644 "${EDGELAB_DIR:?run the Setup block first}/files/frr/daemons" "$EDGELAB_DIR/files/frr/frr.conf" "$EDGELAB_DIR/files/frr/vtysh.conf"
+docker run -d --name "${EDGELAB_FRR:?run the Setup block first}" --label "ckne-edgelab=$EDGELAB_CLUSTER" --network "${EDGELAB_NET:?run the Setup block first}" \
   --cap-add NET_ADMIN --cap-add NET_RAW --cap-add SYS_ADMIN \
   -v "$EDGELAB_DIR/files/frr/daemons:/etc/frr/daemons:ro" \
   -v "$EDGELAB_DIR/files/frr/frr.conf:/etc/frr/frr.conf:ro" \
@@ -648,13 +650,13 @@ Expected results: three objects created, then `<cluster name>-control-plane esta
 <details>
 <summary>Solution notes for Task 2</summary>
 
-The cluster configuration has no `nodeSelector`, so every node peers. Cilium opens the TCP connection and does not listen for one by default, which is why the router needs a listen range and not two configured neighbors. A number in FRR's last column means that the session is Established and counts the prefixes received; a word such as `Active` or `Connect` there means that it is not.
+The cluster configuration has no `nodeSelector`, so every node peers. Cilium opens the TCP connection and does not listen for one by default, which is why the router needs a listen range and not two configured neighbors. A number in FRR's `State/PfxRcd` column means that the session is Established and counts the prefixes received; a word such as `Active` or `Connect` there means that it is not.
 
 </details>
 
 ### Task 3: Assign an Address, Then Advertise It
 
-Create an address pool, one backend Pod on the worker, and a `LoadBalancer` Service. The Service deliberately lacks the `expose: bgp` label that the advertisement selects.
+Create an address pool, one backend Pod on the worker, and a `LoadBalancer` Service.
 
 ```bash
 edgelab apply -f - <<EOF
@@ -716,12 +718,12 @@ The Service has an `EXTERNAL-IP`, and both sessions are established. Before you 
 
 Expected results: an `EXTERNAL-IP` from `10.250.0.10` to `10.250.0.20`, two `established` sessions, `No BGP prefixes displayed, 0 exist` from the router, and an `ip route get` answer that uses the Docker network's default gateway: the router has no specific route, so it would send the packet away from the cluster.
 
-The label is the missing link. Add it, and wait until the router's kernel holds a route with both nodes as next hops.
+Compare the Service's labels with the `selector` in `edge-services`: the advertisement asks for `expose: bgp`, and the Service has no labels. Add the label, and wait until the router's kernel holds a route with both nodes as next hops.
 
 ```bash
 edgelab label service echo expose=bgp
-edgelab_nexthops() {
-  docker exec "${EDGELAB_FRR:?run Task 2 first}" ip route show "${EDGELAB_LB:?run Task 3 first}" | grep -o 'via [0-9.]*' | cut -d' ' -f2 | LC_ALL=C sort | tr '\n' ' '
+edgelab_nexthops() {  # usage: edgelab_nexthops [address], by default the echo Service's
+  docker exec "${EDGELAB_FRR:?run Task 2 first}" ip route show "${1:-${EDGELAB_LB:?run Task 3 first}}" | grep -o 'via [0-9.]*' | cut -d' ' -f2 | LC_ALL=C sort | tr '\n' ' '
 }
 edgelab_both=$(printf '%s\n' "$EDGELAB_CP_IP" "$EDGELAB_WORKER_IP" | LC_ALL=C sort | tr '\n' ' ')
 for edgelab_try in {1..30}; do [[ $(edgelab_nexthops) == "$edgelab_both" ]] && break; sleep 2; done
@@ -758,7 +760,7 @@ EDGELAB_SEEN=$(edgelab_outside "http://$EDGELAB_CP_IP:$EDGELAB_NODEPORT/clientip
 EDGELAB_CP_INTERNAL=$(edgelab get ciliumnode "$EDGELAB_CP" -o jsonpath='{.spec.addresses[?(@.type=="CiliumInternalIP")].ip}') && echo "the control-plane node's CiliumInternalIP is $EDGELAB_CP_INTERNAL"
 ```
 
-Expected results: through the control-plane NodePort, the Pod saw the control-plane node's `CiliumInternalIP`, not the client. The six requests to the LoadBalancer address can show either answer: the router picks one of the two next hops, and only a request that enters at the control-plane node loses the client address.
+Expected results: through the control-plane NodePort, the Pod saw the control-plane node's `CiliumInternalIP`, not the client. The six requests to the LoadBalancer address show either answer: the router picks one of the two next hops, and only a request that enters at the control-plane node loses the client address. In each hosted run all six took the same path, but the path differed between runs, so this test alone proves nothing about the policy.
 
 Now switch the policy and predict three things: how many next hops the router keeps, which source address the Pod sees, and what the control-plane NodePort does.
 
@@ -790,7 +792,7 @@ Start a server outside the cluster, on the same Docker network, that reports the
 
 ```bash
 EDGELAB_EXT=${EDGELAB_CLUSTER:?run the Setup block first}-ext
-docker run -d --name "$EDGELAB_EXT" --label "ckne-edgelab=$EDGELAB_CLUSTER" --network "$EDGELAB_NET" \
+docker run -d --name "${EDGELAB_EXT:?run the Setup block first}" --label "ckne-edgelab=$EDGELAB_CLUSTER" --network "${EDGELAB_NET:?run the Setup block first}" \
   registry.k8s.io/e2e-test-images/agnhost:2.61@sha256:101f3357d1ad890c3090e78ea6c6a47dc5137cbe19836796e13d5dcb2b84d2e6 \
   netexec --http-port=8080
 EDGELAB_EXT_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$EDGELAB_EXT") && echo "external server $EDGELAB_EXT_IP"
@@ -853,7 +855,7 @@ done
 
 Expected results: five answers with the control-plane node's address, although the Pod still runs on the worker. On each agent, `bpf egress list` has a row with the Pod's address as the source, the server's `/32`, and the control-plane node as the gateway. The `Egress IP` column is `0.0.0.0` on the worker and the control-plane address on the control-plane node, because only the gateway rewrites the source.
 
-Next, break it. Point the policy at a node name that no node has. Predict whether the Pod falls back to the worker's address or loses its connection.
+Next, break it. Point the policy at a node name that no node has, and check the answer you gave for the payments Pods.
 
 ```bash
 edgelab_policy no-such-node
@@ -1131,14 +1133,67 @@ for edgelab_try in {1..30}; do [[ $(edgelab_direct -o /dev/null -w '%{http_code}
 EDGELAB_CODE_CLOSED=$(edgelab_direct -o /dev/null -w '%{http_code}') && echo "no sidecar, with the NetworkPolicy: HTTP $EDGELAB_CODE_CLOSED"
 EDGELAB_CODE_MESH=$(edgelab_code external.lab) && echo "sidecar and egress gateway, with the NetworkPolicy: HTTP $EDGELAB_CODE_MESH"
 echo "the external server saw $(edgelab_mesh external.lab /clientip | cut -d: -f1)"
+EDGELAB_CODE_DOOR=$(edgelab -n mesh-lab exec bypass -- curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: external.lab' http://istio-egressgateway.istio-system.svc.cluster.local/hostname) && echo "no sidecar, asking the egress gateway: HTTP $EDGELAB_CODE_DOOR"
+sleep 3
+edgelab -n istio-system logs deployment/istio-egressgateway --tail=2
 ```
 
-Expected results: the direct request now ends with `HTTP 000` and `command terminated with exit code 28` (a timeout), while the `client` Pod still gets `HTTP 200`, from the pinned address.
+Expected results: the direct request now ends with `HTTP 000` and `command terminated with exit code 28` (a timeout), while the `client` Pod still gets `HTTP 200`, from the pinned address. The last request shows what remains open: the `bypass` Pod reaches `external.lab` by asking the egress gateway for it, and the gateway logs the call.
 
 <details>
 <summary>Solution notes for Task 8</summary>
 
 The NetworkPolicy never names the external server. The `client` Pod still works because its packets leave the Pod addressed to the gateway in `istio-system`: the sidecar already rewrote where the request goes. The `bypass` Pod addresses the server itself, and no rule allows that. The policy also protects against a Pod whose injection failed, because it does not depend on the sidecar. It does need a network plugin that enforces NetworkPolicy, and it covers one namespace; the next namespace needs its own.
+
+The `bypass` Pod's call through the gateway is not a bypass: the traffic left where you wanted, and it was logged. But the gateway served a client without a mesh identity. If only certain workloads may use it, the gateway has to require mutual TLS and authorize the caller.
+
+</details>
+
+### Task 9: Write Both Edges Yourself
+
+Build this without copying from the tasks above. Use the Cilium documentation, as you would on the exam:
+
+1. Expose the `echo` Deployment through a second Service named `audit`, on port 80, that keeps the client's source address and is advertised to the router. Do not change any BGP object.
+2. Start a Pod named `audit` in `net-lab` with the label `app: audit`. Its traffic to the external server must leave from the control-plane node's address.
+3. Prove both from outside the cluster: the router's next hops for the new address, and the source address the external server reports.
+
+Decide first which object each requirement needs, and which existing object already does part of the work.
+
+<details>
+<summary>One solution, with its checks</summary>
+
+```bash
+edgelab expose deployment echo --name=audit --port=80 --target-port=8080 --type=LoadBalancer --labels=expose=bgp
+edgelab patch service audit -p '{"spec":{"externalTrafficPolicy":"Local"}}'
+edgelab run audit --image=curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c \
+  --labels=app=audit --restart=Never --command -- sleep 7200
+edgelab wait --for=condition=Ready pod/audit --timeout=120s
+edgelab apply -f - <<EOF
+apiVersion: cilium.io/v2
+kind: CiliumEgressGatewayPolicy
+metadata:
+  name: pin-audit
+spec:
+  selectors:
+  - podSelector:
+      matchLabels:
+        app: audit
+        io.kubernetes.pod.namespace: net-lab
+  destinationCIDRs:
+  - ${EDGELAB_EXT_IP:?run Task 5 first}/32
+  egressGateway:
+    nodeSelector:
+      matchLabels:
+        kubernetes.io/hostname: ${EDGELAB_CP:?run the Setup block first}
+EOF
+for edgelab_try in {1..30}; do EDGELAB_AUDIT_LB=$(edgelab get service audit -o jsonpath='{.status.loadBalancer.ingress[0].ip}'); [[ -n $EDGELAB_AUDIT_LB && $(edgelab_nexthops "$EDGELAB_AUDIT_LB") == "$EDGELAB_WORKER_IP " ]] && break; sleep 2; done
+echo "next hops for $EDGELAB_AUDIT_LB: $(edgelab_nexthops "$EDGELAB_AUDIT_LB")"
+EDGELAB_AUDIT_CLIENT=$(edgelab_outside "http://$EDGELAB_AUDIT_LB/clientip" | cut -d: -f1) && echo "the echo Pod saw $EDGELAB_AUDIT_CLIENT (client $EDGELAB_FRR_IP)"
+for edgelab_try in {1..30}; do EDGELAB_AUDIT_EXIT=$(edgelab exec audit -- curl -sS --max-time 5 "http://$EDGELAB_EXT_IP:8080/clientip" | cut -d: -f1); [[ $EDGELAB_AUDIT_EXIT == "$EDGELAB_CP_IP" ]] && break; sleep 2; done
+echo "the external server saw $EDGELAB_AUDIT_EXIT (control-plane $EDGELAB_CP_IP)"
+```
+
+The Service needs the label that the existing advertisement selects, and `externalTrafficPolicy: Local`, so only the worker is a next hop. The pool assigns the address without any change. The exit needs a policy of its own, because the first policy selects `app: egress-client`. Adding a second `podSelector` to that policy would also work.
 
 </details>
 
@@ -1183,6 +1238,7 @@ Their connections to the destination fail. The egress IP must be assigned to a d
 - [ ] Told a `BlackHoleCluster` refusal, a `block_all` 502 and a missing-gateway 503 apart from their evidence.
 - [ ] Sent a registered host through the Istio egress gateway, then gave that traffic one source address with a Cilium policy.
 - [ ] Showed the bypass of a Pod without a sidecar, and closed it with a NetworkPolicy while mesh egress kept working.
+- [ ] Exposed a second Service and pinned a second Pod's exit with objects you wrote yourself, and proved both from outside the cluster.
 
 ### Cleanup
 
@@ -1224,7 +1280,8 @@ edgelab_cleanup() {
     EDGELAB_NET EDGELAB_SUBNET EDGELAB_FRR EDGELAB_FRR_IMAGE EDGELAB_FRR_IP EDGELAB_LB EDGELAB_NODEPORT EDGELAB_SEEN \
     EDGELAB_CP_INTERNAL EDGELAB_EXT EDGELAB_EXT_IP EDGELAB_BEFORE EDGELAB_NOGW EDGELAB_CODE_NONE EDGELAB_CODE_SE \
     EDGELAB_CODE_OTHER EDGELAB_CODE_GW EDGELAB_GW_SOURCE EDGELAB_CODE_NOGW EDGELAB_PINNED EDGELAB_CODE_BYPASS \
-    EDGELAB_BYPASS_SOURCE EDGELAB_CODE_CLOSED EDGELAB_CODE_MESH \
+    EDGELAB_BYPASS_SOURCE EDGELAB_CODE_CLOSED EDGELAB_CODE_MESH EDGELAB_CODE_DOOR EDGELAB_AUDIT_LB EDGELAB_AUDIT_CLIENT \
+    EDGELAB_AUDIT_EXIT \
     edgelab_minor edgelab_helm_version edgelab_try edgelab_both edgelab_i edgelab_rc edgelab_node edgelab_istio
   unset -f edgelab edgelab_helm edgelab_sessions edgelab_nexthops edgelab_outside edgelab_source edgelab_policy edgelab_agent \
     edgelab_mesh edgelab_code edgelab_direct
@@ -1240,7 +1297,7 @@ Expected: the containers line, kind's `Deleting cluster "ckne-edgelab-..."`, the
 
 ## Sources
 
-All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-2.2-bgp-egress-gateway.json`, checks the stated results on every run. The [feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) records the trials that shaped the lab.
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-2.2-bgp-egress-gateway.json`, checks the main results on every run. The [feasibility report](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.1-2.2.md) records the trials that shaped the lab.
 
 - [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — Domain 3, Advanced Traffic Management (20%), and the names of the two competencies this module covers.
 - [LF Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — the Kubernetes version of the exam environment and the list of example tools, which includes Cilium and Istio. [LF Certification Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — the allowed sites.
@@ -1249,13 +1306,13 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Cilium: LoadBalancer IP Address Management, v1.20](https://docs.cilium.io/en/v1.20/network/lb-ipam/) — `CiliumLoadBalancerIPPool`, `start` and `stop` blocks, all addresses of a CIDR used by default, and `allowFirstLastIPs`. <!-- exam-version-literal: example 1.20 -->
 - [Cilium: L2 Announcements, v1.20](https://docs.cilium.io/en/v1.20/network/l2-announcements/) — one node answers ARP and NDP for each address, migration to another node, and the incompatibility with `externalTrafficPolicy: Local`. <!-- exam-version-literal: example 1.20 -->
 - [Cilium: Egress Gateway, v1.20](https://docs.cilium.io/en/v1.20/network/egress-gateway/egress-gateway/) — the two required features, the policy's fields, the namespace label, excluded cluster addresses, dropped traffic when no node matches, `No Egress IP configured`, no reaction to later address changes, the delay for new Pods, multiple gateways, incompatible features, the AWS example, and `cilium-dbg bpf egress list`. <!-- exam-version-literal: example 1.20 -->
-- [Cilium: Masquerading, v1.20](https://docs.cilium.io/en/v1.20/network/concepts/masquerading/) — traffic that leaves the cluster is masqueraded to the node's address. [Cilium: Integration with Istio, v1.20](https://docs.cilium.io/en/v1.20/network/servicemesh/istio/) — `socketLB.hostNamespaceOnly` and `cni.exclusive=false` with kube-proxy replacement. [Cilium: Kubernetes compatibility, v1.20](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: Masquerading, v1.20](https://docs.cilium.io/en/v1.20/network/concepts/masquerading/) — traffic that leaves the cluster is masqueraded to the node's address. [Cilium: Integration with Istio, v1.20](https://docs.cilium.io/en/v1.20/network/servicemesh/istio/) — `socketLB.hostNamespaceOnly` and `cni.exclusive=false` with kube-proxy replacement, and `istiod` on the host network for sidecar injection in overlay mode. [Cilium: Layer 3 policies, v1.20](https://docs.cilium.io/en/v1.20/security/policy/layer3/) — `toFQDNs` allows the addresses in DNS responses. [Cilium: Kubernetes compatibility, v1.20](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions. <!-- exam-version-literal: example 1.20 -->
 - [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — `externalTrafficPolicy` values, and no forwarding under `Local` without a node-local endpoint. [Kubernetes: Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) — the source address under `Cluster` and `Local`, shown with kube-proxy.
 - [Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) — implicit deactivation when the target's replica count is set to 0.
 - [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — egress isolation, additive rules, selectors, and enforcement by the network plugin.
 - [Istio: Egress Gateways](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/) — the `ServiceEntry`, `Gateway`, `DestinationRule` and `VirtualService` for an egress gateway, the `resolution: NONE` loop, the `DestinationRule` lookup warning, "cannot securely enforce", and the NetworkPolicy that allows `istio-system` and DNS.
 - [Istio: Accessing External Services](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-control/) — `ALLOW_ANY` as the default, and `REGISTRY_ONLY`. [Istio: Security Best Practices](https://istio.io/latest/docs/ops/best-practices/security/) — `REGISTRY_ONLY` as "best-effort", and the `DestinationRule` fields for TLS origination. [Istio: Egress TLS Origination](https://istio.io/latest/docs/tasks/traffic-management/egress/egress-tls-origination/) — the application sends HTTP and Istio opens the HTTPS connection. [Istio blog: Monitoring Blocked and Passthrough External Service Traffic](https://istio.io/latest/blog/2019/monitoring-external-service-traffic/) — `BlackHoleCluster`, the listeners that registered ports create, and the `block_all` route with its direct 502 response.
-- [Istio: Egress gateways in ambient mode](https://istio.io/latest/docs/ambient/usage/egress-gateway/) — a waypoint as the egress gateway. [Istio: Install with Helm](https://istio.io/latest/docs/setup/install/helm/) — the chart repository. [Istio: Supported Releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for each release. [Istio `gateway` chart values, 1.32.2](https://github.com/istio/istio/blob/1.32.2/manifests/charts/gateway/values.yaml) — autoscaling on by default. <!-- exam-version-literal: example 1.32 -->
+- [Istio: Egress gateways in ambient mode](https://istio.io/latest/docs/ambient/usage/egress-gateway/) — a waypoint as the egress gateway, and the `AuthorizationPolicy` needed to prevent direct paths. [Istio: Install with Helm](https://istio.io/latest/docs/setup/install/helm/) — the chart repository. [Istio: Supported Releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for each release. [Istio `gateway` chart values, 1.32.2](https://github.com/istio/istio/blob/1.32.2/manifests/charts/gateway/values.yaml) — autoscaling on by default. <!-- exam-version-literal: example 1.32 -->
 - [FRR: BGP](https://docs.frrouting.org/en/latest/bgp.html) — `bgp listen range`, `bgp listen limit` (100 by default), `bgp ebgp-requires-policy` with RFC 8212 and the `(Policy)` mark, and `maximum-paths`.
 - [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins. <!-- exam-version-literal: example 1.37 -->
 
