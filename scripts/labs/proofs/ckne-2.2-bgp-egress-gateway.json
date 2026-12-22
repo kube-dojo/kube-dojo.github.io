@@ -1,0 +1,453 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md",
+  "page_sha256": "d0aea64b4bbef74c64f6fd45d122c84c86d5a695f1d6713c0ea503bac42e4b81",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 459,
+      "lang": "bash",
+      "sha256": "1d533f7ad5cb6bb3f51fc7b3b2e0cfa941c5395ec8470e9673eefb054a33e2c3",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "EDGELAB_DIR=/tmp/ckne-edgelab.",
+        "EDGELAB_CLUSTER=ckne-edgelab-",
+        "EDGELAB_DOCKER_ID=$(<\"$EDGELAB_DIR/docker-id\")",
+        "namespace/net-lab created",
+        "Server Version: v1.37.0",
+        "NotReady",
+        "IPv4 subnet "
+      ],
+      "verify": [
+        "[[ $EDGELAB_CREATED == true && -f $EDGELAB_DIR/docker-id && $(<\"$EDGELAB_DIR/docker-id\") == \"$EDGELAB_DOCKER_ID\" ]]",
+        "[[ $(edgelab get nodes --no-headers | grep -c ' NotReady ') -eq 2 ]]",
+        "[[ -z $(edgelab -n kube-system get daemonset kube-proxy --ignore-not-found -o name) ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install Cilium for BGP and Egress",
+      "line": 525,
+      "lang": "bash",
+      "sha256": "6e192c2698abdeaa013485a5b14ba23761610ee45e4cd8e47ab6d4839c1e40d5",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "daemon set \"cilium\" successfully rolled out",
+        "deployment \"cilium-operator\" successfully rolled out",
+        "condition met",
+        "Network: Tunnel [vxlan]",
+        "enable-bgp-control-plane=true",
+        "enable-egress-gateway=true",
+        "bpf-lb-sock-hostns-only=true",
+        "cni-exclusive=false"
+      ],
+      "verify": [
+        "edgelab -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -Eq '^KubeProxyReplacement:[[:space:]]+True'",
+        "edgelab -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -Eq '^Masquerading:[[:space:]]+BPF'",
+        "[[ $(edgelab get nodes --no-headers | grep -c ' Ready ') -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Peer Cilium with an FRR Router",
+      "line": 557,
+      "lang": "bash",
+      "sha256": "858d8d8d9d7e0e469106c2e8c93ea8e2727c3438a809e587a0867d91bae2ac31",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "bgpd=yes",
+        "router 1",
+        "router bgp 65000",
+        "no bgp ebgp-requires-policy",
+        "bgp listen range"
+      ],
+      "verify": [
+        "docker exec \"$EDGELAB_FRR\" vtysh -c 'show bgp ipv4 unicast summary' >/dev/null",
+        "[[ $(docker inspect -f '{{.HostConfig.Privileged}}' \"$EDGELAB_FRR\") == false ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Peer Cilium with an FRR Router",
+      "line": 596,
+      "lang": "bash",
+      "sha256": "0a0e96a7ec8c7b310b0a4c027795de68a464318da3d3d89aae8eaf753d2b9a52",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ciliumbgpclusterconfig.cilium.io/edge created",
+        "ciliumbgppeerconfig.cilium.io/edge-router created",
+        "ciliumbgpadvertisement.cilium.io/edge-services created",
+        "-control-plane established",
+        "-worker established"
+      ],
+      "verify": [
+        "[[ $(edgelab_sessions | grep -c ' established$') -eq 2 ]]",
+        "[[ $(docker exec \"$EDGELAB_FRR\" vtysh -c 'show bgp ipv4 unicast summary' | grep -c '^[*][0-9]') -eq 2 ]]",
+        "[[ $(docker exec \"$EDGELAB_FRR\" vtysh -c 'show bgp ipv4 unicast summary' | awk '/^[*][0-9]/ {print $10}' | sort -u) == 0 ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Assign an Address, Then Advertise It",
+      "line": 662,
+      "lang": "bash",
+      "sha256": "e722d9814c64ddcf02470b13a579c13c319d971971a1087546f5bb0796fed90d",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "service/echo created",
+        "-control-plane established",
+        "-worker established",
+        "No BGP prefixes displayed, 0 exist",
+        " via "
+      ],
+      "verify": [
+        "[[ $EDGELAB_LB =~ ^10[.]250[.]0[.](1[0-9]|20)$ ]]",
+        "[[ -z $(docker exec \"$EDGELAB_FRR\" ip route show \"$EDGELAB_LB\") ]]",
+        "g=$(docker exec \"$EDGELAB_FRR\" ip route show default | grep -o \"via [0-9.]*\") && docker exec \"$EDGELAB_FRR\" ip route get \"$EDGELAB_LB\" | grep -qF \"$g \""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Assign an Address, Then Advertise It",
+      "line": 724,
+      "lang": "bash",
+      "sha256": "87971bd4acb5ffc66d03dc6575c7a4f8a3831825214830098934b75ca57863f4",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "service/echo labeled",
+        "next hops for 10.250.0.",
+        "multipath",
+        "65001",
+        "nexthop via ",
+        "echo-"
+      ],
+      "verify": [
+        "[[ $(edgelab_nexthops) == \"$edgelab_both\" && $(wc -w <<<\"$edgelab_both\") -eq 2 ]]",
+        "[[ $(docker exec \"$EDGELAB_FRR\" ip route show \"$EDGELAB_LB\" | grep -c \"nexthop via\") -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Compare externalTrafficPolicy Cluster and Local",
+      "line": 757,
+      "lang": "bash",
+      "sha256": "fdc9b0f277f740668f8ac89102aacb485ff09a102d7a79802126b93e7de99512",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Cluster, through the control-plane NodePort: the Pod saw "
+      ],
+      "verify": [
+        "[[ $(grep -c . \"$EDGELAB_DIR/files/cluster-lb.txt\") -eq 6 ]]",
+        "[[ -n $EDGELAB_SEEN && $EDGELAB_SEEN != \"$EDGELAB_FRR_IP\" && $EDGELAB_SEEN == \"$EDGELAB_CP_INTERNAL\" ]]",
+        "for a in $(cut -d: -f1 \"$EDGELAB_DIR/files/cluster-lb.txt\" | sort -u); do [[ $a == \"$EDGELAB_FRR_IP\" || $a == \"$EDGELAB_CP_INTERNAL\" ]] || exit 1; done"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Compare externalTrafficPolicy Cluster and Local",
+      "line": 768,
+      "lang": "bash",
+      "sha256": "fb92fd97bfa9cdfba0f4eb8c5b075aa7d99f02f264c3d4e03596ef6a0f4415cb",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "service/echo patched",
+        "Local, through the control-plane NodePort: curl exit 7"
+      ],
+      "verify": [
+        "[[ $(edgelab_nexthops) == \"$EDGELAB_WORKER_IP \" ]]",
+        "[[ $(grep -c . \"$EDGELAB_DIR/files/local-lb.txt\") -eq 6 && $(cut -d: -f1 \"$EDGELAB_DIR/files/local-lb.txt\" | sort -u) == \"$EDGELAB_FRR_IP\" ]]",
+        "[[ $edgelab_rc -eq 7 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
+      "line": 793,
+      "lang": "bash",
+      "sha256": "90318ba3d51f603ce2b81daed0b7845dee3a30dd43b3a3b5f21627bef4e11dd1",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "external server 1",
+        "pod/egress-client condition met",
+        "without a policy the server saw "
+      ],
+      "verify": [
+        "[[ $EDGELAB_BEFORE == \"$EDGELAB_WORKER_IP\" ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
+      "line": 824,
+      "lang": "bash",
+      "sha256": "591eeae864840d9f9330960958a4e37557b74004fe36e3324b45cb078a959f62",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "ciliumegressgatewaypolicy.cilium.io/pin-egress-client created",
+        "0.0.0.0"
+      ],
+      "verify": [
+        "[[ $(grep -c . \"$EDGELAB_DIR/files/egress-after.txt\") -eq 5 && $(sort -u \"$EDGELAB_DIR/files/egress-after.txt\") == \"$EDGELAB_CP_IP\" ]]",
+        "[[ $(edgelab get pod egress-client -o jsonpath=\"{.spec.nodeName}\") == \"$EDGELAB_WORKER\" ]]",
+        "edgelab -n kube-system exec \"$(edgelab_agent \"$EDGELAB_WORKER\")\" -c cilium-agent -- cilium-dbg bpf egress list | grep -F \"$EDGELAB_EXT_IP/32\" | grep -F \"0.0.0.0\" | grep -qF \"$EDGELAB_CP_IP\"",
+        "edgelab -n kube-system exec \"$(edgelab_agent \"$EDGELAB_CP\")\" -c cilium-agent -- cilium-dbg bpf egress list | grep -F \"$EDGELAB_EXT_IP/32\" | grep -vF \"0.0.0.0\" | grep -qF \"$EDGELAB_CP_IP\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Pin a Pod's Exit Address with Cilium",
+      "line": 860,
+      "lang": "bash",
+      "sha256": "5c40e222267168f2f834e5d936653684a763adddfee2502a9b8fa0ec557e4e97",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "ciliumegressgatewaypolicy.cilium.io/pin-egress-client configured",
+        "exit code 28",
+        "0.0.0.0     Not Found",
+        "gateway selector matches no node: the server saw ''",
+        "gateway restored: the server saw 1"
+      ],
+      "verify": [
+        "[[ -z $EDGELAB_NOGW ]]",
+        "[[ $(edgelab_source) == \"$EDGELAB_CP_IP\" ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
+      "line": 883,
+      "lang": "bash",
+      "sha256": "5946bcdde653960606e197b8118b89125683e3df642b7b7b7b09f1ee42117631",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "STATUS: deployed",
+        "istiod-",
+        "istio-egressgateway-",
+        "mode: REGISTRY_ONLY"
+      ],
+      "verify": [
+        "[[ $(edgelab_helm list -n istio-system -q | wc -l) -eq 3 ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
+      "line": 901,
+      "lang": "bash",
+      "sha256": "3eb4c59ba19c2e96deab75bd3d69a7dfaf030f391c276015872fe84162a33e1d",
+      "statements": 10,
+      "run": "required",
+      "expect_output": [
+        "pod/client condition met",
+        "command terminated with exit code 5",
+        "BlackHoleCluster",
+        "external.lab, not registered: HTTP 000",
+        " UH "
+      ],
+      "verify": [
+        "[[ $(edgelab -n mesh-lab get pod client -o jsonpath='{.spec.initContainers[*].name}') == 'istio-init istio-proxy' ]]",
+        "[[ $EDGELAB_CODE_NONE == 000 ]]",
+        "rc=0; edgelab -n mesh-lab exec client -c client -- curl -s -o /dev/null --max-time 10 --resolve \"external.lab:8080:$EDGELAB_EXT_IP\" http://external.lab:8080/ || rc=$?; [[ $rc == 52 || $rc == 56 ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 6: Control Mesh Egress with REGISTRY_ONLY",
+      "line": 926,
+      "lang": "bash",
+      "sha256": "f9170139c0cb7265962367142022199d71471a6da3449c98ebfd4faa63d2906e",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "serviceentry.networking.istio.io/external-lab created",
+        "outbound|8080||external.lab",
+        "block_all"
+      ],
+      "verify": [
+        "[[ $EDGELAB_CODE_SE == 200 && $EDGELAB_CODE_OTHER == 502 ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 7: Route Through the Istio Egress Gateway",
+      "line": 963,
+      "lang": "bash",
+      "sha256": "5ad3a4091e50a53e16f3e7fd2162ff064fcab9b103aca4478b7c3110ed7c323b",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "gateway.networking.istio.io/external-egress created",
+        "destinationrule.networking.istio.io/egressgateway-for-external-lab created",
+        "virtualservice.networking.istio.io/external-lab-via-egress created"
+      ],
+      "verify": [
+        "[[ $EDGELAB_CODE_GW == 200 ]]",
+        "[[ $EDGELAB_GW_SOURCE == \"$EDGELAB_WORKER_IP\" ]]",
+        "edgelab -n mesh-lab logs client -c istio-proxy --tail=20 | grep -qF 'outbound|80|external-lab|istio-egressgateway.istio-system.svc.cluster.local'",
+        "edgelab -n istio-system logs deployment/istio-egressgateway --tail=20 | grep -qF 'outbound|8080||external.lab'"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 7: Route Through the Istio Egress Gateway",
+      "line": 1038,
+      "lang": "bash",
+      "sha256": "328fc51bd8bad135f7dd15244210b919dbc4e07fb4333df5aa68e3aa5c058317",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "egress gateway scaled to zero: HTTP 503",
+        " 503 UH ",
+        "outbound|80|external-lab|istio-egressgateway"
+      ],
+      "verify": [
+        "[[ $EDGELAB_CODE_NOGW == 503 ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 7: Route Through the Istio Egress Gateway",
+      "line": 1050,
+      "lang": "bash",
+      "sha256": "01c4712596484982e00235fdde28be72d9aeed43f1277cf692391bb64c9628cc",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "ciliumegressgatewaypolicy.cilium.io/pin-mesh-egress created",
+        "mesh egress with the Cilium policy"
+      ],
+      "verify": [
+        "[[ $EDGELAB_PINNED == \"$EDGELAB_CP_IP\" ]]",
+        "[[ $(edgelab -n istio-system get pods -l istio=egressgateway -o jsonpath=\"{.items[*].spec.nodeName}\") == \"$EDGELAB_WORKER\" ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 8: Close the Bypass",
+      "line": 1089,
+      "lang": "bash",
+      "sha256": "4cf568272cfd099485d7f5db470e9f887be61e2f9805f369670d6bea6a246173",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "pod/bypass condition met",
+        "no sidecar, direct: HTTP 200"
+      ],
+      "verify": [
+        "! edgelab -n mesh-lab get pod bypass -o jsonpath='{.spec.initContainers[*].name} {.spec.containers[*].name}' | grep -q istio",
+        "[[ $EDGELAB_BYPASS_SOURCE == \"$EDGELAB_WORKER_IP\" ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 8: Close the Bypass",
+      "line": 1107,
+      "lang": "bash",
+      "sha256": "6399e2d57f1c49e130331d99861c88c6ffe82cf628485280b3396e50b10a4f8d",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/egress-through-mesh-only created",
+        "command terminated with exit code 28",
+        "no sidecar, with the NetworkPolicy: HTTP 000",
+        "sidecar and egress gateway, with the NetworkPolicy: HTTP 200",
+        "no sidecar, asking the egress gateway: HTTP 200",
+        "outbound|8080||external.lab"
+      ],
+      "verify": [
+        "[[ $EDGELAB_CODE_CLOSED == 000 && $EDGELAB_CODE_MESH == 200 ]]",
+        "edgelab -n istio-system logs deployment/istio-egressgateway -c istio-proxy --tail=20 | grep -F \"$EDGELAB_BYPASS_IP:\" | grep -qF \"outbound|8080||external.lab\"",
+        "[[ $(edgelab_mesh external.lab /clientip | cut -d: -f1) == \"$EDGELAB_CP_IP\" ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 9: Write Both Edges Yourself",
+      "line": 1169,
+      "lang": "bash",
+      "sha256": "76c5bdeec6c33554158f588588083d06eb0dd3a24146bc5d425b8c52f48602ee",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "service/audit exposed",
+        "service/audit patched",
+        "pod/audit condition met",
+        "ciliumegressgatewaypolicy.cilium.io/pin-audit created"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 9: Write Both Edges Yourself",
+      "line": 1201,
+      "lang": "bash",
+      "sha256": "a88d7a4fb0641639fd9b8429d4b8e06910394eb97d83327f52752a12c647d739",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "next hops for 10.250.0.",
+        "the echo Pod saw 1",
+        "the external server saw 1"
+      ],
+      "verify": [
+        "[[ -n $EDGELAB_AUDIT_LB && $EDGELAB_AUDIT_LB != \"$EDGELAB_LB\" && $(edgelab_nexthops \"$EDGELAB_AUDIT_LB\") == \"$EDGELAB_WORKER_IP \" ]]",
+        "[[ $EDGELAB_AUDIT_CLIENT == \"$EDGELAB_FRR_IP\" && $EDGELAB_AUDIT_EXIT == \"$EDGELAB_CP_IP\" ]]",
+        "[[ $(edgelab get pod audit -o jsonpath=\"{.spec.nodeName}\") == \"$EDGELAB_WORKER\" ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 9: Write Both Edges Yourself",
+      "line": 1214,
+      "lang": "bash",
+      "sha256": "e164496663175e9a5fa74d0f4dc036294a1b78ce564f9dad675c1dc3ea764829",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "cilium-1.20.6",
+        "base-1.32.2",
+        "istiod-1.32.2",
+        "gateway-1.32.2",
+        "quay.io/frrouting/frr:10.7.1"
+      ],
+      "verify": [
+        "[[ $(edgelab_helm list -A -q | wc -l) -eq 4 ]]",
+        "edgelab -n mesh-lab get pod client -o jsonpath='{.status.initContainerStatuses[?(@.name==\"istio-proxy\")].imageID}' | grep -q sha256:",
+        "for i in cilium/cilium cilium/operator istio/pilot istio/proxyv2 agnhost curlimages/curl; do grep -q \"$i.*sha256:\" \"$EDGELAB_DIR/files/images.txt\" || exit 1; done"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Cleanup",
+      "line": 1259,
+      "lang": "bash",
+      "sha256": "b24875bd232e5cb854c0390568548cc76ef03fca73c51329d75c173ed9757115",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed this run's router and external server containers.",
+        "Deleting cluster \"ckne-edgelab-",
+        "Removed kind cluster ckne-edgelab-"
+      ],
+      "verify": [
+        "[[ -z ${EDGELAB_DIR:-} && -z ${EDGELAB_CLUSTER:-} ]]",
+        "! docker ps -a --format '{{.Names}}' | grep -q ckne-edgelab-"
+      ]
+    }
+  ]
+}
