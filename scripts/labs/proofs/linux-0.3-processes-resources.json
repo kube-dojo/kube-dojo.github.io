@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
-  "page_sha256": "412e80cd8e30c6cfe7bbbf3e8da23c702bc4daafad9dee837eb003311a68a917",
+  "page_sha256": "faf2838f87ce248c70554cdf97462f8c15f7803e343d16a237e2e224278bb8d4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 679,
+      "line": 681,
       "lang": "bash",
       "sha256": "95456b3f5d769047fe95d44959cf959adb9a22c692df4441c32212724faba910",
       "statements": 3,
@@ -23,7 +23,7 @@
     {
       "n": 2,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 701,
+      "line": 703,
       "lang": "bash",
       "sha256": "dcfee38c511726c0aa8fc98b5456ed254b2a36d521ba0b2ebbb5b7b8e16d4adc",
       "statements": 2,
@@ -38,7 +38,7 @@
     {
       "n": 3,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 721,
+      "line": 723,
       "lang": "bash",
       "sha256": "af47dccdb97426916d513b6e5fc68e0e4cc708b85065cbeb4997f367dac11769",
       "statements": 1,
@@ -55,7 +55,7 @@
     {
       "n": 4,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 725,
+      "line": 727,
       "lang": "text",
       "sha256": "4590a046b43c7a9af06c475970e0784078fd49bed791b0f0963e2f3791be19b9",
       "run": "skip",
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 743,
+      "line": 745,
       "lang": "bash",
       "sha256": "ad78e3453b95d7407bef97867a5a7fd5d804221e3b619aab9516a59fe6c63b67",
       "run": "skip",
@@ -73,7 +73,7 @@
     {
       "n": 6,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 770,
+      "line": 772,
       "lang": "bash",
       "sha256": "432b66a8d3a1c9bffa8e5c0422ee2e5ef79d2cbb43a0c144da8a88cf0748bc0a",
       "statements": 4,
@@ -88,22 +88,26 @@
     {
       "n": 7,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 796,
+      "line": 798,
       "lang": "bash",
-      "sha256": "e313765a3137aaac828c774c053c36af3e9cd4ed6092151670bfbcb6959f8a9f",
-      "statements": 7,
+      "sha256": "2f2280a9304e5ef13813d0d13b21b419146b4ec1fa92aff211bedaead687623a",
+      "statements": 9,
       "run": "required",
+      "expect_output": [
+        "The three jobs: "
+      ],
       "verify": [
-        "test \"$(pgrep -c '^job-')\" -eq 3",
-        "test \"$(ps -o stat= -p \"$(pgrep -d, '^job-')\" | cut -c1 | sort | tr -d '\\n')\" = RST"
+        "[[ $JOBS =~ ^[0-9]+,[0-9]+,[0-9]+$ ]]",
+        "test \"$(ps -o cmd= -p \"$JOBS\" | grep -cF \"$LAB_DIR/job-\")\" -eq 3",
+        "test \"$(ps -o stat= -p \"$JOBS\" | cut -c1 | sort | tr -d '\\n')\" = RST"
       ]
     },
     {
       "n": 8,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 843,
+      "line": 847,
       "lang": "bash",
-      "sha256": "c44f9fc39f1ce27500b86c1933aed92d92b5cf87a11b5585893ad38149c1a45e",
+      "sha256": "126f9bc5b4e1dc26ad8dfc8fe9c359f534dbb17a64fa784630ba3232f9ee53e3",
       "statements": 7,
       "run": "required",
       "verify": [
@@ -116,33 +120,33 @@
     {
       "n": 9,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 863,
+      "line": 867,
       "lang": "bash",
-      "sha256": "5196a47d7d220263efbf9d4d3f1f5c6d29a24e703eb35e7ed157de207d81db1f",
+      "sha256": "377aa3477ae4b376a2b9fe2036f0feb4620e80e43b67c515a799abaec4f369a0",
       "statements": 3,
       "run": "required",
       "verify": [
-        "test \"$(pgrep '^job-')\" = \"$STOPPED\""
+        "test \"$(ps -o pid= -p \"$JOBS\" | tr -d ' ')\" = \"$STOPPED\""
       ]
     },
     {
       "n": 10,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 871,
+      "line": 875,
       "lang": "bash",
       "sha256": "22397412d90efb07f673c07993dc00e1bb956a4eaf4d7a565207f361fc8205d3",
       "statements": 1,
       "run": "required",
       "verify": [
-        "sleep 1; ! pgrep '^job-'"
+        "sleep 1; ! ps -p \"$JOBS\" >/dev/null"
       ]
     },
     {
       "n": 11,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 883,
+      "line": 887,
       "lang": "bash",
-      "sha256": "6142eeb15a7569fb40c938df4a0ed4f76894e4ac997858adb0d844be9d95b246",
+      "sha256": "90c51bc4e00369a76351df42eb1db931a667c46bffd48a011f57944ae3e2c91b",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -154,27 +158,29 @@
     {
       "n": 12,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 901,
+      "line": 905,
       "lang": "bash",
-      "sha256": "b6f446bafda305f2c6c97c2b4f98122faa35b479dc3e43c80025e6c74a92701b",
-      "statements": 10,
+      "sha256": "1663c43b441ab3c81907bdd600bc44b27b06e45deef5debc2f7b4eddabe6739c",
+      "statements": 11,
       "run": "required",
       "expect_output": [
-        "with the file: ",
+        "file: ",
+        "in use before rm: ",
         "after rm: "
       ],
       "verify": [
-        "test ! -e ~/process-lab/app.log",
-        "(( WITH_FILE - AFTER_RM < 150 ))",
-        "test \"$(du -sm ~/process-lab | cut -f1)\" -lt 50"
+        "test ! -e \"$LAB_DIR/app.log\"",
+        "(( FILE_MIB >= 300 && FILE_MIB <= 310 ))",
+        "(( WITH_FILE - AFTER_RM < 100 && AFTER_RM - WITH_FILE < 100 ))",
+        "test \"$(du -sm \"$LAB_DIR\" | cut -f1)\" -lt 50"
       ]
     },
     {
       "n": 13,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 923,
+      "line": 928,
       "lang": "bash",
-      "sha256": "401d3eccf86347e798a304d41cfc8a0c9bc0e8667a1d83092ea372ff9f88a83d",
+      "sha256": "9e4a0a25cba02b17a923cba8651398ec6f9ca74e561a1638db1acccf148939f6",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -182,28 +188,30 @@
         "after the process ended: "
       ],
       "verify": [
-        "(( AFTER_RM - AFTER_EXIT > 200 ))"
+        "(( AFTER_RM - AFTER_EXIT > FILE_MIB - 100 && AFTER_RM - AFTER_EXIT < FILE_MIB + 100 ))"
       ]
     },
     {
       "n": 14,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 939,
+      "line": 944,
       "lang": "bash",
-      "sha256": "6add705853dd4af2447ebde13a1bdf338fdeefecc5baf770506cce540a45fd24",
-      "statements": 5,
+      "sha256": "b4952613a0f40d66d139b9e6061317dd9a3d50dcd3a060aa6fdbdc614611a1f2",
+      "statements": 7,
       "run": "required",
       "expect_output": [
+        "sleep 777",
         "NSpid:"
       ],
       "verify": [
+        "test \"$(ps -o cmd= -p \"$INNER\")\" = 'sleep 777'",
         "test \"$(awk '/^NSpid/ {print $NF}' /proc/$INNER/status)\" = 1"
       ]
     },
     {
       "n": 15,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 951,
+      "line": 962,
       "lang": "bash",
       "sha256": "49f318809018bbc4378260db9d51c193e7174ce76001632013ad7f488eb4ba4b",
       "statements": 6,
@@ -219,22 +227,22 @@
     {
       "n": 16,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 979,
+      "line": 990,
       "lang": "bash",
-      "sha256": "e9e5490a67a60a53e1eba749e0e111d6452a15cd772b5be24a171c6a25c967c0",
+      "sha256": "4835308657e75a8b678218996f2a48aaf02a06f6702452045be9998e26def873",
       "run": "skip",
       "reason": "Job control with fg, Ctrl+Z and bg needs an interactive shell with a terminal; the harness shell has neither. The PR records a run of this block on a pseudo-terminal on the same runner image."
     },
     {
       "n": 17,
       "heading": "Process & Resource Scavenger Hunt",
-      "line": 1010,
+      "line": 1023,
       "lang": "bash",
-      "sha256": "1bb2ccbc36dcc06c1f3e0040f8a9fa8de386896118613a106ef5fd079fe0b18a",
+      "sha256": "88e329b411047b7141ed930d4ab1f5a5fde2d6b0106ed6ce5df72d673a851091",
       "statements": 1,
       "run": "required",
       "verify": [
-        "test ! -e ~/process-lab"
+        "test ! -e \"$LAB_DIR\""
       ]
     }
   ]
