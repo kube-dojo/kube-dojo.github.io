@@ -1,0 +1,243 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md",
+  "page_sha256": "f66c864981b86590f2eaa41f9e09702015d891ad4388b6b23ef17a85a6fed05f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1260,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 14,
+      "lang": "bash",
+      "sha256": "d439006dbfa1d7ff9a83f6482187d95461ae4ea444b02f1bb99759aec37265e2",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 83,
+      "lang": "bash",
+      "sha256": "b1c4cface53f13b17e67ef57f3390c8d78d71eef73876211f815a24023f4c49a",
+      "statements": 12,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Setup",
+      "line": 155,
+      "lang": "bash",
+      "sha256": "2dc936619082a6c6282be062abe1243f43c39e13033aa9250230d61b38529e76",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Setup",
+      "line": 303,
+      "lang": "bash",
+      "sha256": "f61a034b71e8ccec65ed71758e0605334ec5e54519ce7d08ef6f4b92474490d3",
+      "statements": 14,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Setup",
+      "line": 752,
+      "lang": "bash",
+      "sha256": "feac5462fcfc4db5d03bd34b4efb04329647e70af25b4e2ea30f7b79ac417fe2",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Setup",
+      "line": 759,
+      "lang": "bash",
+      "sha256": "2d9aeda064088d68da7aff74aceb91db5a2fa67fc1013027a2b81f6600f5306e",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Baseline",
+      "line": 912,
+      "lang": "bash",
+      "sha256": "6b639a4293feb3585cc091dbc0b9076387209854cca76efd6524897cb93ca86f",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Task 1",
+      "line": 920,
+      "lang": "bash",
+      "sha256": "58782454078419a7222c0b1aa4b77898fbac64fd6bb8db61cfa58396a28633d3",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Task 2",
+      "line": 932,
+      "lang": "bash",
+      "sha256": "421c26b150ab514f47dcabacfc92fc201e3a459be29cf8a94dd8eec893555eba",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Task 3",
+      "line": 945,
+      "lang": "bash",
+      "sha256": "f29830f690d2e3b0500eddfd71f163e1bb3562a3f27ac425b250ce59ef0935e1",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Task 4",
+      "line": 961,
+      "lang": "bash",
+      "sha256": "dcc29ae5e0a94dd116017571d48d22039128e2a492710c44948508f2e23dba89",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Task 5",
+      "line": 974,
+      "lang": "bash",
+      "sha256": "29132fd744784bb1c20d1a21d873afb7144d403db19bc5ae7db306df048fb8ba",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Task 6",
+      "line": 989,
+      "lang": "bash",
+      "sha256": "3199f052c9d9b47c0b1af4323393f736a183a69573a42be390561e982bf91e64",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Task 7",
+      "line": 1002,
+      "lang": "bash",
+      "sha256": "603bbdc0eac747a2995d95cc1f9141b297f52d179ce1cce3da471b7d366618ec",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Task 8",
+      "line": 1034,
+      "lang": "bash",
+      "sha256": "5611d8e61def93ba13b6adb0cca7b0e5eae6af6025aaf86f6c12f52103f37d27",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Task 9",
+      "line": 1045,
+      "lang": "bash",
+      "sha256": "9fdf976672c2fb3ae04eacf9b732617b8154dfed486a9a213c08639552598863",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 17,
+      "heading": "Task 10",
+      "line": 1072,
+      "lang": "bash",
+      "sha256": "ee8c0110d53d9661f49da3a95f097dca4bdf98295d399c3128e1c627c03c4a18",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 18,
+      "heading": "Task 11",
+      "line": 1083,
+      "lang": "bash",
+      "sha256": "6194f5b8151e5ef1fa414ee94e93552ede6b417f1b511c3bdc0562b07efc90b7",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Task 12",
+      "line": 1109,
+      "lang": "bash",
+      "sha256": "d1bf9c0fad33fb027d7a393bb7bef17a911dcdec8bca1110e46fd9d0a0c316f5",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Task 13",
+      "line": 1131,
+      "lang": "bash",
+      "sha256": "765f62ad78f6e30a6ba080dc3d200afca93c286ced384dbf787b177b22390a67",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "Task 14",
+      "line": 1158,
+      "lang": "bash",
+      "sha256": "be92bae47f0398209cc9b27b17466f5ee29a06b59bd3cb74396192485b0fc426",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 22,
+      "heading": "Task 15",
+      "line": 1169,
+      "lang": "bash",
+      "sha256": "93e8ba8bbbf66814440d2d5960866396bacf32081fe49e42d484c406c272a4d6",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 23,
+      "heading": "Task 16",
+      "line": 1185,
+      "lang": "bash",
+      "sha256": "cc9ea821eae74084ffd231b57f115ab46e9385a06ce1e67d457f0fd8b092d62c",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 24,
+      "heading": "Result",
+      "line": 1205,
+      "lang": "bash",
+      "sha256": "6b639a4293feb3585cc091dbc0b9076387209854cca76efd6524897cb93ca86f",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 25,
+      "heading": "Result",
+      "line": 1211,
+      "lang": "bash",
+      "sha256": "05251e2ee012aa210b293422cb9dcf264ad9bda5ad9973797ef76d019cd986e2",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 26,
+      "heading": "Cleanup",
+      "line": 1223,
+      "lang": "bash",
+      "sha256": "4795ee9e8a2eba7d610c96ce240c970bb77615db593d8223df5b65c6035da7fd",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
