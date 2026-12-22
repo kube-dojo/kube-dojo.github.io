@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing.md",
-  "page_sha256": "fe414a3d377f3b265ab130ce2bae8eacfa8879bb4b2327241786622ac4c8b398",
+  "page_sha256": "d147c00b0ceb29707ec9e0add8e06641d3cdac67b09999030fc72174e6f3befa",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -32,7 +32,7 @@
       "heading": "Task 1: Connect the Clusters and Find Out Why They Refuse",
       "line": 706,
       "lang": "bash",
-      "sha256": "e9cc14281f9b2ee9703e3e8b6ccf23b43dfba7e7e77a0200a8260f89d33b846c",
+      "sha256": "4f9f0192566d318f3d88dfe0b925c68cc4c4a9a6654b733655980f82b97553b7",
       "statements": 11,
       "run": "required",
       "expect_output": [
@@ -117,11 +117,12 @@
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
       "line": 868,
       "lang": "bash",
-      "sha256": "0e84248a9612b54f2427b2792bee361ad843eb56c75e75350be24f8d9c4ff93a",
-      "statements": 3,
+      "sha256": "832d57bcbd4d7b685e1360290704fd6295184801255130993b80a0776411b979",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "service/echo annotated",
+        "ready: only cluster-a's backend is left in the service table",
         "ready: 10 of 10 answers from region1"
       ],
       "verify": [
@@ -132,10 +133,10 @@
     {
       "n": 7,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 876,
+      "line": 878,
       "lang": "bash",
-      "sha256": "18694ca9528408356053f3402f87700972bd5ae77031e866386e79bb02f372cf",
-      "statements": 6,
+      "sha256": "689c5b8b3a1bbc9273ecee3148a2f18b0353ad39111b4dfc81e13e56b5a798a8",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "ready: 10 of 10 answers from region2 with no local backend",
@@ -149,7 +150,7 @@
     {
       "n": 8,
       "heading": "Task 3: Share a Service, Steer It, and Find the Limit",
-      "line": 889,
+      "line": 890,
       "lang": "bash",
       "sha256": "42ac74655d4fe4bbbee641e28b40b466714464c6c79b1db9b15ec74c768279d0",
       "statements": 4,
@@ -168,7 +169,7 @@
     {
       "n": 9,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 912,
+      "line": 913,
       "lang": "bash",
       "sha256": "4828fa94da09363cbbad24961a8b2ddff55d58a346b6c75d94c65b47ff6a7d57",
       "statements": 6,
@@ -183,13 +184,13 @@
     {
       "n": 10,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 932,
+      "line": 933,
       "lang": "bash",
-      "sha256": "e0f0db2feab034071de213f4aed9cdc89794b47660f29b578f0755cf4e659f32",
+      "sha256": "4572af947340f3e7b33158425781b38d0e763ee9bb44e936571d88c4c0c41302",
       "statements": 12,
       "run": "required",
       "expect_output": [
-        "ready: ServiceImport web/orders in cluster-a",
+        "ready: ServiceImport web/orders has an address in cluster-a",
         "Valid=True",
         "Ready=True",
         "Conflict=False",
@@ -208,7 +209,7 @@
     {
       "n": 11,
       "heading": "Task 4: Export a Service with the MCS API",
-      "line": 959,
+      "line": 960,
       "lang": "bash",
       "sha256": "f74cc9176e189a7da9f0e3d44bdf3edde24c5b0ddeaeed155f61fc32a919d907",
       "statements": 3,
@@ -224,7 +225,7 @@
     {
       "n": 12,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 978,
+      "line": 979,
       "lang": "bash",
       "sha256": "2e365550ec54d9bcb6435346e2daa995d22bba50628500b82ca79da43dc8cee1",
       "statements": 5,
@@ -240,7 +241,7 @@
     {
       "n": 13,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 988,
+      "line": 989,
       "lang": "bash",
       "sha256": "0761e3319c61c00dbd42712cb730dc8e72864cf69a7448ab62ce639fac41e8cb",
       "statements": 6,
@@ -262,14 +263,14 @@
     {
       "n": 14,
       "heading": "Task 5: Find a Path MTU Black Hole",
-      "line": 1001,
+      "line": 1002,
       "lang": "bash",
-      "sha256": "5ca9eefc6861a3848c7804b2d284ca76f09ff79922703131f780e49834a227ac",
-      "statements": 4,
+      "sha256": "2225b0260e90cb284ef93c33af98b84a7583dc4836e995b502bba937f6df309c",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "ready: full-size packets cross again",
-        "ready: the clusters are still connected"
+        "ready: cluster-a can open a new connection to cluster-b's control plane"
       ],
       "verify": [
         "[[ $(docker exec \"$MESH_B-control-plane\" cat /sys/class/net/eth0/mtu) == 1500 ]]"
@@ -278,7 +279,7 @@
     {
       "n": 15,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1016,
+      "line": 1018,
       "lang": "bash",
       "sha256": "e8f51f7ee0baa5c6f04cd0dbc808e7e6f9f7ae636a237cb7b12cb25d54b15d69",
       "statements": 6,
@@ -292,7 +293,7 @@
     {
       "n": 16,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1044,
+      "line": 1046,
       "lang": "bash",
       "sha256": "ce25bc5c2ffb5e35bb84012b192d7936973cc2667a7d065824e1e9fdcb21eead",
       "statements": 11,
@@ -311,7 +312,7 @@
     {
       "n": 17,
       "heading": "Task 6: Build an Istio Mesh Across Two Networks",
-      "line": 1085,
+      "line": 1087,
       "lang": "bash",
       "sha256": "88f168ab4c0aa34aee9c951d4cda78561a0ad4468502fcf27eb5e9dd8cd0fca2",
       "statements": 15,
@@ -331,9 +332,9 @@
     {
       "n": 18,
       "heading": "Task 7: Make Traffic Leave the Failing Region",
-      "line": 1116,
+      "line": 1118,
       "lang": "bash",
-      "sha256": "a0e1578655f8bec45f4bfd36fdcb25ea7e43fd3be2c63a97ffb8badd3fb8fbc9",
+      "sha256": "3cbe24ecf343a316c5d9c1c685160811d1a24995c494d91ae67b8fb67cc552a6",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -350,7 +351,7 @@
     {
       "n": 19,
       "heading": "Task 7: Make Traffic Leave the Failing Region",
-      "line": 1155,
+      "line": 1157,
       "lang": "bash",
       "sha256": "2199ad01be2bc7f4cadcdf0d701c60ab31e1466c0f421545f54f1274a9d423a2",
       "statements": 4,
@@ -370,7 +371,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 1181,
+      "line": 1183,
       "lang": "bash",
       "sha256": "de3bb75119b35bb78e4f7d3ba92417c50de35550bc87173a1e97633214f3668e",
       "statements": 2,

@@ -309,7 +309,7 @@ spec:
     outlierDetection:
       consecutive5xxErrors: 1          # lab only: one bad answer is enough
       interval: 1s
-      baseEjectionTime: 1m
+      baseEjectionTime: 3m
       maxEjectionPercent: 100          # without this line the lab's failover never happens
 ```
 
@@ -731,7 +731,7 @@ EOF
 mesh_cilium() {  # usage: mesh_cilium <a|b> <cluster ID>
   HELM_CACHE_HOME="$MESH_DIR/helm/cache" HELM_CONFIG_HOME="$MESH_DIR/helm/config" HELM_DATA_HOME="$MESH_DIR/helm/data" \
     command helm --kubeconfig "$MESH_DIR/$1.kubeconfig" upgrade --install cilium cilium \
-    --repo https://helm.cilium.io/ --version 1.20.6 --namespace kube-system \
+    --repo https://helm.cilium.io/ --version 1.20.6 --namespace kube-system --timeout 10m \
     --set cluster.name="cluster-$1" --set cluster.id="$2" -f "$MESH_DIR/files/clusters.yaml"
 }
 mesh_cilium a 1
@@ -743,10 +743,10 @@ mesh_rollout() {  # usage: mesh_rollout <ka|kb>
 }
 mesh_rollout ka && mesh_rollout kb
 ka get ciliumnodes -o custom-columns=NAME:.metadata.name,POD_CIDRS:.spec.ipam.podCIDRs && kb get ciliumnodes -o custom-columns=NAME:.metadata.name,POD_CIDRS:.spec.ipam.podCIDRs
-mesh_state() { "$1" -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --all-clusters | sed -n '/^ClusterMesh/,/^[A-Z]/p' | sed '$d'; }
-mesh_agent_up() { mesh_state ka | grep -q 'etcd: 1/1 connected' && mesh_state ka | grep -q 'retrieved=false'; }
+mesh_state() { "$1" -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --all-clusters | sed -n '/^ClusterMesh/,/^[A-Z]/p' | sed '$d'; }  # usage: mesh_state <ka|kb>; what that cluster's agent knows about the other cluster
+mesh_agent_up() { mesh_state ka > "$MESH_DIR/files/state.txt" 2>&1; grep -q 'etcd: 1/1 connected' "$MESH_DIR/files/state.txt" && grep -q 'retrieved=false' "$MESH_DIR/files/state.txt"; }
 mesh_wait 90 "cluster-a's agent has finished its own connections" mesh_agent_up
-mesh_state ka  # usage: mesh_state <ka|kb>; what that cluster's agent knows about the other cluster
+cat "$MESH_DIR/files/state.txt"
 ```
 
 Expected results: both installations report `STATUS: deployed` (Helm may print a `coalesce.go` warning about `clustermesh.config.clusters` first; ignore it), every rollout finishes, both nodes are Ready, and the Pod CIDRs are `10.10.0.0/24` and `10.20.0.0/24`. By every check you know from a single cluster, both are healthy. The last command disagrees: `0/1 remote clusters ready`, and cluster-b is `not-ready` with 0 nodes.
@@ -866,6 +866,8 @@ Now prefer the local cluster. After that, take the local backend away:
 
 ```bash
 ka -n web annotate service echo service.cilium.io/affinity=local
+mesh_table_only() { local out; out=$(mesh_backends) && [[ $out == *"=> $1."* && $out != *"=> $2."* ]]; }  # usage: mesh_table_only <range that is listed> <range that is not>
+mesh_wait 60 "only cluster-a's backend is left in the service table" mesh_table_only 10.10.0 10.20.0
 mesh_wait 60 "10 of 10 answers from region1" mesh_only web "echo-region1 HTTP 200"
 mesh_backends
 ```
@@ -876,8 +878,7 @@ Expected results: `service/echo annotated`, ten answers from `echo-region1`, and
 ka -n web scale deployment echo-region1 --replicas=0
 mesh_wait 60 "10 of 10 answers from region2 with no local backend" mesh_only web "echo-region2 HTTP 200"
 ka -n web wait --for=delete pod -l app=echo --timeout=60s
-mesh_remote_only() { local out; out=$(mesh_backends) && [[ $out == *'=> 10.20.0.'* && $out != *'=> 10.10.0.'* ]]; }
-mesh_wait 60 "only cluster-b's backend is left in the service table" mesh_remote_only
+mesh_wait 60 "only cluster-b's backend is left in the service table" mesh_table_only 10.20.0 10.10.0
 mesh_backends
 ```
 
@@ -929,7 +930,7 @@ Before the export, the name answers `NXDOMAIN`. Now find the import in cluster-a
 <summary>Commands for the evidence</summary>
 
 ```bash
-mesh_imported() { ka -n web get serviceimport orders >/dev/null 2>&1; }
+mesh_imported() { [[ $(ka -n web get serviceimport orders -o jsonpath='{.spec.ips[0]}' 2>/dev/null) == 10.110.* ]]; }
 mesh_dns_all() {  # every CoreDNS Pod in cluster-a returns one and the same address from cluster-a's Service range
   local ip answers='' same='^(10\.110\.[0-9]+\.[0-9]+) (\1 )*$'
   for ip in $(ka -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
@@ -938,7 +939,7 @@ mesh_dns_all() {  # every CoreDNS Pod in cluster-a returns one and the same addr
   [[ $answers =~ $same ]]
 }
 mesh_orders() { MESH_ANSWER=$(ka -n web exec client -- curl -s --max-time 5 http://orders.web.svc.clusterset.local:8080/hostname) && [[ $MESH_ANSWER == orders-* ]]; }
-mesh_wait 120 "ServiceImport web/orders in cluster-a" mesh_imported
+mesh_wait 120 "ServiceImport web/orders has an address in cluster-a" mesh_imported
 kb -n web wait --for=condition=Ready serviceexport/orders --timeout=60s
 kb -n web get serviceexport orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
 ka -n web get serviceimport orders -o wide
@@ -1001,7 +1002,8 @@ Repair it, and confirm the repair with the size that failed:
 docker exec "$MESH_B-control-plane" ip link set eth0 mtu 1500
 mesh_full() { mesh_ping $((MESH_MTU - 28)) >/dev/null; }
 mesh_wait 60 "full-size packets cross again" mesh_full
-mesh_wait 120 "the clusters are still connected" mesh_ready ka
+mesh_linked() { ka -n kube-system exec deploy/clustermesh-apiserver -c kvstoremesh -- clustermesh-apiserver kvstoremesh-dbg troubleshoot cluster-b 2>&1 | grep -q 'Etcd connection successfully established'; }
+mesh_wait 120 "cluster-a can open a new connection to cluster-b's control plane" mesh_linked
 ```
 
 Expected results: both `ready:` lines.
@@ -1110,7 +1112,7 @@ Cluster-b's Pod address, which cluster-a could reach directly in Task 3, does no
 
 ### Task 7: Make Traffic Leave the Failing Region
 
-Apply the rule from Istio's locality failover task, which prefers the client's region and names `region2` as its fallback. Then break `region1` in the same way as in Task 3.
+Apply the rule from Istio's locality failover task, which prefers the client's region and names `region2` as its fallback. Only the ejection time is longer here, so that you can still read the result. Then break `region1` in the same way as in Task 3.
 
 ```bash
 ka -n sample apply -f - <<'EOF'
@@ -1134,7 +1136,7 @@ spec:
     outlierDetection:
       consecutive5xxErrors: 1
       interval: 1s
-      baseEjectionTime: 1m
+      baseEjectionTime: 3m
 EOF
 mesh_wait 120 "10 of 10 answers from region1" mesh_only sample "echo-region1 HTTP 200"
 mesh_break sample
