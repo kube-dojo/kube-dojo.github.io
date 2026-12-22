@@ -883,7 +883,7 @@ Look at the Pods first: `obslab get pods -A`. `ImagePullBackOff` means that the 
 
 **Goal:** both systems run, and you have seen each signal once with traffic that you know exists.
 
-All three shop services run the same small Python program. It works for a few milliseconds, calls the next service if it has one, and copies the trace headers. Environment variables change each of these. The program writes no spans and no metrics; everything you will see comes from the proxies.
+All three shop services run the same small Python program. It works for a few milliseconds, calls the next service if it has one, and copies the trace headers. Environment variables change each of these. The program writes no spans and no metrics; everything you will see comes from the proxies. The helper `obslab_rollout` waits for a new Pod **and** for the end of the old one. A finished rollout does not promise the second part: for a moment, the old Pod can still answer, with its old behaviour.
 
 ```bash
 obslab create namespace shop && obslab label namespace shop istio-injection=enabled
@@ -987,7 +987,11 @@ spec:
   rules:
   - backendRefs: [{name: web, port: 8080}]
 EOF
-for obslab_name in web orders payments; do obslab -n shop rollout status "deployment/$obslab_name" --timeout=300s; done
+obslab_alone() { [[ $(obslab -n shop get pods -l "app=$1" -o name | wc -l) -eq 1 ]] && echo "$1: one Pod"; }
+obslab_rollout() {  # usage: obslab_rollout <service>; waits until the new Pod is ready and the old one is gone
+  obslab -n shop rollout status "deployment/$1" --timeout=300s && obslab_wait 60 obslab_alone "$1"
+}
+for obslab_name in web orders payments; do obslab_rollout "$obslab_name"; done
 obslab -n shop wait --for=condition=Programmed gateway/shop --timeout=300s
 ```
 
@@ -1296,7 +1300,7 @@ EOF
       obslab -n shop delete virtualservice/payments networkpolicy/payments-in --ignore-not-found &&
       obslab -n shop patch deployment orders --type=strategic -p '{"spec":{"template":{"spec":{"dnsPolicy":"ClusterFirst","dnsConfig":null}}}}' ;;
     *) echo "no fault '$1'" >&2; return 1 ;;
-  esac && for obslab_name in web orders payments; do obslab -n shop rollout status "deployment/$obslab_name" --timeout=180s || return; done; } >/dev/null &&
+  esac && for obslab_name in web orders payments; do obslab_rollout "$obslab_name" || return; done; } >/dev/null &&
     echo "fault: $1"
 }
 ```
@@ -1513,7 +1517,7 @@ obslab -n shop scale deployment/payments --replicas=0
 obslab -n shop wait --for=delete pod -l app=payments --timeout=120s
 obslab_call shop.ckne.test
 obslab -n shop scale deployment/payments --replicas=1
-obslab -n shop rollout status deployment/payments --timeout=180s
+obslab_rollout payments
 ```
 
 Expected results: `HTTP 404` for the first call and `HTTP 503` for the second.
@@ -1556,14 +1560,15 @@ Now a service that works for 3 seconds behind a route that waits for 1:
 
 ```bash
 obslab -n shop set env deployment/payments WORK_MS=3000
-obslab -n shop rollout status deployment/payments --timeout=180s
-obslab_wait 60 obslab_call shop.ckne.test --fail
+obslab_rollout payments
+obslab_slow() { obslab_call shop.ckne.test | grep 'HTTP 200, 3\.'; }  # succeeds once the slow Pod answers
+obslab_wait 60 obslab_slow
 obslab -n shop patch httproute shop --type=json -p '[{"op":"add","path":"/spec/rules/0/timeouts","value":{"request":"1s"}}]'
 obslab_timeout() { obslab_call shop.ckne.test | grep 'HTTP 504'; }  # succeeds once the route's timeout is active
 obslab_wait 60 obslab_timeout
 obslab -n shop patch httproute shop --type=json -p '[{"op":"remove","path":"/spec/rules/0/timeouts"}]'
 obslab -n shop set env deployment/payments WORK_MS-
-obslab -n shop rollout status deployment/payments --timeout=180s
+obslab_rollout payments
 ```
 
 Expected results: without the timeout, the shop answers after a little more than 3 seconds. With it, the client gets `upstream request timeout` and `HTTP 504` after about 1 second.

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "e3395105446eb8f00b604dbc7c196e4205b880293cb4538264204101ec118ba4",
+  "page_sha256": "b0dd6982b433c4e821051baf57bdd68e5f14c271fd4748eb34656a6b9b93fa19",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -70,20 +70,23 @@
       "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
       "line": 889,
       "lang": "bash",
-      "sha256": "a2654d471218f040314c640c1131d0b0f0fa83bae84a6957916fac40466369aa",
-      "statements": 8,
+      "sha256": "32e1d836e3649737e3f1adc5ec66fd3f9f41c4e2f2d968663bb63e3381c13b45",
+      "statements": 10,
       "run": "required",
       "expect_output": [
         "deployment \"web\" successfully rolled out",
         "deployment \"orders\" successfully rolled out",
         "deployment \"payments\" successfully rolled out",
-        "gateway.gateway.networking.k8s.io/shop condition met"
+        "gateway.gateway.networking.k8s.io/shop condition met",
+        "web: one Pod",
+        "orders: one Pod",
+        "payments: one Pod"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
-      "line": 999,
+      "line": 1003,
       "lang": "bash",
       "sha256": "6561872609d5cdd4f5a27a6fb88d872d35afd1c640e015816f05162d1ebcd6e4",
       "statements": 5,
@@ -99,7 +102,7 @@
     {
       "n": 7,
       "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
-      "line": 1086,
+      "line": 1090,
       "lang": "bash",
       "sha256": "36567a22cd10f3951792478fd71651f73fc4e24855db0bc26edb48a1bc27b0e1",
       "statements": 4,
@@ -112,7 +115,7 @@
     {
       "n": 8,
       "heading": "Task 2: Run the Workloads and Prove That Each Signal Arrives",
-      "line": 1116,
+      "line": 1120,
       "lang": "bash",
       "sha256": "26e1647fb87cda201257caed99b7020fe130c81f0c30e96d66d136ba3386d816",
       "statements": 3,
@@ -130,7 +133,7 @@
     {
       "n": 9,
       "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
-      "line": 1135,
+      "line": 1139,
       "lang": "bash",
       "sha256": "db895768adad1710241ca41679f9a3f3875e7cc8bad4ed82f96963a121ec9b2e",
       "statements": 1,
@@ -142,7 +145,7 @@
     {
       "n": 10,
       "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
-      "line": 1158,
+      "line": 1162,
       "lang": "bash",
       "sha256": "93e7a51d225e9b3f6701ea85fe3cc73c1efe9c319d7c8974d37a1a6d22193152",
       "statements": 10,
@@ -167,7 +170,7 @@
     {
       "n": 11,
       "heading": "Task 3: Ask the Metrics Whether the Network Is Healthy",
-      "line": 1183,
+      "line": 1187,
       "lang": "bash",
       "sha256": "fc82819ccc457b08199fa933019f1390b4b2b8d10dea229518621d5c1056aa24",
       "statements": 4,
@@ -182,7 +185,7 @@
     {
       "n": 12,
       "heading": "Task 4: Find a Delay with Two Measurements",
-      "line": 1205,
+      "line": 1209,
       "lang": "bash",
       "sha256": "d2e44c3b16619eb90924ace38a4b0608b8ba7b485eedc78c1b2188fcb8c8bcee",
       "statements": 6,
@@ -199,16 +202,16 @@
     {
       "n": 13,
       "heading": "Task 4: Find a Delay with Two Measurements",
-      "line": 1237,
+      "line": 1241,
       "lang": "bash",
-      "sha256": "a942d501d07fffaa0e85e2e19e049c53547cd593c2bfdaf2f1d7fe07a3bd38f2",
+      "sha256": "5ef279bef759e619e38c50fc52a149b9f01387a8ef2f743521d580ef136faa75",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 14,
       "heading": "Task 4: Find a Delay with Two Measurements",
-      "line": 1309,
+      "line": 1313,
       "lang": "bash",
       "sha256": "bca94ceda06101383db5d82b7f000da7d2022944e52528c9c41abc6c726b197f",
       "statements": 3,
@@ -227,7 +230,7 @@
     {
       "n": 15,
       "heading": "Task 4: Find a Delay with Two Measurements",
-      "line": 1327,
+      "line": 1331,
       "lang": "bash",
       "sha256": "a70e2f39aeb519c5ede4dbeff80aa66126cb77d892bfe9af2b1b6633e8b3b84d",
       "statements": 4,
@@ -245,7 +248,7 @@
     {
       "n": 16,
       "heading": "Task 5: The Same Symptom Again",
-      "line": 1354,
+      "line": 1358,
       "lang": "bash",
       "sha256": "aff60aa45ea220fb921481b36aef1a20eace63d288225b7ac96dce6ca6087d27",
       "statements": 3,
@@ -264,7 +267,7 @@
     {
       "n": 17,
       "heading": "Task 5: The Same Symptom Again",
-      "line": 1379,
+      "line": 1383,
       "lang": "bash",
       "sha256": "d36a61b7ddfacdee3e18006268a990a59f8a76f1fc917bdcf4f569db518e5bd6",
       "statements": 4,
@@ -281,7 +284,7 @@
     {
       "n": 18,
       "heading": "Task 6: The Time That Nobody Reports",
-      "line": 1399,
+      "line": 1403,
       "lang": "bash",
       "sha256": "4c3145e2cc6fa822658685d2a6343a01f374ca58df815b11654a2f52679839a6",
       "statements": 3,
@@ -300,7 +303,7 @@
     {
       "n": 19,
       "heading": "Task 6: The Time That Nobody Reports",
-      "line": 1427,
+      "line": 1431,
       "lang": "bash",
       "sha256": "dc3e6061cd7671fc34e8de8e113ac60b7c387baeed2fd5bc7c707849e5870a16",
       "statements": 5,
@@ -319,7 +322,7 @@
     {
       "n": 20,
       "heading": "Task 7: Find Who Lost the Trace",
-      "line": 1465,
+      "line": 1469,
       "lang": "bash",
       "sha256": "bd522eb6ab7c8c0312cab028fb5a90c7b12e5a8048f73f71346004f6613e430e",
       "statements": 2,
@@ -332,7 +335,7 @@
     {
       "n": 21,
       "heading": "Task 7: Find Who Lost the Trace",
-      "line": 1482,
+      "line": 1486,
       "lang": "bash",
       "sha256": "bd39900d651cbeeade4171dec83650a33bac9207ff724a3e3c0f2bc6f674c09c",
       "statements": 5,
@@ -349,7 +352,7 @@
     {
       "n": 22,
       "heading": "Task 7: Find Who Lost the Trace",
-      "line": 1498,
+      "line": 1502,
       "lang": "bash",
       "sha256": "e5c5b57bff38a43800ad0c490a49847050618a8e07c7b1b5878b1a0015570a16",
       "statements": 4,
@@ -364,9 +367,9 @@
     {
       "n": 23,
       "heading": "Task 8: Read a Failure at the Right Proxy",
-      "line": 1511,
+      "line": 1515,
       "lang": "bash",
-      "sha256": "a7e8fbbf61444d64b55fd4c27e6d2dc87d3617de22fc457176b7b7da31b8eda2",
+      "sha256": "c0db994b0222639ae3a0219b3bfb14b89f5ab9a93688c84c4f019741694340c3",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -377,7 +380,7 @@
     {
       "n": 24,
       "heading": "Task 8: Read a Failure at the Right Proxy",
-      "line": 1539,
+      "line": 1543,
       "lang": "bash",
       "sha256": "9b1e872a6a9e2950c89fb9c3a8815f1328eb41afb8aa842357753394e424a4a8",
       "statements": 6,
@@ -399,10 +402,10 @@
     {
       "n": 25,
       "heading": "Task 8: Read a Failure at the Right Proxy",
-      "line": 1558,
+      "line": 1562,
       "lang": "bash",
-      "sha256": "8a8db3d06a655e3bc8deefe87970743d9e3e80d9acba8f3dca34f60a091d67f4",
-      "statements": 9,
+      "sha256": "d84cdce6917445fdac318287c7106fdc5278c5d16a18bad033b49317005fff5f",
+      "statements": 10,
       "run": "required",
       "expect_output": [
         "(HTTP 200, 3.",
@@ -412,7 +415,7 @@
     {
       "n": 26,
       "heading": "Task 8: Read a Failure at the Right Proxy",
-      "line": 1584,
+      "line": 1589,
       "lang": "bash",
       "sha256": "4cdb16c1bad425710e326442d4f152c67bc9628ba9911705fad20ae47d6d6f8c",
       "statements": 3,
@@ -428,7 +431,7 @@
     {
       "n": 27,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1617,
+      "line": 1622,
       "lang": "bash",
       "sha256": "458f925f769a93ffd4f33904c52e2006eb3e185e2a5f7b0632ec1a7a37059f41",
       "statements": 7,
@@ -449,7 +452,7 @@
     {
       "n": 28,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1638,
+      "line": 1643,
       "lang": "bash",
       "sha256": "93c67879ebc42b84631d84ab94b6bccaf5d6f9ea314b3d6bdca8d97eb880257b",
       "statements": 2,
@@ -461,7 +464,7 @@
     {
       "n": 29,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1662,
+      "line": 1667,
       "lang": "bash",
       "sha256": "dedfaea2a6e47700580f59196e5a823f67558d9c80ae0b7b0156a2ea1b208d0b",
       "statements": 1,
@@ -473,7 +476,7 @@
     {
       "n": 30,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1680,
+      "line": 1685,
       "lang": "bash",
       "sha256": "aaacf50332bdd9e41ed1ee333db6318aa9bccaf9667794d07ded43b4f5f7494a",
       "statements": 5,
@@ -489,7 +492,7 @@
     {
       "n": 31,
       "heading": "Task 10: Ask CoreDNS Who Wants the Missing Name",
-      "line": 1718,
+      "line": 1723,
       "lang": "bash",
       "sha256": "38771f9d978b80ea87f91e42a5643c31018319d4f735958d4ed35a910db74ea8",
       "statements": 9,
@@ -506,7 +509,7 @@
     {
       "n": 32,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1740,
+      "line": 1745,
       "lang": "bash",
       "sha256": "1d6375d576f3bd4b5761e6350bfe8cd8b43d31f99147115c84ac45106c847c4e",
       "statements": 7,
@@ -520,7 +523,7 @@
     {
       "n": 33,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1786,
+      "line": 1791,
       "lang": "bash",
       "sha256": "bc42df3a4e8fa8b1f0b1f56a6e1cd0e3dd79529b2a5994bf81dfd7be046dbee9",
       "statements": 14,
@@ -539,7 +542,7 @@
     {
       "n": 34,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1825,
+      "line": 1830,
       "lang": "bash",
       "sha256": "cb20cab9e6d44240ea69a4f10300101084e8199cd48a2105a374ccd7824a0fd4",
       "statements": 4,
@@ -558,7 +561,7 @@
     {
       "n": 35,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1839,
+      "line": 1844,
       "lang": "bash",
       "sha256": "15b93c81231c18e068ef76869fee89503b1aecde95730dfc2462cf17b827297f",
       "statements": 1,
@@ -573,7 +576,7 @@
     {
       "n": 36,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1875,
+      "line": 1880,
       "lang": "bash",
       "sha256": "90ff297d3e55e42d5fec0d377c16f86963d88a2282413fcf1f02bb1ebe55bf53",
       "statements": 9,
@@ -596,7 +599,7 @@
     {
       "n": 37,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1905,
+      "line": 1910,
       "lang": "bash",
       "sha256": "a8cfa918423d8b18155d5ef92b26394fb3ff7f1988fc3a7adfc33842061e4ca5",
       "statements": 4,
@@ -613,7 +616,7 @@
     {
       "n": 38,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1918,
+      "line": 1923,
       "lang": "bash",
       "sha256": "6c970ce02617f7dcfac5a14393a13cb65fd4875dbc7562fbfa47f5d56c65f720",
       "statements": 2,
@@ -630,7 +633,7 @@
     {
       "n": 39,
       "heading": "Cleanup",
-      "line": 1963,
+      "line": 1968,
       "lang": "bash",
       "sha256": "714f24542978b8f5087d86240a908d7a164cb0e873fd96b90751b13d0be64395",
       "statements": 2,
