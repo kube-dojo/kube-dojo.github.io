@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md",
-  "page_sha256": "e5e17ccc7e4c26c1c2fa9f3d205e8b59b877b0e032d8bc8c800f5f54a8f6e2ab",
+  "page_sha256": "bdb49685c4d8fc57bf22bf22908412af9efbd27079500ae93765091891e7d7d4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
@@ -464,7 +464,7 @@
     {
       "n": 29,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1668,
+      "line": 1670,
       "lang": "bash",
       "sha256": "dedfaea2a6e47700580f59196e5a823f67558d9c80ae0b7b0156a2ea1b208d0b",
       "statements": 1,
@@ -476,7 +476,7 @@
     {
       "n": 30,
       "heading": "Task 9: Name Who Was Blocked, and Why",
-      "line": 1686,
+      "line": 1688,
       "lang": "bash",
       "sha256": "aaacf50332bdd9e41ed1ee333db6318aa9bccaf9667794d07ded43b4f5f7494a",
       "statements": 5,
@@ -487,12 +487,15 @@
         "rbac_access_denied_matched_policy[none]",
         "spiffe://cluster.local/ns/shop/sa/web",
         "FORWARDED"
+      ],
+      "verify": [
+        "p=$(obslab_log shop payments '.code == 403' | tail -n 1 | jq -r '.from | split(\":\")[1]') && f=$(obslab_hubble observe --from-pod shop/web --to-pod shop/payments --last 100 | grep \":$p (ID\") && grep -q FORWARDED <<<\"$f\" && [[ $(grep -c DROPPED <<<\"$f\") -eq 0 ]]"
       ]
     },
     {
       "n": 31,
       "heading": "Task 10: Ask CoreDNS Who Wants the Missing Name",
-      "line": 1724,
+      "line": 1728,
       "lang": "bash",
       "sha256": "38771f9d978b80ea87f91e42a5643c31018319d4f735958d4ed35a910db74ea8",
       "statements": 9,
@@ -509,7 +512,7 @@
     {
       "n": 32,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1746,
+      "line": 1750,
       "lang": "bash",
       "sha256": "2d6066a150622f2b07dc07916513cf75a4e02ba965f33efd9858b6cb8c832e9e",
       "statements": 8,
@@ -524,7 +527,7 @@
     {
       "n": 33,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1793,
+      "line": 1797,
       "lang": "bash",
       "sha256": "0027ce9de9b5352f01f837a08d8f04b06ef03e4ab51ee24eda0f72cbed95de98",
       "statements": 14,
@@ -543,7 +546,7 @@
     {
       "n": 34,
       "heading": "Task 11: Try a Policy Before You Enforce It",
-      "line": 1832,
+      "line": 1836,
       "lang": "bash",
       "sha256": "176cc781d021fabcecd892a908455c65e1b69ccb4ce378fd5e0a45d10c49f054",
       "statements": 4,
@@ -562,7 +565,7 @@
     {
       "n": 35,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1846,
+      "line": 1850,
       "lang": "bash",
       "sha256": "15b93c81231c18e068ef76869fee89503b1aecde95730dfc2462cf17b827297f",
       "statements": 1,
@@ -577,7 +580,7 @@
     {
       "n": 36,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1882,
+      "line": 1886,
       "lang": "bash",
       "sha256": "90ff297d3e55e42d5fec0d377c16f86963d88a2282413fcf1f02bb1ebe55bf53",
       "statements": 9,
@@ -600,7 +603,7 @@
     {
       "n": 37,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1912,
+      "line": 1916,
       "lang": "bash",
       "sha256": "a8cfa918423d8b18155d5ef92b26394fb3ff7f1988fc3a7adfc33842061e4ca5",
       "statements": 4,
@@ -617,7 +620,7 @@
     {
       "n": 38,
       "heading": "Task 12: Diagnose a Fault on Your Own",
-      "line": 1925,
+      "line": 1929,
       "lang": "bash",
       "sha256": "6c970ce02617f7dcfac5a14393a13cb65fd4875dbc7562fbfa47f5d56c65f720",
       "statements": 2,
@@ -634,7 +637,7 @@
     {
       "n": 39,
       "heading": "Cleanup",
-      "line": 1970,
+      "line": 1974,
       "lang": "bash",
       "sha256": "714f24542978b8f5087d86240a908d7a164cb0e873fd96b90751b13d0be64395",
       "statements": 2,

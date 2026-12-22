@@ -48,7 +48,7 @@ The lab installs its own monitoring, because a kind cluster has none. On the exa
 | PromQL, the span kinds, W3C `traceparent` | Portable knowledge | The same |
 | Hubble metrics and flows, Istio's `Telemetry`, Envoy's response flags | One implementation of each competency. The Linux Foundation lists Hubble, Prometheus, Jaeger, Istio and Envoy among its example tools | Know what each one shows, and where its documentation is |
 
-`docs.cilium.io` and `istio.io/latest/docs` are on the CKNE's allowed list. They hold the list of Hubble metrics, the policy audit guide, the default access log format and the tracing tasks. The sites of Prometheus, Jaeger and Envoy are not on the list, unless a task's Quick Reference box links to them. Istio's page [Traffic Management Problems](https://istio.io/latest/docs/ops/common-problems/network-issues/) explains three of Envoy's response flags (`NR`, `UO` and `UF`). Learn the others that this module's lab produces: `UH`, `UT` and `DC`.
+`docs.cilium.io` and `istio.io/latest/docs` are on the CKNE's allowed list. They hold the list of Hubble metrics, the policy audit guide, the default access log format and the tracing tasks. The sites of Prometheus, Jaeger and Envoy are not on the list, unless a task's Quick Reference box links to them. Istio's page [Traffic Management Problems](https://istio.io/latest/docs/ops/common-problems/network-issues/) explains three of Envoy's response flags (`NR`, `UO` and `UF`). Learn the others that this module's lab produces: `UH`, `UT`, `DC`, `DI` and `URX`.
 
 ---
 
@@ -1446,9 +1446,9 @@ Both `payments` rows are fast now, about 10 ms or less, and everything from `ord
 
 `orders` received the request at 8 ms and called `payments` at 1016 ms. No proxy was involved in between, so no span covers that second. So **6a** is `orders`.
 
-**6b** is `old-dns`. For each request, the flow log shows UDP packets to `outside/old-dns:53` with `Policy denied DROPPED`, and one second later packets to `kube-system/coredns-...:53` with `FORWARDED`. The resolver of `orders` has an old DNS server first in its list. It asked, waited for the one second that `timeout` allows, and asked the next server.
+**6b** is `old-dns`. Read the newest lines: for each request, there are UDP packets to `outside/old-dns:53` with `Policy denied DROPPED`, and one second later packets to `kube-system/coredns-...:53` with `FORWARDED`. The oldest lines may show CoreDNS only. Relay takes the last 12 flows from every node, and the node of CoreDNS never sees the dropped packets. The resolver of `orders` has an old DNS server first in its list. It asked, waited for the one second that `timeout` allows, and asked the next server.
 
-One detail: these requests take a little more than 1000 ms, and the estimate still reads 975. The metric is coarser than the trace. Use it to find the place, and the trace to measure.
+One detail: these requests take a little more than 1000 ms, and the estimate still reads 975, as if they were in the bucket up to 1000. They are. Envoy stores durations in coarse steps, and it counts the whole step that contains the bound, so everything from 1000 to just under 1100 ms still counts as "up to 1000". On a slower machine, a row above that step jumps to the next bucket and shows a much higher number. Use the metric to find the place, and the trace to measure.
 
 These are the measurements that separate the three tasks:
 
@@ -1476,7 +1476,7 @@ Every request succeeds and is fast. Still, somebody cannot follow a request thro
 <details>
 <summary>Hint</summary>
 
-Each access log line has a `trace_id`. Take one from the log of `shop-istio` and one from the log of `payments`, and print both traces. A whole trace has seven spans. Ask for fewer, for example `obslab_trace <trace ID> 2`, or the function waits for spans that never come. Which service has its `server` span in one trace and its `client` span in the other?
+Each access log line has a `trace_id`. Take one from the log of `shop-istio` and one from the log of `payments`, and print both traces. A whole trace has seven spans. Ask for fewer, for example `obslab_trace <trace ID> 2`, or the function waits for spans that never come. Print each trace a second time after ten seconds, because a proxy may not have sent all its spans yet. Which service has its `server` span in one trace and its `client` span in the other?
 
 </details>
 
@@ -1664,6 +1664,8 @@ Expected results: `HTTP 200`.
 <details>
 <summary>Solution</summary>
 
+Delete a policy of your own first, if it did not work. ALLOW policies add up, so a rule that is too wide stays open next to this one.
+
 ```bash
 obslab -n shop apply -f - <<'EOF'
 apiVersion: security.istio.io/v1
@@ -1720,6 +1722,8 @@ A changed ConfigMap reaches the Pods with a delay. Restart the Deployment `cored
 <details>
 <summary>Solution</summary>
 
+If you changed the Corefile and it does not work, put your saved copy back first. This block starts from the Corefile that is in the cluster now.
+
 ```bash
 obslab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${OBSLAB_DIR:?run the Setup block first}/files/Corefile"
 awk '{print} /^\.:53 \{/ {print "    log . {\n        class denial\n    }"}' "$OBSLAB_DIR/files/Corefile" > "$OBSLAB_DIR/files/Corefile.log" && head -n 6 "$OBSLAB_DIR/files/Corefile.log"
@@ -1740,7 +1744,7 @@ The log also contains the search-list tries of healthy Pods. Filter for the exac
 
 ### Task 11: Try a Policy Before You Enforce It
 
-The team that owns `ledger` wants a stricter policy: only `billing` may connect. Today's policy, `ledger-in`, also admits `batch`, and nobody remembers why. First repair `batch`, whose wrong name you found in Task 10, so that it is a working client again. The block also stores the name of the Cilium agent on the node of the `ledger` Pod. The helper `obslab_gets_is` checks the last status that a caller got.
+The team that owns `ledger` wants a stricter policy: only `billing` may connect. Today's policy, `ledger-in`, is wider than that, and nobody remembers why. Before you change it, repair `batch`, whose wrong name you found in Task 10, so that it is a working client again. The block also stores the name of the Cilium agent on the node of the `ledger` Pod. The helper `obslab_gets_is` checks the last status that a caller got.
 
 ```bash
 OBSLAB_AGENT=$(obslab -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=$(obslab -n ledger get pod ledger -o jsonpath='{.spec.nodeName}')" -o jsonpath='{.items[0].metadata.name}') && echo "agent on the ledger's node: $OBSLAB_AGENT"
@@ -1763,7 +1767,7 @@ Expected results: `batch` and `billing` get `HTTP 200`, and `stats` still gets `
 4. Decide for each client whether it belongs in the policy. Correct the policy.
 5. Switch audit mode off.
 
-**Predict first:** would it work to leave `ledger-in` as it is, and to add a second, stricter policy next to it? Check the name of the client that has access today and would lose it with `obslab_answer 11 <app>`.
+**Predict first:** would it work to leave `ledger-in` as it is, and to add a second, stricter policy next to it? One client on your list matters more than the others: it has access today and would lose it. Check its name with `obslab_answer 11 <app>`.
 
 <details>
 <summary>Hint 1: audit mode for one Pod</summary>
@@ -1775,7 +1779,7 @@ It is a setting in the agent on the Pod's node: `cilium-dbg endpoint config <end
 <details>
 <summary>Hint 2: the policy</summary>
 
-Policies add up. As long as one policy admits `batch`, a second one cannot take that away. So change the list in `ledger-in` itself: it is in `spec.ingress[0].from[0].podSelector.matchExpressions[0].values`.
+Policies add up. As long as one policy admits a client, a second one cannot take that away. So change the list in `ledger-in` itself: it is in `spec.ingress[0].from[0].podSelector.matchExpressions[0].values`.
 
 </details>
 
@@ -1851,13 +1855,13 @@ Your job, with the helpers you have or with plain commands:
 1. State what a customer sees, and how long it takes.
 2. Find the hop that fails. Use the access logs, and say which proxy knows most.
 3. Find the reason, with evidence from the layer that decided.
-4. Repair it with the smallest change. The rule that only `orders` may call `payments` on port 8080 is a requirement, so do not delete what enforces it.
+4. Repair it with the smallest change. Every access rule in the shop is a requirement, so do not delete any.
 5. Find out whether the same fault has a second victim that no customer would report, and repair that too.
 
 <details>
 <summary>Hint 1: which signal first?</summary>
 
-A slow error is often a connection that nobody accepts. Do not start with a trace. Look at `code`, `flags` and `details` in the access logs. Start at the gateway and follow the error inwards until the flag is no longer `-`.
+A slow error is often a connection that nobody accepts. Do not start with a trace. Look at `code`, `flags` and `details` in the access logs. Make a new call first and read the newest lines only: Task 8 left an older 503 with another flag in the same logs. Start at the gateway and follow the error inwards until the flag is no longer `-`.
 
 </details>
 
@@ -1871,7 +1875,7 @@ A slow error is often a connection that nobody accepts. Do not start with a trac
 <details>
 <summary>Hint 3: the packets are dropped</summary>
 
-A policy selects the destination, and no rule in it matches the source. List the policies in the namespace, and compare the labels that the rule asks for with the labels that the source has.
+A policy selects the destination, and no rule in it matches the source. The requirement behind it is that only `orders` may call `payments` on port 8080. List the policies in the namespace, and compare the labels that the rule asks for with the labels that the source has.
 
 </details>
 
@@ -2020,6 +2024,7 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 - [Istio: Fault injection](https://istio.io/latest/docs/tasks/traffic-management/fault-injection/) — the delay in Task 5. [Request timeouts for the Gateway API](https://gateway-api.sigs.k8s.io/guides/http-timeouts/) — `timeouts.request` in an `HTTPRoute`. [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes versions for the snapshot.
 - [Envoy: Substitution formatters](https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter) — `%RESPONSE_FLAGS%` with the meaning of each flag, `%RESPONSE_CODE_DETAILS%`, `%DOWNSTREAM_PEER_URI_SAN%` and `%TRACE_ID%`. [Tracing](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/observability/tracing) — context that the services must propagate.
 - [Envoy: Router filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter) — `x-envoy-upstream-service-time`, the time spent by the upstream host and on the network to it.
+- [Envoy source: `histogram_impl.cc`](https://github.com/envoyproxy/envoy/blob/main/source/common/stats/histogram_impl.cc) and [libcircllhist: `circllhist.h`](https://github.com/openhistogram/libcircllhist/blob/master/src/circllhist.h) — a bucket's count includes the whole step that contains its bound.
 - [W3C Trace Context](https://www.w3.org/TR/trace-context/) — the fields of `traceparent` and the sampled flag. [Jaeger: APIs](https://www.jaegertracing.io/docs/latest/architecture/apis/) — the ports, and the internal JSON API that the lab reads.
 - [Prometheus: Histograms and summaries](https://prometheus.io/docs/practices/histograms/) — interpolation inside a bucket, and why quantiles must not be averaged. [Prometheus: query functions](https://prometheus.io/docs/prometheus/latest/querying/functions/#histogram_quantile) — `NaN` for a histogram without observations. [node exporter](https://github.com/prometheus/node_exporter/blob/v1.13.1/README.md) — the `conntrack`, `netstat` and `netdev` collectors. [Its conntrack collector](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/conntrack_linux.go) — packets dropped because a new entry could not be allocated.
 - [CoreDNS: metrics plugin](https://coredns.io/plugins/metrics/) — the metric names and labels. [CoreDNS: log plugin](https://coredns.io/plugins/log/) — the classes, the line format and the cost of query logging.
