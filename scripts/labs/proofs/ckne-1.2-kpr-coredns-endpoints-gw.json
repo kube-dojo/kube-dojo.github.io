@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
-  "page_sha256": "d5a6434bee88a1ad4b6810c3a7bdd1fb298f865d2875c3f8f59aa4724ae4d509",
+  "page_sha256": "9c0f54177af44ce8d83cc36e0622861ef8bb7a8e51327836de8659afa2f6569d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1800,
   "blocks": [
