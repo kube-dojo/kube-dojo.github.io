@@ -46,6 +46,8 @@ export function resolvePreviewFlag(value, committedDefault) {
  */
 export function selectDesign(on, live, entries = previewEntries) {
   if (!on) return { ...live, integrations: [] };
+  const unknown = Object.keys(entries.customCss).filter((file) => !live.customCss.includes(file));
+  if (unknown.length > 0) throw new Error(`Design preview: no live stylesheet is listed as ${unknown.join(', ')}`);
   return {
     components: { ...live.components, ...entries.components },
     customCss: live.customCss.map((file) => entries.customCss[file] ?? file),

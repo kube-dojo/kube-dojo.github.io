@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { previewEntries, selectDesign } from '../src/design-preview/select.mjs';
 
+// Git gives GIT_DIR and others to its hooks. Without this, the scratch repositories below would be the
+// developer's own repository when a hook runs the tests.
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name];
+
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const FLAG = 'KUBEDOJO_DESIGN_PREVIEW';
 const PREVIEW_DIR = 'src/design-preview';
@@ -84,6 +88,11 @@ describe('the selection', () => {
     expect(injectRoute.mock.calls).toEqual([[{ ...entries.routes[0], prerender: true }]]);
   });
 
+  it('refuses a stylesheet that the live site does not list (defect class: a preview that shows the live file)', () => {
+    const customCss = { 'src/css/custom.css': `./${PREVIEW_DIR}/custom.css` };
+    expect(() => selectDesign(true, live, { ...entries, customCss })).toThrow('src/css/custom.css');
+  });
+
   it('takes the live files with the flag off (defect class: preview code on the live site)', () => {
     expect(selectDesign(false, live, entries)).toEqual({ ...live, integrations: [] });
   });
@@ -91,7 +100,7 @@ describe('the selection', () => {
   it('selects nothing from the preview directory in the live configuration (defect class: preview code on the live site)', async () => {
     const { design } = await loadConfig(undefined);
     expect(design.integrations).toEqual([]);
-    expect(JSON.stringify([design.components, design.customCss, design.alias])).not.toContain('design-preview');
+    expect(JSON.stringify([design.components, design.customCss, design.alias])).not.toContain(`${PREVIEW_DIR}/`);
   });
 
   it('takes counterparts only from the preview directory (defect class: a preview file that the import guard does not watch)', () => {
@@ -136,7 +145,7 @@ function liveFiles(root: string): string[] {
 function reachesPreview(root: string): string[] {
   const flagSwitch = /^import \{ resolvePreviewFlag, selectDesign \} from '\.\/src\/design-preview\/select\.mjs';$/m;
   return liveFiles(root).filter((file) => {
-    if (realpathSync(join(root, file)).includes('design-preview/')) return true;
+    if (relative(realpathSync(root), realpathSync(join(root, file))).startsWith(`${PREVIEW_DIR}/`)) return true;
     const text = file === 'astro.config.mjs' ? read(file, root).replace(flagSwitch, '') : read(file, root);
     // Lesson prose may use the words; only a path can load a file.
     return file.endsWith('.md') ? text.includes('design-preview/') : /design-preview|import\.meta\.glob/.test(text);
@@ -178,6 +187,12 @@ describe('no preview code can reach the live build', () => {
     expect(reachesPreview(scratch)).toEqual([]);
     put(path, content);
     expect(reachesPreview(scratch)).toEqual([path]);
+  });
+
+  it('does not depend on the name of the checkout (defect class: every live file reported in a worktree called ...design-preview)', () => {
+    put('kd-design-preview/astro.config.mjs', '');
+    put('kd-design-preview/src/lib/a.ts', '');
+    expect(reachesPreview(join(scratch, 'kd-design-preview'))).toEqual([]);
   });
 
   it('is caught: a symbolic link (defect class: preview code that the guard does not see)', () => {
