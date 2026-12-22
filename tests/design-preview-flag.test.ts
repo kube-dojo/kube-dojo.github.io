@@ -189,13 +189,21 @@ describe('no preview code can reach the live build', () => {
   });
 });
 
-describe('the live deployment', () => {
-  it('runs every job only for main (defect class: a manual run publishes another branch)', () => {
-    const { jobs } = workflow('deploy.yml');
-    expect(Object.keys(jobs)).toEqual(expect.arrayContaining(['build', 'deploy']));
+describe('the live deployment and the preview download', () => {
+  it.each([
+    ['deploy.yml', ['build', 'deploy']],
+    ['design-preview-artifact.yml', ['preview']],
+  ])('%s runs every job only for main (defect class: a manual run publishes or offers another branch)', (file, names) => {
+    const { jobs } = workflow(file);
+    expect(Object.keys(jobs)).toEqual(expect.arrayContaining(names));
     for (const [name, job] of Object.entries<{ if?: string }>(jobs)) {
-      expect(job.if, `deploy.yml job "${name}"`).toBe("github.ref == 'refs/heads/main'");
+      expect(job.if, `${file} job "${name}"`).toBe("github.ref == 'refs/heads/main'");
     }
+  });
+
+  it('keeps pull request code and the download in separate workflows (defect class: a pull request changes what the owner opens)', () => {
+    expect(workflow('design-preview-artifact.yml').on).toEqual({ workflow_dispatch: null });
+    expect(Object.keys(workflow('design-preview.yml').on).sort()).toEqual(['pull_request', 'push']);
   });
 
   it('never sets the flag (defect class: the new design goes public without the owner\'s GO)', () => {
@@ -236,7 +244,7 @@ describe('design-preview.yml', () => {
   }
 
   it('puts no expression into a shell command (defect class: a title or branch name that runs as code)', () => {
-    const runs = Object.values<{ steps: { run?: string }[] }>(jobs).flatMap((job) => job.steps.flatMap((item) => item.run ?? []));
+    const runs = Object.values<{ steps: { run?: string }[] }>({ ...jobs, ...workflow('design-preview-artifact.yml').jobs }).flatMap((job) => job.steps.flatMap((item) => item.run ?? []));
     expect(runs.length).toBeGreaterThan(0);
     expect(runs.filter((run) => run.includes('${{'))).toEqual([]);
   });

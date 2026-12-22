@@ -6,11 +6,14 @@ name: Design preview
 #   pull_request       a PR labelled `design-card`: the flag-off build must be the same
 #                      before and after the PR, then the flag-on build is checked.
 #   push to main       every landed design commit: the same flag-off comparison again.
-#   workflow_dispatch  builds the preview and keeps it for 7 days as an artifact.
+#
+# The preview that the owner downloads comes from design-preview-artifact.yml, so code from
+# pull requests never shares a workflow with it.
 #
 # Not a required check: it runs only for design PRs, and a required check that does not
 # run blocks every other PR. There is no `concurrency` group, so no run cancels another.
-# Labels, titles and branch names never reach a shell command.
+# Labels, titles and branch names never reach a shell command, and nothing here saves to
+# the npm cache, which deploy.yml reads.
 on:
   pull_request:
     branches:
@@ -19,7 +22,6 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -162,8 +164,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: '22.23.4'
-          cache: 'npm'
-          cache-dependency-path: '*/package-lock.json'
+          package-manager-cache: false
 
       - name: Build the base (flag unset)
         working-directory: base
@@ -224,47 +225,3 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: commit
         run: node tests/timeline-render-e2e.mjs
-
-  preview:
-    name: Build the preview for download
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: '22.23.4'
-          cache: 'npm'
-
-      - name: Build with the flag on
-        run: |
-          npm ci
-          npm rebuild esbuild sharp --ignore-scripts=false
-          KUBEDOJO_DESIGN_PREVIEW=1 npm run build
-
-      - name: Upload the preview
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: design-preview-${{ github.sha }}
-          path: dist
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Say how to open it
-        run: |
-          {
-            echo "Preview of \`$GITHUB_SHA\`. To open it on your own computer:"
-            echo
-            echo '```bash'
-            echo "gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name design-preview-$GITHUB_SHA --dir design-preview"
-            echo "python3 -m http.server 8080 --bind 127.0.0.1 --directory design-preview"
-            echo '```'
-            echo
-            echo "Then open http://127.0.0.1:8080/ in a browser."
-          } >> "$GITHUB_STEP_SUMMARY"
