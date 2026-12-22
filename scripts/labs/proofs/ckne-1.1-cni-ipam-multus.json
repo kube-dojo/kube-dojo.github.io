@@ -3,7 +3,7 @@
   "page": "src/content/docs/k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md",
   "page_sha256": "c244a47eddc616fcfc4176a13204b22497234dcac9c5fade199c2b7932492c78",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1500,
+  "timeout_seconds": 2100,
   "blocks": [
     {
       "n": 1,
@@ -198,7 +198,8 @@
       ],
       "verify": [
         "! grep -q -e \"multus-cni:snapshot\" -e \"whereabouts:latest\" \"$NETLAB_DIR/files/multus.yml\" \"$NETLAB_DIR/files/whereabouts.yaml\"",
-        "docker exec \"$NETLAB_CP\" test -x /opt/cni/bin/macvlan && docker exec \"$NETLAB_WORKER\" test -x /opt/cni/bin/macvlan"
+        "docker exec \"$NETLAB_CP\" test -x /opt/cni/bin/macvlan && docker exec \"$NETLAB_WORKER\" test -x /opt/cni/bin/macvlan",
+        "# TEMPORARY EVIDENCE PROBE for #4845; removed before hand-over.\npr_read() { for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" sh -c '\n  id=$(crictl ps -q --name kube-multus | head -1); [ -n \"$id\" ] || { echo \"    $(hostname): no running kube-multus\"; exit 0; }\n  pid=$(crictl inspect -o go-template --template \"{{.info.pid}}\" \"$id\"); d=/sys/fs/cgroup$(cut -d: -f3 \"/proc/$pid/cgroup\")\n  echo \"    $(hostname): max=$(cat \"$d/memory.max\") peak=$(cat \"$d/memory.peak\") events: $(tr \"\\n\" \" \" <\"$d/memory.events\") stat: $(grep -E \"^(anon|file|file_dirty|file_writeback) \" \"$d/memory.stat\" | tr \"\\n\" \" \")\"'; done; }\npr_state() { netlab -n kube-system get pods -l app=multus -o jsonpath='{range .items[*]}{\"    \"}{.spec.nodeName}{\" restarts=\"}{.status.containerStatuses[0].restartCount}{\" last=\"}{.status.containerStatuses[0].lastState.terminated.exitCode}{\"/\"}{.status.containerStatuses[0].lastState.terminated.reason}{\"\\n\"}{end}'; }\npr_trial() { local i t0 n ok; for ((i = 1; i <= $2; i++)); do\n  for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" rm -f /etc/cni/net.d/00-multus.conflist; done\n  netlab -n kube-system delete pod -l app=multus >/dev/null; t0=$SECONDS; ok=no\n  while (( SECONDS - t0 < 30 )); do\n    docker exec \"$NETLAB_CP\" test -s /etc/cni/net.d/00-multus.conflist && docker exec \"$NETLAB_WORKER\" test -s /etc/cni/net.d/00-multus.conflist && { ok=yes; break; }; sleep 1\n  done\n  echo \"[$1] start $i: both files=$ok after $((SECONDS - t0))s\"; pr_state; pr_read; done; }\npr_limit() { netlab -n kube-system set resources daemonset/kube-multus-ds -c kube-multus --limits=memory=\"$1\"; netlab -n kube-system rollout status daemonset/kube-multus-ds --timeout=60s | tail -1; }\necho \"[first start, as the page runs it]\"; pr_state; pr_read\ndocker exec \"$NETLAB_CP\" sh -c 'ls -l /opt/cni/bin | grep multus'; docker exec \"$NETLAB_WORKER\" sh -c 'ls -l /opt/cni/bin | grep multus'\npr_trial \"50Mi idle\" 4\nfor n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" touch /var/tmp/pr-load; docker exec -d \"$n\" sh -c 'while [ -e /var/tmp/pr-load ]; do dd if=/dev/zero of=/var/tmp/pr-file bs=1M count=1500 conv=fsync 2>/dev/null; done; rm -f /var/tmp/pr-file'; done\npr_limit 200Mi; pr_trial \"200Mi disk load\" 5\npr_limit 50Mi; pr_trial \"50Mi disk load\" 5\nfor n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" rm -f /var/tmp/pr-load; done\necho \"[temp files left in /opt/cni/bin]\"; for n in \"$NETLAB_CP\" \"$NETLAB_WORKER\"; do docker exec \"$n\" sh -c 'hostname; ls -l /opt/cni/bin | grep _multus'; done\necho \"[kernel]\"; sudo -n dmesg | grep -iE 'oom-kill:|memory cgroup out of memory|memory: usage|^.*\\] (anon|file|file_dirty|file_writeback) [0-9]' | tail -60\ntrue\n"
       ]
     },
     {
