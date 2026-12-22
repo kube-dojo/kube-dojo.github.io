@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "7c3a3018f4d586eaf53e853db3c88ba4cc6bf0aad6e79b82008aa9e9c8328b93",
+  "page_sha256": "e389a4bdd78586189c892fd97bbdcd8cd31eb2efdc8e9780fe85a9d3b04aa9b7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 660,
+      "line": 662,
       "lang": "bash",
       "sha256": "05e1373afa5d56e9a7e4662a2fc4189707648f425b292017c4600db7171de830",
       "statements": 6,
@@ -42,7 +42,7 @@
     {
       "n": 3,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 676,
+      "line": 678,
       "lang": "text",
       "sha256": "5f299e33dd4f2491d405b06d25d45e4520036a4a4cc460025d3767f13a6613df",
       "run": "skip",
@@ -51,7 +51,7 @@
     {
       "n": 4,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 692,
+      "line": 694,
       "lang": "bash",
       "sha256": "3356bd12d45970ad5bf4523a0b3e47746abcf7f251372b8b2a89fbf08d9d5677",
       "statements": 2,
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 712,
+      "line": 714,
       "lang": "bash",
       "sha256": "9aa8749955a16bb58fd1ae4cd981ac7ef2d356596bbe756005a71e439b9bb463",
       "statements": 2,
@@ -80,7 +80,7 @@
     {
       "n": 6,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 731,
+      "line": 733,
       "lang": "bash",
       "sha256": "8589d0840c94d91fce75933d5120c4f5e3d9ec7d14a87bb21d025eca6407b6f3",
       "statements": 5,
@@ -90,14 +90,13 @@
         "IPVS: "
       ],
       "verify": [
-        "! ( unset before; [ -n \"$before\" ] && now=$(module_state ip_vs) && [ \"$now\" = \"$before\" ] )",
         "modinfo -F filename ip_vs_rr"
       ]
     },
     {
       "n": 7,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 741,
+      "line": 743,
       "lang": "text",
       "sha256": "86897d6cfb19dd8484f76be53ef6ba878f549ddff4020cccbda193be16d3432a",
       "run": "skip",
@@ -106,19 +105,25 @@
     {
       "n": 8,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 752,
+      "line": 754,
       "lang": "bash",
       "sha256": "8a76d5e5be84debfa1dd7337824af9245b54115b7db1548c176934662f18587b",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "ip_vs is back in its earlier state"
+      ],
+      "verify": [
+        "grep -F 'back in its earlier state' \"$__lp_out/b8s2.sh\"",
+        "out=$( unset before; unset -f module_state; . \"$__lp_out/b8s2.sh\" 2>&1 ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q 'back in its earlier state' <<< \"$out\"",
+        "out=$( unset -f module_state; . \"$__lp_out/b8s2.sh\" 2>&1 ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q 'back in its earlier state' <<< \"$out\"",
+        "out=$( before='ip_vs: other'; . \"$__lp_out/b8s2.sh\" 2>&1 ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q 'back in its earlier state' <<< \"$out\""
       ]
     },
     {
       "n": 9,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 766,
+      "line": 768,
       "lang": "bash",
       "sha256": "49507fb2aaa081e2cd98fea5bec36204b909033e8e81510c3424439ae492b8b1",
       "statements": 6,
@@ -131,7 +136,7 @@
     {
       "n": 10,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 787,
+      "line": 789,
       "lang": "bash",
       "sha256": "e7839a3c2f9c5a15e5f3e4e5661a0b3309a93ef38277c896e9df58c1d32a5ece",
       "statements": 1,
@@ -143,7 +148,7 @@
     {
       "n": 11,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 796,
+      "line": 798,
       "lang": "bash",
       "sha256": "d9b108a60cb95e2728722965153779c6a0f6015975ee38a854248c20a2862862",
       "statements": 2,
@@ -155,7 +160,7 @@
     {
       "n": 12,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 806,
+      "line": 808,
       "lang": "bash",
       "sha256": "4540f87740e350744729356dc2ffe72198100c41d95cc8e63f2a2dff54422f3f",
       "statements": 1,
@@ -167,7 +172,7 @@
     {
       "n": 13,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 819,
+      "line": 821,
       "lang": "bash",
       "sha256": "9ce9e1a083f99effba330777429a187fbc0600222893701e318ca7b9f6f91029",
       "statements": 7,
@@ -179,7 +184,7 @@
     {
       "n": 14,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 865,
+      "line": 867,
       "lang": "bash",
       "sha256": "7eeedf4c01f55e24c38472c2bcd1849e3cb8488e328f6fe2f9c9a4c13b3da30f",
       "statements": 1,
@@ -193,7 +198,7 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 890,
+      "line": 892,
       "lang": "bash",
       "sha256": "b71d2ea2f8d7df96a91cc6fd791cbb43816256f9a4fe8aea8155925a456ae63a",
       "statements": 1,
@@ -212,7 +217,7 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 909,
+      "line": 911,
       "lang": "bash",
       "sha256": "04f6a81dbe52d595fc18461388cc78d6494c79a3e5b187f79e918db80c12d15b",
       "statements": 1,
@@ -221,7 +226,7 @@
     {
       "n": 17,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 922,
+      "line": 924,
       "lang": "bash",
       "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
       "statements": 1,
@@ -235,7 +240,7 @@
     {
       "n": 18,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 941,
+      "line": 943,
       "lang": "bash",
       "sha256": "4a21ce5083f43fa97ec1cb62246d72752594f6950db44180f8ba8e752afa239e",
       "statements": 2,
@@ -251,7 +256,7 @@
     {
       "n": 19,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 948,
+      "line": 950,
       "lang": "bash",
       "sha256": "51d7d49cc509bfe34140b543d56d47c69a1cf55b6b2aafb25700702cb50fd721",
       "statements": 1,
@@ -268,7 +273,7 @@
     {
       "n": 20,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 957,
+      "line": 959,
       "lang": "bash",
       "sha256": "8ac5332af4b4b8b564c3f034fe6f7a99ccbb55e14505532c31343636590a7bc0",
       "statements": 1,
@@ -280,7 +285,7 @@
     {
       "n": 21,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 965,
+      "line": 967,
       "lang": "text",
       "sha256": "57408cc79b9b486db16da001c0bee3cc5aa721991ab82864b031a17dae7f2568",
       "run": "skip",
@@ -289,7 +294,7 @@
     {
       "n": 22,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 986,
+      "line": 988,
       "lang": "bash",
       "sha256": "b1319e3e00d5fc8c240b5ba78b524bd3e9ebea8535f3052b1ecefcb36bf4e62b",
       "statements": 2,
@@ -298,7 +303,7 @@
     {
       "n": 23,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 1018,
+      "line": 1020,
       "lang": "bash",
       "sha256": "7101ede9cbe8605b3077e38f87af881feb5e427d0d912fe4d5d83c9ff84e7f97",
       "statements": 1,
@@ -313,7 +318,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1030,
+      "line": 1032,
       "lang": "bash",
       "sha256": "551817a8a5fbcb1a4fc6845f6f14b5b391a230444e9dc98de495be4c7a4c7b33",
       "statements": 2,

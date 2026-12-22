@@ -398,7 +398,7 @@ kube-proxy does not switch to another mode. In Kubernetes 1.35 it [checks whethe
 
 Read the whole message before you touch the node, because the check covers [more than one prerequisite](https://github.com/kubernetes/kubernetes/blob/release-1.35/pkg/proxy/ipvs/proxier.go). A message about the `ipset version` points to a user-space tool. A message such as `Ipvs not supported` points to the kernel.
 
-Suppose the message points to the kernel. Then two parts must work: the base module `ip_vs`, and the scheduler that kube-proxy wants to use. The scheduler is a module of its own. Its name is in the field `ipvs.scheduler` of the kube-proxy configuration; if the field is empty, kube-proxy uses `rr`, and the module is `ip_vs_rr`. Check both parts:
+Suppose the message points to the kernel. Then two parts must work: the base module `ip_vs`, and the scheduler that kube-proxy wants to use. The scheduler is a module of its own. Its name is in the field `ipvs.scheduler` of the kube-proxy configuration; if the field is empty, kube-proxy uses `rr`. The module name is `ip_vs_` plus that value. The commands below check the default, `ip_vs_rr`. If your configuration names another scheduler, put its module into **both** command blocks instead, for example `ip_vs_wrr` for `wrr`:
 
 ```bash
 lsmod | grep '^ip_vs' || echo "no IPVS module is loaded"
@@ -416,7 +416,7 @@ sudo dmesg | tail -n 5
 
 If `modinfo` fails for one of the two, there is no file of that module for the running kernel. Compare the kernel and its packages with a healthy node.
 
-The diagnosis is complete only when kube-proxy itself starts. If both modules load and kube-proxy still exits, its new message names the next prerequisite.
+The diagnosis is complete only when kube-proxy itself starts. If `ip_vs` and the module of the configured scheduler load and kube-proxy still exits, its new message names the next prerequisite.
 
 > **Snapshot — as of 2026-12. Verify before you rely on it.** Kubernetes [deprecated IPVS mode in 1.35](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs), plans to disable it by default from 1.40 and to remove it in 1.43, and recommends `nftables` mode instead. `nftables` mode [needs kernel 5.13 or later and the `nft` tool in version 1.0.1 or later](https://kubernetes.io/docs/reference/node/kernel-version-requirements/).
 
@@ -641,7 +641,9 @@ cd "$LAB"
 echo "Lab directory: $LAB"
 ```
 
-Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it. A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, go back to your snapshot or reboot first; otherwise you would record the changed state as the original one.
+Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it. A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
+
+The lab directory is then gone as well: the snapshot is older than the directory, and a reboot can empty `/tmp`. After either one, run the setup above again from its first line, and then start with Task 2. If `cd "$LAB"` ever fails, do the same, so that no file of the lab ends up somewhere else.
 
 ### Task 1: Reconstruct the Boot
 
