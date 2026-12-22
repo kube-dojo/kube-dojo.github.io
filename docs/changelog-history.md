@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-22 — Linux Module 1.3: every command gives the promised result.** [Filesystem Hierarchy](https://kube-dojo.github.io/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy/) was run command by command on Ubuntu 24.04. Corrections include how to find the DNS servers a machine really uses, why `du` needs `sudo` for a true total, what happens to a hard link when a program replaces the file, how to check `fstab` before a reboot, and what kubelet.conf contains. The exercise now hands you three directories that refuse to save for different reasons, a data directory that looks empty from one process only, and a container layer to take apart. The repository's lab harness checks it.
+
 - **2026-12-22 — CKNE Module 0.1 drill and Part 1 overview.** The triage drill in [Module 0.1](https://kube-dojo.github.io/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) now lets you diagnose each round yourself: neutral headings, three hints per round, and the diagnosis and repair behind their own reveals. It adds an optional fourth fault with a NetworkPolicy, an exam planning exercise, and new documentation lookups. [Part 1](https://kube-dojo.github.io/k8s/ckne/part1-core-service-operations/) now gives the lab time, a readiness check, the prerequisites for both modules, exit criteria and its sources.
 
 - **2026-12-22 — Faster lab checks on pull requests.** A pull request that changes a lab now runs only the lab proofs it changes. Every push to `main` still runs all of them. This changes no lesson and no lab.

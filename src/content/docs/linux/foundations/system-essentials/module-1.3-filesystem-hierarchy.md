@@ -216,7 +216,7 @@ sudo du -xh --max-depth=1 /var | sort -h
 sudo find /var/log -type f -size +10M
 ```
 
-`sudo` is part of the measurement. Without it, `du` and `find` skip every directory you may not read, and the totals come out too small.
+`sudo` is part of the measurement. Without it, `du` and `find` skip every directory you may not read, and the totals come out too small. On the Ubuntu 24.04 test machine, `/var` measured 828M without `sudo` and 3.6G with it.
 
 The security angle is easy to underestimate. Logs often contain usernames, internal hostnames, request paths, failed authentication attempts, error payloads, and sometimes accidental secrets from application exceptions.
 
@@ -527,7 +527,7 @@ sudo systemctl daemon-reload   # systemd reads fstab again
 sudo mount -a                  # mounts what is declared and not yet mounted
 ```
 
-A mistake that shows up here costs a minute. The same mistake at the next boot can leave the machine at an emergency prompt.
+Read every line marked `[E]`. A `[W]` that calls a swap file a regular file is harmless. A mistake that shows up here costs a minute. The same mistake at the next boot can leave the machine at an emergency prompt.
 
 Memory-backed filesystems illustrate why the path name alone is not enough. A `tmpfs` behaves like a directory, but its contents live in memory (and in swap, when memory is short) and are gone after an unmount or a reboot. ([`tmpfs(5)`](https://man7.org/linux/man-pages/man5/tmpfs.5.html)) That suits scratch data and tests. It is dangerous for anything that must survive.
 
@@ -903,7 +903,7 @@ The same decisions as commands, which read the evidence instead of a directory n
 for d in north south west; do
   dir=~/fs-lab/$d
   read -r space inodes < <(df --output=pcent,ipcent "$dir" | tail -n 1 | tr -d '%')
-  if findmnt -no OPTIONS -M "$dir" | grep -qw ro; then READ_ONLY=$dir
+  if [[ $(findmnt -no OPTIONS -M "$dir") == ro,* ]]; then READ_ONLY=$dir
   elif (( inodes == 100 )); then NO_INODES=$dir
   elif (( space == 100 )); then NO_SPACE=$dir
   fi
@@ -915,7 +915,7 @@ rm "$NO_INODES"/session-*
 sudo mount -o remount,rw "$READ_ONLY"
 ```
 
-The two full filesystems return the same error text, `No space left on device`, so the message alone could not have told you which resource was missing. On a real server, find out why a mount is read-only before you change it: the kernel log shows whether a disk error caused it.
+Read the first word of the options, not any `ro` in the line: a healthy ext4 mount often lists `errors=remount-ro`. The two full filesystems return the same error text, `No space left on device`, so the message alone could not have told you which resource was missing. One more trace separates them: without free blocks, an empty `new.txt` appears, because creating the file worked and writing to it did not. On a real server, find out why a mount is read-only before you change it: the kernel log shows whether a disk error caused it.
 </details>
 
 **Check**: `try_write` prints `saved` three times, and `ls -l ~/fs-lab/*/archive.bin` still shows 8388608 bytes.
