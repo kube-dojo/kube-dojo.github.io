@@ -184,7 +184,7 @@ jobs:
         run: |
           base=$(git -C base rev-parse HEAD)
           commit=$(git -C commit rev-parse HEAD)
-          printf 'Compared the flag-off builds of `%s` and `%s`.\n\n' "$base" "$commit" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "Compared the flag-off builds of \`$base\` and \`$commit\`."; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
           node commit/scripts/quality/design-preview-compare.mjs same base/dist commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build the commit with the flag on
