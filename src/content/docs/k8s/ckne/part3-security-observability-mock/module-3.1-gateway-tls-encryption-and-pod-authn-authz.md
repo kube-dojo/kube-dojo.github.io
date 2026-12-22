@@ -4,6 +4,467 @@ slug: k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encrypti
 sidebar:
   order: 41
 ---
+> **Complexity**: `[COMPLEX]` - Four security layers on one cluster: who may connect, who can read the traffic, who the peer is, and what it may ask for
+>
+> **Time to Complete**: 60-75 minutes for the reading; allow about 75 minutes more for the hands-on exercise. Both are unmeasured planning estimates; cluster creation and image pulls are excluded.
+>
+> **Prerequisites**: [CKA 3.6: Network Policies](/k8s/cka/part3-services-networking/module-3.6-network-policies/), [Module 1.2: kube-proxy Replacement, CoreDNS, Endpoint Availability & Gateway API](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) for `Gateway`, `HTTPRoute` and status conditions, [cert-manager](/platform/toolkits/infrastructure-networking/platforms/module-7.3-cert-manager/) for issuers and certificates, and [Istio Security & Troubleshooting](/k8s/ica/module-1.3-istio-security-troubleshooting/) for sidecars
+>
+> **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. The hands-on lab pins the Kubernetes 1.37 kind node image, the exam version recorded in `docs/pins/kubernetes.yaml` on 2026-12-20; if the exam moves to a newer minor before the lab does, the lab still runs 1.37. <!-- exam-version-literal: example 1.37 -->
+
+---
+
+## What You'll Be Able to Do
+
+After this module, you will be able to:
+
+- **Restrict** Pod traffic with `NetworkPolicy`, then by HTTP method and path and by DNS name with `CiliumNetworkPolicy`, and **diagnose** which policy layer refused a request from the answer the client got.
+- **Enable** WireGuard encryption between nodes, **prove** it with a packet capture, and **compare** what it protects with what mTLS between Pods protects.
+- **Serve** TLS on a `Gateway` with certificates that cert-manager issues, including a certificate from another namespace, and **choose** between terminating TLS at the gateway and passing it through.
+- **Encrypt** the hop from the gateway to the backend with a `BackendTLSPolicy`, and **verify** that the gateway really checks the backend's certificate.
+- **Require** mTLS between Pods, and **authorize** requests by workload identity, path and token with Istio's policies.
+
+---
+
+## Why This Module Matters
+
+Domain 4 of the CKNE curriculum, Network Security and Policy, is 25% of the exam. Its four competencies are securing traffic with network policies, implementing node and Pod level encryption, managing TLS certificates for the Gateway API, and implementing Pod-level authentication and authorization.
+
+Each of these controls answers a different question, and each one can look like it answers more. An encrypted link does not say who is on the other end. A valid certificate on the gateway says nothing about the hop behind it. A policy that allows a Pod does not limit what the Pod asks for. Most mistakes in this domain come from treating one control as proof of another.
+
+Hypothetical scenario: an audit asks whether traffic to the payments API is encrypted. The team shows a browser padlock on the public host name and closes the finding. The gateway terminates TLS and speaks plain HTTP to the Pods, and every Pod in the cluster can reach the payments Service directly. The padlock was real. It answered a question about one hop, and the audit had asked about three.
+
+---
+
+## Exam Knowledge and Lab Scaffolding
+
+The lab runs on kind, so some of its steps exist only to make a laptop behave like a cluster you can attack and observe. Keep the two apart as you read:
+
+| You will see | What it is | On the exam |
+|---|---|---|
+| A privileged `capture` Pod in the node's network | Lab scaffolding for running `tcpdump` on a node | `ssh <host>`, then `sudo -i`, following [Part 0](/k8s/ckne/part0-exam-readiness/) |
+| The `seclab` helpers | Wrappers that pin this run's kubeconfig and context, or repeat a request until its answer is stable | Plain `kubectl` (or `k`), `helm`, `istioctl` and `curl`; repeat your own checks after a policy change |
+| A self-signed CA in cert-manager | Lab scaffolding, so that certificates can be issued offline | The issuer the task names |
+| Istio as the Gateway API controller | One implementation. The lab needs Istio for mTLS anyway, so it uses one controller for both jobs | Whatever controller the task's cluster runs; read `kubectl get gatewayclass` first |
+| `curl --resolve` | Stands in for a public DNS record | Often useful in a task as well |
+| `NetworkPolicy`, `Gateway`, `HTTPRoute`, `TLSRoute`, `ReferenceGrant`, `BackendTLSPolicy` | Portable Kubernetes and Gateway API objects | The same objects |
+| `CiliumNetworkPolicy`, Cilium's encryption values, `Certificate`, Istio's `PeerAuthentication`, `AuthorizationPolicy` and `RequestAuthentication` | One implementation of each competency. The Linux Foundation lists Cilium, cert-manager, Istio and the Gateway API among its example tools | Know what each object does and where its documentation is |
+
+`docs.cilium.io` and `istio.io/latest/docs` are on the CKNE's allowed list. The sites of cert-manager and of the Gateway API are not. The Cilium documentation helps with both: its Gateway API section has an HTTPS example with the cert-manager annotation and a `BackendTLSPolicy` example. For everything else about those objects, use `kubectl explain`, for example `kubectl explain backendtlspolicy.spec.validation`.
+
+---
+
+## Four Places to Protect
+
+Follow one request into the cluster and between two Pods. Four places need a decision, and a different object controls each one:
+
+```text
+  client ---(1)---> Gateway ---(2)---> backend Pod
+         TLS from            TLS only if a
+         the listener        BackendTLSPolicy
+                             asks for it
+
+  Pod A ------------(3)--------------> Pod B
+         mTLS between the two sidecars,
+         on the same node or not
+
+  node 1 ===========(4)==============> node 2
+         WireGuard around Pod-to-Pod
+         packets that cross nodes
+```
+
+On top of these, three kinds of rule decide who may use a path at all. They act at different points, so they fail in different ways. This table is the most useful one in the module: it turns the client's error into the name of the layer.
+
+| The client sees | Who refused | Where to look |
+|---|---|---|
+| A timeout (`curl` exit 28) | The network plugin dropped packets for a `NetworkPolicy` or a layer 3 or 4 rule | Policies that select either Pod |
+| A connection that opens and closes without an HTTP answer (`curl` exit 56 in the lab) | A sidecar that accepts only mTLS got plaintext | `PeerAuthentication`; does the client have a sidecar? |
+| `403` with the body `Access denied` | Cilium's HTTP rule | `CiliumNetworkPolicy` with `rules.http` |
+| `403` with the body `RBAC: access denied` | Istio's authorization | `AuthorizationPolicy` for the called Pod |
+| `401` with a message about the JWT | Istio rejected the token itself | `RequestAuthentication`: issuer, keys, token |
+| `503` from a gateway | The gateway could not open a verified connection to the backend, or found no healthy one | The gateway's access log |
+
+The codes and texts are what the lab shows on its pinned versions. A dropped packet can also mean a routing fault, so confirm a timeout with the list of policies before you change one.
+
+---
+
+## Restricting Traffic with Policies
+
+### What NetworkPolicy already settles
+
+[CKA 3.6](/k8s/cka/part3-services-networking/module-3.6-network-policies/) and [CKS 1.1](/k8s/cks/part1-cluster-setup/module-1.1-network-policies/) teach `NetworkPolicy` in depth: selectors, default deny, DNS egress. Four rules from the Kubernetes documentation carry over to everything in this section:
+
+- A Pod accepts all traffic in a direction until some policy selects it for that direction. From then on, only what a policy allows gets through.
+- Policies add up. There is no order and no deny rule: what any one of them allows is allowed.
+- Both ends count. The source's egress policies and the destination's ingress policies must both allow the connection.
+- A network plugin has to enforce the object. Without one that does, the API server stores the policy and nothing changes.
+
+The same page lists what the API does not offer. Three entries matter here: anything about TLS, explicit deny rules, and defaults for all namespaces. It also has no field for an HTTP path or a DNS name.
+
+### Rules that read HTTP
+
+A `CiliumNetworkPolicy` can go further than addresses and ports. Below a port, `rules.http` lists what a request may look like:
+
+```yaml
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: api-l7
+spec:
+  endpointSelector:            # the Pods this policy protects
+    matchLabels: {app: api}
+  ingress:
+  - fromEndpoints:             # who may connect
+    - matchLabels: {role: frontend}
+    toPorts:
+    - ports:
+      - {port: "8080", protocol: TCP}
+      rules:
+        http:                  # what a connected client may ask for
+        - {method: GET, path: "/hostname"}
+```
+
+The kernel can match labels and ports, but not a URL. For a port with HTTP rules, Cilium sends the traffic through an Envoy proxy on the node. That is why two refusals from the same policy look different. A client that `fromEndpoints` does not match never gets a connection: its packets are dropped. A client that matches, and then asks for the wrong path, gets `403` from the proxy. `method` and `path` are regular expressions, matched against the request's method and path.
+
+The rule about adding up still holds, across both kinds of policy. Task 2 shows a consequence that surprises many people, so work out your own answer there first.
+
+### Rules that name a DNS name
+
+`toFQDNs` allows egress to a name instead of an address range. It is useful for external services whose addresses change. It always needs a partner:
+
+```yaml
+  egress:
+  - toEndpoints:               # 1. allow DNS, and let Cilium's proxy read the answers
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s:k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - {port: "53", protocol: ANY}
+      rules:
+        dns:
+        - {matchPattern: "*"}
+  - toFQDNs:                   # 2. allow the addresses those answers contained
+    - {matchName: kubernetes.io}
+    toPorts:
+    - ports:
+      - {port: "443", protocol: TCP}
+```
+
+Cilium does not look names up itself. Its DNS proxy reads the answers that Pods receive, and the agent then allows the addresses in them for the policies that name them, until their lifetime ends. Two things follow:
+
+- **The DNS part is not optional.** The policy selects the Pod for egress, so without rule 1 even the DNS query is blocked. With port 53 open but no `rules.dns`, queries work and Cilium learns nothing.
+- **The rule allows addresses.** Another name that resolves to the same address is reachable too. A name rule narrows egress. It does not inspect which site the client asks for.
+
+Cilium's documentation asks you to intercept DNS only towards the cluster's own DNS service, because the rule trusts whatever server answers.
+
+### Rules for the whole cluster
+
+*The lab does not run the objects in this subsection.* A namespace's owner can always add one more allow rule, so a platform team that wants a rule nobody can override needs a cluster-scoped object with an order. The Network Policy API project, a Kubernetes SIG project outside core Kubernetes, defines one: `ClusterNetworkPolicy`. It has a `tier` and a `priority`, and its rules say `Accept`, `Deny` or `Pass`:
+
+1. The **Admin** tier is evaluated first. An `Accept` or `Deny` there is final.
+2. Then `NetworkPolicy` decides for the Pods that it selects. Cilium puts its own policies in this tier too.
+3. The **Baseline** tier applies to what is left: a default that a namespace may override.
+
+You may still meet two older kinds, `AdminNetworkPolicy` and `BaselineAdminNetworkPolicy`. They belong to the API's `v1alpha1` version, and `ClusterNetworkPolicy` replaced both. Before you write either, ask the cluster what it serves:
+
+```bash
+kubectl api-resources | grep -i networkpolic
+```
+
+Cilium supports `ClusterNetworkPolicy` from version 1.20, but only after you install its CRD and enable it. Cilium also has a cluster-scoped kind of its own, `CiliumClusterwideNetworkPolicy`, and both of its kinds accept deny rules (`ingressDeny`, `egressDeny`), which win over any allow rule. Deny rules cannot name an HTTP path or a DNS name. <!-- exam-version-literal: example 1.20 -->
+
+---
+
+## Encrypting Between Nodes and Between Pods
+
+### Two layers, two promises
+
+[CKS 4.5](/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption/) explains how both mechanisms work and how to operate them. For a CKNE task, you mainly have to choose the right one and prove that it works:
+
+| | Cilium with WireGuard | Istio mTLS with sidecars |
+|---|---|---|
+| Protects | Packets between Pods on different nodes | TCP connections between two workloads in the mesh |
+| Two Pods on one node | Not encrypted, by design | Encrypted |
+| Identity it proves | The node's key | The workload's ServiceAccount |
+| Applications see | Nothing | Nothing, but each Pod gets a proxy |
+| Outside its scope by default | Traffic from or to a node itself, or a Pod in the host network | UDP, and any peer without a sidecar |
+| You enable it with | Two Helm values and an agent restart | Sidecar injection, then `PeerAuthentication` to require it |
+
+Neither row makes the other redundant. WireGuard covers Pods that are not in the mesh. mTLS gives the receiver a name to authorize. The lab runs both on the same cluster.
+
+### Turn on encryption, then prove it
+
+On a running cluster, set `encryption.enabled=true` and `encryption.type=wireguard`, and restart the agents. The nodes must be able to reach each other on UDP port 51871, and the kernel must support WireGuard. Each agent creates its own key pair and publishes the public key in its `CiliumNode` object, so there is no Secret to manage.
+
+Read the state from the agent, then do not stop there:
+
+```bash
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep Encryption
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg encrypt status
+```
+
+The number of peers should be the number of nodes minus one. That says the tunnel is configured. It does not say that the traffic you care about uses it. For that, send a request with a text you can recognise between two Pods on different nodes, and capture on the interface that leaves the node. In Task 1 you do this before and after the change, because a capture that shows nothing proves something only if the same capture showed the text before.
+
+### What stays readable
+
+*The lab does not run the options in this subsection.* By default, Cilium encrypts Pod-to-Pod traffic and leaves out the nodes. `encryption.nodeEncryption=true` adds node-to-node, node-to-Pod and Pod-to-node traffic. Cilium marks it as beta, and nodes with the control-plane label opt out, so that a worker with a new key can still reach the API server to publish it.
+
+IPsec is the other in-kernel option (`encryption.type=ipsec`). It leaves same-node traffic alone as well. The operational difference is the key: you create and rotate a Secret named `cilium-ipsec-keys`, where WireGuard's keys need no work. Choose IPsec when a requirement names it.
+
+---
+
+## Managing TLS on the Gateway
+
+### Where the certificate comes from
+
+A listener with `protocol: HTTPS` needs a Secret of type `kubernetes.io/tls` in `certificateRefs`. cert-manager can fill it in two ways:
+
+| | Annotate the Gateway | Write a `Certificate` |
+|---|---|---|
+| How | `cert-manager.io/cluster-issuer` or `cert-manager.io/issuer` on the `Gateway` | A `Certificate` whose `secretName` the listener refers to |
+| Names in the certificate | Copied from the listener's `hostname` | You list them in `dnsNames` |
+| Secret in another namespace | Not possible: cert-manager skips the listener | Works; the reference then needs a `ReferenceGrant` |
+| Choose it when | The Gateway's owner also decides about certificates | A separate team owns certificates, or you need fields the listener does not have |
+
+The annotation depends on three settings that are easy to miss. cert-manager must run with its Gateway API support enabled (`config.gatewayAPI.enabled=true` in its Helm chart). The Gateway API CRDs must exist before cert-manager starts, or its Deployment needs a restart. And cert-manager uses a listener only if it has a `hostname`, `mode: Terminate` and a Secret name in the Gateway's own namespace. A listener that fails one of these conditions is skipped, and no `Certificate` appears for it.
+
+By default, a certificate lasts 90 days, and cert-manager renews it after two thirds of its life. The CA behind a `ca` issuer is a different matter: the documentation warns that the CA certificate is not rotated in the issuer's Secret, and that a new CA does not re-issue the certificates the old one signed.
+
+### Certificates across namespaces
+
+A platform team often keeps certificates in one namespace and gateways in another. `certificateRefs` accepts a `namespace`, but the reference works only if the Secret's namespace agrees. It agrees with a `ReferenceGrant`, the same object that [Module 1.2](/k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api/) used for a Service:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: edge-gateway
+  namespace: certs                          # where the Secret lives
+spec:
+  from:
+  - {group: gateway.networking.k8s.io, kind: Gateway, namespace: edge}
+  to:
+  - {group: "", kind: Secret, name: shared-tls}   # without a name: every Secret in certs
+```
+
+Until the grant exists, that listener reports `ResolvedRefs=False` with the reason `RefNotPermitted`. The Gateway's other listeners are separate and keep working.
+
+### Terminate or pass through
+
+`tls.mode` decides who holds the private key that the client sees:
+
+| | `Terminate` with `HTTPRoute` | `Passthrough` with `TLSRoute` |
+|---|---|---|
+| Client's TLS session ends at | The gateway | The backend Pod |
+| The gateway can route by | Host, path, headers, method | The server name in the TLS handshake (SNI) |
+| Certificate and key live in | A Secret the Gateway refers to | The backend |
+| Next hop | Plain HTTP, unless a `BackendTLSPolicy` asks for TLS | The same encrypted stream |
+
+Pass TLS through when the gateway must not see the content, or when the backend checks client certificates itself. The price is everything the gateway does with HTTP: no path routing, no header changes, no authorization by path.
+
+### The hop behind the gateway
+
+Terminating TLS starts a new connection, and by default it is plain HTTP. A `BackendTLSPolicy` in the backend Service's namespace changes that:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: backend
+  namespace: edge
+spec:
+  targetRefs:
+  - {group: "", kind: Service, name: backend}
+  validation:
+    caCertificateRefs:                      # who may have signed the certificate
+    - {group: "", kind: ConfigMap, name: lab-ca}   # key: ca.crt
+    hostname: backend.edge.svc.cluster.local       # server name to send
+    subjectAltNames:                        # names to accept
+    - {type: Hostname, hostname: backend.edge.svc.cluster.local}
+```
+
+The policy has two checks: was the certificate signed by the CA, and is it for the right name? The specification says that `hostname` is both the server name to send and, if `subjectAltNames` is absent, the name to check. An implementation may fall short of that. Istio 1.32.2, which the lab uses, sends `hostname` and does not check it unless its control plane runs with `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION=true`. Its release notes say that otherwise "any certificate signed by the configured CA is accepted". In a cluster where one internal CA signs for every Service, that is nearly no name check at all. List the name in `subjectAltNames` as well: the lab shows that Istio then does check it. `subjectAltNames` and the whole policy have "Extended" support in the specification, so read your implementation's documentation, and test the failure, not only the success. <!-- exam-version-literal: example 1.32 -->
+
+Do not point a passthrough `TLSRoute` at a Service that has a `BackendTLSPolicy`. The specification describes the policy for a `TLSRoute` that terminates TLS. In a feasibility trial for this lab on Istio 1.32.2, the client got `wrong version number` until the route used a second Service without the policy. <!-- exam-version-literal: example 1.32 -->
+
+### Which hop is broken?
+
+| Evidence | Hop | Next check |
+|---|---|---|
+| `curl` reports a certificate problem | Client to gateway | `kubectl get certificate`: is it `Ready`, for this name, from a CA the client trusts? |
+| Listener condition `ResolvedRefs=False`, reason `RefNotPermitted` | Client to gateway | The `ReferenceGrant` in the Secret's namespace |
+| Listener condition `ResolvedRefs=False`, reason `InvalidCertificateRef` | Client to gateway | The Secret: missing, empty or the wrong type |
+| Policy condition `ResolvedRefs=False`, reason `InvalidCACertificateRef` | Gateway to backend | The ConfigMap, and its key `ca.crt` |
+| `503`, and `CERTIFICATE_VERIFY_FAILED` in the gateway's access log | Gateway to backend | The rest of that log line: a name mismatch and an unknown issuer have different texts |
+
+The client cannot tell the last two apart. Turn on the gateway's access log before you need it.
+
+---
+
+## Authenticating and Authorizing Pods
+
+### Two identities in one request
+
+A request can carry two identities. The **peer** identity says which workload opened the connection. Istio takes it from the client's mTLS certificate, which names a ServiceAccount in SPIFFE form: `spiffe://cluster.local/ns/mesh/sa/client-a`. The **request** identity says on whose behalf the call is made. It comes from a JSON Web Token (JWT). [ICA 1.3](/k8s/ica/module-1.3-istio-security-troubleshooting/) covers Istio's objects one by one, and the [SPIFFE/SPIRE lesson](/platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) covers the identity format. Three objects work together, and none of them does another's job:
+
+| Object | Question | On its own, it does not |
+|---|---|---|
+| `PeerAuthentication` | Must the connection use mTLS? | Limit which workload may call |
+| `RequestAuthentication` | If there is a token, is it valid? | Require a token |
+| `AuthorizationPolicy` | May this identity make this request? | Verify a certificate or a token; it relies on the other two |
+
+### Requiring mTLS
+
+Sidecars use mTLS with each other as soon as both exist. The default mode, `PERMISSIVE`, also accepts plaintext, so that you can add sidecars to a running system step by step. `STRICT` refuses plaintext. A policy applies to one workload (with a `selector`), a namespace, or the whole mesh (in Istio's root namespace, usually `istio-system`), and the narrowest one wins.
+
+Switch to `STRICT` after every client has a sidecar. To check the mode that applies to a Pod, use `istioctl x describe pod <pod>`. Older material names `istioctl authn tls-check`; the pinned `istioctl` has no such command. The kubelet's probes keep working, because Istio rewrites them to go through the sidecar agent by default.
+
+`STRICT` also makes authorization trustworthy. Istio's documentation strongly recommends it for every rule that uses `principals` or `namespaces`, because these values come from the client's certificate, and plaintext has none.
+
+### Reading an AuthorizationPolicy
+
+Istio evaluates policies for the called Pod in a fixed order: `CUSTOM`, then `DENY`, then `ALLOW`.
+
+1. If a `DENY` rule matches, the request is refused.
+2. If no `ALLOW` policy applies to the workload, the request is allowed.
+3. Otherwise some `ALLOW` rule has to match.
+
+So the first `ALLOW` policy you apply closes everything it does not mention. Inside a rule, `from`, `to` and `when` must all match. Several rules, and several `ALLOW` policies, are alternatives.
+
+Two details are easy to miss:
+
+- **A `DENY` rule with HTTP fields can match more than you mean.** On a plain TCP port there is no path or header to compare, and Istio treats the missing value as a match in a `DENY` rule. Name the port in `to.operation.ports`.
+- **Paths are compared as text.** By default Istio does not merge slashes, so `/data//secret` does not match a `DENY` rule for `/data/secret`, while many applications treat both as the same page. Prefer `ALLOW` rules, where a strange path is refused, or configure path normalization.
+
+### After a change, ask more than once
+
+Policies travel from the API server to every proxy and every node, and that takes a moment. Istio's documentation says that it cannot guarantee that all workloads receive a policy at the same time. In the feasibility trials for this lab, calls one second apart after a new `AuthorizationPolicy` returned a mix of old and new answers for a few seconds before they settled. One correct answer right after a change proves little. The lab asks for up to ten in a row. Connections that already exist are a further case: Kubernetes leaves it to the network plugin whether a changed `NetworkPolicy` affects them.
+
+---
+
+## Combining the Layers
+
+The layers are independent, so use several. Two combinations deserve thought.
+
+**`NetworkPolicy` under a mesh works well.** The sidecar shares the Pod's network with the application, and a process that has enough rights inside the Pod could bypass it. Istio's security guide therefore recommends network policies as a second layer. A policy that admits only the namespaces that should call a Service also keeps everyone else from reaching the sidecar at all. You build this one in Task 12.
+
+**Cilium's HTTP rules and Istio's mTLS do not mix on the same traffic.** Cilium's proxy sits outside the Pods. With mTLS between the sidecars, it sees only encrypted bytes and cannot find a path in them. Cilium's Istio guide tells you to pick one of the two for HTTP rules: either write them as an `AuthorizationPolicy`, or disable mTLS for the workloads that Cilium should inspect. In a mesh, the first choice keeps the encryption.
+
+A rule of thumb for a new Service: a `NetworkPolicy` for who may connect, mTLS for who the peer is, an `AuthorizationPolicy` for what it may ask, and node encryption for whatever is not in the mesh.
+
+---
+
+## Version Snapshot
+
+> **Landscape snapshot — as of 2026-12, checked 2026-12-22. These projects release often; verify against each project's release page and compatibility list before relying on specifics.**
+>
+> | Component | Version in the lab | Note |
+> |---|---|---|
+> | Kubernetes, kind | 1.37.0 node image, kind 0.33.0 <!-- exam-version-literal: example 1.37 --> | From `docs/pins/kubernetes.yaml`. |
+> | Cilium | 1.20.6 <!-- exam-version-literal: example 1.20 --> | Policies are `cilium.io/v2`. Its compatibility list names Kubernetes 1.33 to 1.36 as e2e tested; the lab runs it on a 1.37 node image, which shows this lab working, not upstream support. <!-- exam-version-literal: example 1.33 1.36 1.37 --> |
+> | Istio | 1.32.2, sidecar mode, `minimal` profile <!-- exam-version-literal: example 1.32 --> | Its support table lists Kubernetes 1.33 to 1.37 and Gateway API v1.6.1 for the 1.32 release; the lab uses newer CRDs. <!-- exam-version-literal: example 1.33 1.37 1.32 --> |
+> | Gateway API CRDs | 1.7.1, standard channel | `Gateway`, `HTTPRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` are served as `v1`. |
+> | cert-manager | 1.22.0 | Its release table lists Kubernetes 1.34 to 1.38. <!-- exam-version-literal: example 1.34 1.38 --> |
+> | Network Policy API | not installed | Release 0.3.1 defines `ClusterNetworkPolicy` in `v1alpha2` and `v1beta1`. Cilium 1.20's guide uses the CRD of release 0.2. <!-- exam-version-literal: example 1.20 --> |
+> | Helm | 3.22.1 on the lab runner | The lab accepts Helm 3.22 or a later 3.x release; Helm 4 is untested here. |
+> | Lab images | `agnhost` 2.68.0, `netshoot` v0.17 | Illustrative tooling, pinned by digest. |
+>
+> Other Gateway API implementations, for example Envoy Gateway and Cilium's own, support `BackendTLSPolicy` as well. Behaviour that this page describes as Istio's was seen on the version above and may differ elsewhere.
+
+---
+
+## Did You Know?
+
+- **A broken policy can fail open.** Istio's 1.32 change notes record a security fix (CVE-2026-144418): when a `BackendTLSPolicy` named a CA that could not be found, sidecar proxies sent the traffic in plaintext instead of refusing it. The specification requires such connections to fail. It is a good reason to test the wrong CA and not only the right one. <!-- exam-version-literal: example 1.32 -->
+- **With WireGuard and Cilium's default tunnel mode, a packet is wrapped twice.** It first goes into VXLAN and then into WireGuard. That is why a capture on Cilium's WireGuard device shows VXLAN packets.
+- **An empty rule and no rules are opposites.** An `ALLOW` policy without `rules` matches nothing, so it closes the workload. An `ALLOW` policy with one empty rule, `rules: [{}]`, matches everything.
+- **cert-manager names the certificate after the Secret.** For an annotated Gateway, the `Certificate` gets the name in `certificateRefs`. Two listeners that share a Secret name share one certificate with both host names.
+
+---
+
+## Common Mistakes
+
+| Mistake | Why it happens | Fix |
+|---|---|---|
+| Writing `toFQDNs` without a DNS rule | The name rule looks complete | Allow DNS to the cluster's DNS service with `rules.dns`, so that Cilium can learn the addresses |
+| Calling traffic encrypted because the agent lists peers | `Peers` looks like a connection count | Capture on the interface that leaves the node, before and after |
+| Expecting WireGuard to protect two Pods on one node | "Transparent encryption" sounds complete | Use mTLS where same-node traffic matters |
+| Waiting for a certificate that never appears | The annotation is there, but the listener has no `hostname`, or its Secret is in another namespace | Fix the listener, or write the `Certificate` yourself |
+| Accepting a 200 as proof of backend TLS verification | The gateway answers, so the policy "works" | Change the name and the CA to wrong values and require a failure |
+| Checking a backend by `hostname` alone | The specification says it is enough | List the name in `subjectAltNames` too, and test your implementation |
+| Applying `RequestAuthentication` and calling the API protected | A bad token is refused in the first test | Test with no token; add an `AuthorizationPolicy` with `requestPrincipals` |
+| Adding a first `ALLOW` policy for one client in a busy namespace | The rule only names what should work | List every caller first; everything unmentioned is refused from then on |
+| Writing a manifest for `AdminNetworkPolicy` from an old article | The kind was renamed | Check `kubectl api-resources`; the current kind is `ClusterNetworkPolicy` |
+
+---
+
+## Quiz
+
+<details>
+<summary>1. A Pod may call only <code>api.example.com</code>. Its policy has one egress rule, <code>toFQDNs</code> with that name on port 443. The application logs "could not resolve host". A colleague adds a plain allow rule for port 53 to the cluster's DNS service. The name now resolves, but the connection still times out. Explain both failures.</summary>
+
+The policy selects the Pod for egress, so everything it does not allow is dropped, DNS queries included. That is the first failure. The colleague's rule lets queries through, but it has no `rules.dns` part, so the traffic does not pass Cilium's DNS proxy. Cilium never sees the answer, so no address is linked to the name and the `toFQDNs` rule allows nothing. Add `rules.dns` with a `matchPattern` to the port 53 rule. The application has to resolve the name again before the connection works, because Cilium learns from new answers.
+
+</details>
+
+<details>
+<summary>2. Three clients call the same API Pod. The first times out, the second gets <code>403</code> with the body <code>RBAC: access denied</code>, the third gets <code>401</code>. Which layer refused each one, and what did each client already pass?</summary>
+
+The first was stopped by the network plugin: a `NetworkPolicy` or a layer 3 or 4 rule dropped its packets, so it never reached the Pod. The second passed the network rules and reached the API's sidecar, which refused the request because of an `AuthorizationPolicy`. If mTLS is `STRICT`, it also proved an identity. The third reached the sidecar too, with a token that `RequestAuthentication` did not accept. Its identity as a workload is not the problem. Fix the policy that selects the Pods for the first, the authorization rule for the second, and the token or the issuer's keys for the third. A timeout can also be a routing fault, so check that a policy selects one of the Pods before you change anything.
+
+</details>
+
+<details>
+<summary>3. A three-node cluster runs Cilium with WireGuard. Every agent reports <code>Peers: 2</code>. An auditor asks for proof that traffic between the <code>web</code> and <code>cache</code> Pods is encrypted. Both run on node 2. What do you tell the auditor?</summary>
+
+That this traffic is not encrypted by WireGuard, and the peer count does not change that. Two peers on each of three nodes is the right number and shows that the tunnels are configured. Cilium does not encrypt packets between Pods on the same node; its documentation says that this is intended, because the raw traffic can be observed on the node anyway. If the requirement covers same-node traffic, use mTLS between the Pods, and prove it with a capture on the node. For Pods on different nodes, a capture on the interface that leaves the node is the evidence.
+
+</details>
+
+<details>
+<summary>4. A platform team must guarantee that no Pod in any namespace can reach the cloud metadata address, whatever application teams write in their own policies. Why can a <code>NetworkPolicy</code> in each namespace not give that guarantee, and what kind of object can?</summary>
+
+`NetworkPolicy` has only allow rules, and they add up. A team can always add a policy that allows the address again, and a new namespace starts without any policy. The guarantee needs a cluster-scoped rule that is evaluated first or that wins. A `ClusterNetworkPolicy` in the `Admin` tier with a `Deny` rule does this, if the network plugin supports it. On a Cilium cluster, a `CiliumClusterwideNetworkPolicy` with `egressDeny` also works, because deny rules take precedence over allow rules. Check with `kubectl api-resources` which kinds the cluster serves.
+
+</details>
+
+<details>
+<summary>5. A Gateway carries <code>cert-manager.io/cluster-issuer</code>. Its first listener got a certificate within seconds. You add a listener with <code>certificateRefs</code> pointing to the Secret <code>wild-tls</code> in the namespace <code>certs</code>, and create a matching <code>ReferenceGrant</code>. Ten minutes later there is still no certificate. What is missing?</summary>
+
+Somebody has to create it. cert-manager skips listeners whose Secret is in a different namespace from the Gateway, so the annotation has no effect on this one. The `ReferenceGrant` allows the Gateway to read the Secret; it does not make cert-manager write one. Create a `Certificate` in `certs` with `secretName: wild-tls` and the listener's host name in `dnsNames`. The listener's condition also tells the two problems apart: `RefNotPermitted` means that the grant is missing, and `InvalidCertificateRef` means that the reference is allowed but the Secret is missing or malformed.
+
+</details>
+
+<details>
+<summary>6. A penetration tester deploys a Pod with a certificate for <code>reports.edge.svc.cluster.local</code>, issued by the company's internal CA, and redirects the gateway's traffic for the <code>payments</code> Service to it. The gateway runs Istio 1.32.2 with default settings. Its <code>BackendTLSPolicy</code> names the internal CA and sets <code>hostname</code> to the payments name. Does the gateway notice, and what is the smallest fix?</summary>
+
+No. By default, this Istio version uses `hostname` only as the server name it sends, and accepts any certificate that the configured CA signed. The tester's certificate has a valid signature. The smallest fix is to add the payments name to `validation.subjectAltNames`. The gateway then refuses the certificate, and its access log shows a name mismatch. The control plane setting `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION=true` also makes `hostname` count, for every policy at once. Either way, prove the fix with a wrong name, on a fresh gateway Pod.
+
+</details>
+
+<details>
+<summary>7. A team wants <code>/v1</code> and <code>/v2</code> of one host name to go to different Services. Its security policy says that traffic must be encrypted on every hop. A colleague proposes a <code>Passthrough</code> listener, "so that nothing is ever decrypted on the way". Evaluate the proposal.</summary>
+
+It cannot do the routing. With `Passthrough`, the gateway sees the server name in the TLS handshake and nothing after it, so it cannot tell `/v1` from `/v2`. Path routing needs `Terminate` and an `HTTPRoute`. The requirement, encryption on every hop, is still met if each backend Service has a `BackendTLSPolicy` and the backends serve TLS: the traffic is decrypted inside the gateway and encrypted again. `Passthrough` would be right if the policy said that the gateway must not see the content. Read which of the two the policy demands.
+
+</details>
+
+<details>
+<summary>8. A workload serves an HTTP API on port 8080 and a plain TCP database protocol on port 5432. To block writes to the API, someone applies an <code>AuthorizationPolicy</code> with <code>action: DENY</code> and <code>methods: ["POST", "PUT", "DELETE"]</code>. Reads and writes to the API behave as intended, but every database connection now fails. Why?</summary>
+
+A method exists only in HTTP. On the TCP port there is none, and in a `DENY` rule Istio treats an attribute that is missing as a match, so the rule refuses all TCP traffic that the policy covers. Add `ports: ["8080"]` to the same `operation`, and the rule applies only where a method exists. `kubectl apply` prints a warning about exactly this when a DENY rule uses only HTTP attributes.
+
+</details>
+
+<details>
+<summary>9. A namespace uses Istio with <code>STRICT</code> mTLS. A security engineer who knows Cilium well writes a <code>CiliumNetworkPolicy</code> that allows only <code>GET /health</code> from the monitoring Pods, which also have sidecars. What is wrong with the design, and how would you express the same rule?</summary>
+
+Cilium's HTTP rules need to read the request, and between two sidecars the request is encrypted. The proxy on the node cannot find a method or a path in it, so the rule cannot work as intended on this traffic. Express it in the layer that sees the request: an `AuthorizationPolicy` on the called workload with the monitoring ServiceAccount in `principals`, `methods: ["GET"]` and `paths: ["/health"]`. Remember that it becomes the workload's first `ALLOW` policy, so list the other callers too. A `CiliumNetworkPolicy` or `NetworkPolicy` that limits which Pods may connect to the port is still useful below it. Turning mTLS off for the workload would let Cilium read the path, at the price of the encryption and the identity.
+
+</details>
+
+---
 
 ## Hands-On Exercise
 
@@ -15,7 +476,7 @@ You need an x86-64 Linux machine with Docker and a running daemon, kind v0.33.0,
 
 The block refuses to run if this shell already records a lab cluster, if the platform, the `kubectl` client or Helm is outside the supported range, or if Docker reports no daemon ID. Each refusal prints its reason and leaves the block with a non-zero status. It then makes a private directory with `mktemp -d`, derives the cluster name from that directory's random suffix, writes the Docker daemon ID to a `docker-id` file before creating anything (so Cleanup can refuse to run against a different daemon), and creates a two-node cluster from the `kindest/node:v1.37.0` image pinned by the digest recorded in `docs/pins/kubernetes.yaml`. The kind configuration sets `disableDefaultCNI: true`, so kind installs no network plugin; it keeps kube-proxy. The cluster's kubeconfig is written only into the run directory.
 
-Four helpers keep the later blocks short. `seclab`, `seclab_helm` and `seclab_istioctl` run `kubectl`, `helm` and `istioctl` with this run's kubeconfig and context. `seclab_until` repeats one request from a client Pod until the wanted HTTP status has come back a given number of times in a row, and gives up after three minutes. You need it because a changed policy reaches each data path a moment after the API server accepts it.
+Five helpers keep the later blocks short. `seclab`, `seclab_helm` and `seclab_istioctl` run `kubectl`, `helm` and `istioctl` with this run's kubeconfig and context. `seclab_get` sends one request from a client Pod and prints the body and the HTTP status. `seclab_until` repeats one request from a client Pod until the wanted HTTP status has come back a given number of times in a row, and gives up after three minutes. You need it because a changed policy reaches each data path a moment after the API server accepts it.
 
 ```bash
 seclab() {
@@ -580,14 +1041,14 @@ seclab_get edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}"
 seclab -n edge get backendtlspolicy backend -o jsonpath='{range .status.ancestors[*].conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
 ```
 
-Expected results: `backend (HTTP 200)`, and the policy reports `Accepted=True` and `ResolvedRefs=True`.
+Expected results: `backend (HTTP 200)`, and the policy reports `Accepted=True` and `ResolvedRefs=True`. The pair can appear more than once, because the status has one entry for each object through which the policy applies.
 
 A 200 proves that the hop works. It does not prove that the gateway checks anything. Test the checks by breaking them, one at a time: first the name, then the CA. `seclab_gateway_restart` replaces the gateway's Pod before each test, because a gateway with open connections to the backend can keep answering after the policy changed.
 
 ```bash
 seclab_upstream() {  # prints the TLS settings of the gateway's connection to the backend
   seclab_istioctl proxy-config cluster deployment/edge-istio -n edge --fqdn backend.edge.svc.cluster.local -o json |
-    grep -E '"sni"|"exact"|"filename"|"name": ".*(cacert|ca-cert|configmap|kubernetes).*"' | sort -u
+    grep -oE '"(sni|exact)": "[^"]*"|configmap://[^"]*' | sort -u
 }
 seclab_gateway_restart() {  # usage: seclab_gateway_restart <text the gateway's TLS settings must show first>
   local try
@@ -597,7 +1058,7 @@ seclab_gateway_restart() {  # usage: seclab_gateway_restart <text the gateway's 
     seclab -n edge rollout status deployment/edge-istio --timeout=180s
 }
 seclab_tls_error() {  # prints the first upstream certificate failure in the gateway's access log
-  seclab -n edge logs deployment/edge-istio | grep -o -m 1 'TLS_error[^" ]*CERTIFICATE_VERIFY_FAILED[^" ]*'
+  seclab -n edge logs deployment/edge-istio | grep -oE 'CERTIFICATE_VERIFY_FAILED[^" }]*' | awk 'NR == 1 {print; found = 1} END {exit !found}'
 }
 seclab_upstream
 seclab -n edge patch backendtlspolicy backend --type=merge \
@@ -607,7 +1068,7 @@ seclab_until 503 10 edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}"
 for seclab_try in {1..15}; do seclab_tls_error && break; sleep 2; done
 ```
 
-Expected results: ten answers with `HTTP 503`, and an access-log entry with `CERTIFICATE_VERIFY_FAILED` and `verify_cert_failed:_SAN_matcher`. The client sees only the 503. The gateway's log has the reason.
+Expected results: before the change, the gateway's settings show the CA from the ConfigMap, the server name to send (`sni`) and the name to accept (`exact`). After it, ten answers with `HTTP 503`, and an access-log entry with `CERTIFICATE_VERIFY_FAILED` and `verify_cert_failed:_SAN_matcher`. The client sees only the 503. The gateway's log has the reason.
 
 Repair the name and point the policy at a CA that did not sign the backend's certificate.
 
@@ -651,7 +1112,7 @@ seclab_gateway_restart '"exact": "backend.edge.svc.cluster.local"'
 seclab_until 200 5 edge client https://gw.ckne.test/hostname "${SECLAB_TLS[@]}"
 ```
 
-Expected results: `HTTP 200`, although the backend's certificate does not contain the name. The specification requires this connection to fail. Istio 1.32.2 uses `hostname` only as the server name it sends, unless its control plane runs with `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION=true`; the release notes say so. The block then restores the correct policy.
+Expected results: `HTTP 200`, although the backend's certificate does not contain the name. The gateway's settings still show `sni` with the wrong name, but no `exact` line: nothing is compared. The specification requires this connection to fail. Istio 1.32.2 uses `hostname` only as the server name it sends, unless its control plane runs with `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION=true`; the release notes say so. The block then restores the correct policy.
 
 ### Task 7: Use a Certificate from Another Namespace
 
@@ -1020,6 +1481,40 @@ seclab_helm list -A
 
 Expected results: the Cilium, cert-manager, Istio, agnhost and netshoot images with their digests, and two Helm releases at the versions in this module's snapshot.
 
+### Prediction and Transfer Cards
+
+Use these cards to practise the encryption and backend TLS outcomes on cases the tasks did not run. Decide what you would expect, and the next step, before you open each answer.
+
+**Card A.** Task 1's cluster gets a Prometheus Pod on the control-plane node. It scrapes a node exporter on the worker, and the exporter runs with `hostNetwork: true`. You capture on the worker's `eth0` while it scrapes.
+
+<details>
+<summary>Check what the capture shows</summary>
+
+Readable metrics. The exporter uses the node's own address, so for Cilium this is traffic from a Pod to a node, and the default WireGuard setting covers only Pod-to-Pod traffic. `encryption.nodeEncryption=true` covers such traffic, as a beta feature, but nodes with the control-plane label opt out of it by default. So on this pair of nodes even that setting is not enough by default. If the metrics are sensitive, serve them over TLS from the exporter.
+
+</details>
+
+**Card B.** The security team replaces the key and certificate in the Secret `lab-root-ca`. Nothing else changes. The ConfigMap `lab-ca` in `edge` keeps the old certificate, as in Task 6. Requests through the gateway still work. When will they fail, and how should the change have been made?
+
+<details>
+<summary>Check the timing</summary>
+
+They fail when the backend's certificate is next renewed. Replacing the CA does not re-issue the certificates that the old one signed, so today the backend still presents a certificate that the ConfigMap can verify. At renewal, cert-manager signs with the new CA, the backend starts to use the new certificate, and the gateway answers 503, perhaps weeks after the change. The gateway must trust the new CA before any backend presents a certificate from it. One bundle that holds both CAs would bridge the change, but the Gateway API calls several certificates in one reference implementation-specific, so test it on your controller first.
+
+</details>
+
+### Success Criteria
+
+- [ ] Read a request in clear text between two nodes, turned on WireGuard, and proved with a second capture that the request no longer leaves the node in clear text.
+- [ ] Restricted an API by client label, then by HTTP method and path, and explained why a second allow policy changed the answer.
+- [ ] Allowed egress to one DNS name, and showed that the refusal happens at the connection and not at the lookup.
+- [ ] Served a certificate that cert-manager issued for a Gateway listener, and one from another namespace after a `ReferenceGrant`.
+- [ ] Encrypted the hop behind the gateway, and made the gateway refuse a wrong name and a wrong CA, with the reason from its log.
+- [ ] Passed TLS through to the backend and identified the certificate the client saw.
+- [ ] Showed on the wire that mTLS protects same-node traffic, then refused plaintext with `STRICT`.
+- [ ] Allowed one workload, denied one kind of request and required a token, and told 401, 403 and a closed connection apart.
+- [ ] Secured a new consumer at the gateway, in the mesh and in the network with objects you wrote yourself.
+
 ### Cleanup
 
 Remove only what this exercise created: this run's kind cluster, which also removes every object inside it, and the run's private directory. The function refuses to run unless this session created the cluster and `SECLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `SECLAB_DIR`. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's cache, Helm state, saved files, kubeconfig and directory. It never touches another kind cluster, your usual kubeconfig, or your own Helm or `kubectl` caches.
@@ -1063,3 +1558,32 @@ fi
 Expected: kind prints `Deleting cluster "ckne-seclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports files left in the directory, move those files out, leave `docker-id` in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, remove that file and its lock with `rm -f "$SECLAB_DIR/kubeconfig" "$SECLAB_DIR/kubeconfig.lock"` and run the Cleanup block again; the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, paste the `SECLAB_DIR=...`, `SECLAB_CLUSTER=...` and `SECLAB_DOCKER_ID=...` lines Setup printed into a new Bash session, in that order (if you no longer have them, `ls -d /tmp/ckne-seclab.*` shows run directories, and each cluster name is `ckne-seclab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SECLAB_DOCKER_ID=$(<"$SECLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; leave any directory without that record alone). If you reconstructed the values, set `SECLAB_DIR` and `SECLAB_CLUSTER` before reading the daemon ID. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SECLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and passes the run's own kubeconfig to `kind delete cluster`, so kind updates that file. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
 
 ---
+
+## Sources
+
+All sources were checked on 2026-12-22. Lab observations come from hosted runs of this module's lab through the repository's lab harness; the proof, `scripts/labs/proofs/ckne-3.1-gateway-tls-authz.json`, checks the main results on every run. Observations marked as trial runs come from the [lab feasibility report for Modules 2.3 and 3.1](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/content-upgrade/ckne/lab-feasibility-2.3-3.1.md).
+
+- [CNCF CKNE curriculum](https://github.com/cncf/curriculum/blob/main/ckne/README.md) — Domain 4, Network Security and Policy, 25%, and its four competencies.
+- [LF Certification Resources Allowed, CKNE section](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-network-engineer-ckne) — the allowed sites. [LF Important Instructions: CKNE](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne) — the Kubernetes version of the exam environment, the SSH workflow and the example tools.
+- [Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — isolation per direction, policies that add up, both ends of a connection, the need for a network plugin, the list of what the API does not offer, and existing connections as implementation defined.
+- [Cilium: Network Policy](https://docs.cilium.io/en/stable/network/kubernetes/policy/) — the policy kinds it supports, `ClusterNetworkPolicy` from version 1.20 with `k8sClusterNetworkPolicy.enabled`, and the three tiers. <!-- exam-version-literal: example 1.20 -->
+- [Cilium: Layer 7 policies](https://docs.cilium.io/en/stable/security/policy/layer7/) — HTTP `method` and `path` as regular expressions, 403 instead of a drop, the node-local Envoy proxy, a layer 7 rule that has no effect beside a similar layer 4 rule, the DNS proxy, and intercepting only the cluster's DNS service. [Layer 3 policies](https://docs.cilium.io/en/stable/security/policy/layer3/) — `toFQDNs`, address rules generated from DNS answers, and lifetimes. [Deny policies](https://docs.cilium.io/en/stable/security/policy/deny/) — precedence over allow rules, and no support for layer 7 or `toFQDNs`. [Policy enforcement](https://docs.cilium.io/en/stable/security/policy/intro/) — default deny per direction, dropped packets that end in a timeout.
+- [Cilium: WireGuard encryption](https://docs.cilium.io/en/stable/security/network/encryption-wireguard/) — the Helm values, UDP port 51871, keys in `CiliumNode`, the peer count, same-node traffic, double encapsulation in tunnel mode, node-to-node encryption as beta with the control-plane opt-out, and the table of encrypted traffic. [IPsec encryption](https://docs.cilium.io/en/stable/security/network/encryption-ipsec/) — the `cilium-ipsec-keys` Secret, key rotation and same-node traffic.
+- [Cilium: Integration with Istio](https://docs.cilium.io/en/stable/network/servicemesh/istio/) — one layer 7 HTTP policy engine at a time, `mtls.mode=DISABLE` for workloads that Cilium should inspect, and `hostNetwork` for `istiod` with an overlay.
+- [Cilium: HTTPS example for the Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/https/) and [`BackendTLSPolicy` example](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/backendtlspolicy/) — the two pages on the exam's allowed list that show these objects.
+- [Cilium Kubernetes compatibility, v1.20 docs](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) — the e2e-tested Kubernetes versions for the snapshot. <!-- exam-version-literal: example 1.20 -->
+- [Network Policy API: overview](https://network-policy-api.sigs.k8s.io/api-overview/), [`clusternetworkpolicy_types.go`, v0.3.1](https://github.com/kubernetes-sigs/network-policy-api/blob/v0.3.1/apis/v1beta1/clusternetworkpolicy_types.go) and [CHANGELOG](https://github.com/kubernetes-sigs/network-policy-api/blob/v0.3.1/CHANGELOG.md) — tiers, priority, `Accept`, `Deny` and `Pass`, `networks` as an egress peer, and `ClusterNetworkPolicy` replacing `AdminNetworkPolicy` and `BaselineAdminNetworkPolicy`.
+- [cert-manager: Annotated Gateway resource](https://cert-manager.io/docs/usage/gateway/) — enabling Gateway API support, CRDs before cert-manager, the annotations, which listeners are skipped, and the name and host names of the generated `Certificate`. [Certificate resource](https://cert-manager.io/docs/usage/certificate/) — 90 days and renewal after two thirds. [CA issuer](https://cert-manager.io/docs/configuration/ca/) — no automatic CA rotation and no re-issuance. [Supported releases](https://cert-manager.io/docs/releases/) — Kubernetes versions for the snapshot.
+- Gateway API v1.7.1 types: [`gateway_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/gateway_types.go) — listener TLS modes, `certificateRefs`, `RefNotPermitted` and `InvalidCertificateRef`; [`backendtlspolicy_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/backendtlspolicy_types.go) — `hostname`, `subjectAltNames`, `caCertificateRefs` with `ca.crt`, support levels, failing connections for an invalid CA reference, and `TLSRoute` with termination as a target; [`tlsroute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/tlsroute_types.go) — SNI matching and `Passthrough` listeners; [`referencegrant_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/referencegrant_types.go) — grants for Secrets, and an omitted name covering every object of the kind. [Release v1.7.1](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.7.1) — the CRDs the lab installs.
+- [Istio 1.32.2 release notes](https://istio.io/latest/news/releases/1.32.x/announcing-1.32.2/) — `ENABLE_GATEWAY_API_TLS_HOSTNAME_VALIDATION` and what `hostname` does without it. [Istio 1.32 change notes](https://istio.io/latest/news/releases/1.32.x/announcing-1.32/change-notes/) — the fail-open fix for an unresolved CA reference. <!-- exam-version-literal: example 1.32 -->
+- [Istio: Security concepts](https://istio.io/latest/docs/concepts/security/) — identities, `PERMISSIVE` and `STRICT`, policy scope, requests without a token, the evaluation order, `rules` that match nothing or everything, mTLS as a condition for `principals`, and policies reaching workloads at different times.
+- [Istio: Authorization Policy reference](https://istio.io/latest/docs/reference/config/security/authorization-policy/) — missing HTTP attributes in a `DENY` rule on TCP traffic, and scoping such a rule to a port. [PeerAuthentication reference](https://istio.io/latest/docs/reference/config/security/peer_authentication/) and [RequestAuthentication reference](https://istio.io/latest/docs/reference/config/security/request_authentication/) — modes, and tokens that are validated but not required.
+- [Istio: Security best practices](https://istio.io/latest/docs/ops/best-practices/security/) — path normalization, a process that bypasses its sidecar, and `NetworkPolicy` as defence in depth. [Health checking of Istio services](https://istio.io/latest/docs/ops/configuration/mesh/app-health-check/) — probe rewriting.
+- [Istio: Kubernetes Gateway API](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) — the generated Deployment and Service and the `minimal` profile. [Istio annotations source, release 1.32](https://github.com/istio/api/blob/release-1.32/annotation/annotations.yaml) — `networking.istio.io/service-type`, an alpha annotation. [istioctl describe](https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-describe/). [Supported releases](https://istio.io/latest/docs/releases/supported-releases/) — Kubernetes and Gateway API versions for the snapshot. <!-- exam-version-literal: example 1.32 -->
+- [Envoy Gateway: backend TLS](https://gateway.envoyproxy.io/docs/tasks/security/backend-tls/) — another implementation of `BackendTLSPolicy`.
+- [`agnhost` netexec, Kubernetes source](https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go) — the `/hostname`, `/echo`, `/header` and `/clientip` endpoints the lab's servers answer.
+- [`docs/pins/kubernetes.yaml`](https://github.com/kube-dojo/kube-dojo.github.io/blob/main/docs/pins/kubernetes.yaml) — the `kindest/node:v1.37.0` digest the lab pins.
+
+## Next Module
+
+Module 3.2 (not yet published) turns to observability: the metrics, traces and flow logs that show what these policies do to real traffic. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.
