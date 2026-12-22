@@ -559,6 +559,8 @@ You will build a small service, break it in a way you cannot predict, and find t
 
 ### Task 1: Read a Unit You Did Not Write
 
+Find out three things about the cron service without opening its unit file in an editor: its `Type=`, its restart policy, and the target that pulls it in at boot.
+
 ```bash
 systemctl status cron.service
 systemctl cat cron.service
@@ -566,7 +568,7 @@ systemctl show -p Type -p Restart -p ExecStart cron.service
 systemctl list-dependencies --reverse cron.service
 ```
 
-Ubuntu and Debian call this unit `cron.service`; on RHEL it is `crond.service`. From the output, write down its `Type=`, its restart policy, and the target that pulls it in at boot.
+Ubuntu and Debian call this unit `cron.service`; on RHEL it is `crond.service`. Write down the three answers and the output line that supports each one.
 
 <details>
 <summary>Check your reading</summary>
@@ -576,12 +578,37 @@ Ubuntu and Debian call this unit `cron.service`; on RHEL it is `crond.service`. 
 
 ### Task 2: Configure a Service
 
-The service is a tiny web server. It checks its content before the start, runs as a throwaway user, restarts after failures, and gives up after three starts in a minute.
+Give a tiny web server a page to serve:
 
 ```bash
 sudo mkdir -p /srv/dojo-web
 echo 'hello from dojo-web' | sudo tee /srv/dojo-web/index.html
+```
 
+Now draft the unit file `/etc/systemd/system/dojo-web.service` that runs this command:
+
+```text
+/usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 --directory /srv/dojo-web
+```
+
+The service must meet five requirements. Write the lines yourself before you open the solution, and decide for each line which section it belongs in.
+
+- The start fails if `/srv/dojo-web/index.html` is not readable.
+- `systemctl start` reports an error if the program cannot be run at all.
+- The service restarts one second after a failure.
+- systemd gives up after three starts within a minute.
+- Enabling the service makes it start at every normal boot.
+
+<details>
+<summary>Hint: which directives to look for</summary>
+
+The check before the start is an `ExecStartPre=`. The table of service types shows which `Type=` notices a missing binary. The start limit has two directives, and they do not live in the same section as `Restart=`.
+</details>
+
+<details>
+<summary>Solution: the unit file</summary>
+
+```bash
 sudo tee /etc/systemd/system/dojo-web.service >/dev/null <<'EOF'
 [Unit]
 Description=KubeDojo practice web service
@@ -600,7 +627,14 @@ RestartSec=1s
 [Install]
 WantedBy=multi-user.target
 EOF
+```
 
+Two lines are extras. `DynamicUser=yes` runs the server as a temporary user without rights of its own, and `PYTHONUNBUFFERED=1` makes Python write its messages to the journal at once.
+</details>
+
+Install the unit from the solution, so that the next tasks match, and check it:
+
+```bash
 systemd-analyze verify /etc/systemd/system/dojo-web.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now dojo-web.service
@@ -610,7 +644,7 @@ systemctl is-enabled dojo-web.service
 curl -sS http://127.0.0.1:8088/
 ```
 
-You should see `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
+`verify` prints nothing when it finds no mistake. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
 
 ```bash
 sudo journalctl -u dojo-web.service --since=-5min -o json | jq -c '{PRIORITY, _PID, _SYSTEMD_UNIT, MESSAGE}'
@@ -669,12 +703,15 @@ sudo systemctl restart --no-block dojo-web.service
 sleep 8
 ```
 
-Do not restart anything yet. Use the triage flow and answer four questions in writing:
+Do not restart anything yet. Collect evidence with the triage flow from the lesson, and answer four questions in writing:
 
 1. What state is the unit in, and how often did systemd try to start it?
 2. Which command failed: `ExecStartPre=`, or `ExecStart=`?
 3. Which single line of evidence names the cause?
 4. What is the smallest change that repairs it, and how will you prove the repair?
+
+<details>
+<summary>Hint: commands that collect the evidence</summary>
 
 ```bash
 systemctl status dojo-web.service
@@ -682,6 +719,7 @@ systemctl cat dojo-web.service
 sudo journalctl -u dojo-web.service --since=-1min
 systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
 ```
+</details>
 
 <details>
 <summary>Hint: where each kind of fault shows up</summary>
@@ -724,6 +762,17 @@ A restart before the diagnosis would have failed the same way and added noise. F
 
 ### Task 5: Leave an Audit Trail with a Transient Unit
 
+Run a one-time check as root that asks whether `dojo-web.service` is active. Run it as a transient unit named `service-log-probe`, wait for it to finish, and leave its output where the next person on call can find it. Then read that output back.
+
+<details>
+<summary>Hint: which command and options</summary>
+
+`systemd-run` takes the unit name with `--unit=`. One of its options waits for the end and prints the result; another unloads the unit even after a failure. The unit is gone when you want to read it, so `systemctl status` cannot help you.
+</details>
+
+<details>
+<summary>Solution for Task 5</summary>
+
 ```bash
 sudo systemd-run --unit=service-log-probe --wait --collect \
   /usr/bin/bash -c 'echo probe-start; systemctl is-active dojo-web.service; echo probe-end'
@@ -731,9 +780,12 @@ sudo systemd-run --unit=service-log-probe --wait --collect \
 sudo journalctl -u service-log-probe.service
 ```
 
-The probe is over before you can ask for its status, so the journal is the place to look. Name two facts in that journal that a background job started with `&` would not have left behind.
+The journal shows `probe-start`, `active` and `probe-end`. A background job started with `&` would have printed them to one terminal and left nothing else. Here the journal also keeps the time of every line, the unit name, the exact command, and the message from systemd about how the unit ended.
+</details>
 
 ### Task 6: Will the Evidence Survive a Reboot?
+
+Decide whether this machine could answer the question "why did the service fail before the reboot?" Name the evidence for your answer.
 
 ```bash
 journalctl --disk-usage
@@ -741,8 +793,6 @@ journalctl --list-boots
 systemd-analyze cat-config systemd/journald.conf | grep -E '^#?Storage='
 ls -d /var/log/journal
 ```
-
-Decide whether this machine could answer the question "why did the service fail before the reboot?" Name the evidence for your answer.
 
 <details>
 <summary>Check your decision</summary>
@@ -753,6 +803,12 @@ With `Storage=auto`, journald keeps data across reboots only if `/var/log/journa
 ### Optional Task 7: Compare with a Cluster
 
 With access to a cluster and one of its nodes, compare `kubectl logs` for a workload with `journalctl -u kubelet` on the node. Write one sentence per source: which question did it answer? Without a cluster, answer from the section on container and node logs.
+
+<details>
+<summary>Check your comparison</summary>
+
+`kubectl logs` answers what the application wrote to stdout and stderr. The kubelet journal answers what the node did with the container: starting it, mounting volumes, restarting it. If the application log is empty because no container ever started, the kubelet journal is the place that can explain it.
+</details>
 
 ### Clean Up
 
@@ -792,328 +848,3 @@ In **[Module 0.5: Everyday Networking Tools](../module-0.5-networking-tools/)**,
 - [Red Hat Enterprise Linux 9: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings), [Ubuntu Server glossary](https://ubuntu.com/server/docs/reference/glossary/), and [Debian Reference: System initialization](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) - provide distribution documentation for systemd and journal concepts on common production Linux families.
 - [Fluent Bit systemd input](https://docs.fluentbit.io/manual/pipeline/inputs/systemd), [Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), and [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/) - document journald ingestion by common log agents.
 - [Kubernetes v1.35 Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/) and [kubectl logs](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) - document container stdout/stderr logging, node logging behavior, and the `kubectl logs` command.
-
-## Probe
-
-```bash
-bash <<'PROBE_END' 2>&1
-set +e
-mkdir -p /tmp/body && cd /tmp/body
-
-cat > /tmp/ptyrun.py <<'PY'
-import os,pty,select,sys,time,json
-spec=json.load(open(sys.argv[1])); pid,fd=pty.fork()
-if pid==0:
-    os.environ.update(PS1='$ ',TERM='xterm'); os.execvp('bash',['bash','--norc','-i'])
-import fcntl,struct,termios
-fcntl.ioctl(fd,termios.TIOCSWINSZ,struct.pack('HHHH',24,110,0,0))
-out=b''
-def drain(t):
-    global out
-    end=time.time()+t
-    while time.time()<end:
-        r,_,_=select.select([fd],[],[],.1)
-        if r:
-            try: out+=os.read(fd,65536)
-            except OSError: return
-drain(.8)
-for keys,wait in spec: os.write(fd,keys.encode()); drain(wait)
-for _ in range(3):
-    try: os.write(fd,b'exit\n'); drain(.4)
-    except OSError: break
-import re
-text=out.decode(errors='replace').replace('\r','')
-print(re.sub(r'\x1b[\[(][0-9;?]*[A-Za-z]|\x1b[=>]','',text)[:6000])
-PY
-run_pty() { printf '%s' "$1" > /tmp/spec.json; python3 /tmp/ptyrun.py /tmp/spec.json; }
-
-cat > /tmp/ed.sh <<'ED'
-#!/bin/sh
-sed -i '2a [Service]\nRestart=on-failure' "$1"
-ED
-chmod +x /tmp/ed.sh
-printf 'Defaults env_keep += "SYSTEMD_EDITOR"\n' | sudo tee /etc/sudoers.d/90-ed >/dev/null; export SYSTEMD_EDITOR=/tmp/ed.sh
-
-echo; echo '##### body block 1 (page line 47)'; echo '> sudo apt update && sudo apt install -y nginx jq
-'; echo '--- output'
-{ > sudo apt update && sudo apt install -y nginx jq
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 2 (page line 85)'; echo 'systemctl list-dependencies nginx.service
-systemctl list-dependencies --reverse nginx.service
-systemctl show -p Wants -p Requires -p After -p Before nginx.service
-systemd-analyze critical-chain nginx.service
-'; echo '--- output'
-{ systemctl list-dependencies nginx.service
-systemctl list-dependencies --reverse nginx.service
-systemctl show -p Wants -p Requires -p After -p Before nginx.service
-systemd-analyze critical-chain nginx.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 3 (page line 218)'; echo '# Opens an editor. Add two lines above the marker: [Service] and Restart=on-failure
-sudo systemctl edit nginx.service
-sudo systemctl daemon-reload
-systemd-analyze verify nginx.service
-systemctl cat nginx.service
-systemctl show -p Type -p Restart -p ExecStart nginx.service
-
-# Remove the drop-in again
-sudo systemctl revert nginx.service
-'; echo '--- output'
-run_pty '[["sudo systemctl edit nginx.service\n", 0.9], ["sudo systemctl daemon-reload\n", 0.9], ["systemd-analyze verify nginx.service\n", 0.9], ["systemctl cat nginx.service\n", 0.9], ["systemctl show -p Type -p Restart -p ExecStart nginx.service\n", 0.9], ["sudo systemctl revert nginx.service\n", 0.9]]'
-echo; echo '##### body block 4 (page line 236)'; echo 'UNIT=nginx.service
-systemctl status "$UNIT"
-systemctl cat "$UNIT"
-journalctl -u "$UNIT" --since=-1h --until=now
-systemd-analyze blame | head -20
-systemctl --failed
-'; echo '--- output'
-{ UNIT=nginx.service
-systemctl status "$UNIT"
-systemctl cat "$UNIT"
-journalctl -u "$UNIT" --since=-1h --until=now
-systemd-analyze blame | head -20
-systemctl --failed
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 5 (page line 247)'; echo 'journalctl -u nginx.service --since "2026-05-21 08:00" --until "2026-05-21 09:00"
-journalctl -u nginx.service -b -p warning
-journalctl -u nginx.service --since=-1h --until=now -o json | jq -r '\''.PRIORITY, .MESSAGE'\''
-systemctl show -p MainPID -p ExecMainStatus -p NRestarts nginx.service
-
-# Match on fields: only what PID 1 recorded about this unit
-journalctl _PID=1 UNIT=nginx.service --since=-1h
-'; echo '--- output'
-{ journalctl -u nginx.service --since "2026-05-21 08:00" --until "2026-05-21 09:00"
-journalctl -u nginx.service -b -p warning
-journalctl -u nginx.service --since=-1h --until=now -o json | jq -r '.PRIORITY, .MESSAGE'
-systemctl show -p MainPID -p ExecMainStatus -p NRestarts nginx.service
-
-# Match on fields: only what PID 1 recorded about this unit
-journalctl _PID=1 UNIT=nginx.service --since=-1h
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 6 (page line 263)'; echo 'systemctl show -p ExecReload nginx.service
-sudo systemctl reload nginx.service
-sudo systemctl reload-or-restart nginx.service
-sudo systemctl try-restart nginx.service
-'; echo '--- output'
-{ systemctl show -p ExecReload nginx.service
-sudo systemctl reload nginx.service
-sudo systemctl reload-or-restart nginx.service
-sudo systemctl try-restart nginx.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 7 (page line 341)'; echo 'journalctl --disk-usage
-journalctl --list-boots
-journalctl -b -1 -u ssh.service
-sudo journalctl --vacuum-time=14d
-sudo journalctl --vacuum-size=2G
-'; echo '--- output'
-{ journalctl --disk-usage
-journalctl --list-boots
-journalctl -b -1 -u ssh.service
-sudo journalctl --vacuum-time=14d
-sudo journalctl --vacuum-size=2G
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 8 (page line 391)'; echo '# Application output, from anywhere with cluster access.
-# This assumes a Deployment "api" in the namespace "payments".
-kubectl logs -n payments deploy/api --since=30m
-kubectl logs -n payments deploy/api --previous
-
-# Node services, on the node itself
-journalctl -u kubelet --since=-30m -p info..alert
-journalctl -u containerd --since=-30m
-'; echo '--- output'
-echo 'NOT RUN: run separately below on a kind cluster'
-echo; echo '##### body block 9 (page line 424)'; echo 'sudo systemd-run --unit=debug-dns --wait --collect \
-  /usr/bin/bash -c '\''date; getent ahosts example.com'\''
-
-journalctl -u debug-dns.service
-'; echo '--- output'
-{ sudo systemd-run --unit=debug-dns --wait --collect \
-  /usr/bin/bash -c 'date; getent ahosts example.com'
-
-journalctl -u debug-dns.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 10 (page line 435)'; echo '# A stand-in for a developer tool: a user service that sleeps for a minute
-systemd-run --user --unit=my-dev-agent sleep 60
-
-systemctl --user list-units --type=service
-systemctl --user status my-dev-agent.service
-journalctl --user -u my-dev-agent.service --since=today
-'; echo '--- output'
-{ # A stand-in for a developer tool: a user service that sleeps for a minute
-systemd-run --user --unit=my-dev-agent sleep 60
-
-systemctl --user list-units --type=service
-systemctl --user status my-dev-agent.service
-journalctl --user -u my-dev-agent.service --since=today
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 11 (page line 452)'; echo 'systemctl is-active nginx.service
-systemctl is-enabled nginx.service
-sudo systemctl disable --now nginx.service
-sudo systemctl enable --now nginx.service
-'; echo '--- output'
-{ systemctl is-active nginx.service
-systemctl is-enabled nginx.service
-sudo systemctl disable --now nginx.service
-sudo systemctl enable --now nginx.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 12 (page line 461)'; echo 'systemctl list-unit-files --type=service | sed -n '\''1,25p'\''
-
-sudo systemctl mask nginx.service
-systemctl is-active nginx.service
-sudo systemctl restart nginx.service
-sudo systemctl unmask nginx.service
-'; echo '--- output'
-{ systemctl list-unit-files --type=service | sed -n '1,25p'
-
-sudo systemctl mask nginx.service
-systemctl is-active nginx.service
-sudo systemctl restart nginx.service
-sudo systemctl unmask nginx.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-sudo rm /etc/sudoers.d/90-ed
-echo; echo '##### cluster block'
-kind create cluster --name kp4 --wait 90s >/tmp/kind.log 2>&1
-kubectl create namespace payments; kubectl create deployment api -n payments --image=busybox:1.36 -- sh -c 'echo started; sleep 5; echo boom >&2; exit 1'; sleep 25
-kubectl logs -n payments deploy/api --since=30m; echo rc=$?; kubectl logs -n payments deploy/api --previous; echo rc=$?
-docker exec kp4-control-plane journalctl -u kubelet --since=-30m -p info..alert | tail -2 | cut -c1-160; docker exec kp4-control-plane journalctl -u containerd --since=-30m | tail -2 | cut -c1-160
-kind delete cluster --name kp4
-echo; echo '##### hands-on service for the fault runs'
-sudo mkdir -p /srv/dojo-web; echo 'hello from dojo-web' | sudo tee /srv/dojo-web/index.html
-PG="$GITHUB_WORKSPACE/src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md"
-awk '/^sudo tee .etc.systemd.system.dojo-web.service/{p=1;next} /^EOF$/{p=0} p' "$PG" | awk '/^\[Unit\]/{n++} n<2' | sudo tee /etc/systemd/system/dojo-web.service
-sudo systemctl daemon-reload; sudo systemctl enable --now dojo-web.service; sleep 1
-echo; echo '##### start limit in the wrong section keeps looping'
-printf '[Service]\nExecStart=/bin/false\nRestart=on-failure\nRestartSec=5s\nStartLimitIntervalSec=300\nStartLimitBurst=3\n' | sudo tee /etc/systemd/system/sl-bad.service >/dev/null
-printf '[Unit]\nStartLimitIntervalSec=300\nStartLimitBurst=3\n[Service]\nExecStart=/bin/false\nRestart=on-failure\nRestartSec=5s\n' | sudo tee /etc/systemd/system/sl-good.service >/dev/null
-sudo systemctl daemon-reload; sudo systemctl start --no-block sl-bad.service sl-good.service; sleep 27
-systemctl show -p Id -p ActiveState -p NRestarts -p StartLimitIntervalUSec -p StartLimitBurst sl-bad.service sl-good.service
-echo; echo '##### coredump match'
-sudo sysctl -p /usr/lib/sysctl.d/50-coredump.conf; printf '[Service]\nLimitCORE=infinity\nExecStart=/bin/sleep 300\n' | sudo tee /etc/systemd/system/crash-demo.service >/dev/null; sudo systemctl daemon-reload; sudo systemctl start crash-demo.service; sleep 1; sudo systemctl kill -s SEGV crash-demo.service; sleep 5
-sudo coredumpctl list crash-demo.service; echo "bare name rc=$?"; sudo coredumpctl list COREDUMP_UNIT=crash-demo.service; echo "match rc=$?"
-sudo systemctl stop sl-bad.service; sudo rm /etc/systemd/system/sl-bad.service /etc/systemd/system/sl-good.service /etc/systemd/system/crash-demo.service; sudo systemctl daemon-reload
-
-echo; echo '##### FAULT 1'
-{ case 1 in
-  1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
-  2) sudo systemctl stop dojo-web.service
-     sudo systemd-run --quiet --unit=dojo-other /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 ;;
-  3) sudo mkdir -p /etc/systemd/system/dojo-web.service.d
-     printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/python3-dojo -m http.server 8088\n' |
-       sudo tee /etc/systemd/system/dojo-web.service.d/override.conf >/dev/null
-     sudo systemctl daemon-reload ;;
-esac
-sleep 1
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl restart --no-block dojo-web.service
-sleep 8
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ systemctl status dojo-web.service
-systemctl cat dojo-web.service
-sudo journalctl -u dojo-web.service --since=-1min
-systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ if [ -e /srv/dojo-web/index.html.old ]; then
-  sudo mv /srv/dojo-web/index.html.old /srv/dojo-web/index.html
-elif systemctl is-active --quiet dojo-other.service; then
-  sudo systemctl stop dojo-other.service
-elif [ -e /etc/systemd/system/dojo-web.service.d/override.conf ]; then
-  sudo rm -r /etc/systemd/system/dojo-web.service.d
-  sudo systemctl daemon-reload
-fi
-
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl start dojo-web.service
-sleep 1
-systemctl is-active dojo-web.service
-curl -sS http://127.0.0.1:8088/
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### FAULT 2'
-{ case 2 in
-  1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
-  2) sudo systemctl stop dojo-web.service
-     sudo systemd-run --quiet --unit=dojo-other /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 ;;
-  3) sudo mkdir -p /etc/systemd/system/dojo-web.service.d
-     printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/python3-dojo -m http.server 8088\n' |
-       sudo tee /etc/systemd/system/dojo-web.service.d/override.conf >/dev/null
-     sudo systemctl daemon-reload ;;
-esac
-sleep 1
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl restart --no-block dojo-web.service
-sleep 8
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ systemctl status dojo-web.service
-systemctl cat dojo-web.service
-sudo journalctl -u dojo-web.service --since=-1min
-systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ if [ -e /srv/dojo-web/index.html.old ]; then
-  sudo mv /srv/dojo-web/index.html.old /srv/dojo-web/index.html
-elif systemctl is-active --quiet dojo-other.service; then
-  sudo systemctl stop dojo-other.service
-elif [ -e /etc/systemd/system/dojo-web.service.d/override.conf ]; then
-  sudo rm -r /etc/systemd/system/dojo-web.service.d
-  sudo systemctl daemon-reload
-fi
-
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl start dojo-web.service
-sleep 1
-systemctl is-active dojo-web.service
-curl -sS http://127.0.0.1:8088/
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### FAULT 3'
-{ case 3 in
-  1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
-  2) sudo systemctl stop dojo-web.service
-     sudo systemd-run --quiet --unit=dojo-other /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 ;;
-  3) sudo mkdir -p /etc/systemd/system/dojo-web.service.d
-     printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/python3-dojo -m http.server 8088\n' |
-       sudo tee /etc/systemd/system/dojo-web.service.d/override.conf >/dev/null
-     sudo systemctl daemon-reload ;;
-esac
-sleep 1
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl restart --no-block dojo-web.service
-sleep 8
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ systemctl status dojo-web.service
-systemctl cat dojo-web.service
-sudo journalctl -u dojo-web.service --since=-1min
-systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-{ if [ -e /srv/dojo-web/index.html.old ]; then
-  sudo mv /srv/dojo-web/index.html.old /srv/dojo-web/index.html
-elif systemctl is-active --quiet dojo-other.service; then
-  sudo systemctl stop dojo-other.service
-elif [ -e /etc/systemd/system/dojo-web.service.d/override.conf ]; then
-  sudo rm -r /etc/systemd/system/dojo-web.service.d
-  sudo systemctl daemon-reload
-fi
-
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl start dojo-web.service
-sleep 1
-systemctl is-active dojo-web.service
-curl -sS http://127.0.0.1:8088/
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-PROBE_END
-```

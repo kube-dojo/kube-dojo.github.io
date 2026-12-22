@@ -184,7 +184,7 @@ Compare PID 1500 with the `ps aux` row above: `ps` reported `0.0`, `top` reports
 
 Read `top` from the top down before blaming the process list. The load average tells you how many tasks were runnable or waiting on uninterruptible I/O over one, five, and fifteen minutes. On a four-core machine, a load around four can mean the CPUs are fully subscribed; a load far above that means work is queued or blocked. The process list explains contributors only after the system summary tells you which pressure category is plausible.
 
-The CPU line is a compact language. `us` is user-space work, `sy` is kernel work, `id` is idle time, `wa` is time a CPU had nothing to run while disk I/O was outstanding, and `st` is steal time taken by the hypervisor in a virtualized environment. Treat `wa` as a hint rather than a measurement: the kernel documentation itself calls the value unreliable. ([`proc_stat(5)`](https://man7.org/linux/man-pages/man5/proc_stat.5.html)) High `us` usually points toward application CPU, high `sy` can point toward kernel or networking overhead, high `wa` points toward storage, and high `st` means the VM is not receiving the CPU time it requested.
+The CPU line is a compact language. `us` is user-space work, `sy` is kernel work, `id` is idle time, `wa` is time a CPU had nothing to run while disk I/O was outstanding, and `st` is steal time taken by the hypervisor in a virtualized environment. Treat `wa` as a hint rather than a measurement: the manual page for the kernel counter behind it says the value is not reliable. ([`proc_stat(5)`](https://man7.org/linux/man-pages/man5/proc_stat.5.html)) High `us` usually points toward application CPU, high `sy` can point toward kernel or networking overhead, high `wa` points toward storage, and high `st` means the VM is not receiving the CPU time it requested.
 
 CPU steal is easy to misread because the Linux guest looks slow even when your processes are not using much CPU. On shared cloud hardware, the hypervisor can schedule another tenant or another VM on the physical CPU while your guest waits. Killing your own processes rarely fixes that; the usual response is to move workload, change instance placement, upgrade instance class, or involve the provider if the steal remains sustained.
 
@@ -703,12 +703,23 @@ ps aux | grep "sleep 600"
 
 # Cleaner: use ps to show just that PID
 ps -p $MY_PID -o pid,user,stat,cmd
-
-# See parent and child together: $$ is the PID of your shell
-ps -o pid,ppid,stat,cmd --forest -p "$$,$MY_PID"
 ```
 
-Verify that you can see the PID, that the STAT starts with `S` for sleeping, and that the command is `sleep 600`. The first command also lists the `grep` itself. The last one selects two processes by PID, so the parent stays in the picture:
+Check that the STAT starts with `S` for sleeping and that the command is `sleep 600`. The first command also lists the `grep` itself.
+
+Now show `sleep` together with its parent in one small tree. `ps auxf | grep sleep` cannot do it: the filter removes the shell's line, because that line does not contain the word `sleep`. Try to build a command that selects exactly the two processes you want.
+
+<details><summary>Hint for the tree</summary>
+
+`ps -p` accepts several PIDs separated by commas, `--forest` draws the tree, and the shell keeps its own PID in `$$`. Include the `ppid` column so that you can prove the relationship.
+
+</details>
+
+<details><summary>Solution for the tree</summary>
+
+```bash
+ps -o pid,ppid,stat,cmd --forest -p "$$,$MY_PID"
+```
 
 ```text
     PID    PPID STAT CMD
@@ -716,7 +727,9 @@ Verify that you can see the PID, that the STAT starts with `S` for sleeping, and
    4187    4101 S     \_ sleep 600
 ```
 
-Your numbers will differ. What must match is that the `PPID` of `sleep` equals the `PID` of your shell. A filter such as `ps auxf | grep sleep` would hide exactly that, because the shell's own line does not contain the word `sleep`.
+Your numbers will differ. What must match is that the `PPID` of `sleep` equals the `PID` of your shell.
+
+</details>
 
 <details><summary>Solution note for Part 2</summary>
 
@@ -747,7 +760,11 @@ The `sleep` process is hard to find in the full list because it uses almost no C
 
 </details>
 
-#### Part 4: Kill It
+#### Part 4: Stop It Politely
+
+End the process without force, and prove that it is gone. Use the four-step rhythm from the lesson, and write your commands down before you open the solution. The proof is a `ps` command that no longer finds the PID.
+
+<details><summary>Solution for Part 4</summary>
 
 ```bash
 # First, confirm the process is still running
@@ -760,10 +777,6 @@ sleep 1
 # Verify it is gone
 ps -p $MY_PID -o pid,cmd || echo "Process $MY_PID has been terminated."
 ```
-
-If it were a stubborn process that did not respond to SIGTERM, you would follow up with `kill -9 $MY_PID`. In this lab, `sleep` should respond to SIGTERM cleanly, which lets you practice the normal path before learning the escalation path.
-
-<details><summary>Solution note for Part 4</summary>
 
 The final command prints the `PID CMD` header and then the termination message, because `ps` no longer finds the PID and exits with an error. Your shell may also print `Terminated` for the job.
 
@@ -862,6 +875,10 @@ kill "$STOPPED"
 
 #### Part 6: Check Disk Space
 
+Answer three questions about your own machine. Which filesystem has the highest `Use%`? Which disk or partition holds it? Which top-level directory is the largest? You delete nothing here; you separate filesystem capacity from directory size before any cleanup. The commands are in the disk section of the lesson. `du` on `/` reads every directory, so it can take several minutes on a full machine.
+
+<details><summary>Solution for the disk survey</summary>
+
 ```bash
 # Get the big picture
 df -h
@@ -876,7 +893,9 @@ du -sh /var/* 2>/dev/null | sort -rh | head -5
 lsblk
 ```
 
-`du` on `/` reads every directory, so it can take several minutes on a full machine. Record which filesystem has the highest `Use%` and which directory is largest under the path you inspected. You delete nothing here; you separate filesystem capacity from directory size before any cleanup.
+Your largest directories depend on the system. For complete totals, run `du` with `sudo` where that is appropriate. Compare `du -sh /var/lib` with `sudo du -sh /var/lib`: without root, `du` leaves out what it cannot read. On the Ubuntu 24.04 test machine the first reported 662 MB and the second 4.3 GB.
+
+</details>
 
 Next, reproduce a cleanup that frees nothing. This creates a 300 MB file in your home directory, keeps it open in a background process, and deletes it:
 
@@ -898,9 +917,7 @@ du -sm ~/process-lab
 
 `du` no longer counts the file, yet the used space on the filesystem has hardly moved. Before you open the solution, find the process that holds the space, and decide how to get the space back. `/proc/<PID>/fd` lists the files a process has open.
 
-<details><summary>Solution note for Part 6</summary>
-
-Your largest directories depend on the system. Compare `du -sh /var/lib` with `sudo du -sh /var/lib`: without root, `du` leaves out what it cannot read. On the Ubuntu 24.04 test machine the first reported 662 MB and the second 4.3 GB.
+<details><summary>Solution for the missing space</summary>
 
 The deleted file still exists because a process has it open:
 
@@ -952,7 +969,13 @@ Kubernetes does the same two steps with a grace period in between, 30 seconds un
 
 #### Part 8: Bonus -- Job Control
 
-Type these at an interactive prompt:
+Work at an interactive prompt, and predict the output of `jobs` each time before you run it:
+
+1. Start `sleep 100`, `sleep 200` and `sleep 300` in the background.
+2. Bring the second one to the foreground, pause it, and let it continue in the background.
+3. End all three with one command, and show that no job is left.
+
+<details><summary>Solution for Part 8</summary>
 
 ```bash
 # Start three background sleeps
@@ -978,8 +1001,6 @@ jobs
 ```
 
 If you kept the shell from Part 1, the job numbers continue from your earlier jobs; use the number that `jobs` shows for `sleep 200`. `killall sleep` is acceptable here because the machine is yours and you created only disposable `sleep` processes. The same command would be a poor production default because it affects every process with that name that you are allowed to signal.
-
-<details><summary>Solution note for Part 8</summary>
 
 After `killall sleep`, `jobs` lists the jobs as `Terminated` once. Run `jobs` again and the list is empty.
 
@@ -1028,243 +1049,3 @@ rm -r ~/process-lab
 You can now find and evaluate processes, diagnose CPU, memory, and disk pressure, and connect Linux process behavior to Kubernetes node operations. The next module moves from individual processes to the service manager that starts important background programs at boot, restarts them after crashes, and records their logs.
 
 Continue with **Next**: [Module 0.4: Services & Logs Demystified](../module-0.4-services-logs/), where the focus shifts from individual processes to systemd services, startup behavior, restart policy, and logs that explain why long-running background programs succeed or fail.
-
-## Probe
-
-```bash
-bash <<'PROBE_END' 2>&1
-set +e
-mkdir -p /tmp/body && cd /tmp/body
-
-cat > /tmp/ptyrun.py <<'PY'
-import os,pty,select,sys,time,json
-spec=json.load(open(sys.argv[1])); pid,fd=pty.fork()
-if pid==0:
-    os.environ.update(PS1='$ ',TERM='xterm'); os.execvp('bash',['bash','--norc','-i'])
-import fcntl,struct,termios
-fcntl.ioctl(fd,termios.TIOCSWINSZ,struct.pack('HHHH',24,110,0,0))
-out=b''
-def drain(t):
-    global out
-    end=time.time()+t
-    while time.time()<end:
-        r,_,_=select.select([fd],[],[],.1)
-        if r:
-            try: out+=os.read(fd,65536)
-            except OSError: return
-drain(.8)
-for keys,wait in spec: os.write(fd,keys.encode()); drain(wait)
-for _ in range(3):
-    try: os.write(fd,b'exit\n'); drain(.4)
-    except OSError: break
-import re
-text=out.decode(errors='replace').replace('\r','')
-print(re.sub(r'\x1b[\[(][0-9;?]*[A-Za-z]|\x1b[=>]','',text)[:6000])
-PY
-run_pty() { printf '%s' "$1" > /tmp/spec.json; python3 /tmp/ptyrun.py /tmp/spec.json; }
-
-shopt -s expand_aliases
-awk '/^[`][`][`]yaml/{p=1;next} /^[`][`][`]$/{p=0} p' "$GITHUB_WORKSPACE/src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md" > resource-demo.yaml
-kind create cluster --name kp3 --wait 90s >/tmp/kind.log 2>&1; tail -2 /tmp/kind.log
-
-echo; echo '##### body block 1 (page line 85)'; echo '# Show processes in your current terminal session
-ps
-'; echo '--- output'
-{ # Show processes in your current terminal session
-ps
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 2 (page line 100)'; echo '# Show ALL processes from ALL users
-ps aux
-'; echo '--- output'
-{ # Show ALL processes from ALL users
-ps aux
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 3 (page line 135)'; echo '# Every line that mentions "bash", including this grep itself
-ps aux | grep bash
-
-# Better: match the process name and print PID plus command line
-pgrep -a bash
-'; echo '--- output'
-{ # Every line that mentions "bash", including this grep itself
-ps aux | grep bash
-
-# Better: match the process name and print PID plus command line
-pgrep -a bash
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 4 (page line 164)'; echo '# Launch top
-top
-'; echo '--- output'
-run_pty '[["top\n", 0.9], ["M", 1], ["P", 1], ["1", 1], ["q", 0.5]]'
-echo; echo '##### body block 5 (page line 213)'; echo '# Debian or Ubuntu
-sudo apt update && sudo apt install -y htop
-
-# Run it; press q to quit
-htop
-'; echo '--- output'
-run_pty '[["sudo apt update && sudo apt install -y htop\n", 0.9], ["", 40], ["htop\n", 0.9], ["q", 0.5]]'
-echo; echo '##### body block 6 (page line 227)'; echo '# -h picks a readable unit for each value (Mi, Gi)
-free -h
-'; echo '--- output'
-{ # -h picks a readable unit for each value (Mi, Gi)
-free -h
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 7 (page line 261)'; echo '# SIGTERM is the default. "kill -15" and "kill -TERM" mean the same thing.
-sleep 300 &
-kill "$!"
-
-# SIGKILL cannot be handled or ignored. "kill -9" means the same thing.
-sleep 300 &
-kill -KILL "$!"
-'; echo '--- output'
-{ # SIGTERM is the default. "kill -15" and "kill -TERM" mean the same thing.
-sleep 300 &
-kill "$!"
-
-# SIGKILL cannot be handled or ignored. "kill -9" means the same thing.
-sleep 300 &
-kill -KILL "$!"
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 8 (page line 284)'; echo 'sleep 300 &
-sleep 301 &
-
-# Preview the matches, then signal the same pattern for your user only
-pgrep -a -u "$USER" sleep
-pkill -u "$USER" sleep
-'; echo '--- output'
-{ sleep 300 &
-sleep 301 &
-
-# Preview the matches, then signal the same pattern for your user only
-pgrep -a -u "$USER" sleep
-pkill -u "$USER" sleep
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 9 (page line 305)'; echo '# Run sleep in the background
-sleep 300 &
-# Output: [1] 12345
-# [1] is the job number, 12345 is the PID
-'; echo '--- output'
-run_pty '[["sleep 300 &\n", 0.9], ["jobs\n", 1]]'
-echo; echo '##### body block 10 (page line 316)'; echo '# See all background jobs in this terminal
-jobs
-# Output:
-# [1]+  Running                 sleep 300 &
-'; echo '--- output'
-run_pty '[["jobs\n", 0.9]]'
-echo; echo '##### body block 11 (page line 327)'; echo '# Start a long-running command
-sleep 300
-
-# Oh no, it is blocking my terminal! Press Ctrl+Z to PAUSE it
-# Output: [1]+  Stopped                 sleep 300
-
-# Now resume it in the BACKGROUND
-bg
-# Output: [1]+ sleep 300 &
-
-# Or bring a background job back to the FOREGROUND
-fg
-# (Now sleep 300 is running in the foreground again; press Ctrl+C to end it)
-'; echo '--- output'
-run_pty '[["sleep 300\n", 0.9], ["\u001a", 0.8], ["bg\n", 0.9], ["fg\n", 0.9], ["\u0003", 0.8]]'
-echo; echo '##### body block 12 (page line 349)'; echo '# Keeps running after a hangup; output goes to ./nohup.out
-nohup sleep 300 &
-
-# Choose the output file yourself
-nohup sleep 300 > /tmp/my-output.log 2>&1 &
-'; echo '--- output'
-{ # Keeps running after a hangup; output goes to ./nohup.out
-nohup sleep 300 &
-
-# Choose the output file yourself
-nohup sleep 300 > /tmp/my-output.log 2>&1 &
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 13 (page line 382)'; echo '# Space per filesystem, in readable units
-df -h
-
-# Inodes per filesystem: many tiny files can use these up while space remains
-df -i
-'; echo '--- output'
-{ # Space per filesystem, in readable units
-df -h
-
-# Inodes per filesystem: many tiny files can use these up while space remains
-df -i
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 14 (page line 411)'; echo '# Show the size of the current directory
-du -sh .
-
-# Show sizes of immediate subdirectories, sorted by size
-du -sh /* 2>/dev/null | sort -rh | head -10
-'; echo '--- output'
-{ # Show the size of the current directory
-du -sh .
-
-# Show sizes of immediate subdirectories, sorted by size
-du -sh /* 2>/dev/null | sort -rh | head -10
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 15 (page line 429)'; echo '# Dig into /var
-du -sh /var/* 2>/dev/null | sort -rh | head -10
-'; echo '--- output'
-{ # Dig into /var
-du -sh /var/* 2>/dev/null | sort -rh | head -10
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 16 (page line 442)'; echo 'du -sh /var/log/* 2>/dev/null | sort -rh | head -5
-'; echo '--- output'
-{ du -sh /var/log/* 2>/dev/null | sort -rh | head -5
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 17 (page line 458)'; echo 'lsblk
-'; echo '--- output'
-{ lsblk
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 18 (page line 481)'; echo 'alias k=kubectl
-'; echo '--- output'
-{ alias k=kubectl
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 19 (page line 497)'; echo '# Pods in every namespace, then the conditions of your nodes
-k get pods -A
-k describe nodes
-'; echo '--- output'
-{ # Pods in every namespace, then the conditions of your nodes
-k get pods -A
-k describe nodes
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### body block 20 (page line 530)'; echo 'k apply -f resource-demo.yaml
-k wait --for=condition=Ready pod/resource-demo --timeout=60s
-
-# The container'\''s main process is PID 1 in its own namespace
-k exec resource-demo -- ps
-
-# PID 1 has no SIGTERM handler, so this waits for the whole grace period
-time k delete pod resource-demo
-'; echo '--- output'
-{ k apply -f resource-demo.yaml
-k wait --for=condition=Ready pod/resource-demo --timeout=60s
-
-# The container's main process is PID 1 in its own namespace
-k exec resource-demo -- ps
-
-# PID 1 has no SIGTERM handler, so this waits for the whole grace period
-time k delete pod resource-demo
-
-} </dev/null >/tmp/o 2>&1; rc=$?; cut -c1-200 /tmp/o | head -${HEAD:-45}; echo "[rc $rc]"
-echo; echo '##### extra'
-kubectl top pod -A; kubectl get node -o wide | cut -c1-80
-kind delete cluster --name kp3
-
-echo; echo '##### hands-on interactive block'; run_pty '[["sleep 600 & MY_PID=$!\n", 0.9], ["top\n", 0.9], ["P", 1], ["M", 1], ["q", 0.6], ["top -p \"$MY_PID\"\n", 0.9], ["q", 0.6]]'
-echo; echo '##### hands-on interactive block'; run_pty '[["true\n", 0.9], ["sleep 100 &\n", 0.9], ["sleep 200 &\n", 0.9], ["sleep 300 &\n", 0.9], ["jobs\n", 0.9], ["jobs\n", 0.8], ["fg %2\n", 0.9], ["\u001a", 0.8], ["bg %2\n", 0.9], ["killall sleep\n", 0.9], ["jobs\n", 0.9], ["jobs\n", 0.8]]'
-PROBE_END
-```
