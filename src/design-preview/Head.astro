@@ -1,0 +1,13 @@
+---
+/** Counterpart of src/components/Head.astro: the live head, the script that sets the saved look, and names for the checkboxes. */
+import Live from '../components/Head.astro';
+import PrePaint from './PrePaint.astro';
+---
+
+<PrePaint />
+<Live {...Astro.props}><slot /></Live>
+
+<script>
+  import { nameTasks } from './task-names';
+  nameTasks();
+</script>

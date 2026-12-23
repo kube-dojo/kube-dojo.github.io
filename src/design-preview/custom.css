@@ -37,7 +37,24 @@ starlight-toc a:not([aria-current='true']):hover { color: var(--ink) !important;
 #kd-clear-btn { color: var(--warn-fg) !important; }
 :root[data-theme] .section-health-icon { color: var(--muted); }
 
+/* Phones: Starlight's button for the page list is a 44 px target like the header's own controls, and the
+   bar gives its margins to them. */
+@media (max-width: 49.99rem) {
+  :root { --sl-menu-button-size: 2.75rem; }
+  .sl-menu-button { align-items: center; justify-content: center; }
+}
+@media (max-width: 30rem) {
+  :root { --sl-nav-pad-x: 0.5rem; --sl-nav-gap: 0.5rem; }
+}
 /* The code colours are made for the darkest background of a palette. */
 .expressive-code .frame { --ec-frm-edBg: var(--panel); --ec-frm-trmBg: var(--panel); }
 /* The code itself scrolled, which the keyboard cannot reach; its frame can be focused. */
 .expressive-code pre > code { overflow-x: visible; }
+
+/* A low window, which is also what a high zoom gives (540 px on a 4K screen at 400%): the bars scroll away with the page, so they never
+   cover what has the focus (WCAG 2.4.11). */
+@media (max-height: 560px) {
+  html { scroll-padding-top: 1rem !important; }
+  .page > .header, .sl-menu-button, mobile-starlight-toc > nav { position: absolute !important; }
+  .sidebar-pane:popover-open { inset-block: 0; }
+}

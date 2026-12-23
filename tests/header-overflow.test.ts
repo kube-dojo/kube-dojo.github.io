@@ -69,3 +69,46 @@ describe('home header overflow (#2266)', () => {
     expect(header).not.toMatch(/innerWidth\s*>\s*800/);
   });
 });
+
+// The design preview's header (tests/design-e2e.mjs measures it in a browser). Its own markup and styles,
+// with the styles that apply at one width.
+describe('the preview header (#4836)', () => {
+  const source = readFileSync(resolve(repoRoot, 'src/design-preview/Header.astro'), 'utf8');
+  const [, , template] = source.split(/^---$/m);
+  const SETTINGS = ['StudyMode', 'ThemeSelect', 'LanguageSelect', '.kd-lang-link', 'SocialIcons'];
+
+  function render(width: number) {
+    document.documentElement.dataset.mode = 'atlas'; // JavaScript is on
+    // An Astro component tag is an unknown element here. HTML has no self-closing tags.
+    document.body.innerHTML = template.split('<script>')[0].replace(/<([A-Z]\w+)[^>]*\/>/g, '<$1></$1>');
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = template.split('<style>')[1].split('</style>')[0].replace(/:global\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g, '$1');
+    // Computed styles here do not follow the width, but matchMedia does.
+    window.innerWidth = width;
+    const rules = [...style.sheet!.cssRules].flatMap((rule) => (rule instanceof CSSMediaRule ? (matchMedia(rule.media.mediaText).matches ? [...rule.cssRules] : []) : [rule]));
+    style.textContent = rules.map((rule) => rule.cssText).join('\n');
+    const shown = (selector: string) => [...document.querySelectorAll(selector)].some((element) => {
+      for (let node: Element | null = element; node; node = node.parentElement) if (getComputedStyle(node).display === 'none') return false;
+      return true;
+    });
+    const result = {
+      menuButton: shown('.kd-menu-toggle'),
+      bar: { links: shown('.kd-topbar .kd-nav a'), settings: SETTINGS.filter((one) => shown(`.kd-topbar ${one}`)) },
+      // The styles do not open or close the popover, so this is Menu once it is open.
+      menu: { links: shown('.kd-menu .kd-mobile-nav a'), settings: SETTINGS.filter((one) => shown(`.kd-menu ${one}`)) },
+    };
+    style.remove();
+    return result;
+  }
+
+  it.each([320, 360, 768, 992, 993, 1280, 1440, 1504, 1505, 1920])('shows the links and every setting at %i px, in the bar or in Menu with its button (defect class: a width at which a link or setting is nowhere)', (width) => {
+    const { menuButton, bar, menu } = render(width);
+    expect(bar.links || (menuButton && menu.links)).toBe(true);
+    expect(bar.settings.length ? bar.settings : menuButton && menu.settings).toEqual(SETTINGS);
+  });
+
+  it('collapses above the 1,450 px that the full bar needs (defect class: a bar that overflows)', () => {
+    expect(render(1450).bar.links).toBe(false);
+    expect(render(1920).bar.links).toBe(true);
+  });
+});
