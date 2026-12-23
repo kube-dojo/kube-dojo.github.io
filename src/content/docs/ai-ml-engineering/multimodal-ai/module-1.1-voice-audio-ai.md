@@ -1009,7 +1009,7 @@ CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 python-multipart==0.0.9
-faster-whisper==1.0.3
+faster-whisper==1.2.1
 ```
 
 Once deployed, verify the service with `kubectl`. In this module, `k` is used as the common shell alias for `kubectl`; define it with `alias k=kubectl` if your shell does not already have it. Validation should confirm that the pod is scheduled on a GPU node, the resource request is visible, the readiness probe passes, and the endpoint returns a transcript for a known sample.

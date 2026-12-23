@@ -545,7 +545,7 @@ spec:
       spec:
         containers:
           - name: ray-head
-            image: rayproject/ray:2.61.0-py312
+            image: registry.example.com/ml/ray-train:2.61.0  # placeholder: your own image, see below
             resources:
               requests:
                 cpu: 4
@@ -562,7 +562,7 @@ spec:
         spec:
           containers:
             - name: ray-worker
-              image: registry.example.com/ml/ray-train:2.61.0  # placeholder: your own image, see below
+              image: registry.example.com/ml/ray-train:2.61.0  # the same image as the head
               resources:
                 limits:
                   nvidia.com/gpu: 1
@@ -570,12 +570,15 @@ spec:
             cloud.google.com/gke-accelerator: nvidia-tesla-a100
 ```
 
-The workers need an image that you build. The official `rayproject/ray` images contain Ray but no training framework. Older tutorials use `rayproject/ray-ml`, which did include one, but [Ray no longer publishes it](https://docs.ray.io/en/latest/ray-overview/installation.html) and the tag that this page used before cannot be pulled. Two lines are enough:
+This cluster needs an image that you build. The official `rayproject/ray` images contain Ray but no training framework. The head needs PyTorch as well as the workers, because the script that you submit starts on the head and imports `torch` there. Older tutorials use `rayproject/ray-ml`, which did include one, but [Ray no longer publishes it](https://docs.ray.io/en/latest/ray-overview/installation.html) and the tag that this page used before cannot be pulled. A short Dockerfile is enough:
 
 ```dockerfile
-FROM rayproject/ray:2.61.0-py312-gpu
-RUN pip install --no-cache-dir torch torchvision
+FROM rayproject/ray:2.61.0-py312-cu126
+RUN pip install --no-cache-dir torch==2.14.1 torchvision==0.29.1 \
+    --index-url https://download.pytorch.org/whl/cu126
 ```
+
+Name the CUDA version in both lines. The `-gpu` tag is an alias, and in this release it means CUDA 12.1. A plain `pip install torch` takes the newest CUDA build instead, which can need a newer driver than your nodes have.
 
 Keep the Ray version and the Python version the same in every image of one cluster. KubeRay sets a lower limit as well: [versions 1.3 and later support Ray 2.38.0 and later](https://docs.ray.io/en/latest/cluster/kubernetes/user-guides/upgrade-guide.html).
 
@@ -1119,7 +1122,7 @@ print('Ray cluster verified successfully.')
 
 The output ends with `Ray cluster verified successfully.` If the wait runs into its timeout, run `kubectl get pods` and `kubectl describe pod` on the Pod that is not ready: `ImagePullBackOff` points to the image tag, and `Pending` to missing CPU or memory.
 
-The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. For GPU-accelerated training (as shown in the architecture section), use the worker image from that section and add its `nodeSelector` and GPU resource limits.
+The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. For GPU-accelerated training (as shown in the architecture section), use the image from that section and add its `nodeSelector` and GPU resource limits.
 
 Remove the cluster and the operator when you are done:
 
