@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const IDLE_MS = 10_000;
+const SETTLE_MS = 3000;
 const PAGE_LIMIT_MS = 120_000;
 const MARK = 'design-budget';
 const AT_ONCE = 4;
@@ -27,7 +28,12 @@ export const LIMITS = { total: 25 * 1024, scriptData: 15 * 1024, homeScriptData:
 /** The largest allowed file in each folder of study-data/, the data files that exist only in the preview. */
 export const FILE_LIMITS = { parts: 3072, labs: 2304, daily: 3584 };
 
-/** One page per route type. A card whose feature loads something on first use adds that action here. */
+/**
+ * One page per route type. A card whose feature loads something on first use names that use in `firstUse`:
+ * JavaScript that the preview page runs, for example a click. Its requests count, and it fails when the
+ * feature is not there.
+ * @type {Route[]}
+ */
 export const ROUTES = [
   { type: 'Home', path: '/' },
   { type: 'Home, Ukrainian', path: '/uk/' },
@@ -53,6 +59,7 @@ const WORK = {
 const amount = (idle, kind) => (kind === 'frames' ? `${idle.frames} frames` : `${idle[kind].toFixed(1)} ms of ${kind}`);
 
 /** @typedef {{ url: string, kind: 'html' | 'css' | 'js' | 'data' | 'other', bytes: number }} Resource */
+/** @typedef {{ type: string, path: string, firstUse?: string }} Route */
 /** @typedef {{ resources: Resource[], inline: number, idle: Record<string, number> }} Page */
 
 /** @param {string | Buffer} content */
@@ -146,44 +153,54 @@ async function serve(dist) {
   return { origin: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-async function startChrome() {
-  const profile = mkdtempSync(join(tmpdir(), 'design-budget-'));
+function launchChrome() {
   const binary = process.env.CHROME_BIN ?? ['google-chrome', 'chromium', 'chromium-browser'].flatMap((name) => (process.env.PATH ?? '').split(':').map((dir) => join(dir, name))).find((path) => existsSync(path));
   if (!binary) throw new Error('No Chrome or Chromium found (set CHROME_BIN)');
+  const profile = mkdtempSync(join(tmpdir(), 'design-budget-'));
   const chrome = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-extensions', '--disable-component-update', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
-  const stopped = new Promise((resolve) => { chrome.once('exit', resolve); });
-  const address = await new Promise((resolve, reject) => {
+  const stopped = new Promise((resolve) => { chrome.once('exit', resolve).once('error', resolve); });
+  const address = new Promise((resolve, reject) => {
     let log = '';
     chrome.stderr.on('data', (chunk) => {
       log += chunk;
       const found = /DevTools listening on (ws:\S+)/.exec(log);
       if (found) resolve(found[1]);
     });
-    chrome.once('exit', (code) => reject(new Error(`Chrome stopped with code ${code}: ${log}`)));
-    setTimeout(() => reject(new Error('Chrome did not start within 60 s')), 60_000).unref();
+    chrome.once('error', reject).once('exit', (code) => reject(new Error(`Chrome stopped with code ${code}: ${log}`)));
   });
-  const socket = new WebSocket(address);
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  address.catch(() => {}); // reported by connect()
+  /** @type {WebSocket | undefined} */
+  let socket;
   let id = 0;
   const waiting = new Map();
   /** @type {Set<(message: { method: string, params: any }) => void>} */
   const listeners = new Set();
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(String(data));
-    if (!message.id) for (const listener of listeners) listener(message);
-    else if (message.error) waiting.get(message.id).reject(new Error(message.error.message));
-    else waiting.get(message.id).resolve(message.result);
-  };
   return {
     listeners,
+    async connect() {
+      const opened = new WebSocket(await address);
+      socket = opened;
+      await new Promise((resolve, reject) => { opened.onopen = resolve; opened.onerror = () => reject(new Error('Chrome refused the DevTools connection')); });
+      opened.onmessage = ({ data }) => {
+        const message = JSON.parse(String(data));
+        if (!message.id) for (const listener of listeners) listener(message);
+        else if (message.error) waiting.get(message.id).reject(new Error(message.error.message));
+        else waiting.get(message.id).resolve(message.result);
+      };
+    },
     /** @param {string} method @param {object} [params] @param {string} [sessionId] */
     send: (method, params = {}, sessionId) => new Promise((resolve, reject) => {
       waiting.set(++id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params, sessionId }));
+      /** @type {WebSocket} */ (socket).send(JSON.stringify({ id, method, params, sessionId }));
     }),
     async close() {
+      socket?.close();
       // The whole process group at once: a child that outlives Chrome still writes to the profile.
-      if (chrome.exitCode === null && chrome.signalCode === null) process.kill(-(/** @type {number} */ (chrome.pid)), 'SIGKILL');
+      try {
+        if (chrome.pid) process.kill(-chrome.pid, 'SIGKILL');
+      } catch {
+        // The group is already gone.
+      }
       await stopped;
       rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
@@ -194,12 +211,13 @@ async function startChrome() {
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /**
- * What the page does in 10 seconds when nobody touches it.
- * @param {Awaited<ReturnType<typeof startChrome>>} chrome
+ * What the page does in a given time when nobody touches it.
+ * @param {ReturnType<typeof launchChrome>} chrome
  * @param {string} sessionId
  * @param {string} path
+ * @param {number} ms
  */
-async function watch(chrome, sessionId, path) {
+async function watch(chrome, sessionId, path, ms) {
   /** @type {{ name: string, ts: number, dur?: number, pid: number, args?: any }[]} */
   const trace = [];
   const complete = new Promise((resolve) => {
@@ -210,7 +228,7 @@ async function watch(chrome, sessionId, path) {
   });
   await chrome.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'devtools.timeline.frame', 'disabled-by-default-devtools.timeline.frame'] } });
   await chrome.send('Runtime.evaluate', { expression: `console.timeStamp('${MARK}')` }, sessionId);
-  await sleep(IDLE_MS + 200);
+  await sleep(ms + 200);
   await chrome.send('Tracing.end');
   await complete;
   // Chrome traces all its processes. The mark names the page's own, and 0.2 s later its trace is only the page.
@@ -221,30 +239,40 @@ async function watch(chrome, sessionId, path) {
     [kind, own.filter((event) => names.includes(event.name)).reduce((sum, event) => sum + (kind === 'frames' ? 1 : (event.dur ?? 0) / 1000), 0)]));
 }
 
-/** Open one page of a build in its own browser, and watch it for 10 seconds after it is loaded. @param {string} dist @param {string} path @returns {Promise<Page>} */
-async function measure(dist, path) {
-  const site = await serve(dist);
-  const chrome = await startChrome();
+/**
+ * Open one page of a build in its own browser, watch it while idle, and then use it.
+ * @param {string} dist
+ * @param {Route} route its `firstUse` runs after the idle time
+ * @param {number} [idleMs]
+ * @returns {Promise<Page>}
+ */
+export async function measure(dist, route, idleMs = IDLE_MS) {
+  const chrome = launchChrome();
+  /** @type {Awaited<ReturnType<typeof serve>> | undefined} */
+  let site;
   /** @type {NodeJS.Timeout | undefined} */
   let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${path} was not measured within ${PAGE_LIMIT_MS / 1000} s`)), PAGE_LIMIT_MS); });
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${route.path} was not measured within ${PAGE_LIMIT_MS / 1000} s`)), PAGE_LIMIT_MS); });
   try {
-    return await Promise.race([late, observe(site, chrome, dist, path)]);
+    site = await serve(dist);
+    return await Promise.race([late, observe(site, chrome, dist, route, idleMs)]);
   } finally {
     clearTimeout(timer);
+    site?.close();
     await chrome.close();
-    site.close();
   }
 }
 
 /**
  * @param {Awaited<ReturnType<typeof serve>>} site
- * @param {Awaited<ReturnType<typeof startChrome>>} chrome
+ * @param {ReturnType<typeof launchChrome>} chrome
  * @param {string} dist
- * @param {string} path
+ * @param {Route} route
+ * @param {number} idleMs
  * @returns {Promise<Page>}
  */
-async function observe(site, chrome, dist, path) {
+async function observe(site, chrome, dist, { path, firstUse }, idleMs) {
+  await chrome.connect();
   const { targetInfos } = await chrome.send('Target.getTargets');
   const { targetId } = targetInfos.find((/** @type {{ type: string }} */ info) => info.type === 'page');
   const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
@@ -266,17 +294,22 @@ async function observe(site, chrome, dist, path) {
   await chrome.send('Network.enable', {}, sessionId);
   await chrome.send('Page.enable', {}, sessionId);
   await chrome.send('Page.navigate', { url: site.origin + path }, sessionId);
-  const deadline = Date.now() + 60_000;
-  while (!loaded || Date.now() - last < 2000) {
-    if (Date.now() > deadline) throw new Error(`${path} did not finish loading`);
-    await sleep(100);
+  const requestsDone = async () => {
+    while (!loaded || Date.now() - last < 1500) await sleep(100);
+    if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
+  };
+  await requestsDone();
+  // The page has started when it does nothing for 3 seconds. One that never stops is measured all the same.
+  for (let tries = 0; tries < 5; tries += 1) {
+    const { script, layout, paint } = await watch(chrome, sessionId, path, SETTLE_MS);
+    if (script + layout + paint === 0) break;
   }
-  if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
-  let idle = await watch(chrome, sessionId, path);
-  // Late work of a slow start happens once. Work that never ends is also there in the next 10 seconds.
-  if (Object.values(idle).some((value) => value > 0)) {
-    const again = await watch(chrome, sessionId, path);
-    idle = Object.fromEntries(Object.entries(idle).map(([kind, value]) => [kind, Math.min(value, again[kind])]));
+  const idle = await watch(chrome, sessionId, path, idleMs);
+  if (firstUse) {
+    const { exceptionDetails } = await chrome.send('Runtime.evaluate', { expression: firstUse, awaitPromise: true, userGesture: true }, sessionId);
+    if (exceptionDetails) throw new Error(`${path}: first use failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    last = Date.now();
+    await requestsDone();
   }
   return { resources: [...resources.values()], inline: inlineBytes(readFileSync(builtFile(dist, path), 'utf8')), idle };
 }
@@ -284,11 +317,12 @@ async function observe(site, chrome, dist, path) {
 /** @param {string} off @param {string} on */
 async function main(off, on) {
   if (realpathSync(off) === realpathSync(on)) throw new Error('nothing to compare: both paths are the same build');
-  const jobs = ROUTES.flatMap((route) => [{ route, dist: off }, { route, dist: on }]);
+  // The live build does not have the feature, so only the preview is used.
+  const jobs = ROUTES.flatMap((route) => [{ route: { ...route, firstUse: undefined }, dist: off }, { route, dist: on }]);
   /** @type {Map<string, Page>} */
   const pages = new Map();
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-    for (let job = jobs.shift(); job; job = jobs.shift()) pages.set(`${job.dist} ${job.route.path}`, await measure(job.dist, job.route.path));
+    for (let job = jobs.shift(); job; job = jobs.shift()) pages.set(`${job.dist} ${job.route.path}`, await measure(job.dist, job.route));
   })).finally(() => { jobs.length = 0; });
   const rows = ROUTES.map((route) => {
     const [live, preview] = [off, on].map((dist) => /** @type {Page} */ (pages.get(`${dist} ${route.path}`)));

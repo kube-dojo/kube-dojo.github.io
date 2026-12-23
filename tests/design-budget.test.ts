@@ -1,10 +1,12 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { additions, dataFiles, FILE_LIMITS, inlineBytes, LIMITS, routeProblems } from '../scripts/quality/design-budget.mjs';
+import { additions, dataFiles, FILE_LIMITS, inlineBytes, LIMITS, measure, routeProblems } from '../scripts/quality/design-budget.mjs';
 
 let root: string;
 let off: string;
@@ -76,4 +78,42 @@ describe('one page', () => {
     expect(inlineBytes('<script src="/a.js"></script><p>text</p>')).toBe(0);
     expect(inlineBytes(`<script type="application/json">${noise(500).replaceAll('<', '')}</script>`)).toBeGreaterThan(400);
   });
+});
+
+describe('in a real browser', () => {
+  const hasChrome = Boolean(process.env.CHROME_BIN) || ['google-chrome', 'chromium', 'chromium-browser'].some((name) => spawnSync('which', [name]).status === 0);
+
+  it.skipIf(!hasChrome)('counts what the page loads when it is first used, and fails when the use is not possible (defect class: a feature over budget that loads after the check)', async () => {
+    put('off/index.html', '<!doctype html><title>x</title>');
+    put('on/index.html', '<!doctype html><title>x</title><button onclick="fetch(\'/big.json\')">Resume</button>');
+    put('on/big.json', noise(LIMITS.total + 1000));
+    const route = { type: 'Part', path: '/' };
+    const click = "document.querySelector('button').click()";
+    const [live, unused, used, missing] = await Promise.allSettled([
+      measure(off, route, 300), measure(on, route, 300), measure(on, { ...route, firstUse: click }, 300), measure(off, { ...route, firstUse: click }, 300),
+    ]);
+    if (live.status !== 'fulfilled' || unused.status !== 'fulfilled' || used.status !== 'fulfilled') throw new Error(JSON.stringify([live, unused, used]));
+    expect(routeProblems(route, live.value, unused.value)).toEqual([]);
+    expect(routeProblems(route, live.value, used.value)).toHaveLength(2);
+    expect(missing).toMatchObject({ status: 'rejected', reason: { message: expect.stringContaining('first use failed') } });
+  }, 120_000);
+
+  it.skipIf(!hasChrome)('keeps work that comes back after a quiet time, and not the work of the start (defect class: a timer that the check misses)', async () => {
+    const timer = (code: string) => `<!doctype html><title>x</title><p id="p"></p><script>${code}</script>`;
+    put('on/index.html', timer("setInterval(() => { p.textContent = Date.now(); }, 4000)"));
+    put('off/index.html', timer("setTimeout(() => { p.textContent = 'late'; }, 2500)"));
+    const [endless, late] = await Promise.all([on, off].map((dist) => measure(dist, { type: 'Part', path: '/' }, 5000)));
+    expect(endless.idle.script).toBeGreaterThan(0);
+    expect(late.idle).toEqual({ script: 0, layout: 0, paint: 0, frames: 0 });
+  }, 120_000);
+
+  it('stops at once and leaves nothing behind when the browser does not start (defect class: a job that hangs for hours)', () => {
+    put('tmp/keep', '');
+    put('on/index.html', '');
+    const { status, stdout, signal } = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/quality/design-budget.mjs', import.meta.url)), off, on], {
+      encoding: 'utf8', timeout: 20_000, env: { ...process.env, CHROME_BIN: '/bin/false', TMPDIR: join(root, 'tmp') },
+    });
+    expect({ status, signal, stdout }).toEqual({ status: 1, signal: null, stdout: expect.stringContaining('Chrome stopped with code 1') });
+    expect(readdirSync(join(root, 'tmp'))).toEqual(['keep']);
+  }, 30_000);
 });
