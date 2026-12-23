@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "a32a4ce3c4550c338c9dac6b96b94aac4cf8e2f69bfca891597989a9007a48f7",
+  "page_sha256": "7e52c7fe79219824f3baffcc4e59c7b6ccd48f6fbcf61d2ba06af3cccbf9f44c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -225,7 +225,7 @@
       "heading": "Task 6: Four Unhealthy Services",
       "line": 939,
       "lang": "bash",
-      "sha256": "e6afdec2c11e4a54011c37abce4c4d5157403304a7584d24e8470607a4bb89b9",
+      "sha256": "6a51404a945cf2a29cc54139b08eaef2fd8a33810d84704049ee0c977cfe28aa",
       "statements": 7,
       "run": "required",
       "verify": [

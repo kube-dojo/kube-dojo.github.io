@@ -989,7 +989,7 @@ for b in a b c d; do
   {
     echo "[Service]"
     echo "User=$(id -un)"
-    echo "ExecStart=/usr/bin/python3 $LAB/service.py $LAB/$b $port"
+    echo "ExecStart=/usr/bin/python3 -I $LAB/service.py $LAB/$b $port"
     echo "AppArmorProfile=$ID-$b"
     [ "$1" = 3 ] || echo "AmbientCapabilities=CAP_NET_BIND_SERVICE"
     if [ "$1" = 4 ]; then echo "SystemCallFilter=~ptrace mkdir mkdirat"; else echo "SystemCallFilter=~ptrace"; fi
