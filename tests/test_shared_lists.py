@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LABS = "docs/labs/README.md"
 HISTORY = "docs/changelog-history.md"
 NOTES = "docs/changelog"
-CLOSED_ENTRIES = 170
+CLOSED_ENTRIES = 171
 NOTE_NAME = re.compile(r"\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9.-]*\.md")
 
 

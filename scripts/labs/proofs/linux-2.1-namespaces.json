@@ -1,0 +1,345 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
+  "page_sha256": "98c4faab48251bceeb3d0386afd16a25ea0c0dcca2da52a7daf0b027e36aad32",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 300,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 628,
+      "lang": "bash",
+      "sha256": "4e30157cd203c147934a5fed2ccf5a5b3c20ebee29cf93895b7176398ac445b9",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "Lab directory: /tmp/ns-lab."
+      ],
+      "verify": [
+        "test \"$PWD\" = \"$LAB\"",
+        "for c in unshare nsenter lsns ip pgrep python3; do command -v \"$c\" || exit 1; done"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Which Boundaries Does This Process Have?",
+      "line": 660,
+      "lang": "bash",
+      "sha256": "fb734ffbd4f4145c85c83ffaf8a5f8f0ad75ef732ed0e5e8675608d87782fdce",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test \"$(wc -l < .mystery)\" = 3",
+        "lab_pid 'idle.py mystery' | grep -xE '[0-9]+'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Which Boundaries Does This Process Have?",
+      "line": 678,
+      "lang": "bash",
+      "sha256": "10645a24b0bb8e8c4cfcf7c16db0cb82578f995cdfda5d4a35898d64a833e625",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(ns_diff \"$(lab_pid 'idle.py mystery')\")\" = \"$(cat .mystery)\"",
+        "test -z \"$(ns_diff $$)\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Which Boundaries Does This Process Have?",
+      "line": 694,
+      "lang": "bash",
+      "sha256": "8c8cff9e95e7eaee0c768fa6f35219d8a8c24812bc272bf385ed38ecd8be607e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "all boundaries found"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: A Program That Will Not Stop",
+      "line": 713,
+      "lang": "bash",
+      "sha256": "66647ae7a2f535997fe4d54a43b6cb3d240d54ed4a779a75cb2cfcf7a83b6ec0",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "NSpid:",
+        "still running after SIGTERM"
+      ],
+      "verify": [
+        "test \"$(awk '/^NSpid/ { print NF, $NF }' /proc/$pid/status)\" = '3 1'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: A Program That Will Not Stop",
+      "line": 725,
+      "lang": "bash",
+      "sha256": "5b972667cd4b253323d2b3dfd681b2b9b8406e8483e3cdd23db1a71abd86a1b1",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "stopped by SIGTERM"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: A Program That Will Not Stop",
+      "line": 735,
+      "lang": "bash",
+      "sha256": "e41dae0be6c17a4b346ae7ac04712b62085538521a62dc6b8edc2fe8d5e16946",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "! lab_pid 'idle.py stubborn'"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: A Program That Will Not Stop",
+      "line": 743,
+      "lang": "bash",
+      "sha256": "f7faa815d7866e4d8fbd9e2d65140d05324fecd59844231123ee0d344f5329b1",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "both programs are gone"
+      ],
+      "verify": [
+        "out=$( LAB=; . \"$__lp_out/b8s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q 'are gone' <<< \"$out\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: The Name Is Gone. Is the Namespace?",
+      "line": 762,
+      "lang": "bash",
+      "sha256": "252b970c8bcde8e22a84c48b13587732178ee4bbcc74896fb8bb9f5c97c9e140",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "DOWN",
+        "127.0.0.1/8",
+        "local 127.0.0.1"
+      ],
+      "verify": [
+        "test -z \"$(sudo ip -n \"$NS\" -4 route show table main)\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: The Name Is Gone. Is the Namespace?",
+      "line": 774,
+      "lang": "bash",
+      "sha256": "158ddc61b7b1aa6f147bfed71135b435210a253ca0d79dcd318db0ca15ee60c5",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "the name is gone",
+        "idle.py holder"
+      ],
+      "verify": [
+        "test -n \"$net_id\"",
+        "test ! -e \"/run/netns/$NS\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: The Name Is Gone. Is the Namespace?",
+      "line": 785,
+      "lang": "bash",
+      "sha256": "6a2a7d8a0669b0dcf24be78251e2dbbfd3fd5a7fa29c08bf069c713bd2e68b85",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "! lab_pid 'idle.py holder'"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: The Name Is Gone. Is the Namespace?",
+      "line": 793,
+      "lang": "bash",
+      "sha256": "0adfbed779c5d7a45deef298cdca8323fbca15f37917720b261e68e7a6363dda",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the namespace is gone"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: One Path, Two Contents",
+      "line": 812,
+      "lang": "bash",
+      "sha256": "245768312d2c95627f7bb888fca9617d16f5c56c69e036d7c1f69c1d7ea5e857",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "host.txt",
+        "box.txt",
+        "tmpfs"
+      ],
+      "verify": [
+        "grep -x 'written on the host' inbox/host.txt",
+        "! findmnt \"$LAB/inbox\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: One Path, Two Contents",
+      "line": 830,
+      "lang": "bash",
+      "sha256": "e245941ab6104357547044f7f45df9ed71e2279192eb2db261aa0b823797d65e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "two views of one path"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Root Without Power",
+      "line": 849,
+      "lang": "bash",
+      "sha256": "f7b73e65d8651bffac46e01ac30cbdcc501a2cf8bc2e6a71da656fd1f8198224",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "refused"
+      ],
+      "verify": [
+        "for f in uid_map gid_map; do grep -E '^ *0 +100000 +65536$' /proc/$pid/$f || exit 1; done",
+        "sudo nsenter -t $pid -U -S 0 -G 0 id -u | grep -x 0"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: Root Without Power",
+      "line": 865,
+      "lang": "bash",
+      "sha256": "52ce7c6e09c93aed898248fc924392748813ff5638993731fe0cdaa83072afc5",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "root inside, ordinary user outside"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 6: Three Unhealthy Services",
+      "line": 884,
+      "lang": "bash",
+      "sha256": "13f2355ab9b2cee6fc2d90735f4ad511ef454c45db46b4a214f029222dde07f0",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(lab_pid 'service.py ' | wc -l)\" = 3"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 6: Three Unhealthy Services",
+      "line": 936,
+      "lang": "bash",
+      "sha256": "c1561673a2d55b5134354bf20c8c4b599c4fc299fbb24a67b8e6275a83059542",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "box-a/state:unhealthy",
+        "box-b/state:unhealthy",
+        "box-c/state:unhealthy"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 6: Three Unhealthy Services",
+      "line": 959,
+      "lang": "bash",
+      "sha256": "e17525fd53480366b81853b07770eac06a861af56f7ec0601626a649b0d068e8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "DOWN",
+        "localhost",
+        "records"
+      ],
+      "verify": [
+        "for t in mnt uts ipc net pid; do for b in box-a box-b box-c; do ns_diff \"$(lab_pid \"service.py $LAB/$b\")\" | grep -x $t || exit 1; done; done"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Three Unhealthy Services",
+      "line": 979,
+      "lang": "bash",
+      "sha256": "efe325c5a96d61d0d5ea6a6268fee3518b0d45f632fc69761e0204013edb1b00",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(ss -Hlnt 'sport = :7000' | wc -l)\" = 0"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Three Unhealthy Services",
+      "line": 998,
+      "lang": "bash",
+      "sha256": "38cf819a7cd75524d4fb8cf5089208a89bcfa196e756d903f5f5bb03c06d1e07",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "box-a/state:healthy",
+        "box-b/state:healthy",
+        "box-c/state:healthy"
+      ],
+      "verify": [
+        "case \"$(hostname)\" in localhost|box-?) exit 1;; esac"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 7: How Much May These Pods Share?",
+      "line": 1009,
+      "lang": "text",
+      "sha256": "adb8d6622ceaace52660e44cd08af2cdf7aa1debd0a7c7ba23a132e0825f54a0",
+      "run": "skip",
+      "reason": "Three Pod requests invented for the exercise and labelled so on the page; not a command."
+    },
+    {
+      "n": 23,
+      "heading": "Clean Up",
+      "line": 1046,
+      "lang": "bash",
+      "sha256": "5f40f8552b771d8e2da4b1bff112c40ea700cbd78f94df0731c473ad60f43130",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e \"$LAB\" && test ! -e \"/run/netns/${LAB##*/}\" && ! pgrep -f \"^python3 $LAB/\"",
+        ". \"$__lp_out/b23s2.sh\"",
+        "out=$( LAB=; . \"$__lp_out/b23s2.sh\" ); echo \"$out\"; grep -F 'nothing was removed' <<< \"$out\""
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Clean Up",
+      "line": 1061,
+      "lang": "bash",
+      "sha256": "7b504b023eb905c4dc84853aa3af8fd60e91b157441c827f5d811af25491d92c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "clean"
+      ],
+      "verify": [
+        "out=$( LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\"",
+        "out=$( LAB=$(mktemp -d /tmp/ns-lab.XXXXXX); . \"$__lp_out/b24s1.sh\"; rc=$?; rmdir \"$LAB\"; exit $rc ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\""
+      ]
+    }
+  ]
+}
