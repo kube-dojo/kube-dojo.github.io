@@ -1,0 +1,43 @@
+/* Counterpart of src/css/custom.css: the live stylesheet, then the preview's colours. Below the imports
+   stand only the places where the live file names a colour directly. */
+@import '../css/custom.css';
+@import './tokens.css';
+
+:root[data-theme] .sidebar-pane { background-color: var(--panel) !important; }
+
+:root[data-theme] :is(.sl-markdown-content details, .kd-warstory, .kd-dedication-wrap-inner, .sl-markdown-content .section-card) { background: var(--panel); }
+:root[data-theme] .sl-markdown-content details > summary { background: var(--paper) !important; }
+:root[data-theme] .sl-markdown-content th { background: var(--soft); color: var(--deep); }
+:root[data-theme] :is(.sl-markdown-content blockquote, .sl-markdown-content tr:hover td, .sl-markdown-content .module-row:hover) { background: var(--soft); }
+:root[data-theme] :is(.sl-markdown-content details > summary:hover, .pagination-links a:hover) { background: var(--soft) !important; }
+
+:root[data-theme] .kd-warstory-header { background: var(--deep); color: var(--on-fill); }
+:root[data-theme] .kd-warstory-header .impact { background: var(--warn-bg); color: var(--warn-fg); }
+:root[data-theme] .kd-dyk { background: var(--soft); border-color: var(--divider); }
+/* The quiz script writes its colours into the element. */
+.kd-quiz-badge { background: var(--blue) !important; color: var(--on-fill) !important; }
+
+:root[data-theme] .kd-chip-time { background: var(--soft); color: var(--sub); }
+:root[data-theme] .kd-chip-quick { background: var(--ok-bg); color: var(--ok-fg); }
+:root[data-theme] .kd-chip-medium { background: var(--prog-bg); color: var(--prog-fg); }
+:root[data-theme] .kd-chip-advanced { background: var(--warn-bg); color: var(--warn-fg); }
+
+:root[data-theme] .kd-complete-btn { border-color: var(--line); }
+:root[data-theme] .kd-complete-btn:is(:hover, .completed) { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-fg); }
+[data-completed]::after { color: var(--ok-fg); }
+
+/* The live rule takes a grey that is a divider in the dark palettes. */
+starlight-toc a:not([aria-current='true']):hover { color: var(--ink) !important; }
+
+:root[data-theme] .kd-footer.kd-footer { background: var(--panel); color: var(--sub); border: 1px solid var(--divider); }
+:root[data-theme] .kd-footer.kd-footer a { color: var(--blue); text-decoration: underline; }
+/* The progress page writes its styles into the elements. */
+#kd-import-label { box-sizing: border-box; max-width: 100%; }
+#kd-import-input { max-width: 100%; }
+#kd-clear-btn { color: var(--warn-fg) !important; }
+:root[data-theme] .section-health-icon { color: var(--muted); }
+
+/* The code colours are made for the darkest background of a palette. */
+.expressive-code .frame { --ec-frm-edBg: var(--panel); --ec-frm-trmBg: var(--panel); }
+/* The code itself scrolled, which the keyboard cannot reach; its frame can be focused. */
+.expressive-code pre > code { overflow-x: visible; }

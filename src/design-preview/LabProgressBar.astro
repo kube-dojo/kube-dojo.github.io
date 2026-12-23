@@ -35,7 +35,8 @@ const {
 
 <style>
   .lab-progress-bar {
-    background: #F3F4F6;
+    border: 1px solid var(--divider);
+    background: var(--soft);
     border-radius: 8px;
     padding: 0.75rem 1rem;
     margin: 1rem 0;
@@ -48,30 +49,31 @@ const {
   }
   .lab-progress-hint {
     font-size: 0.6875rem;
-    color: #4B5563;
+    color: var(--sub);
     margin: 0 0 0.375rem;
     line-height: 1.35;
   }
   .lab-progress-label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: #374151;
+    color: var(--ink);
   }
   .lab-progress-count {
     font-size: 0.75rem;
-    color: #4B5563;
+    color: var(--sub);
     font-family: 'SF Mono', 'Fira Code', monospace;
   }
   .lab-progress-track {
-    height: 6px;
-    background: #E5E7EB;
+    height: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
     border-radius: 3px;
     overflow: hidden;
   }
   .lab-progress-fill {
     height: 100%;
     border-radius: 3px;
-    background: #326CE5;
+    background: var(--blue);
     transition: width 0.5s ease;
   }
 </style>
@@ -93,11 +95,5 @@ const {
     const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
     countEl.textContent = `${completed}/${total} ${completedLabel}`;
     fillEl.style.width = `${pct}%`;
-
-    // Color based on completion
-    if (pct === 0) fillEl.style.background = '#9CA3AF';
-    else if (pct < 50) fillEl.style.background = '#326CE5';
-    else if (pct < 100) fillEl.style.background = '#F59E0B';
-    else fillEl.style.background = '#00A651';
   });
 </script>

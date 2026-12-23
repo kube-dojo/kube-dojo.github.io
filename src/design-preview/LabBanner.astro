@@ -90,13 +90,7 @@ const text = isUk
 </section>
 
 <style>
-  /* Cloud Atlas colours from docs/design/design.md §4, until the shared tokens arrive with Card 2. */
   .kd-lab {
-    --panel: #ffffff; --ink: #132742; --sub: #3e4f66; --line: #6b7b8f;
-    --blue: #1649b2; --deep: #0f3482; --on-fill: #ffffff; --focus: #9b1c63;
-    --ok-fg: #0a5c3c; --ok-bg: #e4f7ee; --ok-bd: #0c7049;
-    --prog-fg: #8a3b00; --prog-bg: #fff2e2; --prog-bd: #b05200;
-    --warn-fg: #7c2d12; --warn-bg: #fef0e7; --warn-bd: #a83c18;
     margin: 1.5rem 0;
     padding: 1.25rem 1.5rem;
     border: 1px solid var(--line);
@@ -104,13 +98,6 @@ const text = isUk
     background: var(--panel);
     color: var(--ink);
     font-size: 0.875rem;
-  }
-  :global([data-theme='dark']) .kd-lab {
-    --panel: #152036; --ink: #eef4ff; --sub: #c4d2e8; --line: #899cb8;
-    --blue: #82b4ff; --deep: #a8ccff; --on-fill: #0b1629; --focus: #ff85c8;
-    --ok-fg: #8ff2c6; --ok-bg: #0c3828; --ok-bd: #44c990;
-    --prog-fg: #ffd08a; --prog-bg: #3e2608; --prog-bd: #e39a36;
-    --warn-fg: #ffb7a3; --warn-bg: #461a14; --warn-bd: #ee7b60;
   }
   .kd-lab [hidden] { display: none; }
   .kd-lab p, .kd-lab ul { margin: 0; }

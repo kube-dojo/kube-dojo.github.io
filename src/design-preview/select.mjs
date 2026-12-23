@@ -20,7 +20,7 @@
  */
 export const previewEntries = {
   components: { PageTitle: './src/design-preview/PageTitle.astro' },
-  customCss: {},
+  customCss: { './src/css/custom.css': './src/design-preview/custom.css' },
   alias: [],
   routes: [
     { pattern: '/study-data/parts/[...part].json', entrypoint: new URL('./part-shard-endpoint.ts', import.meta.url) },
@@ -51,6 +51,10 @@ export const counterparts = {
   'src/design-preview/PageTitle.astro': {
     live: 'src/components/PageTitle.astro',
     sha256: '04472e693ad9e00bdd35b9667da1363077ce6e6180adf1d61a4c8e5750d4805f',
+  },
+  'src/design-preview/custom.css': {
+    live: 'src/css/custom.css',
+    sha256: '2351deea487f2380999b681b4588e68acd5c93ad208a63c8e669f26dadb6fe32',
   },
 };
 
