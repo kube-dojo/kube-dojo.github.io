@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "9a264a71fbaa441bf4850d5845e2ac91fa9805aa81e654fcbcbede7bb6b068e2",
+  "page_sha256": "5e40a63010198af0e78fcae8cd52c2b3a7ab55bdf1dae91c4bb1c802058d693d",
   "section": "## Hands-On Practice",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "CI probe",
       "line": 576,
       "lang": "bash",
-      "sha256": "9868737620962b04080d63632dd0ccb0bdf462363c664131783a0d87ff0b5429",
+      "sha256": "402f3028d7120196e550507ad4931759ee34aa19dfb4b2320b8c0ecc09d25165",
       "statements": 2,
       "run": "required",
       "expect_output": [

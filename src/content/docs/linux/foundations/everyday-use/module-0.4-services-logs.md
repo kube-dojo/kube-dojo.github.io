@@ -490,7 +490,7 @@ Presets are distribution or site policy, not the same as an operator's immediate
 | `enable` | No direct start unless `--now` is used | Adds install symlink policy | Return after reboot |
 | `disable` | No direct stop unless `--now` is used | Removes install symlink policy | Do not return by default |
 | `mask` | No stop unless `--now` is used; blocks every new start | Prevents activation until unmasked | Block a dangerous or replaced unit |
-| `preset` | No direct change unless `--now` is used | Enables or disables by distribution or site default | Reconcile package policy after install |
+| `preset` | None; `--now` has no effect here | Enables or disables by distribution or site default | Reconcile package policy after install |
 
 Before closing a service incident, write down both the current state and the next-boot policy. That one sentence prevents the classic failure where a manually restored daemon disappears during the next kernel patch reboot. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
@@ -579,7 +579,7 @@ export SYSTEMD_PAGER=cat D=$(mktemp -d); FAILS=0
 cat >$D/x.py <<'E'
 import re,sys
 t=open(sys.argv[1]).read()
-if "### CI probe" in t: t=t.split("### CI probe")[0]+t.split("<!-- probe end -->")[1]
+if "### CI probe" in t: t=t.split("### CI probe")[0]+t.split("<!-- probe end -->")[-1]
 b=[re.sub(r'(?m)^> ?','',m) for m in re.findall(r'(?ms)^(?:> )?```bash\n(.*?)^(?:> )?```$',t)]
 h=[x for x in b if all(k in x for k in sys.argv[2:])]
 if len(h)!=1: sys.exit(f"{len(h)} blocks for {sys.argv[2:]}")
@@ -618,7 +618,7 @@ N=80 run 'systemd-analyze verify nginx.service'
 [ "$(prop Restart nginx.service)" = on-failure ]; res $? "drop-in in force"
 run 'systemctl revert nginx.service'
 [ "$(prop Restart nginx.service)" = no ]; res $? "drop-in gone"
-N=30 run 'systemd-analyze blame'
+sudo systemctl start nginx.service; N=30 run "systemd-analyze blame"
 run 'journalctl _PID=1 UNIT=nginx.service'
 run 'systemctl try-restart nginx.service'
 run 'journalctl -b -1 -u ssh.service'
