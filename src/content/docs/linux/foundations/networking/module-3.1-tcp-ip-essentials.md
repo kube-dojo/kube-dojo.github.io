@@ -357,7 +357,7 @@ In a `LISTEN` row, the two queue columns have a special meaning. `Recv-Q` counts
 
 ### Closing: Who Waits, and Why
 
-The side that closes first ends in `TIME-WAIT`. It stays there so that [late packets of the old connection cannot disturb a new one](https://www.rfc-editor.org/rfc/rfc9293#section-3.6.1). Linux waits [60 seconds](https://github.com/torvalds/linux/blob/master/include/net/tcp.h). The other side passes through `CLOSE-WAIT`: the peer has finished, and the kernel waits until the local program closes its socket too.
+The side that closes first ends in `TIME-WAIT`. It stays there so that [late packets of the old connection cannot disturb a new one](https://www.rfc-editor.org/rfc/rfc9293#section-3.3.2). Linux waits [60 seconds](https://github.com/torvalds/linux/blob/master/include/net/tcp.h). The other side passes through `CLOSE-WAIT`: the peer has finished, and the kernel waits until the local program closes its socket too.
 
 > **Pause and predict:** `nc -vz` opens a connection and closes it at once, before the server says anything. You use it from `client` against TCP port 53 of the DNS server `10.244.2.10`. On which machine will you find the `TIME-WAIT` entry?
 
@@ -847,7 +847,7 @@ client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37
 client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. In that case, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. If you came from section 1, go back there now.
+You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. In that case, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. The setups of Task 3 and Task 5 build a fresh network themselves, so you can repeat them at any time. If you came from section 1, go back there now.
 
 ### Task 1: Predict the Path
 
@@ -941,13 +941,17 @@ AAAA? api.example.com.
 `web` needs one name, asked twice: once as `A` and once as `AAAA`. `api.example.com` has two dots, fewer than five. So three names with search domains are tried first, and the real name comes last: four names, eight questions. With the dot at the end, only the real name is asked: two questions.
 </details>
 
-**Check:** the capture must contain twelve questions.
+<details>
+<summary>Check: compare it with your capture after you have an answer</summary>
+
+The capture must contain twelve questions:
 
 ```bash
 grep -cE '(A|AAAA)\? ' "$LAB/dns.txt"
 ```
 
 A larger number usually means that you ran a lookup twice, or that an answer was lost and the question repeated. With 0, the capture was not running yet: repeat the solution block.
+</details>
 
 ### Task 3: Two Programs That Do Not Answer
 
@@ -973,6 +977,7 @@ while True:
     connection.recv(4096)
     clients.append(connection)
 EOF
+sudo "$LAB/netlab" up
 set -- $(shuf -e 1 2)
 (server setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app-1.log" 2>&1 < /dev/null &)
 (server setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app-2.log" 2>&1 < /dev/null &)
@@ -1108,11 +1113,12 @@ Four new Services, `svc-a` to `svc-d`, should each serve the same files as `web`
 ```bash
 cat > "$LAB/break-services" <<'EOF'
 #!/usr/bin/env bash
-# Gives each of the four Services one of four faults, in random order.
+# Builds a fresh network, then gives each of the four Services one of four faults, in random order.
 set -euo pipefail
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ID=${LAB##*/}
 on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
+"$LAB/netlab" up
 n=0
 for role in $(shuf -e 1 2 3 4); do
   n=$((n + 1))
@@ -1313,10 +1319,9 @@ triage 10.244.2.37 9999
 
 The results must be `name`, `healthy`, `refused`, `unreachable`, and `timeout`. If `unreachable` appears as `timeout`, your time limit is shorter than the search for the MAC address, which takes about three seconds: increase it.
 
-**Transfer:** Build a fresh network, and bring the faults back in a new random order. Predict what your function will print for the four Services, and then run it:
+**Transfer:** Run the fault script of Task 5 again. It builds a fresh network and brings the faults back in a new random order. Predict what your function will print for the four Services, and then run it:
 
 ```bash
-sudo "$LAB/netlab" up
 sudo "$LAB/break-services"
 for s in svc-a svc-b svc-c svc-d; do triage "$s" 80; done
 ```

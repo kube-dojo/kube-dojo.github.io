@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "a1159cdc13e13387642b39cf3d540433e3d435f73b43e96f555afddc265a2276",
+  "page_sha256": "8a5f20c901ad108f563866c1b71384ed1363c77fdea46099b9f454769b1e9756",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -106,7 +106,7 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 947,
+      "line": 950,
       "lang": "bash",
       "sha256": "693fc0d620b9599ab7d16fe4c6a4ba930c6f9bca69a8e3b160486bedd72fd295",
       "statements": 1,
@@ -119,16 +119,19 @@
     {
       "n": 9,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 960,
+      "line": 964,
       "lang": "bash",
-      "sha256": "4b7eeb6c1607e4f3afb620b16dc94d516bb88fc7b282e919c2f17b03ddff962a",
-      "statements": 6,
-      "run": "required"
+      "sha256": "e195b839394ba1495b14465351fda09ac587b9c22d89546cbad5b47a832d0008",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "for i in 2 3 4 5 6 7; do . \"$__lp_out/b9s$i.sh\" || exit 1; done; test \"$(server ss -Htln '( sport = :9001 or sport = :9002 )' | wc -l)\" = 2"
+      ]
     },
     {
       "n": 10,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 987,
+      "line": 992,
       "lang": "bash",
       "sha256": "07af297bb21c0a6c8bb60d38191fe5e9887465ac76331261a75d0da3b00d29c0",
       "statements": 4,
@@ -140,7 +143,7 @@
     {
       "n": 11,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1015,
+      "line": 1020,
       "lang": "bash",
       "sha256": "b332a26303a430e2f66b279f7037e3751482ae5fcdfdc14b7ae9b7eb7c85de7d",
       "statements": 2,
@@ -152,7 +155,7 @@
     {
       "n": 12,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1020,
+      "line": 1025,
       "lang": "text",
       "sha256": "627a2cfbc84b0e45a3f09d970002218a7dd26e43dd7658d7fafb6f222c2cef41",
       "run": "skip",
@@ -161,7 +164,7 @@
     {
       "n": 13,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1045,
+      "line": 1050,
       "lang": "bash",
       "sha256": "efea5d003b555f2259927404acb16bc495c9582e27fac94e560b12096d873664",
       "statements": 1,
@@ -173,7 +176,7 @@
     {
       "n": 14,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1072,
+      "line": 1077,
       "lang": "bash",
       "sha256": "245a3168033bb4c07a590e0e3407e28d7ee1a0759e5903f0aaf9afc6e9173d0e",
       "statements": 6,
@@ -187,7 +190,7 @@
     {
       "n": 15,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1081,
+      "line": 1086,
       "lang": "text",
       "sha256": "61d5a44b715380075bf17f4c242a1c829fa86b774703c2fd1a08953fff309b59",
       "run": "skip",
@@ -196,7 +199,7 @@
     {
       "n": 16,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1095,
+      "line": 1100,
       "lang": "bash",
       "sha256": "101828416f5436c614a7cdc874db27ef36946ec7fc7ea5ad0d88ab24f3c111d8",
       "statements": 2,
@@ -205,16 +208,19 @@
     {
       "n": 17,
       "heading": "Task 5: Four Broken Services",
-      "line": 1109,
+      "line": 1114,
       "lang": "bash",
-      "sha256": "b6895b915cd0e901aa024f3e653766bbd91662e83887620d36034def702bb955",
+      "sha256": "6bebdcd568978cd45d1476fb6e0bcc6c31c2c1f2b9a3666a5fe9063fe46eabe6",
       "statements": 3,
-      "run": "required"
+      "run": "required",
+      "verify": [
+        "sudo \"$LAB/break-services\" && test \"$(node2 nft list table ip filter | grep -c 'dport 8080 drop')\" = 1 && test \"$(server nft list table ip filter | grep -c 'icmp drop')\" = 1 && test \"$(server ip rule show | grep -c '^14[1-4]:')\" = 4 && test \"$(server ss -Htln 'src 127.0.0.1 and sport = :8080' | wc -l)\" = 1 && test \"$(server ss -Htln 'sport = :8080' | wc -l)\" = 5"
+      ]
     },
     {
       "n": 18,
       "heading": "Task 5: Four Broken Services",
-      "line": 1151,
+      "line": 1157,
       "lang": "bash",
       "sha256": "c56fc437ce97200edbc9301a125fac9f8349e64bbcdca3be730c445c01b5002b",
       "statements": 2,
@@ -226,7 +232,7 @@
     {
       "n": 19,
       "heading": "Task 5: Four Broken Services",
-      "line": 1191,
+      "line": 1197,
       "lang": "bash",
       "sha256": "744e89ca4867db51e6e1e31c7daf91b423d9d33dbabe5c73b7b737d55ecb8780",
       "statements": 10,
@@ -248,7 +254,7 @@
     {
       "n": 20,
       "heading": "Task 5: Four Broken Services",
-      "line": 1231,
+      "line": 1237,
       "lang": "bash",
       "sha256": "b160084a2ff96bf2830af7c3f2ef32458697a47f9653ac4f09750421bdbdf350",
       "statements": 11,
@@ -260,7 +266,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Broken Services",
-      "line": 1259,
+      "line": 1265,
       "lang": "bash",
       "sha256": "9e69aa19fd8deb5c42b517ca9df187a7fd0e57e02d19c60901b5d47533111f9b",
       "statements": 1,
@@ -272,7 +278,7 @@
     {
       "n": 22,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1278,
+      "line": 1284,
       "lang": "bash",
       "sha256": "2183a6728154e944bcdd61641449eb7725133a7560201bdfa9d8f15a9cbf3b29",
       "statements": 1,
@@ -281,7 +287,7 @@
     {
       "n": 23,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1307,
+      "line": 1313,
       "lang": "bash",
       "sha256": "1c7b8dcbf5d05e7592518541b1c853f51fcaaea371439fedcc8a1c1482faf0d6",
       "statements": 5,
@@ -297,10 +303,10 @@
     {
       "n": 24,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1319,
+      "line": 1325,
       "lang": "bash",
-      "sha256": "8784140526d180ad76a2f8f9070eeb9d7530e0a84edb0a99e9ee3ecd46a064f4",
-      "statements": 3,
+      "sha256": "9df6c7808bf9fc2c98cb1b97f10d337eef7b58d1054adb66e0a957447d8da46d",
+      "statements": 2,
       "run": "required",
       "verify": [
         "out=$(for s in svc-a svc-b svc-c svc-d; do triage \"$s\" 80; done | awk '{ print $2 }' | sort | uniq -c | xargs); echo \"$out\"; test \"$out\" = '1 large 1 refused 2 timeout'"
@@ -309,7 +315,7 @@
     {
       "n": 25,
       "heading": "Clean Up",
-      "line": 1331,
+      "line": 1336,
       "lang": "bash",
       "sha256": "03b124070dd1f797ebcdd73bdaf1e9a869ce3d430c0453f8f5d92f7473ed3dce",
       "statements": 3,
