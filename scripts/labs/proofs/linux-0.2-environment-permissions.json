@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.2-environment-permissions.md",
-  "page_sha256": "f0329fd7e30c89130994f97447b6c8150ce8070e6bae279d720e61a593a819a9",
+  "page_sha256": "6712aa6ca879112aaa325de1bb58e522aa75d6111456d8d709a7efc785bee8b3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -76,7 +76,7 @@
       "heading": "Task 2: Make a Shortcut Permanent",
       "line": 734,
       "lang": "bash",
-      "sha256": "c2169f44af0f76c45c8c6e1905920f4f2b750e3e9c5886add9b3984d5ebed60f",
+      "sha256": "13da20c0514b9404db2f529f92979d876f88bf0e23a0ab32ba70cc2e646a9574",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -367,9 +367,12 @@
       "heading": "Cleanup",
       "line": 978,
       "lang": "bash",
-      "sha256": "c02ef0ebf1d552347db1556cff46669d9e274bc546b0827be44f40975dda2e19",
-      "statements": 1,
+      "sha256": "bb1f4ba0b0c459c78eabcc1b4f9b4e0b12e2625dd1fdeefd2ad1f0293311ea3c",
+      "statements": 2,
       "run": "required",
+      "expect_output": [
+        "the lab alias is gone\n"
+      ],
       "verify": [
         "! grep -q 'kubedojo lab' ~/.bashrc",
         "! bash -ic 'type k'"

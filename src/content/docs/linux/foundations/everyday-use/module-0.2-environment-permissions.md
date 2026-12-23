@@ -731,7 +731,7 @@ type k
 **Check:** the first command shows your line in the file. The second asks a new shell: `bash -i` starts an interactive shell, which reads `~/.bashrc`, and `-c` gives it one command.
 
 ```bash
-grep 'kubedojo lab$' ~/.bashrc
+grep 'kubedojo lab' ~/.bashrc
 bash -ic 'type k'
 ```
 
@@ -975,10 +975,13 @@ The `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot em
 The second block removes the alias from Task 2. Run it when you have finished the whole exercise:
 
 ```bash
-sed -i --follow-symlinks '/^alias k=.\?kubectl.\? *# kubedojo lab$/d' ~/.bashrc
+sed -E -i --follow-symlinks "/^\s*alias\s+k=(['\"]?)kubectl\1\s*#\s*kubedojo lab\s*$/d" ~/.bashrc
+grep 'kubedojo lab' ~/.bashrc || echo "the lab alias is gone"
 ```
 
-`sed` deletes a line only if it holds this alias, with or without quotes, and the comment, and nothing else. An alias `k` of your own stays. So does an empty line in front of the deleted one, which does no harm. It is safe to run the command twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
+`sed` deletes a line only if it holds this alias, with or without quotes, and the comment, and nothing else. Spaces and tabs between them make no difference. An alias `k` of your own stays. So does an empty line in front of the deleted one, which does no harm. It is safe to run the block twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
+
+If the second command prints a line instead of `the lab alias is gone`, that line holds something else too. Remove only the lab part of it in an editor.
 
 Then open a new terminal, which starts without the alias, the changed `PATH` and the exported variables.
 
