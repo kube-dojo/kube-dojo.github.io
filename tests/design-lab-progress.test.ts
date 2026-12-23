@@ -286,7 +286,20 @@ describe('the lab banner', () => {
     expect(seen()).toEqual(failed);
     press('[data-lab-launch]'); // Opens the lab again; there is nothing to save.
     expect(seen()).toEqual(failed);
+    saved = null; // Another tab cleared everything: the completion is still not saved.
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
+    expect(seen()).toEqual({ ...NEW, alert: failed.alert });
     otherTab(() => markCompleted(LAB));
+    expect(seen()).toEqual(COMPLETED);
+  });
+
+  it('shows no alert when another tab saved the same change in the same moment (defect class: "Completed" next to "not saved")', () => {
+    markStarted(LAB);
+    open();
+    storage.setItem.mockImplementationOnce(() => { markCompleted(LAB); return full(); });
+    press('[data-lab-complete]');
+    expect(seen()).toEqual(COMPLETED);
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: LAB_STORAGE_KEY }));
     expect(seen()).toEqual(COMPLETED);
   });
 
