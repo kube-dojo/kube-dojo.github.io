@@ -23,6 +23,7 @@ of proof:
   - CKA 1.2, Extension Interfaces (`proofs/cka-1.2-extension-interfaces.json`)
   - CKA 1.3, Helm (`proofs/cka-1.3-helm.json`)
   - CKA 1.4, Kustomize (`proofs/cka-1.4-kustomize.json`)
+  - ICA hub, Practice Environment Setup (`proofs/ica-hub-practice-environment.json`, [PR #4931 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4931/checks))
   - CKA 1.5, CRDs and Operators (`proofs/cka-1.5-crds-operators.json`)
   - CKA 1.6, RBAC (`proofs/cka-1.6-rbac.json`)
   - CKA 1.7, kubeadm (`proofs/cka-1.7-kubeadm.json`)
@@ -51,6 +52,8 @@ of proof:
   - Linux System Essentials 1.2, Processes & systemd (`proofs/linux-1.2-processes-systemd.json`, [PR #4909 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4909/checks))
   - Linux Container Primitives 2.1, Linux Namespaces (`proofs/linux-2.1-namespaces.json`, [PR #4910 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4910/checks))
   - Linux Container Primitives 2.2, Control Groups (`proofs/linux-2.2-cgroups.json`, [PR #4908 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4908/checks))
+  - Linux Networking 3.1, TCP/IP Essentials (`proofs/linux-3.1-tcp-ip-essentials.json`, [PR #4911 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4911/checks))
+  - Linux Networking 3.2, DNS in Linux (`proofs/linux-3.2-dns-linux.json`, [PR #4912 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4912/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
   - Linux System Essentials 1.3, Filesystem Hierarchy (`proofs/linux-1.3-filesystem-hierarchy.json`, [PR #4878 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4878/checks))
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))
@@ -61,6 +64,7 @@ of proof:
   - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
   - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
   - CKNE 3.3, Full Mock Exam (`proofs/ckne-3.3-mock-exam-checks.json`, [PR #4861 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4861/checks))
+  - Linux System Essentials 1.4, Users & Permissions (`proofs/linux-1.4-users-permissions.json`, [PR #4919 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4919/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.

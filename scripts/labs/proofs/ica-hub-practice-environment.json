@@ -1,0 +1,96 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ica/index.md",
+  "page_sha256": "88c90526f4c84db97cfaa8a49511564a6c987a956d21647caff5d2baaf03cae5",
+  "section": "## Practice Environment Setup",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 146,
+      "lang": "bash",
+      "sha256": "5b8d508043646d941c3a3ebca06360c85dec71be924c1c7411f7ab264a90600d",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "test ! -e ~/ica-practice",
+        "! command -v istioctl",
+        "! grep -qs ica-practice ~/.kube/config"
+      ],
+      "expect_output": [
+        "istio-1.31.6-linux-amd64.tar.gz: OK\n",
+        "client version: 1.31.6"
+      ],
+      "verify": [
+        "grep -qE '^ica-practice-[0-9]+' ~/ica-practice/cluster-name"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "",
+      "line": 165,
+      "lang": "bash",
+      "sha256": "b4ed589a61a5baad308646d9cf685e69c9bd346f51bde43f2c8880b308d7f967",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -q '^ica-practice'"
+      ],
+      "verify": [
+        "kind get clusters | grep -qxF \"$(cat ~/ica-practice/cluster-name)\"",
+        "test \"$(kubectl config current-context)\" = \"kind-$(cat ~/ica-practice/cluster-name)\"",
+        "test \"$(kubectl get nodes --no-headers | wc -l)\" -eq 3",
+        "! grep -qs ica-practice ~/.kube/config"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "",
+      "line": 180,
+      "lang": "bash",
+      "sha256": "10f1ec659ec445bbeebf25df68ed046bbb3ef067032d2fd6752336bfb42a057b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "namespace/default labeled",
+        "deployment.apps/productpage-v1 created",
+        "deployment.apps/productpage-v1 condition met"
+      ],
+      "verify": [
+        "kubectl get deployment istiod -n istio-system -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -qF 1.31.6"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "",
+      "line": 190,
+      "lang": "bash",
+      "sha256": "bc797922a177a3f25035d74c2fc86a6912929fec2ed9cb5d59a0de4f0bf84878",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "2/2",
+        "No validation issues found when analyzing namespace: default."
+      ],
+      "verify": [
+        "test \"$(kubectl get pods --no-headers | wc -l)\" -eq 6",
+        "test \"$(kubectl get pods --no-headers | awk '$2 == \"2/2\" && $3 == \"Running\"' | wc -l)\" -eq 6"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "",
+      "line": 202,
+      "lang": "bash",
+      "sha256": "dbab1cfe5e40ab7f64dd2c26408ca8594948901d3eeb36bce503d5cf2d4519bd",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test ! -e ~/ica-practice",
+        "! kind get clusters 2>/dev/null | grep -q '^ica-practice'",
+        "! grep -qs ica-practice ~/.kube/config"
+      ]
+    }
+  ]
+}
