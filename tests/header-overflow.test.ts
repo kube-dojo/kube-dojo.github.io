@@ -69,3 +69,25 @@ describe('home header overflow (#2266)', () => {
     expect(header).not.toMatch(/innerWidth\s*>\s*800/);
   });
 });
+
+// The design preview's header (tests/design-e2e.mjs measures it in a browser).
+describe('the preview header (#4836)', () => {
+  const preview = readFileSync(resolve(repoRoot, 'src/design-preview/Header.astro'), 'utf8');
+  const widths = (kind: string) => [...preview.matchAll(new RegExp(`@media \\(${kind}-width: ([\\d.]+)rem\\)`, 'g'))].map(([, rem]) => Number(rem));
+
+  it('shows the links and the settings in the bar or in Menu, never in neither (defect class: a width at which a link or setting is nowhere)', () => {
+    for (const [region, shown] of [['.kd-nav', '.kd-menu'], ['.kd-right .kd-settings', '.kd-menu .kd-settings']]) {
+      const hides = (selector: string, kind: string) => widths(kind).find((rem) => mediaBlock(preview, `${kind}-width: ${rem}rem`).includes(`${selector} { display: none; }`));
+      const narrow = hides(region, 'max')!;
+      expect(narrow, region).toBeGreaterThan(0);
+      // The two rules meet without a gap: `min-width` starts 0.01rem above `max-width`.
+      expect(hides(shown, 'min'), shown).toBeCloseTo(narrow + 0.01, 5);
+    }
+  });
+
+  it('holds every setting in both places (defect class: a setting that a phone cannot reach)', () => {
+    const settings = [...preview.matchAll(/<div class="kd-settings"[\s\S]*?<\/div>/g)].map(([markup]) => markup);
+    expect(settings).toHaveLength(2);
+    for (const markup of settings) for (const one of ['<StudyMode />', '<ThemeSelect />', '<LanguageSelect />', 'kd-lang-link', '<SocialIcons />']) expect(markup).toContain(one);
+  });
+});

@@ -19,7 +19,11 @@
  * @type {Entries}
  */
 export const previewEntries = {
-  components: { PageTitle: './src/design-preview/PageTitle.astro' },
+  components: {
+    Head: './src/design-preview/Head.astro',
+    Header: './src/design-preview/Header.astro',
+    PageTitle: './src/design-preview/PageTitle.astro',
+  },
   customCss: { './src/css/custom.css': './src/design-preview/custom.css' },
   alias: [],
   routes: [
@@ -36,6 +40,14 @@ export const previewEntries = {
  * @type {Record<string, { live: string, sha256: string }>}
  */
 export const counterparts = {
+  'src/design-preview/Head.astro': {
+    live: 'src/components/Head.astro',
+    sha256: '635a7757b2031a4382a7249dedcec3b1b4aee751fe46aeae244c61a731077826',
+  },
+  'src/design-preview/Header.astro': {
+    live: 'src/components/Header.astro',
+    sha256: '1e81f28d9255de83bcf38672664360ca085528d6b09cd0a22542a6e3adb322ce',
+  },
   'src/design-preview/LabBanner.astro': {
     live: 'src/components/LabBanner.astro',
     sha256: '6509529db6acba29071517057fe6bdaa45a7be3e26f06cedd860c8e2cf82fcf2',

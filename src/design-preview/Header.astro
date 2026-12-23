@@ -1,0 +1,162 @@
+---
+/**
+ * Counterpart of src/components/Header.astro for Starlight pages and the home page, with the switch
+ * between Cloud Atlas and Kube Isles. Daily Dojo keeps the live header.
+ *
+ * Wide: links and settings in the bar. Narrower: the links move into Menu. Narrower still: the settings
+ * follow. Menu is a popover, so the browser opens and closes it, also with Escape, and returns the focus.
+ */
+import Search from 'virtual:starlight/components/Search';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
+import StudyMode from './StudyMode.astro';
+import { studyUiFor } from './study-ui';
+
+interface HeaderProps {
+  /** The home page: it is not a Starlight page, so it has no language select and no page list. */
+  standalone?: boolean;
+  langSwitchHref?: string;
+}
+
+const { standalone = false, langSwitchHref } = Astro.props as HeaderProps;
+const { pathname } = Astro.url;
+const text = studyUiFor(pathname);
+const isUk = /^\/uk(\/|$)/.test(pathname);
+const home = isUk ? '/uk/' : '/';
+
+const links: [href: string, label: string][] = isUk
+  ? [
+      [home, 'Головна'],
+      ['/uk/prerequisites/', 'Основи'],
+      ['/uk/linux/', 'Linux'],
+      ['/uk/cloud/', 'Хмара'],
+      ['/uk/ai/', 'AI'],
+      ['/uk/ai-ml-engineering/', 'AI/ML'],
+      ['/uk/k8s/', 'Сертифікації'],
+      ['/uk/platform/', 'Платформа'],
+      ['/uk/on-premises/', 'On-Premises'],
+    ]
+  : [
+      [home, 'Home'],
+      ['/prerequisites/', 'Fundamentals'],
+      ['/linux/', 'Linux'],
+      ['/cloud/', 'Cloud'],
+      ['/ai/', 'AI'],
+      ['/ai-ml-engineering/', 'AI/ML'],
+      ['/k8s/', 'Certifications'],
+      ['/platform/', 'Platform'],
+      ['/on-premises/', 'On-Premises'],
+      [DAILY_ROUTE, DAILY_FEATURE_NAME],
+    ];
+const nav = [...links, ['/k8s/releases/', 'Release Radar']].map(([href, label]) => ({
+  href,
+  label,
+  // "page" on the exact page, "true" inside that section.
+  current: pathname === href ? ('page' as const) : href !== home && pathname.startsWith(href) ? ('true' as const) : undefined,
+}));
+---
+
+<div class:list={['kd-header-shell', { 'kd-header-standalone': standalone }]}>
+  <div class="kd-topbar">
+    <a class="kd-logo" href={home}><span class="kd-logo-icon" aria-hidden="true">K</span><span class="kd-logo-text">KubeDojo</span></a>
+    <nav class="kd-nav" aria-label={text.mainNav}>
+      {nav.map(({ href, label, current }) => <a href={href} aria-current={current}>{label}</a>)}
+    </nav>
+    <div class="kd-right">
+      <div class="kd-search"><Search /></div>
+      <div class="kd-settings">
+        <StudyMode />
+        <ThemeSelect />
+        {standalone ? <a class="kd-lang-link" href={langSwitchHref} lang={isUk ? 'en' : 'uk'}>{text.otherLanguage}</a> : <LanguageSelect />}
+        <SocialIcons />
+      </div>
+      <button class="kd-menu-toggle" type="button" popovertarget="kd-menu">{text.menu}</button>
+    </div>
+  </div>
+  <div class="kd-menu" id="kd-menu" popover>
+    <nav class="kd-mobile-nav" aria-label={text.mainNav}>
+      {nav.map(({ href, label, current }) => <a href={href} aria-current={current}>{label}</a>)}
+    </nav>
+    <div class="kd-settings" role="group" aria-label={text.settings}>
+      <StudyMode />
+      <ThemeSelect />
+      {standalone ? <a class="kd-lang-link" href={langSwitchHref} lang={isUk ? 'en' : 'uk'}>{text.otherLanguage}</a> : <LanguageSelect />}
+      <SocialIcons />
+    </div>
+  </div>
+</div>
+
+<script>
+  // The keyboard focus can leave the open Menu, which would then cover what it moved to (WCAG 2.4.11).
+  document.addEventListener('focusin', (event) => {
+    const menu = document.getElementById('kd-menu');
+    const inside = event.target instanceof Element && event.target.closest('#kd-menu, .kd-menu-toggle');
+    if (!inside && menu?.matches(':popover-open')) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .kd-topbar { display: flex; align-items: center; gap: 0.75rem; height: 100%; }
+  .kd-header-shell { height: 100%; }
+  .kd-header-standalone { position: sticky; top: 0; z-index: 100; box-sizing: border-box; height: 4rem; padding-inline: 1.5rem; border-bottom: 1px solid var(--divider, var(--line)); background: var(--panel); }
+  .kd-logo { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--ink); font-size: 1.125rem; font-weight: 800; letter-spacing: -0.5px; text-decoration: none; }
+  .kd-logo-icon { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 0.4rem; background: var(--blue); color: var(--on-fill); font-size: 0.875rem; font-weight: 900; }
+  .kd-nav { display: flex; gap: 0.125rem; }
+  .kd-nav a, .kd-mobile-nav a { padding: 0.375rem 0.4375rem; border-radius: 0.375rem; color: var(--sub); font-size: 0.8125rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .kd-nav a:hover, .kd-mobile-nav a:hover { background: var(--soft); color: var(--ink); }
+  .kd-nav a[aria-current], .kd-mobile-nav a[aria-current] { background: var(--soft); color: var(--blue); font-weight: 600; }
+  .kd-right { display: flex; align-items: center; gap: 0.75rem; margin-inline-start: auto; }
+  .kd-settings { display: flex; align-items: center; gap: 0.75rem; }
+  /* Every control is at least 44 by 44 px. */
+  .kd-search :global(button[data-open-modal]) { box-sizing: border-box; justify-content: center; min-width: 2.75rem; height: 2.75rem; width: auto; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--paper); color: var(--sub); font-size: 0.8125rem; white-space: nowrap; }
+  /* The shortcut is not part of the button's name; screen readers get it from aria-keyshortcuts. */
+  .kd-search :global(button > kbd) { display: none !important; }
+  .kd-search :global(dialog) { box-sizing: border-box; }
+  .kd-settings :global(label) { color: var(--sub); }
+  /* As wide as its longest name, so that no language or theme is cut. */
+  .kd-settings :global(select) { width: auto; min-height: 2.75rem; margin-inline: 0; font-size: 0.8125rem; }
+  .kd-settings :global(a) { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; margin: 0; color: var(--sub); }
+  .kd-settings :global(a:hover) { color: var(--blue); }
+  /* Without JavaScript, which is what sets data-mode, the select cannot change the theme. */
+  :global(html:not([data-mode])) :global(starlight-theme-select) { display: none; }
+  .kd-lang-link { font-size: 0.8125rem; font-weight: 500; }
+  .kd-menu-toggle { display: none; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+  .kd-menu-toggle:hover { border-color: var(--blue); color: var(--blue); }
+
+  .kd-menu { box-sizing: border-box; position: fixed; inset: var(--kd-bar) 0 auto; width: 100%; max-height: calc(100dvh - var(--kd-bar)); margin: 0; padding: 0.75rem 1rem 1rem; border: 0; border-bottom: 1px solid var(--line); overflow-y: auto; background: var(--panel); color: var(--ink); }
+  .kd-header-shell { --kd-bar: 4rem; }
+  .kd-mobile-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.25rem; }
+  .kd-mobile-nav a { display: flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; font-size: 0.875rem; }
+  .kd-menu .kd-settings { flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+
+  @media (max-width: 94rem) {
+    .kd-nav { display: none; }
+    .kd-menu-toggle { display: inline-flex; }
+  }
+  @media (min-width: 94.01rem) {
+    .kd-menu { display: none; }
+  }
+  @media (max-width: 62rem) {
+    .kd-right .kd-settings { display: none; }
+  }
+  @media (min-width: 62.01rem) {
+    .kd-menu .kd-settings { display: none; }
+  }
+  @media (max-width: 50rem) {
+    .kd-header-shell { --kd-bar: 3.5rem; }
+    .kd-header-standalone { height: 3.5rem; padding-inline: 1rem; }
+  }
+  @media (max-width: 30rem) {
+    .kd-topbar, .kd-right { gap: 0.25rem; }
+    .kd-logo { justify-content: center; min-width: 2.75rem; }
+    /* Starlight pages also hold the button for the page list here. */
+    .kd-header-shell:not(.kd-header-standalone) .kd-logo-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  /* A low window, which is also what a high zoom gives: the header scrolls away with the page. */
+  @media (max-height: 520px) {
+    .kd-header-standalone { position: relative; }
+    .kd-menu { position: absolute; max-height: none; }
+  }
+</style>

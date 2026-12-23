@@ -1,0 +1,40 @@
+---
+/** The switch between Cloud Atlas and Kube Isles. The header shows it twice: in the bar and in Menu. */
+import { studyUiFor } from './study-ui';
+
+const text = studyUiFor(Astro.url.pathname);
+---
+
+<div class="kd-study-box">
+  <div class="kd-study" role="group" aria-label={text.studyMode}>
+    <button type="button" data-study-mode="atlas" aria-pressed="true" lang="en">{text.atlas}</button>
+    <button type="button" data-study-mode="isles" aria-pressed="false" lang="en">{text.isles}</button>
+  </div>
+  <p class="kd-study-alert" role="alert" data-study-alert={text.notSaved}></p>
+</div>
+
+<style>
+  .kd-study { display: inline-flex; border: 1px solid var(--line); border-radius: 0.5rem; overflow: clip; background: var(--paper); }
+  /* Without JavaScript the switch cannot work. */
+  :global(html:not([data-mode])) .kd-study { display: none; }
+  .kd-study button { min-height: 2.75rem; padding: 0 0.625rem; border: 0; background: transparent; color: var(--sub); font: inherit; font-size: 0.75rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .kd-study button:focus-visible { outline-offset: -4px; }
+  .kd-study button:hover { background: var(--soft); color: var(--deep); }
+  /* The page's own mark, set before the first paint; aria-pressed follows when the script has loaded. */
+  :global([data-mode='atlas']) .kd-study [data-study-mode='atlas'],
+  :global([data-mode='isles']) .kd-study [data-study-mode='isles'] { background: var(--blue); color: var(--on-fill); }
+  /* Beside each copy of the switch, because an open Menu covers everything outside it. */
+  .kd-study-box { position: relative; }
+  .kd-study-alert { position: absolute; top: calc(100% + 0.75rem); left: 0; width: 20rem; margin: 0; padding: 0.625rem 0.875rem; box-sizing: border-box; border: 1px solid var(--warn-bd); border-radius: 0.5rem; background: var(--warn-bg); color: var(--warn-fg); font-size: 0.875rem; }
+  :global(.kd-menu) .kd-study-alert { position: static; width: auto; max-width: 20rem; margin-top: 0.5rem; }
+  .kd-study-alert:empty { display: none; }
+  @media (forced-colors: active) {
+    :global([data-mode='atlas']) .kd-study [data-study-mode='atlas'],
+    :global([data-mode='isles']) .kd-study [data-study-mode='isles'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  }
+</style>
+
+<script>
+  import { initStudyMode } from './study-mode';
+  initStudyMode();
+</script>
