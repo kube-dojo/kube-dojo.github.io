@@ -85,6 +85,17 @@ OFFICIAL = {
         pass_mark=75,
         questions="60",
     ),
+    "lfcs": Exam(
+        {
+            "Operations Deployment": 25,
+            "Networking": 25,
+            "Storage": 20,
+            "Essential Commands": 20,
+            "Users and Groups": 10,
+        },
+        pass_mark=67,
+        questions="17-20",
+    ),
 }
 
 
