@@ -44,7 +44,7 @@ The lab in this module runs on kind, so some of its steps exist only to imitate 
 |---|---|---|
 | `docker exec <node> ...` | kind's way to run a command on a node, because a kind node is a container | `ssh <host>`, then `sudo -i` where the task needs root, following [Part 0](/k8s/ckne/part0-exam-readiness/) and the LF Important Instructions |
 | The `svclab` and `svclab_helm` helpers | Wrappers that pin this run's kubeconfig and context; `svclab` also sets the namespace | Plain `kubectl`, or its alias `k`, on the host you reach with `ssh` |
-| Envoy Gateway as the Gateway API controller | Illustrative tooling: one implementation of the Gateway API, chosen because it installs in one Helm command | Whatever controller the task's cluster runs; the `Gateway`, `HTTPRoute` and `ReferenceGrant` objects and their status conditions are the same |
+| Envoy Gateway as the Gateway API controller | Illustrative tooling: one implementation of the Gateway API, chosen because it installs in one Helm command | Whatever controller the task's cluster runs; the `Gateway`, `HTTPRoute` and `ReferenceGrant` objects are the same, and a `Gateway` and a route report the same standard conditions |
 | A second CoreDNS Pod playing a company DNS server | Lab scaffolding, so the stub domain has something to forward to | Lab only |
 | A `CiliumLoadBalancerIPPool` | Lab scaffolding, so `LoadBalancer` Services get an address on a laptop | A cloud load balancer, MetalLB or Cilium LB IPAM, as the task's cluster provides |
 | `nicolaka/netshoot` and `agnhost` Pods | Illustrative tooling: `dig` and `curl` in a client, and a backend that answers with its own name | Whatever the task's Pods and nodes provide |
