@@ -286,7 +286,7 @@ So far, root was the exception that passes every gate. Linux divides this power 
 | `CAP_SETUID`, `CAP_SETGID` | Takes on another identity | One step to UID 0 |
 | `CAP_SYS_ADMIN` | Mounts filesystems and much more | So broad that the manual page warns against it; treat it as root |
 
-A process has several sets of capabilities. Three matter for daily work. The **effective** set holds what the kernel checks now. The **bounding** set is the upper limit of what the process can ever get. The **ambient** set is passed on to ordinary programs that the process starts. Look at them, and at the programs that carry a capability in their file:
+A process has several sets of capabilities. Three matter for daily work. The **effective** set holds what the kernel checks now. The **bounding** set limits what the process can gain when it starts another program. The **ambient** set is passed on to ordinary programs that the process starts. Look at them, and at the programs that carry a capability in their file:
 
 ```bash
 getcap -r /usr/bin /usr/sbin 2>/dev/null
@@ -602,7 +602,7 @@ fi
 | `kdsvc` | A service account | None at first |
 | `kdeve` | A user who must not see anything | None |
 
-Run a command as one of them with `sudo -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup: if `ls /srv/kd-lab.created` does not find the file, run the setup first, because the clean-up looks for this file. If you stop in the middle or lose the terminal, run Clean Up and start again from here.
+Run a command as one of them with `sudo -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup: if `ls /srv/kd-lab.created` does not find the file, run the setup first, because the clean-up looks for this file. If you stop in the middle, lose the terminal, or want to repeat a task, run Clean Up and start again from here. A task does not write anything if this setup did not run, or if its directory exists already.
 
 ### Task 1: The Service That Still Cannot Read
 
@@ -612,8 +612,10 @@ The service `kd-report` runs as `kdsvc` and must read `/srv/kd-lab/report/plan.t
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-sudo mkdir -m 755 /srv/kd-lab/report
-sudo tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF'
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/report; then
+  sudo tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF'
 #!/bin/bash
 while true; do
   if cat /srv/kd-lab/report/plan.txt > /dev/null 2>&1; then
@@ -624,12 +626,13 @@ while true; do
   sleep 1
 done
 EOF
-sudo chmod 755 /srv/kd-lab/report/run.sh
-echo "the plan" | sudo tee /srv/kd-lab/report/plan.txt > /dev/null
-sudo chown root:kdreports /srv/kd-lab/report/plan.txt
-sudo chmod 640 /srv/kd-lab/report/plan.txt
-[ -e /srv/kd-lab.created ] && sudo systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
-sudo usermod -aG kdreports kdsvc
+  sudo chmod 755 /srv/kd-lab/report/run.sh
+  echo "the plan" | sudo tee /srv/kd-lab/report/plan.txt > /dev/null
+  sudo chown root:kdreports /srv/kd-lab/report/plan.txt
+  sudo chmod 640 /srv/kd-lab/report/plan.txt
+  sudo systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
+  sudo usermod -aG kdreports kdsvc
+fi
 ```
 </details>
 
@@ -687,19 +690,22 @@ The account `kdamy` must be able to read three files. Each attempt ends with the
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-sudo mkdir -m 755 /srv/kd-lab/cases
-set -- $(shuf -e 1 2 3)
-for c in a b c; do
-  dir=/srv/kd-lab/cases/$c/data
-  sudo mkdir -m 755 "/srv/kd-lab/cases/$c" "$dir"
-  echo "content of $c" | sudo tee "$dir/file.txt" > /dev/null
-  case $1 in
-    1) sudo chmod 644 "$dir/file.txt"; sudo chmod 750 "$dir" ;;
-    2) sudo setfacl -m u:kdamy:r "$dir/file.txt"; sudo chmod 600 "$dir/file.txt" ;;
-    3) sudo chown kdamy:kdteam "$dir/file.txt"; sudo chmod 040 "$dir/file.txt" ;;
-  esac
-  shift
-done
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/cases; then
+  set -- $(shuf -e 1 2 3)
+  for c in a b c; do
+    dir=/srv/kd-lab/cases/$c/data
+    sudo mkdir -m 755 "/srv/kd-lab/cases/$c" "$dir"
+    echo "content of $c" | sudo tee "$dir/file.txt" > /dev/null
+    case $1 in
+      1) sudo chmod 644 "$dir/file.txt"; sudo chmod 750 "$dir" ;;
+      2) sudo setfacl -m u:kdamy:r "$dir/file.txt"; sudo chmod 600 "$dir/file.txt" ;;
+      3) sudo chown kdamy:kdteam "$dir/file.txt"; sudo chmod 040 "$dir/file.txt" ;;
+    esac
+    shift
+  done
+fi
 ```
 </details>
 
@@ -746,17 +752,21 @@ Your order differs, but you find these three:
 Opening the directory with `chmod 755` would also help `kdamy`. But the file is `644`, so `kdeve` could read it as well. These commands apply each repair to the case whose evidence asks for it:
 
 ```bash
-for c in a b c; do
-  dir=/srv/kd-lab/cases/$c/data
-  f=$dir/file.txt
-  if ! sudo -u kdamy test -x "$dir"; then
-    sudo chgrp kdteam "$dir"
-  elif sudo getfacl -p "$f" | grep -q '^user:kdamy:.*#effective:---'; then
-    sudo setfacl -m m::r "$f"
-  else
-    sudo chmod u+r "$f"
-  fi
-done
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  for c in a b c; do
+    dir=/srv/kd-lab/cases/$c/data
+    f=$dir/file.txt
+    if ! sudo -u kdamy test -x "$dir"; then
+      sudo chgrp kdteam "$dir"
+    elif sudo getfacl -p "$f" | grep -q '^user:kdamy:.*#effective:---'; then
+      sudo setfacl -m m::r "$f"
+    else
+      sudo chmod u+r "$f"
+    fi
+  done
+fi
 ```
 </details>
 
@@ -798,9 +808,12 @@ Two requirements are about files that do not exist yet. Only one of the tools in
 A plain `2770` directory misses the first two requirements. With `umask 077`, a new file gets mode `600`, so the colleague is refused. And `kdsvc` is not in the team, so it cannot enter. A default ACL solves both:
 
 ```bash
-sudo install -d -o root -g kdteam -m 2770 /srv/kd-lab/share
-sudo setfacl -m u:kdsvc:rx,d:g::rwx,d:u:kdsvc:rx,d:o::- /srv/kd-lab/share
-getfacl -p /srv/kd-lab/share
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo install -d -o root -g kdteam -m 2770 /srv/kd-lab/share; then
+  sudo setfacl -m u:kdsvc:rx,d:g::rwx,d:u:kdsvc:rx,d:o::- /srv/kd-lab/share
+  getfacl -p /srv/kd-lab/share
+fi
 ```
 
 | Part | Reason |
@@ -847,9 +860,12 @@ Read a `FAIL` line as a question. If a member cannot change the file of the othe
 `kdsvc` needs a small network listener on port 81. Somebody suggests `sudo`. You start with a copy of `nc`, a program that has no special right:
 
 ```bash
-sudo mkdir -m 755 /srv/kd-lab/bin
-sudo install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen
-sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/bin; then
+  sudo install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen
+  sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true
+fi
 ```
 
 It prints `Permission denied`, because the port is privileged.
@@ -868,10 +884,14 @@ A file capability works for everybody who may start the file, so you also need t
 `kdsvc` is in `kdreports` since Task 1, so this group may start the program and nobody else. The capability comes last, because a change of owner or group removes it:
 
 ```bash
-sudo chgrp kdreports /srv/kd-lab/bin/listen
-sudo chmod 750 /srv/kd-lab/bin/listen
-sudo setcap cap_net_bind_service=ep /srv/kd-lab/bin/listen
-sudo getcap /srv/kd-lab/bin/listen
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  sudo chgrp kdreports /srv/kd-lab/bin/listen
+  sudo chmod 750 /srv/kd-lab/bin/listen
+  sudo setcap cap_net_bind_service=ep /srv/kd-lab/bin/listen
+  sudo getcap /srv/kd-lab/bin/listen
+fi
 ```
 
 For a real service, `AmbientCapabilities=` in its unit is usually better: the file stays an ordinary file, and an update that replaces it cannot lose the right.
@@ -1023,12 +1043,14 @@ EOF
 <details>
 <summary>Check: open it when you have your own test plan and your repair</summary>
 
-The four answers must be `refused`, `accepted`, `refused`, `accepted`.
+The five answers must be `refused`, `accepted`, `accepted`, `refused`, `accepted`.
 
 ```bash
 unlock
 echo "wrong once:            $(try wrong)"
 echo "right:                 $(try "$kd_password")"
+for i in 1 2; do try wrong > /dev/null; done
+echo "right after 2 wrong:   $(try "$kd_password")"
 for i in 1 2 3; do try wrong > /dev/null; done
 echo "right after 3 wrong:   $(try "$kd_password")"
 unlock
@@ -1045,7 +1067,14 @@ This task needs Docker, [`kind`](https://kind.sigs.k8s.io/), and `kubectl`. With
 A team wants to listen on port 80 in a Pod that does not run as root. Read the manifest and predict before you run it: which groups does the process have, who owns the file `/data/ok`, and which capabilities are in the **effective** set?
 
 ```bash
-kind create cluster --name kd-perms --wait 120s
+if kind get clusters 2>/dev/null | grep -qx kd-perms; then
+  echo "STOP: a cluster kd-perms exists already. Do not go on with this task."
+else
+  kind create cluster --name kd-perms --wait 120s
+fi
+```
+
+```bash
 kubectl --context kind-kd-perms apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -1085,8 +1114,8 @@ kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data
 
 - `id` reports user `10001`, group `10001`, and the extra group `20001` from `fsGroup`. There is no name, because the image has no account with this number; the kernel does not need one.
 - The file belongs to the group `20001`. `ls -ld /data` shows an `s`: Kubernetes prepared the volume like the shared directory of Task 3.
-- `CapEff` is zero, although the manifest adds a capability. It appears only in `CapBnd`, the upper limit. `NoNewPrivs: 1` comes from `allowPrivilegeEscalation: false` and closes the way through a file capability.
-- The last line decides whether the Pod can use port 80. With containerd 2.0 or later it is `0`, so every process in the Pod may use every port. The line `add:` can go.
+- `CapEff` is zero, although the manifest adds a capability. It appears only in `CapBnd`, the bounding set, which limits and does not grant. `NoNewPrivs: 1` comes from `allowPrivilegeEscalation: false` and closes the way through a file capability.
+- The last line decides whether the Pod can use port 80. With the default settings of containerd 2.0 or later it is `0`, so every process in the Pod may use every port. The line `add:` can go.
 </details>
 
 **Goal:** The Pod must also work on a node whose runtime keeps the usual limit of 1024. Change the manifest so that the application listens on port 80 and answers `hello`, still as user `10001`, without any capability and without root. Write down the lines that you change before you open the solution.
