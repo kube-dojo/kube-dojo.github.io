@@ -4,6 +4,7 @@ import { transform } from '@astrojs/compiler-rs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { createServer } from 'vite';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parse } from 'yaml';
 import {
   LAB_STORAGE_KEY,
   exportProgress,
@@ -168,6 +169,9 @@ describe('merging a backup', () => {
 
 describe('the lab banner', () => {
   const html: Record<string, string> = {};
+  const LESSONS = ['k8s/cka/part2-workloads-scheduling/module-2.1-pods.md', 'k8s/ckad/part2-deployment/module-2.3-kustomize.md'];
+  /** The lab of a real lesson, as its English (`''`) or Ukrainian (`'uk/'`) page gives it. */
+  const labOf = (locale: string, lesson: string) => parse(readFileSync(resolve(import.meta.dirname, '../src/content/docs', locale, lesson), 'utf8').split(/^---$/m)[1]).lab;
 
   // The real markup of LabBanner.astro, compiled the way Astro does it, without its style and script.
   beforeAll(async () => {
@@ -193,9 +197,10 @@ describe('the lab banner', () => {
     try {
       const { default: LabBanner } = await server.ssrLoadModule(resolve(import.meta.dirname, '../src/design-preview/LabBanner.astro'));
       const container = await AstroContainer.create();
-      const props = { id: LAB, url: 'https://killercoda.com/kubedojo/scenario/cka-2.1-pods', duration: '40-50 minutes', difficulty: 'advanced', environment: 'kubernetes' };
-      for (const locale of ['', 'uk/']) {
-        html[locale] = await container.renderToString(LabBanner, { props, request: new Request(`https://kube-dojo.github.io/${locale}k8s/`) });
+      for (const lesson of LESSONS) {
+        for (const locale of ['', 'uk/']) {
+          html[locale + lesson] = await container.renderToString(LabBanner, { props: { ...labOf(locale, lesson), id: LAB }, request: new Request(`https://kube-dojo.github.io/${locale}k8s/`) });
+        }
       }
     } finally {
       await server.close();
@@ -205,8 +210,8 @@ describe('the lab banner', () => {
   const banner = () => document.querySelector<HTMLElement>('[data-lab-banner]')!;
   const find = (selector: string) => banner().querySelector<HTMLElement>(selector)!;
   // Only the banner: its script stays out, because the test calls the script's function itself.
-  const open = (locale = '') => {
-    document.body.replaceChildren(new DOMParser().parseFromString(html[locale], 'text/html').querySelector('[data-lab-banner]')!);
+  const open = (locale = '', lesson = LESSONS[0]) => {
+    document.body.replaceChildren(new DOMParser().parseFromString(html[locale + lesson], 'text/html').querySelector('[data-lab-banner]')!);
     initLabBanners();
   };
   const press = (selector: string) => { find(selector).focus(); find(selector).click(); };
@@ -255,6 +260,36 @@ describe('the lab banner', () => {
     expect(seen().state).not.toBe(old.state);
   });
 
+  it('counts a middle click as opening the lab, and a right click not (defect class: an opened lab that stays "not started")', () => {
+    open();
+    const click = (button: number) => find('[data-lab-launch]').dispatchEvent(new MouseEvent('auxclick', { button, bubbles: true, cancelable: true }));
+    click(2);
+    expect(seen()).toEqual(NEW);
+    expect(click(1)).toBe(true); // Not cancelled: the browser still opens the lab.
+    expect(seen()).toEqual(STARTED);
+    expect(status()).toBe('started');
+  });
+
+  it('keeps the alert of a failed save until this lab changes (defect class: a lost mark whose message disappears)', () => {
+    const otherTab = (change: () => unknown) => {
+      storage.setItem.mockImplementation((_key, value) => { saved = value; });
+      change();
+      window.dispatchEvent(Object.assign(new Event('storage'), { key: LAB_STORAGE_KEY }));
+    };
+    markStarted(LAB);
+    markCompleted('other');
+    open();
+    storage.setItem.mockImplementation(full);
+    press('[data-lab-complete]');
+    const failed = { ...STARTED, alert: expect.stringContaining('not saved') };
+    otherTab(() => undoCompleted('other'));
+    expect(seen()).toEqual(failed);
+    press('[data-lab-launch]'); // Opens the lab again; there is nothing to save.
+    expect(seen()).toEqual(failed);
+    otherTab(() => markCompleted(LAB));
+    expect(seen()).toEqual(COMPLETED);
+  });
+
   it.each([
     ['blocked storage', () => { storage.getItem.mockImplementation(blocked); }, 'does not let the site save'],
     ['an unreadable record', () => { saved = '{'; }, 'cannot be read'],
@@ -274,19 +309,44 @@ describe('the lab banner', () => {
     expect(seen()).toEqual(NEW);
   });
 
-  it('has the same parts in both languages, and only Ukrainian text on a Ukrainian page (defect class: English text on a Ukrainian page)', () => {
-    const texts = (locale: string) => {
-      open(locale);
-      const walker = document.createTreeWalker(banner(), NodeFilter.SHOW_TEXT);
-      const found: string[] = [];
-      while (walker.nextNode()) if (walker.currentNode.textContent!.trim()) found.push(walker.currentNode.textContent!.trim());
-      const messages = ['write-failed', 'unavailable', 'invalid'].map((name) => find('[role="alert"]').getAttribute(`data-${name}`)!);
-      return [...found, banner().getAttribute('aria-label')!, ...messages];
+  /** The parts of the banner that a learner can see now, by name. */
+  const parts = () => {
+    const visible = (selector: string) => [...banner().querySelectorAll<HTMLElement>(selector)].filter((part) => !part.hidden).map((part) => {
+      const copy = part.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[hidden]').forEach((hidden) => hidden.remove());
+      return copy.textContent!.replace(/\s+/g, ' ').trim();
+    }).filter(Boolean);
+    const selectors = { title: '.kd-lab-title', state: '[role="status"]', facts: 'li', launch: '[data-lab-launch]', complete: '[data-lab-complete]', undo: '[data-lab-undo]', alert: '[role="alert"]', note: '.kd-lab-note' };
+    const found = new Map([['label', [banner().getAttribute('aria-label')!]]]);
+    for (const [name, selector] of Object.entries(selectors)) if (visible(selector).length > 0) found.set(name, visible(selector));
+    return found;
+  };
+
+  it.each([
+    ['before launch', () => {}, ''],
+    ['in progress', () => { markStarted(LAB); }, ''],
+    ['completed', () => { markCompleted(LAB); }, ''],
+    ['after a failed save', () => { storage.setItem.mockImplementation(full); }, '[data-lab-launch]'],
+    ['with blocked storage', () => { storage.getItem.mockImplementation(blocked); }, ''],
+    ['with an unreadable record', () => { saved = '{'; }, ''],
+  ])('%s, shows the same parts in both languages, each in its own language (defect class: English text on a Ukrainian page)', (_name, prepare, button) => {
+    prepare();
+    const [en, uk] = ['', 'uk/'].map((locale) => { open(locale); if (button) press(button); return parts(); });
+    expect([...uk.keys()]).toEqual([...en.keys()]);
+    expect([...uk.values()].flat().filter((text) => /[a-z]/i.test(text.replace(/Killercoda|Kubernetes/g, '')))).toEqual([]);
+    expect([...en.values()].flat().filter((text) => /[а-яіїєґ]/i.test(text))).toEqual([]);
+  });
+
+  it.each(LESSONS)('gives the same facts about the lab of %s in both languages (defect class: two durations for one lab)', (lesson) => {
+    const ukrainian: Record<string, string> = {
+      'Kubernetes cluster': 'Кластер Kubernetes',
+      'Beginner level': 'Початковий рівень',
+      'Intermediate level': 'Середній рівень',
+      'Advanced level': 'Високий рівень',
     };
-    const [en, uk] = [texts(''), texts('uk/')];
-    expect(uk).toHaveLength(en.length);
-    expect(uk.filter((text) => /[a-z]/i.test(text.replace(/Killercoda|Kubernetes/g, '')))).toEqual([]);
-    expect(en.filter((text) => /[а-яіїєґ]/i.test(text))).toEqual([]);
-    expect(uk).toContain('40-50 хв');
+    const [en, uk] = ['', 'uk/'].map((locale) => { open(locale, lesson); return parts().get('facts')!; });
+    expect(en).toHaveLength(3);
+    expect(uk).toEqual(en.map((fact) => ukrainian[fact] ?? fact.replace(/\bmin(utes)?\b/, 'хв')));
+    expect(labOf('uk/', lesson).id).toBe(labOf('', lesson).id);
   });
 });
