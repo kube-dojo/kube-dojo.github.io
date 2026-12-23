@@ -300,11 +300,20 @@ Dec 23 02:38:08 lab kernel: Memory cgroup out of memory: Killed process 18608 (p
 
 `Memory cgroup out of memory` means that a group reached its limit. The machine as a whole may have had plenty of free memory. Without the words `Memory cgroup`, the line means that the whole machine ran out.
 
-The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. It counts every kill, [whichever limit caused it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): the limit of this group, the limit of a parent, or the end of the machine's memory. The counter tells you who was killed, and the kernel log tells you which limit was reached. The line before the one above contains `oom_memcg=` with the path of that group:
+The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. It counts every kill, [whichever limit caused it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): the limit of this group, the limit of a parent, or the end of the machine's memory. The counter tells you that a process of this group was killed. The kernel log tells you which limit was reached. For each kill it has one record that names both sides:
 
 ```bash
-sudo journalctl -k -g 'oom_memcg=' -n 1 --no-pager | grep -o 'oom_memcg=[^,]*'
+sudo journalctl -k -g 'oom-kill:' -n 1 --no-pager |
+  grep -oE '(oom_memcg=[^,]*|global_oom),task_memcg=[^,]*,task=[^,]*,pid=[0-9]+'
 ```
+
+```text
+oom_memcg=/system.slice/run-u23.service,task_memcg=/system.slice/run-u23.service,task=python3,pid=18608
+```
+
+`task_memcg` is the group of the process that was killed, and the PID is the one from the line above. `oom_memcg` is the group whose limit was reached. Here both are the same. If `oom_memcg` is a parent, the limit of that parent decided. If the record says `global_oom` in its place, the whole machine ran out of memory.
+
+This command prints only the last kill. In an incident there may be several, so give `journalctl` the time with `--since` and `--until`, leave out `-n 1`, and take the record whose `task_memcg` is the path of your workload. If there is none, you do not know the limit yet.
 
 The counter disappears with the group, so read it while the service still exists. The log stays.
 
@@ -376,7 +385,9 @@ Read it from top to bottom. The group used about one second of CPU time in five 
 
 `nr_throttled` alone is only a count since the group was created. Read it twice, a few seconds apart, and compare it with `nr_periods`. If the group was throttled in most of the new periods, and answers are slow at the same time, the quota is a likely cause.
 
-The counter belongs to the group that has the quota. If the quota of a **parent** is used up, [the child must wait too](https://docs.kernel.org/scheduler/sched-bwc.html#hierarchical-considerations), even if it has no quota or has some budget left. Its own `nr_throttled` can stay at 0 all the time: on the test machine, a parent with a quota of 20 % was throttled in 60 of 60 periods, and its busy child counted none. So before you exclude throttling, read `cpu.stat` in every directory up to the root, as you do for limits.
+The counter belongs to the group that has the quota. If the quota of a **parent** is used up, [the child must wait too](https://docs.kernel.org/scheduler/sched-bwc.html#hierarchical-considerations), even if it has no quota or has some budget left. Its own `nr_throttled` can stay at 0 all the time: on the test machine, a parent with a quota of 20 % was throttled in 60 of 60 periods, and its busy child counted none.
+
+A counter of a parent shows only that the shared budget was used up, perhaps by a neighbor. Whether your service had to wait shows the file [`cpu.pressure`](https://docs.kernel.org/accounting/psi.html) in its own group: the number after `total=` grows while its processes want the CPU and do not get it. If it stands still while the service is slow, the service waits for something else. So before you exclude throttling, read `cpu.stat` in every directory up to the root, as you do for limits.
 
 > **Pause and predict:** A batch job runs alone on a machine at night. You want it to finish early, but it must not disturb the web server during the day. Do you give it a quota or a weight?
 
@@ -479,13 +490,15 @@ Kubernetes also puts every Pod into a [quality of service class](https://kuberne
 
 ### Optional Worked Example: Read the Files of a Pod
 
-This part needs a cluster. Without one, read the output and continue with section 8. If you have Docker, `kubectl` and `kind`, create a cluster of its own for this example. Skip the command if you use a cluster that already exists:
+This part creates a cluster of its own, and it needs Docker, `kubectl` and `kind`. Do not use a cluster that already exists. Without these tools, read the output and continue with section 8.
 
 ```bash
-kind create cluster --name cgroup-demo --wait 120s
+kind create cluster --name kubedojo-cgroups --wait 120s
 ```
 
-Save this as `cgroup-demo.yaml`:
+If `kind` answers that nodes already exist for this name, you probably stopped in the middle of an earlier attempt. Run the removal at the end of this example, and create the cluster again. All commands below name the cluster with `--context`, so they cannot reach another one.
+
+Save this as `kubedojo-cgroups.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -518,10 +531,9 @@ spec:
 A container on a v2 node sees its own cgroup as `/sys/fs/cgroup`, so you can read the limits from inside:
 
 ```bash
-kubectl create namespace cgroup-demo
-kubectl apply -n cgroup-demo -f cgroup-demo.yaml
-kubectl wait -n cgroup-demo --for=condition=Ready pod/app --timeout=120s
-kubectl exec -n cgroup-demo app -- sh -c 'cd /sys/fs/cgroup && head memory.max cpu.max cpu.weight'
+kubectl --context kind-kubedojo-cgroups apply -f kubedojo-cgroups.yaml
+kubectl --context kind-kubedojo-cgroups wait --for=condition=Ready pod/app --timeout=120s
+kubectl --context kind-kubedojo-cgroups exec app -- sh -c 'cd /sys/fs/cgroup && head memory.max cpu.max cpu.weight'
 ```
 
 ```text
@@ -538,8 +550,8 @@ kubectl exec -n cgroup-demo app -- sh -c 'cd /sys/fs/cgroup && head memory.max c
 The second Pod shows the kill as Kubernetes reports it:
 
 ```bash
-kubectl wait -n cgroup-demo --for=jsonpath='{.status.phase}'=Failed pod/hungry --timeout=120s
-kubectl get pod -n cgroup-demo hungry \
+kubectl --context kind-kubedojo-cgroups wait --for=jsonpath='{.status.phase}'=Failed pod/hungry --timeout=120s
+kubectl --context kind-kubedojo-cgroups get pod hungry \
   -o jsonpath='{.status.containerStatuses[0].state.terminated.reason} {.status.containerStatuses[0].state.terminated.exitCode} {.status.qosClass}{"\n"}'
 ```
 
@@ -552,17 +564,11 @@ PID=$(pgrep -x -f 'sleep 4242')
 cat "/proc/$PID/cgroup"
 ```
 
-The long path contains the slices from the diagram, with `kubelet` in front of the names, because `kind` puts its Pods below a group of their own. When you are done, or if you stopped somewhere in this example, remove it. In a cluster that existed before, delete only the namespace:
+The long path contains the slices from the diagram, with `kubelet` in front of the names, because `kind` puts its Pods below a group of their own. When you are done, or if you stopped somewhere in this example, remove the cluster and the file. Both commands also work a second time:
 
 ```bash
-kubectl delete namespace cgroup-demo --ignore-not-found
-rm -f cgroup-demo.yaml
-```
-
-If you created the cluster for this example, delete it as well. The command names the cluster, so it does not touch any other, and it does no harm if the cluster is already gone:
-
-```bash
-kind delete cluster --name cgroup-demo
+kind delete cluster --name kubedojo-cgroups
+rm -f kubedojo-cgroups.yaml
 ```
 
 ## 8. Patterns, Anti-Patterns and Decisions
@@ -594,12 +600,14 @@ flowchart TD
     Symptom["A workload misbehaves"] --> Schedule{"Pod pending?"}
     Schedule -->|Yes| Request["Compare requests with free capacity"]
     Schedule -->|No| Killed{"Did it end<br/>without an error?"}
-    Killed -->|"OOMKilled, or oom_kill grows"| Boundary{"Kernel log: does it<br/>name an oom_memcg?"}
-    Boundary -->|"Yes"| MemFiles["The limit of that group, its own or a parent:<br/>memory.max, memory.peak, memory.stat"]
-    Boundary -->|"No, the machine ran out"| NodeMem["Not a cgroup limit:<br/>find what filled the machine"]
+    Killed -->|"OOMKilled, or oom_kill grows"| Boundary{"What does the kernel's record<br/>of this kill say?"}
+    Boundary -->|"oom_memcg"| MemFiles["The limit of that group, its own or a parent:<br/>memory.max, memory.peak, memory.stat"]
+    Boundary -->|"global_oom"| NodeMem["Not a cgroup limit:<br/>find what filled the machine"]
     Killed -->|"Evicted"| QoS["Node was full:<br/>compare use with the memory request"]
     Killed -->|No| CPU{"Slow while nr_throttled grows<br/>in the group or in any parent?"}
-    CPU -->|Yes| CPUFiles["The CPU quota of the group<br/>whose counter grows: cpu.max"]
+    CPU -->|Yes| CPUFiles["Candidate: the quota of that group.<br/>Does cpu.pressure of the workload<br/>grow at the same time?"]
+    CPUFiles -->|Yes| CPUFix["Decide about cpu.max of that group"]
+    CPUFiles -->|No| Other
     CPU -->|"No, at no level"| Refused{"Cannot start<br/>processes or threads?"}
     Refused -->|"Yes, pids.events max grows"| Pids["Process limit: pids.max"]
     Refused -->|No| Other["Probably not a cgroup limit:<br/>application, network, disk"]
@@ -607,9 +615,9 @@ flowchart TD
 
 | Change | Choose it when | Price |
 |--------|----------------|-------|
-| Raise a memory limit | The kernel log names the group of this limit, and the use is legitimate | Fewer workloads fit on a node; a leak is hidden for longer |
+| Raise a memory limit | The kernel's record of the kill names the group of this limit, and the use is legitimate | Fewer workloads fit on a node; a leak is hidden for longer |
 | Raise the memory request | The workload normally uses more than its request | The scheduler reserves more, so you may need more nodes |
-| Remove or raise the CPU limit | Throttling and slow answers occur together | The workload can take spare CPU time from others |
+| Remove or raise the CPU limit | Throttling, waiting in `cpu.pressure` and slow answers occur together | The workload can take spare CPU time from others |
 | Keep the CPU limit | The amount itself matters | Pauses under load |
 | Raise the process limit | `pids.events` grows, and the number of threads is intended | A runaway program does more damage before it stops |
 | Change the program | `memory.stat` or a profile shows waste | Takes development time, but removes the cause |
@@ -627,7 +635,7 @@ flowchart TD
 |---------|----------------|---------------|
 | Reading only the group of the service | Its file shows a comfortable number | Climb to the root and take the tightest limit |
 | Taking `memory.current` near the limit for a leak | The number includes file cache | Read `anon` and `shmem` in `memory.stat` |
-| Raising the memory limit after every lost Pod | "Pod gone" looks like one problem | Tell `OOMKilled` from `Evicted`, and for a kill read `oom_memcg` in the kernel log |
+| Raising the memory limit after every lost Pod | "Pod gone" looks like one problem | Tell `OOMKilled` from `Evicted`, and for a kill find its record in the kernel log |
 | Blaming the network because the node is idle | A quota also acts on an idle machine | Compare `nr_throttled` with `nr_periods`, in the group and in its parents |
 | Treating `Resource temporarily unavailable` as a lack of memory | The message is vague | Read `pids.events` |
 | Using `set-property` without `--runtime` in an incident | It looks like a temporary change | Add `--runtime`, or put the setting into the unit and document it |
@@ -645,7 +653,7 @@ It does not help. The Pod is 2Gi below its limit, so no OOM kill in its own grou
 <details>
 <summary>An API runs eight busy worker threads. Its Pod has <code>limits.cpu: "2"</code> on a node with 16 CPUs, of which 70 % are idle. Some answers take 80 ms longer than usual. Can the CPU limit cause this? Calculate it, and name the evidence that would refute you.</summary>
 
-Yes. The limit allows 200 ms of CPU time in each period of 100 ms. Eight busy threads use 8 ms of CPU time in each millisecond, so the budget is gone after 25 ms. Then the whole group waits for up to 75 ms. A request that arrives in this pause gets its answer that much later. The idle CPUs do not help, because the budget belongs to the group and not to the machine. The evidence is `cpu.stat` of the container. If `nr_throttled` does not grow there while the slow answers occur, the limit of this container is not the cause; then read the groups above it, because a parent with a quota pauses it as well. If no level counts pauses, throttling is excluded. If the counter of the container grows with nearly every period, raise or remove the limit, or start fewer worker threads.
+Yes. The limit allows 200 ms of CPU time in each period of 100 ms. Eight busy threads use 8 ms of CPU time in each millisecond, so the budget is gone after 25 ms. Then the whole group waits for up to 75 ms. A request that arrives in this pause gets its answer that much later. The idle CPUs do not help, because the budget belongs to the group and not to the machine. The evidence is `cpu.stat` of the container. If `nr_throttled` does not grow there while the slow answers occur, the limit of this container is not the cause; then read the groups above it, because a parent with a quota pauses it as well. If a parent counts pauses, `cpu.pressure` of the container shows whether it had to wait. If no level counts pauses, throttling is excluded. If the counter of the container grows with nearly every period, raise or remove the limit, or start fewer worker threads.
 </details>
 
 <details>
@@ -779,10 +787,11 @@ sudo systemd-run --wait --collect --slice=cglab-team-web.slice \
 The result is `oom-kill`, although 200 MB is only half of the limit of that service.
 </details>
 
-**Check:** the kernel log names two groups. `oom_memcg` is the group whose limit was reached, and `task_memcg` is the group of the process that was killed.
+**Check:** read the kernel's record of this kill, as in section 4. `task_memcg` must end with the name that `systemd-run` printed after `Running as unit`; then you have the right record.
 
 ```bash
-sudo journalctl -k -g 'oom_memcg' -n 1 --no-pager | grep -o 'oom_memcg=[^,]*,task_memcg=[^,]*'
+sudo journalctl -k -g 'oom-kill:' -n 1 --no-pager |
+  grep -oE '(oom_memcg=[^,]*|global_oom),task_memcg=[^,]*,task=[^,]*,pid=[0-9]+'
 ```
 
 If `oom_memcg` is the directory that you named, your answer is proved. If it is another one, climb the tree again. If nothing is printed, the experiment did not reach a limit: check in which slice you started it, and that it asks for more memory than the limit that you found. Newer versions of systemd can do the climbing for you: from version 256, the property `EffectiveMemoryMax` shows the tightest limit.
