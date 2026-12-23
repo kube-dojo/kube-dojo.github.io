@@ -1,0 +1,98 @@
+/* The colours of the design preview (docs/design/design.md §4): Cloud Atlas and Kube Isles, each light
+   and dark. PrePaint.astro sets data-mode before the first paint; without it the page is Cloud Atlas.
+   tests/design-tokens.test.ts compares this file with the table in the design. */
+
+:root {
+  --paper: #f7f9fc; --panel: #ffffff; --soft: #e8f0fe;
+  --ink: #132742; --sub: #3e4f66; --muted: #4c5d73;
+  --blue: #1649b2; --deep: #0f3482; --on-fill: #ffffff;
+  --line: #6b7b8f; --focus: #9b1c63;
+  --ok-fg: #0a5c3c; --ok-bg: #e4f7ee; --ok-bd: #0c7049;
+  --prog-fg: #8a3b00; --prog-bg: #fff2e2; --prog-bd: #b05200;
+  --warn-fg: #7c2d12; --warn-bg: #fef0e7; --warn-bd: #a83c18;
+  --chart-frame: #33598a;
+}
+:root[data-theme='dark'] {
+  --paper: #0d1524; --panel: #152036; --soft: #1e2f4f;
+  --ink: #eef4ff; --sub: #c4d2e8; --muted: #a9bad4;
+  --blue: #82b4ff; --deep: #a8ccff; --on-fill: #0b1629;
+  --line: #899cb8; --focus: #ff85c8;
+  --ok-fg: #8ff2c6; --ok-bg: #0c3828; --ok-bd: #44c990;
+  --prog-fg: #ffd08a; --prog-bg: #3e2608; --prog-bd: #e39a36;
+  --warn-fg: #ffb7a3; --warn-bg: #461a14; --warn-bd: #ee7b60;
+  --chart-frame: #78a4e0;
+}
+:root[data-mode='isles'] {
+  --paper: #faf7ee; --panel: #fffef8; --soft: #dff1ea;
+  --ink: #0f2c3a; --sub: #354e5a; --muted: #455e69;
+  --blue: #00615b; --deep: #054643; --on-fill: #ffffff;
+  --line: #627670; --focus: #961d60;
+  --ok-fg: #0a5c3c; --ok-bg: #e2f6ec; --ok-bd: #0c7049;
+  --prog-fg: #873a00; --prog-bg: #fff1df; --prog-bd: #ad5000;
+  --warn-fg: #7c2d12; --warn-bg: #feeee4; --warn-bd: #a63b18;
+  --chart-frame: #1f6b64;
+}
+:root[data-mode='isles'][data-theme='dark'] {
+  --paper: #0c1c24; --panel: #132934; --soft: #1a3a45;
+  --ink: #edf7f4; --sub: #bfd6d1; --muted: #a3bfba;
+  --blue: #6de0d2; --deep: #97ede2; --on-fill: #082026;
+  --line: #7fa19c; --focus: #ff85c8;
+  --ok-fg: #8ff2c6; --ok-bg: #0c3828; --ok-bd: #44c990;
+  --prog-fg: #ffd08a; --prog-bg: #3e2608; --prog-bd: #e39a36;
+  --warn-fg: #ffb7a3; --warn-bg: #461a14; --warn-bd: #ee7b60;
+  --chart-frame: #63bfb4;
+}
+
+/* Starlight's own colours and the shared names of the live stylesheets, for all four palettes. */
+:root:root {
+  /* Dividers only separate; a control's border is --line. */
+  --divider: color-mix(in srgb, var(--line) 45%, var(--panel));
+
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--sub);
+  --sl-color-gray-3: var(--muted);
+  --sl-color-gray-4: var(--muted);
+  --sl-color-gray-5: var(--divider);
+  --sl-color-gray-6: var(--soft);
+  --sl-color-gray-7: var(--panel);
+  --sl-color-black: var(--panel);
+  --sl-color-accent-low: var(--soft);
+  --sl-color-accent: var(--blue);
+  --sl-color-accent-high: var(--deep);
+  --sl-color-text: var(--sub);
+  --sl-color-text-accent: var(--blue);
+  --sl-color-text-invert: var(--on-fill);
+  --sl-color-bg: var(--paper);
+  --sl-color-bg-nav: var(--panel);
+  --sl-color-bg-sidebar: var(--panel);
+  --sl-color-bg-inline-code: var(--soft);
+  --sl-color-bg-accent: var(--blue);
+  --sl-color-hairline-light: var(--divider);
+  --sl-color-hairline: var(--divider);
+  --sl-color-hairline-shade: var(--divider);
+
+  --kube-blue: var(--blue);
+  --kube-blue-light: var(--soft);
+  --kube-blue-dark: var(--deep);
+}
+/* The live stylesheets use one grey for different jobs in light and dark. */
+:root:not([data-theme='dark']) {
+  --g50: var(--paper); --g100: var(--soft); --g200: var(--divider); --g300: var(--line);
+  --g400: var(--muted); --g500: var(--muted); --g600: var(--sub); --g700: var(--sub);
+  --g800: var(--ink); --g900: var(--ink);
+}
+:root[data-theme='dark'] {
+  --g50: var(--paper); --g100: var(--ink); --g200: var(--divider); --g300: var(--sub);
+  --g400: var(--muted); --g500: var(--muted); --g600: var(--sub); --g700: var(--divider);
+  --g800: var(--panel); --g900: var(--paper);
+}
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+}
