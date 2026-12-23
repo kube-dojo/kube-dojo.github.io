@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "edadb68163a17deb30e28e5c7fd1e43e7b659819bc85165480247335dda787dd",
+  "page_sha256": "ef282c0b20249e64fd77013796e3c39867a3f4d5684280e6b5b56e94945c4998",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1500,
+  "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
@@ -269,7 +269,7 @@
         "refused  /usr/bin/systemctl edit kd-report.service",
         "refused  /usr/bin/systemctl restart ssh.service",
         "refused  /usr/bin/id",
-        "(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service"
+        "(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service\n"
       ],
       "verify": [
         "test \"$(sudo -l -U kdben | grep -c '^ *(')\" = 1"
@@ -397,8 +397,7 @@
       "verify": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
-        ". \"$__lp_out/b28s2.sh\" | grep \"nothing to clean\"",
-        "exec 2>&1\npage=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md\"\nw=$(mktemp -d)\nawk -v w=\"$w\" '/^## /{ex=($0==\"## Hands-On Exercise\")} /^```bash$/{n++; f=sprintf(\"%s/%s%02d.sh\",w,ex?\"ex\":\"le\",n); on=1; next} /^```$/{on=0} on{print > f}' \"$page\"\nh() { echo; echo \"##### $*\"; }\nsetup=$(grep -l '^kd_in_use()' \"$w\"/ex*.sh); clean=$(grep -l '^kd_leftovers()' \"$w\"/ex*.sh)\nh \"every task block without the setup\"\nfor f in \"$w\"/ex*.sh; do\n  if [ \"$f\" = \"$setup\" ] || [ \"$f\" = \"$clean\" ] || grep -q 'kd-perms' \"$f\"; then continue; fi\n  echo \"== ${f##*/}\"; timeout 20 bash \"$f\" < /dev/null 2>&1 | tail -n 2 | cut -c1-150\ndone\necho \"-- left behind:\"; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam; systemctl list-units --all --plain --no-legend kd-report.service; getent passwd kdamy kdben kdsvc kdeve\necho \"-- clean-up, then setup:\"; bash \"$clean\"; bash \"$setup\" | tail -n 1\nh \"too wide answers\"\ncap=$(grep -l '^can_listen()' \"$w\"/ex*.sh); may=$(grep -l '^may()' \"$w\"/ex*.sh)\nsudo usermod -aG kdreports kdsvc; sudo mkdir -m 755 /srv/kd-lab/bin; sudo install -m 750 -g kdreports /bin/nc.openbsd /srv/kd-lab/bin/listen\nsudo setcap all=ep /srv/kd-lab/bin/listen; bash \"$cap\"\nsudo setcap cap_net_bind_service,cap_sys_admin=ep /srv/kd-lab/bin/listen; bash \"$cap\"\nsudo setcap -r /srv/kd-lab/bin/listen; sudo chmod 4750 /srv/kd-lab/bin/listen; bash \"$cap\"\nprintf 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service, /usr/bin/apt-get\\n' > \"$w/two\"; sudo install -m 440 \"$w/two\" /etc/sudoers.d/kd-lab; bash \"$may\" | tail -n 2\nbash \"$clean\"; bash \"$clean\"\nh end\ntrue\n"
+        ". \"$__lp_out/b28s2.sh\" | grep \"nothing to clean\""
       ]
     }
   ]

@@ -929,7 +929,7 @@ sudo -l -U kdben
 The draft is checked before it reaches the directory that `sudo` reads.
 </details>
 
-**Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`, and the last command must show exactly one rule.
+**Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`, and the last line must show exactly one command, the restart.
 
 ```bash
 may() { if sudo -u kdben sudo -n -l "$@" > /dev/null 2>&1; then echo "allowed  $*"; else echo "refused  $*"; fi; }
