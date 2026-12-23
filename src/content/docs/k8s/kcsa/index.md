@@ -90,7 +90,7 @@ The KCSA is a **multiple-choice exam** (not hands-on) that validates foundationa
 | Focus | Security concepts | General K8s concepts | Security implementation |
 | Format | Multiple choice | Multiple choice | Hands-on |
 | Difficulty | Associate | Associate | Specialist |
-| Prerequisites | None | None | Active CKA |
+| Prerequisites | None | None | CKA passed first |
 
 ## Key Study Tips
 
