@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "7db67366a318ddd0fcaedc65576d34c1e32738cf1845376906d77430a62c8fea",
+  "page_sha256": "bbe2fdaef27138281325c539a00ad9c6957b8d504796a9b306552647e39ca745",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -327,6 +327,7 @@
       "statements": 1,
       "run": "required",
       "verify": [
+        "( mkdir slow && cp pod/* slow/ && sed -i \"1i nameserver 192.0.2.54\" slow/resolv.conf; s=$SECONDS; as_host slow getent ahosts payments.shop; two=$((SECONDS - s)); s=$SECONDS; as_host slow getent ahosts payments.shop.svc.cluster.local.; one=$((SECONDS - s)); rm -r slow; echo \"two names: $two s, one name: $one s\"; test \"$two\" -ge 9 && test \"$two\" -le 12 && test \"$one\" -ge 4 && test \"$one\" -le 7 )",
         "sort app-?/evidence | tr '\\n' ';' | grep -E '^203.0.113.10 203.0.113.11 [01];203.0.113.11 203.0.113.11 [56];nothing 203.0.113.11 [01];nothing nothing [01];$'",
         "for h in app-a app-b app-c app-d; do if grep -q old.example $h/resolv.conf; then asked as_host $h getent ahostsv4 db | grep -x '  A db.old.example' || exit 1; fi; done",
         "for h in app-a app-b app-c app-d; do if grep -qx 'hosts: files' $h/nsswitch.conf; then test -z \"$(asked as_host $h getent ahostsv4 db | grep '^  A')\" || exit 1; fi; done"

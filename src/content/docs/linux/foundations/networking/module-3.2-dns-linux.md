@@ -122,7 +122,7 @@ options timeout:2 attempts:2
 
 ### The Second Server Is Not a Load Balancer
 
-glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green. The search list in the next part multiplies the delay, because the library waits again for every name. In our test, one lookup that tried four names took 20 seconds.
+glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent and `timeout` has its default value, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green. The search list in the next part multiplies the delay, because the library waits again for every name. In our test, one lookup that tried four names took 20 seconds.
 
 A server that answers "this name does not exist" has given a usable reply. The second server is not asked. So two servers with different contents do not complete each other: the first one decides.
 
@@ -149,7 +149,7 @@ options ndots:5
 | `www.example.com` | 2 | `www.example.com.staging.svc.cluster.local`, `www.example.com.svc.cluster.local`, `www.example.com.cluster.local`, **`www.example.com`** |
 | `www.example.com.` | ends with a dot | **`www.example.com`** |
 
-The bold name exists, and the search ends there. The table assumes a Service `api` in both namespaces. Real lists are often longer, because the search domains of the node are added at the end. Look at the third row: three names must fail before the right one is asked. The library asks for each name twice, once for IPv4 and once for IPv6, so one lookup sends eight questions instead of two. Every connection to an external address pays for this.
+The bold name exists, and the search ends there. The table assumes a Service `api` in both namespaces. Real lists are often longer, because the search domains of the node are added at the end. Look at the third row: three names must fail before the right one is asked. The library asks for each name twice, once for IPv4 and once for IPv6, so one lookup sends eight questions instead of two. Every lookup of an external name pays for this.
 
 You have three ways to avoid the cost, and each has a price:
 
@@ -998,7 +998,7 @@ rm -rf -- "${LAB:?}"
 
 You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, also run `unset KUBECONFIG` in the terminal of that task.
 
-The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so does the container image of `kind`. For a complete reset, delete the virtual machine.
+The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so do the container image and the Docker network that `kind` creates. For a complete reset, delete the virtual machine.
 
 ### Success Criteria
 
