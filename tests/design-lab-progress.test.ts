@@ -169,7 +169,7 @@ describe('merging a backup', () => {
 
 describe('the lab banner', () => {
   const html: Record<string, string> = {};
-  const LESSONS = ['k8s/cka/part2-workloads-scheduling/module-2.1-pods.md', 'k8s/ckad/part2-deployment/module-2.3-kustomize.md'];
+  const LESSONS = ['k8s/cka/part2-workloads-scheduling/module-2.1-pods.md', 'k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md', 'k8s/ckad/part2-deployment/module-2.3-kustomize.md'];
   /** The lab of a real lesson, as its English (`''`) or Ukrainian (`'uk/'`) page gives it. */
   const labOf = (locale: string, lesson: string) => parse(readFileSync(resolve(import.meta.dirname, '../src/content/docs', locale, lesson), 'utf8').split(/^---$/m)[1]).lab;
 
