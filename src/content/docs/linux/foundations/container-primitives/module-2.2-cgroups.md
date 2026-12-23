@@ -806,7 +806,7 @@ A finishes with `success`. B and C end with `oom-kill`.
 
 A fills its group too, but with file cache. Each page is an exact copy of data on the disk, so the kernel can drop it and use the space for the next one. B holds `anon` memory, and without swap there is no other place for it. C only writes a file, which sounds harmless. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
 
-Would C survive if it wrote to the disk? Do not rely on it. The kernel can drop new data only after the disk has it. On the test machine, `dd` wrote 200 MB to the disk as fast as it could, under the same limit, and it was killed in each of eight attempts. A slow writer gives the disk time to follow. If a job must write large files quickly, give it more memory.
+Would C survive if it wrote to the disk? Do not rely on it. The kernel can drop new data only after the disk has it. On the test machine, `dd` wrote 200 MB to the disk as fast as it could, under the same limit, and it was killed in each of eight attempts. A program that wrote about 10 MB per second survived, because the disk could keep up. If a job must write large files quickly, give it more memory.
 </details>
 
 **Check:** compare each prediction with the line `Finished with result`. Then look at A more closely. This reads the file again, and prints the counters before the group disappears:
@@ -824,7 +824,7 @@ rm -f /dev/shm/cglab.bin
 <details>
 <summary>What these numbers tell you</summary>
 
-A reached its limit too. `max` is above 0: so often the group was about to cross it. `oom_kill` is 0, because the kernel could make room each time. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: define the function again, and repeat the whole block. 
+A reached its limit too. `max` is above 0: so often the group was about to cross it. `oom_kill` is 0, because the kernel could make room each time. `file` is far larger than `anon`. Do not use the line `Memory peak` for this: for programs that ran less than a second, the test machine printed values that were far too small. If `max` is 0, the file was still in memory or the limit is missing: define the function again, and repeat the whole block.
 
 On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
 </details>
@@ -879,9 +879,9 @@ cpu_share cglab-low
 On the test machine:
 
 ```text
+cglab-high: 75% of one CPU
 cglab-low: 25% of one CPU
-cglab-high: 74% of one CPU
-cglab-low: 99% of one CPU
+cglab-low: 100% of one CPU
 cglab-low: 25% of one CPU
 ```
 
@@ -1008,9 +1008,9 @@ done
 For example:
 
 ```text
-svc-a: killed=0 throttled=140 refused=0
-svc-b: killed=8 throttled=0 refused=0
-svc-c: killed=0 throttled=0 refused=5
+svc-a: killed=15 throttled=0 refused=0
+svc-b: killed=0 throttled=134 refused=0
+svc-c: killed=0 throttled=0 refused=18
 ```
 
 Your order differs, but in each line only one counter is above 0:
@@ -1048,7 +1048,7 @@ sleep 15
 cat svc-a.status svc-b.status svc-c.status
 ```
 
-If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service. 
+If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service.
 
 To choose a final memory limit, read the highest use of the service that you gave more memory. `$big` is its directory if you used the solution; otherwise put in the path that you found:
 
@@ -1056,7 +1056,7 @@ To choose a final memory limit, read the highest use of the service that you gav
 cat "$big/memory.peak"
 ```
 
-PEAK
+On the test machine this printed `138092544`, which is about 132 MB. A limit of 170 MB leaves a reserve of more than a quarter. 400 MB would also work, but it would hide a leak for longer.
 
 ### Task 5: Build a Group by Hand
 

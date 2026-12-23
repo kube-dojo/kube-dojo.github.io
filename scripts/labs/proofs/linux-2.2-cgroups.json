@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
-  "page_sha256": "83fbc1e13a95cf5306ffef80b2e3d53242adac49182cf7d1374251464805c207",
+  "page_sha256": "b6d60df1f34fe36e3f7b35b057acd8a0f09cf3a27b430c4db5080b913e075579",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -19,8 +19,7 @@
       ],
       "verify": [
         "test \"$PWD\" = \"$CGLAB\" && test -z \"$(ls -A \"$CGLAB\")\"",
-        "test ! -e /sys/fs/cgroup/cglab.slice",
-        "set +e\necho \"=== slow write test\"\ncat > /var/tmp/slow.py <<'PY'\nimport sys, time\nwith open(sys.argv[1], \"wb\") as f:\n    for _ in range(150):\n        f.write(b\"x\" * (1 << 20))\n        f.flush()\n        time.sleep(0.1)\nprint(\"finished\")\nPY\nfor i in 1 2 3; do sudo systemd-run --quiet --pipe --wait --collect -p MemoryMax=64M -p MemorySwapMax=0 python3 /var/tmp/slow.py \"/var/tmp/w$i.bin\" & done; wait\nsudo rm -f /var/tmp/w1.bin /var/tmp/w2.bin /var/tmp/w3.bin /var/tmp/slow.py\nkind create cluster --name lesson --wait 90s >/dev/null 2>&1; kubectl config current-context\npython3 -I - <<'PY'\nimport os\nt = open(os.environ[\"GITHUB_WORKSPACE\"] + \"/src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md\").read()\nlesson, lab = t.split(\"## Hands-On Exercise\")\nos.makedirs(\"/tmp/lesson\", exist_ok=True)\nfor name, text in ((\"lesson\", lesson), (\"lab\", lab)):\n    parts = text.split(\"```\")[1::2]\n    for p in parts:\n        if p.startswith(\"yaml\\n\") and \"hungry\" in p:\n            open(\"/tmp/lesson/cgroup-demo.yaml\", \"w\").write(p[5:])\n    with open(f\"/tmp/lesson/{name}.sh\", \"w\") as f:\n        for i, b in enumerate([p[5:] for p in parts if p.startswith(\"bash\\n\")], 1):\n            f.write(f\"echo; echo '=== {name} block {i}'\\n{b}\\necho \\\"--- status $?\\\"\\n\")\nPY\n( cd /tmp/lesson && bash lesson.sh 2>&1 )\nkind delete cluster --name lesson >/dev/null 2>&1\n( unset CGLAB; cd /tmp/lesson && bash lab.sh 2>&1 )\ntrue\n"
+        "test ! -e /sys/fs/cgroup/cglab.slice"
       ]
     },
     {
@@ -187,7 +186,7 @@
         "cglab-high: "
       ],
       "verify": [
-        "f=$(grep -lF 'CPUWeight=300' \"$__lp_out\"/b*s1.sh); cat \"${f%s1.sh}\"s*.stdout | awk '/^cglab-(low|high): /{ sub(\"%\", \"\", $2); if ($1 == \"cglab-high:\") h = $2; else l[++n] = $2 } END { print h, l[1], l[2], l[3]; exit !(n == 3 && h > 2.4 * l[1] && h < 3.6 * l[1] && l[2] >= 85 && l[3] >= 20 && l[3] <= 28) }'"
+        "f=$(grep -lF 'CPUWeight=300' \"$__lp_out\"/b*s1.sh); cat \"${f%s1.sh}\"s*.stdout | awk '/^cglab-(low|high): /{ sub(\"%\", \"\", $2); $2 += 0; if ($1 == \"cglab-high:\") h = $2 + 0; else l[++n] = $2 + 0 } END { print h, l[1], l[2], l[3]; exit !(n == 3 && h > 2.4 * l[1] && h < 3.6 * l[1] && l[2] >= 85 && l[3] >= 20 && l[3] <= 28) }'"
       ]
     },
     {
@@ -195,7 +194,7 @@
       "heading": "Task 3: The Same 25 Percent, Twice",
       "line": 882,
       "lang": "text",
-      "sha256": "c266b3a6320563e2a419db32374613fc9390a2fc448b1938befee67bdb4dd3b0",
+      "sha256": "d8e4d8c3f84abe754e57056a11fd79a9c5e7136516658b7ad9759d6ef547e47a",
       "run": "skip",
       "reason": "Sample output of the block before it, not a command. That block's check compares the measured shares."
     },
@@ -260,7 +259,7 @@
       "heading": "Task 4: Three Services That Never Become Ready",
       "line": 1011,
       "lang": "text",
-      "sha256": "08fde40bb7b6e92ff166218d4c93820e51dcc64e3c3a696c64af41da64b0da66",
+      "sha256": "6a9f40b28a7ad9d0c2e40caa93c74e5156da8dc399dc2518a3b85d516547fbdb",
       "run": "skip",
       "reason": "Sample output of the block before it, not a command. That block's check requires exactly one non-zero counter for each service."
     },
