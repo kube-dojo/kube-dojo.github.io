@@ -640,7 +640,7 @@ svclab_chain=$(docker exec "${SVCLAB_WORKER:?run the Setup block first}" iptable
   echo "kube-proxy chain for net-lab/web: $svclab_chain"
 ```
 
-The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then waits up to about 30 seconds until kube-proxy's rules and Cilium's map both hold the two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
+The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then checks up to 30 times until kube-proxy's rules and Cilium's map both hold the two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
 
 **Step 1. Goal:** `client` sends six requests to the ClusterIP of `web`. Decide which component translated them, and prove it with evidence from the worker node. Your proof needs two readings: one that shows the translator at work, and one that shows the other candidate idle.
 
@@ -1000,7 +1000,7 @@ svclab patch service web -p '{"spec":{"sessionAffinity":"ClientIP"}}'
 
 </details>
 
-**Check your work.** Make your change first. The next block sends 12 requests and counts the answers by Pod. Its last line turns the setting off again.
+**Check your work.** Make your change first. The next block sends 12 requests and counts the answers by Pod. It also turns the setting off again.
 
 <details>
 <summary>Check block</summary>
@@ -1167,7 +1167,7 @@ The loop asks up to 20 times because a loaded configuration does not mean that e
 
 If Service names still fail after that and `dig` reports `status: SERVFAIL`, look at your `hosts` block first. Without `fallthrough`, its zone is the server block's `.`, which is every name, so it answers for names it does not know instead of passing them on. If the block has `fallthrough`, read the CoreDNS log: the `kubernetes` plugin also answers `SERVFAIL` while it cannot read Services from the API server.
 
-If a replica never reports the reload, read its log. A `reload failed` line means that your Corefile has an error, and [A Corefile that does not parse](#a-corefile-that-does-not-parse) says what to do. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that already started with the new file logs no reload.
+If a replica never reports the reload, read its log. A `reload failed` line means that CoreDNS could not restart with your file, and it gives the reason; [A Corefile that does not parse](#a-corefile-that-does-not-parse) covers a file with an error. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that already started with the new file logs no reload.
 
 </details>
 
@@ -1435,7 +1435,7 @@ svclab_map=$(svclab_lb avail); echo "worker's map for avail: ${svclab_map:-empty
 
 Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client` reach the zone-b Pod, and the worker's map for `avail` holds one backend, `(1)` with that Pod's address.
 
-The step waits up to about 30 seconds for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still meet the old map.
+The step checks up to 15 times for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still meet the old map.
 
 </details>
 
@@ -1464,7 +1464,7 @@ for svclab_try in $(seq 1 10); do [[ $(svclab_slices avail | grep -c "forNodes=$
 <details>
 <summary>What the check should show</summary>
 
-Each endpoint now also carries `forNodes` with its own node's name. The EndpointSlice controller writes the hints after the Service changes, so the loop waits up to 20 seconds for them before printing.
+Each endpoint now also carries `forNodes` with its own node's name. The EndpointSlice controller writes the hints after the Service changes, so the loop checks up to 10 times for them before printing.
 
 </details>
 
@@ -1649,7 +1649,7 @@ echo "/shop/hostname -> $(svclab exec client -- curl -s -o /dev/null -w '%{http_
 <details>
 <summary>What the check should show</summary>
 
-`Accepted=True Accepted`, while `ResolvedRefs=False RefNotPermitted` remains: the route attached, but its reference to a Service in `shop` is still not permitted. `/hostname -> 200` reaches `web` (the loop waits up to 30 seconds while the proxy receives the route), and `/shop/hostname -> 500`: the data plane answers the forbidden backend's requests with an error.
+`Accepted=True Accepted`, while `ResolvedRefs=False RefNotPermitted` remains: the route attached, but its reference to a Service in `shop` is still not permitted. `/hostname -> 200` reaches `web` (the loop asks up to 15 times while the proxy receives the route), and `/shop/hostname -> 500`: the data plane answers the forbidden backend's requests with an error.
 
 </details>
 
