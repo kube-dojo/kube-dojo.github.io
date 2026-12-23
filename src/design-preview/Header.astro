@@ -154,8 +154,10 @@ const nav = [...links, ['/k8s/releases/', 'Release Radar']].map(([href, label]) 
     /* Starlight pages also hold the button for the page list here. */
     .kd-header-shell:not(.kd-header-standalone) .kd-logo-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
+  /* Without JavaScript the script above cannot close Menu when the keyboard leaves it. */
+  :global(html:not([data-mode]):has(:focus-visible):not(:has(.kd-header-shell :focus-visible))) .kd-menu { display: none; }
   /* A low window, which is also what a high zoom gives: the header scrolls away with the page. */
-  @media (max-height: 520px) {
+  @media (max-height: 560px) {
     .kd-header-standalone { position: relative; }
     .kd-menu { position: absolute; max-height: none; }
   }

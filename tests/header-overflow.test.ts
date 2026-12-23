@@ -70,24 +70,45 @@ describe('home header overflow (#2266)', () => {
   });
 });
 
-// The design preview's header (tests/design-e2e.mjs measures it in a browser).
+// The design preview's header (tests/design-e2e.mjs measures it in a browser). Its own markup and styles,
+// with the styles that apply at one width.
 describe('the preview header (#4836)', () => {
-  const preview = readFileSync(resolve(repoRoot, 'src/design-preview/Header.astro'), 'utf8');
-  const widths = (kind: string) => [...preview.matchAll(new RegExp(`@media \\(${kind}-width: ([\\d.]+)rem\\)`, 'g'))].map(([, rem]) => Number(rem));
+  const source = readFileSync(resolve(repoRoot, 'src/design-preview/Header.astro'), 'utf8');
+  const [, , template] = source.split(/^---$/m);
+  const SETTINGS = ['StudyMode', 'ThemeSelect', 'LanguageSelect', '.kd-lang-link', 'SocialIcons'];
 
-  it('shows the links and the settings in the bar or in Menu, never in neither (defect class: a width at which a link or setting is nowhere)', () => {
-    for (const [region, shown] of [['.kd-nav', '.kd-menu'], ['.kd-right .kd-settings', '.kd-menu .kd-settings']]) {
-      const hides = (selector: string, kind: string) => widths(kind).find((rem) => mediaBlock(preview, `${kind}-width: ${rem}rem`).includes(`${selector} { display: none; }`));
-      const narrow = hides(region, 'max')!;
-      expect(narrow, region).toBeGreaterThan(0);
-      // The two rules meet without a gap: `min-width` starts 0.01rem above `max-width`.
-      expect(hides(shown, 'min'), shown).toBeCloseTo(narrow + 0.01, 5);
-    }
+  function render(width: number) {
+    document.documentElement.dataset.mode = 'atlas'; // JavaScript is on
+    // An Astro component tag is an unknown element here. HTML has no self-closing tags.
+    document.body.innerHTML = template.split('<script>')[0].replace(/<([A-Z]\w+)[^>]*\/>/g, '<$1></$1>');
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = template.split('<style>')[1].split('</style>')[0].replace(/:global\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g, '$1');
+    const applies = (media: string) => [...media.matchAll(/\((min|max)-width: ([\d.]+)rem\)/g)]
+      .some(([, kind, rem]) => (kind === 'max' ? width <= Number(rem) * 16 : width >= Number(rem) * 16));
+    const rules = [...style.sheet!.cssRules].flatMap((rule) => (rule instanceof CSSMediaRule ? (applies(rule.media.mediaText) ? [...rule.cssRules] : []) : [rule]));
+    style.textContent = rules.map((rule) => rule.cssText).join('\n');
+    const shown = (selector: string) => [...document.querySelectorAll(selector)].some((element) => {
+      for (let node: Element | null = element; node; node = node.parentElement) if (getComputedStyle(node).display === 'none') return false;
+      return true;
+    });
+    const result = {
+      menuButton: shown('.kd-menu-toggle'),
+      bar: { links: shown('.kd-topbar .kd-nav a'), settings: SETTINGS.filter((one) => shown(`.kd-topbar ${one}`)) },
+      // The styles do not open or close the popover, so this is Menu once it is open.
+      menu: { links: shown('.kd-menu .kd-mobile-nav a'), settings: SETTINGS.filter((one) => shown(`.kd-menu ${one}`)) },
+    };
+    style.remove();
+    return result;
+  }
+
+  it.each([320, 360, 768, 992, 993, 1280, 1440, 1504, 1505, 1920])('shows the links and every setting at %i px, in the bar or in Menu with its button (defect class: a width at which a link or setting is nowhere)', (width) => {
+    const { menuButton, bar, menu } = render(width);
+    expect(bar.links || (menuButton && menu.links)).toBe(true);
+    expect(bar.settings.length ? bar.settings : menuButton && menu.settings).toEqual(SETTINGS);
   });
 
-  it('holds every setting in both places (defect class: a setting that a phone cannot reach)', () => {
-    const settings = [...preview.matchAll(/<div class="kd-settings"[\s\S]*?<\/div>/g)].map(([markup]) => markup);
-    expect(settings).toHaveLength(2);
-    for (const markup of settings) for (const one of ['<StudyMode />', '<ThemeSelect />', '<LanguageSelect />', 'kd-lang-link', '<SocialIcons />']) expect(markup).toContain(one);
+  it('collapses above the 1,450 px that the full bar needs (defect class: a bar that overflows)', () => {
+    expect(render(1450).bar.links).toBe(false);
+    expect(render(1920).bar.links).toBe(true);
   });
 });
