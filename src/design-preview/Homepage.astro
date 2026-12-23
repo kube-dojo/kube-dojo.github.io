@@ -1,0 +1,249 @@
+---
+/**
+ * Counterpart of src/layouts/Homepage.astro: the same sections and text, in the colours of the two looks
+ * and with the preview's header.
+ */
+import { getCollection } from 'astro:content';
+import { getHomepageStrings, type HomepageLocale } from '../i18n/homepage';
+import { computeHomepageCounts } from '../lib/homepage-counts';
+import Header from './Header.astro';
+import PrePaint from './PrePaint.astro';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
+import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro';
+// `~starlight-style` is a Vite alias (astro.config.mjs) for Starlight's dist/style/.
+import '~starlight-style/layers.css';
+import '~starlight-style/props.css';
+import '~starlight-style/util.css';
+import './tokens.css';
+
+interface Props {
+  locale: HomepageLocale;
+}
+
+const { locale } = Astro.props;
+const counts = computeHomepageCounts(await getCollection('docs'));
+const t = getHomepageStrings(locale, counts);
+const p = t.prefix; // URL prefix: '' or '/uk'
+const aiHref = t.lang === 'uk' ? '/ai/' : `${p}/ai/`;
+const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineering/`;
+---
+<html lang={t.lang} dir={t.dir}>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{t.title}</title>
+  <meta name="description" content={t.description} />
+  <link rel="canonical" href={t.canonical} />
+  <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="google-site-verification" content="6k4x4JikPHSL3eiMTEwmg3ZB6lOTKvwTYMdACIenZpU" />
+  <!-- GoatCounter — privacy-friendly analytics (no cookies). This custom homepage
+       layout does not render the Starlight Head, so the script is added directly
+       here; all Starlight content pages get it via the head[] config in astro.config.mjs.
+       The loader is self-hosted at /count.js (public/count.js) — same-origin, no CDN. -->
+  <script is:inline data-goatcounter="https://kube-dojo.goatcounter.com/count" async src="/count.js"></script>
+  <style>
+    /* Colours come from tokens.css, so one set of rules serves both looks in light and dark. */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :global(html) { scroll-padding-top: 4.5rem; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.7; -webkit-font-smoothing: antialiased; --mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', Consolas, monospace; }
+    a { color: var(--blue); text-decoration: none; } a:hover { text-decoration: underline; }
+
+    /* Hero */
+    .hero { padding: 5rem 2rem 3.75rem; position: relative; background: var(--soft); border-bottom: 1px solid var(--divider); }
+    .hero-inner { max-width: 68rem; margin: 0 auto; }
+    .hero-badge { display: inline-flex; align-items: center; background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-fg); padding: 0.25rem 0.875rem; border-radius: 1.25rem; font-size: 0.75rem; font-weight: 600; font-family: var(--mono); margin-bottom: 1.25rem; }
+    .hero h1 { font-size: 3rem; font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; margin-bottom: 1rem; }
+    .hero h1 .accent { color: var(--blue); }
+    .hero .subtitle { font-size: 1.125rem; color: var(--sub); max-width: 36rem; line-height: 1.6; margin-bottom: 2rem; }
+    .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn-primary, .btn-secondary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.625rem 1.5rem; border: 1px solid var(--blue); border-radius: 0.625rem; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+    .btn-primary { background: var(--blue); color: var(--on-fill); }
+    .btn-primary:hover { background: var(--deep); text-decoration: none; }
+    .btn-secondary { background: var(--panel); border-color: var(--line); color: var(--ink); }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); text-decoration: none; }
+    .hero-stats { display: flex; gap: 2.5rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--divider); flex-wrap: wrap; }
+    .stat-num { font-size: 2.25rem; font-weight: 800; font-family: var(--mono); color: var(--blue); display: block; }
+    .stat-label { font-size: 0.8rem; color: var(--sub); }
+    /* Terminal: dark in both looks and both themes */
+    .hero-terminal { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: 24rem; background: #0F172A; border: 1px solid var(--line); border-radius: 0.75rem; overflow: hidden; font-family: var(--mono); font-size: 0.75rem; }
+    .term-bar { background: #1F2937; padding: 0.5rem 0.75rem; display: flex; gap: 0.375rem; align-items: center; }
+    .dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; } .dot-r { background: #FF5F56; } .dot-y { background: #FFBD2E; } .dot-g { background: #27C93F; }
+    .term-title { margin-left: 0.5rem; color: #9CA3AF; font-size: 0.7rem; }
+    .term-body { padding: 0.875rem 1rem; line-height: 1.8; color: #9CA3AF; }
+    .term-line { white-space: pre; }
+    .term-gap { margin-top: 0.75rem; }
+    .tp, .ts { color: #00E676; } .tc { color: white; } .th { color: #A8C5FF; }
+    @media (max-width: 72rem) { .hero-terminal { display: none; } }
+    @media (max-width: 50rem) { .hero { padding: 3rem 1rem 2.5rem; } .hero h1 { font-size: 2rem; } .hero-stats { gap: 1.5rem; } }
+
+    /* Section */
+    .section { max-width: 68rem; margin: 0 auto; padding: 3.75rem 2rem; }
+    .section h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 0.5rem; }
+    .section .desc { color: var(--sub); font-size: 0.95rem; margin-bottom: 2rem; }
+
+    /* Track cards */
+    .tracks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+    @media (max-width: 72rem) { .tracks { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 50rem) { .tracks { grid-template-columns: 1fr; } }
+    .track { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--chart-frame); border-radius: 0.75rem; padding: 1.5rem; text-decoration: none; color: inherit; display: block; }
+    .track:hover { border-color: var(--blue); text-decoration: none; }
+    .track-icon { width: 2.75rem; height: 2.75rem; border-radius: 0.625rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 1rem; background: var(--soft); color: var(--ink); }
+    .track h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.375rem; }
+    .track p { font-size: 0.8rem; color: var(--sub); margin-bottom: 1rem; line-height: 1.5; }
+    .track-meta { font-size: 0.75rem; color: var(--muted); }
+
+    /* Learning path */
+    .path { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: 2rem; margin-top: 1rem; }
+    .path-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+    .path-row:last-child { margin-bottom: 0; }
+    .step { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.125rem; border: 1px solid var(--divider); border-radius: 0.5rem; background: var(--soft); font-size: 0.8rem; font-weight: 600; flex: 1; }
+    .step-num { width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--on-fill); font-size: 0.7rem; font-weight: 800; font-family: var(--mono); }
+    .step-mod { font-size: 0.7rem; margin-left: auto; font-family: var(--mono); color: var(--sub); }
+    .arrow { color: var(--muted); font-size: 1.125rem; flex-shrink: 0; }
+    @media (max-width: 50rem) { .path { padding: 1rem; } .path-row { flex-direction: column; } .step { width: 100%; } .arrow { transform: rotate(90deg); } }
+
+    /* Where to start table */
+    .content-section { max-width: 68rem; margin: 0 auto; padding: 2rem 2rem 0; }
+    @media (max-width: 50rem) { .section, .content-section { padding-inline: 1rem; } }
+    .content-section h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--divider); }
+    .content-section p { font-size: 0.95rem; color: var(--sub); margin-bottom: 1rem; }
+    .content-section :global(a) { color: var(--blue); text-decoration: underline; }
+    .content-section table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    .content-section th { background: var(--soft); color: var(--deep); padding: 0.625rem 1rem; text-align: left; font-weight: 600; font-size: 0.85rem; }
+    .content-section td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--divider); }
+    .content-section tr:hover td { background: var(--soft); }
+    .content-section hr { border: none; border-top: 1px solid var(--divider); margin: 2rem 0; }
+
+    /* Dedication with flag border */
+    .dedication-wrap { background: linear-gradient(135deg, #0057B8 0%, #0057B8 50%, #FFD700 50%, #FFD700 100%); padding: 3px; border-radius: 12px; margin: 2rem 0; }
+    .dedication-inner { background: var(--panel); border-radius: 10px; padding: 1.75rem 2rem; }
+    .dedication-inner h2 { border-bottom: none; margin-bottom: 0.75rem; }
+    .dedication-inner h3 { font-size: 1.1rem; margin: 1.25rem 0 0.375rem; }
+    .dedication-inner blockquote { border-left: 4px solid var(--blue); background: var(--soft); padding: 1rem 1.25rem; border-radius: 0 8px 8px 0; margin: 1rem 0; font-style: italic; color: var(--ink); line-height: 1.9; }
+    .content-section .closing-note { text-align: center; color: var(--muted); font-style: italic; }
+
+    /* Footer */
+    .footer { background: var(--panel); border-top: 1px solid var(--divider); color: var(--sub); padding: 2.5rem 2rem; font-size: 0.8125rem; text-align: center; }
+    .footer a { color: var(--blue); text-decoration: underline; } .footer a:hover { color: var(--deep); }
+  </style>
+  <PrePaint />
+  <ThemeProvider />
+</head>
+<body>
+<Header standalone langSwitchHref={t.langSwitchHref} />
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">{t.heroBadge}</div>
+    <h1>{t.heroTitle1}<span class="accent">{t.heroAccent}</span><br/>{t.heroTitle2}</h1>
+    <p class="subtitle">{t.heroSubtitle}</p>
+    <div class="hero-cta">
+      <a class="btn-primary" href={`${p}/prerequisites/`}>{t.ctaStart}</a>
+      <a class="btn-secondary" href={`${p}/changelog/`}>{t.ctaWhatsNew}</a>
+      <a class="btn-secondary" href={`${p}/progress/`}>{t.ctaProgress}</a>
+      {t.lang === 'en' && <a class="btn-secondary" href="/k8s/releases/">Release Radar</a>}
+      {t.lang === 'en' && <a class="btn-secondary" href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a>}
+    </div>
+    <div class="hero-stats">
+      <div><span class="stat-num">{counts.totalModules}</span><span class="stat-label">{t.statModules}</span></div>
+      <div><span class="stat-num">{counts.trackCount}</span><span class="stat-label">{t.statTracks}</span></div>
+      <div><span class="stat-num">{counts.k8sModules}</span><span class="stat-label">{t.statCerts}</span></div>
+      <div><span class="stat-num">{counts.ukModules}</span><span class="stat-label">{t.statTranslations}</span></div>
+    </div>
+  </div>
+  <div class="hero-terminal">
+    <div class="term-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="term-title">kubectl — kubedojo</span></div>
+    <div class="term-body">
+      <div class="term-line"><span class="tp">$</span> <span class="tc">kubectl get tracks</span></div>
+      <div class="term-line"><span class="to">{'NAME'.padEnd(19)}{'MODULES'.padEnd(10)}UK</span></div>
+      {counts.orderedTracks.map((track) => (
+        <div class="term-line"><span class="th">{track.terminalName.padEnd(19)}</span><span class="ts">{String(track.enModules).padEnd(10)}</span>{track.ukModules}</div>
+      ))}
+      <div class="term-line term-gap"><span class="tp">$</span> <span class="tc">kubectl get summary</span></div>
+      <div class="term-line"><span class="to">total={counts.totalModules}  tracks={counts.trackCount}  uk={counts.ukModules}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Track Cards -->
+<div class="section">
+  <h2>{t.tracksTitle}</h2>
+  <p class="desc">{t.tracksDesc}</p>
+  <div class="tracks">
+    <a class="track" href={`${p}/prerequisites/`}><div class="track-icon">&#9881;</div><h3>{t.trackFundTitle}</h3><p>{t.trackFundDesc}</p><span class="track-meta">{t.trackFundMeta}</span></a>
+    <a class="track" href={`${p}/linux/`}><div class="track-icon">&#128187;</div><h3>{t.trackLinuxTitle}</h3><p>{t.trackLinuxDesc}</p><span class="track-meta">{t.trackLinuxMeta}</span></a>
+    <a class="track" href={`${p}/cloud/`}><div class="track-icon">&#9729;</div><h3>{t.trackCloudTitle}</h3><p>{t.trackCloudDesc}</p><span class="track-meta">{t.trackCloudMeta}</span></a>
+    <a class="track" href={`${p}/k8s/`}><div class="track-icon">&#127942;</div><h3>{t.trackCertTitle}</h3><p>{t.trackCertDesc}</p><span class="track-meta">{t.trackCertMeta}</span></a>
+    <a class="track" href={`${p}/platform/`}><div class="track-icon">&#128736;</div><h3>{t.trackPlatTitle}</h3><p>{t.trackPlatDesc}</p><span class="track-meta">{t.trackPlatMeta}</span></a>
+    <a class="track" href={`${p}/on-premises/`}><div class="track-icon">&#127959;</div><h3>{t.trackPremTitle}</h3><p>{t.trackPremDesc}</p><span class="track-meta">{t.trackPremMeta}</span></a>
+    <a class="track" href={aiHref}><div class="track-icon">&#129302;</div><h3>{t.trackAiTitle}</h3><p>{t.trackAiDesc}</p><span class="track-meta">{t.trackAiMeta}</span></a>
+    <a class="track" href={aimlHref}><div class="track-icon">&#129504;</div><h3>{t.trackAimlTitle}</h3><p>{t.trackAimlDesc}</p><span class="track-meta">{t.trackAimlMeta}</span></a>
+  </div>
+
+  <h2 style="margin-top:3rem;">{t.pathTitle}</h2>
+  <p class="desc">{t.pathDesc}</p>
+  <div class="path">
+    <div class="path-row">
+      <div class="step"><span class="step-num">1</span> {t.pathStep1} <span class="step-mod">{t.pathStep1Mod}</span></div>
+      <span class="arrow">&rarr;</span>
+      <div class="step"><span class="step-num">2</span> {t.pathStep2} <span class="step-mod">{t.pathStep2Mod}</span></div>
+      <span class="arrow">&rarr;</span>
+      <div class="step"><span class="step-num">3</span> {t.pathStep3} <span class="step-mod">{t.pathStep3Mod}</span></div>
+    </div>
+    <div class="path-row">
+      <div class="step"><span class="step-num">4</span> {t.pathStep4} <span class="step-mod">{t.pathStep4Mod}</span></div>
+      <span class="arrow">&rarr;</span>
+      <div class="step"><span class="step-num">5</span> {t.pathStep5} <span class="step-mod">{t.pathStep5Mod}</span></div>
+      <span class="arrow">&rarr;</span>
+      <div class="step"><span class="step-num">6</span> {t.pathStep6} <span class="step-mod">{t.pathStep6Mod}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Content sections -->
+<div class="content-section">
+  <h2>{t.whereTitle}</h2>
+  <table>
+    <tr><th>{t.whereYouAre}</th><th>{t.whereStart}</th></tr>
+    {t.whereRows.map(([desc, label, href]) => (
+      <tr><td>{desc}</td><td><a href={href}>{label}</a></td></tr>
+    ))}
+  </table>
+
+  <hr/>
+
+  <h2>{t.philTitle}</h2>
+  <p set:html={t.philBody} />
+  <p set:html={t.philBody2} />
+
+  <hr/>
+
+  <h2>{t.contribTitle}</h2>
+  <p>{t.contribBody}</p>
+
+  <hr/>
+
+  <!-- Dedication with Ukrainian flag border -->
+  <div class="dedication-wrap">
+    <div class="dedication-inner">
+      <h2>{t.dedTitle}</h2>
+      <p><em>{t.dedBody1}</em></p>
+      <p><em>{t.dedBody2}</em></p>
+      <h3>{t.dedPoemTitle}</h3>
+      <p><em>{t.dedPoemAuthor}</em></p>
+      <blockquote set:html={t.dedPoem} />
+    </div>
+  </div>
+
+  <p class="closing-note" style="margin: 2rem 0;">{t.licenseText}</p>
+  <p class="closing-note" style="margin-bottom: 2rem;">{t.quoteText}</p>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <p>{t.footerText} <a href="https://github.com/kube-dojo/kube-dojo.github.io">GitHub</a> · <a href={`${p}/changelog/`}>{t.footerChangelog}</a> · <a href={`${p}/progress/`}>{t.footerProgress}</a></p>
+</footer>
+
+</body>
+</html>

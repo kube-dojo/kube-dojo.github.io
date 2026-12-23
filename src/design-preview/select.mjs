@@ -4,6 +4,8 @@
 // selects lives in this directory. Only astro.config.mjs, which reads the flag, may
 // import from here (tests/design-preview-flag.test.ts).
 
+import { fileURLToPath } from 'node:url';
+
 /**
  * @typedef {{ find: string | RegExp, replacement: string }} Alias
  * @typedef {{ pattern: string, entrypoint: URL }} Route
@@ -22,10 +24,11 @@ export const previewEntries = {
   components: {
     Head: './src/design-preview/Head.astro',
     Header: './src/design-preview/Header.astro',
+    Sidebar: './src/design-preview/Sidebar.astro',
     PageTitle: './src/design-preview/PageTitle.astro',
   },
   customCss: { './src/css/custom.css': './src/design-preview/custom.css' },
-  alias: [],
+  alias: [{ find: /^(\.\.\/)+layouts\/Homepage\.astro$/, replacement: fileURLToPath(new URL('./Homepage.astro', import.meta.url)) }],
   routes: [
     { pattern: '/study-data/parts/[...part].json', entrypoint: new URL('./part-shard-endpoint.ts', import.meta.url) },
     { pattern: '/study-data/labs/[...track].json', entrypoint: new URL('./lab-triples-endpoint.ts', import.meta.url) },
@@ -48,6 +51,10 @@ export const counterparts = {
     live: 'src/components/Header.astro',
     sha256: '1e81f28d9255de83bcf38672664360ca085528d6b09cd0a22542a6e3adb322ce',
   },
+  'src/design-preview/Homepage.astro': {
+    live: 'src/layouts/Homepage.astro',
+    sha256: '28c8287ca54e3ff5c2416c2664c683696735bf79c0e090b63709b304eb5f53d8',
+  },
   'src/design-preview/LabBanner.astro': {
     live: 'src/components/LabBanner.astro',
     sha256: '6509529db6acba29071517057fe6bdaa45a7be3e26f06cedd860c8e2cf82fcf2',
@@ -63,6 +70,10 @@ export const counterparts = {
   'src/design-preview/PageTitle.astro': {
     live: 'src/components/PageTitle.astro',
     sha256: '04472e693ad9e00bdd35b9667da1363077ce6e6180adf1d61a4c8e5750d4805f',
+  },
+  'src/design-preview/Sidebar.astro': {
+    live: 'src/components/Sidebar.astro',
+    sha256: 'f539910f79d42867dec34bdce6d29c6f6f957f03f535970297c28d6703d42bd0',
   },
   'src/design-preview/custom.css': {
     live: 'src/css/custom.css',
