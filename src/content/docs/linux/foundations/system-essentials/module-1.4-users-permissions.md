@@ -633,11 +633,12 @@ sudo usermod -aG kdreports kdsvc
 ```
 </details>
 
-See the symptom. The last line of the log says `report: failed`:
+See the symptom. The last line of the log says `report: failed`. Note the rights of the directory and the file as well:
 
 ```bash
 sleep 2
 sudo journalctl -u kd-report -n 1 -o cat --no-pager
+ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
 ```
 
 **Goal:** Explain with two pieces of evidence that contradict each other why the service fails. Then repair it. Do not change the file, the directory, or any group.
@@ -658,7 +659,7 @@ grep -E '^(Uid|Groups):' "/proc/$pid/status"
 getent group kdreports
 ```
 
-`id` lists `kdreports`. The process does not have the number of this group in its `Groups` line. It started before the change and keeps the list from its start. The file is correct, and so is the group. The process is out of date:
+`id` lists `kdreports`. The process does not have the number of this group in its `Groups` line. It started before the change and keeps the list from its start. The file is correct, and so is the group. The process is out of date, so restart it. You can see the change in its new PID and its new list:
 
 ```bash
 sudo systemctl restart kd-report
@@ -667,14 +668,16 @@ grep -E '^Groups:' "/proc/$pid/status"
 ```
 </details>
 
-**Check:** the last line must now say `report: ok`.
+**Check:** you need `report: ok`, the same two lines from `ls` as before, and `kdeve refused`.
 
 ```bash
 sleep 2
 sudo journalctl -u kd-report -n 1 -o cat --no-pager
+ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
+sudo -u kdeve cat /srv/kd-lab/report/plan.txt 2>/dev/null || echo "kdeve refused"
 ```
 
-If it still says `failed`, compare the PID before and after. The same PID means that the service was not restarted.
+If it still says `failed`, collect both pieces of evidence again. If a line from `ls` has changed, even by a `+` at its end, you changed the file and not the cause. Take that back first.
 
 ### Task 2: Three Files, One Message
 
@@ -756,19 +759,20 @@ done
 ```
 </details>
 
-**Check:** you need `kdamy reads, kdeve refused` three times.
+**Check:** you need `kdamy reads only, kdeve refused` three times.
 
 ```bash
 for c in a b c; do
   f=/srv/kd-lab/cases/$c/data/file.txt
   amy=refused; eve=refused
-  sudo -u kdamy cat "$f" > /dev/null 2>&1 && amy=reads
+  sudo -u kdamy cat "$f" > /dev/null 2>&1 && amy="reads only"
+  sudo -u kdamy test -w "$f" && amy="reads and writes"
   sudo -u kdeve cat "$f" > /dev/null 2>&1 && eve=reads
   echo "$c: kdamy $amy, kdeve $eve"
 done
 ```
 
-`kdamy refused` means that you repaired another gate than the one that refuses. Collect the evidence again. `kdeve reads` means that your repair was too wide. Take it back and give the right to the team or to `kdamy` only.
+`kdamy refused` means that you repaired another gate than the one that refuses. Collect the evidence again. `kdeve reads` or `kdamy reads and writes` means that your repair was too wide. Take it back and give the right to the team or to `kdamy` only.
 
 ### Task 3: Design a Shared Directory
 
@@ -821,10 +825,13 @@ check_share() {
   }
   expect yes "1 kdamy creates with umask 077"    kdamy bash -c "umask 077; mkdir $d && echo v1 > $d/app"
   expect yes "1 kdben changes the file of kdamy" kdben bash -c "echo v2 >> $d/app"
+  expect yes "1 kdben creates with umask 077"    kdben bash -c "umask 077; echo v1 > $d/lib"
+  expect yes "1 kdamy changes the file of kdben" kdamy bash -c "echo v2 >> $d/lib"
   expect yes "2 kdsvc reads the new file"        kdsvc cat "$d/app"
   expect no  "2 kdsvc cannot change it"          kdsvc bash -c "echo x >> $d/app"
   expect no  "2 kdsvc cannot create a file"      kdsvc touch "$s/check-svc"
   expect no  "3 kdeve cannot list"               kdeve ls "$s"
+  expect no  "4 kdamy cannot change the rights"  kdamy chmod 2770 "$s"
   expect no  "4 kdben cannot change the rights"  kdben chmod 2770 "$s"
   sudo rm -rf -- "$d" "$s/check-svc"
   return "$bad"
@@ -832,7 +839,7 @@ check_share() {
 check_share && echo "all requirements met"
 ```
 
-Read a `FAIL` line as a question. If line 1 for `kdben` fails, look at a file that `kdamy` created, not at the directory: `sudo getfacl -p` shows whether the entries were inherited and what the mask cuts. A line with `cannot` that fails means that a right is too wide.
+Read a `FAIL` line as a question. If a member cannot change the file of the other one, look at that file, not at the directory: `sudo getfacl -p` shows whether the entries were inherited and what the mask cuts. A line with `cannot` that fails means that a right is too wide.
 
 ### Task 4 (Optional): The Same Rules in a Pod
 
@@ -892,19 +899,26 @@ kind delete cluster --name kd-perms
 This removes what the setup created, and nothing else. The setup had checked that none of these names existed before. You can run it again at any time, also after an interruption:
 
 ```bash
+kd_leftovers() {
+  getent passwd kdamy kdben kdsvc kdeve
+  getent group kdteam kdreports kdamy kdben kdsvc kdeve
+  ls -d /srv/kd-lab 2>/dev/null
+  systemctl list-units --all --plain --no-legend kd-report.service
+}
 if [ -e /srv/kd-lab.created ]; then
   sudo systemctl stop kd-report.service 2>/dev/null
+  sudo systemctl reset-failed kd-report.service 2>/dev/null
   for u in kdamy kdben kdsvc kdeve; do
     if getent passwd "$u" > /dev/null; then sudo userdel "$u"; fi
   done
-  for g in kdteam kdreports; do
+  for g in kdteam kdreports kdamy kdben kdsvc kdeve; do
     if getent group "$g" > /dev/null; then sudo groupdel "$g"; fi
   done
   sudo rm -rf /srv/kd-lab
-  left=$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; ls -d /srv/kd-lab 2>/dev/null)
+  left=$(kd_leftovers)
   if [ -z "$left" ]; then
     sudo rm /srv/kd-lab.created
-    echo "clean"
+    echo "clean-up complete"
   else
     echo "still there:"
     echo "$left"
@@ -918,10 +932,10 @@ If an account is still there, `userdel` has printed the reason, usually a proces
 
 ### Success Criteria
 
-- [ ] Showed with two outputs that the account and the running process had different groups, and repaired the service without touching a file
+- [ ] Proved with two contradicting outputs why `kd-report` failed, and repaired it without touching a file, a directory, or a group
 - [ ] Named the refusing rule and its evidence for each of the three files, and kept `kdeve` out
 - [ ] Gave a reason for owner, group, mode, and ACL of the shared directory, and passed every line of `check_share`
-- [ ] Ran the clean-up until it printed `clean`
+- [ ] Ran the clean-up until it printed `clean-up complete`
 
 **Transfer:** Choose a directory on a machine that you look after, for example the data directory of a database. Write one sentence that names who may do what, by which rule, and which account must be refused. Then test both halves of the sentence.
 
