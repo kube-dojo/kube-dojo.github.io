@@ -38,7 +38,7 @@ def problems(root: Path) -> list[str]:
     ]
     for path in sorted((root / NOTES).iterdir()):
         if path.name != "README.md" and not re.fullmatch(r"[1-9]\d*\.md", path.name):
-            found.append(f"{NOTES}/{path.name}: name the note after its pull request, such as {NOTES}/4910.md.")
+            found.append(f"{NOTES}/{path.name}: name the note after your own pull request, <number>.md.")
     return found
 
 

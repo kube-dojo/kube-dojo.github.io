@@ -3,7 +3,7 @@
 Each change that needs a detailed note adds one new file here and edits no
 shared list, so two pull requests never conflict over their notes.
 
-- Name the file after your pull request: #4910 writes `4910.md`. Open the pull
+- Name the file `<pull request number>.md`, with your own number. Open the pull
   request first, then push the note before its review. Only this number is
   certain to be unique.
 - Start with the date and a title in bold, then say what changed for the learner.
