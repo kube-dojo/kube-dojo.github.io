@@ -1132,7 +1132,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
 
 </details>
 
@@ -1161,7 +1161,7 @@ echo "unchanged name web: $(svclab exec client -- dig +short web.net-lab.svc.clu
 <details>
 <summary>What the check should show</summary>
 
-Within about two minutes each CoreDNS Pod reports `1 x Reloading complete`. Each replica then answers `NOERROR` with the `web` ClusterIP. `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, because CoreDNS rewrote the query to the Service's name and the answer back, and `app.corp.example` answers `10.99.0.42` through the stub domain. The unchanged name still answers with the `web` ClusterIP.
+The change can take about two minutes to take effect. Then each CoreDNS Pod reports `1 x Reloading complete`. Each replica then answers `NOERROR` with the `web` ClusterIP. `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, because CoreDNS rewrote the query to the Service's name and the answer back, and `app.corp.example` answers `10.99.0.42` through the stub domain. The unchanged name still answers with the `web` ClusterIP.
 
 The loop asks up to 20 times because a loaded configuration does not mean that every name answers: a reload starts the plugins again, and the CoreDNS documentation says that the starting `kubernetes` plugin delays serving for up to 5 seconds by default while it synchronizes with the API server, and that records it has not synchronized get `SERVFAIL`.
 
@@ -1213,7 +1213,7 @@ svclab -n kube-system get pods -l k8s-app=kube-dns
 [[ $svclab_src == ok ]] || { echo 'Not every replica has logged the failed reload, or a name has no answer; run this block again.' >&2; false; }
 ```
 
-The `diff` shows the one added `hostz` line inside the `corp.example` block. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
+The `diff` shows one added line, `hostz`. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
 
 This broken edit is the dangerous kind: every running replica refused it, and the names still resolved, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with.
 
