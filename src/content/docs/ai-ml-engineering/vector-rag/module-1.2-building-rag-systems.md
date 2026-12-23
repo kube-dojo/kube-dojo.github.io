@@ -601,7 +601,7 @@ support_rag = RAGPipeline(
     chunk_size=500,
     embedding_model="all-MiniLM-L6-v2",
     vector_db="qdrant",
-    llm="claude-4.6-sonnet",
+    llm="claude-sonnet-5-6",  # checked 2026-12-23
     reranker="cross-encoder/ms-marco-MiniLM-L-6-v2"
 )
 
