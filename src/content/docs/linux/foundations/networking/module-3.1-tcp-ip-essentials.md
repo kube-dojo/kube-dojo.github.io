@@ -66,7 +66,7 @@ flowchart LR
     P2 --- S
 ```
 
-The layout copies a small Kubernetes cluster. `client` and `server` stand for Pods on two different nodes. `node1` and `node2` forward packets for them, and a VXLAN tunnel carries that traffic across the cable between the nodes. Each machine is a *network namespace*: a separate copy of the kernel's network state, with its own devices, routes, and sockets. [Module 3.3](../module-3.3-network-namespaces/) explains how that works. For now, `client`, `node1`, `node2`, and `server` are commands that run something on that machine:
+The layout copies a small Kubernetes cluster. `client` and `server` stand for Pods on two different nodes. `node1` and `node2` forward packets for them, and a VXLAN tunnel carries that traffic across the cable between the nodes: it packs each packet into a UDP packet from node to node, so the cable never sees the Pod addresses. Each machine is a *network namespace*: a separate copy of the kernel's network state, with its own devices, routes, and sockets. [Module 3.3](../module-3.3-network-namespaces/) explains how that works. For now, `client`, `node1`, `node2`, and `server` are commands that run something on that machine:
 
 ```bash
 client ip -br address
@@ -80,7 +80,7 @@ eth0@if2         UP             10.244.1.10/24 fd00:10:244:1::10/64 fe80::149a:4
     cache
 ```
 
-The first command lists the devices of `client` with their state and addresses. The second one asks the kernel: "If I sent a packet to this address now, what would you do?" The answer contains three decisions:
+The first command lists the devices of `client` with their state and addresses. In `eth0@if2`, the part after `@` only points to the other end of the cable; the name of the device is `eth0`. The second one asks the kernel: "If I sent a packet to this address now, what would you do?" The answer contains three decisions:
 
 - `via 10.244.1.1`: hand the packet to this next hop.
 - `dev eth0`: use this device.
@@ -193,7 +193,7 @@ $ client ip route get 10.244.1.77
 
 Compare the last two answers. For `10.244.2.37`, `node1` uses the route for the Pod range of `node2`, which points into the tunnel. For `10.244.1.77`, `client` prints no `via`. The address is in the client's own `/24`, so the client will look for it directly on its link, whether or not such a host exists.
 
-Overlapping ranges fail in the same way. Imagine that an office network uses `10.244.0.0/16` and a new cluster uses the same range for Pods. On a node, the more specific Pod routes win. Traffic for an office machine with an address in such a `/24` goes into the cluster and never leaves it. No command reports an error. You find it only when you ask for the exact address.
+Overlapping ranges fail silently for the same reason. Imagine that an office network uses `10.244.0.0/16` and a new cluster uses the same range for Pods. On a node, the more specific Pod routes win. Traffic for an office machine with an address in such a `/24` goes into the cluster and never leaves it. No command reports an error. You find it only when you ask for the exact address.
 
 ### Policy Rules: Which Table Is Asked First
 
@@ -241,7 +241,7 @@ node2 ip neigh show
 pending
 ```
 
-`client` has an entry only for its gateway `10.244.1.1`. It never looks for `10.244.2.99`, because that address is not on its link. The question arises on `node2`, the last router. It asked for the address, nobody answered, and the entry is now `FAILED`. The router then told the client with an ICMP message, and `nc` reports `No route to host`. The words sound like a missing route, but here every route is right.
+`client` has an entry only for its gateway `10.244.1.1`. It never looks for `10.244.2.99`, because that address is not on its link. The question arises on `node2`, the last router. It asked for the address, nobody answered, and the entry became `FAILED`. If you see `INCOMPLETE` instead, a repeated SYN from the client has just started the next attempt. The router told the client with an ICMP message, and `nc` reports `No route to host`. The words sound like a missing route, but here every route is right.
 
 | State | Meaning |
 |---|---|
@@ -300,7 +300,7 @@ nc: connect to 10.244.2.37 port 9999 (tcp) timed out: Operation now in progress
 |---|---|---|---|
 | `succeeded` | SYN-ACK | Both directions work, and something accepts connections on this port | The application |
 | `Connection refused` | RST, or an ICMP "port unreachable" | A machine or a firewall answered: the way there and back works | Listener, port number, rules that reject |
-| `No route to host` | ICMP "host unreachable" | The last router could not find the target on its link | Neighbor table of the last router, stopped host |
+| `No route to host` | ICMP "host unreachable" | The last router could not find the target on its link, or a firewall rejects with this message | Neighbor table of the last router, stopped host |
 | `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address | `ip route get` on each machine of the path |
 | `timed out` | Nothing | Something was lost, in either direction | Firewalls that drop, return route |
 
@@ -541,12 +541,12 @@ From 10.244.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1450)
 - Small requests and answers work.
 - A large answer starts, or not even that, and then hangs.
 
-> **Pause and predict:** After a change to an encrypted tunnel, users can log in to a server with SSH, but the session freezes when they list a large directory. The administrator looks for a fault in SSH. What do you measure instead?
+> **Pause and predict:** After a change to an encrypted tunnel, an internal API still returns short answers, but a report of two megabytes hangs. From a machine in the server's own network, the same report loads at once. The developers look for a slow database query. What do you measure instead, and what does the second observation prove?
 
 <details>
 <summary>Check your prediction</summary>
 
-The path MTU. Logging in needs mostly small packets, the directory listing fills large ones. Send pings of growing size with `-M do` in both directions, and compare the result with the MTU of the tunnel device. If large pings vanish without an error message, some device drops the ICMP messages. Good repairs are to let these messages through, or to set the correct MTU on the devices at both ends.
+The path MTU. Short answers fit into small packets, and the report fills large ones. The fast download from the server's own network proves that the application and its database can deliver the report, so the fault lies on the path through the tunnel. Send pings of growing size with `-M do` in both directions, and compare the result with the MTU of the tunnel device. If large pings vanish without an error message, some device drops the ICMP messages. Good repairs are to let these messages through, or to set the correct MTU on the devices at both ends.
 </details>
 
 ## 9. Capture at the Point Where the Theories Differ
@@ -587,11 +587,11 @@ Find the most similar connection that works, and list the differences: same clie
 
 ### Anti-Pattern: Flushing Tables as a First Reflex
 
-Flushing conntrack or the neighbor table sometimes makes the symptom disappear. It also cuts connections that worked, and it destroys the evidence. Read the entry first. If it really is wrong, delete that one entry.
+Flushing conntrack or the neighbor table sometimes makes the symptom disappear. It can also break healthy connections that depend on NAT, and it destroys the evidence. Read the entry first. If it really is wrong, delete that one entry.
 
 ### Anti-Pattern: Blocking All ICMP
 
-It looks like hardening. In fact it removes the error messages that would tell you, and the kernel, what is wrong. Large transfers hang, and refused or unreachable targets turn into slow timeouts.
+It looks like hardening. In fact it removes the error messages that would tell you, and the kernel, what is wrong. Large transfers hang, and unreachable targets turn into slow timeouts.
 
 ### Anti-Pattern: Raising Limits Without a Cause
 
@@ -666,7 +666,7 @@ The name has two dots, fewer than five. The resolver library therefore tries the
 <details>
 <summary>After a rolling update, new requests to a Service work. A batch client that keeps one TCP connection open for hours hangs and then fails. Someone wants to flush conntrack on all nodes. What do you look at first, and what do you answer?</summary>
 
-Look at the conntrack entry of this connection on the client's node. Its second half names the backend. If that Pod no longer exists, the entry explains everything: the DNAT decision was made when the connection started, and the update did not change it. New connections get a new decision, so they work. Flushing would cut every other tracked connection on the node, and it would not help this client, which has to reconnect anyway. The lasting repair is to let old Pods finish their connections before they stop, and to make the client reconnect after an error or after a maximum age.
+Look at the conntrack entry of this connection on the client's node. Its second half names the backend. If that Pod no longer exists, the entry explains everything: the DNAT decision was made when the connection started, and the update did not change it. New connections get a new decision, so they work. Flushing would also break healthy connections on the node that depend on NAT, and it would not help this client, which has to reconnect anyway. The lasting repair is to let old Pods finish their connections before they stop, and to make the client reconnect after an error or after a maximum age.
 </details>
 
 <details>
@@ -834,7 +834,7 @@ client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37
 client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-You should see `direct: 200` and `by name: 200`. If not, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. If you came from section 1, go back there now.
+You should see `direct: 200` and `by name: 200`. If not, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. If you came from section 1, go back there now.
 
 ### Task 1: Predict the Path
 
@@ -967,7 +967,7 @@ client curl -sS -m 2 http://10.244.2.37:9001/ || true
 client curl -sS -m 2 http://10.244.2.37:9002/ || true
 ```
 
-**Goal:** Say for each port what the program fails to do: accept connections, or answer and close them. Prove it with `ss` on `server`. Do not open `app.py`; on a real host you would have a compiled program.
+**Goal:** The kernel and the program share the work on a connection. Say for each port which step the program does not do, and prove it with `ss` on `server`. Do not open `app.py`; on a real host you would have a compiled program.
 
 <details>
 <summary>Hint 1: where to look</summary>
@@ -1009,13 +1009,17 @@ The order differs on your machine, but you find these two patterns:
 Why three connections with a limit of 2? Linux [checks whether the length is *greater* than the limit](https://github.com/torvalds/linux/blob/master/include/net/sock.h), so one more fits. The clients see a difference too, if you look closely: at the full queue, the last attempts never connect.
 </details>
 
-**Check:** exactly one of the two listeners must have connections waiting. The command prints its port:
+<details>
+<summary>Check: compare it with your notes after you have an answer</summary>
+
+Exactly one of the two listeners has connections that wait for `accept()`. The command prints its port:
 
 ```bash
 server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 > 0 { print $4 }'
 ```
 
 If nothing is printed, the load was not there: repeat the block that creates it.
+</details>
 
 ### Task 4: Follow One Service Connection
 
@@ -1246,7 +1250,7 @@ triage() {
   local target=$1 port=$2 address reason
   address=$(client getent ahostsv4 "$target" | awk 'NR == 1 { print $1 }')
   if [ -z "$address" ]; then echo "$target:$port name"; return; fi
-  reason=$(client nc -vz -w 3 "$address" "$port" 2>&1)
+  reason=$(client nc -vz -w 5 "$address" "$port" 2>&1)
   case $reason in
     *succeeded*) ;;
     *refused*) echo "$target:$port refused"; return ;;
