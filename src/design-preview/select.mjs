@@ -35,6 +35,10 @@ export const previewEntries = {
  * @type {Record<string, { live: string, sha256: string }>}
  */
 export const counterparts = {
+  'src/design-preview/LabBanner.astro': {
+    live: 'src/components/LabBanner.astro',
+    sha256: '6509529db6acba29071517057fe6bdaa45a7be3e26f06cedd860c8e2cf82fcf2',
+  },
   'src/design-preview/LabProgress.ts': {
     live: 'src/components/LabProgress.ts',
     sha256: 'b83e783ca4157f2ef66e95f62316df5c82544ca734cc16b7d680feef02e61d35',
