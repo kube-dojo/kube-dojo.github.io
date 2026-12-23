@@ -159,14 +159,14 @@ You have three ways to avoid the cost, and each has a price:
 | Lower `ndots` for this workload | All external names with enough dots get cheaper | Internal names with that many dots now fail once before they work. |
 | Look up less often: reuse connections, use a cache near the client | Fewer questions of every kind | More state that can hold an old address. |
 
-> **Pause and predict:** In the Pod above, a developer types `api.prod.svc`. It works, because `api.prod.svc.cluster.local` exists. How many names fail before that? Would `ndots:2` make this lookup cheaper or more expensive?
+> **Pause and predict:** The file of the Pod above gets a second `nameserver`, and later the first one falls silent. How long does a lookup of `api.prod` take now? How long does it take with the full name and a final dot?
 
 <details>
 <summary>Check your prediction</summary>
 
-Two names fail: `api.prod.svc.staging.svc.cluster.local` and `api.prod.svc.svc.cluster.local`. The third, with `cluster.local`, exists.
+About ten seconds. The library tries two names, `api.prod.staging.svc.cluster.local` and `api.prod.svc.cluster.local`. For each one it asks the silent server first and waits five seconds. With the full name and a final dot there is only one name, so the lookup takes about five seconds.
 
-`ndots:2` makes it more expensive. The name has two dots, so the library tries `api.prod.svc` as it is first. That fails too, and the same three names follow. A lower `ndots` helps external names and costs internal names that are half complete. In a cluster, write either the short form (`api`, `api.prod`) or the full one.
+The shorter list halves the delay, but it repairs nothing. The repair is a first server that answers. The example shows why the same dead server hurts one program much more than another: the delay depends on the names that a program uses.
 </details>
 
 ### Not Every C Library Does the Same
@@ -213,8 +213,8 @@ dig +short AAAA ip6-allnodes
 |---|---|---|---|
 | `getent ahosts NAME` | The whole path of the C library | What most programs get | Where the answer came from |
 | `resolvectl query NAME` | `systemd-resolved` | The link that was used, and whether the data came from the network, the cache or a local file | What programs get if `files` answers first |
-| `dig NAME` | The first server in `/etc/resolv.conf` | What this server says, with status and TTL | The state of the DNS record, if this server is local or has a cache |
-| `dig +search NAME` | The same server, with the search list | Whether the short name works | What programs get |
+| `dig NAME` | The servers in `/etc/resolv.conf`, in order, until one answers | What the server in the `SERVER` line says, with status and TTL | The state of the DNS record, if this server is local or has a cache |
+| `dig +search NAME` | The same servers, with the search list | Whether the short name works | What programs get |
 | `dig @SERVER NAME` | Exactly this server | What this server says | That your programs ever ask it |
 
 `dig` does [not use the search list](https://bind9.readthedocs.io/en/stable/manpages.html#dig-dns-lookup-utility) unless you add `+search`. A plain `dig db` therefore fails on a machine where `db` works in every program. That is no fault.
@@ -622,7 +622,8 @@ On a standard Ubuntu machine, the first server is `127.0.0.53`, and `resolvectl 
 **Check:** this line appears only if your own machine answered from the file.
 
 ```bash
-[ "$(dig +short AAAA ip6-allnodes)" = "$(awk '$2 == "ip6-allnodes" { print $1 }' /etc/hosts)" ] && echo "dig got a name from /etc/hosts"
+got=$(dig +short AAAA ip6-allnodes)
+[ -n "$got" ] && grep -w ip6-allnodes /etc/hosts | grep -qF "$got" && echo "dig got a name from /etc/hosts"
 ```
 
 If it does not appear, look at the `SERVER` line of `dig ip6-allnodes`. If that is not `127.0.0.53`, your machine does not use the local service, and Task 3 will not work on it. If `/etc/hosts` has no such name, choose another one from the file.
@@ -676,7 +677,8 @@ asked as_host pod getent ahosts payments
 The numbers are 1, 4, 1 and 1. On `pod`, the external name has two dots, which is fewer than five. So three names with the search domains fail before the right one. `payments` is cheap, because the first search domain already fits. You see most names twice: `A` asks for IPv4 and `AAAA` for IPv6. A machine without any IPv6 address asks only for `A`.
 
 ```bash
-cp -r pod tuned
+mkdir -p tuned
+cp pod/* tuned/
 sed -i 's/ndots:5/ndots:2/' tuned/resolv.conf
 asked as_host tuned getent ahosts api.partner.example
 asked as_host tuned getent ahosts payments.shop
@@ -703,12 +705,14 @@ If a line has no address, look at `cat tuned/resolv.conf`. A missing `search` li
 Your own machine must reach the company's names. Tell `systemd-resolved` that questions for `corp.example`, and only those, go to the lab server:
 
 ```bash
+dns_server main 192.0.2.53 203.0.113.10
+sudo resolvectl revert "dnslab-$ID"
 sudo resolvectl dns "dnslab-$ID" 192.0.2.53
 sudo resolvectl domain "dnslab-$ID" '~corp.example'
 getent ahostsv4 db.corp.example
 ```
 
-You see the current address, `203.0.113.10`. Now the database moves, and the DNS administrator publishes the new address:
+The first two lines matter only when you repeat the task: they put it back to its start. You see the current address, `203.0.113.10`. Now the database moves, and the DNS administrator publishes the new address:
 
 ```bash
 dns_server main 192.0.2.53 203.0.113.11
@@ -980,17 +984,19 @@ For A, ask when a program looks up a name, and when it does not. For B, find out
 
 ### Clean Up
 
-This stops the DNS servers of this run and removes its address and its directory. The setting from Task 3 disappears with the address:
+This removes the cluster of Task 4 if it still exists, stops the DNS servers of this run, and removes its address and its directory. The setting from Task 3 disappears with the address:
 
 ```bash
 cd ~
+LAB=${LAB%/}
 ID=${LAB##*.}
+if command -v kind > /dev/null; then kind delete cluster --name "dnslab-${ID,,}"; fi
 sudo systemctl stop "dnslab-$ID-*.service"
 if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
 rm -rf -- "${LAB:?}"
 ```
 
-You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, load the helpers first, as the setup describes, and remove the cluster with the two commands at the end of that task. They need the ID of this run.
+You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, also run `unset KUBECONFIG` in the terminal of that task.
 
 The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so does the container image of `kind`. For a complete reset, delete the virtual machine.
 
