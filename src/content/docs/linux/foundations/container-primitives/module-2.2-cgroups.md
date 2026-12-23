@@ -657,7 +657,7 @@ On the old server the file is on a disk. While the program writes, the kernel ke
 
 ## Hands-On Exercise
 
-You take over a machine that runs services of several teams. Some of them stop, some are slow, and one team is sure that its limit is four times higher than it is. In six tasks you find the limits that really apply, set your own, and prove from the kernel's counters what happened. At the end you decide about three containers.
+You take over a machine that runs services of several teams. Some of them stop, some are slow, and nobody can say for certain which limits apply. In six tasks you find the limits that really apply, set your own, and prove from the kernel's counters what happened. At the end you decide about three containers.
 
 Try each task before you open the hint. For every statement about a service, write down the file that proves it.
 
@@ -677,9 +677,9 @@ The first line of the output must be `cgroup2fs`. All services of this lab have 
 
 If you lose the terminal, open a new one, set `CGLAB` to the printed path, change into that directory, and start the current task again from its beginning. If a command then says that a unit already exists, run Clean Up and the block above, and repeat the task.
 
-### Task 1: The Limit That Nobody Mentioned
+### Task 1: How Much May This Service Use?
 
-The web team says: "Our service may use 400 MB. We set it ourselves."
+The web team says: "Our service may use 400 MB. We set it ourselves." You want to see that for yourself.
 
 <details>
 <summary>Setup: copy it without studying it, because it contains the answer</summary>
@@ -756,7 +756,7 @@ The result is `oom-kill`, although 200 MB is only half of the limit of that serv
 sudo journalctl -k -g 'oom_memcg' -n 1 --no-pager | grep -o 'oom_memcg=[^,]*,task_memcg=[^,]*'
 ```
 
-If `oom_memcg` ends in `cglab-team.slice`, you have proved which directory decides. If nothing is printed, the experiment did not reach the limit: check that you started it in `cglab-team.slice` and that it asks for more than 100 MB. Newer versions of systemd can do the climbing for you: from version 256, the property `EffectiveMemoryMax` shows the tightest limit.
+If `oom_memcg` is the directory that you named, your answer is proved. If it is another one, climb the tree again. If nothing is printed, the experiment did not reach a limit: check in which slice you started it, and that it asks for more memory than the limit that you found. Newer versions of systemd can do the climbing for you: from version 256, the property `EffectiveMemoryMax` shows the tightest limit.
 
 ### Task 2: Three Programs, One Limit
 
@@ -808,7 +808,7 @@ A finishes with `success`. B and C end with `oom-kill`.
 A fills its group too, but with file cache. Each page is an exact copy of data on the disk, so the kernel can drop it and use the space for the next one. B holds `anon` memory, and without swap there is no other place for it. C only writes a file, which sounds as harmless as A. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
 </details>
 
-**Check:** prove that A really reached its limit and that the kernel made room. Read the file again, and read the counters before the group disappears:
+**Check:** compare each prediction with the line `Finished with result`. Then look at A more closely. This reads the file again, and prints the counters before the group disappears:
 
 ```bash
 dd if="$CGLAB/big.bin" iflag=nocache count=0 status=none
@@ -820,7 +820,13 @@ limited bash -c '
 rm -f /dev/shm/cglab.bin
 ```
 
-`max` must be above 0: so often the group was about to cross the limit. `oom_kill` must be 0. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: run `fincore big.bin`, and define the function again. On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
+<details>
+<summary>What these numbers tell you</summary>
+
+A reached its limit too. `max` is above 0: so often the group was about to cross it. `oom_kill` is 0, because the kernel could make room each time. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: run `fincore big.bin`, and define the function again. 
+
+On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
+</details>
 
 ### Task 3: The Same 25 Percent, Twice
 
@@ -849,7 +855,7 @@ To measure both jobs in the same five seconds, run `cpu_share cglab-low & cpu_sh
 2. Stop `high`. Predict the share of `low` before you measure it.
 3. Limit `low` to 25 %, although nobody else wants the CPU.
 
-In steps 1 and 3, `low` gets about 25 %. Which counter tells the two situations apart?
+In steps 1 and 3, `low` gets about 25 %. Which counter of the group tells the two situations apart?
 
 <details>
 <summary>Hint</summary>
@@ -879,16 +885,18 @@ cglab-low: 25% of one CPU
 ```
 
 With weights 100 and 300, the jobs share the CPU 1 to 3. When `high` is gone, `low` takes the whole CPU, because a weight never keeps a CPU idle. With the quota it falls back to 25 %, and the rest of the CPU time is not used by anybody.
+
+The counter is `nr_throttled`. Only the quota pauses the group. In step 1, `low` waited for its turn like any other program, and the kernel does not count that as throttling.
 </details>
 
-**Check:** the counter is `nr_throttled`. It grows only through the quota:
+**Check:** find your counter in this list. It must be above 0 now. Then stop the job:
 
 ```bash
-grep -E '^(nr_periods|nr_throttled) ' /sys/fs/cgroup/cglab.slice/cglab-low.service/cpu.stat
+grep -E '_usec|^nr_' /sys/fs/cgroup/cglab.slice/cglab-low.service/cpu.stat
 sudo systemctl stop cglab-low.service
 ```
 
-A program that is slow because of a neighbor needs a higher weight, or fewer neighbors. A program that is slow because of its own quota needs another quota. If `nr_throttled` is 0, step 3 did not reach the service: `systemctl show -p CPUQuotaPerSecUSec cglab-low.service` prints the quota that is in effect. If the shares in step 1 are equal, look at `CPUWeight` in the same way.
+A program that is slow because of a neighbor needs a higher weight, or fewer neighbors. A program that is slow because of its own quota needs another quota. If your counter is 0, step 3 did not reach the service: `systemctl show -p CPUQuotaPerSecUSec cglab-low.service` prints the quota that is in effect. If the shares in step 1 are equal, look at `CPUWeight` in the same way.
 
 ### Task 4: Three Services That Never Become Ready
 
@@ -1039,7 +1047,9 @@ sleep 15
 cat svc-a.status svc-b.status svc-c.status
 ```
 
-If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service. To choose a final memory limit, read the highest use of the repaired service; `$big` is its directory if you used the solution:
+If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service. 
+
+To choose a final memory limit, read the highest use of the service that you gave more memory. `$big` is its directory if you used the solution; otherwise put in the path that you found:
 
 ```bash
 cat "$big/memory.peak"
@@ -1057,7 +1067,7 @@ RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service)
 echo "$RAW"
 ```
 
-**Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory and 5 processes, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
+**Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory, no swap and 5 processes, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
 
 <details>
 <summary>Hint 1: the files are missing</summary>
@@ -1087,6 +1097,7 @@ sudo mkdir "$RAW/main" "$RAW/batch"
 cat "$RAW/cgroup.procs" | sudo tee "$RAW/main/cgroup.procs"
 echo "+memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
 echo 50M | sudo tee "$RAW/batch/memory.max"
+echo 0 | sudo tee "$RAW/batch/memory.swap.max"
 echo 5 | sudo tee "$RAW/batch/pids.max"
 ```
 
@@ -1106,7 +1117,7 @@ sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec python3 -c 'data = b\"
 grep '^oom_kill ' "$RAW/batch/memory.events"
 ```
 
-You must see `Killed` and a counter above 0. If the program finishes quietly, your machine has swap: the group may move its memory there. Write `0` to `memory.swap.max` of the group and try again. If `memory.max` does not exist, the controller is not switched on in `$RAW`. If the kernel answered `Operation not supported`, you switched on `+pids` alone while the process was still in `$RAW`. That puts the group into another mode, which cannot hand out memory. Stop the service with `sudo systemctl stop cglab-raw.service` and start the task again.
+You must see `Killed` and a counter above 0. If the program finishes quietly, read `memory.max` and `memory.swap.max` of the group: with swap allowed, the kernel moves the data there instead of killing. If `memory.max` does not exist, the controller is not switched on in `$RAW`. If the kernel answered `Operation not supported`, you switched on `+pids` alone while the process was still in `$RAW`. That puts the group into another mode, which cannot hand out memory. Stop the service with `sudo systemctl stop cglab-raw.service` and start the task again.
 
 Why did you not create the group directly below `/sys/fs/cgroup`? The kernel would allow it. But that directory belongs to systemd, which would not know your group and could change the settings that it depends on. `Delegate=yes` is the agreement that systemd leaves everything below `$RAW` alone.
 
@@ -1190,7 +1201,7 @@ If the word `clean` is missing, the output names what is left: a unit, or a dire
 
 ### Success Criteria
 
-- [ ] Found the limit of the slice with a function that climbs the tree, and proved it with the kernel log
+- [ ] Found the memory limit that decides with a function that climbs the tree, and proved it with the kernel log
 - [ ] Predicted for three programs whether the kernel kills them, and explained the difference between a disk and a `tmpfs`
 - [ ] Gave a job 25 % of a CPU in two ways, and told them apart with one counter
 - [ ] Named the right counter for all three services, and repaired each with exactly one property
