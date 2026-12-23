@@ -249,16 +249,53 @@ def test_lab_run_evidence_with_mismatched_page_proof_or_checkout_is_refused(lab_
 
 @pytest.mark.parametrize(("status", "exit_status", "reason"), [
     ("SKIPPED", 0, "statement_skipped"), ("NOT RUN", 0, "statement_skipped"),
-    ("FAIL", 0, "statement_failed"), ("PASS", 7, "statement_failed"),
+    ("FAIL", 0, "statement_failed"), ("FAIL", 7, "statement_failed"), ("PASS", None, "statement_failed"),
 ])
 def test_lab_run_evidence_for_skipped_or_failed_statement_is_refused(lab_bundle, status, exit_status, reason):
-    """A skipped, failed or expected-failure statement is not positive output evidence."""
+    """A statement is not evidence if its block was skipped or failed, or if it has no exit status."""
     _, _, _, _, _, index, command, _, reseed = lab_bundle
     index["blocks"]["1"] = status
     command["exit_status"] = exit_status
     with pytest.raises(acceptance.LabRunRefusal) as error:
         reseed()
     assert error.value.code == f"lab_run_{reason}"
+
+
+def test_lab_run_output_of_a_declared_failure_in_a_passed_block_is_accepted(lab_bundle):
+    """The recorded output of an intended failure must not be refused for its exit status."""
+    _, _, _, _, _, _, command, _, reseed = lab_bundle
+    command["exit_status"] = 7
+    payload = reseed()
+    uri, source = next(iter(payload["sources"].items()))
+    view = acceptance.lab_source_view(uri, source, payload, "sha256:" + payload["page_sha256"])
+    assert view["text"] == "one module\n"
+    assert view["observation"]["exit_status"] == 7
+
+
+@pytest.mark.parametrize("exit_status", [0, 7])
+def test_lab_run_failed_verification_statement_is_refused(lab_bundle, exit_status):
+    """A verify line that exited nonzero proves nothing, even in a block recorded as passed."""
+    _, _, _, _, _, _, command, _, reseed = lab_bundle
+    command["exit_status"] = exit_status
+    payload = reseed()
+    uri, source = next(iter(payload["sources"].items()))
+    uri = uri.replace("/b1s1/stdout", "/b1v1/state")
+    source["retrieval_uri"] = uri
+    source["lab_run"].update(statement="b1v1", scope="state")
+    run = payload["lab_runs"]["789"]
+    index = run["proofs"][LAB_PROOF]
+    index["statements"]["b1v1"] = index["statements"].pop("b1s1")
+    run["manifest"] = f"{acceptance.canonical_digest(index)[7:]}  pilot/index.json\n"
+
+    def view():
+        return acceptance.lab_source_view(uri, source, payload, "sha256:" + payload["page_sha256"])
+
+    if exit_status == 0:
+        assert view()["text"] == command["command"]
+        return
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        view()
+    assert error.value.code == "lab_run_statement_failed"
 
 
 @pytest.mark.parametrize(("endpoint", "field", "value", "reason"), [
