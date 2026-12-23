@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "8a5f20c901ad108f563866c1b71384ed1363c77fdea46099b9f454769b1e9756",
+  "page_sha256": "9e47e9ba234023cf6a79f78f5698a541468cce44659a8538e561640c04287ea7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Set Up the Practice Network",
       "line": 710,
       "lang": "bash",
-      "sha256": "a8529a819da7dfc755db12ca8d65519922f05922fb75920c9aaa285031ea4cf7",
+      "sha256": "a6f538e889354932e42847a4c5658cdcccd4af1f250fbd43449de7fccb46876a",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -33,7 +33,7 @@
     {
       "n": 2,
       "heading": "Set Up the Practice Network",
-      "line": 846,
+      "line": 850,
       "lang": "bash",
       "sha256": "d213b92ac16681eebcaea89c2536398848021b3d8d5d1a0c232f055791f4c99a",
       "statements": 2,
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Path",
-      "line": 873,
+      "line": 877,
       "lang": "bash",
       "sha256": "f640fe7529899bbcdc0b91d9bfc943d0868eb0f3eb04c678e4e02783cf2dc02e",
       "statements": 1,
@@ -61,7 +61,7 @@
     {
       "n": 4,
       "heading": "Task 1: Predict the Path",
-      "line": 879,
+      "line": 883,
       "lang": "text",
       "sha256": "7a3c2d4bcc8d4ac9cff856f7f3660e32cad898b0acc0124a60eedbe5ded941e7",
       "run": "skip",
@@ -70,7 +70,7 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Path",
-      "line": 896,
+      "line": 900,
       "lang": "bash",
       "sha256": "88e095041958bd9b8bcc6a00a1daa57ce89b3cd40cf9d33744b828c69f24ea37",
       "statements": 2,
@@ -83,7 +83,7 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 916,
+      "line": 920,
       "lang": "bash",
       "sha256": "5e4a1928e38a227517cbdf6c3b5faa25df97ba230ad7ac10ab3449f953cbeec8",
       "statements": 5,
@@ -97,7 +97,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 927,
+      "line": 931,
       "lang": "text",
       "sha256": "51830410f4637011e1c96ec8549bcb3232c25b3ceefdb030133aaabb10e0d2df",
       "run": "skip",
@@ -106,7 +106,7 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 950,
+      "line": 954,
       "lang": "bash",
       "sha256": "693fc0d620b9599ab7d16fe4c6a4ba930c6f9bca69a8e3b160486bedd72fd295",
       "statements": 1,
@@ -119,7 +119,7 @@
     {
       "n": 9,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 964,
+      "line": 968,
       "lang": "bash",
       "sha256": "e195b839394ba1495b14465351fda09ac587b9c22d89546cbad5b47a832d0008",
       "statements": 7,
@@ -131,7 +131,7 @@
     {
       "n": 10,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 992,
+      "line": 996,
       "lang": "bash",
       "sha256": "07af297bb21c0a6c8bb60d38191fe5e9887465ac76331261a75d0da3b00d29c0",
       "statements": 4,
@@ -143,7 +143,7 @@
     {
       "n": 11,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1020,
+      "line": 1024,
       "lang": "bash",
       "sha256": "b332a26303a430e2f66b279f7037e3751482ae5fcdfdc14b7ae9b7eb7c85de7d",
       "statements": 2,
@@ -155,7 +155,7 @@
     {
       "n": 12,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1025,
+      "line": 1029,
       "lang": "text",
       "sha256": "627a2cfbc84b0e45a3f09d970002218a7dd26e43dd7658d7fafb6f222c2cef41",
       "run": "skip",
@@ -164,7 +164,7 @@
     {
       "n": 13,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1050,
+      "line": 1054,
       "lang": "bash",
       "sha256": "efea5d003b555f2259927404acb16bc495c9582e27fac94e560b12096d873664",
       "statements": 1,
@@ -176,7 +176,7 @@
     {
       "n": 14,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1077,
+      "line": 1081,
       "lang": "bash",
       "sha256": "245a3168033bb4c07a590e0e3407e28d7ee1a0759e5903f0aaf9afc6e9173d0e",
       "statements": 6,
@@ -190,7 +190,7 @@
     {
       "n": 15,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1086,
+      "line": 1090,
       "lang": "text",
       "sha256": "61d5a44b715380075bf17f4c242a1c829fa86b774703c2fd1a08953fff309b59",
       "run": "skip",
@@ -199,7 +199,7 @@
     {
       "n": 16,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1100,
+      "line": 1104,
       "lang": "bash",
       "sha256": "101828416f5436c614a7cdc874db27ef36946ec7fc7ea5ad0d88ab24f3c111d8",
       "statements": 2,
@@ -208,19 +208,20 @@
     {
       "n": 17,
       "heading": "Task 5: Four Broken Services",
-      "line": 1114,
+      "line": 1118,
       "lang": "bash",
       "sha256": "6bebdcd568978cd45d1476fb6e0bcc6c31c2c1f2b9a3666a5fe9063fe46eabe6",
       "statements": 3,
       "run": "required",
       "verify": [
+        "cat > \"$LAB/lookup.py\" <<'EOF'\nimport socket\nimport sys\nimport time\n\ntimes = []\nend = time.monotonic() + float(sys.argv[1])\nwhile time.monotonic() < end and len(times) < 200:\n    start = time.monotonic()\n    socket.getfqdn(\"10.244.2.41\")\n    times.append(time.monotonic() - start)\ntimes.sort()\nslow = sum(t > 1 for t in times)\nprint(f\"lookups {len(times)}, median {times[len(times) // 2]:.4f}s, max {times[-1]:.3f}s, slower than 1s: {slow}\")\nEOF\necho \"host resolver:\"; grep -v '^#' /etc/resolv.conf; grep '^hosts' /etc/nsswitch.conf\nns=/etc/netns/${LAB##*/}-server/nsswitch.conf\necho \"with the fix:\"; server python3 \"$LAB/lookup.py\" 20\nsudo mv \"$ns\" \"$LAB/nsswitch.saved\"\necho \"without the fix:\"; server python3 \"$LAB/lookup.py\" 45\necho \"without the fix, resolver outside this machine:\"\nprintf 'nameserver 192.0.2.53\\n' | sudo tee \"/etc/netns/${LAB##*/}-server/resolv.conf\" > /dev/null\nserver python3 \"$LAB/lookup.py\" 45\nsudo rm \"/etc/netns/${LAB##*/}-server/resolv.conf\"\nsudo mv \"$LAB/nsswitch.saved\" \"$ns\"\necho \"with the fix, 25 runs of the fault setup:\"\nfailed=0; slowest=0\nfor i in $(seq 25); do\n  start=$(date +%s%N)\n  sudo \"$LAB/break-services\" || failed=$((failed + 1))\n  took=$((($(date +%s%N) - start) / 1000000)); [ \"$took\" -le \"$slowest\" ] || slowest=$took\ndone\necho \"runs 25, failed $failed, slowest ${slowest} ms\"\n",
         "sudo \"$LAB/break-services\" && test \"$(node2 nft list table ip filter | grep -c 'dport 8080 drop')\" = 1 && test \"$(server nft list table ip filter | grep -c 'icmp drop')\" = 1 && test \"$(server ip rule show | grep -c '^14[1-4]:')\" = 4 && test \"$(server ss -Htln 'src 127.0.0.1 and sport = :8080' | wc -l)\" = 1 && test \"$(server ss -Htln 'sport = :8080' | wc -l)\" = 5"
       ]
     },
     {
       "n": 18,
       "heading": "Task 5: Four Broken Services",
-      "line": 1157,
+      "line": 1161,
       "lang": "bash",
       "sha256": "c56fc437ce97200edbc9301a125fac9f8349e64bbcdca3be730c445c01b5002b",
       "statements": 2,
@@ -232,7 +233,7 @@
     {
       "n": 19,
       "heading": "Task 5: Four Broken Services",
-      "line": 1197,
+      "line": 1201,
       "lang": "bash",
       "sha256": "744e89ca4867db51e6e1e31c7daf91b423d9d33dbabe5c73b7b737d55ecb8780",
       "statements": 10,
@@ -254,7 +255,7 @@
     {
       "n": 20,
       "heading": "Task 5: Four Broken Services",
-      "line": 1237,
+      "line": 1241,
       "lang": "bash",
       "sha256": "b160084a2ff96bf2830af7c3f2ef32458697a47f9653ac4f09750421bdbdf350",
       "statements": 11,
@@ -266,7 +267,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Broken Services",
-      "line": 1265,
+      "line": 1269,
       "lang": "bash",
       "sha256": "9e69aa19fd8deb5c42b517ca9df187a7fd0e57e02d19c60901b5d47533111f9b",
       "statements": 1,
@@ -278,7 +279,7 @@
     {
       "n": 22,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1284,
+      "line": 1288,
       "lang": "bash",
       "sha256": "2183a6728154e944bcdd61641449eb7725133a7560201bdfa9d8f15a9cbf3b29",
       "statements": 1,
@@ -287,7 +288,7 @@
     {
       "n": 23,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1313,
+      "line": 1317,
       "lang": "bash",
       "sha256": "1c7b8dcbf5d05e7592518541b1c853f51fcaaea371439fedcc8a1c1482faf0d6",
       "statements": 5,
@@ -303,7 +304,7 @@
     {
       "n": 24,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1325,
+      "line": 1329,
       "lang": "bash",
       "sha256": "9df6c7808bf9fc2c98cb1b97f10d337eef7b58d1054adb66e0a957447d8da46d",
       "statements": 2,
@@ -315,7 +316,7 @@
     {
       "n": 25,
       "heading": "Clean Up",
-      "line": 1336,
+      "line": 1340,
       "lang": "bash",
       "sha256": "03b124070dd1f797ebcdd73bdaf1e9a869ce3d430c0453f8f5d92f7473ed3dce",
       "statements": 3,

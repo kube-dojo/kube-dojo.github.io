@@ -746,11 +746,13 @@ address() {
 
 serve() {
   on server setsid python3 -m http.server --bind "$1" --directory "$LAB/www" "$2" >> "$LAB/web.log" 2>&1 < /dev/null &
-  for _ in $(seq 50); do
+  for _ in $(seq 100); do
     if on server ss -Htln "src $1 and sport = :$2" | grep -q .; then return; fi
     sleep 0.1
   done
-  echo "no listener on $1:$2, see $LAB/web.log" >&2; return 1
+  echo "no listener on $1:$2 after 10 seconds; the end of $LAB/web.log:" >&2
+  tail -n 5 "$LAB/web.log" >&2
+  return 1
 }
 
 up() {
@@ -806,10 +808,12 @@ table ip filter {
 RULES
 
   [ -d /etc/netns ] || touch "$LAB/made-etc-netns"
-  mkdir -p "/etc/netns/$ID-client" "$LAB/www"
+  mkdir -p "/etc/netns/$ID-client" "/etc/netns/$ID-server" "$LAB/www"
   printf '%s\n' 'nameserver 10.96.0.10' 'search shop.svc.cluster.local svc.cluster.local cluster.local' \
     'options ndots:5' > "/etc/netns/$ID-client/resolv.conf"
   echo 'hosts: files dns' > "/etc/netns/$ID-client/nsswitch.conf"
+  # The web server looks up its own address before it listens. Without this it would ask an unreachable DNS server.
+  echo 'hosts: files' > "/etc/netns/$ID-server/nsswitch.conf"
   head -c 64 /dev/zero | tr '\0' a > "$LAB/www/small"
   head -c 200000 /dev/zero | tr '\0' b > "$LAB/www/large"
   on server dnsmasq --conf-file=/dev/null --user=root --pid-file="$LAB/dns.pid" --no-hosts --no-resolv \
