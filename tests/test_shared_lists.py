@@ -21,7 +21,7 @@ NOTES = "docs/changelog"
 # pull request is about the lab guide itself or corrects an old archive entry.
 SHA256 = {
     LABS: "c11864764dffbdb4eae435272fc912823a0f4d526ce51531f869993b3b4a0740",
-    HISTORY: "5b84e069f6ef8bbfedafdf7ea8567cb12f4ba5266d23b39e4cc8954e64e15bfc",
+    HISTORY: "e371090285c857c82d00654010c0bbf0964b2d3df2f9c867f9e735088e6796c2",
 }
 INSTEAD = {
     LABS: "The proof file in scripts/labs/proofs/ is the index entry; nothing else is needed",
