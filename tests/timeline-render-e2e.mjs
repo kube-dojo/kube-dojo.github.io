@@ -525,6 +525,7 @@ async function checkDiagramButtons(cdp, sessionId, baseUrl) {
     assert.deepEqual(done, { copied: what === 'copy', enlarged: what === 'enlarge' }, label);
     if (what === 'enlarge') await press('Escape', 'Escape', 27);
     assert.equal(await run(`window.copied = null; document.querySelector('.kd-mermaid-modal[data-state=open]') === null`), true, `${label}: Escape closes the diagram`);
+    if (what === 'enlarge') assert.equal(await run(`document.activeElement === document.querySelector(${JSON.stringify(diagram)})`), true, `${label}: the focus returns to the diagram`);
   };
 
   for (const viewport of VIEWPORTS) {
@@ -543,6 +544,15 @@ async function checkDiagramButtons(cdp, sessionId, baseUrl) {
     await expectOnly('copy', `copy with ${way}`);
     await point(await at(diagram));
     await expectOnly('enlarge', `enlarge with ${way}`);
+    // The words "Click to enlarge" stand in the figure, just above the diagram.
+    const words = await run(`(() => {
+      document.activeElement.blur();
+      const box = document.querySelector('.kd-mermaid-host').getBoundingClientRect();
+      scrollBy({ top: box.top - innerHeight / 2, behavior: 'instant' });
+      return { x: box.x + box.width / 2, y: document.querySelector('.kd-mermaid-host').getBoundingClientRect().top + 8 };
+    })()`);
+    await point(words);
+    await expectOnly('enlarge', `enlarge with ${way} on the words above the diagram`);
     if (viewport.mobile) continue;
     // Escape gave the focus back to the diagram; the next Tab stop is its copy button.
     await press('Enter', 'Enter', 13, '\r');

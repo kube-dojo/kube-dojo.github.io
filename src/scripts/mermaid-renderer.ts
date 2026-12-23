@@ -282,6 +282,8 @@ function attachZoomHandler(host: HTMLElement): void {
     const svg = mount.querySelector<SVGElement>('svg');
     if (!svg || host.dataset.mermaidState !== 'ready') return;
     event.preventDefault();
+    // The focus returns here when the diagram closes, also after a click on the words above it.
+    mount.focus({ preventScroll: true });
     openModal(svg);
   };
 
