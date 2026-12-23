@@ -154,23 +154,23 @@ Unit `cka-2-1-r2-restart-policy` keeps its idea, example and first question as t
 - The Pod reaches Succeeded, because the exit code was 0.<br>That happens under `OnFailure` or `Never`. Under `Always` the container is started again.
 - RESTARTS stays at 0, because no container in the Pod has failed.<br>The exit code matters to `OnFailure`. `Always` does not look at it.
 
-### 7. What Happens When You Delete a Pod (kept, question added)
+### 7. What Happens When You Delete a Pod (kept, variants added)
 
 Outcome: evaluate restart, phase and termination. Lesson section: Lifecycle, Status, and Termination.
 
-Unit `cka-2-1-r2-graceful-termination` keeps its idea, example and first question as they are: What happens to an application that ignores the stop signal with `--grace-period=5`?
+Unit `cka-2-1-r2-graceful-termination` keeps its idea, example and first question about an application that ignores the stop signal with `--grace-period=5`. Both added questions are variants of that question. Use the deletion mode and the evidence you have to infer when the application stops on the node.
 
-**Question 2.** A Pod has the default grace period of 30 seconds, and its preStop hook takes 20 seconds. How long does the application have after its stop signal before SIGKILL?
+**Question 2.** You delete a Pod with a 30-second grace period and a preStop hook that takes 20 seconds. The application ignores its stop signal. How long after that signal should you expect the kubelet to force the application to stop?
 
 - About 30 seconds, because the hook has its own time.<br>The hook has no separate time. It uses up part of the same grace period.
 - About 50 seconds, because the two times are added.<br>Nothing is added. The grace period covers the hook and the shutdown of the application together.
 - **Right:** About 10 seconds, because the hook used up 20 of them.<br>The preStop hook runs first and counts against the same 30 seconds, so 10 are left.
 
-**Question 3.** A Pod hangs in `Terminating`. You run `kubectl delete pod db --grace-period=0 --force`, and the Pod disappears from the list. What do you know about its containers?
+**Question 3.** A Pod hangs in `Terminating`. You run `kubectl delete pod db --grace-period=0 --force`, and the Pod disappears from the list. What can you infer about when the application stops on the node?
 
-- They have stopped, because the Pod is gone from the list.<br>A forced deletion removes the object without waiting for the kubelet to confirm that the containers stopped.
-- **Right:** They may still be running on the node for a while.<br>The API server did not wait for the kubelet. The object is gone, but the containers can keep running.
-- They were restarted under a new Pod on the same node.<br>A deletion creates no new Pod. Only a controller, such as a ReplicaSet, would do that.
+- It stopped by the time the Pod disappeared.<br>A forced deletion removes the object without waiting for the kubelet to confirm that the containers stopped.
+- **Right:** The list gives no confirmed stop time.<br>The API server removed the object immediately. The application can still be running on the node.
+- It stops after the normal 30-second grace period.<br>The explicit zero overrides the default grace period. You still need evidence from the node to know when the application stopped.
 
 ### 8. Running, but Not Ready (new)
 
