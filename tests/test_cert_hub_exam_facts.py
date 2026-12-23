@@ -88,7 +88,7 @@ def _cells(line: str) -> list[str]:
 
 def _rows(text: str, label: str) -> list[str]:
     """Return the second cell of every table row whose first cell is the label."""
-    tables = [_cells(line) for line in text.splitlines() if line.lstrip()[:1] == "|"]
+    tables = [_cells(line) for line in text.splitlines() if "|" in line]
     return [row[1] for row in tables if row[0].strip("*").lower() == label]
 
 
@@ -138,5 +138,7 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
 
 def test_cks_hub_asks_for_a_passed_cka_not_an_active_one() -> None:
     text = _hub("cks")
-    assert "You must have passed the CKA before you attempt it." in text
+    overview = text.split("## About CKS")[1].split("| Aspect |")[0].strip()
+    assert overview.endswith("You must have passed the CKA before you attempt it.")
+    assert overview.count("CKA") == 1
     assert _rows(text, "prerequisite") == ["CKA passed before you attempt the CKS"]
