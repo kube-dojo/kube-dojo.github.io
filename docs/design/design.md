@@ -205,7 +205,7 @@ Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 9
    - `rows` follow the site navigation (a page listed twice keeps its first place; pages the navigation leaves out come last). `nextPart` is the next part in the navigation, also across tracks, and `null` for the last part and for a part the navigation leaves out.
    - `relation` says what the row's own page is to a split module: `legacy` (the original English page) or `whole-module` (an unsplit translation).
 3. **Starlight lab triples:** `[runtimeKey, labId, labDuration]`, one file per language and track at `/study-data/labs/<track>.json` and `/study-data/labs/uk/<track>.json`, so that a page loads only the list it needs.
-4. **Sorted EN active Daily manifest:** Emitted by Card 1, from an endpoint in `src/design-preview/`, out of `src/data/daily/registry.ts` (46 active packs, 230 unique units; all 38 packs in `withdrawn.ts` excluded).
+4. **Sorted EN active Daily manifest:** `[packId, lessonKey, unitIds]`, sorted by pack ID, split into one file per track at `/study-data/daily/<track>.json`, so that a page loads only the list it needs. It holds IDs only. `src/design-preview/daily-manifest.ts` builds it from the packs that `src/data/daily/registry.ts` registers (46 packs, 230 unique units; the 38 packs in `withdrawn.ts` are left out). A track without packs has no file.
 
 ### Budget B ceilings (hard release gate G3)
 
@@ -215,7 +215,7 @@ Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 9
 | Cumulative script + inline/deferred data | **≤ 15 KiB** | JS + inline JSON + fetched shards/manifest through first use |
 | Largest per-part shard (e.g., 73-ch AI History) | **≤ 3,072 B** | Single shard JSON gzip-9 |
 | Starlight lab triples payload | **≤ 2,304 B** | Each file: the triples JSON of one language and track, gzip-9 |
-| Active Daily Dojo manifest | **≤ 3,584 B** | Sorted EN manifest JSON gzip-9 |
+| Active Daily Dojo manifest | **≤ 3,584 B** | Each file: the manifest JSON of one track, gzip-9 |
 | Home worst-case first-use payload | **≤ 8,448 B** | Resume shard + Daily manifest + Home scripts gzip-9 |
 | Idle main-thread budget (10 s trace) | **0 ms** | Zero page script execution, layout, or paint while idle |
 

@@ -25,6 +25,7 @@ export const previewEntries = {
   routes: [
     { pattern: '/study-data/parts/[...part].json', entrypoint: new URL('./part-shard-endpoint.ts', import.meta.url) },
     { pattern: '/study-data/labs/[...track].json', entrypoint: new URL('./lab-triples-endpoint.ts', import.meta.url) },
+    { pattern: '/study-data/daily/[...track].json', entrypoint: new URL('./daily-manifest-endpoint.ts', import.meta.url) },
   ],
 };
 
