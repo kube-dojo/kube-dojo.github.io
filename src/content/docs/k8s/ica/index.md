@@ -28,7 +28,7 @@ This track has four modules, and this page maps them to the four official domain
 | **Cost** | $250 USD (includes one retake) |
 | **Istio Version** | 1.31 |
 | **Kubernetes Version** | Not stated by the Linux Foundation. Istio 1.31 [supports Kubernetes 1.32 to 1.37](https://istio.io/latest/docs/releases/supported-releases/) |
-| **Allowed during the exam** | [Istio documentation](https://istio.io/docs/), [Istio blog](https://istio.io/blog/), [Kubernetes documentation](https://kubernetes.io/docs/) |
+| **Allowed during the exam** | In the browser inside the exam desktop: [Istio documentation](https://istio.io/docs/), [Istio blog](https://istio.io/blog/), [Kubernetes documentation](https://kubernetes.io/docs/), and the links in a task's Quick Reference box. You may search these sites, but you must not open a search result that leads to another site |
 
 Checked on 2026-12-23 against the [Linux Foundation ICA page](https://training.linuxfoundation.org/certification/istio-certified-associate-ica/), its [FAQ](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-ica), its [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ica) and the [allowed resources](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed). Check them again before you book.
 
@@ -130,35 +130,41 @@ These existing KubeDojo modules cover ICA-relevant topics:
 4. **Security is 25% of the exam** — Know STRICT vs PERMISSIVE mTLS, JWT checks, AuthorizationPolicy and TLS at the gateway.
 5. **Use `istioctl analyze`** — It catches misconfigurations faster than staring at YAML.
 6. **Practice on the exam's Istio version** — The [setup below](#practice-environment-setup) installs 1.31 on kind.
-7. **Learn your way around the Istio docs** — You can open them during the exam. Know where things are.
+7. **Learn your way around the Istio docs** — You can open them in the exam desktop's browser. Know where things are.
 
 ---
 
 ## Practice Environment Setup
 
-You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl`, `curl` and `sha256sum`. The setup keeps its files in `~/ica-practice` and uses its own kind cluster and its own kubeconfig file, so your other clusters and your usual `kubectl` settings stay as they are.
+You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl`, `curl` and `sha256sum`. **Open a new terminal for this practice and close it when you finish.** The settings below apply only to that terminal. The files stay in `~/ica-practice`, and the cluster has a name of its own, so your other clusters and your usual `kubectl` configuration stay as they are.
 
-**1. Download Istio 1.31,** the version that the exam runs. If `mkdir` says that the directory exists, stop and look inside it. If it is an older practice environment from this page, remove it with the clean-up at the end and start again. If it holds anything else, move your files first, because the clean-up deletes this directory. The build name is for Linux on x86-64. On another system, choose `linux-arm64`, `osx-amd64` or `osx-arm64` from the [release page](https://github.com/istio/istio/releases/tag/1.31.6).
+In each block, `&&` stops the rest when one command fails. If a block stops, read its last message before you go on.
+
+**1. Download Istio 1.31,** the version that the exam runs. The build name is for Linux on x86-64. On another system, use `linux-arm64`, `osx-amd64` or `osx-arm64` from the [release page](https://github.com/istio/istio/releases/tag/1.31.6).
 
 ```bash
-mkdir ~/ica-practice
-cd ~/ica-practice
 BUILD=istio-1.31.6-linux-amd64.tar.gz
-curl -fsSLO "https://github.com/istio/istio/releases/download/1.31.6/$BUILD"
-curl -fsSLO "https://github.com/istio/istio/releases/download/1.31.6/$BUILD.sha256"
-sha256sum -c "$BUILD.sha256"
-tar xzf "$BUILD"
-export PATH="$HOME/ica-practice/istio-1.31.6/bin:$PATH"
-istioctl version --remote=false
+URL=https://github.com/istio/istio/releases/download/1.31.6
+mkdir ~/ica-practice && cd ~/ica-practice &&
+  echo "ica-practice-$RANDOM" > cluster-name &&
+  echo 'export KUBECONFIG="$HOME/ica-practice/kubeconfig"' > env.sh &&
+  echo 'export PATH="$HOME/ica-practice/istio-1.31.6/bin:$PATH"' >> env.sh &&
+  curl -fsSLO "$URL/$BUILD" &&
+  curl -fsSLO "$URL/$BUILD.sha256" &&
+  sha256sum -c "$BUILD.sha256" &&
+  tar xzf "$BUILD" &&
+  source ~/ica-practice/env.sh &&
+  istioctl version --remote=false
 ```
 
-`sha256sum` must say `OK`, and the last command prints `client version: 1.31.6`. Stop if either differs.
+The block ends with `istio-1.31.6-linux-amd64.tar.gz: OK` and `client version: 1.31.6`. If `mkdir` says that the directory exists, run the clean-up at the end of this section and start again. The clean-up refuses a directory that did not come from this page.
 
 **2. Create the cluster.**
 
 ```bash
-export KUBECONFIG="$HOME/ica-practice/kubeconfig"
-kind create cluster --name ica-practice --config - <<EOF
+source ~/ica-practice/env.sh &&
+  NAME=$(grep '^ica-practice-' ~/ica-practice/cluster-name) &&
+  kind create cluster --name "$NAME" --config - <<EOF
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -171,31 +177,35 @@ EOF
 **3. Install Istio and a sample application.** The `demo` profile turns on many features for learning. It is not meant for production.
 
 ```bash
-istioctl install --set profile=demo -y
-kubectl label namespace default istio-injection=enabled
-kubectl apply -f ~/ica-practice/istio-1.31.6/samples/bookinfo/platform/kube/bookinfo.yaml
-kubectl wait --for=condition=Available deployment --all --timeout=300s
+source ~/ica-practice/env.sh &&
+  istioctl install --set profile=demo -y &&
+  kubectl label namespace default istio-injection=enabled &&
+  kubectl apply -f ~/ica-practice/istio-1.31.6/samples/bookinfo/platform/kube/bookinfo.yaml &&
+  kubectl wait --for=condition=Available deployment --all --timeout=300s
 ```
 
 **4. Check the result.**
 
 ```bash
-kubectl get pods
-istioctl analyze
+source ~/ica-practice/env.sh &&
+  kubectl get pods &&
+  istioctl analyze
 ```
 
 Each Bookinfo Pod shows `2/2` under `READY`: the application and its Envoy sidecar. If a Pod shows `1/1`, it started before the namespace had its label, and `kubectl rollout restart deployment` creates it again. `istioctl analyze` reports no validation issues.
 
-When you come back in a new terminal, run the two `export` lines again.
+To continue in another terminal, run `source ~/ica-practice/env.sh` there first.
 
-**Clean up.** These commands remove only this cluster and this directory. You can run them again if they were interrupted.
+**Clean up.** This block deletes the cluster that you created here and, only if that worked, the directory. If it stops, for example because Docker is not running, fix the cause and run it again. After a complete clean-up, `grep` says that there is no such file, and nothing else happens.
 
 ```bash
-kind delete cluster --name ica-practice
-cd ~
-rm -rf ~/ica-practice
-unset KUBECONFIG
+NAME=$(grep '^ica-practice-' ~/ica-practice/cluster-name) &&
+  kind delete cluster --name "$NAME" --kubeconfig ~/ica-practice/kubeconfig &&
+  cd ~ &&
+  rm -rf ~/ica-practice
 ```
+
+Then close this terminal.
 
 ---
 
