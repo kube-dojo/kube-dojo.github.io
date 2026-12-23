@@ -30,7 +30,7 @@ Use a Linux machine that you may break and rebuild, such as a virtual machine, w
 After this module, you will be able to:
 
 - **Trace** a process to its cgroup and find every limit that applies to it, from its own group up to the root.
-- **Implement** memory, CPU and process limits with systemd properties and with raw cgroup files, without working against systemd.
+- **Implement** memory, CPU and process limits, with systemd properties and with raw cgroup files, without working against systemd.
 - **Diagnose** whether a workload was killed, slowed down or refused by a cgroup, and prove it with the kernel's own counters.
 - **Compare** cgroup v1 and v2, and recognize a tool that still expects v1.
 - **Evaluate** Kubernetes requests and limits by predicting what they do to a container and which one to change.
@@ -203,7 +203,7 @@ CPUQuota=50%
 TasksMax=100
 ```
 
-For an experiment, [`systemd-run`](https://man7.org/linux/man-pages/man1/systemd-run.1.html) starts a command as a temporary service, and `-p` sets a property. Start one that only sleeps, and compare what systemd says with what the kernel enforces:
+For an experiment, [`systemd-run`](https://man7.org/linux/man-pages/man1/systemd-run.1.html) starts a command as a temporary service, and `-p` sets a property. Start one that only sleeps, and compare what systemd says with what the kernel enforces. If you repeat this example after an interruption, first run `sudo systemctl stop cg-demo.service`, because a service with this name may still exist with its last setting:
 
 ```bash
 sudo systemd-run --unit=cg-demo -p MemoryMax=256M sleep 600
@@ -300,7 +300,13 @@ Dec 23 02:38:08 lab kernel: Memory cgroup out of memory: Killed process 18608 (p
 
 `Memory cgroup out of memory` means that a group reached its limit. The machine as a whole may have had plenty of free memory. Without the words `Memory cgroup`, the line means that the whole machine ran out.
 
-The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. The counter disappears with the group, so read it while the service still exists.
+The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. It counts every kill, [whichever limit caused it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): the limit of this group, the limit of a parent, or the end of the machine's memory. The counter tells you who was killed, and the kernel log tells you which limit was reached. The line before the one above contains `oom_memcg=` with the path of that group:
+
+```bash
+sudo journalctl -k -g 'oom_memcg=' -n 1 --no-pager | grep -o 'oom_memcg=[^,]*'
+```
+
+The counter disappears with the group, so read it while the service still exists. The log stays.
 
 > **Pause and predict:** A Java service has a memory limit of 2 GB, and its heap is limited to 2 GB with `-Xmx2g`. It starts without a problem. Is the configuration safe?
 
@@ -369,6 +375,8 @@ throttled_usec 3918179
 Read it from top to bottom. The group used about one second of CPU time in five seconds. There were about 50 periods of 100 ms, and the group was paused in nearly all of them. It spent about four seconds in pauses. Nothing failed, nothing was logged, and the program knows nothing about it.
 
 `nr_throttled` alone is only a count since the group was created. Read it twice, a few seconds apart, and compare it with `nr_periods`. If the group was throttled in most of the new periods, and answers are slow at the same time, the quota is a likely cause.
+
+The counter belongs to the group that has the quota. If the quota of a **parent** is used up, [the child must wait too](https://docs.kernel.org/scheduler/sched-bwc.html#hierarchical-considerations), even if it has no quota or has some budget left. Its own `nr_throttled` can stay at 0 all the time. So before you exclude throttling, read `cpu.stat` in every directory up to the root, as you do for limits.
 
 > **Pause and predict:** A batch job runs alone on a machine at night. You want it to finish early, but it must not disturb the web server during the day. Do you give it a quota or a weight?
 
@@ -462,16 +470,22 @@ graph TD
 
 A container can disappear for two reasons that look alike in a dashboard:
 
-- **OOM kill.** The container reached **its own** memory limit. The kernel killed it. Kubernetes shows the reason `OOMKilled` and the exit code 137, which is 128 plus 9, the number of `SIGKILL`. On cgroup v2 the kernel [kills all processes of the container together](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), unless the kubelet is configured otherwise.
+- **OOM kill.** The kernel killed the container. In most cases it reached **its own** memory limit, but the limit of the Pod or the end of the node's memory can also be the cause. The kernel log of the node tells them apart, as in section 4. Kubernetes shows the reason `OOMKilled` and the exit code 137, which is 128 plus 9, the number of `SIGKILL`. On cgroup v2 the kernel [kills all processes of the container together](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), unless the kubelet is configured otherwise.
 - **Eviction.** The **node** is short of memory. The kubelet ends whole Pods. It [looks first for Pods that use more than their request](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), then at their priority, then at how far they are above the request. The Pod has the status reason `Evicted`.
 
-The repairs are different. A higher limit helps against the first and does nothing against the second. An honest request helps against the second and does nothing against the first.
+The repairs are different. A higher limit helps against a kill by that limit, and does nothing against an eviction. An honest request helps against an eviction, and does nothing for a container that is larger than its limit.
 
 Kubernetes also puts every Pod into a [quality of service class](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/). `Guaranteed` means that every container has CPU and memory limits, and requests equal to them. `BestEffort` means that nothing is set. Everything else is `Burstable`. The class summarizes your settings; the kubelet does not use the class itself to order evictions, but use compared with the request.
 
 ### Optional Worked Example: Read the Files of a Pod
 
-This part needs a cluster, for example one that you create with `kind create cluster`. Without a cluster, read the output and continue with section 8. Save this as `cgroup-demo.yaml`:
+This part needs a cluster. Without one, read the output and continue with section 8. If you have Docker, `kubectl` and `kind`, create a cluster of its own for this example. Skip the command if you use a cluster that already exists:
+
+```bash
+kind create cluster --name cgroup-demo --wait 120s
+```
+
+Save this as `cgroup-demo.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -538,10 +552,17 @@ PID=$(pgrep -x -f 'sleep 4242')
 cat "/proc/$PID/cgroup"
 ```
 
-The long path contains the slices from the diagram, with `kubelet` in front of the names, because `kind` puts its Pods below a group of their own. When you are done, remove the example:
+The long path contains the slices from the diagram, with `kubelet` in front of the names, because `kind` puts its Pods below a group of their own. When you are done, or if you stopped somewhere in this example, remove it. In a cluster that existed before, delete only the namespace:
 
 ```bash
-kubectl delete namespace cgroup-demo
+kubectl delete namespace cgroup-demo --ignore-not-found
+rm -f cgroup-demo.yaml
+```
+
+If you created the cluster for this example, delete it as well. The command names the cluster, so it does not touch any other, and it does no harm if the cluster is already gone:
+
+```bash
+kind delete cluster --name cgroup-demo
 ```
 
 ## 8. Patterns, Anti-Patterns and Decisions
@@ -573,18 +594,20 @@ flowchart TD
     Symptom["A workload misbehaves"] --> Schedule{"Pod pending?"}
     Schedule -->|Yes| Request["Compare requests with free capacity"]
     Schedule -->|No| Killed{"Did it end<br/>without an error?"}
-    Killed -->|"OOMKilled, or oom_kill grows"| MemFiles["Own memory limit:<br/>memory.max, memory.peak, memory.stat"]
+    Killed -->|"OOMKilled, or oom_kill grows"| Boundary{"Kernel log: does it<br/>name an oom_memcg?"}
+    Boundary -->|"Yes"| MemFiles["The limit of that group, its own or a parent:<br/>memory.max, memory.peak, memory.stat"]
+    Boundary -->|"No, the machine ran out"| NodeMem["Not a cgroup limit:<br/>find what filled the machine"]
     Killed -->|"Evicted"| QoS["Node was full:<br/>compare use with the memory request"]
-    Killed -->|No| CPU{"Slow while<br/>nr_throttled grows?"}
-    CPU -->|Yes| CPUFiles["CPU quota:<br/>cpu.max, here and in every parent"]
-    CPU -->|No| Refused{"Cannot start<br/>processes or threads?"}
+    Killed -->|No| CPU{"Slow while nr_throttled grows<br/>in the group or in any parent?"}
+    CPU -->|Yes| CPUFiles["The CPU quota of the group<br/>whose counter grows: cpu.max"]
+    CPU -->|"No, at no level"| Refused{"Cannot start<br/>processes or threads?"}
     Refused -->|"Yes, pids.events max grows"| Pids["Process limit: pids.max"]
     Refused -->|No| Other["Probably not a cgroup limit:<br/>application, network, disk"]
 ```
 
 | Change | Choose it when | Price |
 |--------|----------------|-------|
-| Raise the memory limit | `oom_kill` grows, and the use is legitimate | Fewer workloads fit on a node; a leak is hidden for longer |
+| Raise a memory limit | The kernel log names the group of this limit, and the use is legitimate | Fewer workloads fit on a node; a leak is hidden for longer |
 | Raise the memory request | The workload normally uses more than its request | The scheduler reserves more, so you may need more nodes |
 | Remove or raise the CPU limit | Throttling and slow answers occur together | The workload can take spare CPU time from others |
 | Keep the CPU limit | The amount itself matters | Pauses under load |
@@ -604,8 +627,8 @@ flowchart TD
 |---------|----------------|---------------|
 | Reading only the group of the service | Its file shows a comfortable number | Climb to the root and take the tightest limit |
 | Taking `memory.current` near the limit for a leak | The number includes file cache | Read `anon` and `shmem` in `memory.stat` |
-| Raising the memory limit after an eviction | "Pod gone" looks like one problem | Look for `OOMKilled` or `Evicted` first |
-| Blaming the network because the node is idle | A quota also acts on an idle machine | Compare `nr_throttled` with `nr_periods` |
+| Raising the memory limit after every lost Pod | "Pod gone" looks like one problem | Tell `OOMKilled` from `Evicted`, and for a kill read `oom_memcg` in the kernel log |
+| Blaming the network because the node is idle | A quota also acts on an idle machine | Compare `nr_throttled` with `nr_periods`, in the group and in its parents |
 | Treating `Resource temporarily unavailable` as a lack of memory | The message is vague | Read `pids.events` |
 | Using `set-property` without `--runtime` in an incident | It looks like a temporary change | Add `--runtime`, or put the setting into the unit and document it |
 | Looking for the kernel log without `sudo` | On Ubuntu the command only prints an error | Use `sudo journalctl -k` |
@@ -622,7 +645,7 @@ It does not help. The Pod is 2Gi below its limit, so no OOM kill in its own grou
 <details>
 <summary>An API runs eight busy worker threads. Its Pod has <code>limits.cpu: "2"</code> on a node with 16 CPUs, of which 70 % are idle. Some answers take 80 ms longer than usual. Can the CPU limit cause this? Calculate it, and name the evidence that would refute you.</summary>
 
-Yes. The limit allows 200 ms of CPU time in each period of 100 ms. Eight busy threads use 8 ms of CPU time in each millisecond, so the budget is gone after 25 ms. Then the whole group waits for up to 75 ms. A request that arrives in this pause gets its answer that much later. The idle CPUs do not help, because the budget belongs to the group and not to the machine. The evidence is `cpu.stat` of the container: if `nr_throttled` does not grow while the slow answers occur, this explanation is wrong. If it grows with nearly every period, raise or remove the limit, or start fewer worker threads.
+Yes. The limit allows 200 ms of CPU time in each period of 100 ms. Eight busy threads use 8 ms of CPU time in each millisecond, so the budget is gone after 25 ms. Then the whole group waits for up to 75 ms. A request that arrives in this pause gets its answer that much later. The idle CPUs do not help, because the budget belongs to the group and not to the machine. The evidence is `cpu.stat` of the container. If `nr_throttled` does not grow there while the slow answers occur, the limit of this container is not the cause; then read the groups above it, because a parent with a quota pauses it as well. If no level counts pauses, throttling is excluded. If the counter of the container grows with nearly every period, raise or remove the limit, or start fewer worker threads.
 </details>
 
 <details>
@@ -682,12 +705,15 @@ If you lose the terminal, open a new one, set `CGLAB` to the printed path, chang
 The web team says: "Our service may use 400 MB. We set it ourselves." You want to see that for yourself.
 
 <details>
-<summary>Setup: copy it without studying it, because it contains the answer</summary>
+<summary>Setup: it chooses the limits at random and does not print them</summary>
 
 ```bash
-sudo systemd-run --quiet --unit=cglab-web --slice=cglab-team.slice \
+sudo systemd-run --quiet --unit=cglab-web --slice=cglab-team-web.slice \
   -p MemoryMax=400M -p MemorySwapMax=0 -p TasksMax=50 sleep 7200
-sudo systemctl set-property --runtime cglab-team.slice MemoryMax=100M
+set -- $(shuf -e cglab-team.slice cglab-team-web.slice) $(shuf -n 1 -e 90M 110M 130M)
+sudo systemctl set-property --runtime "$1" MemoryMax="$3"
+sudo systemctl set-property --runtime "$2" MemoryMax=300M
+set --
 ```
 </details>
 
@@ -702,7 +728,7 @@ Section 1 shows how to get from a process to its directory. The parent of a cgro
 <details>
 <summary>Hint 2: the experiment</summary>
 
-`systemctl show -p MainPID --value` prints the process ID. For the experiment, start a second temporary service in the same slice. Give it the same limit of 400 MB, and let it ask for 200 MB.
+`systemctl show -p MainPID --value` prints the process ID. For the experiment, start a second temporary service in the same slice; the path of the group contains its name. Give it the same limit of 400 MB, and let it ask for 200 MB.
 </details>
 
 <details>
@@ -725,14 +751,17 @@ limits_of() {
 limits_of "$(systemctl show -p MainPID --value cglab-web.service)"
 ```
 
-The output has this form. Values of other files depend on your machine:
+Your directory and your values can differ, because the setup chose them. An example:
 
 ```text
-/cglab.slice/cglab-team.slice/cglab-web.service
+/cglab.slice/cglab-team.slice/cglab-team-web.slice/cglab-web.service
     memory.max = 419430400
     pids.max = 50
+/cglab.slice/cglab-team.slice/cglab-team-web.slice
+    memory.max = 314572800
+    pids.max = max
 /cglab.slice/cglab-team.slice
-    memory.max = 104857600
+    memory.max = 115343360
     pids.max = max
 /cglab.slice
     memory.max = max
@@ -740,10 +769,10 @@ The output has this form. Values of other files depend on your machine:
     pids.max = max
 ```
 
-The service allows 400 MB (419430400 bytes), but the slice above it allows 100 MB (104857600 bytes). The tightest limit wins, so the service and all its neighbors in this slice share 100 MB. The experiment confirms it:
+Three groups have a memory limit, and the smallest number wins. In this example it is 115343360 bytes, or 110 MB, in `cglab-team.slice`. The 400 MB of the service and the 300 MB of the other slice never take effect. Everything else that runs below the deciding directory shares its limit. The experiment confirms it:
 
 ```bash
-sudo systemd-run --wait --collect --slice=cglab-team.slice \
+sudo systemd-run --wait --collect --slice=cglab-team-web.slice \
   -p MemoryMax=400M -p MemorySwapMax=0 python3 -c 'data = b"x" * (200 << 20)'
 ```
 
@@ -786,9 +815,21 @@ limited() {
 **Goal:** Write down for each program whether it survives, and why. Then run all three with `limited`. For A, `sha1sum` reads a whole file. For C, use `dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none`; the clean-up removes this file.
 
 <details>
-<summary>Hint</summary>
+<summary>Hint 1: the question to ask</summary>
 
-Do not ask how much a program handles. Ask what the kernel can take back when the group is full. The table in section 4 answers this for each kind of memory. For C, find out what kind of filesystem `/dev/shm` is: `findmnt /dev/shm`.
+Do not ask how much a program handles. Ask what the kernel can take back when the group is full.
+</details>
+
+<details>
+<summary>Hint 2: sort the memory</summary>
+
+The table in section 4 lists four kinds of memory. Decide for each program which kind its 200 MB belong to.
+</details>
+
+<details>
+<summary>Hint 3: the file of C</summary>
+
+`findmnt /dev/shm` prints the kind of filesystem. Compare it with `findmnt -T "$CGLAB"`.
 </details>
 
 <details>
@@ -859,9 +900,21 @@ To measure both jobs in the same five seconds, run `cpu_share cglab-low & cpu_sh
 In steps 1 and 3, `low` gets about 25 %. Which counter of the group tells the two situations apart?
 
 <details>
-<summary>Hint</summary>
+<summary>Hint 1: two mechanisms</summary>
 
-One step needs a priority and one needs a budget. Section 5 compares them, and section 3 shows how to change a property of a running service. A group without a setting has the weight 100.
+One step needs a priority and one needs a budget. The table in section 5 compares them. Ask for each step: should the setting still act when the other job is gone?
+</details>
+
+<details>
+<summary>Hint 2: changing a running service</summary>
+
+Section 3 shows the command, and its table shows the properties. The command has the form `sudo systemctl set-property --runtime SERVICE PROPERTY=VALUE`. A group without a setting has the weight 100.
+</details>
+
+<details>
+<summary>Hint 3: if a share does not change</summary>
+
+Check whether your setting arrived: `systemctl show SERVICE -p CPUWeight -p CPUQuotaPerSecUSec` prints both. If it did, check that both jobs run: `systemctl is-active cglab-low.service cglab-high.service`. For the last question, print `cpu.stat` of `low` after step 1 and after step 3, and compare the two line by line.
 </details>
 
 <details>
@@ -887,7 +940,7 @@ cglab-low: 25% of one CPU
 
 With weights 100 and 300, the jobs share the CPU 1 to 3. When `high` is gone, `low` takes the whole CPU, because a weight never keeps a CPU idle. With the quota it falls back to 25 %, and the rest of the CPU time is not used by anybody.
 
-The counter is `nr_throttled`. Only the quota pauses the group. In step 1, `low` waited for its turn like any other program, and the kernel does not count that as throttling.
+The counter is `nr_throttled`. Only the quota pauses the group. In step 1, `low` waited for its turn like any other program, and the kernel does not count that as throttling. So the repairs differ too: a program that is slow because of a neighbor needs a higher weight, or fewer neighbors; a program that is slow because of its own quota needs another quota.
 </details>
 
 **Check:** find your counter in this list. It must be above 0 now. Then stop the job:
@@ -897,7 +950,7 @@ grep -E '_usec|^nr_' /sys/fs/cgroup/cglab.slice/cglab-low.service/cpu.stat
 sudo systemctl stop cglab-low.service
 ```
 
-A program that is slow because of a neighbor needs a higher weight, or fewer neighbors. A program that is slow because of its own quota needs another quota. If your counter is 0, step 3 did not reach the service: `systemctl show -p CPUQuotaPerSecUSec cglab-low.service` prints the quota that is in effect. If the shares in step 1 are equal, look at `CPUWeight` in the same way.
+If your counter is 0, or the shares are not what you expected, hint 3 shows how to find the reason.
 
 ### Task 4: Three Services That Never Become Ready
 
@@ -978,15 +1031,29 @@ cat svc-a.status svc-b.status svc-c.status
 **Goal:** For each service, decide whether it is killed, slowed down or refused, and name the counter that proves it. Then make all three ready. Change exactly one property for each service, only while it runs, and only the one that your evidence names. Treat `service.py` as a compiled program: do not read it.
 
 <details>
-<summary>Hint 1: where to look</summary>
+<summary>Hint 1: three possibilities</summary>
 
-`systemctl show -p ControlGroup --value cglab-svc-a.service` prints the path of the group. Section 1 has a table with one file for each controller that counts events. Read all three files for each service, not only the one that you expect.
+The service only knows that its job did not finish. The kernel knows why, if a limit was the reason. The table in section 1 connects each of the words killed, slowed down and refused with a controller and with a file that counts events.
 </details>
 
 <details>
-<summary>Hint 2: how to read it</summary>
+<summary>Hint 2: where to look</summary>
 
-You are looking for `oom_kill` in `memory.events`, `nr_throttled` in `cpu.stat` and `max` in `pids.events`. A counter of 0 excludes a cause. A counter that still grows between two readings is a cause that acts now.
+`systemctl show -p ControlGroup --value cglab-svc-a.service` prints the path of the group. Read all three files in that directory for each service, not only the one that you expect.
+</details>
+
+<details>
+<summary>Hint 3: how to read it</summary>
+
+You are looking for `oom_kill` in `memory.events`, `nr_throttled` in `cpu.stat` and `max` in `pids.events`. Here, no group above the services has a limit, so a counter of 0 excludes a cause. If you want to be sure, use `limits_of`.
+</details>
+
+<details>
+<summary>Hint 4: if a reading is not clear</summary>
+
+The services try again after a few seconds. Read the same file twice, with `sleep 10` between the two readings. The counter that grew belongs to a limit that acts now. If all three stay at 0, the service has not tried yet: check `systemctl is-active` and read again.
+
+The table in section 3 shows which property belongs to which file. A new value must be clearly larger than the old one, which you can read in the group. If you change the right property by too little, the same counter grows again.
 </details>
 
 <details>
@@ -1048,7 +1115,7 @@ sleep 15
 cat svc-a.status svc-b.status svc-c.status
 ```
 
-If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service.
+If a service still says `not ready`, use hint 4: the counter that still grows names the limit that is in the way.
 
 To choose a final memory limit, read the highest use of the service that you gave more memory. `$big` is its directory if you used the solution; otherwise put in the path that you found:
 
@@ -1068,12 +1135,12 @@ RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service)
 echo "$RAW"
 ```
 
-**Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory, no swap and 5 processes, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
+**Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory, no swap, 5 processes and a fifth of one CPU, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
 
 <details>
 <summary>Hint 1: the files are missing</summary>
 
-A new group has a `memory.max` only if its parent has switched the controller on for its children. The parent is `$RAW`, and the file is `cgroup.subtree_control`. You switch controllers on with `+memory +pids`.
+A new group has a `memory.max` only if its parent has switched the controller on for its children. The parent is `$RAW`, and the file is `cgroup.subtree_control`. You switch controllers on with `+cpu +memory +pids`.
 </details>
 
 <details>
@@ -1088,7 +1155,7 @@ A new group has a `memory.max` only if its parent has switched the controller on
 The direct way fails:
 
 ```bash
-echo "+memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
+echo "+cpu +memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
 ```
 
 The kernel answers `Device or resource busy`. In v2, a group can hold processes, or it can distribute resources such as memory to its children. It cannot do both. Otherwise the processes in the group would compete with the child groups, and no file could say how. The `sleep` of the service is in `$RAW`, so give it a group of its own first:
@@ -1096,10 +1163,11 @@ The kernel answers `Device or resource busy`. In v2, a group can hold processes,
 ```bash
 sudo mkdir "$RAW/main" "$RAW/batch"
 cat "$RAW/cgroup.procs" | sudo tee "$RAW/main/cgroup.procs"
-echo "+memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
+echo "+cpu +memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
 echo 50M | sudo tee "$RAW/batch/memory.max"
 echo 0 | sudo tee "$RAW/batch/memory.swap.max"
 echo 5 | sudo tee "$RAW/batch/pids.max"
+echo "20000 100000" | sudo tee "$RAW/batch/cpu.max"
 ```
 
 A process joins a group when its ID is written to `cgroup.procs`. This shell first moves itself and then becomes the command:
@@ -1118,7 +1186,7 @@ sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec python3 -c 'data = b\"
 grep '^oom_kill ' "$RAW/batch/memory.events"
 ```
 
-You must see `Killed` and a counter above 0. If the program finishes quietly, read `memory.max` and `memory.swap.max` of the group: with swap allowed, the kernel moves the data there instead of killing. If `memory.max` does not exist, the controller is not switched on in `$RAW`. If the kernel answered `Operation not supported`, you switched on `+pids` alone while the process was still in `$RAW`. That puts the group into another mode, which cannot hand out memory. Stop the service with `sudo systemctl stop cglab-raw.service` and start the task again.
+You must see `Killed` and a counter above 0. If the program finishes quietly, read `memory.max` and `memory.swap.max` of the group: with swap allowed, the kernel moves the data there instead of killing. If `memory.max` does not exist, the controller is not switched on in `$RAW`. If the kernel answered `Operation not supported`, you switched on `+cpu` or `+pids` without `+memory` while the process was still in `$RAW`. That puts the group into another mode, which cannot hand out memory. Stop the service with `sudo systemctl stop cglab-raw.service` and start the task again.
 
 Why did you not create the group directly below `/sys/fs/cgroup`? The kernel would allow it. But that directory belongs to systemd, which would not know your group and could change the settings that it depends on. `Delegate=yes` is the agreement that systemd leaves everything below `$RAW` alone.
 
@@ -1144,9 +1212,21 @@ container image size      90 MB          1.2 GB          40 MB
 **Goal:** First calculate `cpu.max` and `memory.max` for `api`. Then write down for each container: is it in trouble, which lines prove it, and what do you change? One of the three needs no change. Which lines do not matter?
 
 <details>
-<summary>Hint</summary>
+<summary>Hint 1: a fixed order</summary>
 
 Take the three words from section 1 and test each container for all of them: killed, slowed down, refused. Then add the fourth case, which does not come from the container's own cgroup: the node takes it away.
+</details>
+
+<details>
+<summary>Hint 2: numbers that belong together</summary>
+
+One number alone says little. Compare `nr_throttled` with `nr_periods`, `memory.current` with the limit **and** with the request, and `anon` with `file`.
+</details>
+
+<details>
+<summary>Hint 3: before you raise anything</summary>
+
+For each container, ask what would be different tomorrow if you doubled its memory limit. If the answer is "nothing", the limit is not the problem.
 </details>
 
 <details>
@@ -1178,7 +1258,7 @@ Everything in this lab runs below `cglab.slice`, so one command stops it. These 
 
 ```bash
 sudo systemctl stop cglab.slice
-sudo systemctl revert cglab-team.slice
+sudo systemctl revert cglab-team.slice cglab-team-web.slice
 sudo systemctl reset-failed 'cglab*'
 rm -f /dev/shm/cglab.bin
 cd ~
@@ -1188,7 +1268,7 @@ case "${CGLAB:-}" in
 esac
 ```
 
-`revert` removes the limit that Task 1 gave the slice. If you work in a new terminal, the last command lists directories of this lab instead of deleting them. Set `CGLAB` to the one that you want to remove, and run the block again.
+`revert` removes the limits that Task 1 gave the two slices. If you work in a new terminal, the last command lists directories of this lab instead of deleting them. Set `CGLAB` to the one that you want to remove, and run the block again.
 
 **Check:** nothing of the lab is left.
 
