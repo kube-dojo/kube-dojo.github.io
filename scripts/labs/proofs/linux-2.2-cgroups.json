@@ -1,57 +1,420 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
-  "page_sha256": "8f24f889bba0ae0320d0da8505862dd8e76757e6745f51dc6fb7712d98f42bb3",
+  "page_sha256": "c2bc1cb2883b0954c4715e6636c9dd7e7792d2203bcc49ca92cd555435ed21eb",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1200,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
-      "heading": "Exploring cgroups",
-      "line": 575,
+      "heading": "",
+      "line": 667,
       "lang": "bash",
-      "sha256": "e0623788a7b5062bac333492a91ba4a6aac11c23fc5ad866e1f965f74a33ae4b",
-      "statements": 2,
+      "sha256": "29becf2401e3f86be25eadb08d026de3a2c38f9fb0d4e91a0ecc3d42fbdfcf22",
+      "statements": 5,
       "run": "required",
+      "expect_output": [
+        "cgroup2fs",
+        "Lab directory: /var/tmp/cgroup-lab."
+      ],
       "verify": [
-        "set +e\nh(){ echo; echo \"##### $*\"; }\nh env; uname -r; systemctl --version | head -1; free -m; swapon --show; cat /proc/self/cgroup; id; findmnt -no FSTYPE /tmp; systemctl is-active systemd-oomd; sysctl kernel.dmesg_restrict\nh session limits; d=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup); while [ \"$d\" != /sys/fs/cgroup ]; do echo \"${d#/sys/fs/cgroup}\"; for f in memory.max cpu.max pids.max; do [ -r $d/$f ] && echo \"  $f $(cat $d/$f)\"; done; d=$(dirname \"$d\"); done\nh original page commands; cat /sys/fs/cgroup/cpu.max; cat /sys/fs/cgroup/cpu.stat; cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max; cat /sys/fs/cgroup/user.slice/cpu.max; cat /sys/fs/cgroup/user.slice/cpu.stat; command -v stress; dmesg | grep -i oom; systemctl show docker.service | grep -E '(Memory|CPU)' | wc -l; ls /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers /sys/fs/cgroup/cgroup.subtree_control\nh stop absent slice; sudo systemctl stop cglab.slice; echo \"rc $?\"; sudo systemctl reset-failed 'cglab*'; echo \"rc $?\"; sudo systemctl revert cglab-team.slice cglab-svc-a.service; echo \"rc $?\"\nh oom; sudo systemd-run --wait --pipe --collect -p MemoryMax=64M -p MemorySwapMax=0 python3 -c 'data = b\"x\" * (256 << 20); print(\"done\")'; echo \"rc $?\"\nsudo journalctl -k -g 'Memory cgroup out of memory' -n 1 --no-pager; sudo journalctl -k -n 5 --no-pager | cut -c1-250\nh oom with swap allowed; sudo systemd-run --wait --pipe --collect -p MemoryMax=64M python3 -c 'data = b\"x\" * (256 << 20); print(\"done\")'; echo \"rc $?\"\nh cpu; sudo systemd-run --wait --pipe --collect -p CPUQuota=20% bash -c '\n  timeout 5 sha1sum /dev/zero\n  cd \"/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)\"\n  cat cpu.max\n  cat cpu.stat'; echo \"rc $?\"\nh pids; sudo systemd-run --wait --pipe --collect -p TasksMax=5 bash -c '\n  for i in 1 2 3 4 5 6; do sleep 3 & done\n  wait\n  cd \"/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)\"\n  cat pids.max pids.peak pids.events'; echo \"rc $?\"\nh set-property; sudo systemd-run --unit=kd-demo -p MemoryMax=256M sleep 600; systemctl show kd-demo.service -p MemoryMax -p ControlGroup -p EffectiveMemoryMax; cat /sys/fs/cgroup/system.slice/kd-demo.service/memory.max\nsudo systemctl set-property --runtime kd-demo.service MemoryMax=128M; echo \"rc $?\"; cat /sys/fs/cgroup/system.slice/kd-demo.service/memory.max; find /run/systemd /etc/systemd -name '*kd-demo*' ; find /run/systemd /etc/systemd -path '*kd-demo*' \nsudo systemctl stop kd-demo.service; echo \"after stop\"; find /run/systemd /etc/systemd -path '*kd-demo*'\nsudo systemctl revert kd-demo.service; echo \"revert rc $?\"; find /run/systemd /etc/systemd -path '*kd-demo*'\nh set-property persistent; sudo systemd-run --unit=kd-demo2 -p MemoryMax=256M sleep 600; sudo systemctl set-property kd-demo2.service MemoryMax=128M; echo \"rc $?\"; sudo systemctl stop kd-demo2; find /run/systemd /etc/systemd -path '*kd-demo2*'\nsudo systemd-run --unit=kd-demo2 -p MemoryMax=256M sleep 600; cat /sys/fs/cgroup/system.slice/kd-demo2.service/memory.max; sudo systemctl stop kd-demo2; sudo systemctl revert kd-demo2.service; echo \"rc $?\"; find /run/systemd /etc/systemd -path '*kd-demo2*'\nh slice property; sudo systemd-run --unit=cglab-web --slice=cglab-team.slice -p MemoryMax=400M sleep 600; sudo systemctl set-property --runtime cglab-team.slice MemoryMax=100M; echo \"rc $?\"; systemctl show -p ControlGroup --value cglab-web.service; systemctl list-units --all 'cglab*' --no-legend\nsudo systemd-run --wait --collect --slice=cglab-team.slice -p MemoryMax=400M -p MemorySwapMax=0 python3 -c 'data = b\"x\" * (200 << 20)'; echo \"rc $?\"\nfind /run/systemd -path '*cglab*'\nh delegate; sudo systemd-run --unit=cglab-raw --slice=cglab.slice -p Delegate=yes sleep 600; RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service); echo $RAW; cat $RAW/cgroup.controllers $RAW/cgroup.subtree_control; echo +memory +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"; echo +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"\nsudo mkdir $RAW/supervisor $RAW/batch; cat $RAW/cgroup.procs | sudo tee $RAW/supervisor/cgroup.procs; echo +memory +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"; echo 50M | sudo tee $RAW/batch/memory.max; cat $RAW/batch/memory.max; ls $RAW/batch | head -80\nsudo sh -c \"echo \\$\\$ > $RAW/batch/cgroup.procs && exec cat /proc/self/cgroup\"; systemctl status cglab-raw --no-pager | head -20\nh cleanup; sudo systemctl stop cglab.slice; echo \"rc $?\"; ls -d /sys/fs/cgroup/cglab* ; systemctl list-units --all 'cglab*' --no-legend; pgrep -a sleep; sudo systemctl revert cglab-team.slice; echo \"rc $?\";  find /run/systemd -path '*cglab*'; sudo systemctl reset-failed 'cglab*'; echo \"rc $?\"\nh kind; kind create cluster --name cg --wait 90s 2>&1 | tail -3\nkubectl create namespace cgroup-demo\ncat <<'Y' | kubectl apply -n cgroup-demo -f -\napiVersion: v1\nkind: Pod\nmetadata: {name: app}\nspec:\n  containers:\n  - name: app\n    image: busybox:1.37\n    command: [\"sleep\", \"4242\"]\n    resources: {requests: {cpu: 250m, memory: 64Mi}, limits: {cpu: 500m, memory: 128Mi}}\n---\napiVersion: v1\nkind: Pod\nmetadata: {name: hungry}\nspec:\n  restartPolicy: Never\n  containers:\n  - name: app\n    image: busybox:1.37\n    command: [\"tail\", \"/dev/zero\"]\n    resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 64Mi}}\nY\nkubectl wait -n cgroup-demo --for=condition=Ready pod/app --timeout=90s\nkubectl exec -n cgroup-demo app -- sh -c 'cd /sys/fs/cgroup && head memory.max cpu.max cpu.weight memory.min memory.low memory.high memory.oom.group memory.swap.max pids.max; cat /proc/self/cgroup'\nsleep 10; kubectl get pod -n cgroup-demo hungry -o jsonpath='{.status.phase}{\"\\n\"}{.status.containerStatuses[0].state}{\"\\n\"}{.status.qosClass}{\"\\n\"}'; kubectl get pods -n cgroup-demo\nP=$(pgrep -x -f 'sleep 4242'); echo \"pid $P\"; cat /proc/$P/cgroup; d=/sys/fs/cgroup$(cut -d: -f3- /proc/$P/cgroup); while [ \"$d\" != /sys/fs/cgroup ]; do echo \"${d#/sys/fs/cgroup}\"; for f in memory.max cpu.max pids.max cpu.weight; do [ -r $d/$f ] && echo \"  $f $(cat $d/$f)\"; done; d=$(dirname \"$d\"); done\ndocker exec cg-control-plane runc --version; docker exec cg-control-plane sh -c 'find /sys/fs/cgroup -maxdepth 4 -type d -name \"*kubepods*\"'\nkind delete cluster --name cg\ntrue\n"
+        "test \"$PWD\" = \"$CGLAB\" && test -z \"$(ls -A \"$CGLAB\")\"",
+        "test ! -e /sys/fs/cgroup/cglab.slice",
+        "set +e\nkind create cluster --name lesson --wait 90s >/dev/null 2>&1; kubectl config current-context\npython3 -I - <<'PY'\nimport os\nt = open(os.environ[\"GITHUB_WORKSPACE\"] + \"/src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md\").read()\nt = t.split(\"## Hands-On Exercise\")[0]\nparts = t.split(\"```\")[1::2]\nbash = [p[5:] for p in parts if p.startswith(\"bash\\n\")]\ny = [p[5:] for p in parts if p.startswith(\"yaml\\n\") and \"hungry\" in p]\nos.makedirs(\"/tmp/lesson\", exist_ok=True)\nopen(\"/tmp/lesson/cgroup-demo.yaml\", \"w\").write(y[0])\nwith open(\"/tmp/lesson/body.sh\", \"w\") as f:\n    for i, b in enumerate(bash, 1):\n        f.write(f\"echo; echo '=== lesson block {i}'\\n{b}\\necho \\\"--- status $?\\\"\\n\")\nPY\n( cd /tmp/lesson && bash body.sh 2>&1 )\nkind delete cluster --name lesson >/dev/null 2>&1\necho \"=== pids first\"\nsudo systemd-run --quiet --unit=xx-raw -p Delegate=yes sleep 60; R=/sys/fs/cgroup/system.slice/xx-raw.service\n( echo +pids | sudo tee $R/cgroup.subtree_control; sudo mkdir $R/main; cat $R/cgroup.procs | sudo tee $R/main/cgroup.procs; echo +memory | sudo tee $R/cgroup.subtree_control; cat $R/cgroup.type ) 2>&1; sudo systemctl stop xx-raw\ntrue\n"
       ]
     },
     {
       "n": 2,
-      "heading": "Exploring cgroups",
-      "line": 597,
+      "heading": "Task 1: The Limit That Nobody Mentioned",
+      "line": 686,
       "lang": "bash",
-      "sha256": "bbc7c03817db4bde3b2a528d3c6d442db76a9fe21249213855310d3aced28de9",
-      "run": "skip",
-      "reason": "temporary probe"
+      "sha256": "6edc94405f5e5cb33bf8937303983c7acb1d11d7a68d559dc2e043f9799dbbd7",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(cat /sys/fs/cgroup/cglab.slice/cglab-team.slice/memory.max)\" = 104857600",
+        "test \"$(cat /sys/fs/cgroup/cglab.slice/cglab-team.slice/cglab-web.service/memory.max)\" = 419430400"
+      ]
     },
     {
       "n": 3,
-      "heading": "Exploring cgroups",
-      "line": 619,
+      "heading": "Task 1: The Limit That Nobody Mentioned",
+      "line": 710,
       "lang": "bash",
-      "sha256": "a6ffd336457869f7386a1c603d0c9d8a0421c38d49262ede4f02aeb3735ba47d",
-      "run": "skip",
-      "reason": "temporary probe"
+      "sha256": "b1396cfcc60630fe1a0aa313f81a9aeba9d469f6e26142077cfade01590ca628",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "/cglab.slice/cglab-team.slice/cglab-web.service",
+        "memory.max = 419430400",
+        "memory.max = 104857600",
+        "pids.max = 50"
+      ],
+      "verify": [
+        "test \"$(limits_of $$ | head -n 1)\" = \"$(cut -d: -f3- /proc/$$/cgroup)\"",
+        "! limits_of 0 2>/dev/null"
+      ]
     },
     {
       "n": 4,
-      "heading": "Exploring cgroups",
-      "line": 640,
-      "lang": "bash",
-      "sha256": "aeda2a361593878b77a72075823fdde41954fbac4de924b4513a46783cb45113",
+      "heading": "Task 1: The Limit That Nobody Mentioned",
+      "line": 729,
+      "lang": "text",
+      "sha256": "6f5be63190fd13b3a936af16be7e4a379c17e3d491b819ef81cab703edf07a56",
       "run": "skip",
-      "reason": "temporary probe"
+      "reason": "Sample output of the block before it, not a command. That block requires the same paths and memory limits."
     },
     {
       "n": 5,
-      "heading": "Exploring cgroups",
-      "line": 659,
+      "heading": "Task 1: The Limit That Nobody Mentioned",
+      "line": 743,
       "lang": "bash",
-      "sha256": "818243e8153ec55fcbbd61a110a9bced13e6dea47ca823e1365e994b44b5fc1c",
+      "sha256": "addd45225e98e4cc912f2ff49571a297e94a8d30470b63ea9ab0f217bf387ca4",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Finished with result: oom-kill"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 1: The Limit That Nobody Mentioned",
+      "line": 753,
+      "lang": "bash",
+      "sha256": "1dd3240b06b7391f53c4b67cf566233a71342484767ae9a21cf5849e1e816ee3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "oom_memcg=/cglab.slice/cglab-team.slice,task_memcg=/cglab.slice/cglab-team.slice/run-"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Three Programs, One Limit",
+      "line": 769,
+      "lang": "bash",
+      "sha256": "a7df08107cd26c4390726c8d6ae63a4e23a7d95c05e2ad4d4b600376a99eee4c",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Three Programs, One Limit",
+      "line": 789,
+      "lang": "bash",
+      "sha256": "69f511e2c52aec9ee8eead88301dd52e8e193e56f1904ef6d42fa85d3676987a",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "Finished with result: oom-kill"
+          ]
+        },
+        {
+          "statement": 3,
+          "output": [
+            "Finished with result: oom-kill"
+          ]
+        }
+      ],
+      "expect_output": [
+        "Finished with result: success"
+      ],
+      "verify": [
+        "test \"$(stat -c %s \"$CGLAB/big.bin\")\" = 209715200",
+        "test \"$(findmnt -no FSTYPE /dev/shm)\" = tmpfs",
+        "test \"$(stat -fc %T \"$CGLAB\")\" != tmpfs"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 2: Three Programs, One Limit",
+      "line": 802,
+      "lang": "bash",
+      "sha256": "e36d258bee664e5acf6a35496267388bd9b0dd66ee3da5eecdf59cc1db0e6be7",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "oom_kill 0"
+      ],
+      "verify": [
+        "grep -E '^max [1-9]' \"$__lp_out/b$(ls \"$__lp_out\" | sed -n 's/^b\\([0-9]*\\)s1.stdout$/\\1/p' | sort -n | tail -n 1)s1.stdout\"",
+        "test ! -e /dev/shm/cglab.bin"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: The Same 25 Percent, Twice",
+      "line": 817,
+      "lang": "bash",
+      "sha256": "68023d1a6af0ae2f20bfd210eb7bce6e4470785b2cb3b93028a43ec19e73ce0e",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "systemctl is-active cglab-low.service cglab-high.service"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: The Same 25 Percent, Twice",
+      "line": 851,
+      "lang": "bash",
+      "sha256": "a498a76a4cab29b618bc910050f5de8eda823e873a6a37dd463e2cdecb33962d",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "cglab-low: ",
+        "cglab-high: "
+      ],
+      "verify": [
+        "cat \"$__lp_out\"/b*.stdout | awk '/^cglab-(low|high): /{ sub(\"%\", \"\", $2); if ($1 == \"cglab-high:\") h = $2; else l[++n] = $2 } END { print h, l[1], l[2], l[3]; exit !(n == 3 && h > 2.4 * l[1] && h < 3.6 * l[1] && l[2] >= 85 && l[3] >= 20 && l[3] <= 28) }'"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: The Same 25 Percent, Twice",
+      "line": 862,
+      "lang": "text",
+      "sha256": "c266b3a6320563e2a419db32374613fc9390a2fc448b1938befee67bdb4dd3b0",
       "run": "skip",
-      "reason": "temporary probe"
+      "reason": "Sample output of the block before it, not a command. That block's check compares the measured shares."
+    },
+    {
+      "n": 13,
+      "heading": "Task 3: The Same 25 Percent, Twice",
+      "line": 874,
+      "lang": "bash",
+      "sha256": "12627b6b4d902a076365eaa7187719b738836d05f44b314ac7ab4034088ea3b5",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "! systemctl is-active cglab-low.service cglab-high.service",
+        "grep -hE '^nr_throttled [1-9]' \"$__lp_out\"/b*.stdout"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 888,
+      "lang": "bash",
+      "sha256": "4b5aa3f724367b81f29eb4dd3ab3cc5adaccdae5e8fc9d56ee1b88717813aa4e",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "systemctl is-active cglab-svc-a.service cglab-svc-b.service cglab-svc-c.service"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 952,
+      "lang": "bash",
+      "sha256": "5dcf6772803b321a198f5abfedc2bccedb83b3cf463eaa1d2ac3ecfcb635b8a7",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "svc-a: ",
+        "svc-b: ",
+        "svc-c: "
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 976,
+      "lang": "bash",
+      "sha256": "bf2512dc7ad6706ac0b32657b57b4562681d0e5d308f3905f21fa6bdb7877611",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "svc-a: killed=",
+        "svc-b: killed=",
+        "svc-c: killed="
+      ],
+      "verify": [
+        "cat \"$__lp_out\"/b*.stdout | awk -F'[= ]' '/killed=/{ n++; k = ($3 > 0); t = ($5 > 0); r = ($7 > 0); if (k + t + r != 1) bad = 1; K += k; T += t; R += r } END { print n, K, T, R; exit bad || !(n == 3 && K == 1 && T == 1 && R == 1) }'"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 989,
+      "lang": "text",
+      "sha256": "08fde40bb7b6e92ff166218d4c93820e51dcc64e3c3a696c64af41da64b0da66",
+      "run": "skip",
+      "reason": "Sample output of the block before it, not a command. That block's check requires exactly one non-zero counter for each service."
+    },
+    {
+      "n": 18,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 1005,
+      "lang": "bash",
+      "sha256": "346381a1e3364e8f30e387bc5a6bb13facd1205c5b98302dfdf4e96d51c342c7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "MemoryMax=400M",
+        "CPUQuota=100%",
+        "TasksMax=100"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 1025,
+      "lang": "bash",
+      "sha256": "5dcf6772803b321a198f5abfedc2bccedb83b3cf463eaa1d2ac3ecfcb635b8a7",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "svc-a: ",
+        "svc-b: ",
+        "svc-c: "
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 4: Three Services That Never Become Ready",
+      "line": 1032,
+      "lang": "bash",
+      "sha256": "076f5594ab370af295207c25faaa068ef535bfbae53f29d68c558271d44af260",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "p=$(cat \"$big/memory.peak\"); echo \"$p\"; test \"$p\" -gt 125829120 && test \"$p\" -lt 419430400"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 5: Build a Group by Hand",
+      "line": 1042,
+      "lang": "bash",
+      "sha256": "b221532f4c5390c72c9ae725f4df51d39ffc2b43eb55a13661a851bfc08adbc2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "/sys/fs/cgroup/cglab.slice/cglab-raw.service"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 5: Build a Group by Hand",
+      "line": 1067,
+      "lang": "bash",
+      "sha256": "30f6802d7a12d7e5584193e6b13934d6fd38f9145e2d4f51a3ce82568a27e5cf",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Device or resource busy"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 5: Build a Group by Hand",
+      "line": 1073,
+      "lang": "bash",
+      "sha256": "9367772052965163206f64399c7f646eed11eb92a4e9355a3ec4770b78fbd40c",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(cat \"$RAW/batch/memory.max\")\" = 52428800",
+        "test \"$(cat \"$RAW/batch/pids.max\")\" = 5",
+        "systemctl is-active cglab-raw.service"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Task 5: Build a Group by Hand",
+      "line": 1083,
+      "lang": "bash",
+      "sha256": "02099aed5525dc1419efe56f7de33efdda23002e853488db4ff8c47427927146",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "0::/cglab.slice/cglab-raw.service/batch"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Task 5: Build a Group by Hand",
+      "line": 1092,
+      "lang": "bash",
+      "sha256": "3327dc612cf45cace575b0086b2442cc744eaec2d2032be2543cab797dd5ec20",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "echo 0 | sudo tee \"$RAW/batch/memory.swap.max\""
+      ],
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Killed"
+          ]
+        }
+      ],
+      "verify": [
+        "grep '^oom_kill [1-9]' \"$RAW/batch/memory.events\""
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Task 6: Decide for Three Containers",
+      "line": 1105,
+      "lang": "text",
+      "sha256": "eb2a4c24b25bbebcff45d3d3d126df973bb2c6a1bf161d5a7885697fe2eda58a",
+      "run": "skip",
+      "reason": "Three container profiles invented for the exercise and labelled so on the page; not a command."
+    },
+    {
+      "n": 27,
+      "heading": "Task 6: Decide for Three Containers",
+      "line": 1144,
+      "lang": "bash",
+      "sha256": "3648234acdfdb329cd8c28d7ed3b82ba6d5eaedb7ad2f8c8a92a6723dc0d0670",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "50000 100000",
+        "536870912"
+      ]
+    },
+    {
+      "n": 28,
+      "heading": "Clean Up",
+      "line": 1155,
+      "lang": "bash",
+      "sha256": "d6e6ea460f28b2a9281b9ebb5f4db8106e29b6fdbddc119c71c5a3e1b1966f0f",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test ! -e /sys/fs/cgroup/cglab.slice",
+        "test -z \"$(find /run/systemd/system.control /etc/systemd/system.control /run/systemd/transient -name '*cglab*' 2>/dev/null)\""
+      ]
+    },
+    {
+      "n": 29,
+      "heading": "Clean Up",
+      "line": 1171,
+      "lang": "bash",
+      "sha256": "9fd59994d37f9470591904177f07d77e2f59b807dbb74bd2bc3c624cb73c8e11",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "clean"
+      ]
     }
   ]
 }

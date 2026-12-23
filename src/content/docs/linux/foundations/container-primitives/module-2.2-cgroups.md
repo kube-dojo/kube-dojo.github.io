@@ -17,746 +17,1191 @@ lab:
 >
 > **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
 >
-> This medium-depth lesson assumes you can already read basic Linux commands and Kubernetes pod output, and it focuses on turning cgroup files into practical operational decisions.
->
-> A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-2.2-cgroups` is an Ubuntu host scenario with no cluster provided, and the full cgroup exercise — including every host success criterion — completes on any Linux host without `kubectl`. Live `kubectl` inspection is gated behind the Host-only vs cluster fork in the OOM-diagnosis section below.
+> **Prerequisites**: See [Prerequisites](#prerequisites) below
 
 ## Prerequisites
 
-Before starting this module, make sure the namespace model from the previous lesson is comfortable enough that you can separate visibility isolation from resource enforcement while reading examples.
+You should know what a namespace hides from a process ([Module 2.1: Linux Namespaces](../module-2.1-namespaces/)) and how to start and inspect a systemd service. You do not need a Kubernetes cluster. One worked example uses a cluster and is marked as optional; [`kind`](https://kind.sigs.k8s.io/) is enough for it.
 
-- **Required**: [Module 2.1: Linux Namespaces](../module-2.1-namespaces/), and a Linux host or VM for the hands-on exercise
-- **Helpful**: Understanding of CPU and memory concepts
-- **Optional (Kubernetes cluster path)**: `kubectl` access to a running cluster, for example a local [`kind`](https://kind.sigs.k8s.io/) cluster, for the gated live-inspection examples
+Use a Linux machine that you may break and rebuild, such as a virtual machine, with `sudo` rights, `python3` and at least 2 GB of memory. The commands need cgroup v2 and systemd, so an ordinary container is not enough. They were run on Ubuntu 24.04 LTS (systemd 255, kernel 7.0). Where a newer version behaves differently, the text says so.
 
 ## Learning Outcomes
 
-After this module, you will be able to perform resource diagnosis and design work that can be checked against real cgroup files, Kubernetes status, and lab evidence.
+After this module, you will be able to:
 
-- **Diagnose** OOMKilled containers by reading cgroup memory accounting, Kubernetes events, and kernel logs. *(Host-only for cgroup accounting and kernel logs; live Kubernetes events follow the cluster fork below.)*
-- **Compare** cgroups v1 and v2 by tracing where CPU, memory, I/O, and PIDs controllers live. *(Host-only)*
-- **Implement** CPU, memory, PID, and I/O limits with raw cgroups, systemd units, and Kubernetes resources. *(Host-only for raw cgroups and systemd units; Kubernetes resources follow the cluster fork below.)*
-- **Evaluate** Kubernetes requests, limits, and QoS classes when designing node capacity for production workloads. *(Cluster path — optional: live pod inspection needs `kubectl`; the design reasoning works from the worked examples alone.)*
+- **Trace** a process to its cgroup and find every limit that applies to it, from its own group up to the root.
+- **Implement** memory, CPU and process limits with systemd properties and with raw cgroup files, without working against systemd.
+- **Diagnose** whether a workload was killed, slowed down or refused by a cgroup, and prove it with the kernel's own counters.
+- **Compare** cgroup v1 and v2, and recognize a tool that still expects v1.
+- **Evaluate** Kubernetes requests and limits by predicting what they do to a container and which one to change.
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** A checkout team for an online service watches latency climb from ordinary to unusable in under seven minutes. The database is healthy, the application pods are still marked `Running`, and the node dashboards show enough total CPU left that the first incident commander suspects a network problem. The real fault sits lower in the stack: a new video thumbnail worker has a strict CPU limit, burns through its cgroup quota early in every scheduling period, and then spends half of each period paused by the kernel while queues back up behind it.
+**Hypothetical scenario:** A checkout service becomes slow. The database is healthy, all Pods are `Running`, and the node uses only a third of its CPU time. The team suspects the network. On the same evening, a report job disappears in the middle of its work. Its log simply stops, without an error.
 
-In the same hypothetical scenario, a Java service disappears during a holiday promotion. Its heap is set to the same size as its container memory limit, so the heap, thread stacks, native buffers, JIT metadata, page cache, and kernel accounting together cross the hard cgroup boundary. The application never catches an exception, never flushes its final log line, and never runs a graceful shutdown handler because the kernel sends `SIGKILL`. Namespaces explain why the process cannot see the host, but cgroups explain why the process cannot keep running.
+Both faults have the same source. The checkout service has a CPU limit, spends its budget in the first part of every tenth of a second, and is paused for the rest. The report job crossed its memory limit, and the kernel killed it. The kernel counted both events, in files that nobody opened.
 
-Control groups are the Linux mechanism behind the resource promises that platform teams make every day. Every Kubernetes memory limit, many CPU throttling mysteries, most pod QoS tradeoffs, and a surprising amount of systemd service behavior eventually reduce to files under `/sys/fs/cgroup`. This module teaches cgroups as an operational tool rather than as a kernel trivia topic: you will follow the hierarchy, translate Kubernetes YAML into kernel controls, read memory and CPU accounting when an incident is live, and decide when a limit protects the node versus when it quietly damages application behavior.
+Those files belong to control groups, or cgroups. Memory and CPU limits of containers, and resource settings of systemd services, end up there. In this module you learn to find the right file, to read what it says, and to change the right limit. A wrong guess is expensive here: more memory does not help a service that is paused, and more CPU does not help one that was killed.
 
-## cgroups as the Other Half of Containers
+## 1. What a Control Group Does
 
-Namespaces and cgroups solve different halves of the container problem. A namespace changes what a process can see, such as its process tree, network devices, mounts, hostname, or user IDs. A cgroup changes how much a process can consume, such as CPU time, memory, I/O bandwidth, process IDs, and device access. If namespaces are like putting a team in a private workshop with its own labeled shelves, cgroups are the facility rules that say how much electricity, floor space, and tool time that workshop may use before someone else is harmed.
+A namespace changes what a process can see. A [cgroup](https://man7.org/linux/man-pages/man7/cgroups.7.html) limits and counts what it can use. A container needs both. With namespaces alone, a process has a private view of the machine and can still take all of its memory.
 
-Control groups organize processes into hierarchical groups whose resource usage can be limited, monitored, and controlled. The hierarchy matters because limits can be applied at different levels: a service can have an overall memory ceiling, child processes can have narrower limits, and Kubernetes can place pods into QoS-specific branches that express scheduling and eviction priorities. The kernel enforces these controls without asking the application for permission, which is why cgroups are powerful during overload and unforgiving when engineers set values without understanding the full process footprint.
+Cgroups form a tree. Every process is in exactly one cgroup, and a child process starts in the cgroup of its parent. The tree is visible as directories below `/sys/fs/cgroup`. Each directory is one cgroup, and the files in it are its settings and counters.
 
 ```mermaid
 graph TD
     Root["/ (root)"]
-    
-    Root --> System["system"]
-    Root --> User["user"]
-    Root --> Kubepods["kubepods"]
-    
-    System --> SSHD["sshd<br>512 MB"]
-    System --> Docker["docker<br>2 GB"]
-    
+
+    Root --> System["system.slice<br>services"]
+    Root --> User["user.slice<br>login sessions"]
+    Root --> Kubepods["kubepods.slice<br>Pods, on a Kubernetes node"]
+
+    System --> SSHD["ssh.service<br>memory.max = 512 MB"]
+    System --> Docker["docker.service<br>memory.max = 2 GB"]
+
     User --> Dots["..."]
-    
-    Kubepods --> Burstable["burstable"]
-    Kubepods --> Guaranteed["guaranteed"]
-    
-    Burstable --> PodABC["pod-abc..."]
-    Guaranteed --> PodXYZ["pod-xyz..."]
+
+    Kubepods --> Burstable["kubepods-burstable.slice"]
+    Kubepods --> PodXYZ["one slice for each<br>Guaranteed Pod"]
+
+    Burstable --> PodABC["one slice for each<br>Burstable Pod"]
 ```
 
-The diagram shows a simplified resource tree, not a separate miniature operating system for each container. The process still runs under the same host kernel as every other process, but its resource accounting is charged to a particular branch. When a container runtime starts a workload, it joins the workload's processes to a cgroup, writes controller files such as `memory.max` or `cpu.max`, and lets the kernel enforce the rule on every allocation, fork, and CPU scheduling decision that follows.
+The diagram shows an example. The names come from systemd, which creates these groups at boot, and the two memory values are invented.
 
-The hierarchy also gives operators a way to reason about inherited pressure. A parent cgroup can represent a slice, a service, or a pod, while child cgroups represent narrower units beneath it. If the parent has a tight ceiling, every child competes inside that ceiling even when each child looks reasonable alone. This is why inspecting only a container's leaf directory can miss a service-level or slice-level cap above it. In a real incident, climb the tree until you understand the nearest limit that could constrain the process.
+The kernel part that manages one kind of resource is called a controller. The important question about each controller is what a workload feels when it reaches the limit:
 
-| Resource | Controller | What It Controls |
-|----------|------------|------------------|
-| CPU | cpu, cpuset | CPU time, CPU cores |
-| Memory | memory | RAM usage, swap |
-| I/O | io (v2), blkio (v1) | Disk bandwidth |
-| PIDs | pids | Number of processes |
-| Network | net_cls, net_prio | Network priority (limited) |
-| Devices | devices | Access to devices |
-| Freezer | freezer | Suspend/resume processes |
+| Resource | Controller | Main files | What happens at the limit |
+|----------|------------|------------|---------------------------|
+| CPU time | `cpu` | `cpu.max`, `cpu.weight`, `cpu.stat` | The processes are **slowed down**: they wait for their next turn. |
+| Memory | `memory` | `memory.max`, `memory.current`, `memory.events` | The kernel frees what it can. If that is not enough, a process is **killed**. |
+| Processes and threads | `pids` | `pids.max`, `pids.current`, `pids.events` | A new process or thread is **refused**. Existing ones continue. |
+| Disk I/O | `io` | `io.max`, `io.weight`, `io.stat` | Reads and writes are **slowed down**. |
+| Which CPUs | `cpuset` | `cpuset.cpus` | The processes run only on the listed CPUs. |
 
-Several controllers are easy to underestimate because they do not appear in the first incident graph. The `pids` controller prevents fork bombs and runaway process creation, which matters for shell-heavy jobs and language runtimes that spawn workers. The `io` controller can protect latency-sensitive services from batch workloads that saturate storage. The devices controller limits access to host devices, and systemd also uses cgroups so ordinary Linux services can be controlled with the same kernel machinery that containers use.
+Slowed down, killed, refused: these three words will guide every diagnosis below. This module practises the first three rows. An I/O limit works like a CPU quota, but [it is set for one device at a time](https://docs.kernel.org/admin-guide/cgroup-v2.html#io-interface-files), so its value depends on your disk.
 
-Resource controllers are not all equally portable across orchestration layers, so you should distinguish kernel capability from platform exposure. The kernel may support a controller, systemd may expose a friendly unit property for it, and Kubernetes may or may not provide a direct per-pod field for the same control. That layering matters when a teammate asks why a limit can be set in a systemd unit but not in a Deployment manifest. The answer is often not "Linux cannot do it"; it is "this control plane has chosen a narrower API."
+### Worked Example: Find the Cgroup of a Process
 
-**Pause and predict:** If a process is in a private PID namespace but has no useful cgroup limit, what stops it from consuming all memory on the node?
+You never have to guess the path. The kernel tells you:
+
+```bash
+cat /proc/self/cgroup
+```
+
+`self` is the process that reads the file, here `cat`. It has the same cgroup as your shell. In a login session on Ubuntu the line looks like this:
+
+```text
+0::/user.slice/user-1000.slice/session-3.scope
+```
+
+On cgroup v2 there is one line, and it starts with `0::`. The rest is the path below `/sys/fs/cgroup`. Put the two parts together and look into the directory:
+
+```bash
+CG=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)
+echo "$CG"
+ls "$CG"
+cat "$CG/memory.current" "$CG/pids.current"
+```
+
+The last command prints how many bytes of memory and how many processes and threads this group uses now.
+
+Two properties of the tree cause most surprises:
+
+- **A limit covers everything below it.** If a slice may use 1 GB, then all services in it share 1 GB, whatever their own files say. The effective limit of a process is the tightest one on the way from its group to the root. So a look at one directory is not enough: climb the tree.
+- **A file exists only if the controller is switched on for that group.** The parent decides this [in its file `cgroup.subtree_control`](https://docs.kernel.org/admin-guide/cgroup-v2.html#controlling-controllers). If `cpu.max` is missing in a directory, that group has no CPU limit of its own. The root directory has no `memory.max` and no `cpu.max` at all, because the root cannot be limited.
+
+> **Pause and predict:** A shell runs in a cgroup with a memory limit of 100 MB. It starts a program in the background, and then you close the shell. Does the limit still apply to the program?
 
 <details>
 <summary>Check your prediction</summary>
 
-Almost nothing at the namespace layer; visibility isolation does not imply resource fairness. A container can have a tidy process tree and still pressure the host into reclaim, eviction, or kernel OOM behavior if its cgroup configuration leaves the workload unbounded.
+Yes, as long as the program runs. It got its cgroup when it was created, and it stays there until somebody moves it. A process that cannot write to the cgroup files cannot leave on its own. This is an important difference to a limit set by the shell for itself: with cgroups, a program cannot escape by starting children or by losing its parent. That is why systemd can stop a service completely, with all processes that it ever started.
 </details>
 
-## cgroups v1, cgroups v2, and Why the Hierarchy Changed
+## 2. Version 1 and Version 2
 
-cgroups v1 grew controller by controller, and that history leaked into the operational model. CPU, memory, block I/O, PIDs, and other controllers could each have their own mount and their own tree. A process could effectively appear in one branch for CPU accounting and another branch for memory accounting, which made simple questions surprisingly awkward: "Which resource group is this container in?" sometimes required checking several files and reconciling different paths.
+This module teaches cgroup v2. You still need to recognize version 1, because old tools and old answers on the internet refer to its files.
+
+In v1, each controller had a tree of its own. One process could be in one group for CPU and in another one for memory.
 
 ```mermaid
 graph LR
     Root["/sys/fs/cgroup/"]
-    
+
     Root --> CPU["cpu/ (CPU hierarchy)"]
     Root --> Memory["memory/ (Memory hierarchy)"]
     Root --> PIDs["pids/ (PIDs hierarchy)"]
-    
+
     CPU --> CPUDocker["docker/"]
     CPUDocker --> CPUCont["container1/"]
-    
+
     Memory --> MemDocker["docker/"]
     MemDocker --> MemCont["container1/"]
-    
+
     PIDs --> PIDDocker["docker/"]
     PIDDocker --> PIDCont["container1/"]
 ```
 
-That split hierarchy made early container implementations possible, but it also encouraged tooling to hardcode controller-specific paths such as `/sys/fs/cgroup/memory/memory.usage_in_bytes`. Those paths were never a portable application API; they were a reflection of how a particular host mounted cgroup v1. When a team upgrades nodes and an old DaemonSet cannot find the memory hierarchy, the failure is usually not a missing package. It is a tool that assumed the old topology would exist forever.
-
-cgroups v2 fixes the topology by using one unified hierarchy. A process belongs to one cgroup path, and controllers expose their files in that same directory. Instead of looking under separate CPU and memory trees, an operator can inspect one directory and find `cpu.max`, `cpu.stat`, `memory.current`, `memory.max`, `memory.stat`, `pids.current`, and other controller files together. The unified model also improves delegation, pressure reporting, and consistency, which is why modern distributions and Kubernetes deployments have moved toward it.
+In v2 there is one tree. A process has one path, and all files are in the same directory.
 
 ```mermaid
 graph LR
     Root["/sys/fs/cgroup/"]
-    
-    Root --> Docker["docker/"]
-    Docker --> Container["container1/"]
-    
-    Container --> CPU["cpu.max (CPU settings)"]
-    Container --> Mem["memory.max (Memory settings)"]
-    Container --> PIDs["pids.max (PIDs settings)"]
+
+    Root --> Slice["system.slice/"]
+    Slice --> Container["docker-1a2b3c.scope/ (one container)"]
+
+    Container --> CPU["cpu.max (CPU limit)"]
+    Container --> Mem["memory.max (memory limit)"]
+    Container --> PIDs["pids.max (process limit)"]
 ```
 
-For Kubernetes 1.35 and newer training environments, treat cgroup v2 as the expected node baseline. The original operational warning remains important: starting with Kubernetes 1.35, cgroup v1 support is disabled by default in this curriculum's target environment, and kubelet startup should be validated against a cgroup v2 host. If an older node image still reports cgroup v1, upgrade the operating system or boot configuration before blaming kubelet, containerd, or the CNI plugin.
+One command tells you which version a machine uses:
 
 ```bash
-# Check cgroup version
-mount | grep cgroup
-
-# v1 shows: cgroup on /sys/fs/cgroup/cpu type cgroup
-# v2 shows: cgroup2 on /sys/fs/cgroup type cgroup2
-
-# Or check directly
-cat /sys/fs/cgroup/cgroup.controllers 2>/dev/null && echo "v2" || echo "v1 or mixed"
+stat -fc %T /sys/fs/cgroup
 ```
 
-The fastest check on a modern Linux host is `stat -fc %T /sys/fs/cgroup`, which should return `cgroup2fs` for a pure v2 hierarchy. `mount | grep cgroup` gives more context, especially on mixed systems, but the direct filesystem type check is easier to put into a node validation runbook. A cluster upgrade plan should include this check for every node pool, because one stale image can create confusing behavior when kubelet, CRI, and monitoring tools disagree about expected paths.
+`cgroup2fs` means v2. `tmpfs` means v1, alone or mixed with v2.
 
-| Feature | v1 | v2 |
-|---------|----|----|
-| Hierarchy | Multiple (per controller) | Single (unified) |
-| Process membership | Can be in different groups per controller | One group for all controllers |
-| Memory pressure | Not available | Available (memory.pressure) |
-| I/O control | Limited (blkio) | Better (io) |
-| Kubernetes support | Legacy; deprecated in 1.35+ | Stable since 1.25; cgroup v1 fails by default in 1.35+ |
+| Question | v1 | v2 |
+|----------|----|----|
+| How many trees? | One for each controller | One |
+| Current memory use | `memory.usage_in_bytes` | `memory.current` |
+| Memory limit | `memory.limit_in_bytes` | `memory.max` |
+| CPU quota | `cpu.cfs_quota_us` and `cpu.cfs_period_us` | `cpu.max` |
+| CPU priority | `cpu.shares`, default 1024 | `cpu.weight`, default 100 |
+| Pressure files in each group | No | `cpu.pressure`, `memory.pressure`, `io.pressure` |
+| Devices, network priority | Controllers with files | [eBPF programs](https://docs.kernel.org/admin-guide/cgroup-v2.html#device-controller), no files |
 
-The table captures the high-level migration, but the operational consequence is more concrete: your diagnostic commands must match the hierarchy that the host actually runs. In v1, memory usage might be in `memory.usage_in_bytes`; in v2, current usage is in `memory.current`. In v1, CPU quota files often appear as `cpu.cfs_quota_us` and `cpu.cfs_period_us`; in v2, the same idea is represented by `cpu.max`. A good incident response note always starts by naming the cgroup version before listing paths.
+> **Snapshot — as of 2026-12. Verify before you rely on it.** Kubernetes [deprecated cgroup v1 in version 1.35](https://kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1). Since then the kubelet does not start on a v1 node unless an administrator sets [`failCgroupV1: false`](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/). systemd [removed its support for v1 in version 258](https://github.com/systemd/systemd/releases/tag/v258). Ubuntu 24.04 has version 255 and uses v2 by default. Ubuntu 26.04 has version 259, so v1 is no longer an option there.
 
-Mixed fleets deserve special care because cgroup migration usually happens through operating-system images, boot options, container runtime configuration, and kubelet configuration together. One node pool may be fully v2 while another still exposes legacy paths because it uses an older distribution or a different image pipeline. Monitoring that silently falls back to zeros can hide that split until an incident. A safer migration plan includes an explicit node check, a DaemonSet or bootstrap script that reports the detected hierarchy, and an inventory of agents that read cgroup files directly.
+The danger of an old tool is not always an error message. A script that hides errors and prints `0` for a missing file reports a healthy machine. So check what a monitoring agent reads before you upgrade a node, not after.
 
-**Pause and predict:** Before running this on a node, which paths do you expect the runtime to use — systemd slices, CRI container scopes, or a distribution-specific pod layout?
+## 3. Setting Limits Without Fighting systemd
 
-<details>
-<summary>Check your prediction</summary>
+A limit is only a number in a file, so you could write it yourself. On a machine with systemd this is usually wrong. systemd creates the groups for services and sessions, and it assumes that [each group has a single writer](https://systemd.io/CGROUP_DELEGATION/). A value that you write into the group of a service can be overwritten, and it is gone after a restart of the service.
 
-Inspect `/proc/<pid>/cgroup` for a real process and compare your prediction with the kernel's answer. That small exercise catches many false assumptions, especially on hosts that moved from Docker-managed paths to containerd with systemd cgroup drivers. The path you guessed is not evidence until the kernel file agrees.
-</details>
+So ask systemd. Its [resource properties](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html) correspond to cgroup files:
 
-## Memory Limits and OOM Diagnosis
+| systemd property | cgroup file | Example |
+|------------------|-------------|---------|
+| `MemoryMax=512M` | `memory.max` | `536870912` |
+| `MemorySwapMax=0` | `memory.swap.max` | `0` |
+| `CPUQuota=50%` | `cpu.max` | `50000 100000` |
+| `CPUWeight=300` | `cpu.weight` | `300` |
+| `TasksMax=100` | `pids.max` | `100` |
 
-Memory is the cgroup controller that teaches the hardest lesson because its failure mode is abrupt. CPU can be delayed, disk I/O can queue, and PIDs can refuse a new fork, but a process that crosses a hard memory limit may be killed without a graceful shutdown path. The kernel is not negotiating with the runtime or the language VM at that moment. It is enforcing a boundary that the container runtime wrote into the workload's cgroup.
-
-```mermaid
-flowchart LR
-    subgraph Container_Memory ["Container Memory (memory.max = 512MB)"]
-        direction LR
-        U["Used: 400MB"] --- A["Available: 112MB"]
-    end
-    Container_Memory --> OOM["If usage reaches 512MB → OOM KILL"]
-    
-    style U fill:#ff9999,stroke:#333,stroke-width:2px,color:#111
-    style A fill:#99ff99,stroke:#333,stroke-width:2px,color:#111
-    style OOM fill:#ff4444,color:#111,stroke:#333,stroke-width:2px
-```
-
-The most common beginner mistake is thinking that an application memory setting and a container memory limit describe the same thing. A Java heap, Python object graph, Go heap target, or database buffer pool is only part of the process footprint. Native allocations, thread stacks, memory-mapped files, shared memory, TLS buffers, JIT metadata, page cache charged to the cgroup, and kernel memory can all contribute to the cgroup's current usage. If the limit equals the application heap, the real workload may have no room to breathe.
-
-**Pause and predict:** If a Java application with a 512MB heap size is placed in a container with a 512MB cgroup memory limit, will it stay healthy, and what question should you ask instead of "can the heap fit?"
-
-<details>
-<summary>Check your prediction</summary>
-
-It will almost certainly be OOMKilled. The heap is not the whole process, and the memory controller charges more than the object space that the JVM flag describes. Ask whether the whole process, its runtime overhead, and its worst normal request shape fit with headroom.
-</details>
-
-When memory exceeds the limit, the sequence is short and harsh. The kernel invokes OOM handling for the constrained cgroup, chooses a victim process within that context, sends `SIGKILL`, and the container runtime reports termination to Kubernetes. Kubernetes may restart the container according to the pod restart policy, but the process that was killed cannot catch `SIGKILL`, flush final application logs, or finish an in-flight request. This is why OOMKilled incidents often have an empty application log and a much more useful kernel or Kubernetes event trail.
-
-```bash
-# Host-only: check kernel logs for OOM kills
-dmesg | grep -i "oom"
-# or
-journalctl -k | grep -i "oom"
-```
-
-> **Host-only vs cluster fork:** The live Kubernetes inspection below uses `kubectl` and needs a running cluster. Pick your path before running anything:
->
-> - **Killercoda lab / local Linux host:** The linked lab `linux-2.2-cgroups` is an Ubuntu host scenario without a cluster. The kernel-log checks above and the raw cgroup reads below are the complete required host path — read the `kubectl` commands as a worked example instead of running them.
-> - **Optional cluster path:** If you have a local [`kind`](https://kind.sigs.k8s.io/) cluster or an existing cluster with `kubectl` access, run the pod inspection commands live on it.
-> - **Skip-as-read:** Without a cluster, read the commands as illustrative; pod names, restart counts, and events below are illustrative, and a live cluster will differ.
-
-*(Cluster path — optional)* In Kubernetes, this module uses the shorthand `k` for the optional cluster examples. Define it once in your shell before running them; in the upstream Kubernetes documentation the full command name is `kubectl`, and this curriculum introduces the local shorthand beside that first mention so every later `k get`, `k describe`, or `k logs` example is unambiguous. Prefer the alias in incident notes so commands stay readable under pressure.
-
-```bash
-alias k=kubectl
-k describe pod <pod-name> | grep -i oom
-# Look for: OOMKilled
-```
-
-The raw cgroup files tell you whether the kernel had room left inside the cgroup, not just whether the node had free memory somewhere else. On cgroup v2, `memory.max` is the hard ceiling, `memory.current` is current charged usage, and `memory.stat` breaks that usage into categories such as anonymous memory, file cache, kernel memory, and shared memory. Reading those files near the time of failure helps distinguish a heap leak from cache growth, shared memory abuse, or a workload that was simply sized without enough overhead.
-
-```bash
-# v2
-cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max
-cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.current
-
-# For a container (path varies)
-# Find container cgroup
-find /sys/fs/cgroup -name "memory.max" 2>/dev/null | head -5
-```
-
-Paths vary because cgroups are a kernel mechanism used by several managers. A desktop shell may live under `user.slice`, a system service under `system.slice`, and a Kubernetes container under a pod-specific scope created by the runtime and systemd. The dependable method is to start from a process ID, read `/proc/<pid>/cgroup`, and then append the returned path to `/sys/fs/cgroup` on a v2 host. That avoids guessing whether the runtime uses Docker-style scopes, CRI containerd scopes, or a distribution-specific naming convention.
-
-```bash
-# v2 memory statistics
-cat /sys/fs/cgroup/user.slice/memory.stat
-
-# Key values:
-# anon - anonymous memory (heap, stack)
-# file - file cache
-# kernel - kernel memory
-# shmem - shared memory
-```
-
-Interpreting `memory.stat` is more useful than memorizing every field. High `anon` usually points toward heap, stack, or private allocations. High `file` can be page cache charged to the cgroup, which may be reclaimable but still competes with the limit under pressure. High `shmem` can reveal tmpfs or shared-memory patterns, and kernel memory growth can point toward networking buffers or filesystem behavior. The right fix differs by category, so the diagnosis should identify the dominant charge before changing YAML.
-
-A practical OOM runbook should join three sources of evidence. Kubernetes status tells you the container state and restart count, kernel logs tell you whether OOM handling selected a victim, and cgroup files tell you what limit and usage accounting applied to the process. If all three agree, you can move from "the pod vanished" to a defensible action: raise the memory limit, reduce application footprint, adjust heap-to-container ratios, set a request that reflects steady-state use, or redesign the workload so one request cannot allocate the entire limit.
-
-Memory pressure can also be a node-level story rather than a single-container story. A pod may be below its own `memory.max` and still be evicted because the node is short on available memory and the pod is using more than it requested. That distinction is the difference between "the kernel killed a process inside this cgroup" and "kubelet reclaimed resources according to eviction policy." The evidence looks different: cgroup OOM diagnosis focuses on a hard limit and container termination reason, while eviction diagnosis focuses on node conditions, QoS class, request honesty, and pressure thresholds.
-
-When setting memory limits, leave room for the worst ordinary request, not only the quiet baseline. Many outages happen after a feature launch because a new code path creates larger temporary buffers, opens more concurrent connections, or warms a cache faster than before. The cgroup does not know that the spike is temporary or business-critical. It only sees charged bytes crossing a limit. A good load test therefore records `memory.current` and selected `memory.stat` fields during startup, warmup, steady state, and peak traffic rather than sampling a single happy moment.
-
-## CPU Quotas, Weights, and Throttling
-
-CPU limits are less dramatic than memory limits because they usually slow a workload instead of killing it. The Linux scheduler accounts for how much CPU time a cgroup consumes within a period, and if the group reaches its quota early, runnable tasks in that group can be throttled until the next period begins. To an application owner, this can look like a slow service with idle node CPU, which feels contradictory until you remember that the cgroup is a local budget, not a measurement of the whole machine.
-
-```mermaid
-flowchart LR
-    subgraph CFS_Bandwidth ["CPU CFS Bandwidth (Period: 100ms, Quota: 50ms = '500m')"]
-        direction LR
-        Start["Time: 0ms"] --> R["Running (50ms)"]
-        R --> T["Throttled (50ms)"]
-        T --> End["Time: 100ms"]
-    end
-    CFS_Bandwidth --> Note["After using 50ms in 100ms period → throttled until next period"]
-    
-    style R fill:#99ff99,stroke:#333,stroke-width:2px,color:#111
-    style T fill:#ff9999,stroke:#333,stroke-width:2px,color:#111
-```
-
-The quota-period model explains why a single-threaded service with a half-CPU limit can suffer high tail latency during bursts. If it needs more than its allotted runtime early in the period, the kernel can pause it even though other cores are physically idle. For batch jobs, that may be acceptable because total throughput is intentionally capped. For latency-sensitive request handlers, a CPU limit can create sawtooth execution where the process runs, stalls, runs again, and produces long response-time outliers.
-
-**Pause and predict:** If you set a CPU limit of `0.5` for a single-threaded Node.js application and it receives a massive traffic spike, what happens to response time — does the container crash?
-
-<details>
-<summary>Check your prediction</summary>
-
-The container does not crash just because it wants more CPU. The scheduler throttles the cgroup after the quota is spent, so response time rises, event-loop delay grows, and dashboards may show the process below total node CPU capacity because the limit is doing exactly what it was configured to do.
-</details>
-
-| Kubernetes | Meaning | cgroup quota/period |
-|------------|---------|---------------------|
-| 1 | 1 full CPU | 100000/100000 |
-| 500m | 0.5 CPU (50%) | 50000/100000 |
-| 100m | 0.1 CPU (10%) | 10000/100000 |
-| 2 | 2 full CPUs | 200000/100000 |
-
-Kubernetes CPU requests and limits map to different cgroup concepts. A CPU request influences scheduling and relative CPU weight, which decides how the workload competes when CPU is contended. A CPU limit creates a hard bandwidth cap through `cpu.max` on cgroup v2. Requests are a fairness and placement signal; limits are an enforcement mechanism. Treating them as the same knob is one of the fastest ways to create either noisy-neighbor risk or unnecessary throttling.
-
-```bash
-# v2 CPU controls
-cat /sys/fs/cgroup/cpu.max
-# Format: quota period
-# "50000 100000" = 50ms per 100ms = 50%
-
-# Check throttling stats (v2)
-cat /sys/fs/cgroup/cpu.stat
-# Look for:
-# nr_throttled - number of times throttled
-# throttled_usec - total time throttled
-```
-
-The important file for throttling diagnosis is `cpu.stat`, especially `nr_throttled` and `throttled_usec`. `nr_throttled` tells you how often the cgroup was throttled, while `throttled_usec` tells you how much time was lost to throttling. A few events during a batch spike may be harmless, but a steadily increasing throttled time during normal request load is evidence that the limit is shaping user-visible latency. Pair that data with application latency and queue metrics before declaring the node healthy.
-
-```bash
-# Run a CPU-intensive process
-stress --cpu 1 --timeout 30 &
-
-# Watch throttling (in another terminal)
-watch -n1 'cat /sys/fs/cgroup/user.slice/cpu.stat | grep throttled'
-```
-
-This experiment is useful because it separates desire for CPU from permission to use CPU. The `stress` process will remain runnable, and the scheduler will still enforce the cgroup budget. If your shell is not inside a constrained cgroup, you may not see throttling in `user.slice`; on a containerized system, repeat the same idea inside the target container's cgroup path. The lesson is not the exact path but the accounting behavior: CPU pressure becomes elapsed time, not a catchable error.
-
-For production services, the decision to set CPU limits should be workload-specific. Hard caps can protect nodes from runaway CPU consumption and keep batch work within a purchased envelope. They can also damage latency-sensitive services that handle bursts better when allowed to borrow idle CPU. Many platform teams set CPU requests everywhere, use limits selectively, and monitor throttling as a first-class signal rather than assuming low CPU utilization means the application is not CPU constrained.
-
-CPU weights are the quieter sibling of CPU quotas. When there is no hard limit, weights influence relative fairness under contention: a service with a larger request receives a stronger share when multiple cgroups want CPU at the same time. That is very different from a quota, which can stop a workload even if nobody else is asking for the core. During design review, ask whether you need priority during contention or an absolute ceiling. Choosing the wrong mechanism can make a workload either too aggressive toward neighbors or too constrained during harmless bursts.
-
-Latency analysis should include the shape of throttling, not just whether throttling exists. A background compiler that accumulates throttled time for minutes may still meet its service-level objective, while an API that accumulates short throttling bursts during every peak second may violate user-facing latency. The same raw `throttled_usec` counter can therefore mean different things for different workloads. Combine it with request duration histograms, queue depth, runtime scheduler metrics, and autoscaling events before deciding that the limit is the root cause or merely a contributing factor.
-
-## Kubernetes Requests, Limits, QoS, and Raw cgroups
-
-Kubernetes does not replace cgroups; it generates and manages them through kubelet, the container runtime, and the host's cgroup driver. When you write a resource request or limit in a pod spec, you are writing an intent that Kubernetes translates into scheduling decisions and kernel settings. The scheduler uses requests to decide where the pod can fit, while the runtime uses limits to set cgroup controls after the container starts. That split is central to debugging because the scheduler and kernel answer different questions.
-
-```yaml
-resources:
-  requests:        # Scheduling guarantee
-    memory: "256Mi"
-    cpu: "250m"
-  limits:          # Hard limit (cgroup)
-    memory: "512Mi"
-    cpu: "500m"
-```
-
-| Setting | Purpose | cgroup Behavior |
-|---------|---------|-----------------|
-| request.memory | Scheduling | Not a hard cgroup cap; v2 runtimes may use it as `memory.min` or `memory.low` hints |
-| request.cpu | Scheduling | Sets cpu.weight (shares) |
-| limit.memory | Hard limit | memory.max |
-| limit.cpu | Throttling | cpu.max |
-
-Memory requests are often misunderstood because they affect placement and eviction priority, not a soft memory reservation that the kernel hands to the container. A pod can use more than its memory request if the node has capacity and its memory limit allows it. Under node pressure, however, kubelet eviction logic considers QoS and whether pods exceed requests. That means a Burstable pod using far above its request can become a better eviction candidate than a Guaranteed pod that set requests equal to limits and stayed within its declared footprint.
-
-```mermaid
-graph TD
-    Root["/sys/fs/cgroup/kubepods.slice/"]
-    
-    Root --> Burstable["kubepods-burstable.slice/ (Burstable pods)"]
-    Root --> BestEffort["kubepods-besteffort.slice/ (BestEffort pods)"]
-    Root --> Guaranteed["kubepods-pod<uid>/ (Guaranteed pods directly under kubepods)"]
-    
-    Burstable --> B_Pod["kubepods-burstable-pod<uid>/ (Individual pod)"]
-    B_Pod --> B_Container["cri-containerd-<id>/ (Container)"]
-    
-    BestEffort --> BE_Dots["..."]
-    Guaranteed --> G_Dots["..."]
-```
-
-QoS classes are not decorative labels. A Guaranteed pod has CPU and memory requests equal to limits for every container, which gives it the strongest eviction posture but no burst room beyond its limit. A Burstable pod has at least one request but does not meet the Guaranteed rule, giving it flexibility while making its excess usage less protected under pressure. A BestEffort pod has no requests or limits, which is convenient for experiments and dangerous for production because it receives the weakest scheduling and eviction guarantees.
-
-```bash
-# Find cgroup for a container
-# 1. Get container ID
-docker ps
-crictl ps
-
-# 2. Find its cgroup
-cat /proc/<container-pid>/cgroup
-
-# 3. Or search
-find /sys/fs/cgroup -name "*<container-id-prefix>*" 2>/dev/null
-```
-
-On a Kubernetes node, a precise investigation usually starts with Kubernetes and ends with the kernel. Use `k get pod -o wide` to identify the node, `k describe pod` to read requests, limits, QoS class, restart history, and events, and then inspect the host's cgroup path for the container process. The YAML explains what Kubernetes intended, while `/sys/fs/cgroup` shows what the kernel is enforcing. If those differ, look at kubelet configuration, the runtime cgroup driver, and whether you are inspecting the correct container process.
-
-> **Cluster path — optional:** The `k` commands below need `kubectl` on a running cluster, per the fork in the OOM-diagnosis section. On the host-only path, read them as a worked example and complete the raw cgroup inspection instead.
-
-```bash
-k get pod <pod-name> -o wide
-k describe pod <pod-name>
-k get pod <pod-name> -o jsonpath='{.status.qosClass}{"\n"}'
-```
-
-Which approach would you choose here and why: raise a pod's memory limit, raise its memory request, or reduce the application footprint? A correct answer depends on the evidence. If the pod is OOMKilled while the node is healthy, the hard cgroup limit or process footprint is the direct problem. If the pod is evicted under node pressure while above its request, the request may be too low for the workload's real steady state. If `memory.stat` shows avoidable cache or heap growth, changing code or runtime settings may be better than buying more memory.
-
-I/O and PID controls follow the same pattern even when Kubernetes exposes them differently across environments. The kernel can limit process creation through `pids.max`, and cgroup v2 provides `io.max` and related files for storage control. Kubernetes commonly surfaces PID limits through kubelet and runtime configuration rather than per-pod YAML in the same way as CPU and memory. That distinction matters because an operator may need to inspect both pod specs and node-level kubelet settings before concluding that a controller is missing.
-
-Requests and limits also feed capacity planning conversations because they turn application behavior into a scheduling contract. If requests are too low, the scheduler can pack too many pods onto a node, and kubelet may later evict workloads when reality exceeds the paper plan. If requests are too high, the cluster buys capacity that sits unused because the scheduler believes the nodes are full. cgroup evidence helps calibrate that contract. A month of `memory.current`, CPU usage, throttling, and eviction data is more persuasive than one engineer's guess in a manifest review.
-
-The most mature teams review resource settings the same way they review API contracts. They ask what changed since the last sizing decision, whether the service has new request shapes, whether runtime upgrades changed memory behavior, and whether autoscaling policies still match observed bottlenecks. They also separate user-facing services from batch, agents, caches, and databases because each class responds differently to throttling and OOM risk. A single cluster-wide template is convenient, but cgroups reward workload-specific honesty.
-
-## systemd and cgroups on Ordinary Linux Hosts
-
-Containers are not the only users of cgroups. systemd places services, sessions, and slices into cgroups so the init system can start, stop, account for, and constrain ordinary Linux workloads. This is why cgroup paths on modern Kubernetes nodes often contain `.slice` and `.scope` names: kubelet, containerd, and systemd cooperate to keep service supervision and resource control in one hierarchy. If you ignore systemd, pod cgroup paths can look mysterious even when the kernel is behaving normally.
-
-```bash
-# See cgroup hierarchy
-systemd-cgls
-
-# Resource usage by service
-systemd-cgtop
-
-# Specific service resources
-systemctl show docker.service | grep -E "(Memory|CPU)"
-```
-
-`systemd-cgls` is a structural view, while `systemd-cgtop` is a live usage view. The first helps you answer "where is this process attached?" and the second helps you answer "which service or slice is consuming resources right now?" On a host with kubelet and containerd, those commands can quickly reveal whether a suspected workload is actually in a Kubernetes pod, a runtime service, a user session, or a separate system daemon that happens to share the node.
+For a permanent service, put them into its unit. `sudo systemctl edit myapp.service` opens an editor for a small additional file. After you save it, restart the service:
 
 ```ini
-# /etc/systemd/system/myapp.service
 [Service]
 MemoryMax=512M
 CPUQuota=50%
 TasksMax=100
 ```
 
-```bash
-# Apply
-sudo systemctl daemon-reload
-sudo systemctl restart myapp
-```
-
-systemd names are friendlier than raw cgroup files, but the enforcement still flows through cgroups. `MemoryMax` becomes a memory limit, `CPUQuota` becomes CPU bandwidth control, and `TasksMax` constrains the number of tasks. This is valuable for host-level agents, side services, and legacy workloads that are not packaged as containers. It also means that a service can be throttled or killed by systemd-managed cgroup rules even when no Kubernetes pod is involved.
+For an experiment, [`systemd-run`](https://man7.org/linux/man-pages/man1/systemd-run.1.html) starts a command as a temporary service, and `-p` sets a property. Start one that only sleeps, and compare what systemd says with what the kernel enforces:
 
 ```bash
-# Set runtime limit
-sudo systemctl set-property docker.service MemoryMax=2G
-
-# View current settings
-systemctl show docker.service -p MemoryMax
+sudo systemd-run --unit=cg-demo -p MemoryMax=256M sleep 600
+systemctl show cg-demo.service -p MemoryMax -p ControlGroup
+cat /sys/fs/cgroup/system.slice/cg-demo.service/memory.max
 ```
 
-Runtime property changes are excellent for controlled experiments and emergency containment, but they should be treated as configuration changes that need ownership. If you set a temporary `MemoryMax` on a service during an incident and never codify or remove it, the next responder may see unexplained behavior weeks later. The same discipline applies to Kubernetes limits: every resource rule should have an owner, an expected workload shape, and monitoring that can prove whether the rule protects the system or harms it.
+Both show 268435456 bytes, which is 256 MB. Now change the limit while the service runs:
 
-One useful worked example is a node-level log forwarder that occasionally spikes CPU while compressing backlog. If it is an ordinary systemd service, you can set `CPUQuota` to protect kubelet and containerd from starvation, then watch `systemd-cgtop` and service latency to confirm the cap is acceptable. If the same forwarder runs as a DaemonSet, you would inspect pod requests, limits, QoS, and the pod's cgroup files instead. The kernel mechanism is shared, but the control plane you should edit depends on who owns the workload.
+```bash
+sudo systemctl set-property --runtime cg-demo.service MemoryMax=128M
+cat /sys/fs/cgroup/system.slice/cg-demo.service/memory.max
+```
 
-This shared mechanism is also why host daemons deserve resource budgets on Kubernetes nodes. Kubelet, containerd, log agents, metrics collectors, security agents, and backup tools can all compete with pods for CPU, memory, and I/O. If those services are unmanaged, a pod incident can become a node incident, or a node agent can become the noisy neighbor that hurts pods. systemd slices give platform engineers a host-level budget boundary that complements, rather than replaces, pod-level cgroups.
+The process was not restarted, and the kernel already uses the new value. This service is temporary, so the change disappears together with it:
 
-## Patterns & Anti-Patterns
+```bash
+sudo systemctl stop cg-demo.service
+```
 
-Good cgroup practice starts with measuring the workload before setting hard boundaries. For memory, measure steady state, startup spikes, request spikes, runtime overhead, and page cache behavior, then leave enough headroom that ordinary variation does not become an OOM. For CPU, set requests to express normal need, add limits only when the workload should truly be capped, and alert on throttling instead of treating it as an invisible implementation detail.
+For a permanent service, `set-property` is useful in an incident, and it has a trap. **Without `--runtime`, it also [stores the change on disk](https://man7.org/linux/man-pages/man1/systemctl.1.html), and the change survives a reboot.** The unit file still shows the old number. `systemctl cat myapp.service` prints the unit together with all such additions, and `sudo systemctl revert myapp.service` removes them.
 
-| Pattern | When to Use | Why It Works | Scaling Consideration |
-|---------|-------------|--------------|-----------------------|
-| Requests everywhere, CPU limits selectively | Latency-sensitive services with bursty traffic | Scheduler gets a placement signal without forcing avoidable throttling | Requires throttling and node saturation monitoring |
-| Memory limits with runtime headroom | JVM, Python, Go, database, and cache workloads | The cgroup covers heap plus native, stack, cache, and kernel charges | Revisit after runtime upgrades or traffic shape changes |
-| Start diagnosis from `/proc/<pid>/cgroup` | Mixed Docker, containerd, and systemd hosts | The kernel tells you the actual cgroup path instead of relying on naming guesses | Automate path discovery in node runbooks |
-| Use systemd properties for host services | Agents and daemons outside Kubernetes | Keeps non-pod workloads from starving kubelet, runtime, or storage agents | Keep runtime changes synchronized with unit files |
+Container runtimes need groups of their own below a service. For this case systemd can hand over a part of the tree. The property is called `Delegate=yes`, and you use it in Task 5.
 
-The matching anti-pattern is setting limits because a template required values rather than because the workload was profiled. A CPU limit copied from a sample manifest can quietly throttle a service for months, while a memory limit copied from a heap flag can turn harmless overhead into an OOM loop. Another anti-pattern is diagnosing from Kubernetes YAML alone. The YAML is necessary context, but cgroups are enforced by the kernel, so a serious investigation must inspect the host's actual accounting when the symptom is resource behavior.
+> **Pause and predict:** A service has `MemoryMax=2G`. Its slice has `MemoryMax=1G`. An engineer runs `systemctl set-property` and raises the service to 4 GB. What changes for the service?
 
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Memory limit equals application heap | Runtime overhead crosses `memory.max` and the kernel sends `SIGKILL` | Size heap below the cgroup limit and validate with `memory.stat` |
-| CPU limit on every service by default | Bursty request handlers suffer throttling despite idle node CPU | Use CPU requests broadly and limits where a hard cap is intentional |
-| Hardcoded v1 cgroup paths in agents | Monitoring breaks on cgroup v2 nodes | Detect filesystem type and read version-appropriate files |
-| Ignoring QoS during capacity design | Critical Burstable pods can be evicted while using above request | Use Guaranteed QoS for workloads that must be protected under pressure |
+<details>
+<summary>Check your prediction</summary>
 
-The most reliable pattern is to make the resource contract explicit in both directions. The platform declares what a workload can consume, and the workload owner declares what the application normally needs. When those two claims are checked against cgroup evidence, the conversation becomes concrete: "This pod requested 256Mi, normally uses 430Mi, was limited to 512Mi, and OOMKilled when `anon` plus `file` reached the boundary." That beats arguing from dashboards that only show node totals.
+Nothing. The slice allowed 1 GB before, and it allows 1 GB now. The file of the service shows 4 GB, so a quick look even seems to confirm that the change worked. The service must share the 1 GB with everything else in the slice. The limit to change, or to respect, is the one of the slice.
+</details>
 
-Another strong pattern is to preserve the path from symptom to file in the runbook. A note that says "check cgroups" is too vague for a stressed responder. A better note says to get the container process ID, read `/proc/<pid>/cgroup`, inspect `memory.max` and `memory.current` in the returned v2 path, then compare `cpu.max` with `cpu.stat` if latency is the symptom. That sequence teaches the next engineer how to reproduce the reasoning instead of copying a command that may only work on one node image.
+## 4. Memory: Freed First, Then Killed
 
-## Decision Framework
+`memory.max` is the hard limit. When a group reaches it, the kernel does not kill at once. It [first tries to free memory of this group](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files). Only if that is not enough does the out-of-memory (OOM) killer end a process in the group.
 
-Use this framework when you are deciding whether to change a request, change a limit, or change the workload. Start with the symptom, then choose the control that matches the enforcement point. A pod that cannot schedule is a request and capacity problem. A pod that is OOMKilled is a memory limit or footprint problem. A pod that is slow while `cpu.stat` throttling rises is a CPU limit problem. A node under pressure with evictions is a placement, request, QoS, or workload mix problem.
+```mermaid
+flowchart LR
+    subgraph Container_Memory ["Container memory (memory.max = 512 MB)"]
+        direction LR
+        U["Used: 400 MB"] --- A["Available: 112 MB"]
+    end
+    Container_Memory --> Reclaim["Usage reaches 512 MB:<br/>the kernel frees file cache<br/>and may use swap"]
+    Reclaim -->|enough freed| Go["The workload continues"]
+    Reclaim -->|not enough| OOM["OOM KILL"]
+
+    style U fill:#ff9999,stroke:#333,stroke-width:2px,color:#111
+    style A fill:#99ff99,stroke:#333,stroke-width:2px,color:#111
+    style OOM fill:#ff4444,color:#111,stroke:#333,stroke-width:2px
+```
+
+What can the kernel free? That depends on the kind of memory, and `memory.stat` shows the kinds:
+
+| Key in `memory.stat` | What it is | Can the kernel take it back? |
+|----------------------|------------|------------------------------|
+| `anon` | Data of the program: heap and stacks | Only by moving it to swap |
+| `file` | Contents of files, kept in memory. **Includes `shmem`.** | The cache of files on a disk: yes, after changes are written |
+| `shmem` | Shared memory and files on a `tmpfs`, such as `/dev/shm` | Only by moving it to swap |
+| `kernel` | Memory that the kernel needs for this group | Partly |
+
+So `memory.current` close to `memory.max` is not an alarm by itself. A program that reads large files fills its group with cache, and the kernel drops that cache when somebody needs the space. High `anon` near the limit is the dangerous case.
+
+Swap matters too. If the machine has swap, a group at its memory limit can move data there, and it becomes slow instead of being killed. `memory.swap.max` limits this. In Kubernetes, containers [do not use swap by default](https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/). The examples here set `MemorySwapMax=0` to get the same behavior on every machine. The test machine has swap, and without this setting the program below was not killed: it printed `done`.
+
+### Worked Example: A Kill and Its Traces
+
+This program asks for 256 MB in a group that may use 64 MB. `--wait` waits for the end, `--pipe` connects the output to your terminal, and `--collect` removes the service afterwards even if it failed:
+
+```bash
+sudo systemd-run --wait --pipe --collect -p MemoryMax=64M -p MemorySwapMax=0 \
+  python3 -c 'data = b"x" * (256 << 20); print("done")'
+```
+
+`done` never appears. systemd reports the end of the service:
+
+```text
+Finished with result: oom-kill
+Main processes terminated with: code=killed/status=KILL
+Service runtime: 46ms
+CPU time consumed: 43ms
+Memory peak: 64.0M
+Memory swap peak: 0B
+```
+
+The program could not catch this, write a last log line or clean up, because the kernel sends [`SIGKILL`](https://man7.org/linux/man-pages/man7/signal.7.html). A log that stops without an error is typical. The kernel, however, wrote down what it did:
+
+```bash
+sudo journalctl -k -g 'Memory cgroup out of memory' -n 1 --no-pager
+```
+
+```text
+Dec 23 02:38:08 lab kernel: Memory cgroup out of memory: Killed process 18608 (python3) total-vm:280496kB, anon-rss:65308kB, ...
+```
+
+`Memory cgroup out of memory` means that a group reached its limit. The machine as a whole may have had plenty of free memory. Without the words `Memory cgroup`, the line means that the whole machine ran out.
+
+The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. The counter disappears with the group, so read it while the service still exists.
+
+> **Pause and predict:** A Java service has a memory limit of 2 GB, and its heap is limited to 2 GB with `-Xmx2g`. It starts without a problem. Is the configuration safe?
+
+<details>
+<summary>Check your prediction</summary>
+
+No. `-Xmx` limits [only the heap](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html). Thread stacks, compiled code, buffers outside the heap and the kernel's memory for this process are charged to the group as well. At the start the heap is small, so nothing happens. Under load the heap grows toward its own limit, and the sum crosses 2 GB before the heap is full. The service may therefore run for days and die at the first peak. The question is not "does the heap fit?" but "does everything fit at the worst normal moment?" Measure it: `memory.peak` holds the highest use since the group was created.
+</details>
+
+A second limit, `memory.high`, [slows a group down instead of killing it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): above this value the kernel makes the processes wait while it frees memory. The kernel documentation recommends it when something watches the group and can react.
+
+## 5. CPU: A Budget and a Priority
+
+Two different files control CPU time, and people confuse them often.
+
+**The quota, `cpu.max`,** is a hard budget for each period. `50000 100000` means that the group may use 50 ms of CPU time in every 100 ms. When the budget is gone, all processes of the group [wait until the next period starts](https://docs.kernel.org/scheduler/sched-bwc.html). They wait even if every CPU of the machine is idle.
+
+```mermaid
+flowchart LR
+    subgraph CFS_Bandwidth ["One busy thread, cpu.max = 50000 100000"]
+        direction LR
+        Start["Time: 0 ms"] --> R["Running (50 ms)"]
+        R --> T["Throttled (50 ms)"]
+        T --> End["Time: 100 ms"]
+    end
+    CFS_Bandwidth --> Note["Next period: a new budget of 50 ms"]
+
+    style R fill:#99ff99,stroke:#333,stroke-width:2px,color:#111
+    style T fill:#ff9999,stroke:#333,stroke-width:2px,color:#111
+```
+
+The budget counts the CPU time of all threads together. With one busy thread, 50 ms last for half of the period. With four busy threads on four CPUs, the same 50 ms are gone after 12.5 ms, and the group stands still for 87.5 ms. A request that arrives in that pause waits, although the average CPU use looks harmless.
+
+**The weight, `cpu.weight`,** is a priority. It takes effect only when processes compete for the same CPU. Then the time is divided in proportion to the weights of the groups at the same level of the tree. If nobody else wants the CPU, a group with a small weight can use all of it.
+
+| | Quota (`cpu.max`) | Weight (`cpu.weight`) |
+|---|---|---|
+| Question it answers | How much at most? | Who first, when it is busy? |
+| Effect on an idle machine | Still limits | None |
+| Typical damage | Pauses, slow answers | Too little time next to a heavy neighbor |
+| systemd | `CPUQuota=50%` | `CPUWeight=300` |
+| Kubernetes | CPU limit | CPU request |
+
+### Worked Example: Make Throttling Visible
+
+`sha1sum /dev/zero` calculates without end and keeps one CPU busy. Let it run for five seconds with a budget of 20 % of one CPU, and read the counters of the group at the end:
+
+```bash
+sudo systemd-run --wait --pipe --collect -p CPUQuota=20% bash -c '
+  timeout 5 sha1sum /dev/zero
+  cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
+  cat cpu.max
+  grep -E "usage_usec|nr_periods|nr_throttled|throttled_usec" cpu.stat'
+```
+
+On the test machine:
+
+```text
+20000 100000
+usage_usec 988183
+nr_periods 51
+nr_throttled 49
+throttled_usec 3918179
+```
+
+Read it from top to bottom. The group used about one second of CPU time in five seconds. There were about 50 periods of 100 ms, and the group was paused in nearly all of them. It spent about four seconds in pauses. Nothing failed, nothing was logged, and the program knows nothing about it.
+
+`nr_throttled` alone is only a count since the group was created. Read it twice, a few seconds apart, and compare it with `nr_periods`. If the group was throttled in most of the new periods, and answers are slow at the same time, the quota is a likely cause.
+
+> **Pause and predict:** A batch job runs alone on a machine at night. You want it to finish early, but it must not disturb the web server during the day. Do you give it a quota or a weight?
+
+<details>
+<summary>Check your prediction</summary>
+
+A weight, lower than the one of the web server. At night the job has no competition and uses all CPU time that it can get. During the day the web server gets the larger share whenever both want the CPU. A quota would also protect the web server, but it would slow the job down at night for no reason. A quota is right when the amount itself matters, for example when customers pay for a fixed share or when you want test results that do not depend on neighbors.
+</details>
+
+## 6. Processes: Refused, Not Killed
+
+`pids.max` limits the number of processes and threads in a group. Its purpose is to contain programs that start more and more processes until the machine cannot start any. When the group is full, the system calls that create a process or thread [fail with `EAGAIN`](https://docs.kernel.org/admin-guide/cgroup-v2.html#pid-interface-files). Everything that already runs continues.
+
+Here, Bash tries to start six background processes in a group that may hold five, including Bash itself:
+
+```bash
+sudo systemd-run --wait --pipe --collect -p TasksMax=5 bash -c '
+  for i in 1 2 3 4 5 6; do sleep 3 & done
+  wait
+  cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
+  cat pids.max pids.events'
+```
+
+```text
+/usr/bin/bash: fork: retry: Resource temporarily unavailable
+/usr/bin/bash: fork: retry: Resource temporarily unavailable
+5
+max 2
+```
+
+`Resource temporarily unavailable` is the text of `EAGAIN`. Bash tries again, and it succeeds as soon as older processes have ended. Many programs do not try again. They exit, or they continue without a worker that they need, and their message often speaks about memory or "resources" in general. The proof is in `pids.events`: the line `max` counts how often the limit refused something.
+
+The same error can come from other limits, such as the [limit on processes for each user](https://man7.org/linux/man-pages/man2/fork.2.html). If `max` stays at 0 in the group and in its parents, look there.
+
+## 7. From Kubernetes YAML to Cgroup Files
+
+Kubernetes has no resource control of its own. The kubelet and the container runtime [translate requests and limits into cgroup files](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-limits-are-run), and the kernel does the rest.
+
+```yaml
+resources:
+  requests:        # used to choose a node
+    memory: "64Mi"
+    cpu: "250m"
+  limits:          # enforced by the kernel
+    memory: "128Mi"
+    cpu: "500m"
+```
+
+| Setting | Used by the scheduler | cgroup file | What the container feels |
+|---------|-----------------------|-------------|--------------------------|
+| CPU request | Yes | `cpu.weight` | Its share when the node is busy |
+| CPU limit | No | `cpu.max` | Pauses |
+| Memory request | Yes | None by default | Nothing directly; it matters for eviction |
+| Memory limit | No | `memory.max` | OOM kill |
+
+CPU limits are easy to calculate, because `1000m` is one CPU:
+
+| CPU limit | Meaning | `cpu.max` |
+|-----------|---------|-----------|
+| `100m` | 0.1 CPU | `10000 100000` |
+| `500m` | half a CPU | `50000 100000` |
+| `1` | one CPU | `100000 100000` |
+| `2` | two CPUs | `200000 100000` |
+
+> **Snapshot — as of 2026-12. Verify before you rely on it.**
+>
+> - **CPU request to weight:** the container runtime does this calculation, and [the formula changed in runc 1.3.2 and crun 1.23](https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/). A request of one CPU became weight 39 before and becomes about 100 now. Compare nodes by the file, not by the YAML.
+> - **Memory request:** the kubelet can also set `memory.high`, `memory.min` and `memory.low`. The feature is [enabled by default since Kubernetes 1.37](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2), but it changes nothing until an administrator configures it.
+> - **Process limit:** the kubelet sets `pids.max` for each Pod from its own setting `podPidsLimit`. A [limit in the Pod itself](https://kubernetes.io/docs/concepts/policy/pid-limiting/#per-pod-pid-limits) is an alpha feature of version 1.38 and off by default.
+
+On a node, the groups of the Pods form a tree of their own. With the systemd driver, which is [the recommended setting on machines with systemd](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers), it looks like this:
+
+```mermaid
+graph TD
+    Root["/sys/fs/cgroup/kubepods.slice/"]
+
+    Root --> Burstable["kubepods-burstable.slice/ (Burstable Pods)"]
+    Root --> BestEffort["kubepods-besteffort.slice/ (BestEffort Pods)"]
+    Root --> Guaranteed["kubepods-pod&lt;uid&gt;.slice/ (each Guaranteed Pod, directly under kubepods)"]
+
+    Burstable --> B_Pod["kubepods-burstable-pod&lt;uid&gt;.slice/ (one Pod)"]
+    B_Pod --> B_Container["cri-containerd-&lt;id&gt;.scope/ (one container)"]
+
+    BestEffort --> BE_Dots["..."]
+    Guaranteed --> G_Dots["..."]
+```
+
+### Two Ways to Lose a Container
+
+A container can disappear for two reasons that look alike in a dashboard:
+
+- **OOM kill.** The container reached **its own** memory limit. The kernel killed it. Kubernetes shows the reason `OOMKilled` and the exit code 137, which is 128 plus 9, the number of `SIGKILL`. On cgroup v2 the kernel [kills all processes of the container together](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), unless the kubelet is configured otherwise.
+- **Eviction.** The **node** is short of memory. The kubelet ends whole Pods. It [looks first for Pods that use more than their request](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), then at their priority, then at how far they are above the request. The Pod has the status reason `Evicted`.
+
+The repairs are different. A higher limit helps against the first and does nothing against the second. An honest request helps against the second and does nothing against the first.
+
+Kubernetes also puts every Pod into a [quality of service class](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/). `Guaranteed` means that every container has CPU and memory limits, and requests equal to them. `BestEffort` means that nothing is set. Everything else is `Burstable`. The class summarizes your settings; the kubelet does not use the class itself to order evictions, but use compared with the request.
+
+### Optional Worked Example: Read the Files of a Pod
+
+This part needs a cluster, for example one that you create with `kind create cluster`. Without a cluster, read the output and continue with section 8. Save this as `cgroup-demo.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+    - name: app
+      image: busybox:1.37
+      command: ["sleep", "4242"]
+      resources:
+        requests: {cpu: 250m, memory: 64Mi}
+        limits: {cpu: 500m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hungry
+spec:
+  restartPolicy: Never
+  containers:
+    - name: app
+      image: busybox:1.37
+      command: ["tail", "/dev/zero"]   # collects an endless line in memory
+      resources:
+        limits: {cpu: 500m, memory: 64Mi}
+```
+
+A container on a v2 node sees its own cgroup as `/sys/fs/cgroup`, so you can read the limits from inside:
+
+```bash
+kubectl create namespace cgroup-demo
+kubectl apply -n cgroup-demo -f cgroup-demo.yaml
+kubectl wait -n cgroup-demo --for=condition=Ready pod/app --timeout=120s
+kubectl exec -n cgroup-demo app -- sh -c 'cd /sys/fs/cgroup && head memory.max cpu.max cpu.weight'
+```
+
+```text
+==> memory.max <==
+134217728
+
+==> cpu.max <==
+50000 100000
+
+==> cpu.weight <==
+35
+```
+
+The second Pod shows the kill as Kubernetes reports it:
+
+```bash
+kubectl wait -n cgroup-demo --for=jsonpath='{.status.phase}'=Failed pod/hungry --timeout=120s
+kubectl get pod -n cgroup-demo hungry \
+  -o jsonpath='{.status.containerStatuses[0].state.terminated.reason} {.status.containerStatuses[0].state.terminated.exitCode} {.status.qosClass}{"\n"}'
+```
+
+It prints `OOMKilled 137 Guaranteed`. The class may surprise you: the manifest sets only limits, and Kubernetes copies a limit to the request if the request is missing.
+
+A process in a container is an ordinary process on its node. So the method from section 1 also works there. With `kind`, the node is a container on your machine, and you can do it from your own shell:
+
+```bash
+PID=$(pgrep -x -f 'sleep 4242')
+cat "/proc/$PID/cgroup"
+```
+
+The long path contains the slices from the diagram, with `kubelet` in front of the names, because `kind` puts its Pods below a group of their own. When you are done, remove the example:
+
+```bash
+kubectl delete namespace cgroup-demo
+```
+
+## 8. Patterns, Anti-Patterns and Decisions
+
+### Pattern: Symptom, Counter, Limit
+
+Name the symptom first: killed, slowed down or refused. Read the counter that belongs to it. Change a limit only when the counter grows. This order takes a minute and prevents the usual reflex of raising everything.
+
+### Pattern: Measure, Then Add a Reserve
+
+For memory, load the service as on its worst normal day, read `memory.peak`, and add a reserve for the unknown. For CPU, compare `nr_throttled` with `nr_periods` during the same load. Repeat the measurement after a new version of the program or its runtime.
+
+### Pattern: CPU Requests Everywhere, CPU Limits on Purpose
+
+A request reserves a share and costs nothing on an idle node. A limit also acts on an idle node. Services that must answer quickly often work better without a CPU limit, if all their neighbors have honest requests. Keep limits where a fixed amount is the goal: for foreign code, for paid shares, for repeatable tests. The price of missing limits is that a service can become used to spare CPU time that is gone on a busier day.
+
+### Anti-Pattern: A Limit Copied From a Template
+
+A number that nobody measured is wrong in one of two directions. Too low, it pauses or kills a healthy service. Too high, it protects nobody. Write next to each limit where the number comes from.
+
+### Anti-Pattern: An Alarm on Memory Use Alone
+
+"90 % of the memory limit" is normal for a program that works with files. Such an alarm teaches people to ignore it. Watch `oom_kill` in `memory.events`, and `anon` plus `shmem` compared with the limit.
+
+### Decision Framework
 
 ```mermaid
 flowchart TD
-    Symptom["Resource symptom appears"] --> Schedule{"Pod pending?"}
-    Schedule -->|Yes| Request["Check requests, allocatable capacity, quotas"]
-    Schedule -->|No| Memory{"OOMKilled or memory events?"}
-    Memory -->|Yes| MemFiles["Read memory.max, memory.current, memory.stat"]
-    Memory -->|No| CPU{"Latency with cpu.stat throttling?"}
-    CPU -->|Yes| CPUFiles["Read cpu.max and throttled_usec"]
-    CPU -->|No| Pressure{"Node pressure or eviction?"}
-    Pressure -->|Yes| QoS["Compare requests, usage, and QoS class"]
-    Pressure -->|No| Other["Inspect I/O, PIDs, app metrics, and runtime logs"]
+    Symptom["A workload misbehaves"] --> Schedule{"Pod pending?"}
+    Schedule -->|Yes| Request["Compare requests with free capacity"]
+    Schedule -->|No| Killed{"Did it end<br/>without an error?"}
+    Killed -->|"OOMKilled, or oom_kill grows"| MemFiles["Own memory limit:<br/>memory.max, memory.peak, memory.stat"]
+    Killed -->|"Evicted"| QoS["Node was full:<br/>compare use with the memory request"]
+    Killed -->|No| CPU{"Slow while<br/>nr_throttled grows?"}
+    CPU -->|Yes| CPUFiles["CPU quota:<br/>cpu.max, here and in every parent"]
+    CPU -->|No| Refused{"Cannot start<br/>processes or threads?"}
+    Refused -->|"Yes, pids.events max grows"| Pids["Process limit: pids.max"]
+    Refused -->|No| Other["Probably not a cgroup limit:<br/>application, network, disk"]
 ```
 
-| Decision | Choose It When | Tradeoff |
-|----------|----------------|----------|
-| Increase memory limit | The process is legitimately bounded too tightly and node capacity exists | Reduces OOM risk but can reduce density or hide leaks |
-| Increase memory request | The pod is regularly above request and should be protected during pressure | Improves scheduling honesty but may require more nodes |
-| Remove or raise CPU limit | Throttling drives latency and the workload can safely borrow idle CPU | Requires node saturation controls elsewhere |
-| Keep CPU limit | Batch work or noisy workloads must stay inside a hard budget | Predictable sharing may reduce burst performance |
-| Change application behavior | `memory.stat`, profiles, or queue metrics show wasteful allocation or concurrency | Fixes root cause but takes engineering time |
-| Change QoS class | A critical workload needs stronger eviction posture | Guaranteed QoS removes burst room unless sized carefully |
-
-For a production incident, do not start by asking which knob is fashionable. Start by asking which actor enforced the failure. The scheduler enforces placement using requests, kubelet makes eviction decisions using pressure and QoS, the kernel enforces memory and CPU limits through cgroups, and the application runtime controls its own heap, thread, cache, and concurrency behavior. Good fixes line up with the actor that actually caused the symptom.
-
-For a design review, work in the opposite direction. Decide how important the workload is, how bursty it is, how predictable its memory footprint is, and what kind of node failure you are trying to prevent. Then choose requests and limits that encode those decisions. A critical database might deserve Guaranteed QoS and conservative memory headroom, while a best-effort analytics job might accept throttling and eviction. cgroups do not decide that policy for you; they enforce the policy you wrote.
-
-The framework also helps prevent overcorrection after incidents. If a service was OOMKilled once, the fix is not automatically "double the memory limit forever." First identify whether the service crossed a hard limit because the limit was wrong, because the application leaked, because a new request shape was unbounded, or because node pressure made an eviction look similar in dashboards. Then pick the smallest durable change that addresses the actual enforcement point. cgroups are precise enough that your remediation can be precise too, if you gather the evidence before editing manifests.
+| Change | Choose it when | Price |
+|--------|----------------|-------|
+| Raise the memory limit | `oom_kill` grows, and the use is legitimate | Fewer workloads fit on a node; a leak is hidden for longer |
+| Raise the memory request | The workload normally uses more than its request | The scheduler reserves more, so you may need more nodes |
+| Remove or raise the CPU limit | Throttling and slow answers occur together | The workload can take spare CPU time from others |
+| Keep the CPU limit | The amount itself matters | Pauses under load |
+| Raise the process limit | `pids.events` grows, and the number of threads is intended | A runaway program does more damage before it stops |
+| Change the program | `memory.stat` or a profile shows waste | Takes development time, but removes the cause |
 
 ## Did You Know?
 
-- **cgroups were originally developed by Google** engineers Paul Menage and Rohit Seth in 2006. They wanted a way to control resource usage in their massive data centers.
-- **Kubernetes memory limits trigger the OOM killer**. When a container exceeds its memory limit, the kernel's Out-Of-Memory killer terminates it; there is no gradual slowdown or catchable application exception.
-- **CPU limits use CFS bandwidth control**. A container can use less than a full host CPU under load because it is throttled after spending its quota within a scheduling period.
-- **cgroups v2 is now the default direction for Kubernetes nodes**. Kubernetes cgroup v2 support has been stable since v1.25, and cgroup v1 is deprecated in Kubernetes 1.35 with kubelet configured to fail on v1 by default through `failCgroupV1`.
+- **One write ends a whole group.** Writing `1` to [`cgroup.kill`](https://docs.kernel.org/admin-guide/cgroup-v2.html#core-interface-files) sends `SIGKILL` to every process in the group and below it, even if they start new processes at that moment.
+- **The kernel measures waiting time.** The files `cpu.pressure`, `memory.pressure` and `io.pressure` show [how much time processes lost because a resource was short](https://docs.kernel.org/accounting/psi.html). They can show trouble before a counter for kills moves.
+- **Memory does not move with a process.** If you move a process to another cgroup, the memory that it already uses [stays charged to the old one](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-ownership). Set limits before a program starts, not afterwards.
+- **Version 1 grew without a plan.** The first cgroups appeared in Linux 2.6.24, and controllers were added [largely without coordination](https://man7.org/linux/man-pages/man7/cgroups.7.html). The memory, I/O and process controllers of v2 followed in Linux 4.5.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| No memory limit on production pods | Teams want burst capacity and forget that an unbounded pod can pressure the whole node | Set limits from measured peaks plus runtime headroom, then watch OOM and memory pressure events |
-| Limit equals request for every workload | Templates reward Guaranteed QoS even when the service needs safe burst room | Use Guaranteed QoS for critical predictable services and Burstable sizing for workloads with measured variation |
-| Ignoring CPU throttling | Dashboards show low total node CPU, so engineers blame networking or storage | Read `cpu.stat`, compare `throttled_usec` with latency, and revisit CPU limits |
-| Reading v1 paths on v2 hosts | Older tools expect `/sys/fs/cgroup/memory/...` because they were written before unified hierarchy adoption | Detect `cgroup2fs` and use files such as `memory.current`, `memory.max`, and `cpu.max` |
-| Expecting an OOM log from the application | Developers assume the runtime can catch memory exhaustion inside the container | Check Kubernetes state, events, kernel logs, and cgroup memory files because `SIGKILL` is not catchable |
-| Setting Java heap equal to container memory | The heap flag is mistaken for the whole process footprint | Leave room for native memory, stacks, page cache, JIT metadata, and kernel charges |
-| Changing systemd cgroup limits during an incident and leaving them undocumented | Runtime containment feels temporary, but the setting may persist or be repeated manually | Record the owner, codify the unit setting, or remove the emergency property after validation |
+| Reading only the group of the service | Its file shows a comfortable number | Climb to the root and take the tightest limit |
+| Taking `memory.current` near the limit for a leak | The number includes file cache | Read `anon` and `shmem` in `memory.stat` |
+| Raising the memory limit after an eviction | "Pod gone" looks like one problem | Look for `OOMKilled` or `Evicted` first |
+| Blaming the network because the node is idle | A quota also acts on an idle machine | Compare `nr_throttled` with `nr_periods` |
+| Treating `Resource temporarily unavailable` as a lack of memory | The message is vague | Read `pids.events` |
+| Using `set-property` without `--runtime` in an incident | It looks like a temporary change | Add `--runtime`, or put the setting into the unit and document it |
+| Looking for the kernel log without `sudo` | On Ubuntu the command only prints an error | Use `sudo journalctl -k` |
+| Writing files directly into groups that systemd manages | It works at first | Use properties, or a service with `Delegate=yes` |
 
 ## Quiz
 
-<details><summary>1. Your database pod has a 4Gi memory request and an 8Gi memory limit. During a launch event it reaches 6Gi while the node enters memory pressure. What do you check before deciding whether this is an OOMKilled event, an eviction risk, or acceptable burst?</summary>
+<details>
+<summary>A database Pod has a memory request of 4Gi and a limit of 8Gi. It normally uses 6Gi. During a launch, the node reports memory pressure. A colleague wants to raise the limit to 12Gi "so that it survives". Does this help? What do you change?</summary>
 
-Start with `k describe pod` because Kubernetes will show the QoS class, restart history, events, requests, and limits in one place. The pod is below its hard memory limit, so a pure cgroup OOM is not guaranteed, but it is above its request and may be a weaker candidate under node pressure than a Guaranteed pod. Then inspect node pressure events and, if you have host access, the pod's `memory.current`, `memory.max`, and `memory.stat` files. The reasoning matters because raising the limit helps a hard cgroup OOM, while raising the request or changing QoS addresses eviction exposure.
-
+It does not help. The Pod is 2Gi below its limit, so no OOM kill in its own group is near. The danger is eviction: the node is short of memory, and the kubelet looks first at Pods that use more than their request. This Pod is 2Gi above it. A higher limit would even allow the Pod to use more of the memory that is short. Raise the request to what the database really needs, at least 6Gi plus a reserve. The scheduler then places it on a node that has this memory. If the database is more important than its neighbors, a higher Pod priority helps in addition.
 </details>
 
-<details><summary>2. A video encoder runs slowly, but the node dashboard shows only moderate total CPU usage. The pod has a <code>500m</code> CPU limit. Which cgroup evidence would confirm CPU throttling, and why can the node still look underused?</summary>
+<details>
+<summary>An API runs eight busy worker threads. Its Pod has <code>limits.cpu: "2"</code> on a node with 16 CPUs, of which 70 % are idle. Some answers take 80 ms longer than usual. Can the CPU limit cause this? Calculate it, and name the evidence that would refute you.</summary>
 
-Read the container cgroup's `cpu.max` to confirm the quota and period, then read `cpu.stat` for `nr_throttled` and `throttled_usec`. The node can look underused because the cgroup budget is local to that workload; after it spends its quota, the scheduler can throttle it even if other CPU capacity exists on the host. This is a limit enforcement issue rather than a hardware utilization issue. The fix might be raising or removing the CPU limit, but only after checking whether the cap was protecting other workloads.
-
+Yes. The limit allows 200 ms of CPU time in each period of 100 ms. Eight busy threads use 8 ms of CPU time in each millisecond, so the budget is gone after 25 ms. Then the whole group waits for up to 75 ms. A request that arrives in this pause gets its answer that much later. The idle CPUs do not help, because the budget belongs to the group and not to the machine. The evidence is `cpu.stat` of the container: if `nr_throttled` does not grow while the slow answers occur, this explanation is wrong. If it grows with nearly every period, raise or remove the limit, or start fewer worker threads.
 </details>
 
-<details><summary>3. A Python batch container with a 512Mi memory limit loads a dataset larger than the limit and restarts without printing a final exception. Why did the application not catch the failure?</summary>
+<details>
+<summary>A systemd service has <code>MemoryMax=2G</code>. The kernel log shows that it was killed at about 1 GB, with the words <code>Memory cgroup out of memory</code>. The machine had 20 GB free. Where do you look?</summary>
 
-The cgroup memory limit is enforced by the kernel, not by the Python interpreter's exception machinery. When charged memory crosses `memory.max`, the kernel can select the process for OOM handling and send `SIGKILL`. That signal cannot be caught, blocked, or handled by Python, so the process has no opportunity to log a friendly `MemoryError` or run cleanup code. You diagnose it through Kubernetes termination state, events, kernel logs, and cgroup memory accounting rather than through application logs alone.
-
+One level higher. The words `Memory cgroup` say that the limit of a group was reached, not the end of the machine's memory. The group of the service allows 2 GB, so the limit belongs to a parent, probably its slice. Read the path with `systemctl show -p ControlGroup`, then `memory.max` in every directory up to the root. Also check what else runs in that slice, because all of its members share the limit: a neighbor may use most of it. The repair belongs to the slice or to the neighbor. Raising the 2 GB would change nothing.
 </details>
 
-<details><summary>4. After a node upgrade, a monitoring DaemonSet cannot find <code>/sys/fs/cgroup/memory/memory.usage_in_bytes</code>. What changed, and how should the tool adapt?</summary>
+<details>
+<summary>After an upgrade to Ubuntu 26.04, a monitoring agent reports 0 bytes of memory for every container. It reads <code>/sys/fs/cgroup/memory/.../memory.usage_in_bytes</code>. The vendor suggests a boot parameter that brings back the old hierarchy. What happened, and what do you think of the suggestion?</summary>
 
-The tool is assuming a cgroups v1 split hierarchy where the memory controller has its own mount and v1-specific filenames. On a cgroups v2 host, the process belongs to one unified cgroup path, and memory files such as `memory.current`, `memory.max`, and `memory.stat` live in that single directory. The tool should detect the filesystem type or the presence of `cgroup.controllers`, then choose v2 paths when the host uses `cgroup2fs`. Hardcoding v1 paths makes the agent fragile across modern Kubernetes nodes.
-
+The agent expects cgroup v1, where the memory controller had a tree of its own. The upgraded machine has only v2. The file does not exist, and the agent hides the error behind a zero. The suggestion does not work here: systemd removed its support for v1 in version 258, and Ubuntu 26.04 has a newer one. It would also be the wrong direction on a Kubernetes node, because a current kubelet refuses to start on v1 by default. The agent needs a version that reads `memory.current` from the single tree. Until then, treat its zeros as missing data, and make sure that no alarm depends on them.
 </details>
 
-<details><summary>5. You need to implement limits for a host-level log forwarder that is managed by systemd, not Kubernetes. Which controls would you use, and what should you verify afterward?</summary>
+<details>
+<summary>A Java service logs <code>unable to create native thread</code>. The team doubles its memory limit, and the message stays. <code>memory.events</code> shows <code>oom_kill 0</code>. Which file do you read next? What do you conclude if its counter is 0 as well?</summary>
 
-Use systemd resource properties such as `MemoryMax`, `CPUQuota`, and `TasksMax` in the service unit or through `systemctl set-property` for a controlled runtime experiment. Those settings map to cgroup controls, so verification should include `systemctl show`, `systemd-cgls`, `systemd-cgtop`, and the relevant files under `/sys/fs/cgroup`. You should also watch the forwarder's delivery latency and error rate because a protective cap can become a data-loss or backlog problem. Finally, document or codify the setting so the next responder understands why the service is constrained.
-
+Read `pids.events` in the group of the service and in its parents. A thread counts like a process. When `pids.max` is reached, the kernel refuses the new thread with `EAGAIN`, and the runtime reports this in its own words. If `max` in that file grows, compare `pids.current` with `pids.max`, and find out whether the number of threads is intended before you raise the limit. If the counter is 0 everywhere, no cgroup refused the thread. The same error can come from the limit on processes for each user or from limits of the whole machine, so continue there. The memory limit was never involved.
 </details>
 
-<details><summary>6. Your platform template sets CPU requests and limits to the same value for every service. A latency-sensitive API shows rising event-loop delay and increasing <code>throttled_usec</code>. How would you evaluate whether to change the template?</summary>
+<details>
+<summary>The unit file of a service says <code>MemoryMax=2G</code>. Nobody changed it. After every reboot the service runs with 512 MB, and it is killed at noon. How can this be, how do you prove it, and how do you repair it?</summary>
 
-The evidence points toward CPU bandwidth throttling, so first confirm the pod's `cpu.max`, `cpu.stat`, traffic pattern, and node saturation. If the node has headroom and the service benefits from short bursts, a strict CPU limit may be harming latency without protecting the system. A better template may keep CPU requests for scheduling honesty while making CPU limits optional or workload-specific. The decision should also include guardrails such as node saturation alerts, HPA behavior, and separate rules for batch or untrusted workloads that do need hard CPU caps.
-
+Somebody probably used `systemctl set-property` in an earlier incident, without `--runtime`. That command changes the running service and also stores the value in a separate file, which survives a reboot. `systemctl cat` prints the unit file together with all such additions, and the last value wins. `systemctl show -p MemoryMax` shows what is in effect. `systemctl revert` removes the stored change. Before you do that, find out why it was made: the 512 MB may have protected something else on the machine. Then put the correct number into the unit itself, where the next reader looks for it.
 </details>
 
-<details><summary>7. A team wants Guaranteed QoS for a cache service, but its memory usage varies widely during warmup. What tradeoff should you explain before they set requests equal to limits?</summary>
+<details>
+<summary>A program must run with a memory limit of 1 GB. It writes a temporary file of 3 GB. On the old server it works. On the new one, with the same limit and more memory, the kernel kills it. The only difference is that <code>/tmp</code> is a <code>tmpfs</code> on the new server. Explain it.</summary>
 
-Guaranteed QoS improves eviction posture because Kubernetes treats the pod as having a clear, fully declared resource contract. The tradeoff is that setting request equal to limit removes burst room beyond the hard cgroup memory boundary, so warmup variation can become OOMKilled if the limit does not include enough headroom. For a cache, you should measure warmup, steady state, and failure-mode memory behavior before choosing the values. Guaranteed QoS is useful when the workload is important and predictable enough to size honestly; it is dangerous when the limit is guessed.
-
+On the old server the file is on a disk. While the program writes, the kernel keeps the data in memory as file cache, writes it to the disk and can then drop it. The group stays below 1 GB. On the new server the file exists only in memory. It is counted as `shmem`, and there is no disk copy, so the kernel cannot drop it. Without enough swap, the group reaches its limit and a process is killed. `memory.stat` shows the difference: a high `shmem` value in place of ordinary file cache. The repair is a directory on a disk, such as `/var/tmp`, and not a higher limit.
 </details>
 
 ## Hands-On Exercise
 
-### Exploring cgroups
+You take over a machine that runs services of several teams. Some of them stop, some are slow, and one team is sure that its limit is four times higher than it is. In six tasks you find the limits that really apply, set your own, and prove from the kernel's counters what happened. At the end you decide about three containers.
 
-This lab keeps the original hands-on idea but turns it into a repeatable incident-style workflow. You will identify the cgroup version, inspect your shell's current resource group, read memory and CPU accounting, connect Kubernetes-style thinking to raw kernel files, and optionally create a small cgroup on a disposable Linux host. Run the commands on a test machine, not on a production node, because moving shells between cgroups and writing limits can affect your session.
+Try each task before you open the hint. For every statement about a service, write down the file that proves it.
 
-**Objective**: Understand cgroup structure, limits, and throttling well enough to explain which file proves each diagnosis and which control plane should own the fix.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo`, at least 2 GB of memory and 1 GB of free disk space. Do not use a shared or production machine. Work in one terminal session, because later tasks reuse a variable and functions.
 
-**Environment**: Use a Linux system with cgroups v1 or v2, preferably a disposable VM or lab node where systemd and cgroup inspection commands are safe to run. A running Kubernetes cluster is **not** required: all five parts complete on the Killercoda `linux-2.2-cgroups` Ubuntu host scenario or any local Linux host without `kubectl`.
-
-#### Part 1: Identify cgroup Version
+If you stopped in the middle of an earlier attempt, run [Clean Up](#clean-up) first. Then start here:
 
 ```bash
-# 1. Check mount type
-mount | grep cgroup
-
-# 2. Check for v2
-if [ -f /sys/fs/cgroup/cgroup.controllers ]; then
-    echo "cgroups v2"
-    cat /sys/fs/cgroup/cgroup.controllers
-else
-    echo "cgroups v1 or mixed"
-    ls /sys/fs/cgroup/
-fi
+stat -fc %T /sys/fs/cgroup
+CGLAB=$(mktemp -d /var/tmp/cgroup-lab.XXXXXX)
+chmod 755 "$CGLAB"
+cd "$CGLAB"
+echo "Lab directory: $CGLAB"
 ```
 
-<details><summary>Solution notes for Part 1</summary>
+The first line of the output must be `cgroup2fs`. All services of this lab have names that start with `cglab`, and they run below one slice, `cglab.slice`. They stop by themselves after two hours at the latest, or when you stop the slice.
 
-On a cgroup v2 host you should see `cgroup2` mounted at `/sys/fs/cgroup`, and `/sys/fs/cgroup/cgroup.controllers` should list available controllers. On a v1 or mixed host you may see several controller-specific mounts instead. Record the version before continuing because every later path depends on this answer.
+If you lose the terminal, open a new one, set `CGLAB` to the printed path, change into that directory, and start the current task again from its beginning. If a command then says that a unit already exists, run Clean Up and the block above, and repeat the task.
 
-</details>
+### Task 1: The Limit That Nobody Mentioned
 
-#### Part 2: Explore cgroup Hierarchy
+The web team says: "Our service may use 400 MB. We set it ourselves."
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the answer</summary>
 
 ```bash
-# 1. Your process's cgroup
-cat /proc/$$/cgroup
+sudo systemd-run --quiet --unit=cglab-web --slice=cglab-team.slice \
+  -p MemoryMax=400M -p MemorySwapMax=0 -p TasksMax=50 sleep 7200
+sudo systemctl set-property --runtime cglab-team.slice MemoryMax=100M
+```
+</details>
 
-# 2. View hierarchy (v2)
-ls /sys/fs/cgroup/
+**Goal:** Write a shell function `limits_of` that takes a process ID and prints every `memory.max`, `cpu.max` and `pids.max` from the group of that process up to the root. Use it for the main process of `cglab-web.service`. How much memory can the service really use, and which directory decides it? Then prove your answer with an experiment.
 
-# 3. See systemd slices
-systemd-cgls | head -50
+<details>
+<summary>Hint 1: the way up</summary>
 
-# 4. Resource usage
-systemd-cgtop
+Section 1 shows how to get from a process to its directory. The parent of a cgroup is the parent directory, and `dirname` prints it. Stop when you reach `/sys/fs/cgroup`. Not every file exists in every directory, so test before you read.
+</details>
+
+<details>
+<summary>Hint 2: the experiment</summary>
+
+`systemctl show -p MainPID --value` prints the process ID. For the experiment, start a second temporary service in the same slice. Give it the same limit of 400 MB, and let it ask for 200 MB.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+limits_of() {
+  local dir f
+  dir=/sys/fs/cgroup$(cut -d: -f3- "/proc/$1/cgroup") || return 1
+  dir=${dir%/}
+  while [ "$dir" != /sys/fs/cgroup ]; do
+    echo "${dir#/sys/fs/cgroup}"
+    for f in memory.max cpu.max pids.max; do
+      if [ -r "$dir/$f" ]; then echo "    $f = $(cat "$dir/$f")"; fi
+    done
+    dir=$(dirname "$dir")
+  done
+}
+
+limits_of "$(systemctl show -p MainPID --value cglab-web.service)"
 ```
 
-<details><summary>Solution notes for Part 2</summary>
+The output has this form. Values of other files depend on your machine:
 
-The `/proc/$$/cgroup` command shows where your current shell is attached. On v2, the line usually starts with `0::` followed by a path in the unified hierarchy. Compare that path with `systemd-cgls` so you can connect process membership, systemd slices, and resource accounting.
-
-</details>
-
-#### Part 3: Memory cgroup
-
-```bash
-# 1. Find memory settings (v2)
-cat /sys/fs/cgroup/user.slice/memory.max 2>/dev/null || \
-cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null
-
-# 2. Current usage
-cat /sys/fs/cgroup/user.slice/memory.current 2>/dev/null || \
-cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null
-
-# 3. Memory statistics
-cat /sys/fs/cgroup/user.slice/memory.stat 2>/dev/null | head -10
+```text
+/cglab.slice/cglab-team.slice/cglab-web.service
+    memory.max = 419430400
+    pids.max = 50
+/cglab.slice/cglab-team.slice
+    memory.max = 104857600
+    pids.max = max
+/cglab.slice
+    memory.max = max
+    pids.max = max
 ```
 
-<details><summary>Solution notes for Part 3</summary>
-
-If `memory.max` prints `max`, the cgroup has no hard memory ceiling at that level. If it prints a number, the value is bytes. Use `memory.current` for current charged usage and `memory.stat` to see whether anonymous memory, file cache, shared memory, or kernel memory dominates the charge.
-
-</details>
-
-#### Part 4: CPU cgroup
+The service allows 400 MB (419430400 bytes), but the slice above it allows 100 MB (104857600 bytes). The tightest limit wins, so the service and all its neighbors in this slice share 100 MB. The experiment confirms it:
 
 ```bash
-# 1. CPU settings (v2)
-cat /sys/fs/cgroup/user.slice/cpu.max 2>/dev/null
-
-# 2. CPU statistics
-cat /sys/fs/cgroup/user.slice/cpu.stat 2>/dev/null
-
-# 3. Check for throttling
-cat /sys/fs/cgroup/user.slice/cpu.stat 2>/dev/null | grep throttled
+sudo systemd-run --wait --collect --slice=cglab-team.slice \
+  -p MemoryMax=400M -p MemorySwapMax=0 python3 -c 'data = b"x" * (200 << 20)'
 ```
 
-<details><summary>Solution notes for Part 4</summary>
-
-If `cpu.max` prints `max 100000`, there is no hard quota at that cgroup level. If it prints two numbers, the first is quota and the second is period. Watch whether `nr_throttled` and `throttled_usec` increase while the workload is active; increasing values mean the cgroup wanted CPU that the quota did not allow.
-
+The result is `oom-kill`, although 200 MB is only half of the limit of that service.
 </details>
 
-#### Part 5: Create a cgroup (v2, requires root)
+**Check:** the kernel log names two groups. `oom_memcg` is the group whose limit was reached, and `task_memcg` is the group of the process that was killed.
 
 ```bash
-# 1. Enable controllers in the parent cgroup before creating the child
-for controller in memory cpu; do
-  if grep -qw "$controller" /sys/fs/cgroup/cgroup.controllers; then
-    echo "+$controller" | sudo tee /sys/fs/cgroup/cgroup.subtree_control >/dev/null
-  fi
+sudo journalctl -k -g 'oom_memcg' -n 1 --no-pager | grep -o 'oom_memcg=[^,]*,task_memcg=[^,]*'
+```
+
+If `oom_memcg` ends in `cglab-team.slice`, you have proved which directory decides. If nothing is printed, the experiment did not reach the limit: check that you started it in `cglab-team.slice` and that it asks for more than 100 MB. Newer versions of systemd can do the climbing for you: from version 256, the property `EffectiveMemoryMax` shows the tightest limit.
+
+### Task 2: Three Programs, One Limit
+
+Each of three programs handles 200 MB. Each runs in a group of its own that may use 64 MB of memory and no swap:
+
+- **A** writes a file of 200 MB to the disk.
+- **B** keeps 200 MB of data in its memory.
+- **C** writes a file of 200 MB to `/dev/shm`.
+
+**Goal:** Write down for each program whether it survives, and why. Then run all three. This function starts a command with the limits:
+
+```bash
+limited() {
+  sudo systemd-run --wait --pipe --collect --slice=cglab.slice -p User="$(id -un)" \
+    -p MemoryMax=64M -p MemorySwapMax=0 "$@"
+}
+```
+
+For A and C you can use `dd if=/dev/zero of=FILE bs=1M count=200 status=none`. Use the file names `"$CGLAB/big.bin"` and `/dev/shm/cglab.bin`, because the clean-up removes these two.
+
+<details>
+<summary>Hint</summary>
+
+Do not ask how much a program handles. Ask what the kernel can take back when the group is full. The table in section 4 answers this for each kind of memory. For C, find out what kind of filesystem `/dev/shm` is: `findmnt /dev/shm`.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+A survives, B and C do not:
+
+```bash
+limited dd if=/dev/zero of="$CGLAB/big.bin" bs=1M count=200 status=none
+limited python3 -c 'data = b"x" * (200 << 20)'
+limited dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none
+```
+
+A finishes with `success`, and its `Memory peak` is not above 64 MB. B and C end with `oom-kill`.
+
+A also fills its group, but with file cache. The kernel writes the data to the disk and drops it from memory, again and again. B holds `anon` memory, and without swap there is no other place for it. C looks like A, with the same program and only another path. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
+</details>
+
+**Check:** prove that A really reached its limit and that the kernel made room. Write the file again and read the counters before the group disappears:
+
+```bash
+limited bash -c '
+  dd if=/dev/zero of="$0" bs=1M count=200 status=none
+  cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
+  grep -E "^(max|oom_kill) " memory.events
+  grep -E "^(anon|file|shmem) " memory.stat' "$CGLAB/big.bin"
+rm -f /dev/shm/cglab.bin
+```
+
+`max` must be above 0: so often the group was about to cross the limit. `oom_kill` must be 0. `file` is far larger than `anon`. If `max` is 0, the function did not set the limit; define it again. On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
+
+### Task 3: The Same 25 Percent, Twice
+
+Two batch jobs calculate without end on the same CPU. `taskset -c 0` keeps them on CPU 0, so that they have to compete:
+
+```bash
+sudo systemd-run --quiet --unit=cglab-low --slice=cglab.slice -p RuntimeMaxSec=7200 \
+  taskset -c 0 sha1sum /dev/zero
+sudo systemd-run --quiet --unit=cglab-high --slice=cglab.slice -p RuntimeMaxSec=7200 \
+  taskset -c 0 sha1sum /dev/zero
+
+cpu_share() {
+  local f=/sys/fs/cgroup/cglab.slice/$1.service/cpu.stat a b
+  a=$(awk '$1 == "usage_usec" { print $2 }' "$f")
+  sleep 5
+  b=$(awk '$1 == "usage_usec" { print $2 }' "$f")
+  echo "$1: $(( (b - a) / 50000 ))% of one CPU"
+}
+```
+
+To measure both jobs in the same five seconds, run `cpu_share cglab-low & cpu_share cglab-high & wait`.
+
+**Goal:** Work without restarting the jobs, and measure after each step.
+
+1. Change one property so that `high` gets three times as much CPU time as `low`.
+2. Stop `high`. Predict the share of `low` before you measure it.
+3. Limit `low` to 25 %, although nobody else wants the CPU.
+
+In steps 1 and 3, `low` gets about 25 %. Which counter tells the two situations apart?
+
+<details>
+<summary>Hint</summary>
+
+One step needs a priority and one needs a budget. Section 5 compares them, and section 3 shows how to change a property of a running service. A group without a setting has the weight 100.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+sudo systemctl set-property --runtime cglab-high.service CPUWeight=300
+cpu_share cglab-low & cpu_share cglab-high & wait
+sudo systemctl stop cglab-high.service
+cpu_share cglab-low
+sudo systemctl set-property --runtime cglab-low.service CPUQuota=25%
+cpu_share cglab-low
+```
+
+On the test machine:
+
+```text
+cglab-low: 25% of one CPU
+cglab-high: 74% of one CPU
+cglab-low: 99% of one CPU
+cglab-low: 25% of one CPU
+```
+
+With weights 100 and 300, the jobs share the CPU 1 to 3. When `high` is gone, `low` takes the whole CPU, because a weight never keeps a CPU idle. With the quota it falls back to 25 %, and the rest of the CPU time is not used by anybody.
+</details>
+
+**Check:** the counter is `nr_throttled`. It grows only through the quota:
+
+```bash
+grep -E '^(nr_periods|nr_throttled) ' /sys/fs/cgroup/cglab.slice/cglab-low.service/cpu.stat
+sudo systemctl stop cglab-low.service
+```
+
+A program that is slow because of a neighbor needs a higher weight, or fewer neighbors. A program that is slow because of its own quota needs another quota. If `nr_throttled` is 0, step 3 did not reach the service: `systemctl show -p CPUQuotaPerSecUSec cglab-low.service` prints the quota that is in effect. If the shares in step 1 are equal, look at `CPUWeight` in the same way.
+
+### Task 4: Three Services That Never Become Ready
+
+Three services run the same program. Each has to do one start-up job, and then it reports `ready`. None of them gets there. The setup gives each service a different fault, in random order.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
+
+```bash
+cat > service.py <<'EOF'
+#!/usr/bin/env python3
+import os
+import subprocess
+import sys
+import threading
+import time
+
+LAB = os.path.dirname(os.path.abspath(__file__))
+name = sys.argv[1]
+
+
+def report(text):
+    with open(f"{LAB}/.{name}.new", "w") as f:
+        f.write(f"{name}: {text}\n")
+    os.replace(f"{LAB}/.{name}.new", f"{LAB}/{name}.status")
+
+
+def job():
+    data = b"x" * (120 << 20)
+    while time.process_time() < 1.0:
+        pass
+    threads = [threading.Thread(target=time.sleep, args=(0.5,)) for _ in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return len(data)
+
+
+if len(sys.argv) > 2:
+    job()
+    sys.exit(0)
+
+report("not ready")
+while True:
+    try:
+        done = subprocess.run([sys.executable, __file__, name, "job"],
+                              stderr=subprocess.DEVNULL, timeout=6)
+        ok = done.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        ok = False
+    if ok:
+        report("ready")
+        time.sleep(7200)
+        sys.exit(0)
+    time.sleep(1)
+EOF
+chmod 755 service.py
+set -- $(shuf -e 1 2 3)
+for s in svc-a svc-b svc-c; do
+  mem=400M cpu=200% tasks=100
+  case $1 in 1) mem=64M ;; 2) cpu=5% ;; 3) tasks=8 ;; esac
+  sudo systemd-run --quiet --unit="cglab-$s" --slice=cglab.slice -p User="$(id -un)" \
+    -p RuntimeMaxSec=7200 -p OOMPolicy=continue -p MemorySwapMax=0 \
+    -p MemoryMax=$mem -p CPUQuota=$cpu -p TasksMax=$tasks "$CGLAB/service.py" "$s"
+  shift
 done
+```
+</details>
 
-# 2. Create a test cgroup
-sudo mkdir /sys/fs/cgroup/test-cgroup
+Give them some time and look at the symptom. All three must say `not ready`:
 
-# 3. Set memory limit (100MB)
-echo "104857600" | sudo tee /sys/fs/cgroup/test-cgroup/memory.max
-
-# 4. Check it
-cat /sys/fs/cgroup/test-cgroup/memory.max
-
-# 5. Run a short subshell in this cgroup
-sudo sh -c '
-  echo $$ > /sys/fs/cgroup/test-cgroup/cgroup.procs
-  cat /proc/$$/cgroup
-  cat /sys/fs/cgroup/test-cgroup/memory.current
-'
-
-# 6. Cleanup after the subshell exits
-sudo rmdir /sys/fs/cgroup/test-cgroup
+```bash
+sleep 15
+cat svc-a.status svc-b.status svc-c.status
 ```
 
-<details><summary>Solution notes for Part 5</summary>
-
-This optional exercise should be done only on a disposable host or lab VM. If the shell successfully moves into the new cgroup, `/proc/$$/cgroup` should show the test path and `memory.current` should report memory charged to that group. If cleanup fails, make sure no process remains in the test cgroup before removing the directory.
-
-</details>
-
-### Diagnostic Triage Challenge (Frozen Incident Cards)
-
-Parts 1–5 stay as the inspection recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
-
-**Card A: Tidy process tree, node memory pressure.** A container has its own PID namespace and a short `ps` tree, but the node is in memory reclaim. The pod spec sets no memory limit.
+**Goal:** For each service, decide whether it is killed, slowed down or refused, and name the counter that proves it. Then make all three ready. Change exactly one property for each service, only while it runs, and only the one that your evidence names. Treat `service.py` as a compiled program: do not read it.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Hint 1: where to look</summary>
 
-Failure layer: unbounded memory cgroup — PID namespace isolation does not cap RSS. Next action: read `memory.max` / `memory.current` for that cgroup and set a limit with headroom before blaming the process tree.
+`systemctl show -p ControlGroup --value cglab-svc-a.service` prints the path of the group. Section 1 has a table with one file for each controller that counts events. Read all three files for each service, not only the one that you expect.
 </details>
-
-**Card B: Heap equals limit.** A Java service is configured with `-Xmx512m` and a container memory limit of 512Mi. It is OOMKilled during warmup while the heap graph never reaches 512MB.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Hint 2: how to read it</summary>
 
-Failure layer: cgroup accounting vs JVM heap — native memory, stacks, and caches are charged too. Next action: raise the cgroup limit above the heap (or lower `-Xmx`) using measured process RSS, not the heap flag alone.
+You are looking for `oom_kill` in `memory.events`, `nr_throttled` in `cpu.stat` and `max` in `pids.events`. A counter of 0 excludes a cause. A counter that still grows between two readings is a cause that acts now.
 </details>
-
-**Card C: Idle cores, slow API.** A Node.js pod has `limits.cpu: 500m`. During a spike, p99 latency jumps, the process is not OOMKilled, and node CPU sits near 20%.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Solution</summary>
 
-Failure layer: CFS quota throttling, not a crash. Next action: check `cpu.stat` (`nr_throttled` / `throttled_usec`) and decide whether the limit is the intended budget or should be raised for a latency-sensitive handler.
+Collect the three counters for each service:
+
+```bash
+count() { awk -v key="$2" '$1 == key { print $2 }' "$1"; }
+
+for s in svc-a svc-b svc-c; do
+  d=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "cglab-$s.service")
+  echo "$s: killed=$(count "$d/memory.events" oom_kill)" \
+    "throttled=$(count "$d/cpu.stat" nr_throttled)" \
+    "refused=$(count "$d/pids.events" max)"
+done
+```
+
+For example:
+
+```text
+svc-a: killed=0 throttled=140 refused=0
+svc-b: killed=8 throttled=0 refused=0
+svc-c: killed=0 throttled=0 refused=5
+```
+
+Your order differs, but in each line only one counter is above 0:
+
+| Counter | What happened | Repair |
+|---------|---------------|--------|
+| `oom_kill` | The start-up job needs more memory than `memory.max` allows. The kernel kills it at each attempt. | `MemoryMax` |
+| `nr_throttled` | The job gets so little CPU time that it runs into the time limit of the service. | `CPUQuota` |
+| `max` in `pids.events` | The job starts threads, and the kernel refuses some of them. | `TasksMax` |
+
+These commands change the property that the evidence names:
+
+```bash
+for s in svc-a svc-b svc-c; do
+  d=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "cglab-$s.service")
+  if [ "$(count "$d/memory.events" oom_kill)" -gt 0 ]; then
+    fix=MemoryMax=400M; big=$d
+  elif [ "$(count "$d/cpu.stat" nr_throttled)" -gt 0 ]; then
+    fix=CPUQuota=100%
+  else
+    fix=TasksMax=100
+  fi
+  echo "$s: $fix"
+  sudo systemctl set-property --runtime "cglab-$s.service" "$fix"
+done
+```
+
+400 MB is a guess, because a group that was killed cannot show how much it needs. Now that the job can finish, measure it, and choose the final limit from the result plus a reserve.
 </details>
 
-**Card D: Guaranteed QoS, guessed memory.** A cache is Guaranteed (`request == limit`) at a round 256Mi. After rollout it OOMKills once during warmup, then stays quiet.
+**Check:** you must see `ready` three times.
+
+```bash
+sleep 15
+cat svc-a.status svc-b.status svc-c.status
+```
+
+If a service still says `not ready`, read its three counters twice, ten seconds apart. The one that still grows names the limit that is in the way. If none grows, wait for the next attempt of the service. To choose a final memory limit, read the highest use of the repaired service; `$big` is its directory if you used the solution:
+
+```bash
+cat "$big/memory.peak"
+```
+
+PEAK
+
+### Task 5: Build a Group by Hand
+
+A container runtime does not ask systemd for each file. It gets a part of the tree and builds its own groups there. Do the same. This service owns the part that you may use:
+
+```bash
+sudo systemd-run --quiet --unit=cglab-raw --slice=cglab.slice -p Delegate=yes sleep 7200
+RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service)
+echo "$RAW"
+```
+
+**Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory and 5 processes, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Hint 1: the files are missing</summary>
 
-Failure layer: missing headroom inside a hard memory boundary. Next action: measure warmup vs steady-state RSS and size the limit above the peak, or accept Burstable if burst room is the real requirement.
+A new group has a `memory.max` only if its parent has switched the controller on for its children. The parent is `$RAW`, and the file is `cgroup.subtree_control`. You switch controllers on with `+memory +pids`.
 </details>
 
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer. *(Host-only)*
+<details>
+<summary>Hint 2: Device or resource busy</summary>
+
+`cat "$RAW/cgroup.procs"` lists the processes that are directly in `$RAW`. The kernel documentation calls the rule that you met the [no internal process constraint](https://docs.kernel.org/admin-guide/cgroup-v2.html#no-internal-process-constraint). Which other place could these processes have?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+The direct way fails:
+
+```bash
+echo "+memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
+```
+
+The kernel answers `Device or resource busy`. In v2, a group can hold processes, or it can distribute resources such as memory to its children. It cannot do both. Otherwise the processes in the group would compete with the child groups, and no file could say how. The `sleep` of the service is in `$RAW`, so give it a group of its own first:
+
+```bash
+sudo mkdir "$RAW/main" "$RAW/batch"
+cat "$RAW/cgroup.procs" | sudo tee "$RAW/main/cgroup.procs"
+echo "+memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
+echo 50M | sudo tee "$RAW/batch/memory.max"
+echo 5 | sudo tee "$RAW/batch/pids.max"
+```
+
+A process joins a group when its ID is written to `cgroup.procs`. This shell first moves itself and then becomes the command:
+
+```bash
+sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec cat /proc/self/cgroup"
+```
+
+It prints a path that ends in `/batch`. Container runtimes do these same steps, with more settings.
+</details>
+
+**Check:** this program must be killed by the limit of your group, and the counter must say so.
+
+```bash
+sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec python3 -c 'data = b\"x\" * (100 << 20)'"
+grep '^oom_kill ' "$RAW/batch/memory.events"
+```
+
+You must see `Killed` and a counter above 0. If the program finishes quietly, your machine has swap: the group may move its memory there. Write `0` to `memory.swap.max` of the group and try again. If `memory.max` does not exist, the controller is not switched on in `$RAW`.
+
+Why did you not create the group directly below `/sys/fs/cgroup`? The kernel would allow it. But that directory belongs to systemd, which would not know your group and could change the settings that it depends on. `Delegate=yes` is the agreement that systemd leaves everything below `$RAW` alone.
+
+### Task 6: Decide for Three Containers
+
+No commands this time. The node of these three containers has 16 GB of memory. The profiles are invented for this exercise, and they were taken during an ordinary busy hour:
+
+```text
+                          api            report          cache
+CPU request / limit       250m / 500m    500m / none     100m / none
+memory request / limit    256Mi / 512Mi  512Mi / 512Mi   1Gi / 4Gi
+nr_periods, per minute    600            0               0
+nr_throttled, per minute  410            0               0
+memory.current            210Mi          505Mi           3.1Gi
+memory.stat: anon         190Mi          110Mi           3.0Gi
+memory.stat: file         12Mi           385Mi           40Mi
+memory.stat: shmem        0              0               0
+memory.events: oom_kill   0              0               0
+restarts this week        0              0               2 (last: Evicted)
+container image size      90 MB          1.2 GB          40 MB
+```
+
+**Goal:** First calculate `cpu.max` and `memory.max` for `api`. Then write down for each container: is it in trouble, which lines prove it, and what do you change? One of the three needs no change. Which lines do not matter?
+
+<details>
+<summary>Hint</summary>
+
+Take the three words from section 1 and test each container for all of them: killed, slowed down, refused. Then add the fourth case, which does not come from the container's own cgroup: the node takes it away.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+`api` has `cpu.max` = `50000 100000` and `memory.max` = `536870912`.
+
+**api: slowed down.** It was throttled in 410 of 600 periods, which is about two of three. Its memory is harmless. If its answers are slow in the same hour, raise or remove the CPU limit, and check that the node has CPU time to spare. If nobody waits for the answers, the limit does its job, and you leave it.
+
+**report: healthy.** `memory.current` is 98 % of the limit, and this looks alarming. But 385Mi of it is file cache of a disk, as `shmem` is 0, and the kernel can drop it. Only 110Mi is data of the program. Nothing was killed. An alarm on `memory.current` would wake somebody up for nothing. Raising the limit would only give it a larger cache.
+
+**cache: in danger from the node.** It uses three times its request, and its last restart was an eviction. Its own limit is far away, so `oom_kill` is 0, and a higher limit would not help. The scheduler reserved 1Gi for a container that needs 3Gi. Raise the request to the real use plus a reserve, or configure the cache to be smaller.
+
+The size of the image has nothing to do with these limits: it is disk space, not memory. No line tells you about `pids.max`, so you cannot exclude that a process was refused. That is worth writing down as well.
+</details>
+
+**Check:** compare your calculated values for `api` with a real group. systemd translates the same limits for you:
+
+```bash
+sudo systemd-run --wait --pipe --collect --slice=cglab.slice -p CPUQuota=50% -p MemoryMax=512M \
+  bash -c 'cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)" && cat cpu.max memory.max'
+```
+
+**Transfer:** Choose a service on a machine that you look after. Find its tightest memory limit with `limits_of`, read its three counters, and compare `memory.peak` with the limit. Would you keep the limit? Write down the number that you would choose, and the measurement behind it.
+
+### Clean Up
+
+Everything in this lab runs below `cglab.slice`, so one command stops it. These commands touch only what the lab created. You can run them at any time, also twice, and also after an interruption:
+
+```bash
+sudo systemctl stop cglab.slice
+sudo systemctl revert cglab-team.slice
+sudo systemctl reset-failed 'cglab*'
+rm -f /dev/shm/cglab.bin
+cd ~
+case "${CGLAB:-}" in
+  /var/tmp/cgroup-lab.*) rm -rf -- "$CGLAB" ;;
+  *) echo "CGLAB is not set; look for old lab directories:"; ls -d /var/tmp/cgroup-lab.* 2>/dev/null || true ;;
+esac
+```
+
+`revert` removes the limit that Task 1 gave the slice. If you work in a new terminal, the last command lists directories of this lab instead of deleting them. Set `CGLAB` to the one that you want to remove, and run the block again.
+
+**Check:** nothing of the lab is left.
+
+```bash
+systemctl list-units --all --no-legend 'cglab*'
+[ ! -e /sys/fs/cgroup/cglab.slice ] && [ ! -e "$CGLAB" ] && echo "clean"
+```
 
 ### Success Criteria
 
-All criteria except the last one are host-only: a learner on the Killercoda `linux-2.2-cgroups` ubuntu lab or any local Linux host can complete them without a Kubernetes cluster. The last criterion follows the cluster fork from the OOM-diagnosis section.
-
-- [ ] Diagnose OOMKilled containers by identifying the cgroup version and the correct memory accounting files. *(Host-only)*
-- [ ] Compare cgroups v1 and v2 by explaining why the same memory metric appears under different paths. *(Host-only)*
-- [ ] Implement a small v2 cgroup memory limit on a lab host or explain why your environment should not run that optional step. *(Host-only)*
-- [ ] Evaluate CPU throttling by reading `cpu.max`, `cpu.stat`, `nr_throttled`, and `throttled_usec`. *(Host-only)*
-- [ ] Classified each frozen cgroup-pressure card (failure layer + next action) before opening the reveal. *(Host-only)*
-- [ ] *(Cluster path — optional)* Evaluate Kubernetes requests, limits, and QoS class for a pod using `k describe pod` and raw cgroup evidence. Needs `kubectl` on a running cluster; on the host-only path, evaluate the same reasoning from the Kubernetes Requests, Limits, QoS, and Raw cgroups worked example and complete the raw cgroup inspection instead.
+- [ ] Found the limit of the slice with a function that climbs the tree, and proved it with the kernel log
+- [ ] Predicted for three programs whether the kernel kills them, and explained the difference between a disk and a `tmpfs`
+- [ ] Gave a job 25 % of a CPU in two ways, and told them apart with one counter
+- [ ] Named the right counter for all three services, and repaired each with exactly one property
+- [ ] Built a group by hand, and explained the error `Device or resource busy`
+- [ ] Judged three containers with the lines that decide, and left the healthy one alone
 
 ## Sources
 
-- [Linux kernel cgroup v2 documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)
-- [Linux kernel cgroup v1 documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v1/index.html)
-- [Kubernetes Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
-- [Kubernetes Pod Quality of Service Classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/)
-- [Kubernetes Node Pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
-- [Kubernetes cgroup drivers](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers)
-- [Kubernetes 1.35 — About cgroup v2 (cgroup v1 deprecated; kubelet fails on v1 by default)](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/cgroups/)
-- [Kubernetes 1.35 kubelet — `--fail-cgroupv1` default true](https://v1-35.docs.kubernetes.io/docs/reference/command-line-tools-reference/kubelet/)
-- [KubeletConfiguration `failCgroupV1` (default true)](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)
-- [KEP-5573 — Remove cgroup v1 support](https://www.kubernetes.dev/resources/keps/5573/)
-- [Kubernetes configure default memory requests and limits](https://kubernetes.io/docs/tasks/administer-cluster/manage-resources/memory-default-namespace/)
-- [systemd.resource-control manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)
-- [Docker resource constraints documentation](https://docs.docker.com/engine/containers/resource_constraints/)
-- [OCI Runtime Specification Linux cgroups](https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md#control-groups)
-- [Linux kernel cgroup v2 admin guide](https://docs.kernel.org/admin-guide/cgroup-v2.html)
-- [Understanding CFS Bandwidth Throttling](https://engineering.indeedblog.com/blog/2019/12/cpu-throttling-regression-fix/)
+- [Kernel documentation: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+- [Kernel documentation: Control Groups version 1](https://docs.kernel.org/admin-guide/cgroup-v1/index.html)
+- [Kernel documentation: CFS Bandwidth Control](https://docs.kernel.org/scheduler/sched-bwc.html)
+- [Kernel documentation: Pressure Stall Information](https://docs.kernel.org/accounting/psi.html)
+- [`cgroups(7)`](https://man7.org/linux/man-pages/man7/cgroups.7.html), [`signal(7)`](https://man7.org/linux/man-pages/man7/signal.7.html), [`fork(2)`](https://man7.org/linux/man-pages/man2/fork.2.html), and [`tmpfs(5)`](https://man7.org/linux/man-pages/man5/tmpfs.5.html)
+- [`systemd.resource-control(5)`](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html), [`systemd-run(1)`](https://man7.org/linux/man-pages/man1/systemd-run.1.html), and [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html)
+- [systemd: Control Group APIs and Delegation](https://systemd.io/CGROUP_DELEGATION/)
+- [systemd 258 release notes: support for cgroup v1 removed](https://github.com/systemd/systemd/releases/tag/v258)
+- [Java 21: the `java` command, `-Xmx`](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)
+- [Kubernetes: About cgroup v2](https://kubernetes.io/docs/concepts/architecture/cgroups/)
+- [Kubernetes: Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Kubernetes: Pod Quality of Service Classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/)
+- [Kubernetes: Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
+- [Kubernetes: Process ID Limits and Reservations](https://kubernetes.io/docs/concepts/policy/pid-limiting/)
+- [Kubernetes: Swap memory management](https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/)
+- [Kubernetes: Kubelet configuration, `failCgroupV1` and `singleProcessOOMKill`](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)
+- [Kubernetes: Container runtimes, cgroup drivers](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers)
+- [Kubernetes blog: New conversion from cgroup v1 CPU shares to v2 CPU weight](https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/)
 
 ## Next Module
 
-[Next Module: Capabilities & Linux Security Modules](../module-2.3-capabilities-lsms/) shows how Linux narrows what a process may do even after namespaces shape its view and cgroups constrain its resource use.
+[Module 2.3: Capabilities & Linux Security Modules](../module-2.3-capabilities-lsms/) shows how Linux narrows what a process may do, after namespaces have limited what it sees and cgroups what it uses.
