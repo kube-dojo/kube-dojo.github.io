@@ -1,26 +1,41 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
-  "page_sha256": "7035b388158047e403708be6b6649e9c263cc9a53372ea94e10ca6091763adf4",
+  "page_sha256": "c61964b55e80c4bcbfa1a2308ca68e971886addf7a65bf5425905d13608b92ba",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "Prepare the Scenarios",
-      "line": 739,
+      "line": 764,
       "lang": "bash",
-      "sha256": "814a339b9090efe638c060a20af1711eae65874d3cb114356a84b5c181fb7886",
-      "statements": 4,
+      "sha256": "dc9bb8a6a1b7837443586df8392ae40b525d46074d53b4ed8dbcc6e683614b02",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -e ~/fs-lab"
+      ],
+      "verify": [
+        "test -d ~/fs-lab/scenario"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Prepare the Scenarios",
+      "line": 777,
+      "lang": "bash",
+      "sha256": "e2074c9e2e53b7318fbb6c95ac50bcaf10236bff4010b2b55e6fa8507a13f04a",
+      "statements": 3,
       "run": "required",
       "verify": [
         "for s in worker writes service; do bash -n ~/fs-lab/scenario/$s.sh || exit 1; done"
       ]
     },
     {
-      "n": 2,
+      "n": 3,
       "heading": "Part 1: Read the Map",
-      "line": 815,
+      "line": 854,
       "lang": "bash",
       "sha256": "97f0b4bb13956788e62dbcdd938838f6a073062535fee119dad58e96bc9d543f",
       "statements": 5,
@@ -37,9 +52,9 @@
       ]
     },
     {
-      "n": 3,
+      "n": 4,
       "heading": "Part 2: Check Two Claims Against the Kernel",
-      "line": 851,
+      "line": 898,
       "lang": "bash",
       "sha256": "df2fd7d17c44b2c86e6cc54756ce92053eadbce9d1f22514fe50c17dbf0dbaff",
       "statements": 5,
@@ -53,9 +68,9 @@
       ]
     },
     {
-      "n": 4,
+      "n": 5,
       "heading": "Part 3: Question a Running Process",
-      "line": 868,
+      "line": 925,
       "lang": "bash",
       "sha256": "f3a43d6ddf76cfe7578ab01b37146079bc60a7baa38d5b2d5a1385833b686bde",
       "statements": 2,
@@ -66,9 +81,9 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Part 3: Question a Running Process",
-      "line": 886,
+      "line": 943,
       "lang": "bash",
       "sha256": "58c35f58173b5e8eeb1154f3007e7ac0e8254dc232b4894e79b675d823c93d7a",
       "statements": 6,
@@ -86,12 +101,12 @@
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 905,
+      "line": 962,
       "lang": "bash",
-      "sha256": "237615de2e33b4dda76bfb890130055f830dc59ffb70cd6b7fe0985d94996a20",
-      "statements": 5,
+      "sha256": "9d601523262a008f2aab1f47f1199c17b5d3d9e56403d5271cdaf15574704932",
+      "statements": 6,
       "run": "required",
       "verify": [
         "test \"$(stat -c '%i %h' ~/fs-lab/links/app.conf)\" = \"$(stat -c '%i %h' ~/fs-lab/links/hard.conf)\"",
@@ -99,9 +114,9 @@
       ]
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 930,
+      "line": 988,
       "lang": "bash",
       "sha256": "e8749ad525b1358dc7dd9909cd58b77d683c5967377ed4470dedb53e1fd3fdb4",
       "statements": 8,
@@ -126,9 +141,9 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Part 5: Place Four Files",
-      "line": 973,
+      "line": 1031,
       "lang": "bash",
       "sha256": "a0b036fef72097c09c5cca9fa15394dc27c42964498fd53329fe29b58cc4ff6f",
       "statements": 1,
@@ -143,9 +158,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 988,
+      "line": 1046,
       "lang": "bash",
       "sha256": "e20360a9dd41077571e9e2bdd439949190b21031aefde658f660e3f1ad6884d3",
       "statements": 3,
@@ -162,9 +177,9 @@
       ]
     },
     {
-      "n": 10,
+      "n": 11,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1021,
+      "line": 1079,
       "lang": "bash",
       "sha256": "c8fea2462213d9eeab326e30f7f091423c81c251ad63afad9a1cf04d0814a325",
       "statements": 1,
@@ -177,37 +192,43 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1039,
+      "line": 1097,
       "lang": "bash",
-      "sha256": "092327d82ea010d59ad001adba79d94e01c0305d623564beacacba0ddc86caac",
-      "statements": 7,
+      "sha256": "d8eb7f18e5cc3503a8c4b7d0a8a58f41c8ee690139369e8d455da13c00cdc7a6",
+      "statements": 1,
       "run": "required",
       "verify": [
-        "test -n \"$READ_ONLY\" && test -n \"$NO_INODES\" && test -n \"$NO_SPACE\"",
         "test \"$(try_write | grep -c ': saved$')\" = 3",
-        "test \"$(stat -c %s \"$NO_SPACE/archive.bin\")\" = 8388608",
-        "test \"$(cat \"$READ_ONLY/settings.conf\")\" = region=eu"
+        "test \"$(stat -c %s ~/fs-lab/*/archive.bin)\" = 8388608",
+        "test \"$(cat ~/fs-lab/*/settings.conf)\" = region=eu",
+        "test \"$(find ~/fs-lab -name 'session-*' | wc -l)\" = 0"
+      ],
+      "expect_output": [
+        ": read-only",
+        ": no free inodes",
+        ": no free blocks"
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Part 7: The Missing Orders",
-      "line": 1062,
+      "line": 1121,
       "lang": "bash",
       "sha256": "133f68258362fd253638da61fbeb43b89583ba9fed1a318103331aef696f0539",
       "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep",
-        "sudo grep -q \" $HOME/fs-lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\""
+        "sudo grep -q \" $HOME/fs-lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\"",
+        "test \"$(sudo readlink /proc/$SERVICE_PID/cwd)\" = \"$HOME/fs-lab/service\""
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Part 7: The Missing Orders",
-      "line": 1080,
+      "line": 1139,
       "lang": "bash",
       "sha256": "7a4189922d5c7496fbbb9d0482db6cbf59fc6bb58e10025cdfe48d9aa9dbc1d8",
       "statements": 6,
@@ -233,9 +254,9 @@
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1105,
+      "line": 1164,
       "lang": "bash",
       "sha256": "258637d6ec097be1f3fc3f1c72b92d61921285f29f1a3d5204a7b0e7bc27bd8b",
       "statements": 7,
@@ -250,11 +271,11 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1129,
+      "line": 1188,
       "lang": "bash",
-      "sha256": "4dc4a69ea39e31ce0dd1a999d1b657a9849b5f6a77dfc15b9bd78e6ef3d6fb23",
+      "sha256": "291be60c139eaa425917e208f001e4943715ca88ade748296e9144894c19f2b4",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -270,20 +291,20 @@
       ]
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Part 9: Read a Node's Evidence",
-      "line": 1156,
+      "line": 1215,
       "lang": "text",
-      "sha256": "77fe3c78a9cdaeece72281cb2d117cb778a6a2aa7f545a61641439c4957a5359",
+      "sha256": "cb5f66e60931e02709efba2da3feb5bc3a7b0168662212bb139e25529f424d24",
       "run": "skip",
       "reason": "Constructed node output that the learner reads; the page labels it as constructed. No command runs."
     },
     {
-      "n": 17,
+      "n": 18,
       "heading": "Clean Up",
-      "line": 1209,
+      "line": 1288,
       "lang": "bash",
-      "sha256": "a241d500b28fc1cea8b708a5605a1969eab42c8648ba6255e158769d264aaeac",
+      "sha256": "857d053a4ffdbf4dd999bfcf2516aabe702497e0f0da42bfe565f2e7de123996",
       "statements": 7,
       "run": "required",
       "expect_output": [
