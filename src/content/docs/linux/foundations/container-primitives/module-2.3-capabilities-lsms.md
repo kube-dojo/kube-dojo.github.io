@@ -249,7 +249,7 @@ docker exec cap-demo curl -sI http://127.0.0.1/ | head -n 1
 docker exec cap-demo grep Cap /proc/1/status
 ```
 
-nginx answers with `HTTP/1.1 200 OK` on port 80, and the capability from the guess is not in the list. Docker starts containers with the kernel setting [`net.ipv4.ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html) at 0, which means that no port in this container is privileged. The same is true for `ping`: Docker opens another way for it that needs no capability. [Both have been the default since Docker 20.10](https://docs.docker.com/engine/release-notes/20.10/), and many instructions on the internet are older than that.
+nginx answers with `HTTP/1.1 200 OK` on port 80, and the capability from the guess is not in the list. Docker starts containers with the kernel setting [`net.ipv4.ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html) at 0, which means that no port in this container is privileged. [This has been the default since Docker 20.10](https://docs.docker.com/engine/release-notes/20.10/), and many instructions on the internet are older than that.
 
 Remove the container:
 
@@ -292,7 +292,7 @@ So how does a container without root listen on port 80? From best to worst:
 2. **Move the limit.** The Pod setting [`net.ipv4.ip_unprivileged_port_start`](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/) is on the list of safe sysctls. With the value 80, ports from 80 upwards are free in this Pod.
 3. **Use a file capability** in the image, add the capability to the Pod, and accept `allowPrivilegeEscalation: true`.
 
-> **Snapshot — as of 2026-12. Verify before you rely on it.** containerd 2 and later [set the port limit to 0 and allow `ping` for all Pods that do not use the host network](https://github.com/containerd/containerd/blob/main/docs/cri/config.md). There, a program without root can listen on port 80 without any of the three ways, and the `add` line above is useless but harmless. Before version 2 both settings were off by default. The proposal for ambient capabilities in Kubernetes, [KEP-2763](https://github.com/kubernetes/enhancements/tree/master/keps/sig-security/2763-ambient-capabilities), is still marked as provisional.
+> **Snapshot — as of 2026-12. Verify before you rely on it.** containerd 2 and later [set this limit to 0 for all Pods that do not use the host network](https://github.com/containerd/containerd/blob/main/docs/cri/config.md). There, a program without root can listen on port 80 without any of the three ways, and the `add` line above is useless but harmless. Before version 2 this was off by default. The proposal for ambient capabilities in Kubernetes, [KEP-2763](https://github.com/kubernetes/enhancements/tree/master/keps/sig-security/2763-ambient-capabilities), is still marked as provisional.
 
 ## Who Said No? Four Layers and Two Error Messages
 
@@ -336,7 +336,7 @@ sudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_C
 ```
 
 ```text
-chown: changing ownership of '/tmp/tmp.5ZbqHn0Xrd': Operation not permitted
+/usr/bin/chown: changing ownership of '/tmp/tmp.5ZbqHn0Xrd': Operation not permitted
 ```
 
 "But it runs as root" explains nothing. Go in this order.
@@ -460,7 +460,9 @@ Complain mode is the way to a working profile. Run the application through its n
 sudo aa-status
 ```
 
-This shows the loaded profiles, their modes, and the processes that they confine. A profile file on disk has no effect until it is loaded, and a loaded profile has no effect on a process that runs without it. So for one process, the reliable answer is `/proc/<pid>/attr/current`.
+This shows the loaded profiles, their modes, and the processes that they confine. On Ubuntu 24.04 most of them are in unconfined mode. They restrict nothing: they only mark programs that may create [user namespaces, which Ubuntu otherwise limits](https://documentation.ubuntu.com/release-notes/24.04/). So the number of loaded profiles says little about protection.
+
+A profile file on disk has no effect until it is loaded, and a loaded profile has no effect on a process that runs without it. So for one process, the reliable answer is `/proc/<pid>/attr/current`.
 
 Docker gives each container the profile [`docker-default`](https://docs.docker.com/engine/security/apparmor/) if AppArmor is active on the host. In Kubernetes you name a profile in the security context:
 
@@ -881,7 +883,7 @@ ls allowed other
 sudo journalctl -k -g "apparmor=\"DENIED\".*$ID-scribe" -n 1 --no-pager
 ```
 
-You own the directory `other`, and root has all capabilities. Neither helps. The file permissions and the capabilities are not wrong, they are simply not the last word. The record says `DENIED` now.
+You own the directory `other`, and root has all capabilities. Neither helps. The file permissions and the capabilities are not wrong, they are only not the last word. The record says `DENIED` now. Do not be surprised by `operation="mknod"` and `requested_mask="c"` in it: that is how AppArmor logs the creation of a file, and a rule with `w` allows it.
 </details>
 
 **Check:** exactly one file in each directory, and the profile must be in enforce mode.
