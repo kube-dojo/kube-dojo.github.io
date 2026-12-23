@@ -565,7 +565,7 @@ If kind reports that nodes already exist for a cluster with this name, that clus
 
 </details>
 
-`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot fall back to another cluster: Bash prints `run the Setup block first` and runs nothing. Some `svclab` commands add `-n kube-system` to read another namespace; the kubeconfig and the context stay this run's.
+`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset: Bash prints `run the Setup block first` and runs nothing. A new terminal has neither the variables nor the helpers, so Bash reports `svclab: command not found` there. In both cases, the command cannot fall back to another cluster. Some `svclab` commands add `-n kube-system` to read another namespace; the kubeconfig and the context stay this run's.
 
 ### Task 1: Find Who Translates a Service
 
@@ -697,7 +697,7 @@ docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 
 Expected results: `answered from the node: 5 of 5`. The `KUBE-SVC-*` chain's endpoint rules now count 5 packets between them, one per new connection. The chain's `KUBE-MARK-MASQ` rule counts 5 too: the node's own address is outside the cluster's Pod range (`! -s 10.244.0.0/16`), so kube-proxy marks those connections for source NAT. `conntrack` shows 5 entries whose original destination is the ClusterIP and whose reply source is a `web` Pod's address.
 
-The counters show that the node's own connections went through kube-proxy's chain. The NAT table is consulted for the first packet of a new connection, so five requests count as five packets. On the exam, run the same reads on the node over SSH.
+The counters show that the node's own connections went through kube-proxy's chain. The NAT table is consulted for the first packet of a new connection, so five requests count as five packets. On the exam, you reach a host with `ssh`, not with `docker exec`. The published curriculum names `iptables` among its Linux tools, but not `conntrack`.
 
 </details>
 
@@ -1132,7 +1132,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`, after a warning that the ConfigMap lacks the `last-applied-configuration` annotation, which `apply` adds. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
 
 </details>
 
@@ -1161,7 +1161,7 @@ echo "unchanged name web: $(svclab exec client -- dig +short web.net-lab.svc.clu
 <details>
 <summary>What the check should show</summary>
 
-Within about two minutes each CoreDNS Pod reports `1 x Reloading complete`. Each replica then answers `NOERROR` with the `web` ClusterIP. `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, because CoreDNS rewrote the query to the Service's name and the answer back, and `app.corp.example` answers `10.99.0.42` through the stub domain. The unchanged name still answers with the `web` ClusterIP.
+The change can take about two minutes to take effect. Then each CoreDNS Pod reports `1 x Reloading complete`. Each replica then answers `NOERROR` with the `web` ClusterIP. `legacy.lab.internal` answers `192.0.2.10`, `db.lab.internal` answers with a record for `db.lab.internal.` (not the Service's name) holding the `web` ClusterIP, because CoreDNS rewrote the query to the Service's name and the answer back, and `app.corp.example` answers `10.99.0.42` through the stub domain. The unchanged name still answers with the `web` ClusterIP.
 
 The loop asks up to 20 times because a loaded configuration does not mean that every name answers: a reload starts the plugins again, and the CoreDNS documentation says that the starting `kubernetes` plugin delays serving for up to 5 seconds by default while it synchronizes with the API server, and that records it has not synchronized get `SERVFAIL`.
 
@@ -1213,7 +1213,7 @@ svclab -n kube-system get pods -l k8s-app=kube-dns
 [[ $svclab_src == ok ]] || { echo 'Not every replica has logged the failed reload, or a name has no answer; run this block again.' >&2; false; }
 ```
 
-The `diff` shows the one added `hostz` line inside the `corp.example` block. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
+The `diff` shows one added line, `hostz`. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
 
 This broken edit is the dangerous kind: every running replica refused it, and the names still resolved, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with.
 
@@ -1720,7 +1720,7 @@ svclab_rule=$(svclab_weights | grep -nE '(^| )PathPrefix/ ' | cut -d: -f1) && [[
 
 </details>
 
-**Check your work.** The block changes nothing. It waits until `catalog` answers for the first time, prints the route's conditions, and counts 100 requests by Service. Open it once you have changed the route.
+**Check your work.** The block changes nothing. It checks up to 30 times until `catalog` answers for the first time, then prints the route's conditions and counts 100 requests by Service. Open it once you have changed the route.
 
 <details>
 <summary>Check block</summary>

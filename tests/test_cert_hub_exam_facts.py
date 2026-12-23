@@ -96,6 +96,16 @@ OFFICIAL = {
         pass_mark=67,
         questions="17-20",
     ),
+    "ica": Exam(
+        {
+            "Installation, Upgrade & Configuration": 20,
+            "Traffic Management": 35,
+            "Securing Workloads": 25,
+            "Troubleshooting": 20,
+        },
+        pass_mark=68,
+        questions="15-20",
+    ),
 }
 
 
@@ -126,6 +136,7 @@ def _weights(text: str) -> dict[str, int]:
                 break
             cells = _cells(row)
             if re.fullmatch(r"\d+%", cells[weight]):
+                assert cells[weight - 1] not in found, f"repeated domain: {row}"
                 found[cells[weight - 1]] = int(cells[weight][:-1])
         return found
     return {}

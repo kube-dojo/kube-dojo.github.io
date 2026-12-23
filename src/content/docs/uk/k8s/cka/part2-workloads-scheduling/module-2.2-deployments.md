@@ -9,7 +9,7 @@ en_file: "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deploym
 lab:
   id: cka-2.2-deployments
   url: https://killercoda.com/kubedojo/scenario/cka-2.2-deployments
-  duration: "45 min"
+  duration: "40 min"
   difficulty: intermediate
   environment: kubernetes
 calque_review:
