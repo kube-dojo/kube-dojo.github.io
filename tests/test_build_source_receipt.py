@@ -1472,6 +1472,16 @@ def test_fix_round_carries_untouched_verdicts_with_checked_rebind_proof(lineage_
     assert evaluate_source_acceptance(receipt, page_digest=receipt["page_digest"], seed_digest=receipt["seed_digest"], seed_claim_ids=seed_ids)["reasons"] == ["reviewer_not_independent"]
 
 
+def test_census_lists_the_claims_its_own_batch_judges(lineage_repo):
+    """Defect class: a census without the batch's own claims, so the verifier reports covered text as omitted."""
+    _, _, record_prior, fix = lineage_repo
+    texts = {**CLAIMS, "B2": "Beta needs four CPUs."}
+    _, packet_path = fix(PAGE_V1.replace(CLAIMS["B2"], texts["B2"]), prior_verdicts=record_prior(), texts=texts)
+    selected = builder.batch_packet(packet_path, PARENT, 1)
+    assert [c["claim_id"] for c in selected["claims"]] == ["B1", "B2"]
+    assert {c["claim_id"]: c["claim_text"] for c in selected["census"]} == texts
+
+
 @pytest.mark.parametrize("defect", ["parent_seed", "prior_binding", "carried_row", "carry_proof", "packet_lineage"])
 def test_carry_refuses_any_rebind_digest_mismatch(lineage_repo, defect):
     """Defect class: a carried verdict rebound to an inventory, verdict set, row or proof it does not match."""

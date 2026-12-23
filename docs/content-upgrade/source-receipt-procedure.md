@@ -338,8 +338,8 @@ proof of section 3.
 Run the following from the active parent task. Use its own dispatcher task ID
 and its pinned branch and commit. Keep packet, prompt, and reply files in the
 task's evidence directory. Every batch includes full page context and the
-candidate sources for at most 12 claims. Batch 1 also carries the remaining
-census for the whole-page omission check.
+candidate sources for at most 12 claims. Batch 1 also carries the census of
+every claim, its own included, for the omission check.
 
 For `--pinned-head`, use the parent task's own branch and a commit on that
 branch. If it has no commits beyond the base, make an empty commit with the

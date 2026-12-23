@@ -1392,11 +1392,11 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
     require(type(batch) is int and 1 <= batch <= len(plan), f"batch index must be between 1 and {len(plan)}")
     selected = plan[batch - 1]
     lineage = current.get("lineage")
-    chosen = {claim["claim_id"] for claim in selected}
+    # The census lists this batch's own claims too: a claim missing from it reads as an uncovered statement.
     census = [
         {**{key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")},
          **({"claim_class": GUIDANCE_CLASS, "premises": claim["premises"]} if author_class(claim) == GUIDANCE_CLASS else {})}
-        for claim in current["claims"] if claim["claim_id"] not in chosen
+        for claim in current["claims"]
     ] if batch == 1 else []
     if lineage is None:
         scope = {}
