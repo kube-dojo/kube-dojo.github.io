@@ -22,6 +22,9 @@
  *    any details block. At both widths and themes every visible text renders at
  *    14 px or more with 4.5:1 contrast inside its figure, every label and detail
  *    comes from that figure's own block, and axe-core finds no violation in it.
+ * 4. Defect class (#4951): a diagram that is a button around its own copy button, so that copying opens the
+ *    diagram and the keyboard cannot copy. On a lesson with diagrams no control stands inside a button, and
+ *    copy and enlarge each do only their own work with mouse, keyboard and touch.
  */
 
 import assert from 'node:assert/strict';
@@ -36,6 +39,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const distDir = path.join(repoRoot, 'dist');
 const docsDir = path.join(repoRoot, 'src', 'content', 'docs');
 const ganttPageRoute = '/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/';
+const diagramPageRoute = '/ai/foundations/module-1.2-what-are-llms/';
 const axeSource = readFileSync(path.join(repoRoot, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
 
 const MIN_FONT_PX = 14;
@@ -482,6 +486,87 @@ async function checkPage(cdp, sessionId, baseUrl, page) {
   return { failures, results };
 }
 
+// Copy and enlarge on the first diagram of a lesson.
+async function checkDiagramButtons(cdp, sessionId, baseUrl) {
+  const run = (expression) => evaluate(cdp, sessionId, expression, diagramPageRoute);
+  const input = (type, params) => cdp.send(`Input.dispatch${type}Event`, params, sessionId);
+  const press = async (key, code, windowsVirtualKeyCode, text) => {
+    await input('Key', { type: 'keyDown', key, code, windowsVirtualKeyCode, text });
+    await input('Key', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+  };
+  const click = async ({ x, y }) => {
+    await input('Mouse', { type: 'mouseMoved', x, y });
+    for (const type of ['mousePressed', 'mouseReleased']) await input('Mouse', { type, x, y, button: 'left', clickCount: 1 });
+  };
+  const tap = async ({ x, y }) => {
+    await input('Touch', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await input('Touch', { type: 'touchEnd', touchPoints: [] });
+  };
+  // The middle of an element, scrolled into the window: a diagram can be taller than the window.
+  const at = (selector) => run(`(() => {
+    const one = document.querySelector(${JSON.stringify(selector)});
+    one.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = one.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  })()`);
+  const copy = '.kd-mermaid-host .copy button';
+  const diagram = '.kd-mermaid-host .kd-mermaid__mount';
+  // What one action did: the copied text and whether the full-size diagram is open. Then close the diagram.
+  const expectOnly = async (what, label) => {
+    const done = await run(`new Promise((resolve) => {
+      const end = performance.now() + 1500;
+      const look = () => {
+        const seen = { copied: window.copied === document.querySelector('.kd-mermaid-host').dataset.mermaidSource, enlarged: Boolean(document.querySelector('.kd-mermaid-modal[data-state=open] svg')) };
+        if (seen.copied || seen.enlarged || performance.now() > end) resolve(seen);
+        else requestAnimationFrame(look);
+      };
+      look();
+    })`);
+    assert.deepEqual(done, { copied: what === 'copy', enlarged: what === 'enlarge' }, label);
+    if (what === 'enlarge') await press('Escape', 'Escape', 27);
+    assert.equal(await run(`window.copied = null; document.querySelector('.kd-mermaid-modal[data-state=open]') === null`), true, `${label}: Escape closes the diagram`);
+    if (what === 'enlarge') assert.equal(await run(`document.activeElement === document.querySelector(${JSON.stringify(diagram)})`), true, `${label}: the focus returns to the diagram`);
+  };
+
+  for (const viewport of VIEWPORTS) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 }, sessionId);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile }, sessionId);
+    await loadPage(cdp, sessionId, baseUrl, diagramPageRoute);
+    await run(`navigator.clipboard.writeText = async (text) => { window.copied = text.trim(); };
+      ${axeSource}; true`);
+    const nested = await run(`[...document.querySelectorAll('main :is(button, [role=button]) :is(button, [role=button], a[href], [tabindex])')].map((one) => one.outerHTML.slice(0, 80))`);
+    assert.deepEqual(nested, [], `${diagramPageRoute}: a control stands inside a button`);
+    const violations = await run(`axe.run('.kd-mermaid-host', { runOnly: ['nested-interactive', 'button-name', 'aria-allowed-attr'] }).then((result) => result.violations.map((one) => one.id))`);
+    assert.deepEqual(violations, [], `${diagramPageRoute}: axe-core`);
+
+    const [point, way] = viewport.mobile ? [tap, 'touch'] : [click, 'mouse'];
+    await point(await at(copy));
+    await expectOnly('copy', `copy with ${way}`);
+    await point(await at(diagram));
+    await expectOnly('enlarge', `enlarge with ${way}`);
+    // The words "Click to enlarge" stand in the figure, just above the diagram.
+    const words = await run(`(() => {
+      document.activeElement.blur();
+      const box = document.querySelector('.kd-mermaid-host').getBoundingClientRect();
+      scrollBy({ top: box.top - innerHeight / 2, behavior: 'instant' });
+      return { x: box.x + box.width / 2, y: document.querySelector('.kd-mermaid-host').getBoundingClientRect().top + 8 };
+    })()`);
+    await point(words);
+    await expectOnly('enlarge', `enlarge with ${way} on the words above the diagram`);
+    if (viewport.mobile) continue;
+    // Escape gave the focus back to the diagram; the next Tab stop is its copy button.
+    await press('Enter', 'Enter', 13, '\r');
+    await expectOnly('enlarge', 'enlarge with Enter');
+    await press(' ', 'Space', 32, ' ');
+    await expectOnly('enlarge', 'enlarge with Space');
+    await press('Tab', 'Tab', 9);
+    assert.equal(await run(`document.activeElement === document.querySelector(${JSON.stringify(copy)})`), true, 'Tab goes from the diagram to its copy button');
+    await press('Enter', 'Enter', 13, '\r');
+    await expectOnly('copy', 'copy with Enter');
+  }
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }, sessionId);
+}
+
 async function run() {
   const pages = sourceTimelinePages();
   const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
@@ -526,6 +611,7 @@ async function run() {
     })`);
     assert.match(gantt.heading, /^Module 1\.1: Kubernetes Origins and Orchestration Tradeoffs$/, `${ganttPageRoute} did not load`);
     assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
+    await checkDiagramButtons(cdp, sessionId, baseUrl);
   } finally {
     cdp?.ws.close();
     try {
@@ -540,7 +626,8 @@ async function run() {
 
   assert.deepEqual(failures.slice(0, 40), [], `${failures.length} timeline rendering failures`);
   console.log(`Verified ${figures} Mermaid timelines and ${componentFigures} timeline components on ${pages.length} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
-    + `${THEMES.join(' and ')}: smallest text ${minFont} px, lowest contrast ${minContrast}:1; module 1.1 has no Gantt chart.`);
+    + `${THEMES.join(' and ')}: smallest text ${minFont} px, lowest contrast ${minContrast}:1; module 1.1 has no Gantt chart. `
+    + 'Copy and enlarge of a diagram work with mouse, keyboard and touch.');
 }
 
 run().catch((err) => {

@@ -1272,3 +1272,30 @@ async function reviewVariants() {
 }
 
 await reviewVariants();
+
+// Defect class (#4951): a window of 320 px with a scroll bar, where a wide font makes the page scroll
+// sideways. Letter spacing stands in for the font, so the result does not depend on the machine's fonts.
+async function narrowWindow() {
+  const { cdp, sessionId, baseUrl, close } = await launchBrowser();
+  try {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: false }, sessionId);
+    for (const route of ['/daily/', packRoute]) {
+      await navigate(cdp, sessionId, `${baseUrl}${route}`);
+      await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub], [data-daily-root]")?.dataset.dailyMounted === "true"', `${route} mounted`);
+      for (const spacing of ['0', '0.1em']) {
+        const { scroll, client } = await evalValue(cdp, sessionId, (value) => {
+          document.head.insertAdjacentHTML('beforeend', `<style>* { letter-spacing: ${value} !important; transition: none !important; }</style>`);
+          const { scrollWidth, clientWidth } = document.documentElement;
+          return { scroll: scrollWidth, client: clientWidth };
+        }, spacing);
+        assert(client < 320, `${route}: the scroll bar takes no room`);
+        assert(scroll <= client, `${route} scrolls sideways in a 320 px window with letter spacing ${spacing}: ${scroll} > ${client}`);
+      }
+    }
+    console.log('Narrow window: no sideways scroll at 320 px with a scroll bar and a wide font.');
+  } finally {
+    await close();
+  }
+}
+
+await narrowWindow();
