@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "ca1045f5b79b8c4f97e085a22690da8c7476fd248bdac9825a9212642cfdd8d6",
+  "page_sha256": "340d4cafc18bf0596da38017e8fda9c1834009968d3fb8e24d583d1cc519935d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "",
       "line": 576,
       "lang": "bash",
-      "sha256": "5ea9575dc55cd9471e3eac6e063f6fc471dce0464676a9bd6f034b0e926e74bf",
+      "sha256": "32a8ab135e74c65524dc30ca7844ea6ced88d1b35c27ab57a684bbe562f9a7c5",
       "statements": 2,
       "run": "required",
       "preconditions": [
@@ -206,7 +206,7 @@
       "heading": "Clean Up",
       "line": 895,
       "lang": "bash",
-      "sha256": "94fdf0d17ec93fdce4ecff718a389ca96331bf7d6bb994c168e6c686e4599fef",
+      "sha256": "2d601148b17069eee2e4ca59c7592abc0d2bdf23d8a72bd4a4af2217fe67463a",
       "statements": 1,
       "run": "required",
       "expect_output": [

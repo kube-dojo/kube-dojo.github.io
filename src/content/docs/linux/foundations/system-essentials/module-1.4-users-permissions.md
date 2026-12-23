@@ -568,14 +568,14 @@ Collect `id` from the container, `stat` and `getfacl` on `/data`, the Pod securi
 
 You look after a machine that a small team shares. Users report refusals, and a new shared directory is needed. In each task you first collect evidence and only then change something. A repair counts only if the right account gets in **and** a neighbour stays out.
 
-**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo` and systemd, for example the linked Killercoda machine or a VM on your computer. Do not use a machine that you need. If you can take a snapshot, take one now: going back to it is the complete reset.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. A container is not enough, because Task 1 needs a running systemd. Do not use a machine that you need. If you can take a snapshot, take one now: going back to it is the complete reset.
 
 The setup creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. It stops without a change if one of the names is already in use:
 
 ```bash
 kd_in_use() {
   getent passwd kdamy kdben kdsvc kdeve
-  getent group kdteam kdreports
+  getent group kdteam kdreports kdamy kdben kdsvc kdeve
   ls -d /srv/kd-lab /srv/kd-lab.created 2>/dev/null
   systemctl list-units --all --plain --no-legend kd-report.service
 }
@@ -901,7 +901,7 @@ if [ -e /srv/kd-lab.created ]; then
     if getent group "$g" > /dev/null; then sudo groupdel "$g"; fi
   done
   sudo rm -rf /srv/kd-lab
-  left=$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; ls -d /srv/kd-lab 2>/dev/null)
+  left=$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; ls -d /srv/kd-lab 2>/dev/null)
   if [ -z "$left" ]; then
     sudo rm /srv/kd-lab.created
     echo "clean"
