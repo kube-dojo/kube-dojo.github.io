@@ -476,132 +476,505 @@ Flushing rules can erase SSH protection, Kubernetes service routing, container n
 You should compare pod DNS and cluster DNS evidence rather than treating the node's public resolver result as decisive. Check CoreDNS pods, Kubernetes Service and EndpointSlice objects for DNS, a disposable pod lookup such as `nslookup kubernetes.default`, and CoreDNS logs if the pod-side query fails. Node DNS and pod DNS can use different resolver paths.
 </details>
 
-## Hands-On Practice
+## Hands-On Exercise
 
-All tasks below are host-only: a learner on the Killercoda `linux-0.5-networking-tools` ubuntu lab or any local Linux host with `sudo` can complete every task and verification without a Kubernetes cluster. The `kubectl` commands from the **Kubernetes Touch-Points** section form an optional cluster path for learners who already have a running cluster.
+You will build a small private network on your own machine, measure it while it is healthy, and then diagnose four broken services in it. The network lives in three network namespaces, so the lab changes no route, DNS setting or firewall rule of the machine itself. ([`ip-netns(8)`](https://man7.org/linux/man-pages/man8/ip-netns.8.html))
 
-These exercises are written for the Killercoda Ubuntu lab or another disposable Linux environment. Do not run firewall-changing commands on a production host, a shared bastion, or a remote machine where you lack console access. The goal is not to memorize output; it is to collect evidence in an order that would be safe during a real incident and to explain what each command proves.
+**Environment:** a disposable Ubuntu 24.04 machine with `sudo`, such as the Killercoda lab or a virtual machine. Work in one Bash session, because later tasks use functions and variables from the setup. The packages need internet access; everything after that stays on your machine.
 
-**Task 1: Five-tool checklist on a misbehaving service.** Exercise scenario: a web health endpoint is reported as slow or unavailable, and you need a first-pass host investigation before escalating. Use the same target hostname for every step so the evidence stays comparable. Replace `app.example.com` with a host you are allowed to test, and keep the curl timeout bounded so a broken endpoint does not stall your whole investigation.
-
-```bash
-TARGET=app.example.com
-
-getent hosts "$TARGET"
-dig "$TARGET"
-ping -c 4 "$TARGET"
-tracepath "$TARGET"
-curl -v --connect-timeout 3 --max-time 10 "https://$TARGET/health"
+```text
+ client                 router                          server
+ 192.0.2.10 ---------- 192.0.2.1                        app.lab.test   port 8080
+                       caching resolver                 tls.lab.test   port 8443
+                       198.51.100.1 ------------------- 198.51.100.10 and .20
+            MTU 1500                      MTU 1400      authoritative DNS server
 ```
 
-After running the checklist, write one sentence for each tool: what did it prove, what did it not prove, and what would you test next if it failed. This is the main muscle of the module. A clean `getent` result does not prove HTTPS. A clean ping does not prove HTTP. A curl response with a status code does not prove the application is healthy, but it does prove the request reached an HTTP-speaking endpoint.
+The addresses belong to ranges reserved for documentation, and `.test` is a name reserved for testing, so nothing here can be confused with a real host. ([RFC 5737](https://www.rfc-editor.org/rfc/rfc5737), [RFC 6761](https://www.rfc-editor.org/rfc/rfc6761#section-6.2))
 
-<details><summary>Solution guidance for Task 1</summary>
+### Setup
 
-A strong answer names the layer behind each result. `getent` proves the local application-like name path returned an address. `dig` gives DNS-specific evidence from the configured resolver. `ping` tests ICMP reachability but not the service port. `tracepath` gives path and MTU hints without proving application health. `curl -v` shows TCP, TLS, HTTP, headers, status, and body evidence for the real endpoint.
-</details>
-
-- [ ] I compared local name resolution with DNS-specific lookup for the same target. *(Host-only)*
-- [ ] I recorded whether reachability evidence came from ICMP, path probing, or the actual HTTP endpoint. *(Host-only)*
-- [ ] I can name the next layer to inspect for timeout, connection refused, TLS failure, and HTTP error responses. *(Host-only)*
-
-**Task 2: DNS deep-dive from local resolver to delegation path.** Exercise scenario: a DNS change was made recently, and different clients disagree about the address for the same name. This task compares the local system view, a chosen recursive resolver, and the public delegation chain. Use a domain you control if possible, because authoritative answers and TTLs are easiest to interpret when you know the intended record.
+Install the tools. `dnsmasq-base` contains only the DNS program; it starts no service.
 
 ```bash
-NAME=app.example.com
-
-getent hosts "$NAME"
-dig "$NAME" A
-dig "$NAME" AAAA
-dig @8.8.8.8 "$NAME" A
-dig +trace "$NAME"
-host "$NAME"
-resolvectl status
+sudo apt-get update
+sudo apt-get install -y iputils-ping iputils-tracepath traceroute curl bind9-dnsutils \
+  dnsmasq-base iptables nftables openssl python3
 ```
 
-Focus on resolver identity and TTL. If your local resolver returns an old address with a high remaining TTL, that may explain why one environment is stale without proving the zone is wrong. If `dig +trace` reaches the expected authoritative answer but the local resolver disagrees, investigate cache, forwarding, split DNS, VPN domain routing, or systemd-resolved per-link settings. If the trace fails before the authoritative servers, delegation or public DNS configuration deserves attention.
-
-<details><summary>Solution guidance for Task 2</summary>
-
-A strong answer records the answer address, record type, resolver used, and TTL for each command. It does not simply say "DNS is wrong." It separates application-like local lookup through `getent`, DNS-specific lookup through `dig`, explicit resolver lookup through `dig @8.8.8.8`, delegation evidence through `dig +trace`, and systemd-resolved routing evidence through `resolvectl status`.
-</details>
-
-- [ ] I captured the local system answer and at least one explicit resolver answer. *(Host-only)*
-- [ ] I compared A and AAAA records instead of assuming IPv4 and IPv6 behave the same. *(Host-only)*
-- [ ] I recorded TTLs and resolver addresses before clearing any cache. *(Host-only)*
-
-**Task 3: Local firewall blocking and verification in a disposable lab.** Exercise scenario: you need to prove how a narrow host firewall rule changes one outbound connection without flushing any ruleset. The example below blocks HTTP to the current example.com address and then deletes the exact same rule. Run it only in a lab, keep another terminal open, and confirm the delete command before inserting the rule.
+The next block writes a small web application and a file of helper functions into a new directory. It starts nothing yet.
 
 ```bash
-# Inspect first.
-sudo iptables -V
-sudo iptables -L OUTPUT -n -v --line-numbers
+if LAB_DIR=$(mktemp -d ~/net-lab.XXXXXX); then
+  cat > "$LAB_DIR/app.py" <<'EOF'
+import http.server, os, sys
 
-# Resolve the current example.com A/AAAA destination (for IPv4 lab use, keep this line as-is).
-TARGET_IP=$(dig +short example.com | head -1)
+name, address, port = sys.argv[1:]
+data = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".data")
 
-# Insert one narrow temporary rule.
-sudo iptables -I OUTPUT 1 -p tcp -d "$TARGET_IP" --dport 80 -j REJECT
-sudo iptables -L OUTPUT -n -v --line-numbers
+class App(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        ready = os.path.exists(data)
+        if not ready:
+            self.log_error("cannot read %s", data)
+        self.send_response(200 if ready else 503)
+        self.end_headers()
+        self.wfile.write(f"{name}: {'ok' if ready else 'unavailable'}\n".encode())
 
-# Verify the effect with a bounded request.
-curl -v --connect-timeout 3 --max-time 6 "http://$TARGET_IP/"
+http.server.ThreadingHTTPServer((address, int(port)), App).serve_forever()
+EOF
 
-# Remove exactly the rule you inserted.
-sudo iptables -D OUTPUT -p tcp -d "$TARGET_IP" --dport 80 -j REJECT
-sudo iptables -L OUTPUT -n -v --line-numbers
+  cat > "$LAB_DIR/lab.sh" <<'EOF'
+LAB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+LAB_ID=${LAB_DIR##*.}
+CLIENT=client-$LAB_ID ROUTER=router-$LAB_ID SERVER=server-$LAB_ID
+ME=$(id -un)
+
+on_client() { sudo ip netns exec "$CLIENT" "$@"; }
+on_router() { sudo ip netns exec "$ROUTER" "$@"; }
+on_server() { sudo ip netns exec "$SERVER" "$@"; }
+
+# End the processes of one namespace whose command line contains a text
+end_in() {
+  local pids _
+  for _ in {1..25}; do
+    pids=$(ps -o pid=,args= -p "$(sudo ip netns pids "$1" | paste -sd,)" 2>/dev/null |
+      grep -F -- "$2" | awk '{print $1}')
+    [ -n "$pids" ] || return 0
+    sudo kill $pids 2>/dev/null
+    sleep 0.2
+  done
+  echo "could not end: $2" >&2
+  return 1
+}
+
+# start_on_server LOGNAME PORT COMMAND...: run it as your user, wait for the port
+start_on_server() {
+  local log="$LAB_DIR/$1.log" port=$2 _
+  shift 2
+  on_server runuser -u "$ME" -- nohup setsid -f "$@" </dev/null >>"$log" 2>&1
+  for _ in {1..50}; do
+    on_server ss -ltnH "sport = :$port" | grep -q . && return 0
+    sleep 0.1
+  done
+  echo "port $port did not open, read $log" >&2
+  return 1
+}
+
+# start_app NAME ADDRESS PORT: (re)start one web application
+start_app() {
+  end_in "$SERVER" "app.py $1 "
+  start_on_server "$1" "$3" /usr/bin/python3 "$LAB_DIR/app.py" "$1" "$2" "$3"
+}
+
+# publish_app ADDRESS: set the authoritative record of app.lab.test, TTL 30
+publish_app() {
+  end_in "$SERVER" dnsmasq
+  on_server dnsmasq --conf-file=/dev/null --no-hosts --no-resolv --user="$ME" \
+    --pid-file="$LAB_DIR/authority.pid" --local=/lab.test/ --local-ttl=300 \
+    --host-record=app.lab.test,"$1",30 \
+    --host-record=tls.lab.test,alpha.lab.test,bravo.lab.test,198.51.100.10 \
+    --host-record=charlie.lab.test,delta.lab.test,198.51.100.10
+}
+
+make_certs() (
+  set -e
+  cd "$LAB_DIR"
+  new() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 "$@"; }
+  new -subj "/CN=Lab CA" -keyout ca.key -out ca.crt
+  new -CA ca.crt -CAkey ca.key -subj "/CN=tls.lab.test" -keyout tls.key -out tls.crt \
+    -addext "subjectAltName=DNS:tls.lab.test" -addext "basicConstraints=critical,CA:FALSE"
+  new -CA ca.crt -CAkey ca.key -subj "/CN=learner" -keyout learner.key -out learner.crt \
+    -addext "basicConstraints=critical,CA:FALSE"
+)
+
+build_lab() (
+  set -e
+  for ns in "$CLIENT" "$ROUTER" "$SERVER"; do
+    sudo ip netns add "$ns"
+    sudo ip -n "$ns" link set lo up
+  done
+  sudo ip -n "$ROUTER" link add lan type veth peer name eth0 netns "$CLIENT"
+  sudo ip -n "$ROUTER" link add wan mtu 1400 type veth peer name eth0 mtu 1400 netns "$SERVER"
+  sudo ip -n "$CLIENT" addr add 192.0.2.10/24 dev eth0
+  sudo ip -n "$ROUTER" addr add 192.0.2.1/24 dev lan
+  sudo ip -n "$ROUTER" addr add 198.51.100.1/24 dev wan
+  sudo ip -n "$SERVER" addr add 198.51.100.10/24 dev eth0
+  sudo ip -n "$SERVER" addr add 198.51.100.20/24 dev eth0
+  sudo ip -n "$CLIENT" link set eth0 up
+  sudo ip -n "$ROUTER" link set lan up
+  sudo ip -n "$ROUTER" link set wan up
+  sudo ip -n "$SERVER" link set eth0 up
+  sudo ip -n "$CLIENT" route add default via 192.0.2.1
+  sudo ip -n "$SERVER" route add default via 198.51.100.1
+  on_router sysctl -qw net.ipv4.ip_forward=1
+
+  # Files in /etc/netns/NAME replace those in /etc for commands in that namespace
+  if [ ! -d /etc/netns ]; then
+    touch "$LAB_DIR/made-etc-netns"
+    sudo mkdir /etc/netns
+  fi
+  sudo mkdir "/etc/netns/$CLIENT"
+  echo "nameserver 192.0.2.1" | sudo tee "/etc/netns/$CLIENT/resolv.conf" >/dev/null
+  echo "hosts: files dns" | sudo tee "/etc/netns/$CLIENT/nsswitch.conf" >/dev/null
+  echo "127.0.0.1 localhost" | sudo tee "/etc/netns/$CLIENT/hosts" >/dev/null
+
+  publish_app 198.51.100.10
+  on_router dnsmasq --conf-file=/dev/null --no-hosts --no-resolv --user="$ME" \
+    --pid-file="$LAB_DIR/resolver.pid" --server=198.51.100.10
+  echo data > "$LAB_DIR/app.data"
+  start_app app 0.0.0.0 8080
+  make_certs 2>"$LAB_DIR/openssl.log"
+  start_on_server tls 8443 openssl s_server -accept 8443 -www \
+    -cert "$LAB_DIR/tls.crt" -key "$LAB_DIR/tls.key" \
+    -CAfile "$LAB_DIR/ca.crt" -Verify 1 -verify_return_error
+  on_server iptables -A INPUT -s 203.0.113.0/24 -j DROP \
+    -m comment --comment "site baseline, keep"
+  echo "The practice network is ready. Its files are in $LAB_DIR"
+)
+
+# Four services, four different faults, dealt out in random order
+break_lab() {
+  local names=(alpha bravo charlie delta) faults i name port address
+  faults=($(shuf -e 1 2 3 4))
+  for i in 0 1 2 3; do
+    name=${names[i]} port=$((8081 + i)) address=198.51.100.10
+    echo data > "$LAB_DIR/$name.data"
+    case ${faults[i]} in
+      1) address=127.0.0.1 ;;
+      2) on_server iptables -A INPUT -p tcp --dport "$port" -j DROP ;;
+      3) echo "198.51.100.1 $name.lab.test" |
+           sudo tee -a "/etc/netns/$CLIENT/hosts" >/dev/null ;;
+      4) rm "$LAB_DIR/$name.data" ;;
+    esac
+    start_app "$name" "$address" "$port" || return 1
+  done
+  echo "Four tickets are open."
+}
+
+# Remove what this lab created, and nothing else. Safe to run again.
+remove_lab() {
+  local ns
+  for ns in "$CLIENT" "$ROUTER" "$SERVER"; do
+    if [ -e "/run/netns/$ns" ]; then
+      sudo ip netns pids "$ns" | xargs -r sudo kill
+      sudo ip netns del "$ns" || return 1
+    fi
+    if [ -d "/etc/netns/$ns" ]; then sudo rm -r "/etc/netns/$ns" || return 1; fi
+  done
+  if [ -e "$LAB_DIR/made-etc-netns" ] && [ -d /etc/netns ]; then
+    sudo rmdir --ignore-fail-on-non-empty /etc/netns
+  fi
+  rm -rf "${LAB_DIR:?}"
+  echo "Removed the lab $LAB_ID"
+}
+EOF
+  . "$LAB_DIR/lab.sh"
+  echo "Lab directory: $LAB_DIR"
+else
+  echo "STOP: no lab directory was created, and nothing was started."
+fi
 ```
 
-The point is not that example.com is special. The point is the pattern: inspect, insert one narrow rule, run one verification, and delete the exact rule. If your distribution uses iptables-nft, inspect `sudo nft list ruleset` afterward and notice how the compatibility command appears through nftables. If UFW is active, also compare `sudo ufw status numbered` before and after so you understand which layer is managing policy on your lab host.
+If you see `STOP`, end the lab here: your home directory is full or not writable. Otherwise build the network:
 
-<details><summary>Solution guidance for Task 3</summary>
+```bash
+build_lab
+```
 
-A strong answer confirms that the OUTPUT chain changed by exactly one rule, the curl test changed while the rule was present, and the rule disappeared after the delete command. It also notes whether `iptables -V` reported an nf_tables backend, because that affects how iptables and nftables inspection relate on the host.
+The last line must say that the practice network is ready. If it does not, read the error, run `remove_lab`, and start again with the block before this one.
+
+`on_client`, `on_router` and `on_server` run one command from the viewpoint of that machine. Compare two viewpoints before you go on:
+
+```bash
+on_client ip -brief addr
+on_server ss -ltn
+```
+
+If you lose your shell at any point, open a new one and load the functions again with `. ~/net-lab.*/lab.sh`. The network keeps running until you remove it or reboot.
+
+### Task 1: Measure a Healthy Path
+
+Predict before you run anything: how many hops will `traceroute` print between the client and the server, and which path MTU will `tracepath` report?
+
+```bash
+on_client ping -n -c 3 198.51.100.10
+on_client traceroute -n 198.51.100.10
+on_client tracepath -n 198.51.100.10
+```
+
+Write one line per command: what did it prove, and what did it not prove about the web application on port 8080?
+
+<details><summary>Check your measurements</summary>
+
+There are two hops: the router at `192.0.2.1`, then the server. `tracepath` ends with `pmtu 1400`. Your own link has an MTU of 1500, so the first probe was too large for the second link; the router said so in an ICMP message, and `tracepath` continued with 1400. If a firewall dropped that ICMP message, small requests would still work and large ones could hang.
+
+None of the three commands touched port 8080. You know that packets travel both ways, and nothing yet about the application.
 </details>
 
-- [ ] I inspected firewall state before changing anything. *(Host-only)*
-- [ ] I inserted only a narrow temporary rule and verified its effect with a bounded request. *(Host-only)*
-- [ ] I removed the exact rule and confirmed the chain returned to its prior shape. *(Host-only)*
-- [ ] *(Cluster path — optional)* Traced pod DNS and cluster endpoints with `kubectl run dns-check`, or read the Kubernetes Touch-Points section as a worked example without a cluster.
+### Task 2: Watch a DNS Change Arrive
 
-**Task 4: Frozen diagnostic cards.** Each card freezes the evidence exactly as it was captured, so nothing needs to be executed — any learner can work them from the text alone. For every card, name the failure layer and one next action in your own words before revealing the answer.
+`app.lab.test` moves from `198.51.100.10` to `198.51.100.20`. Look up the old state first, once the way an application does and twice the DNS way:
 
-**Card 1: Reachable but not serving.** From the failing host, `ping -c 4 api.example.com` succeeds with 0% loss, but `curl -v --max-time 10 https://api.example.com/health` hangs after `Trying 203.0.113.10:443...` until the timeout fires.
+```bash
+on_client getent ahosts app.lab.test
+on_client dig +noall +answer app.lab.test
+sleep 5
+on_client dig +noall +answer app.lab.test
+```
 
-<details><summary>Failure layer and next action</summary>
+The second column of the `dig` answers is the TTL. It is lower in the second answer, because the resolver on the router counts down its cached copy.
 
-Failure layer: transport or policy, not reachability — ICMP replies prove nothing about TCP 443, and a hang after `Trying` means no handshake completed. Next action: inspect host firewall counters (`sudo iptables -L -n -v --line-numbers`) and the remote side's security-group or NetworkPolicy evidence for port 443 while reproducing the timeout.
+Now publish the new address, and at once ask both the authoritative server and the resolver. Predict the two answers first:
+
+```bash
+publish_app 198.51.100.20
+on_client dig +noall +answer @198.51.100.10 app.lab.test
+on_client dig +noall +answer app.lab.test
+```
+
+A colleague sees the old address and wants to flush every cache. What do you record, and what do you do instead? Test your answer:
+
+```bash
+sleep 30
+on_client dig +noall +answer app.lab.test
+```
+
+<details><summary>Check your reasoning</summary>
+
+The authoritative server gives the new address with the full TTL of 30. The resolver still gives the old address, with the seconds that remain. Both are correct: a resolver may keep a record until its TTL runs out.
+
+Record which server answered, the address and the remaining TTL. That tells you when the old answer must disappear, so you can wait and check again, as the last block does. A flush would hide the evidence and would repair only the one cache you can reach. For the next planned change, lower the TTL well before you change the address.
 </details>
 
-**Card 2: Listening, yet unreachable.** A remote worker reports connection timeouts to PostgreSQL on `db-01`. On `db-01`, `sudo ss -ltnp 'sport = :5432'` shows `LISTEN 0 244 127.0.0.1:5432 0.0.0.0:* users:(("postgres",pid=2140,fd=7))`.
+### Task 3: Read HTTP and TLS Failures
 
-<details><summary>Failure layer and next action</summary>
+First compare two ways to ask the healthy application:
 
-Failure layer: local service binding — the socket is bound to loopback only, so no remote host can ever reach it regardless of firewall or routing. Next action: review the PostgreSQL `listen_addresses` setting with the service owner and re-run `ss` after any change to prove the new bind before touching firewall rules.
+```bash
+on_client curl -sS -i http://app.lab.test:8080/
+on_client curl -sS -I http://app.lab.test:8080/
+```
+
+Same URL, same second, two different status codes. Which one would you believe if a health check used `-I`?
+
+Then talk to `tls.lab.test`. Its certificate comes from a private authority, and it admits only clients that show a certificate of their own. The files you need are in `$LAB_DIR`: `ca.crt`, `learner.crt` and `learner.key`. Run the first request, read the error, and add one option at a time until you get status 200. Name what each failure proves.
+
+```bash
+on_client curl -sS -o /dev/null -w '%{http_code}\n' https://tls.lab.test:8443/
+```
+
+<details><summary>Hint: which option answers which error</summary>
+
+Two parties check each other here. One error is about whether you trust the server, the other about whether the server accepts you. The lesson section on `curl` names one option for the first and two for the second. `-k` is not among them.
 </details>
 
-**Card 3: Two resolvers, two answers.** `getent hosts app.example.com` returns `192.0.2.20`; `dig app.example.com @10.0.0.53` returns `192.0.2.20` with TTL 2400; the authoritative server returns `192.0.2.30` with TTL 300. A teammate suggests running `sudo resolvectl flush-caches` immediately.
+<details><summary>Solution for Task 3</summary>
 
-<details><summary>Failure layer and next action</summary>
+`-I` sends a HEAD request. This small application implements only GET, so it answers `501`, although it is healthy. The GET request is the better evidence, because it is what the users send.
 
-Failure layer: resolver caching — the recursive resolver is correctly serving a record it cached before the change, while the authoritative server already has the new answer. Next action: before any flush, record the old answer, the resolver address, and the remaining TTL so the staleness stays explainable afterward; flush only if the stale record is what the failing clients actually receive.
+The first TLS request ended with exit code 60: the server was reached, but its issuer is unknown to the client. Tell curl which authority to trust:
+
+```bash
+on_client curl -sS -o /dev/null -w '%{http_code}\n' --cacert "$LAB_DIR/ca.crt" \
+  https://tls.lab.test:8443/
+```
+
+Now you trust the server, and the server refuses you: `certificate required`. Show your certificate and prove that you own its key:
+
+```bash
+on_client curl -sS -o /dev/null -w '%{http_code}\n' --cacert "$LAB_DIR/ca.crt" \
+  --cert "$LAB_DIR/learner.crt" --key "$LAB_DIR/learner.key" https://tls.lab.test:8443/
+```
+
+Status 200. The name is checked too. The same server under another name fails, even with a trusted issuer:
+
+```bash
+on_client curl -sS -o /dev/null -w '%{http_code}\n' --cacert "$LAB_DIR/ca.crt" \
+  https://app.lab.test:8443/
+```
+
+With `-k`, both the first and the last error would have disappeared, and you would no longer know which server you talk to.
 </details>
 
-**Card 4: The flush proposal.** On a Kubernetes node with intermittent Service connectivity, a teammate proposes `sudo iptables -F` "to see if the firewall is the problem."
+### Task 4: Block One Flow, Then Undo It
 
-<details><summary>Failure layer and next action</summary>
+Change the server's firewall by exactly one rule. Look first:
 
-Failure layer: unknown — and that is exactly why a flush is unacceptable, because it erases kube-proxy Service routing, CNI chains, NAT rules, and SSH protection in one step while destroying the evidence. Next action: inspect read-only state first (`iptables -V`, `iptables -S`, `iptables -L -n -v --line-numbers`, `sudo nft list ruleset`) and watch which counters increment while reproducing the failure.
+```bash
+on_server iptables -S INPUT
+```
+
+One rule is already there. Somebody else manages it, and it must survive everything you do.
+
+```bash
+on_server iptables -I INPUT 1 -p tcp -s 192.0.2.10 --dport 8080 -j DROP
+on_client curl -sv --connect-timeout 3 http://app.lab.test:8080/
+on_server iptables -L INPUT -n -v --line-numbers
+```
+
+The client waited three seconds and got nothing, and the packet counter of your rule is no longer zero. Now predict what the client will see if the same rule rejects instead of dropping:
+
+```bash
+on_server iptables -R INPUT 1 -p tcp -s 192.0.2.10 --dport 8080 -j REJECT
+on_client curl -sv --connect-timeout 3 http://app.lab.test:8080/
+on_server nft list chain ip filter INPUT
+```
+
+`nft` shows the rules you wrote with `iptables`, because on Ubuntu 24.04 `iptables` is a front end to nftables. Remove your rule, and only yours. Write the command yourself, then prove two things: the application answers again, and the rule list is back to its first state.
+
+<details><summary>Solution for Task 4</summary>
+
+Delete by repeating the exact rule. A delete by number would remove whatever holds that position by then.
+
+```bash
+on_server iptables -D INPUT -p tcp -s 192.0.2.10 --dport 8080 -j REJECT
+on_client curl -sS http://app.lab.test:8080/
+on_server iptables -S INPUT
+```
+
+With REJECT, `curl` reported `Connection refused` at once, exactly as if nothing were listening. So "refused" has two explanations, a missing listener and a rejecting rule, and only the server can tell you which one it is.
 </details>
 
-**Card 5: Stars and a 503.** A traceroute to `api.example.com` shows `* * *` at hop 3 with normal replies afterward, and `curl -v https://api.example.com/health` completes TLS and returns `< HTTP/2 503`. A teammate wants to escalate hop 3 to the network provider.
+### Task 5: Four Tickets, Four Causes
 
-<details><summary>Failure layer and next action</summary>
+**Exercise scenario:** after a maintenance night, four services fail for the client. The service catalog says that all four run on `198.51.100.10`:
 
-Failure layer: the application or load balancer — the destination itself answered with an HTTP status, which proves routing carried real traffic past the silent hop. Next action: hand the transcript to the service owner for backend health, overload, or routing-rule investigation; hop 3 earns an escalation only if real traffic, not just probe replies, dies there persistently.
+| Service | URL | Healthy answer |
+| :--- | :--- | :--- |
+| alpha | `http://alpha.lab.test:8081/` | `alpha: ok` |
+| bravo | `http://bravo.lab.test:8082/` | `bravo: ok` |
+| charlie | `http://charlie.lab.test:8083/` | `charlie: ok` |
+| delta | `http://delta.lab.test:8084/` | `delta: ok` |
+
+```bash
+break_lab
+TICKETS="alpha.lab.test:8081 bravo.lab.test:8082 charlie.lab.test:8083 delta.lab.test:8084"
+```
+
+Each service has a different cause, and the causes are dealt out at random, so nobody can tell you which service has which. For each ticket:
+
+1. Reproduce the failure from the client, and write down the exact symptom.
+2. Name the layer you suspect, and the command that could prove you wrong.
+3. Repair only that cause. Do not flush a firewall, and do not restart things to see what happens.
+
+Two of the four look alike from the client. You may use three facts about the server: `$LAB_DIR/<name>.log` is the log of a service, `start_app <name> <address> <port>` restarts one, and the client reads its own `hosts` file, `/etc/netns/$CLIENT/hosts`.
+
+<details><summary>Hint 1: sort the symptoms</summary>
+
+Run `on_client curl -sv --connect-timeout 3 http://<service>/` for all four, and read the line that starts with `* Trying` as carefully as the error. You should find one timeout, two refusals and one HTTP status. The table in the section on `curl` says where each of them sends you next.
 </details>
 
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer. *(Host-only)*
+<details><summary>Hint 2: separate the two that look alike</summary>
+
+For a refused connection, ask two questions in this order. Is the client talking to the address in the catalog? If yes, on which address is the server listening? Compare `getent ahosts` with `dig`, then read the local address column of `ss -ltn` on the server.
+</details>
+
+<details><summary>Worked solution for Task 5</summary>
+
+Collect the same evidence for every ticket:
+
+```bash
+for t in $TICKETS; do
+  host=${t%:*} port=${t#*:}
+  echo "== $t"
+  echo "application lookup: $(on_client getent ahostsv4 "$host" | awk '{print $1; exit}')"
+  echo "DNS lookup:         $(on_client dig +short "$host")"
+  echo "listener:           $(on_server ss -ltnH "sport = :$port" | awk '{print $4}')"
+  echo "HTTP status:        $(on_client curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 "http://$t/")"
+done
+on_server iptables -L INPUT -n -v --line-numbers
+tail -n 2 "$LAB_DIR"/{alpha,bravo,charlie,delta}.log
+```
+
+| Evidence | Cause | Smallest repair |
+| :--- | :--- | :--- |
+| Refused; the application lookup and DNS disagree | A stale line in the client's `hosts` file sends it to another machine | Remove that line |
+| Refused; the address is right, but the listener is `127.0.0.1` | The service accepts only local connections | Restart it on the address from the catalog |
+| Timeout; a DROP rule for that port has a growing counter | A firewall rule discards the packets | Delete that one rule |
+| Status 503; the log says `cannot read` a file | The network is fine, the application misses its data | Restore the file |
+
+The same decisions as commands. They read the evidence instead of a service name:
+
+```bash
+for t in $TICKETS; do
+  host=${t%:*} name=${t%%.*} port=${t#*:}
+  if [ "$(on_client getent ahostsv4 "$host" | awk '{print $1; exit}')" != "$(on_client dig +short "$host")" ]; then
+    echo "$name: remove the stale hosts line"
+    sudo sed -i "/ $host\$/d" "/etc/netns/$CLIENT/hosts"
+  elif on_server ss -ltnH "sport = :$port" | grep -q "127.0.0.1:$port"; then
+    echo "$name: listen on the address from the catalog"
+    start_app "$name" 198.51.100.10 "$port"
+  elif on_server iptables -S INPUT | grep -q -- "--dport $port -j DROP"; then
+    echo "$name: delete one firewall rule"
+    on_server iptables -D INPUT -p tcp --dport "$port" -j DROP
+  elif [ ! -e "$LAB_DIR/$name.data" ]; then
+    echo "$name: restore the data file"
+    echo data > "$LAB_DIR/$name.data"
+  fi
+done
+```
+
+</details>
+
+Prove the repairs from the viewpoint that failed, and check that the rule of the other team is still there:
+
+```bash
+for t in $TICKETS; do on_client curl -sS --connect-timeout 3 "http://$t/"; done
+on_server iptables -S INPUT
+```
+
+### Temporary probe (removed before review)
+
+```bash
+probe() { echo "\$ $*"; timeout 45 "$@" </dev/null 2>&1 | cut -c1-240 | head -${N:-45}; echo "[exit ${PIPESTATUS[0]}]"; }
+( # a second lab beside the first: interrupted build, then cleanup twice
+  set +e
+  L2=$(mktemp -d ~/net-lab.XXXXXX); cp "$LAB_DIR/app.py" "$LAB_DIR/lab.sh" "$L2/"
+  FIRST=$LAB_DIR; . "$L2/lab.sh"; ( build_lab & p=$!; sleep 0.4; kill $p ) ; sleep 1
+  ip netns list; remove_lab; remove_lab; echo "[second cleanup exit $?]"; ls -d ~/net-lab.*; ls /etc/netns; ip netns list
+  # an interactive shell on a terminal
+  L3=$(mktemp -d ~/net-lab.XXXXXX); cp "$FIRST/app.py" "$FIRST/lab.sh" "$L3/"
+  printf '. %s/lab.sh\nbuild_lab\non_client curl -sS http://app.lab.test:8080/\nbreak_lab\nstart_app alpha 198.51.100.10 8081\njobs\nremove_lab\nexit\n' "$L3" > /tmp/in
+  script -qec 'bash --norc -i' /dev/null < /tmp/in 2>&1 | tail -40
+  ls -d ~/net-lab.*; ip netns list; ls /etc/netns
+)
+( set +e
+  probe ping -c 2 8.8.8.8; probe ping -c 2 example.com; probe ping -c 2 nosuch.invalid; probe ping -c 3 127.0.0.1; probe ping -c 2 -W 1 192.0.2.1
+  probe traceroute -m 12 example.com; probe traceroute -T -p 443 example.com; probe sudo traceroute -m 15 -T -p 443 example.com; probe tracepath -m 8 example.com
+  probe curl -v https://example.com/; probe curl -i https://example.com/; probe curl -I http://example.com/; probe curl -I http://kubernetes.io/; probe curl -sSIL http://kubernetes.io/
+  IP=$(dig +short example.com A | head -1); probe curl -sS -o /dev/null -w '%{http_code} %{remote_ip}\n' --resolve "example.com:443:$IP" https://example.com/
+  probe curl -sS -H 'Host: example.com' "https://$IP/"
+  probe curl http://127.0.0.1:9/; probe curl -sS http://127.0.0.1:9/; probe curl -v http://127.0.0.1:9/; probe curl -sS --connect-timeout 3 http://192.0.2.1/; probe curl -v --connect-timeout 3 http://192.0.2.1/; probe curl -sS http://nosuch.invalid/
+  for h in expired wrong.host self-signed; do probe curl -sS -o /dev/null https://$h.badssl.com/; done
+  probe curl -sS -o /dev/null https://example.com/no-such-page; probe curl -fsSL -o /tmp/x https://example.com/no-such-page
+)
+( set +e
+  probe sudo ss -ltnp; probe sudo ss -lunp; probe sudo ss -ltnp 'sport = :22'; probe ss -tan state syn-sent; probe ss -tan state established
+  probe getent hosts example.com; probe getent ahosts example.com; probe getent ahosts nosuch.invalid; grep ^hosts /etc/nsswitch.conf; ls -l /etc/resolv.conf; grep -v '^#' /etc/resolv.conf
+  probe dig example.com; probe dig +short example.com A; probe dig +short example.com AAAA; probe dig @8.8.8.8 +noall +answer example.com; probe dig @1.1.1.1 +noall +answer example.com; probe dig nosuch.example.com
+  N=60 probe dig +trace +nodnssec example.com; NS=$(dig +short example.com NS | head -1); probe dig @"$NS" example.com A +norecurse; probe host example.com; probe host -t MX example.com
+  probe resolvectl status; probe resolvectl query example.com; probe sudo resolvectl flush-caches; probe ip -brief addr; probe ip route get 8.8.8.8
+  probe sudo ufw status verbose; probe sudo ufw status numbered; N=12 probe sudo ufw show raw; probe sudo iptables -V; probe sudo iptables -S; N=12 probe sudo iptables -L -n -v --line-numbers; N=14 probe sudo iptables -t nat -L -n -v --line-numbers; probe sudo nft list tables; N=30 probe sudo nft list ruleset
+)
+( set +e
+  kind create cluster --name probe >/dev/null 2>&1; echo "[kind exit $?]"
+  probe kubectl run dns-check --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default
+  probe kubectl run dns-check2 --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default.svc.cluster.local
+  probe kubectl get svc,endpointslices -n default; probe kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide
+  kind delete cluster --name probe
+)
+```
+
+### Clean Up
+
+`remove_lab` ends the processes in the three namespaces, deletes the namespaces with everything in them, and removes the lab directory last. If it is interrupted, run it again.
+
+```bash
+remove_lab
+```
+
+In a new shell, load the functions first: `. ~/net-lab.*/lab.sh && remove_lab`. The installed packages stay, because other software on your machine may use them.
 
 ## Next Module
 

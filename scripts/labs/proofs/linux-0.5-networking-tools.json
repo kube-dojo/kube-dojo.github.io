@@ -1,0 +1,266 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.5-networking-tools.md",
+  "page_sha256": "787fb78fb81fb19aa12a0bb23581c3c0e6288dd20f086e4a55bf11bb01017a27",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 486,
+      "lang": "text",
+      "sha256": "cb357aa5a6f15a5c87b7f63b425325ec984fdcb295e543f4de82dd85ce1d9827",
+      "run": "skip",
+      "reason": "Diagram of the practice network, not a command. The setup block builds it and Tasks 1 to 3 check the addresses, the MTU and both DNS servers."
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 500,
+      "lang": "bash",
+      "sha256": "cb8729c7b582a8a52b83d43fe0a6f55c10d15812416d848dab8656e5d9425d50",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Setup",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "a58e9caf0d3136f9aef3ad83fd586bd3972c0c89b8cdfe910c1c6b468dcbd858",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Setup",
+      "line": 682,
+      "lang": "bash",
+      "sha256": "3caf678fd2fb5a464d4327e2da893fabecb5eb447cd17a808121b38fdd14a8b6",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Setup",
+      "line": 690,
+      "lang": "bash",
+      "sha256": "1e9e5688d7c276dc1907d191c008c947f5e087cd1c931456e8690eb0e810ebe5",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Task 1: Measure a Healthy Path",
+      "line": 701,
+      "lang": "bash",
+      "sha256": "d04fdf2c40b4ca558306f366d90c9b7b992b378eb78cd96f434001d283f3faac",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Watch a DNS Change Arrive",
+      "line": 720,
+      "lang": "bash",
+      "sha256": "713ba51920933b5d3a72c06b88c011f1c9c467eab9fe909bedeb354e12664392",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Watch a DNS Change Arrive",
+      "line": 731,
+      "lang": "bash",
+      "sha256": "107fa2349733e67de50ea540783dc0ab2ef0563207717799d36f4d03ed66eb66",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Task 2: Watch a DNS Change Arrive",
+      "line": 739,
+      "lang": "bash",
+      "sha256": "5c872bb97d37bc5cc669c18e64d38c8768e664f1f1b74458cc2633f1c3615149",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Read HTTP and TLS Failures",
+      "line": 755,
+      "lang": "bash",
+      "sha256": "adfca0175268828092eb1bae6b038b3d7d5c4ad3c3e256015d21f2e6717b27fb",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Read HTTP and TLS Failures",
+      "line": 764,
+      "lang": "bash",
+      "sha256": "5d11a624489d04b6b769990d435aff9662d928985826b7bca3a6819aa122fa2e",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "curl: (60)"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: Read HTTP and TLS Failures",
+      "line": 779,
+      "lang": "bash",
+      "sha256": "c2f09906725b8033d6bdf9a5cd4b90dd08b807d7e877433098e0b87050c5c5c6",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "curl: (56)",
+            "certificate required"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 3: Read HTTP and TLS Failures",
+      "line": 786,
+      "lang": "bash",
+      "sha256": "de0b2c75fa225b940ade0abde30b264aedda2033096c0e23a6c07624d38c3418",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Task 3: Read HTTP and TLS Failures",
+      "line": 793,
+      "lang": "bash",
+      "sha256": "f186560d986a3ca0bd6f5da5053fd7b43fb979e2d155e27cf7c229f491852442",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "curl: (60)"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Block One Flow, Then Undo It",
+      "line": 805,
+      "lang": "bash",
+      "sha256": "141ba6319b29670c7068c448488a9d0e6e768c5da2c628ea5994cc2b306dd8b5",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Block One Flow, Then Undo It",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "869504289b6ba62d200d16ee768c046f0b528c43a473dce55e98b77a14cb8c34",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "curl"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 4: Block One Flow, Then Undo It",
+      "line": 819,
+      "lang": "bash",
+      "sha256": "f8b117eae7429eb69ad77c221ea1b1e93eff7a2ceddf4b12e41589e2a851ad64",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "refused"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 4: Block One Flow, Then Undo It",
+      "line": 831,
+      "lang": "bash",
+      "sha256": "acd623fa1a5ec6cd9f375ffe19c1079d920e431c55fe4fb6eb1498a45514febf",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Four Tickets, Four Causes",
+      "line": 851,
+      "lang": "bash",
+      "sha256": "2c5c15fd12de95c5a93d083dabad94502eeac019153940ba02227c33059b8048",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Task 5: Four Tickets, Four Causes",
+      "line": 878,
+      "lang": "bash",
+      "sha256": "e05231757c38813974fbcb3753853b6d3b8de81d22c368f8129de092324e6c7c",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "Task 5: Four Tickets, Four Causes",
+      "line": 900,
+      "lang": "bash",
+      "sha256": "445ab3ae30c32a38dbcb092fba12b0fa2dc356b21a8e4b6ac2865771e19e1446",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 22,
+      "heading": "Task 5: Four Tickets, Four Causes",
+      "line": 923,
+      "lang": "bash",
+      "sha256": "60147663f6b4a8fd98ccec38f6192f429ec1b99ac206c1a23e05edcbcb067d57",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 23,
+      "heading": "Temporary probe (removed before review)",
+      "line": 930,
+      "lang": "bash",
+      "sha256": "b5e0c3f9be7830753c26dc393ebd92789f42d6522d93b4c4056377b033c5335e",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 24,
+      "heading": "Clean Up",
+      "line": 974,
+      "lang": "bash",
+      "sha256": "e85af67d8bb52d648eb79da0b12ee407fc66e093298f03d87d218fdd6d34491a",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}
