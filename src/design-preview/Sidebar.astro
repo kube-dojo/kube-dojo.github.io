@@ -1,0 +1,222 @@
+---
+/**
+ * Counterpart of src/components/Sidebar.astro, with a close button on phones. The name of a group only
+ * opens and closes it: the group's own page is the first link inside, because a link within a <summary>
+ * is not reliable with a keyboard or a screen reader.
+ */
+import type { Props } from '@astrojs/starlight/props';
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import { studyUiFor } from './study-ui';
+import splitRegistry from '../data/split-modules.json';
+import { parseSplitRegistry } from '../scripts/progress-catalog';
+
+const { sidebar } = Astro.locals.starlightRoute;
+const text = studyUiFor(Astro.url.pathname);
+
+function getModNum(label: string): string | null {
+  const m = label.match(/^Module\s+(\d+\.?\d*)/i);
+  return m ? m[1] : null;
+}
+
+function cleanLabel(label: string): string {
+  return label.replace(/^Module\s+\d+\.?\d*[:\s\-]*/i, '').trim() || label;
+}
+
+function hasCurrent(entries: any[]): boolean {
+  for (const e of entries) {
+    if (e.type === 'link' && e.isCurrent) return true;
+    if (e.type === 'split' && (e.link.isCurrent || hasCurrent(e.entries))) return true;
+    if (e.type === 'group' && hasCurrent(e.entries)) return true;
+  }
+  return false;
+}
+
+function renderLink(e: any): string {
+  const modNum = getModNum(e.label);
+  const label = modNum ? cleanLabel(e.label) : e.label;
+  const cls = e.isCurrent ? 'kd-sl active' : 'kd-sl';
+  const aria = e.isCurrent ? ' aria-current="page"' : '';
+  const num = modNum ? `<span class="kd-sn">${modNum}</span>` : '';
+  return `<a href="${e.href}" class="${cls}"${aria}>${num}<span>${label}</span></a>`;
+}
+
+/**
+ * A declared split module (src/data/split-modules.json) keeps its overview route,
+ * and its lessons live in a folder of the same name. Starlight's autogenerate
+ * lists the overview inside that folder group, where the raw-label rule above
+ * would promote the first lesson to the group header. Name the group after the
+ * overview, and list the overview and then the other pages, in sidebar order, in it.
+ */
+const splitParents = new Set(parseSplitRegistry(splitRegistry).map(split => split.parent));
+const routePath = (href: string) => href.replace(/^\/(uk\/)?/, '').replace(/\/$/, '');
+
+function nestSplitModules(entries: any[]): any[] {
+  return entries.map((g: any) => {
+    if (g.type !== 'group') return g;
+    const link = g.entries.find((e: any) => e.type === 'link' && splitParents.has(routePath(e.href)));
+    const rest = g.entries.filter((e: any) => e !== link);
+    if (!link || !rest.length || !rest.every((e: any) => e.type === 'link')) return g;
+    return { type: 'split', link, entries: rest };
+  });
+}
+
+const caret = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+/** The page of a group itself. */
+const renderOverview = (link: any) => renderLink({ ...link, label: text.overview });
+
+function renderSplit(entry: any): string {
+  const isOpen = entry.link.isCurrent || hasCurrent(entry.entries);
+  return `<details class="kd-split"${isOpen ? ' open' : ''}>
+    <summary class="kd-sg">${entry.link.label}${caret}</summary>
+    <div class="kd-sc">${renderOverview(entry.link)}${entry.entries.map(renderLink).join('')}</div>
+  </details>`;
+}
+
+function renderEntry(entry: any, depth: number = 0): string {
+  if (entry.type === 'link') return renderLink(entry);
+  if (entry.type === 'split') return renderSplit(entry);
+
+  const isOpen = hasCurrent(entry.entries) || !entry.collapsed;
+
+  // All groups: collapsible toggle with clean label
+  // Fix raw directory name labels using the index page's label
+  const isRawName = entry.label.includes('-') && !entry.label.includes(':') && !entry.label.includes(' ');
+  const indexLink = isRawName ? entry.entries.find((e: any) => e.type === 'link' && !getModNum(e.label)) : null;
+  const groupLabel = (isRawName && indexLink) ? indexLink.label : entry.label;
+
+  const filteredEntries = indexLink ? entry.entries.filter((e: any) => e !== indexLink) : entry.entries;
+  const children = nestSplitModules(filteredEntries).map((e: any) => renderEntry(e, depth + 1)).join('');
+
+  return `<details${isOpen ? ' open' : ''}>
+    <summary class="kd-sg">${groupLabel}${caret}</summary>
+    <div class="kd-sc">${indexLink ? renderOverview(indexLink) : ''}${children}</div>
+  </details>`;
+}
+
+// Best UX practice: Show the second level (subsections within a track).
+// All siblings visible. Active one will auto-expand via Starlight's `open` attribute.
+//
+// Examples:
+//   In CKA Part 3 Module 3.4 → show CKA level (all Parts visible, Part 3 expanded)
+//   In SRE → show Disciplines level (all disciplines visible, SRE expanded)
+//   In Zero to Terminal → show Fundamentals level (all sections visible, ZtT expanded)
+//
+// Drill: Track (depth 0) → Subsection (depth 1) → STOP
+// Exception: if depth 1 has only 1-3 children AND those children have sub-groups, go one deeper
+function findActiveBranch(entries: any[]): { label: string; entries: any[] } | null {
+  for (const e of entries) {
+    if (e.type !== 'group' || !hasCurrent(e.entries || [])) continue;
+
+    // Find the active child
+    const activeChild = e.entries.find((c: any) => c.type === 'group' && hasCurrent(c.entries || []));
+
+    if (activeChild) {
+      // Check if this level has very few children that each have sub-groups
+      // (like Platform with just Foundations/Disciplines/Toolkits — go one deeper)
+      const childGroups = e.entries.filter((c: any) => c.type === 'group');
+      const hasDeepChildren = childGroups.some((c: any) => c.entries?.some((gc: any) => gc.type === 'group'));
+
+      if (childGroups.length <= 3 && hasDeepChildren) {
+        // Too few items at this level (Platform has 3) — go deeper
+        const deeper = findActiveBranch(e.entries);
+        if (deeper) return deeper;
+      }
+    }
+
+    // This is the right level — show all children, active one will be expanded
+    // Clean raw directory name labels
+    const isRawLabel = e.label.includes('-') && !e.label.includes(':') && !e.label.includes(' ');
+    const idxLink = isRawLabel ? e.entries.find((c: any) => c.type === 'link' && !getModNum(c.label)) : null;
+    const cleanedLabel = (isRawLabel && idxLink) ? idxLink.label : e.label;
+    return { label: cleanedLabel, entries: e.entries };
+  }
+  return null;
+}
+
+// Build breadcrumb trail to the active branch
+function findBreadcrumbs(entries: any[], trail: { label: string; href?: string }[] = []): { label: string; href?: string }[] | null {
+  for (const e of entries) {
+    if (e.type !== 'group' || !hasCurrent(e.entries || [])) continue;
+
+    // Find index link for this group (for a clickable breadcrumb)
+    const idxLink = e.entries.find((c: any) => c.type === 'link' && !getModNum(c.label) && c.label !== e.label);
+    const crumb = { label: e.label, href: idxLink?.href };
+    const newTrail = [...trail, crumb];
+
+    // Check if a child group has the active page
+    const activeChild = e.entries.find((c: any) => c.type === 'group' && hasCurrent(c.entries || []));
+    if (activeChild) {
+      const deeper = findBreadcrumbs(e.entries, newTrail);
+      if (deeper) return deeper;
+    }
+    return newTrail;
+  }
+  return null;
+}
+
+const breadcrumbs = findBreadcrumbs(sidebar) || [];
+const currentBranch = findActiveBranch(sidebar);
+const section = currentBranch?.label || '';
+const radarPath = '/k8s/releases/';
+const radarUrl = new URL(radarPath, Astro.site).href;
+const radarLink = sidebar.find((entry) => entry.type === 'link' && entry.href === radarUrl);
+const entriesToRender = currentBranch ? currentBranch.entries : sidebar.filter((entry) => entry !== radarLink);
+---
+
+<div class="kd-close">
+  <button type="button" popovertarget="starlight__sidebar" popovertargetaction="hide" aria-label={text.closeSidebar}><span aria-hidden="true">✕</span></button>
+</div>
+<div class="kd-sb">
+  {radarLink && <Fragment set:html={renderLink({ ...radarLink, href: radarPath, isCurrent: Astro.url.pathname === radarPath })} />}
+  {breadcrumbs.length > 1 && (
+    <nav class="kd-bc" aria-label="Breadcrumb">
+      {breadcrumbs.slice(0, -1).map((crumb) => (
+        crumb.href
+          ? <a href={crumb.href} class="kd-bc-link">{crumb.label}</a>
+          : <span class="kd-bc-text">{crumb.label}</span>
+      ))}
+    </nav>
+  )}
+  {section && <div class="kd-st"><span class="kd-dot"></span><span>{section}</span></div>}
+  <Fragment set:html={nestSplitModules(entriesToRender).map((e: any) => renderEntry(e)).join('')} />
+</div>
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
+
+<style>
+  .kd-close { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; }
+  .kd-close button { width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); color: var(--ink); font-size: 1rem; cursor: pointer; }
+  @media (min-width: 50rem) { .kd-close { display: none; } }
+
+  .kd-sb { font-size: 0.8125rem; padding: 0 0.5rem; }
+
+  /* The way back up */
+  .kd-bc { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.5rem 0.75rem 0.375rem; margin-bottom: 0.25rem; font-size: 0.75rem; color: var(--muted); }
+  .kd-bc-link { color: var(--blue); font-weight: 500; }
+  .kd-bc-link::after, .kd-bc-text::after { content: ' /' / ''; color: var(--muted); margin-left: 0.25rem; }
+
+  .kd-st { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; padding: 0.5rem 0.75rem; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+  .kd-dot { width: 6px; height: 6px; border-radius: 2px; background: var(--blue); flex-shrink: 0; }
+
+  /* Groups */
+  .kd-sb :global(summary.kd-sg) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; user-select: none; list-style: none; }
+  .kd-sb :global(summary.kd-sg:hover) { background: var(--soft); border-color: var(--blue); }
+  .kd-sb :global(summary.kd-sg::-webkit-details-marker) { display: none; }
+  .kd-sb :global(summary.kd-sg svg) { flex-shrink: 0; color: var(--muted); }
+  .kd-sb :global(details[open] > summary.kd-sg svg) { transform: rotate(90deg); }
+  .kd-sb :global(.kd-sc) { margin-left: 0.5rem; padding-left: 0.5rem; border-left: 1px solid var(--divider); }
+  .kd-sb :global(.kd-sc summary.kd-sg) { padding: 0.3rem 0.625rem; font-size: 0.8125rem; }
+
+  /* Pages */
+  .kd-sb :global(a.kd-sl) { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem; border-radius: 0.375rem; color: var(--sub); line-height: 1.4; text-decoration: none; }
+  .kd-sb :global(a.kd-sl:hover) { background: var(--soft); color: var(--ink); }
+  .kd-sb :global(a.kd-sl.active) { background: var(--soft); color: var(--blue); font-weight: 600; }
+  .kd-sb :global(.kd-sn) { min-width: 1.75rem; flex-shrink: 0; color: var(--muted); font-family: var(--sl-font-mono); font-size: 0.75rem; }
+  .kd-sb :global(a.kd-sl.active .kd-sn) { color: var(--blue); }
+  .kd-sb :global(:is(details, a) + :is(details, a)) { margin-top: 0.25rem; }
+  .kd-sb :global(a[data-completed="true"])::after { content: ' ✓'; margin-left: auto; color: var(--ok-fg); font-size: 0.75rem; font-weight: 700; }
+
+  /* Fingers need more room than a mouse. */
+  @media (max-width: 49.99rem) {
+    .kd-sb :global(:is(a.kd-sl, summary.kd-sg)) { min-height: 2.75rem; box-sizing: border-box; }
+  }
+</style>
