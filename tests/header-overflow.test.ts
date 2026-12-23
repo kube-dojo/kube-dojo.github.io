@@ -83,9 +83,9 @@ describe('the preview header (#4836)', () => {
     document.body.innerHTML = template.split('<script>')[0].replace(/<([A-Z]\w+)[^>]*\/>/g, '<$1></$1>');
     const style = document.head.appendChild(document.createElement('style'));
     style.textContent = template.split('<style>')[1].split('</style>')[0].replace(/:global\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g, '$1');
-    const applies = (media: string) => [...media.matchAll(/\((min|max)-width: ([\d.]+)rem\)/g)]
-      .some(([, kind, rem]) => (kind === 'max' ? width <= Number(rem) * 16 : width >= Number(rem) * 16));
-    const rules = [...style.sheet!.cssRules].flatMap((rule) => (rule instanceof CSSMediaRule ? (applies(rule.media.mediaText) ? [...rule.cssRules] : []) : [rule]));
+    // Computed styles here do not follow the width, but matchMedia does.
+    window.innerWidth = width;
+    const rules = [...style.sheet!.cssRules].flatMap((rule) => (rule instanceof CSSMediaRule ? (matchMedia(rule.media.mediaText).matches ? [...rule.cssRules] : []) : [rule]));
     style.textContent = rules.map((rule) => rule.cssText).join('\n');
     const shown = (selector: string) => [...document.querySelectorAll(selector)].some((element) => {
       for (let node: Element | null = element; node; node = node.parentElement) if (getComputedStyle(node).display === 'none') return false;
