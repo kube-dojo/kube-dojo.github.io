@@ -238,7 +238,16 @@ node2 ip neigh show
 ```
 
 ```text
-pending
+nc: connect to 10.244.2.99 port 8080 (tcp) failed: No route to host
+$ client ip neigh show
+10.244.1.1 dev eth0 lladdr 7a:95:e6:8c:44:4b REACHABLE
+$ node2 ip neigh show
+10.244.2.99 dev pod0 FAILED
+192.168.10.1 dev eth0 lladdr fe:8d:d6:c4:7f:14 REACHABLE
+10.244.2.10 dev pod0 lladdr 4e:dd:42:ae:dc:35 REACHABLE
+10.244.2.37 dev pod0 lladdr 4e:dd:42:ae:dc:35 REACHABLE
+172.16.42.1 dev vxlan0 lladdr ae:ad:26:f8:2f:97 REACHABLE
+...
 ```
 
 `client` has an entry only for its gateway `10.244.1.1`. It never looks for `10.244.2.99`, because that address is not on its link. The question arises on `node2`, the last router. It asked for the address, nobody answered, and the entry became `FAILED`. If you see `INCOMPLETE` instead, a repeated SYN from the client has just started the next attempt. The router told the client with an ICMP message, and `nc` reports `No route to host`. The words sound like a missing route, but here every route is right.
@@ -511,7 +520,10 @@ node1 ip link show vxlan0
 ```
 
 ```text
-pending
+3: eth0@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+...
+4: vxlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+...
 ```
 
 `client` and `server` do not know about the tunnel. Their devices have an MTU of 1500, so they will send packets that do not fit. *Path MTU Discovery* solves this. The sender marks its packets "do not fragment". A router that cannot forward such a packet [drops it and returns an ICMP message with the size that would fit](https://www.rfc-editor.org/info/rfc1191). The sender then uses smaller packets. IPv6 [works in the same way](https://www.rfc-editor.org/info/rfc8201), and its routers never fragment at all.
@@ -562,10 +574,11 @@ grep 9999 "$LAB/capture.txt"
 ```
 
 ```text
-pending
+03:04:06.209758 vxlan0 In  IP 10.244.1.10.53278 > 10.244.2.37.9999: Flags [S], seq 115975075, win 64240, ...
+03:04:07.235489 vxlan0 In  IP 10.244.1.10.53278 > 10.244.2.37.9999: Flags [S], seq 115975075, win 64240, ...
 ```
 
-With `-i any`, `tcpdump` prints the device and the direction of each packet. The SYN comes `In` through `vxlan0`. For a packet that is forwarded, you expect a second line: `Out` through `pod0`. It is missing. So the SYN reached `node2` and was dropped there. One capture excluded the client, `node1`, the tunnel, and the server.
+With `-i any`, `tcpdump` prints the device and the direction of each packet. The end of each line is cut here. The SYN comes `In` through `vxlan0`, and one second later the client repeats it. For a packet that is forwarded, you expect another line: `Out` through `pod0`. It is missing. So the SYN reached `node2` and was dropped there. One capture excluded the client, `node1`, the tunnel, and the server.
 
 A capture that shows nothing is evidence only if you say where, when, and with which filter you looked. "No SYN-ACK on `vxlan0` of node2 in 4 seconds, while the SYN is visible" is a finding. "I see no packets" is not.
 
@@ -834,7 +847,7 @@ client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37
 client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-You should see `direct: 200` and `by name: 200`. If not, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. If you came from section 1, go back there now.
+You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. In that case, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. If you came from section 1, go back there now.
 
 ### Task 1: Predict the Path
 
@@ -863,7 +876,10 @@ done
 ```
 
 ```text
-pending
+10.244.1.200 dev eth0 src 10.244.1.10 uid 0
+10.244.2.200 via 10.244.1.1 dev eth0 src 10.244.1.10 uid 0
+10.96.12.34 via 10.244.1.1 dev eth0 src 10.244.1.10 uid 0
+fd00:10:244:2::37 from :: via fd00:10:244:1::1 dev eth0 src fd00:10:244:1::10 metric 1024 pref medium
 ```
 
 1. On the link: there is no `via`. The client needs the MAC address of `10.244.1.200` itself.
@@ -908,7 +924,18 @@ grep -oE '(A|AAAA)\? [^ ]+' "$LAB/dns.txt"
 ```
 
 ```text
-pending
+A? web.shop.svc.cluster.local.
+AAAA? web.shop.svc.cluster.local.
+A? api.example.com.shop.svc.cluster.local.
+AAAA? api.example.com.shop.svc.cluster.local.
+A? api.example.com.svc.cluster.local.
+AAAA? api.example.com.svc.cluster.local.
+A? api.example.com.cluster.local.
+AAAA? api.example.com.cluster.local.
+A? api.example.com.
+AAAA? api.example.com.
+A? api.example.com.
+AAAA? api.example.com.
 ```
 
 `web` needs one name, asked twice: once as `A` and once as `AAAA`. `api.example.com` has two dots, fewer than five. So three names with search domains are tried first, and the real name comes last: four names, eight questions. With the dot at the end, only the real name is asked: two questions.
@@ -1051,7 +1078,9 @@ grep -B 1 -m 1 '10.244.2.37.8080' "$LAB/cable.txt"
 ```
 
 ```text
-pending
+tcp      6 92 TIME_WAIT src=10.244.1.10 dst=10.96.12.34 sport=46592 dport=80 src=10.244.2.37 dst=10.244.1.10 sport=8080 dport=46592 [ASSURED] mark=0 use=1
+03:04:29.704363 IP 192.168.10.1.47593 > 192.168.10.2.4789: VXLAN, flags [I] (0x08), vni 42
+IP 10.244.1.10.49308 > 10.244.2.37.8080: Flags [S], seq 642708945, win 64240, ...
 ```
 
 - `client` sees `dst=10.96.12.34 dport=80`, the first half of the entry.
@@ -1165,7 +1194,7 @@ done
 sleep 1
 for s in svc-a svc-b svc-c svc-d; do client curl -s -m 2 -o /dev/null "http://$s/large" & done
 sleep 1.5
-server ss -tan state syn-recv
+server ss -tan 'sport = :8080' | grep SYN-RECV
 wait
 for n in 1 2 3 4; do
   echo "== backend 10.244.2.4$n"
