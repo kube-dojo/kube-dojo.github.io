@@ -183,7 +183,7 @@ chmod +x "$SCRIPT"
 rm "$SCRIPT"
 ```
 
-The status is 127, the same as for a command that does not exist.
+The answer depends on the version of Bash. On Ubuntu 24.04 it says `cannot execute: required file not found`, and the status is 127, the same as for a command that does not exist. On Ubuntu 26.04 it names the interpreter, `bad interpreter: No such file or directory`, and the status is 126: the file was found, but it could not be executed.
 
 ### Process States
 
@@ -539,7 +539,7 @@ sudo systemctl start kubedojo-hello
 systemctl status kubedojo-hello --no-pager
 ```
 
-`DynamicUser=yes` gives the service a temporary user of its own, so it does not run as root. Now test the restart rule. Kill the processes of the service and compare the PID:
+`systemd-analyze verify` prints nothing about your unit if it finds no fault. On Ubuntu 26.04 it also warns about some units of the system; only lines with the name of your unit matter. `DynamicUser=yes` gives the service a temporary user of its own, so it does not run as root. Now test the restart rule. Kill the processes of the service and compare the PID:
 
 ```bash
 systemctl show kubedojo-hello -p MainPID,NRestarts
@@ -583,10 +583,11 @@ sudo systemctl start kubedojo-hello
 systemctl is-active kubedojo-hello
 ```
 
-Finally, remove the service. This block is also the way back if you were interrupted anywhere in the example: run it, and then start again with "Create a Service". It removes only these two paths, and you can repeat it. If the service is already gone, `systemctl stop` reports that the unit is not loaded, which is fine.
+Finally, remove the service. This block is also the way back if you were interrupted anywhere in the example: run it, and then start again with "Create a Service". It removes only these two paths, and you can repeat it. If the service is already gone, `systemctl stop` reports that the unit is not loaded, which is fine. `reset-failed` matters if you stopped while the service was broken: without it, systemd would remember the failed unit after its file is gone.
 
 ```bash
 sudo systemctl stop kubedojo-hello
+sudo systemctl reset-failed kubedojo-hello 2> /dev/null
 sudo rm -rf /etc/systemd/system/kubedojo-hello.service /etc/systemd/system/kubedojo-hello.service.d
 sudo systemctl daemon-reload
 ```
@@ -937,7 +938,7 @@ The last line must say `ready`. After `STOP`, do not go on:
 - If you see `/srv/kubedojo-lab-1.2`, an earlier run of this exercise is still there. Run the clean-up at the end of the page, and then this block again.
 - If you see only units, they belong to somebody else. Use another machine.
 
-If you open a new terminal later, run the two lines that set `LAB` and `UNITS` again, and then `cd "$LAB"`. A new terminal also forgets the other variables of a task, so start that task from its beginning.
+If you open a new terminal later, run the two lines that set `LAB` and `UNITS` again, and then `cd "$LAB"`. A new terminal also forgets the other variables of a task, so start that task from its beginning. Each setup first removes what an earlier try of the same task left behind.
 
 ### Task 1: Who Started This?
 
@@ -1119,15 +1120,14 @@ OLD=$(systemctl show -P MainPID lab-web)
 WHO=$(ps -o user= -p "$OLD")
 [ -n "$WHO" ] && [ "$WHO" != root ] && echo "ok: it runs as $WHO"
 sudo systemctl kill --signal=SIGKILL lab-web
-sleep 3
-NEW=$(systemctl show -P MainPID lab-web)
+for i in $(seq 15); do sleep 1; NEW=$(systemctl show -P MainPID lab-web); [ "$NEW" -gt 0 ] && break; done
 [ "$NEW" -gt 0 ] && [ "$NEW" != "$OLD" ] && echo "ok: it came back after a crash"
 sudo systemctl kill --signal=SIGTERM lab-web
 sleep 3
 [ "$(systemctl is-active lab-web)" = inactive ] && echo "ok: it stays down after SIGTERM"
 ```
 
-A missing line names the property to look at. Without `it answers`, read `sudo journalctl -u lab-web -n 20`; `Address already in use` means that another program has the port. If the lines about the crash or SIGTERM are missing, compare `systemctl show -p Restart lab-web` with your file. If the two differ, `daemon-reload` is missing.
+A missing line names the property to look at. Without `it answers`, read `sudo journalctl -u lab-web -n 20`; `Address already in use` means that another program has the port. If the lines about the crash or SIGTERM are missing, compare `systemctl show -p Restart lab-web` with your file. If the two differ, `daemon-reload` is missing. The check waits 15 seconds for the restart, so a much longer `RestartSec=` fails it too.
 
 ### Task 4: Three Services That Fail
 
@@ -1146,9 +1146,12 @@ server = socket.create_server(("127.0.0.1", int(sys.argv[1])))
 print("ready", flush=True)
 time.sleep(7200)
 EOF
+rm -rf "$LAB/data"
 set -- $(shuf -e 1 2 3)
 number=18082
 for s in lab-red lab-green lab-blue; do
+  sudo systemctl stop $s 2> /dev/null
+  sudo rm -rf /etc/systemd/system/$s.service.d
   user=www-data dir=/tmp port=$number
   case $1 in
     1) user=labreports ;;
@@ -1249,6 +1252,8 @@ If one says `failed`, ask for its exit status again. The old number means that y
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
+sudo systemctl stop lab-app lab-migrate 2> /dev/null || true
+sudo rm -rf /etc/systemd/system/lab-app.service.d /etc/systemd/system/lab-migrate.service.d
 mkdir -p "$LAB/db"
 rm -f "$LAB/db/orders"
 sudo tee /etc/systemd/system/lab-migrate.service > /dev/null <<EOF
@@ -1416,7 +1421,7 @@ Other ways can be right too, for example `systemd.unit=emergency.target` for D. 
 `rd.break` on D would give you a shell, because Ubuntu 26.04 uses dracut. But it stops far too early: you would sit in a small `initramfs`, without the journal of the last boot and without a `systemctl` that manages the real system. In rescue mode both are there, and the unit that restarts the machine is not running.
 </details>
 
-**Check:** compare your answers with the table. An answer is complete if it names evidence from the report, and if your change for one boot switches off no more than it has to. If you chose `init=/bin/bash` or `rd.break` for A or D, read the column "What you get" in the table of parameters again.
+**Check:** compare your answers with the table. An answer is complete if it names evidence from the report, and if your change for one boot switches off no more than it has to. If your boot parameter switches off more than the report requires, read the column "What you get" in the table of parameters again.
 
 ### Transfer
 

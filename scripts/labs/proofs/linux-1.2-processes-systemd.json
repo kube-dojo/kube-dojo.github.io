@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.2-processes-systemd.md",
-  "page_sha256": "43f6cf9e18f6ad9a0ec1e681bba55e1c7437b9afa7a891da8db13afe0d87767d",
+  "page_sha256": "590aba441e0b77b8ffe7e0ff6bb61d8be51fae216f00103eb9055e2908392c9a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 925,
+      "line": 926,
       "lang": "bash",
       "sha256": "31672e33760caa43feb173df4cb9424986290a838ac58e2d87130e9fcf6e61b0",
       "statements": 4,
@@ -18,7 +18,7 @@
       ],
       "verify": [
         "test \"$PWD\" = \"$LAB\" && test -O \"$LAB\"",
-        "d=$(mktemp -d); mkdir $d/lesson.service.d; printf '[Service]\\nExecStart=/bin/true\\nRestart=on-failure  # comment\\n' > $d/lesson.service; printf '[Service]\\nExecStart=\\nExecStart=/usr/local/bin/helo\\n' > $d/lesson.service.d/typo.conf; out=$(systemd-analyze verify $d/lesson.service 2>&1); rm -r $d; echo \"$out\"; grep -q 'Command /usr/local/bin/helo is not executable' <<< \"$out\" && grep -q 'Failed to parse Restart=' <<< \"$out\"",
+        "d=$(mktemp -d); mkdir $d/lesson.service.d; printf '[Service]\\nExecStart=/bin/true\\nRestart=on-failure  # comment\\n' > $d/lesson.service; printf '[Service]\\nExecStart=\\nExecStart=/usr/local/bin/helo\\n' > $d/lesson.service.d/typo.conf; out=$(systemd-analyze verify $d/lesson.service 2>&1); rm -r $d; echo \"$out\"; grep -q 'Command /usr/local/bin/helo is not executable' <<< \"$out\" && grep -qi 'failed to parse.*restart' <<< \"$out\"",
         "out=$(. \"$__lp_out/b1s4.sh\" 2>&1); echo \"$out\"; grep -q '^STOP' <<< \"$out\"",
         "printf '[Service]\\nExecStart=/bin/true\\n' | sudo tee /etc/systemd/system/lab-red.service > /dev/null; out=$(LAB=/srv/kubedojo-lab-absent; . \"$__lp_out/b1s4.sh\" 2>&1); sudo rm /etc/systemd/system/lab-red.service; echo \"$out\"; grep -q '^STOP' <<< \"$out\" && ! grep -q '^ready' <<< \"$out\" && test ! -e /srv/kubedojo-lab-absent"
       ]
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Task 1: Who Started This?",
-      "line": 956,
+      "line": 957,
       "lang": "bash",
       "sha256": "650d5c9ffb2fd70d7ac05288f0dceba7de67fcc64f83f0bafbb65fad95057709",
       "statements": 2,
@@ -39,7 +39,7 @@
     {
       "n": 3,
       "heading": "Task 1: Who Started This?",
-      "line": 968,
+      "line": 969,
       "lang": "bash",
       "sha256": "9cd7954be4fc6db23a4defe219bca6a22741f29479fe339eb4e3d4886456e80d",
       "statements": 2,
@@ -51,7 +51,7 @@
     {
       "n": 4,
       "heading": "Task 2: Five Processes That Nobody Can Kill",
-      "line": 981,
+      "line": 982,
       "lang": "bash",
       "sha256": "df1c113bf2f525c8cf943ad728fe17c32badc123fb16c5d58e041640c98ffc0f",
       "statements": 6,
@@ -60,7 +60,7 @@
     {
       "n": 5,
       "heading": "Task 2: Five Processes That Nobody Can Kill",
-      "line": 1009,
+      "line": 1010,
       "lang": "bash",
       "sha256": "5a240031c6f25e613daafb6ee5be2cfee3a0a67e5d28fb299081a74c2bb465a4",
       "statements": 2,
@@ -73,7 +73,7 @@
     {
       "n": 6,
       "heading": "Task 2: Five Processes That Nobody Can Kill",
-      "line": 1031,
+      "line": 1032,
       "lang": "bash",
       "sha256": "8c2b30b1b7d0a2d48fd3b9302ea264902df9c383a91f9ed5b9b59cdcfcbcba27",
       "statements": 5,
@@ -86,7 +86,7 @@
     {
       "n": 7,
       "heading": "Task 2: Five Processes That Nobody Can Kill",
-      "line": 1047,
+      "line": 1048,
       "lang": "bash",
       "sha256": "751b7ad5df7a5a2e6ad4323d529cae96302cd9d239516494711bf9e3524336c4",
       "statements": 2,
@@ -98,7 +98,7 @@
     {
       "n": 8,
       "heading": "Task 2: Five Processes That Nobody Can Kill",
-      "line": 1054,
+      "line": 1055,
       "lang": "bash",
       "sha256": "9b6268a3fbab159e56cd0920c12f94d32546fda06b2a315dd561b24768b1c837",
       "statements": 1,
@@ -110,7 +110,7 @@
     {
       "n": 9,
       "heading": "Task 3: Turn a Command into a Service",
-      "line": 1062,
+      "line": 1063,
       "lang": "text",
       "sha256": "7c1e38ac7c00e88f07498ef862b1dcdcc8b7c7207bfd100475fa6b990a43780f",
       "run": "skip",
@@ -119,7 +119,7 @@
     {
       "n": 10,
       "heading": "Task 3: Turn a Command into a Service",
-      "line": 1084,
+      "line": 1085,
       "lang": "bash",
       "sha256": "d1289bb15395952d2223b955c1d8278e89b3d4b0be41e9d17aa7551f524fbe67",
       "statements": 6,
@@ -131,10 +131,10 @@
     {
       "n": 11,
       "heading": "Task 3: Turn a Command into a Service",
-      "line": 1115,
+      "line": 1116,
       "lang": "bash",
-      "sha256": "98b4c15a4703637240bf9ec6c2fc6dd9ed3c9ee56fbafaf437b5d117d4f9787c",
-      "statements": 13,
+      "sha256": "330ef71db8c0c89787bae06dfa2f347832d351a7a3085a3382599976d43cb6da",
+      "statements": 12,
       "run": "required",
       "expect_output": [
         "ok: it answers",
@@ -144,7 +144,8 @@
         "ok: it stays down after SIGTERM"
       ],
       "verify": [
-        "sudo mkdir -p /etc/systemd/system/lab-web.service.d && printf '[Service]\\nRestart=always\\n' | sudo tee /etc/systemd/system/lab-web.service.d/always.conf && sudo systemctl daemon-reload && sudo systemctl start lab-web && out=$(. \"$__lp_out/b11s11.sh\"; . \"$__lp_out/b11s12.sh\"; . \"$__lp_out/b11s13.sh\"); sudo rm /etc/systemd/system/lab-web.service.d/always.conf; sudo systemctl daemon-reload; sudo systemctl stop lab-web; echo \"out: $out\"; ! grep -q 'stays down' <<< \"$out\""
+        "sudo mkdir -p /etc/systemd/system/lab-web.service.d; printf '[Service]\\nRestart=always\\n' | sudo tee /etc/systemd/system/lab-web.service.d/always.conf && sudo systemctl daemon-reload && sudo systemctl start lab-web && out=$(for i in 10 11 12; do . \"$__lp_out/b11s$i.sh\"; done); state=$(systemctl is-active lab-web); sudo rm /etc/systemd/system/lab-web.service.d/always.conf; sudo systemctl daemon-reload; sudo systemctl stop lab-web; echo \"$state, out: $out\"; test \"$state\" = active && ! grep -q 'stays down' <<< \"$out\"",
+        "printf '[Service]\\nRestartSec=5\\n' | sudo tee /etc/systemd/system/lab-web.service.d/slow.conf && sudo systemctl daemon-reload && out=$(for n in 1 2 3 4 5 6 7 8 9 10 11 12; do . \"$__lp_out/b11s$n.sh\"; done); sudo rm /etc/systemd/system/lab-web.service.d/slow.conf; sudo systemctl daemon-reload; echo \"$out\"; test \"$(grep -c '^ok: ' <<< \"$out\")\" = 5"
       ]
     },
     {
@@ -152,14 +153,14 @@
       "heading": "Task 4: Three Services That Fail",
       "line": 1140,
       "lang": "bash",
-      "sha256": "9726a88d40c7de64dac6088f6c73c8cf179182cf601455d28f7b2530dc393895",
-      "statements": 7,
+      "sha256": "427dc5c3379ddad38453f23519313c7010335954496bfcf2f09e93544ad3ec21",
+      "statements": 8,
       "run": "required"
     },
     {
       "n": 13,
       "heading": "Task 4: Three Services That Fail",
-      "line": 1180,
+      "line": 1183,
       "lang": "bash",
       "sha256": "f3bcc3a95a92ec5c510c22f0942ed7b7caa45dc1cce8bd2bb84afd9bb585ee62",
       "statements": 1,
@@ -173,7 +174,7 @@
     {
       "n": 14,
       "heading": "Task 4: Three Services That Fail",
-      "line": 1201,
+      "line": 1204,
       "lang": "bash",
       "sha256": "d5113a1c83d7afbe4b79ee8c391b7545e2c7a45f9ac44b0216c67f2e4ec2ebed",
       "statements": 1,
@@ -190,7 +191,7 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Fail",
-      "line": 1218,
+      "line": 1221,
       "lang": "bash",
       "sha256": "10f7a842acda9b3967c20cbb7b6b4923f7b351fc02c5a4e075e234d559380832",
       "statements": 3,
@@ -199,7 +200,7 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Fail",
-      "line": 1236,
+      "line": 1239,
       "lang": "bash",
       "sha256": "301bb2593a5ea4b84ee15e4d2e4e4b40cd0e9c7ffa6e8aa6dfa50fd22ff8034a",
       "statements": 2,
@@ -208,21 +209,24 @@
         "lab-red: active as www-data",
         "lab-green: active as www-data",
         "lab-blue: active as www-data"
+      ],
+      "verify": [
+        "for n in $(seq 8); do . \"$__lp_out/b12s$n.sh\"; done; out=$(. \"$__lp_out/b13s1.sh\"); echo \"$out\"; test \"$(grep -c ': failed$' <<< \"$out\")\" = 3"
       ]
     },
     {
       "n": 17,
       "heading": "Task 5: It Works on the Second Try",
-      "line": 1252,
+      "line": 1255,
       "lang": "bash",
-      "sha256": "f2e3bb691b357ae91027a2822cd7d9e6af19ef65f32258a42ca7ccd4001f27d2",
-      "statements": 5,
+      "sha256": "d09eda40182d8c37edcb81dbf0ba9d02870bb26c6d34b7b6b51b944a5b99d4bb",
+      "statements": 7,
       "run": "required"
     },
     {
       "n": 18,
       "heading": "Task 5: It Works on the Second Try",
-      "line": 1278,
+      "line": 1283,
       "lang": "bash",
       "sha256": "f5df15c092cf1335a2f288b98b90913555d1b824569a05e79d0f0ce58e8bda40",
       "statements": 6,
@@ -230,12 +234,15 @@
       "expect_output": [
         "first start:  failed",
         "second start: active"
+      ],
+      "verify": [
+        "for n in $(seq 7); do . \"$__lp_out/b17s$n.sh\"; done; out=$(for n in $(seq 6); do . \"$__lp_out/b18s$n.sh\"; done); echo \"$out\"; grep -q 'first start:  failed' <<< \"$out\" && grep -q 'second start: active' <<< \"$out\""
       ]
     },
     {
       "n": 19,
       "heading": "Task 5: It Works on the Second Try",
-      "line": 1310,
+      "line": 1315,
       "lang": "bash",
       "sha256": "40f85c383dbfa59e46a5589355c9566f01185b530989d457b077caa399dd3ff0",
       "statements": 5,
@@ -248,7 +255,7 @@
     {
       "n": 20,
       "heading": "Task 5: It Works on the Second Try",
-      "line": 1334,
+      "line": 1339,
       "lang": "bash",
       "sha256": "3713c0949cc2df9886a02a37bc705c3d1419974e3ced94b578a2ff6134903ff6",
       "statements": 10,
@@ -261,7 +268,7 @@
     {
       "n": 21,
       "heading": "Task 5: It Works on the Second Try",
-      "line": 1349,
+      "line": 1354,
       "lang": "bash",
       "sha256": "479109ccbd4b2be09b0c42df954e4335920271bc7570c130c1628baa54c4daf6",
       "statements": 8,
@@ -274,7 +281,7 @@
     {
       "n": 22,
       "heading": "Task 6: Four Machines That You Cannot Log In To",
-      "line": 1366,
+      "line": 1371,
       "lang": "text",
       "sha256": "ec50d1027f7920b548554685034ed014f8b6f0b570fed2541dd9271e747f85eb",
       "run": "skip",
@@ -283,7 +290,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1430,
+      "line": 1435,
       "lang": "bash",
       "sha256": "c20a435460e2ec0007da501146ea7a5ae69753a70a89e214c3208563e5e1ef6d",
       "statements": 3,
@@ -293,14 +300,14 @@
       ],
       "verify": [
         "out=$(. \"$__lp_out/b23s3.sh\" 2>&1); echo \"$out\"; test \"$out\" = 'nothing to clean up'",
-        "sudo install -d \"$LAB\"; printf '[Service]\\nExecStart=/bin/true\\n' | sudo tee /etc/systemd/system/lab-red.service > /dev/null; sudo mkdir -p /etc/systemd/system/lab-app.service.d; . \"$__lp_out/b23s3.sh\"; ls -d \"$LAB\" /etc/systemd/system/lab-*; test $? -ne 0",
+        "sudo install -d \"$LAB\"; printf '[Service]\\nExecStart=/bin/true\\n' | sudo tee /etc/systemd/system/lab-red.service > /dev/null; sudo mkdir -p /etc/systemd/system/lab-app.service.d; . \"$__lp_out/b23s3.sh\"; ! ls -d \"$LAB\" /etc/systemd/system/lab-* 2> /dev/null | grep .",
         "printf '[Service]\\nExecStart=/bin/true\\n' | sudo tee /etc/systemd/system/lab-red.service > /dev/null; . \"$__lp_out/b23s3.sh\"; test -e /etc/systemd/system/lab-red.service; rc=$?; sudo rm /etc/systemd/system/lab-red.service; sudo systemctl daemon-reload; exit $rc"
       ]
     },
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1449,
+      "line": 1454,
       "lang": "bash",
       "sha256": "3c009f17b69539f3c0afe95bb35ed79bd6d498fbdac84ddf7f59ff9954ac8822",
       "statements": 1,
