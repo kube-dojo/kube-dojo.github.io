@@ -83,41 +83,44 @@ flowchart TD
 Claude Code relies on programmatic hooks and slash commands to align the language model with project practices. Hooks allow the execution of shell commands whenever the AI modifies a file, helping ensure formatting tools run consistently.
 
 ```json
-// ~/.config/claude-code/settings.json
 {
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Edit",
-        "command": "prettier --write $FILE_PATH"
-      }
-    ],
-    "PreCommit": [
-      {
-        "command": "npm run lint"
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path') && npx prettier --write --ignore-unknown \"$f\""
+          }
+        ]
       }
     ]
   }
 }
 ```
 
+This block belongs in `.claude/settings.json` in the project. Claude Code passes the details of each tool call to the hook as JSON on standard input, so the command reads the file path with `jq`. A check before every commit is a job for a Git pre-commit hook, which also covers commits that people make.
+
 The Model Context Protocol extends Claude Code's capabilities to interact with external databases and version control systems through auditable, isolated server processes.
 
 ```json
-// MCP server configuration
 {
   "mcpServers": {
     "database": {
-      "command": "mcp-postgres",
-      "args": ["postgresql://localhost/mydb"]
+      "command": "npx",
+      "args": ["-y", "@bytebase/dbhub@2.4.0", "--dsn", "${READONLY_DATABASE_URL}"]
     },
     "github": {
-      "command": "npx",
-      "args": ["-y", "@anthropic-ai/mcp-server-github"]
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
     }
   }
 }
 ```
+
+This block belongs in `.mcp.json` at the project root. It is safe to commit because Claude Code fills in the two environment variables when it reads the file. [DBHub](https://github.com/bytebase/dbhub) can also write to the database, so `READONLY_DATABASE_URL` must name a database user that has only read permission. Run `claude mcp list` to see whether both servers connect.
 
 Custom slash commands enable developers to encode repeatable project workflows directly into the agent's configuration, so the agent always operates within the team's established conventions.
 
@@ -159,8 +162,9 @@ claude
 # Non-interactive with prompt
 claude -p "explain this file" < src/main.py
 
-# With specific model
-claude --model claude-sonnet-4-20250514
+# With a specific model: the alias follows the current Sonnet version.
+# Use a full model ID instead when a script must stay on one version.
+claude --model sonnet
 ```
 
 ### Aider: Git-Native Pair Programming
@@ -226,12 +230,14 @@ Proceed? [y/n]
 
 Model flexibility is one of Aider's defining characteristics: it is fully model-agnostic, supporting both commercial API endpoints and locally hosted neural networks. This BYO-model architecture makes Aider a natural choice for teams that want to trade between frontier-model capability and local-model cost/privacy.
 
+> **Model snapshot, checked 2026-12-23.** The two hosted model IDs below are active on the [OpenAI](https://developers.openai.com/api/docs/deprecations) and [Anthropic](https://platform.claude.com/docs/en/about-claude/model-deprecations) lifecycle pages. Check those pages before you copy an ID into a script: a retired ID returns an error, not an older answer.
+
 ```bash
 # OpenAI
-$ aider --model gpt-5
+$ aider --model openai/gpt-6.2-sol
 
 # Anthropic
-$ aider --model claude-4.6-sonnet
+$ aider --model anthropic/claude-sonnet-5-6
 
 # Local models via Ollama
 $ aider --model ollama/deepseek-coder
@@ -240,68 +246,62 @@ $ aider --model ollama/deepseek-coder
 $ aider --openai-api-base http://localhost:8000/v1
 ```
 
+Both hosted models refuse a request that sets `temperature`, and Aider 0.86.2 sends `temperature=0` to any model it does not know. Naming the model is therefore not enough. A settings file in the repository, or in your home directory, turns the parameter off:
+
+```yaml
+# .aider.model.settings.yml
+- name: anthropic/claude-sonnet-5-6
+  edit_format: diff
+  use_temperature: false
+```
+
+Always name the model yourself. When you do not, Aider 0.86.2 chooses one from the API key it finds: `claude-sonnet-4-5` for Anthropic, which was retired on 2026-11-30, and `gpt-4o` for OpenAI, which shuts down on 2027-01-14.
+
 ```bash
-# Install
-pip install aider-chat
+# Install Aider with its own Python 3.12 (macOS and Linux)
+curl -LsSf https://aider.chat/install.sh | sh
+
+# Name the model once per shell instead of on every command
+export AIDER_MODEL=anthropic/claude-sonnet-5-6
 
 # Start with files
 aider src/main.py src/utils.py
-
-# With specific model
-aider --model gpt-5
 
 # Voice mode
 aider --voice
 ```
 
-### Goose: Extensible Toolkits
+### Goose: Extensible Through MCP
 
-Goose relies on a modular architecture to expand its capabilities. It uses Python-based toolkits to connect standard LLM reasoning to disparate enterprise systems.
+Goose is an open-source agent with a command-line client and a desktop app. Its core runs the agent loop, and [extensions](https://goose-docs.ai/docs/getting-started/using-extensions) give that loop its tools. Goose extensions are MCP servers, so an extension is not tied to Goose.
 
 ```mermaid
 flowchart TD
     subgraph Goose CLI
         Core[Core Agent Loop: plan -> execute -> observe]
-        subgraph Toolkits
-            Git[Git]
-            Shell[Shell]
-            Web[Web]
-            Custom[Custom]
+        subgraph Extensions [Extensions: MCP servers]
+            Dev[Built-in: developer]
+            Memory[External: memory server]
+            Custom[Your own MCP server]
         end
-        Core --> Toolkits
+        Core --> Extensions
     end
 ```
 
-Developers can define completely isolated Python classes that decorate internal logic with the `@tool` directive, exposing legacy systems directly to the autonomous agent.
-
-```python
-# Custom toolkit example
-from goose.toolkit import Toolkit, tool
-
-class DatabaseToolkit(Toolkit):
-    """Tools for database operations."""
-
-    @tool
-    def query(self, sql: str) -> str:
-        """Execute a SQL query and return results."""
-        return self.db.execute(sql)
-
-    @tool
-    def schema(self, table: str) -> str:
-        """Get the schema for a table."""
-        return self.db.get_schema(table)
-```
+To expose a legacy database to Goose, you put an MCP server in front of it that offers narrow tools such as "run this read-only query" and "show the schema of this table". Goose starts the server with the session, and the same server works in Claude Code or any other MCP client.
 
 ```bash
-# Install
-pip install goose-ai
+# Install the CLI (macOS, Linux); the installer then asks for a provider and a model
+curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash
 
-# Start session
-goose session start
+# Start a session with the built-in shell and file tools
+goose session --with-builtin developer
 
-# With specific toolkit
-goose session start --toolkit developer github
+# Add an external MCP server for this session and name it "memory" (needs Node.js)
+goose session --with-extension "memory:npx -y @modelcontextprotocol/server-memory"
 ```
+
+> **Do not install Goose with `pip`.** Older tutorials use `pip install goose-ai`. The project no longer publishes that package. The name on PyPI now belongs to an [unrelated upload from May 2026](https://pypi.org/project/goose-ai/). An abandoned package name can be claimed by anyone, so check the project's own install page before you run an old command.
 
 ### OpenAI Codex CLI
 
@@ -337,10 +337,10 @@ Evaluating which agent to deploy depends on the engineering environment's constr
 |---------|-------------|-------|-------|
 | **Git Integration** | Manual commits | Auto-commits | Manual |
 | **Multi-file Editing** | Yes | Yes | Yes |
-| **Extensibility** | MCP servers | Limited | Toolkits |
+| **Extensibility** | MCP servers | Limited | MCP servers |
 | **Voice Input** | No | Yes | No |
 | **Model Support** | Claude only | Multi-model (BYO) | Multi-model |
-| **Custom Commands** | Slash commands | Limited | Toolkits |
+| **Custom Commands** | Slash commands | Limited | Recipes, slash commands |
 | **Project Context** | CLAUDE.md | .aider files | Config |
 | **IDE Integration** | Yes (plugins) | No | No |
 | **Open Source** | No | Yes | Yes |
@@ -354,7 +354,7 @@ When assessing financial impact, the underlying cost of API tokens must be balan
 | Manual coding | $0 (just salary) | Learning, interviews |
 | GitHub Copilot | $19/month | Autocomplete, snippets |
 | Cursor Pro | $20/month | IDE-centric workflows |
-| Aider + gpt-5 | ~$30-100/month API | Git-native development |
+| Aider + OpenAI model | ~$30-100/month API | Git-native development |
 | Aider + Claude | ~$20-80/month API | Complex reasoning |
 | Claude Code | ~$50-200/month API | Multi-step automation |
 | Aider + Local (Ollama) | $0-5/month | Privacy, offline, cost savings |
@@ -371,7 +371,7 @@ With six active CLI agents in the landscape — and the autonomy frontier adding
 
 **Git integration depth.** If your workflow depends on clean, auditable commit histories with AI-authored changes clearly attributed, Aider's auto-commit model is a significant advantage. It ensures every AI edit is captured as an atomic commit with a descriptive message, making it trivial to review, revert, or bisect AI-authored changes. Claude Code and Goose leave commit management to the developer, which provides more control but requires more discipline. For solo developers or small teams comfortable with git, manual commits are fine. For larger teams or regulated environments where every change must be traceable to a specific prompt and model version, Aider's git integration is closer to a requirement than a preference.
 
-**Extensibility model.** Claude Code uses MCP, an open protocol with a growing ecosystem of community servers. Goose uses Python-based toolkits that are easy to write but specific to Goose. Codex CLI and Gemini CLI have their own extension mechanisms. If your environment includes custom internal services — a proprietary database, an in-house deployment API, a legacy logging system — the ease of connecting the agent to those services may be the deciding factor. MCP's open-standard design means an MCP server you write for Claude Code can theoretically be reused by any MCP-compatible client. A Goose toolkit is Goose-specific. Weigh the long-term maintenance cost of custom integrations against the short-term ease of writing them.
+**Extensibility model.** Claude Code uses MCP, an open protocol with a growing ecosystem of community servers. Goose uses MCP too: its extensions are MCP servers. Codex CLI and Gemini CLI have their own extension mechanisms. If your environment includes custom internal services — a proprietary database, an in-house deployment API, a legacy logging system — the ease of connecting the agent to those services may be the deciding factor. MCP's open-standard design means an MCP server you write for Claude Code can be reused by Goose and by any other MCP-compatible client. An integration written against one tool's private plugin interface stays with that tool. Weigh the long-term maintenance cost of custom integrations against the short-term ease of writing them.
 
 **Operational environment.** If you deploy agents in CI pipelines (GitHub Actions, GitLab CI, Jenkins), the agent must support fully non-interactive, exit-coded execution. Claude Code's `-p` flag, Aider's `--yes` flag, and Copilot CLI's autopilot mode all provide this, but each has different behavior around error handling, retry, and output formatting. Test the agent in your actual CI environment — not just on your laptop — before committing to it for pipeline automation. A tool that works beautifully in an interactive terminal may behave differently when stdin is a pipe and no TTY is attached.
 
@@ -692,9 +692,9 @@ The auto-update mechanism was left on its default `latest` channel, which causes
 </details>
 
 <details>
-<summary>5. A critical production database is displaying unexpected query latency. You instruct an AI agent to analyze the schema, but it hallucinates table names because it lacks real-time database access. Why is configuring the Model Context Protocol (MCP) with <code>mcp-postgres</code> a more secure architectural choice to solve this than installing a custom community plugin into the agent?</summary>
+<summary>5. A critical production database is displaying unexpected query latency. You instruct an AI agent to analyze the schema, but it hallucinates table names because it lacks real-time database access. Why is configuring the Model Context Protocol (MCP) with a PostgreSQL MCP server a more secure architectural choice to solve this than installing a custom community plugin into the agent?</summary>
 
-MCP standardizes the connection mechanism as a discrete external server process rather than embedding database access logic directly inside the agent's execution environment. This separation of concerns means the MCP server process can be granted narrowly scoped, read-only database credentials without those credentials ever being embedded in agent configuration files or accessible to the agent's core memory space. A custom community plugin, by contrast, typically executes arbitrary code within the agent process itself, expanding the attack surface: a malicious or buggy plugin can exfiltrate credentials, execute unintended writes, or escalate privileges. MCP servers are also independently auditable and replaceable — you can swap `mcp-postgres` for an internal hardened implementation without modifying the agent configuration. The protocol's open standard design means integrations can be reviewed, version-pinned, and patched independently of the agent release cycle, which is essential in regulated production environments where all data access paths must be documented and approved.
+MCP standardizes the connection mechanism as a discrete external server process rather than embedding database access logic directly inside the agent's execution environment. This separation of concerns means the MCP server process can be granted narrowly scoped, read-only database credentials without those credentials ever being embedded in agent configuration files or accessible to the agent's core memory space. A custom community plugin, by contrast, typically executes arbitrary code within the agent process itself, expanding the attack surface: a malicious or buggy plugin can exfiltrate credentials, execute unintended writes, or escalate privileges. MCP servers are also independently auditable and replaceable — you can swap a public PostgreSQL server for an internal hardened implementation without modifying the agent configuration. The protocol's open standard design means integrations can be reviewed, version-pinned, and patched independently of the agent release cycle, which is essential in regulated production environments where all data access paths must be documented and approved.
 </details>
 
 <details>
@@ -719,15 +719,17 @@ The three dimensions are **capability, cost, and safety** — the autonomy × co
 
 ## Hands-On Practice
 
-> **Lab Prerequisites — API Key Required**: Aider (used in Tasks 2 and 4) requires an active LLM API key. Before starting, export one of the following in your shell:
+> **Lab Prerequisites — API Key Required**: Aider (used in Tasks 2 and 4) calls a paid LLM API. The lab makes a handful of short requests. In the shell you will use for the whole lab, export the key **and** the model for one provider:
 > ```bash
 > export ANTHROPIC_API_KEY="sk-ant-..."
+> export AIDER_MODEL=anthropic/claude-sonnet-5-6
 > # OR
 > export OPENAI_API_KEY="sk-..."
+> export AIDER_MODEL=openai/gpt-6.2-sol
 > ```
-> Without this, both Aider invocations fail immediately with an authentication error. If you do not have a key, register at https://console.anthropic.com (Anthropic) or https://platform.openai.com (OpenAI) before proceeding.
+> `AIDER_MODEL` is the only place where the lab names a model. When that model is retired, change this line. If you do not have a key, register at https://platform.claude.com (Anthropic) or https://platform.openai.com (OpenAI) before proceeding.
 
-This comprehensive lab will walk you through the fundamental mechanics of utilizing CLI coding agents programmatically. You must execute these commands sequentially. Ensure you have Python installed in your local environment.
+This comprehensive lab will walk you through the fundamental mechanics of utilizing CLI coding agents programmatically. You must execute these commands sequentially, in one Bash shell on Linux or macOS. You need `git`, `curl` and Python 3 with its `venv` module; on Ubuntu, `sudo apt install git curl python3-venv` provides them.
 
 ### Task 1: Environment Preparation and Initialization
 
@@ -764,20 +766,28 @@ Run `git status` to confirm the working tree is completely clean and `user_servi
 
 ### Task 2: Automated Refactoring with Aider
 
-Now we put the CLI agent to work. Install Aider via pip and direct it at `user_service.py` with a specific, unambiguous refactoring prompt. The instruction asks Aider to convert the procedural function into a `User` dataclass with an email validator method and an age-based status property — a non-trivial structural transformation that exercises the agent's ability to reason about class design, data validation, and backward compatibility. The `--yes` flag tells Aider to proceed without asking for confirmation at each step, making the workflow suitable for scripted automation.
+Now we put the CLI agent to work. Install Aider, tell it how to call your model, and direct it at `user_service.py` with a specific, unambiguous refactoring prompt. The instruction asks Aider to convert the procedural function into a `User` dataclass with an email validator method and an age-based status property — a non-trivial structural transformation that exercises the agent's ability to reason about class design, data validation, and backward compatibility. The `--yes` flag tells Aider to proceed without asking for confirmation at each step, making the workflow suitable for scripted automation.
 
 ```bash
-# Install the agent via pip
-pip install aider-chat
+# Install the agent with its own Python 3.12, then make it visible in this shell
+curl -LsSf https://aider.chat/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+
+# Current models refuse the temperature setting that Aider sends by default
+cat << EOF > .aider.model.settings.yml
+- name: $AIDER_MODEL
+  edit_format: diff
+  use_temperature: false
+EOF
 
 # Execute the agent, passing the target file and the instruction
-aider --yes user_service.py --message "Convert this functional script into a User dataclass with an explicit email validator method. Retain the age logic as a property."
+aider --yes user_service.py --message "Convert this functional script into a User dataclass with the fields email and age and an explicit email validator method. Retain the age logic as a property called status."
 ```
 
 <details>
 <summary>Checkpoint Verification</summary>
 
-Run `git log -n 1`. You will see that Aider automatically generated a semantic commit message detailing the exact structural modifications it applied to the codebase. Execute `cat user_service.py` to observe the generated dataclass.
+Run `git log -n 1`. You will see that Aider automatically generated a semantic commit message detailing the exact structural modifications it applied to the codebase. Execute `cat user_service.py` to observe the generated dataclass. If the log still shows only your initial commit, read Aider's last lines: an authentication error points to the key, `model_not_found` to `AIDER_MODEL`, and an unsupported `temperature` to the settings file.
 
 </details>
 
@@ -796,7 +806,9 @@ def test_minor_user():
     assert u.status == "Minor"
 EOF
 
-# Install testing dependencies
+# Install the test runner in a virtual environment outside the repository
+python3 -m venv /tmp/cli-agent-venv
+source /tmp/cli-agent-venv/bin/activate
 pip install pytest
 
 # Run the test suite
@@ -847,6 +859,14 @@ The shell script will execute pytest, identify the failure code, trigger Aider, 
 - [ ] The git history accurately reflects autonomous commit messages.
 - [ ] The `smart-fix.sh` script successfully routed standard output errors into the agent's context window.
 
+When you are done, remove the two directories that the lab created. Aider stays installed; `uv tool uninstall aider-chat` removes it.
+
+```bash
+deactivate
+cd ~
+rm -rf /tmp/cli-agent-lab /tmp/cli-agent-venv
+```
+
 ---
 
 ## Deliverables
@@ -873,7 +893,7 @@ If you can explain why this distinction matters and how the BYO-model architectu
 
 - [Claude Code Documentation](https://docs.anthropic.com/claude-code)
 - [Aider Documentation](https://aider.chat/docs)
-- [Goose GitHub Repository](https://github.com/block/goose)
+- [Goose GitHub Repository](https://github.com/aaif-goose/goose)
 - [Codex CLI GitHub Repository](https://github.com/openai/codex)
 - [Gemini CLI GitHub Repository](https://github.com/google-gemini/gemini-cli)
 - Copilot CLI Documentation
@@ -895,6 +915,13 @@ Continue to [Module 1.7: AI-Powered Code Generation](/ai-ml-engineering/ai-nativ
 
 - [Claude Code Product Page](https://www.anthropic.com/claude-code) — Current high-level positioning, capabilities, and pricing context for Claude Code.
 - [Aider GitHub Repository](https://github.com/Aider-AI/aider) — Best upstream reference for Aider's current feature set, install guidance, and Git-native workflow.
+- [Aider: Advanced model settings](https://aider.chat/docs/config/adv-model-settings.html) — Location and fields of `.aider.model.settings.yml`, including `use_temperature`.
+- [GPT-6.2 API and model parameters](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra#update-api-and-model-parameters) — Lists `temperature` as unsupported.
+- [Claude Sonnet 5.6: sampling parameters](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide#sampling-parameters) — States that `temperature` returns an error.
+- [Claude Code: model configuration](https://code.claude.com/docs/en/model-config) — Model aliases and what each one resolves to.
+- [Claude Code: hooks guide](https://code.claude.com/docs/en/hooks-guide) — Settings file, matcher and input format of the formatting hook.
+- [Claude Code: MCP](https://code.claude.com/docs/en/mcp) — `.mcp.json` format, variable expansion, and the GitHub and PostgreSQL examples.
+- [Goose: CLI commands](https://goose-docs.ai/docs/guides/goose-cli-commands) — Session flags for built-in and external extensions.
 - [Gemini CLI GitHub Repository](https://github.com/google-gemini/gemini-cli) — Documents current installation methods, release channels, licensing, and command-line behavior.
 - [OpenAI Codex Repository](https://github.com/openai/codex) — Provides the maintained Codex CLI README, release artifacts, and license information.
 - [Hermes Agent](https://hermes-agent.nousresearch.com/) — Open-source autonomous/persistent agent; model-agnostic BYO architecture.
