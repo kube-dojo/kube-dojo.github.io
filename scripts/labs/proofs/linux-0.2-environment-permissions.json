@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.2-environment-permissions.md",
-  "page_sha256": "6712aa6ca879112aaa325de1bb58e522aa75d6111456d8d709a7efc785bee8b3",
+  "page_sha256": "b3a8223283474b09e7cd2b51eeb30b6f9102ad9e850800aede0d4a3d272ceb21",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -367,14 +367,15 @@
       "heading": "Cleanup",
       "line": 978,
       "lang": "bash",
-      "sha256": "bb1f4ba0b0c459c78eabcc1b4f9b4e0b12e2625dd1fdeefd2ad1f0293311ea3c",
-      "statements": 2,
+      "sha256": "678e98ace20b82e4b4c8f9f74efb7c6dfbc5a9d7cdf792357c7de1f29c5a4a3e",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "the lab alias is gone\n"
       ],
       "verify": [
         "! grep -q 'kubedojo lab' ~/.bashrc",
+        "bash -n ~/.bashrc",
         "! bash -ic 'type k'"
       ]
     }

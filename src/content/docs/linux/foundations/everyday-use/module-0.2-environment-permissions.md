@@ -703,7 +703,7 @@ printenv PROJECT_NAME
 
 ### Task 2: Make a Shortcut Permanent
 
-**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Add the alias to `~/.bashrc`, on a line of its own that ends with the comment `# kubedojo lab`. The comment changes nothing for Bash. It lets the cleanup find this line and leave all others alone.
+**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Add the alias at the end of `~/.bashrc`, on a line of its own that starts with `alias` and ends with the comment `# kubedojo lab`. The comment changes nothing for Bash. It lets the cleanup find this line and leave all others alone.
 
 Then find out whether the shell you are typing in knows `k` too. If it does not, change that without opening a new terminal.
 
@@ -975,13 +975,14 @@ The `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot em
 The second block removes the alias from Task 2. Run it when you have finished the whole exercise:
 
 ```bash
-sed -E -i --follow-symlinks "/^\s*alias\s+k=(['\"]?)kubectl\1\s*#\s*kubedojo lab\s*$/d" ~/.bashrc
-grep 'kubedojo lab' ~/.bashrc || echo "the lab alias is gone"
+if sed -E -i --follow-symlinks "/^alias\s+k=(['\"]?)kubectl\1\s*#\s*kubedojo lab\s*$/d" ~/.bashrc; then
+  grep 'kubedojo lab' ~/.bashrc || echo "the lab alias is gone"
+fi
 ```
 
-`sed` deletes a line only if it holds this alias, with or without quotes, and the comment, and nothing else. Spaces and tabs between them make no difference. An alias `k` of your own stays. So does an empty line in front of the deleted one, which does no harm. It is safe to run the block twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
+`sed` deletes a line only if it starts with this alias, with or without quotes, and holds the comment and nothing else. Spaces and tabs between the two make no difference. An alias `k` of your own stays. So does an empty line in front of the deleted one, which does no harm. It is safe to run the block twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
 
-If the second command prints a line instead of `the lab alias is gone`, that line holds something else too. Remove only the lab part of it in an editor.
+The block should print `the lab alias is gone`. If it prints a line of your file instead, that line is indented or holds something else too, so look at the lines around it and remove only the lab part in an editor. If it prints an error, the alias may still be there: fix the cause and run the block again.
 
 Then open a new terminal, which starts without the alias, the changed `PATH` and the exported variables.
 
