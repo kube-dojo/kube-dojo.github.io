@@ -536,6 +536,7 @@ metadata:
   name: ml-training-cluster
 spec:
   rayVersion: '2.61.0'  # must match the Ray version in the images
+  enableInTreeAutoscaling: true  # without it, the number of workers stays at replicas
 
   headGroupSpec:
     rayStartParams:
@@ -543,6 +544,8 @@ spec:
       num-cpus: '0'  # Head doesn't run tasks
     template:
       spec:
+        securityContext:
+          fsGroup: 100  # the group of the ray user in the image
         containers:
           - name: ray-head
             image: registry.example.com/ml/ray-train:2.61.0  # placeholder: your own image, see below
@@ -550,6 +553,13 @@ spec:
               requests:
                 cpu: 4
                 memory: 8Gi
+            volumeMounts:
+              - name: shared
+                mountPath: /mnt/shared
+        volumes:
+          - name: shared
+            persistentVolumeClaim:
+              claimName: ray-shared  # ReadWriteMany, see below
 
   workerGroupSpecs:
     - groupName: gpu-workers
@@ -560,12 +570,23 @@ spec:
         num-gpus: '1'
       template:
         spec:
+          securityContext:
+            fsGroup: 100
           containers:
             - name: ray-worker
               image: registry.example.com/ml/ray-train:2.61.0  # the same image as the head
               resources:
                 limits:
+                  cpu: 8
+                  memory: 32Gi
                   nvidia.com/gpu: 1
+              volumeMounts:
+                - name: shared
+                  mountPath: /mnt/shared
+          volumes:
+            - name: shared
+              persistentVolumeClaim:
+                claimName: ray-shared
           nodeSelector:
             cloud.google.com/gke-accelerator: nvidia-tesla-a100
 ```
@@ -581,6 +602,8 @@ RUN pip install --no-cache-dir torch==2.14.1 torchvision==0.29.1 \
 Name the CUDA version in both lines. The `-gpu` tag is an alias, and in this release it means CUDA 12.1. A plain `pip install torch` takes the newest CUDA build instead, which can need a newer driver than your nodes have.
 
 Keep the Ray version and the Python version the same in every image of one cluster. KubeRay sets a lower limit as well: [versions 1.3 and later support Ray 2.38.0 and later](https://docs.ray.io/en/latest/cluster/kubernetes/user-guides/upgrade-guide.html).
+
+The head and the workers also share one volume, because Ray Train writes its checkpoints to a path that every node can reach. Create the claim `ray-shared` before you apply the cluster, with the access mode `ReadWriteMany` and a StorageClass of your platform that supports it, such as one backed by NFS. Without the claim, all Pods stay `Pending`. If you have a bucket instead, leave the volumes out and give Ray Train the bucket URI.
 
 The cluster starts with 4 GPU workers but [can autoscale up to 16 based on demand](https://github.com/ray-project/kuberay). When you submit a job that requires more workers than are available, the autoscaler spins up additional workers. When jobs finish and workers become idle, it scales back down to save costs.
 
@@ -627,7 +650,7 @@ def train_loop_per_worker():
         transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))  # CIFAR-10 is 3-channel RGB
     ])
     train_dataset = datasets.CIFAR10(
-        root="/data", train=True, download=True, transform=transform
+        root="/tmp/cifar10", train=True, download=True, transform=transform
     )
     train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
     train_loader = train.torch.prepare_data_loader(train_loader)
@@ -665,7 +688,7 @@ trainer = TorchTrainer(
         use_gpu=True,
         resources_per_worker={"CPU": 8, "GPU": 1}
     ),
-    # Every node must be able to reach this path: a shared volume or a bucket URI
+    # The shared volume of the cluster above; a bucket URI works too
     run_config=RunConfig(storage_path="/mnt/shared/ray-results"),
 )
 
@@ -724,7 +747,8 @@ analysis = tune.run(
     mode="max",
     scheduler=scheduler,
     resources_per_trial={"cpu": 4, "gpu": 1},
-    max_concurrent_trials=8
+    max_concurrent_trials=8,
+    storage_path="/mnt/shared/ray-results",  # shared by all nodes, as for Ray Train
 )
 
 print(f"Best config: {analysis.best_config}")
@@ -1122,7 +1146,7 @@ print('Ray cluster verified successfully.')
 
 The output ends with `Ray cluster verified successfully.` If the wait runs into its timeout, run `kubectl get pods` and `kubectl describe pod` on the Pod that is not ready: `ImagePullBackOff` points to the image tag, and `Pending` to missing CPU or memory.
 
-The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. For GPU-accelerated training (as shown in the architecture section), use the image from that section and add its `nodeSelector` and GPU resource limits.
+The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. This small cluster is a test of the operator, not a place for the training example above: that one asks for four workers with 8 CPUs and one GPU each. Use the `ml-training-cluster` manifest from the architecture section for it.
 
 Remove the cluster and the operator when you are done:
 
