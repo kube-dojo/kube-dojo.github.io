@@ -91,7 +91,7 @@ You will often see `getent hosts` instead. It uses [an older function](https://m
 10.0.0.50       database.internal  database
 ```
 
-An entry works at once and on this machine only. That is useful for a test or an emergency. It is dangerous afterwards, because it has no expiry date. When the DNS record changes, this machine keeps the old address, and nobody sees a failed query, because there is no query. If you add an entry, write down who removes it and when.
+An entry works on this machine only, and within a few seconds. That is useful for a test or an emergency. It is dangerous afterwards, because it has no expiry date. When the DNS record changes, this machine keeps the old address, and nobody sees a failed query, because there is no query. If you add an entry, write down who removes it and when.
 
 > **Pause and predict:** `/etc/hosts` on an application server contains `10.0.0.150 legacy-api.example.com`. The DNS record now says `10.0.0.151`. The `hosts` line is `files dns`. An engineer restarts the application, and then restarts the DNS server. Which address does the application use after that?
 
@@ -241,12 +241,13 @@ example.com.		101	IN	A	104.20.23.154
 ;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
 ```
 
-Four parts carry the evidence:
+These parts carry the evidence:
 
 - **`status`** says what kind of answer this is. See the next table.
 - **`101`** is the TTL: how many more seconds this answer may be kept. Run the command again after two seconds. If the number has gone down, the answer comes from a cache.
 - **`SERVER`** says who answered. Here it is the local service, not the server of the network.
 - **`(UDP)`** is the transport. If an answer is too big for UDP, the server marks it as cut off, and [the client repeats the question over TCP](https://www.rfc-editor.org/rfc/rfc7766.html). A firewall that lets only UDP port 53 pass breaks exactly the big answers.
+- A line with **`CNAME`**, not in this example, means that the name is an alias. The next lines show where it leads. Each step has its own TTL and often another owner, so find the first step that is wrong.
 
 | What `dig` shows | Meaning | What a program reports |
 |---|---|---|
@@ -277,7 +278,7 @@ Go through the stations. Each step has a question, and the answer decides the ne
 1. **What does the program get?** `getent ahosts reports.corp.example` prints `10.0.0.150`. The system lookup is wrong, so the fault is not inside the program.
 2. **What does the published record say?** `dig @10.0.0.2 reports.corp.example`, sent to the DNS server of the network, prints `10.0.0.151`. The DNS team is right.
 3. **What did the first `dig` ask?** Its last lines say `SERVER: 127.0.0.53`. It asked the local service. So the old address sits on this machine: in the cache or in `/etc/hosts`.
-4. **Which of the two?** The TTL is 60 seconds and hours have passed, so a cache is unlikely. `resolvectl query reports.corp.example` ends with a line `Data from:`. For the cache it says `cache`. Here it says `synthetic`, which means that the service made the answer itself. `grep reports /etc/hosts` shows the line that somebody added for a test.
+4. **Which of the two?** The TTL is 60 seconds and hours have passed, so a cache is unlikely. `resolvectl query reports.corp.example` ends with a line `Data from:`. For the cache it says `cache`. Here it says `synthetic`, which means that the service made the answer itself. Plain `dig` has a second clue: for such an answer it shows a TTL of 0. `grep reports /etc/hosts` shows the line that somebody added for a test.
 
 The repair is to delete that line. A flush of the cache would have changed nothing, and a ticket for the DNS team would have cost a day. Note what found the fault: not one clever command, but two answers to the same question from two different stations.
 
@@ -382,7 +383,7 @@ spec:
 
 ### Pattern: Ask the Same Question at Two Stations
 
-Compare `getent ahosts` with `dig @SERVER`, where `SERVER` is the DNS server of your network. If both agree, DNS is not your problem. If they differ, the fault is on this machine. This works for hosts, containers and Pods, and it takes ten seconds.
+Compare `getent ahosts` with `dig @SERVER`, where `SERVER` is the DNS server of your network. If they differ, the fault is on this machine. If both show the same wrong address, look at the server and the record. If both show the right one, look at the program. This works for hosts, containers and Pods.
 
 ### Pattern: Test Where It Fails
 
