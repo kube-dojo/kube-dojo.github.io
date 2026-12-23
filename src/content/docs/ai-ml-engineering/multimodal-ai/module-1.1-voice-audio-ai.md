@@ -204,7 +204,7 @@ sf.write("clean_audio.wav", clean_audio, sample_rate)
 Voice activity detection decides where speech starts and ends. This is one of the highest-leverage pieces of a voice assistant because it controls turn-taking. If VAD is too aggressive, the assistant cuts users off during natural pauses. If VAD is too permissive, it waits through silence and feels slow. The correct threshold depends on language, microphone quality, room noise, and conversation style.
 
 ```python
-import webrtcvad
+import webrtcvad  # pip install webrtcvad-wheels
 
 vad = webrtcvad.Vad(2)
 
@@ -634,7 +634,7 @@ class VoiceAssistant:
     def __init__(self) -> None:
         self.client = OpenAI()
         self.polly = boto3.client("polly")
-        self.whisper = WhisperModel("base", device="cuda", compute_type="float16")
+        self.whisper = WhisperModel("base", device="auto", compute_type="int8")
         self.conversation_history: list[dict[str, str]] = []
 
     def record_audio(self, duration: float = 5.0) -> np.ndarray:
@@ -694,11 +694,13 @@ class VoiceAssistant:
             audio_file.write(response["AudioStream"].read())
             output_path = Path(audio_file.name)
 
-        subprocess.run(
-            ["ffplay", "-nodisp", "-autoexit", "-loglevel", "error", str(output_path)],
-            check=True,
-        )
-        output_path.unlink(missing_ok=True)
+        try:
+            subprocess.run(
+                ["ffplay", "-nodisp", "-autoexit", "-loglevel", "error", str(output_path)],
+                check=True,
+            )
+        finally:
+            output_path.unlink(missing_ok=True)
 
     def conversation_loop(self) -> None:
         print("Voice Assistant ready. Press Ctrl+C to exit.")
@@ -982,10 +984,10 @@ async def transcribe(file: UploadFile = File(...)) -> dict:
         temp_path.unlink(missing_ok=True)
 ```
 
-Build the container with CUDA-compatible dependencies and the serving package installed. The exact base image depends on your GPU drivers and organization standards, but the important point is to make the runtime explicit. A container that works on a laptop CPU is not proof that it will use GPU correctly in a cluster.
+Build the container with CUDA-compatible dependencies and the serving package installed. The exact base image depends on your GPU drivers and organization standards, but the important point is to make the runtime explicit. Take a variant with `cudnn` in its name: faster-whisper [needs cuBLAS and cuDNN 9](https://github.com/SYSTRAN/faster-whisper#gpu) on a GPU, and the plain `runtime` image has no cuDNN. A container that works on a laptop CPU is not proof that it will use GPU correctly in a cluster.
 
 ```dockerfile
-FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
 
 WORKDIR /app
 
@@ -1330,7 +1332,7 @@ Now that your AI can hear and speak, the next module adds visual perception. You
 - [kubernetes.io: scheduling gpus](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/) — The Kubernetes GPU scheduling docs explicitly describe stable GPU support via device plugins and schedulable resources such as `nvidia.com/gpu`.
 - [OpenAI Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations) — Official Realtime API guide for sessions, WebRTC/WebSocket transport, function calling, and interruption/truncation behavior.
 - [OpenAI Realtime costs](https://platform.openai.com/docs/guides/realtime-costs) — Official cost and usage guide for Realtime API token accrual, including audio token timing and transcription session economics.
-- [OpenAI Realtime pricing table](https://platform.openai.com/docs/pricing/) — Official model pricing table for Realtime audio/text outputs and related models.
+- [OpenAI Realtime pricing table](https://developers.openai.com/api/docs/pricing) — Official model pricing table for Realtime audio/text outputs and related models.
 - [GPT-4o Realtime model](https://developers.openai.com/api/docs/models/gpt-4o-realtime-preview) — Official model definition for GPT-4o Realtime speech-to-speech baseline.
 - [gpt-realtime model](https://developers.openai.com/api/docs/models/gpt-realtime) — Current Realtime model family details and multimodal audio pricing context.
 - [ibm.com: voice recognition](https://www.ibm.com/history/voice-recognition) — IBM's history page explicitly calls Shoebox the world's first speech-recognition system and lists ten digits plus six command words.

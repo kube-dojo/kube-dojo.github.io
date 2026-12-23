@@ -40,7 +40,7 @@ Think of Kubernetes as the operating system for your cluster. You would not writ
 
 Work on ML technical debt helped popularize the idea that production ML systems require substantial supporting infrastructure beyond model code alone. The ML platform layer tracks artifacts such as datasets, model checkpoints, and evaluation metrics. It coordinates distributed training across multiple machines. It manages model versioning and A/B testing. It optimizes GPU inference through batching and compiled runtimes. This creates a three-layer architecture: cloud infrastructure (VMs, GPUs, storage), Kubernetes (container orchestration and scheduling), and ML platform tools (Kubeflow, KServe, Ray, Triton). Each layer handles its own concerns, and each builds on the layer below.
 
-> **Landscape snapshot — as of 2026-06. Verify against vendor docs before relying on specifics.** KServe install manifests reference release tags such as `v0.12.0`; Ray examples in this module use the `2.9.0` image family; Kubeflow component versions vary by distribution. GPU driver versions, cloud accelerator SKUs, and managed Kubeflow offerings change frequently—treat version pins in YAML as illustrations, not guarantees.
+> **Landscape snapshot — as of 2026-06. Verify against vendor docs before relying on specifics.** KServe install manifests reference release tags such as `v0.12.0`; Ray examples in this module use Ray `2.61.0` with KubeRay `1.8.0` (checked 2026-12-23); Kubeflow component versions vary by distribution. GPU driver versions, cloud accelerator SKUs, and managed Kubeflow offerings change frequently—treat version pins in YAML as illustrations, not guarantees.
 
 ---
 
@@ -535,7 +535,7 @@ kind: RayCluster
 metadata:
   name: ml-training-cluster
 spec:
-  rayVersion: '2.9.0'
+  rayVersion: '2.61.0'  # must match the Ray version in the images
 
   headGroupSpec:
     rayStartParams:
@@ -545,7 +545,7 @@ spec:
       spec:
         containers:
           - name: ray-head
-            image: rayproject/ray-ml:2.9.0-py310-gpu
+            image: rayproject/ray:2.61.0-py312
             resources:
               requests:
                 cpu: 4
@@ -562,13 +562,22 @@ spec:
         spec:
           containers:
             - name: ray-worker
-              image: rayproject/ray-ml:2.9.0-py310-gpu
+              image: registry.example.com/ml/ray-train:2.61.0  # placeholder: your own image, see below
               resources:
                 limits:
                   nvidia.com/gpu: 1
           nodeSelector:
             cloud.google.com/gke-accelerator: nvidia-tesla-a100
 ```
+
+The workers need an image that you build. The official `rayproject/ray` images contain Ray but no training framework. Older tutorials use `rayproject/ray-ml`, which did include one, but [Ray no longer publishes it](https://docs.ray.io/en/latest/ray-overview/installation.html) and the tag that this page used before cannot be pulled. Two lines are enough:
+
+```dockerfile
+FROM rayproject/ray:2.61.0-py312-gpu
+RUN pip install --no-cache-dir torch torchvision
+```
+
+Keep the Ray version and the Python version the same in every image of one cluster. KubeRay sets a lower limit as well: [versions 1.3 and later support Ray 2.38.0 and later](https://docs.ray.io/en/latest/cluster/kubernetes/user-guides/upgrade-guide.html).
 
 The cluster starts with 4 GPU workers but [can autoscale up to 16 based on demand](https://github.com/ray-project/kuberay). When you submit a job that requires more workers than are available, the autoscaler spins up additional workers. When jobs finish and workers become idle, it scales back down to save costs.
 
@@ -579,12 +588,15 @@ Distributed training is notoriously complex. You need to understand concepts lik
 Ray Train abstracts all of this. You write a normal training function, and Ray handles distribution. Here's a PyTorch example:
 
 ```python
-import ray
+import os
+import tempfile
+
 from ray import train
+from ray.train import Checkpoint, RunConfig, ScalingConfig
 from ray.train.torch import TorchTrainer
-from ray.train import ScalingConfig
 import torch
 import torch.nn as nn
+from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
 def train_loop_per_worker():
@@ -632,8 +644,14 @@ def train_loop_per_worker():
             optimizer.step()
             total_loss += loss.item()
 
-        # Report metrics to Ray
-        train.report({"epoch": epoch, "loss": total_loss / len(train_loader)})
+        # Report metrics from every worker; only the first one attaches a checkpoint
+        metrics = {"epoch": epoch, "loss": total_loss / len(train_loader)}
+        with tempfile.TemporaryDirectory() as tmp:
+            checkpoint = None
+            if rank == 0:
+                torch.save(model.state_dict(), os.path.join(tmp, "model.pt"))
+                checkpoint = Checkpoint.from_directory(tmp)
+            train.report(metrics, checkpoint=checkpoint)
 
 
 # Configure and run training
@@ -643,7 +661,9 @@ trainer = TorchTrainer(
         num_workers=4,
         use_gpu=True,
         resources_per_worker={"CPU": 8, "GPU": 1}
-    )
+    ),
+    # Every node must be able to reach this path: a shared volume or a bucket URI
+    run_config=RunConfig(storage_path="/mnt/shared/ray-results"),
 )
 
 result = trainer.fit()
@@ -652,16 +672,18 @@ print(f"Training complete! Final loss: {result.metrics['loss']:.4f}")
 
 The magic is in `train.torch.prepare_model` and `train.torch.prepare_data_loader`. These functions wrap your model in PyTorch's DistributedDataParallel and configure the data loader to shard data correctly across workers. Your training code looks almost identical to single-GPU training, but it runs across 4 GPUs (or 40, or 400—just change `num_workers`).
 
-Ray Train also handles fault tolerance. If a worker dies mid-training, Ray restarts it and resumes from the last checkpoint. For long-running training jobs, this is essential—you don't want to lose days of training because one machine had a hardware failure.
+The checkpoint has two jobs. In Ray 2.61, `result.metrics` stays empty when no report carries a checkpoint. Recovery also needs one. With `FailureConfig(max_failures=3)` in the `RunConfig`, Ray restarts the workers after a failure, and your training function continues from the last checkpoint if it loads the one that `train.get_checkpoint()` returns. For long-running training jobs, this is essential—you don't want to lose days of training because one machine had a hardware failure.
 
 ### Ray Tune: Hyperparameter Search at Scale
 
 Ray Tune is the hyperparameter optimization component of Ray. It's similar in concept to Katib but with a different philosophy: Tune is Python-native and designed for flexibility, while Katib is Kubernetes-native and designed for declarative configuration.
 
 ```python
+import torch
 from ray import tune
 from ray.tune.schedulers import ASHAScheduler
 
+# build_model, train_epoch and evaluate stand for your own functions
 def trainable(config):
     """Training function with hyperparameters from config."""
     model = build_model(
@@ -677,7 +699,7 @@ def trainable(config):
     for epoch in range(100):
         train_loss = train_epoch(model, optimizer)
         val_accuracy = evaluate(model)
-        tune.report(loss=train_loss, accuracy=val_accuracy)
+        tune.report({"loss": train_loss, "accuracy": val_accuracy})
 
 
 # Define search space
@@ -695,6 +717,8 @@ analysis = tune.run(
     trainable,
     config=search_space,
     num_samples=100,
+    metric="accuracy",
+    mode="max",
     scheduler=scheduler,
     resources_per_trial={"cpu": 4, "gpu": 1},
     max_concurrent_trials=8
@@ -1019,12 +1043,12 @@ The `compiler.Compiler().compile()` step only requires the `kfp` SDK—no runnin
 
 ### Exercise 3: Deploy a Ray Cluster
 
-Install the Ray operator and deploy a minimal CPU-based cluster. Submit a task to verify the cluster is working.
+Install the Ray operator and deploy a minimal CPU-based cluster. Submit a task to verify the cluster is working. The Pods request 2 CPUs and 9 GiB of memory in total, and the first start downloads a large image.
 
 ```bash
 # Install Ray operator
 helm repo add kuberay https://ray-project.github.io/kuberay-helm/
-helm install kuberay-operator kuberay/kuberay-operator --wait
+helm install kuberay-operator kuberay/kuberay-operator --version 1.8.0 --wait
 
 # Deploy a minimal CPU RayCluster (no GPU required for this exercise)
 kubectl apply -f - <<'EOF'
@@ -1033,7 +1057,7 @@ kind: RayCluster
 metadata:
   name: ray-demo-cluster
 spec:
-  rayVersion: '2.9.0'
+  rayVersion: '2.61.0'
   headGroupSpec:
     rayStartParams:
       dashboard-host: '0.0.0.0'
@@ -1042,14 +1066,14 @@ spec:
       spec:
         containers:
           - name: ray-head
-            image: rayproject/ray:2.9.0-py310
+            image: rayproject/ray:2.61.0-py312
             resources:
               requests:
-                cpu: 2
-                memory: 4Gi
+                cpu: 1
+                memory: 5Gi
               limits:
                 cpu: 2
-                memory: 4Gi
+                memory: 5Gi
   workerGroupSpecs:
     - groupName: cpu-workers
       replicas: 2
@@ -1060,18 +1084,18 @@ spec:
         spec:
           containers:
             - name: ray-worker
-              image: rayproject/ray:2.9.0-py310
+              image: rayproject/ray:2.61.0-py312
               resources:
                 requests:
-                  cpu: 1
+                  cpu: 500m
                   memory: 2Gi
                 limits:
                   cpu: 1
                   memory: 2Gi
 EOF
 
-# Wait for head node to be ready
-kubectl wait --for=condition=Ready pod -l ray.io/node-type=head --timeout=300s
+# Wait until the head and both workers have been ready
+kubectl wait --for=condition=RayClusterProvisioned raycluster/ray-demo-cluster --timeout=600s
 
 # Submit a job directly to the head pod — no port-forward required
 HEAD_POD=$(kubectl get pod -l ray.io/node-type=head -o jsonpath='{.items[0].metadata.name}')
@@ -1093,7 +1117,16 @@ print('Ray cluster verified successfully.')
 "
 ```
 
-The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. For GPU-accelerated training (as shown in the architecture section), add the `nodeSelector` and GPU resource limits from the full cluster spec above.
+The output ends with `Ray cluster verified successfully.` If the wait runs into its timeout, run `kubectl get pods` and `kubectl describe pod` on the Pod that is not ready: `ImagePullBackOff` points to the image tag, and `Pending` to missing CPU or memory.
+
+The `kubectl exec` approach connects directly to the Ray head pod without requiring a port-forward. For GPU-accelerated training (as shown in the architecture section), use the worker image from that section and add its `nodeSelector` and GPU resource limits.
+
+Remove the cluster and the operator when you are done:
+
+```bash
+kubectl delete raycluster ray-demo-cluster
+helm uninstall kuberay-operator
+```
 
 ---
 

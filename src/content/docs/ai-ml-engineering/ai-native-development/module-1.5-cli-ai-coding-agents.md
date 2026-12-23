@@ -120,7 +120,7 @@ The Model Context Protocol extends Claude Code's capabilities to interact with e
 }
 ```
 
-This block belongs in `.mcp.json` at the project root. It is safe to commit because Claude Code fills in the two environment variables when it reads the file. [DBHub](https://github.com/bytebase/dbhub) can also write to the database, so `READONLY_DATABASE_URL` must name a database user that has only read permission. Start `claude` once in the project and approve the two servers when it asks. After that, `claude mcp list` shows whether both connect.
+This block belongs in `.mcp.json` at the project root. It is safe to commit because Claude Code fills in the two environment variables when it reads the file. [DBHub](https://github.com/bytebase/dbhub) needs Node.js 22.5 or newer. It can also write to the database, so `READONLY_DATABASE_URL` must name a database user that has only read permission. Start `claude` once in the project and approve the two servers when it asks. After that, `claude mcp list` shows whether both connect.
 
 Custom slash commands enable developers to encode repeatable project workflows directly into the agent's configuration, so the agent always operates within the team's established conventions.
 
