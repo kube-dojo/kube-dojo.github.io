@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "45722c5be291fd8ae71d79c295188fd656af6489614058f7308e391ff57d688c",
+  "page_sha256": "713b79f972ac16236aed80db4a8dce3abae23928cd98da5177c0359967a0685c",
   "section": "## Probe",
   "timeout_seconds": 600,
   "blocks": [
@@ -19,14 +19,14 @@
       "heading": "",
       "line": 762,
       "lang": "bash",
-      "sha256": "40984b79f2c63ba70a2be913845fd56357ce7cb287d317a92a6853bcd3a753a2",
-      "statements": 86,
+      "sha256": "2394185bc5b971bed6b82f030eb8d47d53677e2de15a6e22cdad87128abf2233",
+      "statements": 1,
       "run": "required"
     },
     {
       "n": 3,
       "heading": "",
-      "line": 796,
+      "line": 797,
       "lang": "bash",
       "sha256": "44095f0be3acf8d16068fee03fbb0dec6e821c8fde9c5dbd67094d3febced2dd",
       "statements": 6,
@@ -35,16 +35,16 @@
     {
       "n": 4,
       "heading": "",
-      "line": 820,
+      "line": 821,
       "lang": "bash",
-      "sha256": "b43ec7fa91b9cbbcb05ed605bf6c628b5a3e0169ecf43e66beaa3ed20843da12",
-      "statements": 13,
+      "sha256": "bfcf7eda39ea162f7d2aa7b7433b4c1189468cc5a1df6b13778cc66b5905146c",
+      "statements": 1,
       "run": "required"
     },
     {
       "n": 5,
       "heading": "",
-      "line": 829,
+      "line": 832,
       "lang": "bash",
       "sha256": "ec49ee12edc5ec1df244fa7813b4a2cb4631918f4e89d95d8a9502fc9acf8a4d",
       "statements": 3,
@@ -53,10 +53,10 @@
     {
       "n": 6,
       "heading": "",
-      "line": 868,
+      "line": 871,
       "lang": "bash",
-      "sha256": "65d0a84eab18ad433c39d181832778a58a975109b49973dbcab0361e49f9fc37",
-      "statements": 45,
+      "sha256": "992d9d2a81550f45c54ecf8ed2446db2703c32b72c836837a008788540f54a16",
+      "statements": 1,
       "run": "required"
     }
   ]

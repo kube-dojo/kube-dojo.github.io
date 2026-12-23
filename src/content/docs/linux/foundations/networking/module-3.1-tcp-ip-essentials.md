@@ -759,7 +759,7 @@ echo "Practice network is up. In a new terminal, first run: . $LAB/env"
 ```
 
 ```bash
-exec 2>&1
+{
 r() { echo; echo "\$ $*"; "$@"; echo "[exit $?]"; }
 r client ip -br addr; r client ip route show; r client ip route get 10.244.2.37; r client ip route get 10.244.1.77; r client ip route get 10.244.1.10; r client ip -6 route get fd00:10:244:2::37
 r client ip neigh show; r client ip route get 10.96.12.34; r node1 ip route get 10.96.12.34; r node1 ip route show; r node1 ip route get 10.244.2.37; r node1 ip -br link; r node1 ip rule show
@@ -790,6 +790,7 @@ r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download} bytes in %
 r server ip route get 10.244.1.10; r server ip route show cache
 echo "--- quic/udp"; r server ss -uanp
 true
+}
 ```
 
 ```bash
@@ -817,12 +818,14 @@ sleep 1
 ```
 
 ```bash
+{
 for p in 9001 9002; do for i in 1 2 3 4 5 6; do client curl -s -m 3 -o /dev/null http://10.244.2.37:$p/ & done; done; sleep 1.5
 r client ss -tan state syn-sent; r client ss -tan state established; r server ss -tan
 wait $(jobs -p | tail -12); r client curl -sS -m 2 http://10.244.2.37:9001/; r client curl -sS -m 2 http://10.244.2.37:9002/
 r server ss -tlnp '( sport = :9001 or sport = :9002 )'; r server ss -tanp; r client ss -tan
 r server nstat -az TcpExtListenOverflows TcpExtListenDrops
 true
+}
 ```
 
 ```bash
@@ -865,6 +868,7 @@ sudo "$LAB/break-services"
 ```
 
 ```bash
+{
 for s in svc-a svc-b svc-c svc-d; do for f in small large; do r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download}\n' http://$s/$f; done; done
 r server ss -tlnp; r server ip rule show; r server ip route show table all; r node2 nft list ruleset; r server nft list ruleset
 for n in 1 2 3 4; do node2 timeout 6 tcpdump -ni any host 10.244.2.4$n > "$LAB/c$n.txt" 2>/dev/null & done; sleep 1
@@ -878,4 +882,5 @@ r sudo rm -rf -- "$LAB"; r ls /etc/netns
 echo ---host; r ip neigh show; r ip -br addr ; r ip route get 1.1.1.1; r ping -c1 -W2 1.1.1.1; which tracepath mtr conntrack dig nc nft ethtool tcpdump
 r uname -r; r ip -V; r nft -v; r ss -V; r tcpdump --version; r dnsmasq --version; r conntrack -V; r curl --version
 true
+}
 ```
