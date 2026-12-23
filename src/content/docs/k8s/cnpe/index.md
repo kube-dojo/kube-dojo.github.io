@@ -4,7 +4,9 @@ sidebar:
   order: 1
   label: "CNPE"
 ---
-> **Performance-based exam** | 120 minutes | Passing score: TBD | $445 USD | **Launched November 2025**
+> **Performance-based exam** | 15-20 tasks in 120 minutes | Passing score: 64% | Valid for 2 years | $445 USD | **Launched November 2025**
+
+Exam facts checked on 2026-12-23 against the [Linux Foundation CNPE page](https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/), its [FAQ](https://docs.linuxfoundation.org/tc-docs/certification/frequently-asked-questions-cnpe) and its [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cnpe). Check them again before you book.
 
 ## Overview
 

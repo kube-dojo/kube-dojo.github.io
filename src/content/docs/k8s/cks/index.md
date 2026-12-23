@@ -12,7 +12,7 @@ The exam now runs **Kubernetes 1.37**. These lessons were written for **Kubernet
 
 ## About CKS
 
-The CKS is a **hands-on, performance-based exam** that validates your skills in securing Kubernetes clusters and workloads. CKA certification is a prerequisite.
+The CKS is a **hands-on, performance-based exam** that validates your skills in securing Kubernetes clusters and workloads. You must have passed the CKA before you attempt it.
 
 | Aspect | Details |
 |--------|---------|
@@ -21,7 +21,7 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 | **Questions** | 15-20 tasks |
 | **Passing Score** | 67% |
 | **Validity** | 2 years |
-| **Prerequisite** | Active CKA certification |
+| **Prerequisite** | CKA passed before you attempt the CKS |
 | **Exam Environment** | Kubernetes v1.37 ([Exam version policy](/k8s/releases/exam-version-policy/)) |
 
 ## Curriculum Structure
@@ -29,13 +29,15 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 | Part | Topic | Weight | Modules |
 |------|-------|--------|---------|
 | Part 0 | Environment | - | 4 |
-| Part 1 | Cluster Setup | 10% | 5 |
+| Part 1 | Cluster Setup | 15% | 5 |
 | Part 2 | Cluster Hardening | 15% | 5 |
-| Part 3 | System Hardening | 15% | 4 |
+| Part 3 | System Hardening | 10% | 4 |
 | Part 4 | Minimize Microservice Vulnerabilities | 20% | 5 |
 | Part 5 | Supply Chain Security | 20% | 4 |
 | Part 6 | Monitoring, Logging, Runtime Security | 20% | 4 |
 | **Total** | | **100%** | **31** |
+
+Weights and exam details checked on 2026-12-23 against the [Linux Foundation CKS page](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/) and the [CNCF CKS curriculum](https://github.com/cncf/curriculum/tree/main/cks).
 
 ## Module Overview
 

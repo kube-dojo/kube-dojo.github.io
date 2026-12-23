@@ -4,7 +4,7 @@ sidebar:
   order: 0
   label: "CBA"
 ---
-> **Multiple-choice exam** | 90 minutes | Passing score: 66% | $250 USD | **Launched 2025**
+> **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **Launched 2025**
 
 ## Overview
 
@@ -36,12 +36,14 @@ These modules cover the areas between KubeDojo's existing Backstage toolkit modu
 | **Issued by** | The Linux Foundation / CNCF |
 | **Format** | Multiple-choice |
 | **Duration** | 90 minutes |
-| **Questions** | ~60 |
-| **Passing score** | 66% |
+| **Questions** | 60 |
+| **Passing score** | 75% |
 | **Cost** | $250 USD (includes one free retake) |
-| **Validity** | 3 years |
+| **Validity** | 2 years |
 | **Prerequisites** | None (but TypeScript/React experience strongly recommended) |
 | **Proctoring** | Online proctored via PSI |
+
+Checked on 2026-12-23 against the [Linux Foundation CBA page](https://training.linuxfoundation.org/certification/certified-backstage-associate-cba/), its [multiple-choice exam FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-mc) and [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-mc). Check them again before you book.
 
 ---
 

@@ -4,7 +4,9 @@ sidebar:
   order: 0
   label: "CCA"
 ---
-> **Multiple-choice exam** | 90 minutes | Passing score: 66% | $250 USD | **Launched 2024**
+> **Multiple-choice exam** | 60 questions in 90 minutes | Passing score: 75% | Valid for 2 years | $250 USD | **Launched 2024**
+
+Exam facts checked on 2026-12-23 against the [Linux Foundation CCA page](https://training.linuxfoundation.org/certification/cilium-certified-associate-cca/), its [multiple-choice exam FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-mc) and [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-mc). Check them again before you book.
 
 ## Overview
 
@@ -12,7 +14,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 **KubeDojo covers ~90%+ of CCA topics** through our existing Platform Engineering toolkit modules plus a dedicated advanced Cilium module. This page maps CCA domains to existing modules.
 
-> **Cilium is now the default CNI** for GKE, EKS, and AKS. Understanding Cilium isn't just exam prep -- it's a core skill for any Kubernetes engineer.
+> **Managed Kubernetes uses Cilium too.** [GKE Dataplane V2](https://cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2) is built on Cilium and is the default for new Autopilot clusters, and [AKS Automatic](https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium) uses Azure CNI powered by Cilium by default. Amazon EKS does not: on EC2 nodes, [AWS supports only its own VPC CNI](https://docs.aws.amazon.com/eks/latest/userguide/alternate-cni-plugins.html).
 
 ---
 
@@ -23,11 +25,11 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 | Architecture | 20% | Partial -- deepened in Module 1.1 | Covered |
 | Network Policy | 18% | Partial -- deepened in Module 1.1 | Covered |
 | Service Mesh | 16% | Good (Gateway API covered in Module 1.1) | Covered |
-| Observability | 10% | Good (Hubble module) | Covered |
-| Installation & Configuration | 10% | Partial -- deepened in Module 1.1 | Covered |
+| Network Observability | 10% | Good (Hubble module) | Covered |
+| Installation and Configuration | 10% | Partial -- deepened in Module 1.1 | Covered |
 | Cluster Mesh | 10% | GAP -- covered in Module 1.1 | Covered |
 | eBPF | 10% | Good (multiple existing modules) | Covered |
-| BGP & External Networking | 6% | GAP -- covered in Module 1.1 | Covered |
+| BGP and External Networking | 6% | GAP -- covered in Module 1.1 | Covered |
 
 ---
 
@@ -88,7 +90,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 ---
 
-## Domain 4: Observability (10%)
+## Domain 4: Network Observability (10%)
 
 ### Competencies
 - Using Hubble CLI for flow observation and filtering
@@ -105,7 +107,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 ---
 
-## Domain 5: Installation & Configuration (10%)
+## Domain 5: Installation and Configuration (10%)
 
 ### Competencies
 - Installing Cilium using the Cilium CLI and Helm
@@ -157,10 +159,12 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 ---
 
-## Domain 8: BGP & External Networking (6%)
+## Domain 8: BGP and External Networking (6%)
 
 ### Competencies
-- Understanding BGP peering with CiliumBGPPeeringPolicy
+- Knowing the options for connecting a Cilium-managed cluster to external networks
+- Understanding egress connectivity requirements
+- Understanding BGP peering with `CiliumBGPClusterConfig` and `CiliumBGPPeerConfig`
 - Advertising pod CIDRs and service VIPs to external routers
 - LoadBalancer IP advertisement
 - Basic BGP concepts (ASN, peering, route advertisement)
@@ -169,7 +173,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 | Module | Topic | Relevance |
 |--------|-------|-----------|
-| [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | CiliumBGPPeeringPolicy, ASN configuration, route advertisement, LoadBalancer integration | Direct |
+| [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | `CiliumBGPClusterConfig`, `CiliumBGPPeerConfig` and `CiliumBGPAdvertisement`, ASN configuration, LoadBalancer integration | Direct |
 
 > **This was a GAP** in our existing content. Module 1.1 provides full coverage.
 
@@ -216,7 +220,7 @@ Week 4: Cluster Mesh + BGP + Review (16%)
 - **Identity model** -- the exam loves questions about why identity-based security beats IP-based
 - **Hubble CLI flags** -- know the common filters (`--verdict`, `--from-pod`, `--to-pod`, `--protocol`)
 - **Cluster Mesh** -- understand requirements (shared CA, unique pod CIDRs, connectivity between clusters)
-- **BGP** -- know what CiliumBGPPeeringPolicy does and when you'd use it (advertising LoadBalancer IPs)
+- **BGP** -- know what `CiliumBGPClusterConfig`, `CiliumBGPPeerConfig` and `CiliumBGPAdvertisement` each do and when you'd use them (advertising LoadBalancer IPs). Older material uses `CiliumBGPPeeringPolicy`, which was removed in Cilium 1.19
 - **Policy enforcement modes** -- `default`, `always`, `never` and when each applies
 
 ---
