@@ -493,18 +493,22 @@ Because external LLM API endpoints can fail, time out, or produce hallucinated c
 #!/bin/bash
 MAX_RETRIES=3
 
-for attempt in $(seq 1 "$MAX_RETRIES"); do
-  # Aider's exit code does not say whether the tests pass, so ignore it.
-  aider --yes --message "Fix any remaining test failures" || true
-  if pytest -q; then
-    exit 0
-  fi
-  echo "Attempt $attempt failed"
-  sleep 2
-done
+repair_until_green() {
+  local attempt
+  for attempt in $(seq 1 "$MAX_RETRIES"); do
+    # Aider's exit code does not say whether the tests pass, so ignore it.
+    aider --yes --message "Fix any remaining test failures" || true
+    if pytest -q; then
+      return 0
+    fi
+    echo "Attempt $attempt failed"
+    sleep 2
+  done
+  echo "Tests still fail after $MAX_RETRIES attempts" >&2
+  return 1
+}
 
-echo "Tests still fail after $MAX_RETRIES attempts" >&2
-exit 1
+repair_until_green
 ```
 
 ---
@@ -862,7 +866,9 @@ chmod +x smart-fix.sh
 
 <details>
 <summary>Checkpoint Verification</summary>
+
 The shell script will execute pytest, identify the failure code, trigger Aider, supply the stack trace and the broken file directly into context, and Aider will execute a git commit fixing the typo without user intervention. The second test run at the end must report `1 passed`.
+
 </details>
 
 **Success Checklist**:
