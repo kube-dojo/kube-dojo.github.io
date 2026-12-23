@@ -262,13 +262,18 @@ In CrewAI's Hierarchical process, a manager agent or manager model oversees task
 ### Example: Defining a Crew with a Manager
 
 ```python
-# Illustrative CrewAI — pin crewai version from landscape snapshot
+# Illustrative CrewAI — run with crewai 1.15.54; pin the version you test with
 from crewai import Agent, Task, Crew, Process
+
+# Name the model for every agent. An agent without llm uses CrewAI's default,
+# which depends on the release and can be a model that is about to shut down.
+MODEL = "openai/gpt-6-luna"  # checked 2026-12-23
 
 researcher = Agent(
     role="Senior Data Analyst",
     goal="Uncover deep trends in the cloud computing market",
     backstory="An expert analyst with a decade of experience in tech trends.",
+    llm=MODEL,
     verbose=True,
     allow_delegation=False,
 )
@@ -277,6 +282,7 @@ writer = Agent(
     role="Tech Content Strategist",
     goal="Craft compelling narratives from raw analytical data",
     backstory="A renowned tech writer known for simplifying complex topics.",
+    llm=MODEL,
     verbose=True,
     allow_delegation=False,
 )
@@ -297,7 +303,7 @@ tech_crew = Crew(
     agents=[researcher, writer],
     tasks=[research_task, writing_task],
     process=Process.hierarchical,
-    manager_llm="openai/gpt-6-luna",  # checked 2026-12-23
+    manager_llm=MODEL,
     verbose=True,
 )
 
