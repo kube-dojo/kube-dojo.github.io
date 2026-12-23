@@ -610,7 +610,7 @@ Section 1 names the file for the first question, section 3 the commands for the 
 ```bash
 grep '^hosts:' /etc/nsswitch.conf
 grep '^nameserver' /etc/resolv.conf
-resolvectl dns
+resolvectl dns --no-pager
 grep ip6-allnodes /etc/hosts
 dig +short AAAA ip6-allnodes
 dig @192.0.2.53 AAAA ip6-allnodes | grep status
@@ -990,7 +990,7 @@ if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
 rm -rf -- "${LAB:?}"
 ```
 
-You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, remove its cluster first, with the two commands at the end of that task.
+You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, load the helpers first, as the setup describes, and remove the cluster with the two commands at the end of that task. They need the ID of this run.
 
 The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so does the container image of `kind`. For a complete reset, delete the virtual machine.
 
