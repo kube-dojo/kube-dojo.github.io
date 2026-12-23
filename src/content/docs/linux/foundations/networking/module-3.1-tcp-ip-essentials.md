@@ -13,93 +13,91 @@ lab:
   environment: "ubuntu"
 ---
 
-> **Linux Foundations** | Complexity: `[MEDIUM]`
+> **Complexity**: `[MEDIUM]`
 >
 > **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
 >
-> This is the operator-grade packet model that later modules use for DNS, namespaces, veth pairs, iptables, and Kubernetes Service debugging.
+> **Prerequisites**: See [Prerequisites](#prerequisites) below
 
 ## Prerequisites
 
-Required (Linux host skills only):
+You should be able to work in a Linux shell and read the output of a command that is new to you. [Everyday Use](../../everyday-use/) covers that. No Kubernetes cluster is needed. The module points out where the same mechanism appears in Kubernetes, and explains the Kubernetes words that it uses.
 
-- Basic comfort with Linux shells and process troubleshooting — enough to run `ip`, `ss`, and `dig` on a host and read their output.
-
-Helpful but not required:
-
-- [Module 1.1: Kernel & Architecture](/linux/foundations/system-essentials/module-1.1-kernel-architecture/)
-- Kubernetes Basics (pod, Service, and ClusterIP vocabulary). The module explains these as it goes; the host-only path below works without them.
-- **Next bridge**: [Module 3.3: Network Namespaces & veth](../module-3.3-network-namespaces/) uses the same addressing, routing, neighbor, and MTU model inside isolated network stacks.
-
-A running Kubernetes cluster is **not** required for most of this module. Tasks 0–2 and Task 5 in the Hands-On Exercise run on any Linux host. Tasks 3–4 include `kubectl` and cluster-DNS work, so they need a cluster — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.
-
-Kubernetes examples use full `kubectl` commands rather than shell aliases so transcripts remain portable. The lesson is Linux-first, but the goal is Kubernetes 1.35+ operations: pod IPs, Service virtual IPs, CNI routes, ingress sockets, egress NAT, and DNS all collapse to kernel packet decisions during troubleshooting.
+Use an Ubuntu machine that you may break and rebuild, such as a virtual machine, with `sudo` rights. The commands were run on Ubuntu 24.04 LTS. A plain container is not enough, because the module creates network namespaces.
 
 ## What You'll Be Able to Do
 
-After completing this module, you will be able to reason about TCP/IP as an operated Linux system rather than as a vocabulary list.
+After this module, you will be able to:
 
-1. **Analyze** a failing host connection by separating link, neighbor, route, transport, conntrack, DNS, and application evidence — and, with the cluster fork in the Hands-On Exercise, a failing Kubernetes connection the same way.
-2. **Calculate** IPv4 and IPv6 prefix boundaries, then decide whether a pod, node, Service, gateway, or VIP is local, routed, or virtual.
-3. **Trace** TCP connection state from `SYN-SENT` through `TIME-WAIT` and use `ss -tan` output to distinguish refusal, timeout, backlog, close, and keepalive symptoms.
-4. **Diagnose** Service and ingress failures by connecting Linux conntrack, DNAT, netfilter hooks, sockets, and kube-proxy proxy modes (cluster path — see the Hands-On fork; host-only learners can complete this module without it).
-5. **Design** a triage sequence for MTU, DNS, ARP/NDP, routing, and transport incidents without falling back to legacy net-tools.
+- **Calculate** the boundaries of an IPv4 or IPv6 prefix, and decide whether a destination is local, routed, or virtual.
+- **Trace** a TCP connection through its states with `ss`, and tell apart a refused connection, an unreachable host, a silent timeout, a full accept queue, and an application that does not close its sockets.
+- **Follow** one Service connection through destination NAT, and find both address pairs in the connection tracking table.
+- **Diagnose** a failing connection by separating name, route, neighbor, firewall, listener, return path, and packet size evidence.
+- **Design** a short triage sequence that names the failed layer, and state what it cannot prove.
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** Picture a page when a platform team sees checkout requests timing out through an ingress controller. Pods are Ready, the Service exists, CoreDNS is healthy, and the application logs show no errors. The first useful clue comes from a node: `ip route get <pod-ip>` chooses the wrong interface, `ss -tan` shows many client sockets in `SYN-SENT`, and `conntrack -L` shows stale translated Service flows. Nothing in that evidence is Kubernetes-specific. Kubernetes supplied the objects, but Linux made the packet decisions.
+**Hypothetical scenario:** Checkout requests time out. The Pods are ready, the Service exists, and the application logs show no error. One engineer restarts the ingress controller, another edits the Service. The useful evidence is one level lower: the client's SYN packets reach the node, and nothing comes back. That sentence rules out DNS, the client, and the first half of the path. It also names the next question: who should have answered, and by which route?
 
-A platform engineer who cannot reason about TCP state machines, MTU, ARP/NDP, routes, and conntrack is blind during real outages. Service IPs are virtual addresses, CNI plugins may use overlays or direct routing, ingress may terminate TCP or QUIC, egress often rewrites source addresses, and active-active VIPs rely on neighbor behavior. The abstraction is useful only when you can descend through it to a packet-on-the-wire decision. Kubernetes documents that Services get cluster IPs through a virtual IP mechanism, and kube-proxy programs Linux packet forwarding rules in iptables, nftables, or IPVS modes depending on configuration. ([Kubernetes Services](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/service/), [Kubernetes Virtual IPs and Service Proxies](https://v1-35.docs.kubernetes.io/docs/reference/networking/virtual-ips/))
+Kubernetes creates objects, but the Linux kernel makes the packet decisions. A Pod IP is an ordinary address behind an ordinary route. A Service IP is a [virtual address that a rule on the node redirects to a backend](https://kubernetes.io/docs/reference/networking/virtual-ips/). If you can read these decisions, "the network is broken" becomes a statement that another person can check.
 
-Treat every network failure as a claim about one layer of evidence. `ping` may prove ICMP reachability but not a TCP listener. `dig` may prove DNS resolution but not routing to the answer. `ss` may prove a local socket exists but not that a remote firewall lets SYN packets through. `tcpdump` may prove a packet arrived at one interface while the real drop happens later in netfilter or in an overlay MTU mismatch. The discipline is to ask: which kernel decision did I just prove?
+This module teaches one habit: treat every command as evidence about one decision. `ping` proves that ICMP packets travel both ways, not that a TCP port is open. `dig` proves that a DNS server answers, not that you can reach the address in the answer. Before each command, ask which decision it will prove.
 
-The useful habit is to turn a vague outage report into a sequence of falsifiable claims. "The Service is down" is not yet a network diagnosis. "A pod can resolve the Service name, the ClusterIP DNATs to endpoint `10.244.2.37`, the node route sends that endpoint through `vxlan.calico`, and TCP reaches `SYN-SENT` but never receives `SYN-ACK`" is a diagnosis shape. It names a destination, an address family, a dataplane decision, and a missing packet. That level of specificity lets another operator reproduce the failure without trusting your interpretation.
+## 1. A Practice Network Inside Your Machine
 
-Cloud networking makes this discipline more important because control-plane health and packet forwarding can disagree. A managed load balancer can be healthy while its backend security group blocks return traffic. A CNI can report Ready while the host route table points a remote pod CIDR at a stale tunnel device. A DNS record can be correct while the resolver expands search domains into extra queries and hits a conntrack or CoreDNS limit. The Linux model is the common language across those systems.
+Reading network state is easy. Understanding it needs a network where you know the right answer and may break things. You build one now, from four small "machines" that live inside your own.
 
-## First Look: One Host, One Route
+Run the block in [Set Up the Practice Network](#set-up-the-practice-network) at the start of the exercise, then come back here. It takes about a minute. Keep the network running while you read, because every example below uses it.
 
-Before the layer model and the Kubernetes machinery, try the core operator move on any Linux machine you already have — no cluster needed. Ask the kernel how it would reach a public address:
+```mermaid
+flowchart LR
+    C["client<br/>eth0 10.244.1.10"]
+    subgraph N1["node1"]
+        P1["pod0 10.244.1.1"] --- V1["vxlan0 172.16.42.1"]
+        V1 --- E1["eth0 192.168.10.1"]
+    end
+    subgraph N2["node2"]
+        E2["eth0 192.168.10.2"] --- V2["vxlan0 172.16.42.2"]
+        V2 --- P2["pod0 10.244.2.1"]
+    end
+    S["server<br/>eth0 10.244.2.37"]
+    C --- P1
+    E1 ---|"cable, MTU 1500"| E2
+    P2 --- S
+```
+
+The layout copies a small Kubernetes cluster. `client` and `server` stand for Pods on two different nodes. `node1` and `node2` forward packets for them, and a VXLAN tunnel carries that traffic across the cable between the nodes. Each machine is a *network namespace*: a separate copy of the kernel's network state, with its own devices, routes, and sockets. [Module 3.3](../module-3.3-network-namespaces/) explains how that works. For now, `client`, `node1`, `node2`, and `server` are commands that run something on that machine:
 
 ```bash
-ip -br addr
-ip route get 1.1.1.1
-ip neigh show
+client ip -br address
+client ip route get 10.244.2.37
 ```
-
-Illustrative output on a typical workstation (your addresses will differ):
 
 ```text
-$ ip -br addr
 lo               UNKNOWN        127.0.0.1/8 ::1/128
-eth0             UP             192.168.10.25/24 fe80::5054:ff:fe12:3456/64
-$ ip route get 1.1.1.1
-1.1.1.1 via 192.168.10.1 dev eth0 src 192.168.10.25 uid 1000
-$ ip neigh show
-192.168.10.1 dev eth0 lladdr 52:54:00:12:34:56 REACHABLE
+eth0@if2         UP             10.244.1.10/24 fd00:10:244:1::10/64 fe80::149a:49ff:fed3:b262/64
+10.244.2.37 via 10.244.1.1 dev eth0 src 10.244.1.10 uid 0
+    cache
 ```
 
-Three kernel decisions are already visible. The address list says which source addresses exist. The route lookup selects the egress device (`eth0`), the next-hop gateway (`192.168.10.1`), and the source address in one atomic answer. The neighbor table holds the link-layer MAC for that gateway, which is what actually carries the frame. Every troubleshooting pattern in this module — and every Kubernetes pod, Service, and ingress path later — is this same sequence with more devices and address domains in between. Keep these three commands in mind; the rest of the module explains what each decision can get wrong.
+The first command lists the devices of `client` with their state and addresses. The second one asks the kernel: "If I sent a packet to this address now, what would you do?" The answer contains three decisions:
 
-## Layers as Kernel Decisions
+- `via 10.244.1.1`: hand the packet to this next hop.
+- `dev eth0`: use this device.
+- `src 10.244.1.10`: use this source address, which is where the answer will go.
 
-OSI is useful vocabulary, but Linux operators usually debug the TCP/IP model because it maps to kernel surfaces. RFC 1122 organizes host requirements across link, internet, and transport layers; RFC 9293 is the current consolidated TCP specification and obsoletes the original RFC 793 as the core TCP reference. In Linux, each layer corresponds to objects you can inspect: links, neighbors, routes, sockets, conntrack entries, and resolver configuration. ([RFC 1122](https://www.rfc-editor.org/info/rfc1122), [RFC 793](https://www.rfc-editor.org/info/rfc793), [RFC 9293](https://www.rfc-editor.org/info/rfc9293))
+You can ask your own machine the same question. This only reads:
 
-| OSI view | TCP/IP view | Kernel-level operator question |
-|---|---|---|
-| Physical / Data link | Link | Is the interface up, what MTU applies, and which neighbor MAC receives the next frame? |
-| Network | Internet | Which source address, route, policy table, and next hop does the kernel select? |
-| Transport | Transport | Which local socket owns the port, and what TCP/UDP state is visible? |
-| Session / Presentation / Application | Application | Which resolver, TLS, HTTP, DNS, or QUIC behavior produced the bytes above transport? |
+```bash
+ip -br address
+ip route get 1.1.1.1
+```
 
-| TCP/IP layer | Kernel decision | Linux evidence | Kubernetes anchor |
-|---|---|---|---|
-| Link | Which local interface and next-hop MAC can carry the frame? | `ip link`, `ip -s link`, `ip neigh`, `tcpdump -i <if>` | veth, bridge, CNI device, node NIC |
-| Internet | Which source address, prefix, route, and policy table apply? | `ip addr`, `ip route get`, `ip rule show` | pod CIDR, node CIDR, Service CIDR, dual-stack family |
-| Transport | Which socket, port, sequence state, and protocol contract apply? | `ss -tanp`, `ss -uanp`, `/proc/sys/net/ipv4/tcp_*` | containerPort, Service port, NodePort, ingress listener |
-| Application | Which name, TLS, HTTP, gRPC, DNS, or QUIC behavior is active? | `dig`, `curl -v`, app logs, ingress logs | CoreDNS, Service DNS, Gateway/Ingress routing |
+`ip route get` sends nothing. It shows the decision, not whether anybody answers.
 
-Packet headers are nested, but operational responsibility is not purely nested. A Kubernetes ClusterIP packet may be routed toward a virtual destination, hit netfilter in `PREROUTING` or `OUTPUT`, be DNATed to an endpoint pod IP, then be routed again. A pod-to-pod packet may leave a namespace through a veth, cross a bridge or eBPF datapath, enter VXLAN, and finally leave the node NIC. The layer model helps because each step leaves different evidence.
+## 2. Layers as Kernel Decisions
+
+The seven OSI layers are useful vocabulary. In daily work, the four layers of the Internet model are more useful, because each one matches a decision that you can inspect. [RFC 1122](https://www.rfc-editor.org/info/rfc1122) defines the link, internet, transport, and application layers for hosts.
 
 ```mermaid
 flowchart LR
@@ -113,110 +111,153 @@ flowchart LR
     L4b --> Appb[Receiving process]
 ```
 
-The diagram is not just teaching art. It is a triage map. If `ip route get` selects the wrong egress interface, the TCP state is a consequence, not the root cause. If a listener is bound to `127.0.0.1:8080`, a Service cannot make remote clients reach it without a process listening on the pod or node address. If VXLAN reduces the usable inner MTU, HTTP may connect and then hang only on larger responses. Each symptom points to a decision surface.
+| Layer | OSI layers | The kernel decides | You read it with | In Kubernetes |
+|---|---|---|---|---|
+| Link | 1, 2 | Which device and which next-hop MAC address carry the frame? | `ip link`, `ip neigh` | veth pair, bridge, tunnel device, node NIC |
+| Internet | 3 | Which route, next hop, and source address apply? | `ip route get`, `ip rule` | Pod CIDR, node network, Service CIDR |
+| Transport | 4 | Which socket owns the port, and in which state is it? | `ss` | `containerPort`, Service port, NodePort |
+| Application | 5 to 7 | Not the kernel: the program and its libraries decide | `dig`, `curl`, logs | cluster DNS, Ingress, Gateway |
 
-At the kernel layer, layering is less about a clean textbook stack and more about when metadata becomes available. The neighbor table cannot choose a MAC address until routing has selected an egress device and next hop. Netfilter cannot correctly reverse a DNATed reply unless conntrack has stored the original and translated tuples. TCP cannot move a socket to `ESTAB` unless both directions of the route, neighbor, firewall, and sequence-number exchange work. When you debug in that order, you stop treating every failed request as an application mystery.
+The order of the decisions is the order of a good diagnosis. The kernel cannot look for a MAC address before a route has named the next hop. It cannot complete a TCP handshake before packets travel in both directions. If the route is wrong, everything above it is a consequence.
 
-The reverse direction is just as important. Operators often prove that the client-to-server SYN arrived and then stop, but many real incidents live in the reply path. A node may receive a SYN on one interface and route the SYN-ACK out another. A pod may send a reply with a source address that a cloud router does not know. A NAT gateway may rewrite the source for egress but expire the idle reverse mapping before the next write. A complete packet model always asks who sends the next packet and which kernel decision it must pass.
+Remember the way back as well. The server answers with its own route, its own neighbor lookup, and its own firewall rules. Many people stop when they have proved that a request arrived. The reply needs the same proof.
 
-## Addressing: IPv4, IPv6, and Kubernetes CIDRs
+## 3. Addresses: Local, Routed, or Virtual?
 
-IPv4 addresses are 32-bit values; IPv6 addresses are 128-bit values. CIDR notation says how many leading bits form the network prefix. RFC 1918 defines the familiar private IPv4 ranges, RFC 4193 defines IPv6 Unique Local Addresses, and RFC 8200 specifies IPv6 itself. The operator move is to calculate the boundary instead of comparing dotted strings by sight. ([RFC 1918](https://www.rfc-editor.org/info/rfc1918), [RFC 4193](https://www.rfc-editor.org/info/rfc4193), [RFC 8200](https://www.rfc-editor.org/info/rfc8200), [RFC 4632](https://www.rfc-editor.org/info/rfc4632))
+An IPv4 address has 32 bits, an [IPv6 address](https://www.rfc-editor.org/info/rfc8200) has 128. The number after the slash says [how many leading bits name the network](https://www.rfc-editor.org/info/rfc4632). The rest names the host. A host compares these leading bits with its own to decide whether a destination is on its link.
+
+**Worked example.** Which network does `10.244.9.200/26` belong to? A `/26` leaves 32 − 26 = 6 host bits, so each network holds 2⁶ = 64 addresses. The networks therefore start at multiples of 64 in the last number: 0, 64, 128, 192. The largest start that is not above 200 is 192.
 
 ```text
-10.244.2.37/24
-network bits: 24
-host bits:     8
-network:       10.244.2.0
-usable range:  10.244.2.1 - 10.244.2.254
-broadcast:     10.244.2.255
+10.244.9.200/26
+host bits:     32 - 26 = 6, block size 64
+network:       10.244.9.192
+broadcast:     10.244.9.255
+usable range:  10.244.9.193 - 10.244.9.254
 ```
 
-**Pause and predict:** For `10.244.9.200/24`, what are the network address, the broadcast address, and the usable host range?
+In IPv4, the first address names the network and the last one is the broadcast address, so hosts use the addresses between them. IPv6 has no broadcast address.
+
+IPv6 is easier than it looks, because each hexadecimal digit is exactly 4 bits. In `fd00:10:244:2::37/64`, the prefix is the first 64 bits, which is the first four groups: `fd00:10:244:2::/64`. Addresses that start with `fd` are [private, like the well-known IPv4 ranges](https://www.rfc-editor.org/info/rfc4193) in [RFC 1918](https://www.rfc-editor.org/info/rfc1918).
+
+> **Pause and predict:** Two addresses, `10.244.9.130` and `10.244.9.200`. Are they in the same `/24`? In the same `/26`? Work it out before you run the check.
 
 <details>
 <summary>Check your prediction</summary>
 
-Network `10.244.9.0`, broadcast `10.244.9.255`, usable hosts `10.244.9.1`–`10.244.9.254`. The `/24` above this prompt is a different address; do not copy those lines.
+They share the `/24` (`10.244.9.0`), but not the `/26`: 130 lies in the block from 128 to 191, and 200 in the block from 192 to 255. Two hosts with these addresses and a `/26` mask need a router between them. Python can check your arithmetic:
+
+```bash
+python3 - <<'EOF'
+import ipaddress
+for text in ("10.244.9.130/26", "10.244.9.200/26", "fd00:10:244:2::37/64"):
+    network = ipaddress.ip_interface(text).network
+    print(text, "is in", network, "which ends at", network[-1])
+EOF
+```
 </details>
 
-A Kubernetes cluster normally has at least three address domains. Node IPs belong to the underlay: cloud VPC, bare-metal VLAN, or host network. Pod IPs come from CNI-managed ranges and must be reachable according to the cluster networking design. Service ClusterIPs come from a Service CIDR and are virtual destinations that kube-proxy or another dataplane captures and redirects. Kubernetes states that normal Services resolve to cluster IPs, while headless Services return endpoint IPs instead of relying on virtual IP forwarding. ([Kubernetes DNS for Services and Pods](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/), [Kubernetes Services](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/service/))
+A Kubernetes cluster usually has three separate address ranges. For each destination, ask to which range it belongs, because that tells you what to expect:
 
-| Address domain | Example | What it means | First Linux check |
-|---|---:|---|---|
-| Node CIDR / node IPs | `192.168.10.0/24` | Real host network reachability between nodes and gateways | `ip addr`, `ip route get <node-ip>` |
-| Pod CIDR | `10.244.0.0/16` | Workload addresses routed, bridged, overlaid, or eBPF-forwarded by CNI | `kubectl get pods -o wide`, `ip route get <pod-ip>` |
-| Service CIDR | `10.96.0.0/12` | Virtual Service destinations selected and rewritten to endpoints | `kubectl get svc`, `nft list ruleset` or `iptables-save` |
-| IPv6 ULA | `fd00:10:244::/56` | Private IPv6-style cluster or site addressing | `ip -6 addr`, `ip -6 route get <addr>` |
+| Range | Here | What it is | What to expect from the kernel |
+|---|---|---|---|
+| Node network | `192.168.10.0/24` | Real addresses on real cables | On the link, or behind a gateway |
+| Pod CIDR | `10.244.0.0/16`, one `/24` per node | Workload addresses | A route for every remote node's part |
+| Service CIDR | `10.96.0.0/12` | Virtual addresses, normally on no device | A rule rewrites the destination before the route is chosen |
 
-The common overlap problem is simple to miss. If the corporate WAN uses `10.244.0.0/16` and a new cluster also uses `10.244.0.0/16` for pods, some destinations become ambiguous. Linux will choose the most specific matching route; humans may see only that both are "10 dot" networks. Calculate the prefixes, then ask the kernel for the actual lookup.
+A Service address is the unusual one. If you search all devices for it with `ip address` and find nothing, that is normal. Some proxies do put these addresses on a dummy device, but the principle stays: the address stands for a rule, not for a machine. Section 7 follows such a connection.
 
-CIDR math is also a blast-radius tool. If one worker owns `10.244.2.0/24`, the address `10.244.2.37` should be local to that node in a per-node pod-CIDR design, while `10.244.9.37` should route toward another node or tunnel. If `ip route get 10.244.2.37` leaves through the physical NIC instead of a CNI bridge or local veth path, the failure is not "pod networking" in general; it is a contradiction between the expected prefix owner and the installed route. For dual-stack clusters, repeat the same reasoning for IPv6 rather than assuming the IPv4 path explains both families.
+## 4. Routes: The Most Specific Match Wins
 
-Service CIDRs deserve a separate mental bucket because they are not workload locations. A ClusterIP is an address selected by clients, not normally an address bound by the backend pod. If you search every interface with `ip addr` and do not find the Service IP, that may be normal. The question is whether the local dataplane captures traffic to that virtual destination and rewrites it to an endpoint. That is why a Service failure often requires both `kubectl get svc,endpointslices` and Linux NAT or eBPF evidence.
-
-```bash
-ip -br addr
-ip route get 10.244.2.37
-ip -6 route get fd00:10:244::37
-kubectl get pods -A -o wide
-kubectl get svc -A -o wide
-```
-
-Do not treat a Service IP as if it must appear on an interface. In kube-proxy iptables mode, Kubernetes documents that kube-proxy installs rules redirecting virtual IP traffic to endpoint rules, and those endpoint rules use destination NAT to backend pods. In nftables mode, kube-proxy uses the kernel netfilter subsystem through nftables instead. The Linux debugging surface is therefore routes plus packet-filter state, not only `ip addr`. ([Kubernetes Virtual IPs and Service Proxies](https://v1-35.docs.kubernetes.io/docs/reference/networking/virtual-ips/))
-
-## Neighbor Discovery: ARP, NDP, and VIPs
-
-Routing chooses the next-hop IP and egress device; neighbor discovery finds the link-layer destination for that next hop. IPv4 commonly uses ARP, standardized in RFC 826. IPv6 uses Neighbor Discovery Protocol, specified in RFC 4861. Linux exposes both through the neighbor table, so `ip neigh` is the modern inspection tool. ([RFC 826](https://www.rfc-editor.org/info/rfc826), [RFC 4861](https://www.rfc-editor.org/info/rfc4861), [ip-neighbour(8)](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html))
+A route table maps prefixes to next hops. When several prefixes match, the kernel takes [the longest one](https://man7.org/linux/man-pages/man8/ip-route.8.html): a `/32` beats a `/24`, a `/24` beats a `/16`, and `default` (`0.0.0.0/0`) matches everything and wins only when nothing else does. A metric decides only between routes with the same prefix. It never makes a broad route beat a specific one.
 
 ```bash
-ip neigh show
-ip neigh show dev eth0
-ip -6 neigh show
-sudo ip neigh flush dev eth0 nud failed
+node1 ip route show
+node1 ip route get 10.244.2.37
+client ip route get 10.244.1.77
 ```
 
-Neighbor state matters when the failure looks like "same subnet but no traffic." If a node believes `192.168.10.44` is on-link, it will ARP for that address instead of sending the packet to a gateway. If no host answers, packets queue and then fail below TCP. If the wrong host answers, traffic goes to the wrong MAC. Active-active VIP systems amplify this risk: two nodes advertising the same virtual IP can create neighbor cache flapping, especially when gratuitous ARP or unsolicited NDP announcements are misconfigured.
+```text
+$ node1 ip route show
+10.244.1.0/24 dev pod0 proto kernel scope link src 10.244.1.1
+10.244.2.0/24 via 172.16.42.2 dev vxlan0
+172.16.42.0/30 dev vxlan0 proto kernel scope link src 172.16.42.1
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.1
+$ node1 ip route get 10.244.2.37
+10.244.2.37 via 172.16.42.2 dev vxlan0 src 172.16.42.1 uid 0
+    cache
+$ client ip route get 10.244.1.77
+10.244.1.77 dev eth0 src 10.244.1.10 uid 0
+    cache
+```
 
-**Pause and predict:** A route `192.168.10.0/24 dev eth0` is installed, but traffic to a host on that prefix still fails after a VIP failover. Is the next check the route table or the neighbor table, and what would each prove?
+Compare the last two answers. For `10.244.2.37`, `node1` uses the route for the Pod range of `node2`, which points into the tunnel. For `10.244.1.77`, `client` prints no `via`. The address is in the client's own `/24`, so the client will look for it directly on its link, whether or not such a host exists.
+
+Overlapping ranges fail in the same way. Imagine that an office network uses `10.244.0.0/16` and a new cluster uses the same range for Pods. On a node, the more specific Pod routes win. Traffic for an office machine with an address in such a `/24` goes into the cluster and never leaves it. No command reports an error. You find it only when you ask for the exact address.
+
+### Policy Rules: Which Table Is Asked First
+
+The kernel has more than one route table. [`ip rule`](https://man7.org/linux/man-pages/man8/ip-rule.8.html) lists the order in which it consults them, and a rule can depend on the *source* address:
+
+```bash
+server ip rule show
+```
+
+```text
+0:      from all lookup local
+32766:  from all lookup main
+32767:  from all lookup default
+```
+
+These are the three default rules. Machines with two networks often have more, so that a reply leaves through the interface where the request arrived. That is why a look at `ip route show` can mislead you: it prints only the `main` table. To see the decision for a reply, ask with the source address that the reply will have:
+
+```bash
+server ip route get 10.244.1.10 from 10.244.2.37
+```
+
+The address after `from` must belong to the machine that you ask. For a packet that is only passing through, add `iif` and the device on which it arrives.
+
+> **Pause and predict:** A server has the addresses `192.0.2.5` on `eth0` and `198.51.100.5` on `eth1`. Its default route uses `eth0`. A client on the internet connects to `198.51.100.5`. The SYN arrives, but the client times out. Where does the answer go?
 
 <details>
 <summary>Check your prediction</summary>
 
-Check the neighbor table first. The route can be correct while a stale entry still points at the old MAC. A failed neighbor lookup can also mean the prefix is wrong: the host is ARPing because it thinks the destination is local. CIDR and ARP/NDP have to be read together.
+The reply has the source `198.51.100.5`, but without a policy rule the kernel looks only at the destination. It uses the default route and sends the packet out through `eth0`. The router there may drop a packet with a foreign source address, and a stateful firewall on that side has never seen the SYN. `ip route get <client> from 198.51.100.5` shows the wrong device. The repair is a rule and a table for that source address.
 </details>
 
-VIP failover is the place where this becomes operationally sharp. A load balancer pair may move `192.168.10.50` from node A to node B and send gratuitous ARP so peers update their caches. If one switch, host, or security appliance ignores the update, some clients continue sending frames to the old MAC. Kubernetes does not remove that failure mode when you run bare-metal ingress or external load balancers. You still need to inspect the neighbor entry on the client, the gateway, and the node that should own the VIP.
+## 5. Neighbors: From Next Hop to MAC Address
 
-For IPv6, the same idea appears through Neighbor Discovery, router advertisements, and solicited-node multicast rather than broadcast ARP. Dual-stack incidents often look asymmetric because IPv4 neighbor state is healthy while IPv6 NDP is blocked or stale. Use `ip -6 neigh`, capture ICMPv6 neighbor solicitations and advertisements, and remember that blocking all ICMPv6 is not equivalent to blocking harmless ping traffic. It can break essential address resolution and PMTUD behavior.
+A route names a next hop as an IP address. The link needs a MAC address. IPv4 finds it with [ARP](https://www.rfc-editor.org/info/rfc826), IPv6 with [Neighbor Discovery](https://www.rfc-editor.org/info/rfc4861). Linux keeps both results in the neighbor table.
 
-## Routing: FIB, RIB, Longest Prefix, and Policy Rules
-
-Linux uses route tables to populate forwarding decisions. Network teams often say RIB for routing information base and FIB for forwarding information base; in day-to-day Linux triage, `ip route` shows the installed route entries the kernel can use, while `ip route get` asks for a concrete forwarding decision. The `ip-route` manual describes route table management, route types, next hops, route metrics, MTU attributes, and the special `default` prefix. ([ip-route(8)](https://man7.org/linux/man-pages/man8/ip-route.8.html))
-
-Longest prefix match is the core rule. A `/32` host route beats a `/24`, a `/24` beats a `/16`, and all of them beat `default` (`0.0.0.0/0` or `::/0`). Metrics matter after comparable matches; they do not make a broad default route beat a specific pod route. Policy routing adds another layer: `ip rule` can select a different table based on source address, fwmark, incoming interface, or other selectors. ([ip-rule(8)](https://man7.org/linux/man-pages/man8/ip-rule.8.html))
+`10.244.2.99` lies in the server's network, but no machine has this address. Try to connect and then read the neighbor tables:
 
 ```bash
-ip route show
-ip route get 10.244.2.37
-ip route get 203.0.113.10 from 192.168.10.25
-ip rule show
-ip route show table all
+client nc -vz -w 6 10.244.2.99 8080
+client ip neigh show
+node2 ip neigh show
 ```
 
-Kubernetes makes this visible on every node. A directly routed CNI may install one route per remote pod CIDR. An overlay CNI may route pod traffic into a VXLAN, IPIP, or WireGuard device. A cloud CNI may rely on VPC route tables rather than visible host routes for every pod. The check remains the same: ask the node how it would reach the pod IP, then compare that answer with the CNI design.
+```text
+pending
+```
 
-Policy routing explains asymmetric outages on multi-homed nodes. A request can arrive on `eth0`, but the reply lookup may select `eth1` because the destination client network is more specific through another table. Stateful firewalls and cloud security systems often drop that reply as unexpected. During triage, inspect both directions: route from client to server, and route from server back to client.
+`client` has an entry only for its gateway `10.244.1.1`. It never looks for `10.244.2.99`, because that address is not on its link. The question arises on `node2`, the last router. It asked for the address, nobody answered, and the entry is now `FAILED`. The router then told the client with an ICMP message, and `nc` reports `No route to host`. The words sound like a missing route, but here every route is right.
 
-The route cache answer from `ip route get` is usually more valuable than the raw table because it includes selected source address, device, next hop, and policy rule effects. When an ingress node has a public interface, a private interface, and pod-facing devices, the selected source address can decide whether replies survive upstream filtering. If the kernel chooses a node-private source for a public client path, the packet may leave correctly but be discarded by the first router that enforces source validation.
+| State | Meaning |
+|---|---|
+| `REACHABLE` | The address was confirmed a short time ago. |
+| `STALE` | The entry is still used. The kernel checks it again at the next use. This is normal. |
+| `DELAY`, `PROBE` | The kernel is checking the entry right now. |
+| `INCOMPLETE` | A question was sent, and no answer has come yet. |
+| `FAILED` | Nobody answered. |
 
-Do not confuse the cluster routing contract with one particular CNI implementation. Some CNIs install Linux routes for remote pod CIDRs. Some encapsulate traffic into tunnel devices. Some rely on eBPF maps and show fewer iptables rules than older kube-proxy paths. Some cloud CNIs give pods VPC-routable addresses and move part of the decision into cloud route tables or elastic network interfaces. The Linux checks still anchor the investigation: what address is selected, which interface carries it, and what packet appears on that interface?
+A wrong entry is worse than a missing one. Suppose that a virtual IP moves from one load balancer to another. The new owner sends an unrequested announcement, called gratuitous ARP. A client that misses it keeps the old MAC address and sends its packets to the wrong machine. The route is right, the address is right, and only the MAC address is old.
 
-## TCP: Handshake, State, Close, and Keepalive
+Do not block ICMPv6 as a whole to "disable ping". Neighbor Discovery and the size messages of section 8 are ICMPv6, and [RFC 4890](https://www.rfc-editor.org/info/rfc4890) lists which types a firewall must let through.
 
-TCP is a reliable byte stream with connection state, sequence numbers, acknowledgments, retransmission, flow control, and congestion control. RFC 9293 is the current TCP specification, and Linux exposes many TCP behaviors through `ss`, `/proc/sys/net/ipv4/tcp_*`, and socket state. A TCP incident is often just a state-machine question hidden under application language. ([RFC 9293](https://www.rfc-editor.org/info/rfc9293), [tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html), [ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html))
+## 6. TCP: States and the Ways to Fail
 
-Ports are part of the transport evidence, not application folklore. IANA maintains the service name and transport protocol port registry, which is why operators recognize TCP 22 for SSH, TCP 443 for HTTPS, UDP/TCP 53 for DNS, and Kubernetes control-plane ports such as TCP 6443 as conventions to verify rather than assumptions to trust blindly. A Service `port`, `targetPort`, `nodePort`, and container listener may all differ, so the reliable question is still: which tuple did the kernel see, and which process or NAT rule owned it? ([IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml), [Kubernetes Ports and Protocols](https://v1-35.docs.kubernetes.io/docs/reference/networking/ports-and-protocols/))
+TCP gives two programs a reliable stream of bytes. [RFC 9293](https://www.rfc-editor.org/info/rfc9293) defines the states of a connection. Each side has its own state, and `ss` shows it.
 
 ```mermaid
 stateDiagram-v2
@@ -235,54 +276,198 @@ stateDiagram-v2
     TIME_WAIT --> CLOSED: 2MSL timeout
 ```
 
-**Pause and predict:** A client shows `SYN-SENT` for 30 seconds. Is this a refused connection or a timeout, and which command proves it?
+`ss` shortens some names: `ESTAB`, and `SYN-RECV` for `SYN_RECEIVED`.
+
+### Four Answers to a SYN
+
+A client sends a SYN. What comes back tells you where to look. Try four cases. `nc -vz` opens a connection and closes it at once, and `-w` limits the wait:
+
+```bash
+client nc -vz -w 3 10.244.2.37 8080
+client nc -vz -w 3 10.244.2.37 8081
+client nc -vz -w 6 10.244.2.99 8080
+client nc -vz -w 3 10.244.2.37 9999
+```
+
+```text
+Connection to 10.244.2.37 8080 port [tcp/http-alt] succeeded!
+nc: connect to 10.244.2.37 port 8081 (tcp) failed: Connection refused
+nc: connect to 10.244.2.99 port 8080 (tcp) failed: No route to host
+nc: connect to 10.244.2.37 port 9999 (tcp) timed out: Operation now in progress
+```
+
+| What `nc` reports | What came back | What it proves | Where to look next |
+|---|---|---|---|
+| `succeeded` | SYN-ACK | Both directions work, and something accepts connections on this port | The application |
+| `Connection refused` | RST, or an ICMP "port unreachable" | A machine or a firewall answered: the way there and back works | Listener, port number, rules that reject |
+| `No route to host` | ICMP "host unreachable" | The last router could not find the target on its link | Neighbor table of the last router, stopped host |
+| `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address | `ip route get` on each machine of the path |
+| `timed out` | Nothing | Something was lost, in either direction | Firewalls that drop, return route |
+
+A refusal is good news: the path works. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
+
+During the wait, the client's socket is in the state `SYN-SENT`. You can see it only while the attempt is running, so run the attempt in the background:
+
+```bash
+client nc -vz -w 4 10.244.2.37 9999 &
+sleep 1
+client ss -tan state syn-sent
+wait
+```
+
+```text
+Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+0      1        10.244.1.10:47418  10.244.2.37:9999
+```
+
+Without `-w`, the kernel repeats the SYN [six times and gives up after about 131 seconds](https://docs.kernel.org/networking/ip-sysctl.html). Applications usually have their own, shorter limit.
+
+> **Pause and predict:** A program opens a connection with a limit of 10 seconds, and fails after 0.002 seconds. Can the cause be a firewall that silently drops packets?
 
 <details>
 <summary>Check your prediction</summary>
 
-Timeout, not refusal. `SYN-SENT` means SYNs left but no SYN-ACK completed the handshake. `ss -tan state syn-sent` shows that state. A refusal is a RST and does not sit in `SYN-SENT`.
+No. Nobody can notice silence in two milliseconds. Something answered: a RST or an ICMP message. Or the kernel refused the attempt locally, for example because there is no route at all. The *time* until the failure is evidence too, and you often find it in logs that contain nothing else useful.
 </details>
 
-Read the other states in `ss -tan` the same way. `SYN-RECV` on a server means SYNs arrived and replies were attempted, but the final ACK did not complete or accept queue pressure exists; it is the `SYN_RECEIVED` state in the diagram above. `ESTAB` proves the handshake completed. `CLOSE-WAIT` means the peer closed and the local application has not closed its side. `TIME-WAIT` is normal on the side that actively closed; it prevents old duplicate segments from corrupting a later connection using the same tuple.
+### Listeners and the Accept Queue
 
 ```bash
-ss -tan
-ss -tlnp
-ss -tan state syn-sent
-ss -tan state time-wait '( sport = :443 or dport = :443 )'
-sysctl net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_intvl net.ipv4.tcp_keepalive_probes
+server ss -tln
 ```
 
-Keepalive is not a health check. Linux TCP keepalive probes can eventually detect a dead idle peer, but defaults are often far longer than application SLOs. If a load balancer, NAT gateway, or conntrack table expires idle flows earlier than application traffic resumes, the next write can fail after a long quiet period. Tune application timeouts, ingress timeouts, TCP keepalive, and conntrack timeouts as one design, not as independent knobs. The Linux kernel documents TCP sysctls such as keepalive and path MTU behavior in `ip-sysctl`. ([Linux IP sysctl](https://docs.kernel.org/networking/ip-sysctl.html))
+```text
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      32       10.244.2.10:53        0.0.0.0:*
+LISTEN 0      5        10.244.2.37:8080      0.0.0.0:*
+```
 
-A useful interpretation rule is refusal versus timeout. A refused connection usually means a RST came back: the host stack was reachable, but no listener accepted that destination port or policy actively rejected it. A timeout means SYNs, SYN-ACKs, or later packets disappeared. That points toward firewall, routing, neighbor, MTU, conntrack, or security group behavior before it points toward application code.
+The local address decides who can connect. A listener on `127.0.0.1:8080` accepts connections only from its own machine or, in Kubernetes, only from its own Pod. For everybody else, the port is closed, and the result is a refusal.
 
-Backlog pressure has its own signature. A server can listen on the correct port and still fail under SYN queue pressure, accept queue pressure, or application stalls after accept. On the client you may see retries and `SYN-SENT`; on the server you may see `SYN-RECV`, retransmitted SYN-ACKs, or a listener with high queue counts in `ss -ltn`. That evidence changes the action. You do not fix a full accept queue by editing a Service selector; you inspect the process, kernel backlog settings, load balancer health behavior, and whether the application can accept and handle connections quickly enough.
+In a `LISTEN` row, the two queue columns have a special meaning. `Recv-Q` counts finished connections that the application has not accepted yet, and `Send-Q` is [the limit of this queue](https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_diag.c). The kernel completes the handshake without the application, so a client can be connected to a program that hangs. When the queue is full, Linux [ignores further SYNs](https://man7.org/linux/man-pages/man2/listen.2.html) by default, and new clients see a timeout although the port is open.
 
-Close states also prevent false alarms. `TIME-WAIT` is not automatically a leak; it is expected on the active closer and protects connection identity while old segments age out. `CLOSE-WAIT` is more suspicious because it means the peer already sent FIN and the local application has not closed its socket. A node with many `CLOSE-WAIT` sockets for an ingress backend may be revealing application close handling, while a node with many `TIME-WAIT` sockets may simply be doing high connection churn. Read the state before changing sysctls.
+### Closing: Who Waits, and Why
 
-Keepalive settings belong in an end-to-end timeout budget. Suppose an application holds idle database connections for an hour, a cloud NAT expires idle TCP mappings after a shorter period, and Linux keepalive probes start later than both. The first request after the idle period may fail even though the original handshake succeeded. The fix may be application pool validation, shorter idle lifetime, load balancer timeout alignment, or TCP keepalive tuning. The packet model tells you why the symptom appears only after quiet periods.
+The side that closes first ends in `TIME-WAIT`. It stays there so that [late packets of the old connection cannot disturb a new one](https://www.rfc-editor.org/rfc/rfc9293#section-3.6.1). Linux waits [60 seconds](https://github.com/torvalds/linux/blob/master/include/net/tcp.h). The other side passes through `CLOSE-WAIT`: the peer has finished, and the kernel waits until the local program closes its socket too.
 
-## UDP and QUIC: Connectionless Kernel, Stateful Userspace
+> **Pause and predict:** `nc -vz` opens a connection and closes it at once, before the server says anything. You use it from `client` against TCP port 53 of the DNS server `10.244.2.10`. On which machine will you find the `TIME-WAIT` entry?
 
-UDP gives applications datagrams, ports, and checksums without a kernel-managed connection state machine. The kernel can show UDP sockets, queue pressure, drops, and ICMP errors, but it does not turn a UDP exchange into `ESTABLISHED` the way TCP does. RFC 1122 covers UDP host requirements, and the Linux `udp(7)` page documents Linux UDP socket behavior. ([RFC 1122](https://www.rfc-editor.org/info/rfc1122), [udp(7)](https://man7.org/linux/man-pages/man7/udp.7.html))
+<details>
+<summary>Check your prediction</summary>
+
+On `client`, because it closed first:
 
 ```bash
-ss -uanp
-ss -uap state established 2>/dev/null || true
-tcpdump -ni any udp port 53
-tcpdump -ni any udp port 443
+client nc -vz -w 3 10.244.2.10 53
+client ss -tan state time-wait '( sport = :53 or dport = :53 )'
+server ss -tan state time-wait '( sport = :53 or dport = :53 )'
 ```
 
-QUIC deliberately uses UDP while implementing streams, connection IDs, loss recovery, encryption, and path migration in the protocol above UDP. RFC 9000 defines QUIC as a UDP-based multiplexed and secure transport. For operators, this means a QUIC or HTTP/3 ingress on UDP/443 will not appear as TCP `ESTAB` sockets. You inspect UDP sockets, packet captures, ingress HTTP/3 or QUIC metrics, and load balancer UDP handling. ([RFC 9000](https://www.rfc-editor.org/info/rfc9000))
+The second command shows the connection. The third one prints only its header line. If both sides close at almost the same moment, you can find an entry on each of them. That happens with many web requests.
+</details>
 
-The Kubernetes implication is direct. A TCP Service gives you handshake evidence; a UDP Service often gives you request/response silence unless the application logs or metrics expose protocol-level state. If DNS works intermittently in-cluster, packet loss, conntrack expiry, CoreDNS saturation, and resolver search behavior can all look like "UDP timeout." Use packet captures and application counters instead of expecting TCP-style states.
+So the two states mean very different things. Many `TIME-WAIT` entries are the normal trace of many short connections. No process owns them, and they disappear by themselves. A growing number of `CLOSE-WAIT` entries is almost always an application fault: the program was told that the peer is gone, and does not close. No kernel setting repairs that.
 
-QUIC adds another operational split because connection identity can survive address changes at the protocol layer while the kernel still sees UDP datagrams. A client roaming between networks may continue a QUIC session using connection IDs, but a stateless UDP load balancer or firewall may see a new source tuple. For ingress operations, verify that every component in the path handles UDP/443 intentionally: cloud load balancer, node firewall, Service protocol field, ingress controller listener, metrics pipeline, and packet capture filters.
+### Idle Connections
 
-## Conntrack, NAT, and Service Rewrites
+A TCP connection without traffic sends nothing. Both sides can believe in it for days, although a NAT device or load balancer between them has long forgotten it. The next write then fails or hangs. TCP keepalive can prevent that, but an application has to switch it on for its socket, and then Linux waits [two hours before the first probe](https://docs.kernel.org/networking/ip-sysctl.html):
 
-Connection tracking records flows so stateful filtering and NAT can handle replies consistently. The netfilter project documentation describes the hook-based packet path, and the kernel documents conntrack sysctls such as maximum entries and protocol timeout controls. Kubernetes Services rely on this machinery in Linux kube-proxy modes: iptables mode redirects Service virtual IP traffic to endpoints using destination NAT, and nftables mode uses the nftables API of the same netfilter subsystem. ([netfilter project documentation](https://netfilter.org/documentation/), [Linux nf_conntrack sysctl](https://docs.kernel.org/networking/nf_conntrack-sysctl.html), [Kubernetes Virtual IPs and Service Proxies](https://v1-35.docs.kubernetes.io/docs/reference/networking/virtual-ips/))
+```bash
+server sysctl net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_intvl net.ipv4.tcp_keepalive_probes
+```
+
+If something on the path forgets idle connections after a few minutes, the default never fires in time. Choose the idle limits as one design: the application's pool closes first, and every device on the path waits longer than that.
+
+### UDP and QUIC
+
+UDP has no handshake and no states. [`udp(7)`](https://man7.org/linux/man-pages/man7/udp.7.html) calls it connectionless. A closed UDP port may answer with an ICMP message, but a lost question and a lost answer look the same: silence.
+
+```bash
+server ss -uan
+```
+
+```text
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+UNCONN 0      0        10.244.2.10:53        0.0.0.0:*
+```
+
+`UNCONN` is the normal state of a UDP server. A client that has called `connect()` on its UDP socket appears as `ESTAB`. That records only a default destination. It does not prove that anybody answered.
+
+[QUIC](https://www.rfc-editor.org/info/rfc9000), the transport below HTTP/3, builds streams, retransmission, and encryption on top of UDP. The kernel sees only datagrams. If users reach your site over HTTP/3, `ss -tan` does not show them. You need `ss -uan`, a packet capture for UDP port 443, and the metrics of the server.
+
+### DNS: One Name, Many Questions
+
+DNS normally travels over UDP, and it is the first step of most connections. The resolver library reads [`/etc/resolv.conf`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html). In the practice network, `client` has the same settings that [Kubernetes gives to a Pod](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/):
+
+```bash
+client cat /etc/resolv.conf
+client getent ahostsv4 web
+```
+
+```text
+nameserver 10.96.0.10
+search shop.svc.cluster.local svc.cluster.local cluster.local
+options ndots:5
+10.96.12.34     STREAM web.shop.svc.cluster.local
+10.96.12.34     DGRAM
+10.96.12.34     RAW
+```
+
+The name `web` has no dot. The option `ndots:5` says: if a name has fewer than five dots, try the search domains *first*. So the library asks for `web.shop.svc.cluster.local`, and that name exists. For an external name such as `api.example.com`, the same rule causes several useless questions before the right one. A dot at the end (`api.example.com.`) marks a name as complete and skips the search list. In the exercise, you count the questions. [Module 3.2](../module-3.2-dns-linux/) covers DNS in depth.
+
+`dig` is not the resolver library. By default it asks for exactly the name that you type, without the search list. So `dig web` can fail while `curl http://web/` works. `getent` uses the same path as most programs.
+
+## 7. Conntrack and NAT: Following a Service Connection
+
+`web` has the address `10.96.12.34`, and no machine in the network has it. Still, this works:
+
+```bash
+client curl -s -w '\n' http://web/small
+node1 nft list table ip services
+```
+
+```text
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+table ip services {
+        chain prerouting {
+                type nat hook prerouting priority dstnat; policy accept;
+                ip daddr 10.96.0.10 udp dport 53 dnat to 10.244.2.10:53
+                ip daddr 10.96.12.34 tcp dport 80 dnat to 10.244.2.37:8080
+        }
+}
+```
+
+`node1` holds a rule that says: if a packet goes to `10.96.12.34` port 80, change the destination to `10.244.2.37` port 8080. This is *destination NAT* (DNAT). kube-proxy [does the same for a Kubernetes Service](https://kubernetes.io/docs/reference/networking/virtual-ips/) in its iptables and nftables modes, and chooses one of several backends. Notice that the Service port (80) and the backend port (8080) are different.
+
+The rule must also work backward. The server answers from `10.244.2.37:8080`, but the client is waiting for `10.96.12.34:80` and would reject anything else. So the kernel remembers each connection in the *connection tracking* table, conntrack for short:
+
+```bash
+client curl -s -o /dev/null http://web/small
+node1 conntrack -L -d 10.96.12.34
+```
+
+```text
+tcp      6 114 TIME_WAIT src=10.244.1.10 dst=10.96.12.34 sport=45782 dport=80 src=10.244.2.37 dst=10.244.1.10 sport=8080 dport=45782 [ASSURED] mark=0 use=1
+```
+
+Read an entry as two halves:
+
+- The first `src` and `dst` are the **original** direction, as the client sees the connection: from `10.244.1.10` to the Service.
+- The second `src` and `dst` describe the **reply that the kernel expects**: from the backend `10.244.2.37:8080` to the client.
+
+Where the two halves do not mirror each other, NAT is at work. Here the destination of the first half is not the source of the second. So one line tells you which backend this connection uses.
+
+The DNAT rule is consulted only for the first packet of a connection. Later packets follow the entry. This has a consequence that surprises people: if you change the rule, existing connections keep their old backend.
+
+> **Pause and predict:** You change the rule on `node1` so that `web` points to a new backend. A client holds an open connection from before the change. Which backend gets its next request? And a new client's?
+
+<details>
+<summary>Check your prediction</summary>
+
+The open connection stays with the old backend, because its conntrack entry decides. The new client gets the new backend. If the old backend is gone, the old connection fails, while every new test succeeds. That contradiction ("it works when I try it") is typical for connection state. The good repair is on the application side: let the old backend finish its connections before it stops, and let clients reconnect.
+</details>
+
+The path of a packet through the hooks of the kernel explains where such rules can act:
 
 ```mermaid
 flowchart TD
@@ -298,336 +483,220 @@ flowchart TD
     POST --> DEV[Transmit on egress device]
 ```
 
-| Path | Hook order you should expect | Typical Kubernetes example | First inspection |
-|---|---|---|---|
-| Remote client to local listener | `PREROUTING` -> route -> `INPUT` | NodePort or hostNetwork ingress socket | `ss -tlnp`, firewall rules |
-| Forwarded pod or Service traffic | `PREROUTING` -> route -> `FORWARD` -> `POSTROUTING` | pod-to-pod, Service to endpoint, egress NAT | `conntrack -L`, ruleset, route |
-| Local process to Service IP | `OUTPUT` -> route -> `POSTROUTING` | node process curls ClusterIP | output DNAT rules, conntrack |
-| Pod egress with masquerade | `PREROUTING` -> route -> `FORWARD` -> `POSTROUTING` SNAT | pod to internet through node | MASQUERADE rule, reply tuple |
+DNAT happens in `PREROUTING`, *before* the route decision. That is why `node1` needs no route to `10.96.12.34`, and also why a firewall rule in `FORWARD` sees the backend's address and not the Service's. A process on the node itself starts in `OUTPUT`, so a rule that exists only in `PREROUTING` does not apply to it. [Module 3.4](../module-3.4-iptables-netfilter/) works with these hooks.
 
-A conntrack entry is a memory of a tuple and its translated tuple. For a ClusterIP flow, the client may believe it is talking to `10.96.12.34:443`, while conntrack remembers the DNAT to `10.244.2.37:8443` so replies can be mapped back. If the table is full, timeouts are wrong, or a rule changes while long-lived flows remain, symptoms can appear as resets, black holes, or one backend receiving traffic after it should have drained.
+The table has a maximum size, `nf_conntrack_max`. When it is full, the kernel drops packets that would need a new entry, while known connections continue. Compare the two numbers when only new connections fail:
 
 ```bash
-sudo conntrack -L -p tcp 2>/dev/null | sed -n '1,40p'
-sudo conntrack -L -p udp 2>/dev/null | sed -n '1,40p'
-sudo cat /proc/net/nf_conntrack 2>/dev/null | sed -n '1,40p'
-sysctl net.netfilter.nf_conntrack_max net.netfilter.nf_conntrack_count 2>/dev/null
+node1 sysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max
 ```
 
-Do not flush conntrack as a reflex. It can repair stale NAT state in a lab, but in production it can also drop legitimate long-lived connections across the node. First prove the mismatch: packet capture before and after NAT, ruleset selection, route decision, and conntrack entry. Then decide whether the correct fix is endpoint draining, kube-proxy sync, firewall rule repair, timeout tuning, or a targeted conntrack deletion.
+## 8. MTU: When Only Large Packets Fail
 
-For Service debugging, draw both tuples. The original tuple is what the client believes: source IP and port to ClusterIP and Service port. The reply tuple is what the backend and NAT path use after DNAT: client IP and port to pod IP and targetPort, possibly with SNAT if the dataplane masquerades traffic. If those tuples do not line up, symptoms can look arbitrary. One backend receives packets but replies from an address the client never contacted; another backend never sees traffic because the rule or eBPF map selects a different endpoint.
+The MTU of a device is the largest packet that it can send. Ethernet usually has 1500 bytes. A tunnel needs room for its own headers, so it can carry less. For [VXLAN](https://www.rfc-editor.org/rfc/rfc7348#section-5) over IPv4:
 
-Conntrack exhaustion is a capacity incident, not just a kernel counter. UDP-heavy DNS, short-lived HTTP clients, node-local proxies, and egress NAT can all consume entries. When `nf_conntrack_count` approaches `nf_conntrack_max`, new flows may be dropped or fail to create NAT state. The operator question is which workload creates the pressure, which timeout class keeps entries alive, and whether the node role should carry that much state. Increasing the maximum without understanding memory and traffic shape can move the failure rather than solve it.
-
-Packet-filter hook order matters when evidence seems contradictory. A packet can be accepted by one chain and still be DNATed later, routed differently after DNAT, or SNATed on egress. A local process curling a ClusterIP starts in `OUTPUT`, not `PREROUTING`, so rules that handle only forwarded packets may never see it. A pod packet entering the host from a veth can look like forwarded traffic even though the application that initiated it feels local to the developer. Match the hook path to the packet origin before reading counters.
-
-## MTU, Fragmentation, and Overlay Penalties
-
-MTU is the maximum frame payload a link can carry without fragmentation at that layer. IPv4 supports fragmentation, but Path MTU Discovery tries to avoid it by learning the smallest usable path size. IPv6 relies on source fragmentation and Packet Too Big signaling rather than router fragmentation. RFC 1191 covers IPv4 PMTUD, RFC 8201 covers IPv6 PMTUD, and Linux exposes MTU on links and routes. ([RFC 1191](https://www.rfc-editor.org/info/rfc1191), [RFC 8201](https://www.rfc-editor.org/info/rfc8201), [ip-link(8)](https://man7.org/linux/man-pages/man8/ip-link.8.html), [Linux IP sysctl](https://docs.kernel.org/networking/ip-sysctl.html))
+```text
+1500  MTU of the cable between the nodes
+ -20  outer IPv4 header
+  -8  outer UDP header
+  -8  VXLAN header
+ -14  inner Ethernet header
+----
+1450  largest packet inside the tunnel
+```
 
 ```bash
-ip link show
-ip -d link show vxlan.calico 2>/dev/null || true
-ip route get 10.244.2.37
-tracepath 10.244.2.37
-ping -M do -s 1472 192.168.10.20
+node1 ip link show eth0
+node1 ip link show vxlan0
 ```
 
-Overlay networking makes MTU visible because encapsulation adds outer headers. VXLAN runs over UDP and Linux documents VXLAN devices as tunnel devices; IPIP, GRE, Geneve, WireGuard, and cloud fabrics have their own overhead. If the physical NIC MTU is 1500 and the overlay adds headers, the pod-facing MTU must usually be smaller. Otherwise small health checks pass while larger TLS records, image pulls, or gRPC responses stall. ([Linux VXLAN documentation](https://docs.kernel.org/networking/vxlan.html))
+```text
+pending
+```
 
-**Pause and predict:** A TCP handshake succeeds and small requests work, but larger payloads hang after you enable VXLAN. Which layer do you test next, and why is the application the wrong first suspect?
+`client` and `server` do not know about the tunnel. Their devices have an MTU of 1500, so they will send packets that do not fit. *Path MTU Discovery* solves this. The sender marks its packets "do not fragment". A router that cannot forward such a packet [drops it and returns an ICMP message with the size that would fit](https://www.rfc-editor.org/info/rfc1191). The sender then uses smaller packets. IPv6 [works in the same way](https://www.rfc-editor.org/info/rfc8201), and its routers never fragment at all.
+
+You can watch it. `ping -M do` sets the "do not fragment" mark, and `-s` gives the size of the data. The IP header (20 bytes) and the ICMP header (8 bytes) come on top:
+
+```bash
+client ping -c 1 -W 2 -M do -s 1422 10.244.2.37
+client ping -c 1 -W 2 -M do -s 1423 10.244.2.37
+client ip route get 10.244.2.37
+```
+
+```text
+PING 10.244.2.37 (10.244.2.37) 1422(1450) bytes of data.
+1430 bytes from 10.244.2.37: icmp_seq=1 ttl=62 time=0.055 ms
+...
+PING 10.244.2.37 (10.244.2.37) 1423(1451) bytes of data.
+From 10.244.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1450)
+...
+10.244.2.37 via 10.244.1.1 dev eth0 src 10.244.1.10 uid 0
+    cache expires 598sec mtu 1450
+```
+
+1422 + 28 = 1450 fits exactly. One byte more does not. `node1` sent the ICMP message, and `client` learned the limit: its route answer now shows `mtu 1450` for this destination. It [forgets this after a while](https://docs.kernel.org/networking/ip-sysctl.html), here after 600 seconds. If you repeat the second ping before that, your own kernel already refuses it with `message too long`. Now imagine a firewall that drops all ICMP "for security". The sender never hears that its packets are too big, and repeats them forever. [RFC 2923](https://www.rfc-editor.org/info/rfc2923) calls this a *black hole*. The symptom is specific, and you can recognize it:
+
+- The connection opens, because the handshake packets are small.
+- Small requests and answers work.
+- A large answer starts, or not even that, and then hangs.
+
+> **Pause and predict:** After a change to an encrypted tunnel, users can log in to a server with SSH, but the session freezes when they list a large directory. The administrator looks for a fault in SSH. What do you measure instead?
 
 <details>
 <summary>Check your prediction</summary>
 
-Test path MTU, not the app. Encapsulation shrinks the usable payload. Captures may show ICMP Fragmentation Needed or IPv6 Packet Too Big, or silence if a firewall drops those messages. The handshake fits; the large packet does not.
+The path MTU. Logging in needs mostly small packets, the directory listing fills large ones. Send pings of growing size with `-M do` in both directions, and compare the result with the MTU of the tunnel device. If large pings vanish without an error message, some device drops the ICMP messages. Good repairs are to let these messages through, or to set the correct MTU on the devices at both ends.
 </details>
 
-MTU incidents are often introduced by an otherwise correct migration. Moving from direct routing to VXLAN, adding WireGuard encryption, enabling a cloud transit gateway, or chaining a service mesh sidecar can all reduce usable payload size. The service owner sees TLS, HTTP, or gRPC errors because those are the protocols that notice the stall, but the first broken assumption is lower: the path cannot carry the encapsulated packet without fragmentation or PMTUD. Compare the pod device MTU, tunnel MTU, node NIC MTU, and any route-specific MTU before changing application chunk sizes.
+## 9. Capture at the Point Where the Theories Differ
 
-Fragmentation also affects observability. A packet capture on the sender may show a large packet leaving the pod interface, while a capture on the underlay shows smaller outer packets or no packet if the kernel refuses to fragment with DF set. A capture at the receiver may show the first fragment but not the later one, causing the reassembled transport segment never to exist. This is why the best MTU test controls packet size, observes ICMP feedback, and captures at both the inner and outer interfaces when overlays are involved.
-
-## DNS Resolution: From Pod Name to Packet
-
-Name resolution begins before packets leave the process. glibc uses NSS (`/etc/nsswitch.conf`) to decide whether `hosts` lookups consult files, DNS, systemd modules, or other providers. The resolver reads `/etc/resolv.conf` for nameservers, search domains, timeout behavior, attempts, and `ndots`. systemd-resolved may replace `/etc/resolv.conf` with a local stub file, which Kubernetes explicitly calls out as a node DNS consideration. ([nsswitch.conf(5)](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html), [resolv.conf(5)](https://man7.org/linux/man-pages/man5/resolv.conf.5.html), [Kubernetes Debugging DNS Resolution](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/))
+A packet capture shows what passes one device at one moment. Its value depends on the place. Ask first: "Which two explanations do I have, and where would they look different?"
 
 ```bash
-cat /etc/nsswitch.conf
-cat /etc/resolv.conf
-resolvectl status 2>/dev/null || true
-dig kubernetes.default.svc.cluster.local A
-dig +search my-service
-nslookup my-service.default.svc.cluster.local
+node2 timeout 4 tcpdump -ni any host 10.244.2.37 and tcp > "$LAB/capture.txt" 2> /dev/null &
+sleep 1
+client nc -vz -w 2 10.244.2.37 9999
+wait
+grep 9999 "$LAB/capture.txt"
 ```
 
-Kubernetes configures pod DNS so containers can resolve Services by name. The v1.35 DNS docs show the pod search list and `options ndots:5`; they also explain that a short name like `data` can expand through namespace and cluster search domains. This is useful, but it can multiply queries. A pod that resolves `api.github.com` with `ndots:5` may first try cluster search variants before the absolute public name, depending on resolver behavior and trailing dots. ([Kubernetes DNS for Services and Pods](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/), [resolv.conf(5)](https://man7.org/linux/man-pages/man5/resolv.conf.5.html))
-
-DNS is therefore not one thing. A failure may be NSS order, `/etc/hosts`, systemd-resolved forwarding, CoreDNS, upstream DNS, UDP loss, TCP fallback, search path expansion, or Service record generation. The packet tools enter only after you know what nameserver and query name the resolver actually used.
-
-In Kubernetes, DNS triage begins inside the pod because that is where the resolver configuration is mounted. A node may use one `/etc/resolv.conf`, kubelet may pass another file to pods, and the pod may add `dnsConfig` overrides. If the pod queries `my-api` and the resolver expands it through namespace and cluster search domains, CoreDNS sees multiple candidate names before the one humans expected. The right packet capture filter is therefore not only `port 53`; it is the specific query name, nameserver IP, protocol, and retry pattern.
-
-Application runtime behavior can diverge from glibc examples. Some languages use c-ares, Go's resolver, JVM caching, or custom DNS libraries; some honor `/etc/resolv.conf` differently; some cache negative answers longer than expected. The Linux baseline still matters because it tells you what the environment offered, but an operator should compare command-line resolver behavior with application traces before declaring DNS fixed. A successful `dig` proves the DNS service can answer that query; it does not prove the application used the same query, timeout, cache, or search order.
-
-## Operator Triage Toolkit
-
-Use modern tools that match the kernel model. Legacy net-tools such as `ifconfig`, `route`, and `netstat` still appear in old runbooks, but this course uses `ip`, `ss`, and protocol-specific tools because they expose namespaces, policy routing, modern socket state, and link attributes more directly.
-
-| Use when you need to know... | Command | What it proves | What it does not prove |
-|---|---|---|---|
-| Which addresses and links exist | `ip -br addr`, `ip -s link` | Interface state, MTU, counters | Remote reachability |
-| Which next hop Linux will use | `ip route get <ip>` | Route, source, device, gateway | Firewall or listener state |
-| Whether ARP/NDP resolved | `ip neigh show` | Next-hop MAC state | Correct higher-layer protocol |
-| Which TCP/UDP sockets exist | `ss -tlnp`, `ss -tan`, `ss -uanp` | Local listeners and socket state | Remote path correctness |
-| Whether packets hit an interface | `tcpdump -ni <if> <filter>` | Observed packets at that point | What happened elsewhere |
-| Whether DNS answers exist | `dig`, `nslookup` | Query path and records | Application can connect |
-| Whether a TCP port handshakes | `nc -vz <host> <port>` | Transport reachability | TLS or HTTP success |
-| Where path loss or latency appears | `mtr`, `tracepath` | Hop pattern, PMTU clues | Stateful firewall verdicts |
-
-A strong triage sequence is short. Identify the name and IP, ask Linux for the route, check neighbor state if the next hop is local, test the transport, inspect local sockets, then capture at the boundary where your evidence splits. In Kubernetes, add `kubectl get pod -o wide`, `kubectl get svc -o wide`, and endpoint inspection to map object names to real addresses before you run Linux tools.
-
-Choose capture points by the question you are asking. A capture inside a pod namespace proves what the workload sent or received. A capture on the host veth peer proves what crossed the namespace boundary. A capture on the bridge, tunnel, or physical NIC proves what the node dataplane emitted. A capture on only `any` can be useful for quick discovery, but it can hide which interface saw the packet and whether encapsulation changed the headers. When an outage is expensive, spend the extra minute to capture at the boundary that separates two hypotheses.
-
-Write down negative evidence with the same care as positive evidence. "No SYN-ACK observed on `eth0` after SYN leaves" is useful. "No packets" is not, unless it names the interface, filter, time window, and expected tuple. This precision matters when handing off to a network, cloud, or application team. You are not asking them to believe Linux is broken; you are giving them a reproducible packet decision that contradicts the intended design.
-
-```bash
-TARGET=10.244.2.37
-PORT=8443
-ip route get "$TARGET"
-ip neigh show
-mtr --report "$TARGET"
-nc -vz "$TARGET" "$PORT"
-ss -tan "( dport = :$PORT or sport = :$PORT )"
-sudo tcpdump -ni any "host $TARGET and tcp port $PORT"
+```text
+pending
 ```
 
-## Decision Patterns and Anti-Patterns
+With `-i any`, `tcpdump` prints the device and the direction of each packet. The SYN comes `In` through `vxlan0`. For a packet that is forwarded, you expect a second line: `Out` through `pod0`. It is missing. So the SYN reached `node2` and was dropped there. One capture excluded the client, `node1`, the tunnel, and the server.
 
-Use routes before rules. If `ip route get` chooses the wrong interface, firewall changes may only hide the real problem. Use sockets before Services. If no process listens on the target port inside the pod or node namespace, Service edits cannot create an application listener. Use packet size before retries. If only large responses fail, MTU and PMTUD deserve attention before client retry tuning.
+A capture that shows nothing is evidence only if you say where, when, and with which filter you looked. "No SYN-ACK on `vxlan0` of node2 in 4 seconds, while the SYN is visible" is a finding. "I see no packets" is not.
 
-Avoid command roulette. Running `tcpdump`, `dig`, `nc`, `curl`, `mtr`, and `ss` without a hypothesis creates transcripts, not evidence. Before each command, write down what result would move you up or down the stack. If the observed result contradicts your model, keep that contradiction; it is often the fastest path to the fault.
+Two traps: with NAT, the address changes on the way, so a filter for the Service address finds nothing behind `node1`. And inside a tunnel, the cable carries only UDP packets between the nodes. Capture on `vxlan0` to see the inner packets, or on `eth0` with `udp port 4789` to see the outer ones.
 
-Also avoid "Kubernetes object equals packet path." A Ready pod can have a broken route. A Service can have endpoints and still fail because DNAT, conntrack, or firewall state is wrong. A NetworkPolicy can be correct while the underlay drops encapsulated packets. Kubernetes gives intent; Linux still executes the path.
+## Patterns & Anti-Patterns
 
-The strongest operators keep two models in parallel. The declarative model says what Kubernetes, cloud load balancers, DNS records, and CNI configuration intend. The packet model says what the node kernel, neighbor table, route lookup, socket table, resolver, and conntrack state actually did. An outage is the gap between those models. Your job is not to memorize every implementation detail; it is to narrow the gap until the next repair action is obvious and testable.
+### Pattern: Divide the Path, Then Zoom In
 
-## Did You Know
+Do not walk through all layers on all machines. Pick the point in the middle where one capture splits the path into "before" and "after". A path with four machines needs two captures, not eight. The cost is that you must know the path first, so draw it.
 
-- ARP and IPv6 NDP are not optional trivia on "modern" clusters; bare-metal ingress, node failover, and same-subnet gateways still depend on neighbor cache behavior.
-- A Kubernetes ClusterIP can be unreachable even when no interface owns that IP, because normal Service forwarding happens through a virtual IP dataplane rather than address assignment.
-- `TIME-WAIT` is usually a correctness feature, not a defect; `CLOSE-WAIT` more often points to an application that has not closed after the peer's FIN.
-- QUIC gives applications connection-like behavior over UDP, so the kernel will not expose QUIC sessions as TCP `ESTAB` sockets.
+### Pattern: Compare With a Neighbor That Works
 
-These facts are useful because they stop common misreads. A missing ClusterIP in `ip addr` is not proof that the Service is absent. A full screen of `TIME-WAIT` is not proof that TCP is broken. A healthy TCP ingress tells you little about UDP/443. The kernel exposes the evidence you ask for; the operator has to ask the question that matches the protocol.
+Find the most similar connection that works, and list the differences: same client and another Service, same Service and another client, same path and a small packet. Each comparison removes a whole group of causes. It costs seconds and changes nothing.
 
-## Common Mistakes: TCP/IP Triage
+### Pattern: Write Down What Each Result Proves
 
-| Mistake | Why it misleads | Better operator move |
+"Refused after 1 ms, so the path works and nobody listens" helps the next person. "Connection problem" does not. In a handover to a cloud or network team, name the addresses, the port, the device, the time, and the missing packet.
+
+### Anti-Pattern: Flushing Tables as a First Reflex
+
+Flushing conntrack or the neighbor table sometimes makes the symptom disappear. It also cuts connections that worked, and it destroys the evidence. Read the entry first. If it really is wrong, delete that one entry.
+
+### Anti-Pattern: Blocking All ICMP
+
+It looks like hardening. In fact it removes the error messages that would tell you, and the kernel, what is wrong. Large transfers hang, and refused or unreachable targets turn into slow timeouts.
+
+### Anti-Pattern: Raising Limits Without a Cause
+
+A larger conntrack table, a longer accept queue, or a longer timeout can be the right change when you have measured the need. Without a measurement it only moves the failure to a later and busier hour.
+
+## Decision Framework
+
+Work from the symptom to the first question. Each answer should cut the number of possible causes in half.
+
+| Symptom at the client | First question | Command | If yes | If no |
+|---|---|---|---|---|
+| Name does not resolve | Does the DNS server know the full name? | `dig <full name>` | Compare search list and `ndots` | Record, or path to the DNS server |
+| Refused, at once | Does a process listen on the address and port that the packet really reaches? | `ss -tlnp` on the target | A rule rejects, or the Service points elsewhere | Start it, or bind it to the right address |
+| Unreachable, after some seconds | Does the last router know the target's MAC address? | `ip neigh show` | Look for a route or rule that rejects | Target is down, or the address is wrong |
+| Timeout | Does the SYN reach the target? | `tcpdump` on the target | Follow the reply: `ip route get <client> from <target>` | Capture halfway, find the machine that drops it |
+| Connects, then no answer | Does the listener's `Recv-Q` grow? | `ss -tln` on the target | The program does not accept | The program accepted and is stuck: application logs |
+| Small works, large hangs | Does a large ping with `-M do` return an error message? | `ping -M do -s <size>` | The path reports its limit; check the sender | Something drops ICMP, or two devices disagree on the MTU |
+| Only new connections fail | Is the conntrack table full? | `sysctl net.netfilter.nf_conntrack_count` | Find what fills it, then size it | Look at the accept queue |
+
+Then choose the repair at the place that owns the fault. A temporary route on one node disappears with the next reboot. If a CNI plugin, a cloud route table, or a configuration tool wrote the wrong value, correct it there.
+
+## Did You Know?
+
+- **There is no IPv4 route cache any more.** The word `cache` in the output of `ip route get` is history: Linux [removed the cache in version 3.6](https://github.com/torvalds/linux/commit/89aef8921bfbac22f00e04f8450f6e447db13e42). What the kernel still remembers per destination are exceptions, such as a learned path MTU.
+- **Conntrack is patient.** An idle but established TCP connection stays in the table for [five days](https://docs.kernel.org/networking/nf_conntrack-sysctl.html) by default. An unanswered UDP question stays for 30 seconds.
+- **kube-proxy cleans up only UDP.** When endpoints change, it [removes stale conntrack entries of UDP Services](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/proxy/conntrack/cleanup.go). TCP connections keep theirs, because both ends can notice a failure themselves.
+
+## Common Mistakes
+
+| Mistake | Why It Happens | How to Fix It |
 |---|---|---|
-| Treating DNS success as application reachability | A name can resolve while routing, firewall, MTU, or listener state still fails | Resolve the name, then test route, socket, and packet path to the returned address |
-| Looking for a ClusterIP in `ip addr` | Service IPs are often virtual destinations handled by kube-proxy or another dataplane | Inspect Service objects, endpoint selection, and NAT/eBPF forwarding evidence |
-| Debugging TCP with only `ping` | ICMP reachability does not prove a TCP listener, stateful firewall, or path for replies | Use `ss`, `nc`, and packet captures for the exact TCP tuple |
-| Flushing conntrack before proving the tuple | A broad flush can drop legitimate flows and destroy evidence | Compare original and translated tuples, then delete only targeted stale entries if needed |
-| Ignoring return routes | SYN arrival does not prove the SYN-ACK can return through policy routing or firewalls | Run route checks and captures in both directions |
-| Treating small successful probes as proof MTU is fine | Overlay overhead can break only larger payloads | Test size-sensitive traffic and PMTUD evidence |
-| Using legacy net-tools output as the source of truth | Older tools hide policy routing, namespaces, and modern socket detail | Prefer `ip`, `ss`, `tcpdump`, `dig`, `mtr`, `tracepath`, and `conntrack` |
+| Declaring the network healthy after a `ping` | It is the first command that everybody learns. | Test the real protocol and port, and once with a large answer. |
+| Looking for `SYN-SENT` after the attempt has failed | The commands are typed one after the other. | Run the attempt in the background, and read `ss` while it waits. |
+| Reading `No route to host` as a missing route | The text says so. | Check the neighbor table of the last router as well. |
+| Reading only the `main` route table | `ip route show` prints nothing else. | Ask `ip route get <target> from <source>`. |
+| Testing with `dig` and concluding that the program resolves the name too | Both "do DNS". | `dig` skips the search list and `/etc/hosts`. Use `getent`. |
+| Filtering a capture for the Service address behind the NAT | The Service address is the one in the ticket. | Read the backend from conntrack, and filter for that. |
+| Treating `TIME-WAIT` as a leak | The list is long, and the word sounds like a problem. | Look for growing `CLOSE-WAIT` instead. |
 
-The pattern behind these mistakes is premature conclusion. Each command proves one boundary, not the whole network. A good incident note says what the command proved and what it left unproven. That makes the next command smaller and prevents the team from changing random knobs under pressure.
+## Quiz
 
-## Knowledge Check
+<details>
+<summary>A node has <code>192.168.10.20/24</code>. A colleague configures a second node in another VLAN as <code>192.168.11.30/16</code>. A router connects the VLANs. Ping from the first node to the second fails. What does each node do, and what do the two neighbor tables show?</summary>
 
-<details><summary>Question 1: A client gets <code>connection refused</code> to a ClusterIP Service, but <code>kubectl get endpointslices</code> shows ready pods. What is your first split?</summary>
-
-Separate Service translation from backend socket state. `connection refused` usually means a RST returned, so inspect whether the selected backend pod actually has a listener on the targetPort with `ss -tlnp` in the correct namespace or debug container. Then inspect Service port to targetPort mapping and kube-proxy rules. Do not start with MTU or DNS; the refusal is transport evidence. For endpoint selection on Kubernetes 1.35+, use `kubectl get endpointslices` rather than the legacy Endpoints API.
-
+The first node compares 24 bits, sees that `192.168.11.30` is in another network, and sends the packet to its gateway. That is correct, and the packet can arrive. The second node compares only 16 bits. For it, `192.168.10.20` is on its own link, so it sends an ARP question into its VLAN. Nobody there has the address, and the entry becomes `FAILED`. The neighbor table of the first node shows a healthy entry for its gateway. The fault is on the machine that answers, not on the one where you see the symptom. The repair is the mask `/24` and a gateway on the second node.
 </details>
 
-<details><summary>Question 2: Pod-to-pod traffic works on the same node but fails across nodes after enabling VXLAN. Small probes pass, large responses hang. Which layer do you test next?</summary>
+<details>
+<summary>A virtual IP moves from load balancer A to load balancer B. Most clients in the same network continue to work. Three clients time out, but only when they connect to this address. Their routes are identical to the others. Which evidence decides, and what is the least invasive repair?</summary>
 
-Test MTU and PMTUD. VXLAN adds outer headers, so the inner pod MTU must leave room for encapsulation. Use `ip link show`, `tracepath`, packet captures for ICMP Fragmentation Needed or IPv6 Packet Too Big, and a size-controlled ping where appropriate. The same-node path may avoid the overlay overhead, which explains the split.
-
+Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, it missed the announcement of the move. The least invasive repair is to delete this one entry (`ip neigh del <address> dev <device>`), so that the client asks again. A flush of the whole table would hide how many entries were wrong. If it happens again, find out why the announcement does not reach these clients, for example a switch that filters it.
 </details>
 
-<details><summary>Question 3: A node has <code>192.168.10.20/24</code>, and a teammate adds <code>192.168.11.30/16</code> to another node on a different VLAN. Why can return traffic fail?</summary>
+<details>
+<summary>Clients get <code>connection refused</code> from a ClusterIP at once. A colleague says: "Then the network is fine, and the application is down." Name two different causes that fit, and the evidence that separates them.</summary>
 
-The two nodes disagree about what is local. The `/16` node treats `192.168.10.20` as on-link and may ARP instead of using a gateway, while the `/24` node treats `192.168.11.30` as remote. That creates asymmetric route and neighbor behavior. Calculate both prefixes, then prove each direction with `ip route get` and `ip neigh`.
-
+The colleague is right about one thing: something answered, so this is not a lost packet. First cause: the Service has no ready endpoint. kube-proxy then installs a rule that rejects the connection on the node, and no packet reaches a Pod. Second cause: an endpoint exists, but nothing listens on the target port at the Pod's address. The program may use another port, or only `127.0.0.1`. `kubectl get endpointslices` separates them: an empty list means the first cause. If there are endpoints, connect to a Pod IP and its port directly, and read `ss -tln` inside the Pod.
 </details>
 
-<details><summary>Question 4: An ingress enables HTTP/3 on UDP/443. <code>ss -tan</code> shows no established connections for those clients, but traffic is flowing. Is that wrong?</summary>
+<details>
+<summary>An ingress offers HTTP/3. Some users report that the site is slow to open, and then works. <code>ss -tan</code> on the ingress shows healthy connections from them. A firewall team confirms that TCP port 443 is open. What do you suspect, and why does the TCP evidence not help?</summary>
 
-No. QUIC runs over UDP, so TCP state output is the wrong evidence surface. Inspect `ss -uanp`, UDP packet captures on port 443, ingress HTTP/3 or QUIC metrics, and load balancer UDP health. TCP `ESTAB` sockets are relevant for HTTPS over TCP, not for QUIC connections carried in UDP datagrams.
-
+HTTP/3 uses QUIC, and QUIC uses UDP port 443. A firewall that allows only TCP 443 drops the QUIC packets silently. The browser tries, waits, and then falls back to TCP. That explains both the delay and the healthy TCP connections: they are the fallback. `ss -tan` cannot show the failed attempts. Capture UDP port 443 at the ingress while an affected user connects. If nothing arrives, the packets are lost before it. Then check every device on the path for a UDP rule.
 </details>
 
-<details><summary>Question 5: A pod resolves <code>api.example.com</code> slowly, and CoreDNS logs show multiple failed cluster-suffix queries first. What configuration explains this?</summary>
+<details>
+<summary>In a Pod with <code>ndots:5</code>, an application calls <code>payments.partner.example</code> hundreds of times per second. The cluster DNS is overloaded, and most of its answers say that the name does not exist. What happens, and which repairs would you compare?</summary>
 
-Kubernetes pod DNS commonly includes search domains and `options ndots:5`. A name with fewer dots than the threshold can be tried through search domains before an absolute query, depending on resolver behavior. Inspect the pod's `/etc/resolv.conf`, repeat with a trailing dot (`api.example.com.`), and decide whether the application, pod `dnsConfig`, or resolver strategy should change.
-
+The name has two dots, fewer than five. The resolver library therefore tries the search domains first: three names that do not exist, each asked for IPv4 and usually also for IPv6. Only then comes the real name. So a small number of useful questions causes many useless ones. A dot at the end of the name in the application's configuration removes them, but some programs and TLS setups do not accept it. A lower `ndots` in the Pod's `dnsConfig` works for the whole Pod, but short names with a dot, such as `db.other-namespace`, then go to the DNS server as complete names first. A cache or reused connections reduce the number of lookups at all. The last one is often the best, because it also removes handshakes.
 </details>
 
-<details><summary>Question 6: A Service worked before a rolling update, but some long-lived clients now reset against the ClusterIP. What Linux state should you inspect before deleting pods?</summary>
+<details>
+<summary>After a rolling update, new requests to a Service work. A batch client that keeps one TCP connection open for hours hangs and then fails. Someone wants to flush conntrack on all nodes. What do you look at first, and what do you answer?</summary>
 
-Inspect conntrack and kube-proxy rules. Long-lived Service flows may keep translated tuples while endpoints change, and Service translation still depends on Linux packet-filter and NAT state. Use `conntrack -L` with the Service and endpoint tuples, check kube-proxy sync health, and compare packet captures before and after DNAT. A blind pod delete may erase useful evidence.
+Look at the conntrack entry of this connection on the client's node. Its second half names the backend. If that Pod no longer exists, the entry explains everything: the DNAT decision was made when the connection started, and the update did not change it. New connections get a new decision, so they work. Flushing would cut every other tracked connection on the node, and it would not help this client, which has to reconnect anyway. The lasting repair is to let old Pods finish their connections before they stop, and to make the client reconnect after an error or after a maximum age.
+</details>
 
+<details>
+<summary>A service connects to its database through a pool of open connections. Every morning the first query hangs for minutes, and then all is well. The path contains a NAT device. The team proposes to raise the query timeout. Explain the symptom and evaluate the proposal.</summary>
+
+During the night, the connections are idle. The NAT device forgets them, but neither end is told. The first query in the morning is a packet that the device cannot assign, and it disappears. TCP repeats it, and minutes pass before the pool opens a new connection. A longer query timeout makes the wait longer and repairs nothing. Better: the pool closes connections that are idle for longer than the device remembers, or it checks a connection before it uses it. TCP keepalive also helps if the application switches it on and the interval is shorter than the memory of the device. The Linux default of two hours is probably too long.
+</details>
+
+<details>
+<summary>On a busy node, new connections fail at random, while existing ones work without a fault. CPU and memory are normal. The kernel log contains <code>nf_conntrack: table full, dropping packet</code>. A colleague doubles the limit, and the errors stop. Is the work finished?</summary>
+
+The diagnosis is confirmed, but the cause is not found. Something created more entries than before. Group the output of `conntrack -L` by protocol, state, and source. Many UDP entries with one source point to DNS traffic. Many short TCP connections point to a client that does not reuse them. Entries need kernel memory, so the limit is not free. Keep the higher limit if normal load needs it, repair the source if one client is responsible, and add an alert on the ratio of `nf_conntrack_count` to `nf_conntrack_max`, so that the next increase is visible before connections fail.
 </details>
 
 ## Hands-On Exercise
 
-Use a disposable Linux VM, lab node, or Kubernetes worker where you have permission to inspect networking state. Capture outputs in a scratch note and label each one with the layer it proves. On minimal images, `tracepath` and `mtr` may require `sudo apt install iputils-tracepath mtr`.
+You work in the practice network from section 1. First you predict what a healthy network does. Then you find out why two programs hang and why four Services fail. At the end you write a small triage tool and find its limits.
 
-Tasks 0, 1, 2, and 5 need only a Linux host. Tasks 3 and 4 touch Kubernetes objects and cluster DNS, so pick one fork before starting them:
+Try each task before you open the hint. For every conclusion, note the command that proves it and what it does *not* prove.
 
-- **Use the Killercoda lab** linked in this module's header (`linux-3.1-tcp-ip`), which provides a ready environment.
-- **Or spin up a local cluster first**, for example with [`kind`](https://kind.sigs.k8s.io/) on your own machine, then run the tasks there.
-- **Or skip the cluster tasks.** Read Tasks 3–4 as worked examples and treat cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. The practice network has no connection to your real network, and your machine's own addresses, routes, and firewall rules stay as they are. Work in one terminal. Some blocks run a command in the background with `&`. If `sudo` asks for a password on your machine, run `sudo -v` before such a block, because a background command cannot ask you.
 
-### Task 0: Prefix boundaries (IPv4 and IPv6)
+### Set Up the Practice Network
 
-For `10.244.9.200/24`, write the network address, broadcast address, and usable host range. For `fd00:abcd:1234::/48`, identify the `/48` prefix boundary (the first 48 bits of the address). Use `ipcalc` or manual bit math; compare with `ip route get` only after you have your answers.
-
-### Task 1: Map Your Current Packet Path
-
-```bash
-ip -br addr
-ip route get 1.1.1.1
-ip neigh show
-ss -tlnp
-```
-
-Explain which interface, source address, gateway, and local listeners are involved. If the route uses a gateway, identify the neighbor entry for that gateway.
-
-### Task 2: Compare Refusal and Timeout
-
-```bash
-nc -vz 127.0.0.1 1
-nc -vz 203.0.113.1 443
-ss -tan state syn-sent
-```
-
-Record whether you saw refusal, timeout, or immediate local error. Tie each result to TCP state or route evidence rather than to a generic "network broken" label.
-
-### Task 3: Inspect Kubernetes Addresses
-
-> **Cluster fork:** This task needs `kubectl` access to a running cluster (Killercoda lab, `kind`, or an existing cluster). Without one, skip it or read it as a worked example — see the forks above.
-
-```bash
-kubectl get pods -A -o wide
-kubectl get svc -A -o wide
-POD_IP=<choose-a-pod-ip>
-ip route get "$POD_IP"
-```
-
-Classify the selected pod IP as local-node, remote-node, overlay, or unknown based on route output and your CNI design. If you choose a ClusterIP, explain why `ip route get` alone may not show the eventual backend pod.
-
-### Task 4: Trace DNS to a Packet
-
-```bash
-cat /etc/resolv.conf
-dig kubernetes.default.svc.cluster.local A
-dig +search kubernetes.default
-sudo tcpdump -ni any port 53 -c 10
-```
-
-Identify the nameserver, search behavior, query name, and transport protocol. If your node uses systemd-resolved, compare `/etc/resolv.conf` with `resolvectl status`. Without a cluster, replace the cluster names with a public one (for example `dig example.com A` and `dig +search example`) and observe the same resolver mechanics.
-
-### Task 5: Check MTU Evidence
-
-```bash
-ip link show
-tracepath 1.1.1.1
-ip route get 1.1.1.1
-```
-
-Find the egress interface MTU and any PMTU clue from `tracepath`. If you are on an overlay node, compare the pod-facing device MTU with the physical NIC MTU and account for encapsulation overhead.
-
-### Diagnostic Triage Challenge (Frozen Incident Cards)
-
-Tasks 0–5 stay as the inspection recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
-
-**Card A: Thirty seconds of SYN-SENT.** `ss -tan` shows a client stuck in `SYN-SENT` toward `203.0.113.1:443`. A teammate calls it "connection refused."
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: packets disappearing (route, firewall, neighbor, or filter), not a RST. Next action: keep the `ss` state as timeout evidence and capture the path; do not debug a missing listener first.
-</details>
-
-**Card B: Route is right, frames are old.** `ip route get 192.168.10.50` selects `eth0` on-link. After a VIP move, some clients still reach the previous node.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: stale neighbor cache, not the FIB. Next action: `ip neigh show` on the client and gateway; look for the old MAC before changing the route.
-</details>
-
-**Card C: Handshake works, body hangs.** After VXLAN, `nc` to port 443 succeeds and a 64-byte request returns. A 16 KB response never finishes.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: overlay MTU / PMTUD, not the listener. Next action: compare pod-facing MTU with the physical NIC and encapsulation overhead; watch for ICMP Fragmentation Needed.
-</details>
-
-**Card D: Public name, cluster queries first.** A pod with `options ndots:5` resolves `api.example.com` slowly. CoreDNS logs show failed `api.example.com.svc.cluster.local` queries before the public answer.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: search-list expansion, not a broken authoritative server. Next action: compare a trailing-dot query (`api.example.com.`) with the short name, then decide whether `dnsConfig` or the application name should change.
-</details>
-
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer.
-
-### Success Criteria
-
-- [ ] Analyze a failing host connection by separating link, neighbor, route, transport, conntrack, DNS, and application evidence (extend to a Kubernetes connection when using the cluster fork).
-- [ ] Classified each frozen TCP/IP-layer card before opening the reveal.
-- [ ] Calculate IPv4 and IPv6 prefix boundaries, then decide whether a pod, node, Service, gateway, or VIP is local, routed, or virtual.
-- [ ] Trace TCP connection state from `SYN-SENT` through `TIME-WAIT` and use `ss -tan` output to distinguish refusal, timeout, backlog, close, and keepalive symptoms.
-- [ ] Diagnose Service and ingress failures by connecting Linux conntrack, DNAT, netfilter hooks, sockets, and kube-proxy proxy modes (cluster fork — Tasks 3–4; optional for host-only learners).
-- [ ] Design a triage sequence for MTU, DNS, ARP/NDP, routing, and transport incidents without falling back to legacy net-tools.
-- [ ] Choose modern `ip`, `ss`, `tcpdump`, `dig`, `mtr`, `nc`, and `conntrack` tools instead of legacy net-tools.
-
-## Next Module
-
-Next, continue to [Module 3.2: DNS in Linux](../module-3.2-dns-linux/) to go deeper on resolver behavior, CoreDNS interactions, and the failure modes behind Service discovery.
-
-## Sources
-
-- [RFC 1122: Requirements for Internet Hosts - Communication Layers](https://www.rfc-editor.org/info/rfc1122)
-- [RFC 9293: Transmission Control Protocol](https://www.rfc-editor.org/info/rfc9293)
-- [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/info/rfc1918)
-- [RFC 4632: Classless Inter-domain Routing (CIDR)](https://www.rfc-editor.org/info/rfc4632)
-- [RFC 4193: Unique Local IPv6 Unicast Addresses](https://www.rfc-editor.org/info/rfc4193)
-- [RFC 8200: Internet Protocol, Version 6 (IPv6) Specification](https://www.rfc-editor.org/info/rfc8200)
-- [RFC 826: Address Resolution Protocol](https://www.rfc-editor.org/info/rfc826)
-- [RFC 4861: Neighbor Discovery for IPv6](https://www.rfc-editor.org/info/rfc4861)
-- [RFC 1191: Path MTU Discovery](https://www.rfc-editor.org/info/rfc1191)
-- [RFC 8201: Path MTU Discovery for IPv6](https://www.rfc-editor.org/info/rfc8201)
-- [RFC 9000: QUIC](https://www.rfc-editor.org/info/rfc9000)
-- [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)
-- [Linux ip-route manual](https://man7.org/linux/man-pages/man8/ip-route.8.html)
-- [Linux ip-rule manual](https://man7.org/linux/man-pages/man8/ip-rule.8.html)
-- [Linux ip-neighbour manual](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html)
-- [Linux ip-link manual](https://man7.org/linux/man-pages/man8/ip-link.8.html)
-- [Linux tcp manual](https://man7.org/linux/man-pages/man7/tcp.7.html)
-- [Linux udp manual](https://man7.org/linux/man-pages/man7/udp.7.html)
-- [Linux nsswitch.conf manual](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html)
-- [Linux resolv.conf manual](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
-- [Linux ss manual](https://man7.org/linux/man-pages/man8/ss.8.html)
-- [netfilter project documentation](https://netfilter.org/documentation/)
-- [Linux kernel conntrack sysctl documentation](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
-- [Linux kernel IP sysctl documentation](https://docs.kernel.org/networking/ip-sysctl.html)
-- [Linux kernel VXLAN documentation](https://docs.kernel.org/networking/vxlan.html)
-- [Kubernetes v1.35 Virtual IPs and Service Proxies](https://v1-35.docs.kubernetes.io/docs/reference/networking/virtual-ips/)
-- [Kubernetes v1.35 DNS for Services and Pods](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
-
-## Probe
+You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
-LAB=$(mktemp -d /tmp/tcpip-lab.XXXXXX)
+LAB=$(mktemp -d /var/tmp/tcpip-lab.XXXXXX)
+echo "Lab directory: $LAB"
 chmod 755 "$LAB"
 cat > "$LAB/netlab" <<'EOF'
 #!/usr/bin/env bash
@@ -745,53 +814,120 @@ case ${1:-} in
   *) echo "usage: netlab up | down | serve ADDRESS PORT" >&2; exit 2 ;;
 esac
 EOF
+chmod 755 "$LAB/netlab"
 cat > "$LAB/env" <<EOF
 LAB=$LAB
-client() { sudo ip netns exec "${LAB##*/}-client" "\$@"; }
-node1() { sudo ip netns exec "${LAB##*/}-node1" "\$@"; }
-node2() { sudo ip netns exec "${LAB##*/}-node2" "\$@"; }
-server() { sudo ip netns exec "${LAB##*/}-server" "\$@"; }
+client() { sudo ip netns exec ${LAB##*/}-client "\$@"; }
+node1() { sudo ip netns exec ${LAB##*/}-node1 "\$@"; }
+node2() { sudo ip netns exec ${LAB##*/}-node2 "\$@"; }
+server() { sudo ip netns exec ${LAB##*/}-server "\$@"; }
 EOF
 . "$LAB/env"
-chmod +x "$LAB/netlab"
 sudo "$LAB/netlab" up
-echo "Practice network is up. In a new terminal, first run: . $LAB/env"
+echo "The practice network is up. In a new terminal, run this first: . $LAB/env"
 ```
 
+**Check:** both answers must arrive.
+
 ```bash
-{
-r() { echo; echo "\$ $*"; "$@"; echo "[exit $?]"; }
-r client ip -br addr; r client ip route show; r client ip route get 10.244.2.37; r client ip route get 10.244.1.77; r client ip route get 10.244.1.10; r client ip -6 route get fd00:10:244:2::37
-r client ip neigh show; r client ip route get 10.96.12.34; r node1 ip route get 10.96.12.34; r node1 ip route show; r node1 ip route get 10.244.2.37; r node1 ip -br link; r node1 ip rule show
-r node1 ip -d link show vxlan0; r node2 ip route get 10.244.2.37
-r client curl -sS -m 5 http://10.244.2.37:8080/small; r client curl -sS -m 5 http://web/small
-r client ip neigh show; r node1 ip neigh show; r node2 ip neigh show
-r client ping -c 2 10.244.2.37; r client ping -c 1 fd00:10:244:2::37
-for t in "10.244.2.37 8080" "10.244.2.37 8081" "10.244.2.37 9999" "10.244.2.99 8080" "10.96.12.34 443" "203.0.113.10 443" "10.244.1.77 80"; do SECONDS=0; r client nc -vz -w 6 $t; echo "took $SECONDS"; done
-r client nc -vz -w 5 web 80
-client nc -vz -w 5 10.244.2.37 9999 & sleep 2; r client ss -tan state syn-sent; r client ss -tano state syn-sent; r node2 ip neigh show 10.244.2.99; wait
-r server ss -tlnp; r server ss -tan; r client ss -tan; r server ss -tan state time-wait; r client ss -tan state time-wait
-r server ss -tano state time-wait
-echo "--- conntrack"; r node1 conntrack -L -d 10.96.12.34; r node1 conntrack -L; r node2 conntrack -L; r node1 sysctl net.netfilter.nf_conntrack_max net.netfilter.nf_conntrack_count
-r node1 cat /proc/net/nf_conntrack
-r node1 nft list ruleset
-echo "--- dns"
-client timeout 6 tcpdump -ni eth0 -l udp port 53 > "$LAB/dns.txt" 2>/dev/null & sleep 1
-client getent ahostsv4 web; sleep 0.5; client getent ahosts api.example.com; sleep 0.5; client getent ahosts api.example.com.; sleep .5; client curl -sS -m 2 -o /dev/null http://web/small; wait; cat "$LAB/dns.txt"
-r client dig +short web; r client dig +short +search web; r client dig +noall +answer web.shop.svc.cluster.local; r client dig +search +showsearch +noall +comments +question nosuch
-r client cat /etc/resolv.conf; r client cat /etc/nsswitch.conf; grep hosts /etc/nsswitch.conf; r client curl -sS -m 3 http://nosuch/ ; r client curl -sS -m 3 http://api.example.com/
-echo "--- capture"
-node1 timeout 5 tcpdump -ni any -c 40 'tcp port 80 or tcp port 8080 or udp port 4789' > "$LAB/cap.txt" 2>/dev/null & sleep 1; client curl -sS -m 3 http://web/small >/dev/null; wait; head -30 "$LAB/cap.txt"
-echo "--- mtu"
-r client ip link show eth0; r client ping -c 1 -W 2 -M do -s 1472 10.244.2.37; r client ping -c 1 -W 2 -M do -s 1422 10.244.2.37; r client ping -c 1 -W 2 -M do -s 1423 10.244.2.37; r client ip route get 10.244.2.37
-r client tracepath -n 10.244.2.37
-r server ip route get 10.244.1.10
-r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download} bytes in %{time_total}s\n' http://web/large
-r server ip route get 10.244.1.10; r server ip route show cache
-echo "--- quic/udp"; r server ss -uanp
-true
-}
+client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37:8080/small
+client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
+
+You should see `direct: 200` and `by name: 200`. If not, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. If you came from section 1, go back there now.
+
+### Task 1: Predict the Path
+
+**Goal:** For each destination, predict from the point of view of `client`: is it on the link, routed, or virtual? For which IP address will `client` need a MAC address? Write your answers down before you run anything.
+
+1. `10.244.1.200`
+2. `10.244.2.200`
+3. `10.96.12.34`
+4. `fd00:10:244:2::37`
+
+Then a calculation: `node2` divides its range `10.244.2.0/24` into four equal parts. Which prefix length do they have, and which part contains `10.244.2.200`?
+
+<details>
+<summary>Hint</summary>
+
+Compare the first 24 bits (IPv4) or 64 bits (IPv6) with the client's own addresses. If they differ, the client needs the MAC address of its gateway, whatever the destination is. For the calculation: four parts need two more prefix bits.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+for destination in 10.244.1.200 10.244.2.200 10.96.12.34 fd00:10:244:2::37; do
+  client ip route get "$destination" | head -n 1
+done
+```
+
+```text
+pending
+```
+
+1. On the link: there is no `via`. The client needs the MAC address of `10.244.1.200` itself.
+2. Routed, through `10.244.1.1`. The client does not know or care whether the host exists.
+3. Virtual, but the client cannot see that. It treats the address like any remote one and sends the packet to its gateway. Only `node1` knows the rule.
+4. Routed, through the IPv6 address of the same gateway, `fd00:10:244:1::1`.
+
+Four parts need 24 + 2 = 26 bits. The parts start at 0, 64, 128, and 192, so `10.244.2.200` lies in `10.244.2.192/26`.
+</details>
+
+**Check:** `node1` has no route to the Service address, and the Service still works. Explain to yourself why both lines can be true:
+
+```bash
+node1 ip route get 10.96.12.34 || echo "node1 has no route to it"
+client nc -vz -w 3 10.96.12.34 80
+```
+
+If you cannot explain it, look at the position of DNAT and the route decision in the diagram of section 7.
+
+### Task 2: Count the Questions
+
+**Goal:** A program in `client` looks up `web`, then `api.example.com`, then `api.example.com.` with a dot at the end. Predict how many DNS questions each lookup sends. Then capture them, and explain the difference.
+
+<details>
+<summary>Hint</summary>
+
+Capture on `eth0` of `client`, filter for UDP port 53, and let `getent ahosts <name>` do the lookups while the capture runs. The library asks for an IPv4 address (`A`) and an IPv6 address (`AAAA`) each time.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+client timeout 5 tcpdump -ni eth0 -l udp dst port 53 > "$LAB/dns.txt" 2> /dev/null &
+sleep 1
+for name in web api.example.com api.example.com.; do
+  client getent ahosts "$name" > /dev/null
+  sleep 0.5
+done
+wait
+grep -oE '(A|AAAA)\? [^ ]+' "$LAB/dns.txt"
+```
+
+```text
+pending
+```
+
+`web` needs one name, asked twice: once as `A` and once as `AAAA`. `api.example.com` has two dots, fewer than five. So three names with search domains are tried first, and the real name comes last: four names, eight questions. With the dot at the end, only the real name is asked: two questions.
+</details>
+
+**Check:** the capture must contain twelve questions.
+
+```bash
+grep -cE '(A|AAAA)\? ' "$LAB/dns.txt"
+```
+
+A larger number usually means that you ran a lookup twice, or that an answer was lost and the question repeated. With 0, the capture was not running yet: repeat the solution block.
+
+### Task 3: Two Programs That Do Not Answer
+
+Two programs run on `server`, on the ports 9001 and 9002. Users report the same thing about both: the request hangs. The setup decides at random which program has which fault.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
 cat > "$LAB/app.py" <<'EOF'
@@ -811,22 +947,130 @@ while True:
     clients.append(connection)
 EOF
 set -- $(shuf -e 1 2)
-sudo ip netns exec "${LAB##*/}-server" setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app.log" 2>&1 < /dev/null &
-sudo ip netns exec "${LAB##*/}-server" setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app.log" 2>&1 < /dev/null &
+(server setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app-1.log" 2>&1 < /dev/null &)
+(server setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app-2.log" 2>&1 < /dev/null &)
 set --
 sleep 1
 ```
+</details>
+
+Create some load, and see the symptom. Eight clients try each port and give up after two seconds:
 
 ```bash
-{
-for p in 9001 9002; do for i in 1 2 3 4 5 6; do client curl -s -m 3 -o /dev/null http://10.244.2.37:$p/ & done; done; sleep 1.5
-r client ss -tan state syn-sent; r client ss -tan state established; r server ss -tan
-wait $(jobs -p | tail -12); r client curl -sS -m 2 http://10.244.2.37:9001/; r client curl -sS -m 2 http://10.244.2.37:9002/
-r server ss -tlnp '( sport = :9001 or sport = :9002 )'; r server ss -tanp; r client ss -tan
-r server nstat -az TcpExtListenOverflows TcpExtListenDrops
-true
-}
+for port in 9001 9002; do
+  for _ in 1 2 3 4 5 6 7 8; do
+    client curl -s -o /dev/null -m 2 "http://10.244.2.37:$port/" &
+  done
+done
+wait
+client curl -sS -m 2 http://10.244.2.37:9001/ || true
+client curl -sS -m 2 http://10.244.2.37:9002/ || true
 ```
+
+**Goal:** Say for each port what the program fails to do: accept connections, or answer and close them. Prove it with `ss` on `server`. Do not open `app.py`; on a real host you would have a compiled program.
+
+<details>
+<summary>Hint 1: where to look</summary>
+
+Compare the two `LISTEN` rows first. Then list all other sockets of the two ports, with the `-p` option for the owner.
+</details>
+
+<details>
+<summary>Hint 2: how to read it</summary>
+
+Section 6 explains what `Recv-Q` and `Send-Q` mean in a `LISTEN` row. A connection that the program has not accepted yet has no owner.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+server ss -tlnp '( sport = :9001 or sport = :9002 )'
+server ss -tanp state close-wait '( sport = :9001 or sport = :9002 )'
+```
+
+```text
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 3      2        10.244.2.37:9001      0.0.0.0:*    users:(("python3",pid=20135,fd=3))
+LISTEN 0      2        10.244.2.37:9002      0.0.0.0:*    users:(("python3",pid=20136,fd=3))
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+80     0        10.244.2.37:9001  10.244.1.10:42114
+1      0        10.244.2.37:9002  10.244.1.10:40404 users:(("python3",pid=20136,fd=7))
+...
+```
+
+The order differs on your machine, but you find these two patterns:
+
+| Evidence | What the program does | Repair |
+|---|---|---|
+| `Recv-Q` of the listener is 3, above its limit of 2. Its `CLOSE-WAIT` sockets have no owner. | It never accepts. The kernel finished the handshakes and put them into the queue. When the queue is full, further SYNs are ignored. | Find out why the program does not reach `accept()`: blocked, overloaded, too few workers. A longer queue only delays the timeout. |
+| `Recv-Q` of the listener is 0. The `CLOSE-WAIT` sockets belong to `python3`. | It accepts and reads, but it does not answer, and does not close when the client leaves. | Repair the program. Each abandoned client costs it one file descriptor, until it reaches its limit. |
+
+Why three connections with a limit of 2? Linux [checks whether the length is *greater* than the limit](https://github.com/torvalds/linux/blob/master/include/net/sock.h), so one more fits. The clients see a difference too, if you look closely: at the full queue, the last attempts never connect.
+</details>
+
+**Check:** exactly one of the two listeners must have connections waiting. The command prints its port:
+
+```bash
+server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 > 0 { print $4 }'
+```
+
+If nothing is printed, the load was not there: repeat the block that creates it.
+
+### Task 4: Follow One Service Connection
+
+**Goal:** Open one connection from `client` to `http://web/small`, and fill in this table with evidence. In the last row, show that the packets on the cable between the nodes do not carry the client's address in their outer header.
+
+| Question | Your evidence |
+|---|---|
+| Which destination does `client` see? | |
+| Which backend and port did `node1` choose? | |
+| Which source address does `server` see? | |
+| What travels on the cable between `node1` and `node2`? | |
+
+<details>
+<summary>Hint</summary>
+
+The first three answers are in one line of `node1 conntrack -L`. For the last one, capture on `eth0` of `node2`, and make the request while the capture runs.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+node2 timeout 3 tcpdump -ni eth0 udp port 4789 > "$LAB/cable.txt" 2> /dev/null &
+sleep 1
+client curl -s -o /dev/null http://web/small
+wait
+node1 conntrack -L -d 10.96.12.34 2> /dev/null | tail -n 1
+grep -B 1 -m 1 '10.244.2.37.8080' "$LAB/cable.txt"
+```
+
+```text
+pending
+```
+
+- `client` sees `dst=10.96.12.34 dport=80`, the first half of the entry.
+- `node1` chose `src=10.244.2.37 sport=8080`, the source of the second half.
+- `server` sees the real client. The second half says `dst=10.244.1.10`, so the reply goes to the client's own address: only the destination was rewritten. If `node1` also replaced the source (SNAT, or *masquerade*), you would see the address of `node1` there, and the server's logs would show the node instead of the client.
+- On the cable, `192.168.10.1` talks to `192.168.10.2` over UDP port 4789. The Pod addresses are inside. A firewall between the nodes sees only this outer packet. If it blocks the port, all traffic between the nodes' Pods stops, while the nodes still reach each other.
+</details>
+
+**Check:** the entry must name the backend, and the capture must show the tunnel:
+
+```bash
+node1 conntrack -L -d 10.96.12.34 2> /dev/null | grep -c 'src=10.244.2.37 dst=10.244.1.10 sport=8080'
+grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$LAB/cable.txt"
+```
+
+Both numbers must be 1 or higher. Entries of closed connections disappear after about two minutes, so repeat the request if the first number is 0.
+
+### Task 5: Four Broken Services
+
+Four new Services, `svc-a` to `svc-d`, should each serve the same files as `web`. All four fail. The setup gives each one a different fault, in random order.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
 cat > "$LAB/break-services" <<'EOF'
@@ -863,24 +1107,231 @@ RULES
   "$LAB/netlab" serve "$listen" 8080
 done
 EOF
-chmod +x "$LAB/break-services"
+chmod 755 "$LAB/break-services"
 sudo "$LAB/break-services"
 ```
+</details>
+
+See the symptoms. Each Service must be able to deliver a small file and a large one:
 
 ```bash
-{
-for s in svc-a svc-b svc-c svc-d; do for f in small large; do r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download}\n' http://$s/$f; done; done
-r server ss -tlnp; r server ip rule show; r server ip route show table all; r node2 nft list ruleset; r server nft list ruleset
-for n in 1 2 3 4; do node2 timeout 6 tcpdump -ni any host 10.244.2.4$n > "$LAB/c$n.txt" 2>/dev/null & done; sleep 1
-for s in svc-a svc-b svc-c svc-d; do client curl -s -m 3 -o /dev/null http://$s/large & done; sleep 2; r server ss -tan; r client ss -tan; r server ip neigh; r node2 ip neigh; sleep 5
-for n in 1 2 3 4; do echo "== 4$n"; head -30 "$LAB/c$n.txt"; done
-for n in 1 2 3 4; do r server ip route get 10.244.1.10 from 10.244.2.4$n; done
-r node1 conntrack -L
-echo --- down
-r sudo "$LAB/netlab" down; r sudo "$LAB/netlab" down; r ip netns list; r ls /etc/netns; r sudo "$LAB/netlab" up; r client curl -sS http://web/small; r sudo "$LAB/netlab" down; ls -la "$LAB"; pgrep -af "http.server|dnsmasq|app.py"
-r sudo rm -rf -- "$LAB"; r ls /etc/netns
-echo ---host; r ip neigh show; r ip -br addr ; r ip route get 1.1.1.1; r ping -c1 -W2 1.1.1.1; which tracepath mtr conntrack dig nc nft ethtool tcpdump
-r uname -r; r ip -V; r nft -v; r ss -V; r tcpdump --version; r dnsmasq --version; r conntrack -V; r curl --version
-true
+check_services() {
+  local s size
+  for s in svc-a svc-b svc-c svc-d; do
+    for size in small large; do
+      if client curl -s -m 3 -o /dev/null "http://$s/$size"; then echo "$s $size: ok"; else echo "$s $size: FAILED"; fi
+    done
+  done
+}
+check_services
+```
+
+**Goal:** For each Service, name the machine and the decision that stops the connection, with evidence. Then repair all four. Change only what your evidence names. The names, addresses, and Service rules are correct, so do not change them. Do not read `break-services`.
+
+Keep notes in this form, because two of the faults look identical from the client:
+
+| Service | Backend | What the client sees | Last place where the SYN was seen | Cause |
+|---|---|---|---|---|
+
+<details>
+<summary>Hint 1: a plan</summary>
+
+Get the backend addresses from `node1 nft list table ip services`. Then sort the Services by symptom, with `client nc -vz -w 3 <service> 80` and with the small and the large file. Work on one Service at a time, and use its backend address in every filter.
+</details>
+
+<details>
+<summary>Hint 2: when the client sees only silence</summary>
+
+One capture on `node2`, with the filter `host <backend>` and the device `any`, shows which way the packets go. Does the SYN leave through `pod0`? If it does, the question moves to `server`: did it get the SYN, and where does it send its answer? Section 4 shows how to ask that for one source address.
+</details>
+
+<details>
+<summary>Hint 3: when small works and large does not</summary>
+
+Section 8 says which message the sender must receive. Who is the sender of the large packets here? What could stop the message on that machine?
+</details>
+
+<details>
+<summary>Solution: finding the causes</summary>
+
+```bash
+for n in 1 2 3 4; do
+  node2 timeout 5 tcpdump -ni any host "10.244.2.4$n" > "$LAB/path-$n.txt" 2> /dev/null &
+done
+sleep 1
+for s in svc-a svc-b svc-c svc-d; do client curl -s -m 2 -o /dev/null "http://$s/large" & done
+sleep 1.5
+server ss -tan state syn-recv
+wait
+for n in 1 2 3 4; do
+  echo "== backend 10.244.2.4$n"
+  client nc -vz -w 2 "10.244.2.4$n" 8080
+  grep -oE '(In|Out|B) +(IP|ARP).*' "$LAB/path-$n.txt" | cut -c 1-100 | head -n 4
+  grep -oE -m 1 'Out +IP .* ICMP .*' "$LAB/path-$n.txt"
+  server ip route get 10.244.1.10 from "10.244.2.4$n" | head -n 1
+done
+server ss -tlnp 'sport = :8080'
+node2 nft list table ip filter
+server nft list table ip filter
+```
+
+Your order differs, but you find these four:
+
+| What you see | Cause | Repair |
+|---|---|---|
+| `Connection refused`. The capture shows a SYN and an answer with the flag `[R.]`. In the `ss` list, this backend address is missing, but there is a listener on `127.0.0.1:8080`. | The program listens only on its own loopback address. | Start it on the backend address |
+| Timeout. The SYN comes `In` through `vxlan0` and never goes `Out`. | A firewall rule on `node2` drops it. | Delete this rule |
+| Timeout. The SYN goes `Out` through `pod0`, and no answer comes back. `server` has a socket in `SYN-RECV`, and the capture shows `ARP, Request who-has 10.244.2.254`. | `server` got the SYN and tried to answer, but it sends replies from this address to the gateway `10.244.2.254`. No machine has that address. | Correct the gateway in the table for this source address |
+| The connection opens and the small file works. The large one hangs, and the capture shows `need to frag (mtu 1450)` again and again. | A firewall rule on `server` drops the ICMP message, so the sender never learns the size. | Delete this rule |
+
+The second and the third fault look the same to the client. Only a look at the middle of the path separates them.
+
+In the capture of the fourth fault, some packets of `server` are longer than its MTU, for example `length 7240`. That is normal: a virtual device hands large blocks to the next one, and the kernel cuts them only where it must. The limit still applies to the pieces.
+</details>
+
+<details>
+<summary>Solution: repairing them</summary>
+
+The commands find the affected address by themselves, because the order is random. By hand, you would copy it from the output:
+
+```bash
+# 1. The backend address without a listener. Stop the wrong program, start it on the right address.
+for n in 1 2 3 4; do
+  if ! server ss -Htln "src 10.244.2.4$n and sport = :8080" | grep -q .; then missing=10.244.2.4$n; fi
+done
+pid=$(server ss -Htlnp 'src 127.0.0.1 and sport = :8080' | sed -E 's/.*pid=([0-9]+).*/\1/')
+sudo kill "$pid"
+sudo "$LAB/netlab" serve "$missing" 8080
+
+# 2. The rule on node2 for port 8080. The rule for port 9999 stays.
+handle=$(node2 nft -a list chain ip filter forward | awk '/dport 8080 drop/ { print $NF }')
+node2 nft delete rule ip filter forward handle "$handle"
+
+# 3. The table with the wrong gateway.
+table=$(server ip route show table all | awk '/via 10.244.2.254/ { for (i = 1; i < NF; i++) if ($i == "table") print $(i + 1) }')
+source=$(server ip rule show | awk -v t="$table" '$NF == t { print $3 }')
+server ip route replace default via 10.244.2.1 dev eth0 src "$source" table "$table"
+
+# 4. The rule on server that drops ICMP.
+handle=$(server nft -a list chain ip filter input | awk '/icmp drop/ { print $NF }')
+server nft delete rule ip filter input handle "$handle"
+```
+
+For the fourth fault, a smaller MTU on `server` would also make the transfer work. It would treat one symptom and leave the machine deaf to every other ICMP error. Remove the cause first.
+</details>
+
+**Check:** all eight lines must say `ok`.
+
+```bash
+check_services
+```
+
+If one line still says `FAILED`, treat it as a new case: is the symptom the same as before your repair? If it changed, you removed one fault and see the next decision.
+
+### Task 6: Design Your Own Triage
+
+**Goal:** Write a shell function `triage <name or address> <port>` that runs on `client` and prints one word for the first thing that fails: `name`, `refused`, `unreachable`, `timeout`, `large`, or `healthy`. Decide the order of the tests first, and give a reason for it. Then answer: which faults from Task 5 can your function not tell apart?
+
+<details>
+<summary>Hint</summary>
+
+Each test must make sense only if the one before it passed: name, connection, small answer, large answer. `nc` prints the reason of a failed connection to its error output, so you need `2>&1`. Give every test a time limit.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+triage() {
+  local target=$1 port=$2 address reason
+  address=$(client getent ahostsv4 "$target" | awk 'NR == 1 { print $1 }')
+  if [ -z "$address" ]; then echo "$target:$port name"; return; fi
+  reason=$(client nc -vz -w 3 "$address" "$port" 2>&1)
+  case $reason in
+    *succeeded*) ;;
+    *refused*) echo "$target:$port refused"; return ;;
+    *"No route to host"* | *unreachable*) echo "$target:$port unreachable"; return ;;
+    *) echo "$target:$port timeout"; return ;;
+  esac
+  if ! client curl -s -m 3 -o /dev/null "http://$address:$port/small"; then
+    echo "$target:$port no answer"
+  elif ! client curl -s -m 3 -o /dev/null "http://$address:$port/large"; then
+    echo "$target:$port large"
+  else
+    echo "$target:$port healthy"
+  fi
 }
 ```
+
+The order follows the packet: without an address there is no connection, and without a connection there is no answer. The function stops at the first failure, because all later results would be consequences.
+
+It cannot separate the two timeouts of Task 5. The dropped SYN and the lost reply look the same from the client. For this, it would need a second place to observe from. It also says nothing about causes: `refused` can be a missing listener or a rule that rejects. And one successful run does not exclude a fault that occurs only sometimes, or only for IPv6. A triage tool chooses the next question. It does not replace the answer.
+</details>
+
+**Check:** test it against five targets with a known result:
+
+```bash
+triage nosuch 80
+triage web 80
+triage 10.244.2.37 8081
+triage 10.244.2.99 8080
+triage 10.244.2.37 9999
+```
+
+The results must be `name`, `healthy`, `refused`, `unreachable`, and `timeout`. If `unreachable` appears as `timeout`, your time limit is shorter than the search for the MAC address, which takes about three seconds: increase it.
+
+**Transfer:** Build a fresh network, and bring the faults back in a new random order. Predict what your function will print for the four Services, and then run it:
+
+```bash
+sudo "$LAB/netlab" up
+sudo "$LAB/break-services"
+for s in svc-a svc-b svc-c svc-d; do triage "$s" 80; done
+```
+
+You should see `refused` once, `large` once, and `timeout` twice, in any order. For the two timeouts, decide which single command you would run next, and where.
+
+### Clean Up
+
+This stops the programs of this run, and removes its four machines and its directory. It touches nothing else, and you can run it again if it was interrupted:
+
+```bash
+cd ~
+if [ -x "${LAB:?}/netlab" ]; then sudo "$LAB/netlab" down; fi
+sudo rm -rf -- "${LAB:?}"
+```
+
+If you closed the terminal, `ls -d /var/tmp/tcpip-lab.*` shows the directories that are left. Load `. /var/tmp/tcpip-lab.<suffix>/env` for each one, and run the block.
+
+The installed packages stay on the machine, and so do the kernel modules that the commands loaded, until the next reboot. For a complete reset, go back to a snapshot or delete the virtual machine.
+
+### Success Criteria
+
+- [ ] Predicted for four destinations whether they are local, routed, or virtual, and calculated the `/26` without a tool
+- [ ] Explained why one external name causes eight DNS questions, and one with a final dot only two
+- [ ] Named the fault of both hanging programs from the queue, the state, and the owner of their sockets
+- [ ] Found both address pairs of a Service connection, and the packet that really travels between the nodes
+- [ ] Named machine, decision, and evidence for all four broken Services, and repaired only what the evidence named
+- [ ] Wrote a triage function, justified its order, and named two faults that it cannot tell apart
+
+## Sources
+
+- [RFC 1122: Requirements for Internet Hosts, Communication Layers](https://www.rfc-editor.org/info/rfc1122)
+- [RFC 9293: Transmission Control Protocol](https://www.rfc-editor.org/info/rfc9293)
+- [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/info/rfc1918), [RFC 4632: Classless Inter-domain Routing](https://www.rfc-editor.org/info/rfc4632), [RFC 4193: Unique Local IPv6 Unicast Addresses](https://www.rfc-editor.org/info/rfc4193), and [RFC 8200: IPv6](https://www.rfc-editor.org/info/rfc8200)
+- [RFC 826: Address Resolution Protocol](https://www.rfc-editor.org/info/rfc826) and [RFC 4861: Neighbor Discovery for IPv6](https://www.rfc-editor.org/info/rfc4861)
+- [RFC 4890: Filtering ICMPv6 Messages in Firewalls](https://www.rfc-editor.org/info/rfc4890)
+- [RFC 1191: Path MTU Discovery](https://www.rfc-editor.org/info/rfc1191), [RFC 8201: Path MTU Discovery for IPv6](https://www.rfc-editor.org/info/rfc8201), and [RFC 2923: TCP Problems with Path MTU Discovery](https://www.rfc-editor.org/info/rfc2923)
+- [RFC 7348: VXLAN](https://www.rfc-editor.org/info/rfc7348)
+- [RFC 9000: QUIC](https://www.rfc-editor.org/info/rfc9000)
+- [`ip-route(8)`](https://man7.org/linux/man-pages/man8/ip-route.8.html), [`ip-rule(8)`](https://man7.org/linux/man-pages/man8/ip-rule.8.html), [`ip-neighbour(8)`](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html), and [`ip-netns(8)`](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
+- [`ss(8)`](https://man7.org/linux/man-pages/man8/ss.8.html), [`tcp(7)`](https://man7.org/linux/man-pages/man7/tcp.7.html), [`udp(7)`](https://man7.org/linux/man-pages/man7/udp.7.html), and [`listen(2)`](https://man7.org/linux/man-pages/man2/listen.2.html)
+- [`resolv.conf(5)`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
+- [Kernel documentation: IP sysctl](https://docs.kernel.org/networking/ip-sysctl.html) and [conntrack sysctl](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
+- Linux source: [queue lengths in socket diagnostics](https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_diag.c), [length of `TIME-WAIT`](https://github.com/torvalds/linux/blob/master/include/net/tcp.h), and [removal of the IPv4 route cache](https://github.com/torvalds/linux/commit/89aef8921bfbac22f00e04f8450f6e447db13e42)
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+- [Kubernetes: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+- Kubernetes 1.37 source: [cleanup of stale conntrack entries in kube-proxy](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/proxy/conntrack/cleanup.go)
+
+## Next Module
+
+Continue to [Module 3.2: DNS in Linux](../module-3.2-dns-linux/), where you follow a name through the resolver library, the local cache, and CoreDNS, and learn why two tools can give different answers for the same name.
