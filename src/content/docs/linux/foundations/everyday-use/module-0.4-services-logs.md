@@ -42,13 +42,13 @@ That coupling matters during incidents because service state without logs is a t
 
 Treat this as operator practice, not SysAdmin trivia. The real decision is rarely "how do I restart nginx?" It is "should I reload, restart, stop, mask, inspect the unit, read the last boot, check dependency ordering, preserve volatile journal data, or move up to Kubernetes container logs?" The same host can contain a web service, a log forwarder, `containerd`, `kubelet`, and user services, so the operator's job is to locate the layer that owns the symptom before mutating it. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/))
 
-> **To run the examples:** use a disposable machine that boots with systemd. The commands were checked on Ubuntu 24.04 with systemd 255. Most of them inspect `nginx.service`, and one uses `jq`, so install both first:
+> **To run the examples:** use a disposable machine that boots with systemd. The commands were checked on Ubuntu 24.04 with systemd 255. Most of them inspect `nginx.service`. The exercise also needs `cron`, `curl` and `jq`, and `systemctl edit` needs an editor such as `nano`. Minimal Ubuntu images lack several of these, so install them first:
 >
 > ```bash
-> sudo apt update && sudo apt install -y nginx jq
+> sudo apt update && sudo apt install -y nginx cron curl jq nano
 > ```
 >
-> Without root, `journalctl` shows system entries only to members of groups such as `adm` or `systemd-journal`; add `sudo` if it prints a hint about missing permissions. Long output opens in a pager; press `q` to leave it, or add `--no-pager`. Names such as `payment-worker.service` and `backup.service` are examples to read, not units on your machine.
+> Without root, `journalctl` shows system entries only to members of groups such as `adm` or `systemd-journal`; add `sudo` if it prints a hint about missing permissions. Long output opens in a pager; press `q` to leave it, or add `--no-pager`. If you paste whole blocks, run `export SYSTEMD_PAGER=cat` first, because an open pager swallows the lines that follow it. Names such as `payment-worker.service` and `backup.service` are examples to read, not units on your machine.
 
 ## Systemd Architecture for Operators
 
@@ -58,9 +58,9 @@ The Linux kernel starts one first userspace process, and on the distributions ta
 stateDiagram-v2
     [*] --> inactive
     inactive --> activating: start job accepted
+    inactive --> inactive: a required unit failed, start job cancelled
     activating --> active: start command succeeded
     activating --> failed: start command failed or timed out
-    activating --> inactive: a required unit failed, start job cancelled
     active --> reloading: reload job when supported
     reloading --> active: reload completed
     active --> deactivating: stop or restart job
@@ -215,19 +215,28 @@ Restart policy is an operating contract. `Restart=no` means systemd will not aut
 
 After editing a unit file or drop-in, run `systemctl daemon-reload` before expecting systemd to use the new configuration. Then use `systemd-analyze verify` when available to catch syntax and dependency mistakes, and inspect `systemctl cat` again so the evidence shows the effective unit rather than the file you think systemd read. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
 
+Try it on nginx, but not on a machine where somebody has already customized that unit: `revert`, the last step, removes every local change to it, not only yours. The first command opens an editor. Between the two comment markers, add the lines `[Service]` and `Restart=on-failure`, then save and leave the editor:
+
 ```bash
-# Opens an editor. Between the two comment markers, add two lines: [Service] and Restart=on-failure
 sudo systemctl edit nginx.service
+```
+
+Check that systemd uses your drop-in:
+
+```bash
 sudo systemctl daemon-reload
 systemd-analyze verify nginx.service
 systemctl cat nginx.service
 systemctl show -p Type -p Restart -p ExecStart nginx.service
+```
 
-# Remove the drop-in again
+Then remove it again:
+
+```bash
 sudo systemctl revert nginx.service
 ```
 
-`revert` removes every local change to the unit, not only this one, so skip this block on a machine where somebody has already customized nginx. `systemctl edit` reloads the manager by itself when you save; the explicit `daemon-reload` is the habit you need after changing a file any other way.
+`systemctl edit` reloads the manager by itself when you save; the explicit `daemon-reload` is the habit you need after changing a file any other way.
 
 ## Operator Triage Flow
 
@@ -342,19 +351,23 @@ Persistence is an explicit design choice. The journald configuration manual docu
 journalctl --disk-usage
 journalctl --list-boots
 journalctl -b -1 -u ssh.service
-sudo journalctl --vacuum-time=14d
-sudo journalctl --vacuum-size=2G
 ```
 
 On a machine that has booted only once, or that keeps its journal in memory, `-b -1` reports that no such boot is available.
 
 Do not treat vacuum commands as harmless cleanup during an investigation. They delete archived journal files beyond the requested boundary, which may be correct for disk pressure but wrong for evidence preservation. First export the relevant range with `journalctl -u <unit> --since ... --until ... -o json` or `journalctl --output=export` if another system needs native journal import. Then vacuum only the data you can afford to remove. ([journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html))
 
-Priorities are filters, not conclusions. A high-priority message may be noisy during a known maintenance action, and an `info` message may contain the only command-line clue before a crash. Start broad enough to understand the sequence, then narrow with `-p warning`, `_SYSTEMD_UNIT=`, `_PID=`, `_BOOT_ID=`, and time boundaries. The journal-fields manual is your map when a text search starts missing evidence. ([Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
+```bash
+# Deletes archived journal files older than 14 days, then the oldest ones above 2 GB in total
+sudo journalctl --vacuum-time=14d
+sudo journalctl --vacuum-size=2G
+```
+
+Priorities are filters, not conclusions. A high-priority message may be noisy during a known maintenance action, and an `info` message may contain the only command-line clue before a crash. What a service prints to stdout or stderr is stored as `info` unless the unit or the program sets another level, so `-p warning` hides an ordinary stack trace. Start broad enough to understand the sequence, then narrow with `-p warning`, `_SYSTEMD_UNIT=`, `_PID=`, `_BOOT_ID=`, and time boundaries. The journal-fields manual is your map when a text search starts missing evidence. ([Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
 
 ## Forwarding and Durable Storage
 
-Local journals are excellent for first response, but they are not the same as centralized retention. There are two ways to get journal messages into a syslog daemon. Journald can forward them to a syslog socket, which `ForwardToSyslog=yes` in `/etc/systemd/journald.conf` or a drop-in switches on. Or the syslog daemon can read the journal files itself, as rsyslog does with its `imjournal` module; then `ForwardToSyslog=` plays no part, and journald must store its data. Check which one your distribution uses before you change a setting: `systemd-analyze cat-config systemd/journald.conf` prints the main file and every drop-in. Ubuntu 24.04, for example, ships a drop-in with `ForwardToSyslog=yes`, and that is how `rsyslog` receives what it writes to `/var/log/syslog`. The POSIX syslog interface remains a classic logging boundary, but the operator question is where the durable copy lives and which fields survive the hop. ([journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html), [syslog(3)](https://man7.org/linux/man-pages/man3/syslog.3.html), [Red Hat: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings))
+Local journals are excellent for first response, but they are not the same as centralized retention. There are two ways to get journal messages into a syslog daemon. Journald can forward them to a syslog socket, which `ForwardToSyslog=yes` in `/etc/systemd/journald.conf` or a drop-in switches on. Or the syslog daemon can read the journal files itself, as rsyslog does with its [`imjournal` module](https://www.rsyslog.com/doc/configuration/modules/imjournal.html); then `ForwardToSyslog=` plays no part, and journald must store its data. Check which one your distribution uses before you change a setting: `systemd-analyze cat-config systemd/journald.conf` prints the main file and every drop-in. Ubuntu 24.04, for example, ships a drop-in with `ForwardToSyslog=yes`, and that is how `rsyslog` receives what it writes to `/var/log/syslog`. The POSIX syslog interface remains a classic logging boundary, but the operator question is where the durable copy lives and which fields survive the hop. ([journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html), [syslog(3)](https://man7.org/linux/man-pages/man3/syslog.3.html), [Red Hat: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings))
 
 Remote journal transport is another option when you want systemd-native fields across hosts. `systemd-journal-upload` sends journal events to a remote endpoint, and the systemd manuals document the upload service alongside journal remote components. This keeps journal semantics closer to the source than plain text syslog, but it still requires an intentional receiver, authentication design, retention policy, and failure monitoring. ([systemd-journal-upload.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-upload.service.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
 
@@ -395,7 +408,7 @@ kubectl logs -n payments deploy/api --since=30m
 kubectl logs -n payments deploy/api --previous
 
 # Node services, on the node itself
-journalctl -u kubelet --since=-30m -p info..alert
+journalctl -u kubelet --since=-30m -p info
 journalctl -u containerd --since=-30m
 ```
 
@@ -538,7 +551,7 @@ Reload uses the unit's reload action when it exists, commonly asking the daemon 
 <details>
 <summary><code>journalctl -u api.service --since=-1h</code> shows thousands of entries. Which filters help narrow the evidence without losing the unit boundary?</summary>
 
-Keep `-u api.service`, add a precise `--since` and `--until` window, filter by priority with `-p warning` (warning and more severe), limit to the current or previous boot with `-b` or `-b -1`, and switch to `-o json` when fields such as `_PID`, `SYSLOG_IDENTIFIER`, or `_BOOT_ID` matter. Avoid a plain text grep until you know which field you are trying to match.
+Keep `-u api.service`, add a precise `--since` and `--until` window, filter by priority with `-p warning` (warning and more severe; this hides plain stdout and stderr lines, which are `info`), limit to the current or previous boot with `-b` or `-b -1`, and switch to `-o json` when fields such as `_PID`, `SYSLOG_IDENTIFIER`, or `_BOOT_ID` matter. Avoid a plain text grep until you know which field you are trying to match.
 </details>
 
 <details>
@@ -550,12 +563,148 @@ It suggests the node agent may be healthy enough and the problem may be inside t
 <details>
 <summary>A one-time diagnostic command must run as root, survive terminal disconnect, and leave logs for the next responder. Why is <code>systemd-run</code> better than <code>nohup ... &amp;</code>?</summary>
 
-`systemd-run` creates a transient unit that systemd can name, track, log, and clean up. The command's output enters the journal under that unit, and `systemctl status` can show its lifecycle. A background shell command may keep running, but it does not create an inspected service contract or a clean unit boundary for evidence.
+`systemd-run` creates a transient unit that systemd can name, track, log, and clean up. The command's output enters the journal under that unit, and `systemctl status` shows its state while it runs. After it ends, the journal still has the output and the result. A background shell command may keep running, but it does not create an inspected service contract or a clean unit boundary for evidence.
 </details>
 
 ## Hands-On Practice
 
-You will build a small service, break it in a way you cannot predict, and find the cause from evidence. Use a disposable machine with `sudo` and systemd, such as the Killercoda `linux-0.4-services-logs` lab or a virtual machine. The tasks change services and write to `/etc/systemd/system`, so do not use a shared machine. No Kubernetes cluster is needed.
+You will build a small service, break it in a way you cannot predict, and find the cause from evidence. Use a disposable machine with `sudo` and systemd, such as the Killercoda `linux-0.4-services-logs` lab or a virtual machine. The tasks change services and write to `/etc/systemd/system`, so do not use a shared machine. Install the packages named at the start of the lesson first. No Kubernetes cluster is needed.
+
+### CI probe
+
+```bash
+cat >/tmp/p.sh <<'PROBE_EOF'
+P=$GITHUB_WORKSPACE/src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md
+export SYSTEMD_PAGER=cat D=$(mktemp -d); FAILS=0
+cat >$D/x.py <<'E'
+import re,sys
+t=open(sys.argv[1]).read()
+if "### CI probe" in t: t=t.split("### CI probe")[0]+t.split("<!-- probe end -->")[1]
+b=[re.sub(r'(?m)^> ?','',m) for m in re.findall(r'(?ms)^(?:> )?```bash\n(.*?)^(?:> )?```$',t)]
+h=[x for x in b if all(k in x for k in sys.argv[2:])]
+if len(h)!=1: sys.exit(f"{len(h)} blocks for {sys.argv[2:]}")
+print(h[0],end="")
+E
+blk(){ python3 -I $D/x.py "$P" "$@"; }
+run(){ echo "=== RUN: $*"; blk "$@" >$D/b.sh || { FAILS=$((FAILS+1)); return; }; bash $D/b.sh </dev/null >$D/out 2>&1; local rc=$?; cut -c1-220 $D/out | head -${N:-45}; echo "--- rc=$rc"; }
+res(){ if [ "$1" = 0 ]; then echo "CHECK ok: $2"; else echo "CHECK FAIL: $2"; FAILS=$((FAILS+1)); fi; }
+residue(){ find /srv/dojo-web /etc/systemd/system/dojo-* /run/systemd/transient/dojo-* -maxdepth 0 2>/dev/null; ss -Hltn 'sport = :8088'; }
+prop(){ systemctl show -p "$1" --value "$2"; }
+serves(){ [ "$(curl -sS http://127.0.0.1:8088/)" = "hello from dojo-web" ]; }
+
+echo "##### body blocks"
+N=8 run 'apt install -y nginx cron'
+N=14 run 'list-dependencies nginx.service' critical-chain
+cat >$D/ed.py <<'E'
+import pty,os,time,select,sys
+pid,fd=pty.fork()
+if pid==0:
+    os.environ["TERM"]="xterm"; os.execvp("bash",["bash",sys.argv[1]])
+def drain(s):
+    e=time.time()+s; o=b""
+    while time.time()<e:
+        if select.select([fd],[],[],.2)[0]:
+            try: o+=os.read(fd,65536)
+            except OSError: break
+    return o
+drain(4)
+for k in (b"[Service]\rRestart=on-failure\r",b"\x0f",b"\r",b"\x18"): os.write(fd,k); o=drain(1.5)
+print(o[-300:]); print("edit exit",os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]))
+E
+blk 'systemctl edit nginx.service' >$D/edit.sh; readlink -f "$(command -v editor)"
+timeout 40 python3 -I $D/ed.py $D/edit.sh
+cat /etc/systemd/system/nginx.service.d/override.conf
+N=80 run 'systemd-analyze verify nginx.service'
+[ "$(prop Restart nginx.service)" = on-failure ]; res $? "drop-in in force"
+run 'systemctl revert nginx.service'
+[ "$(prop Restart nginx.service)" = no ]; res $? "drop-in gone"
+N=30 run 'systemd-analyze blame'
+run 'journalctl _PID=1 UNIT=nginx.service'
+run 'systemctl try-restart nginx.service'
+run 'journalctl -b -1 -u ssh.service'
+run 'journalctl --vacuum-time=14d'
+run 'unit=debug-dns'
+echo "=== user units"; loginctl enable-linger "$USER"; sleep 1; blk 'my-dev-agent' >$D/b.sh
+XDG_RUNTIME_DIR=/run/user/$(id -u) bash $D/b.sh 2>&1 | cut -c1-160 | head -40
+run 'systemctl disable --now nginx.service'
+run 'systemctl mask nginx.service'
+systemctl is-active --quiet nginx.service; res $? "nginx back and active"
+
+echo "##### claims"
+sudo systemctl disable --now nginx.service 2>/dev/null; sudo systemctl preset --now nginx.service
+echo "after preset --now: $(systemctl is-enabled nginx.service) $(systemctl is-active nginx.service)"
+sudo systemctl enable --now nginx.service 2>/dev/null
+echo "list-boots:"; journalctl --list-boots | tail -2 | cut -c1-120; journalctl --list-boots | wc -l
+printf '[Service]\nType=oneshot\nExecStart=/bin/false\n' | sudo tee /run/systemd/system/pr-dep.service >/dev/null
+printf '[Unit]\nRequires=pr-dep.service\nAfter=pr-dep.service\n[Service]\nExecStart=/bin/sleep 5\n' | sudo tee /run/systemd/system/pr-top.service >/dev/null
+sudo systemctl daemon-reload; sudo systemctl start pr-top.service
+systemctl show -p ActiveState -p InactiveExitTimestamp pr-top.service
+sudo rm /run/systemd/system/pr-dep.service /run/systemd/system/pr-top.service; sudo systemctl daemon-reload; sudo systemctl reset-failed
+
+echo "##### F1: names already taken"
+sudo mkdir /srv/dojo-web; echo theirs | sudo tee /srv/dojo-web/index.html >/dev/null
+run 'mkdir /srv/dojo-web'; grep -qx theirs /srv/dojo-web/index.html; res $? "content kept"
+run 'Nothing removed'; grep -qx theirs /srv/dojo-web/index.html; res $? "cleanup kept foreign directory"
+sudo rm -r /srv/dojo-web
+sudo mkdir /etc/systemd/system/dojo-web.service.d
+run 'mkdir /srv/dojo-web'; [ ! -e /srv/dojo-web ]; res $? "nothing created next to foreign drop-in"
+sudo rmdir /etc/systemd/system/dojo-web.service.d
+echo '# theirs' | sudo tee /etc/systemd/system/dojo-web.service >/dev/null
+run 'mkdir /srv/dojo-web'; run 'KubeDojo practice web service'
+grep -qx '# theirs' /etc/systemd/system/dojo-web.service; res $? "foreign unit kept"
+sudo rm /etc/systemd/system/dojo-web.service
+sudo systemd-run --quiet --unit=pr-port /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1; sleep 1
+run 'mkdir /srv/dojo-web'; [ ! -e /srv/dojo-web ]; res $? "port taken is refused"
+sudo systemctl stop pr-port.service
+
+install_lab(){ run 'mkdir /srv/dojo-web'; run 'KubeDojo practice web service'; run 'enable --now dojo-web.service'; }
+fault(){
+  blk 'shuf -n 1' | sed "s/\$(shuf -n 1 -e 1 2 3)/$1/" >$D/f.sh
+  grep -q "case $1 in" $D/f.sh; res $? "fault $1 selected"
+  cat $D/f.sh >$D/b.sh; blk ExecMainStatus fault_time >>$D/b.sh
+  echo "=== FAULT $1"; bash $D/b.sh >$D/o$1 2>&1; cut -c1-200 $D/o$1
+}
+
+for f in 1 2 3; do
+  echo "##### fault $f: full cycle"; install_lab
+  if [ $f = 1 ]; then N=8 run '_SYSTEMD_UNIT, MESSAGE'; fi
+  run 'signal=KILL'; [ "$(prop NRestarts dojo-web.service)" = 1 ]; res $? "restarted once"
+  run 'systemctl stop dojo-web.service' 'sleep 3'
+  fault $f
+  sudo journalctl --no-pager -u dojo-web.service --since "$(sed -n 's/^The fault was set at //p' $D/o$f)" >$D/w
+  if grep -q "9/KILL" $D/w; then res 1 "window excludes the Task 3 kill"; else res 0 "window excludes the Task 3 kill"; fi
+  grep -qE "Address already in use|203/EXEC|status=1/FAILURE" $D/w; res $? "window names this fault"
+  grep -q NRestarts=3 $D/o$f; res $? "NRestarts=3"
+  if [ $f = 2 ]; then
+    grep -q Errno $D/w; res $? "traceback without a priority filter"
+    sudo journalctl -p warning -u dojo-web.service --since -1min -o cat >$D/pw; head -4 $D/pw
+    if grep -q Errno $D/pw; then res 1 "-p warning hides the traceback"; else res 0 "-p warning hides the traceback"; fi
+    sudo ss -ltnp 'sport = :8088'
+  fi
+  run 'shuf -n 1'; systemctl is-failed --quiet dojo-web.service; res $? "second fault refused while broken"
+  run 'index.html.old /srv/dojo-web/index.html'; serves; res $? "repaired"
+  if [ $f = 1 ]; then
+    run 'service-log-probe'; sudo systemctl stop dojo-web.service; echo "=== probe while the service is down"
+    sudo systemd-run --unit=service-log-probe --wait --collect /usr/bin/bash -c 'echo probe-start; systemctl is-active dojo-web.service && echo probe-ok'; echo "rc=$?"
+    run 'cat-config systemd/journald.conf'
+  fi
+  run 'Nothing removed'; [ -z "$(residue)" ]; res $? "no residue"
+done
+echo "##### F5: the first Task 3 block while the service is stopped"
+install_lab >/dev/null; sudo systemctl stop dojo-web.service
+blk 'signal=KILL' >$D/b.sh; echo 'echo "shell survived"' >>$D/b.sh; bash $D/b.sh; run 'Nothing removed' >/dev/null
+for f in 1 2 3; do
+  echo "##### F6: interrupted after fault $f"; install_lab >/dev/null; fault $f >/dev/null; residue
+  run 'Nothing removed'; [ -z "$(residue)" ]; res $? "no residue after interrupted fault $f"
+  if systemctl cat dojo-web.service >/dev/null 2>&1; then res 1 "unit gone"; else res 0 "unit gone"; fi
+done
+sudo journalctl --rotate --vacuum-time=1s >/dev/null 2>&1
+echo "##### PROBE FAILS=$FAILS"
+PROBE_EOF
+bash /tmp/p.sh
+```
+
+<!-- probe end -->
 
 ### Task 1: Read a Unit You Did Not Write
 
@@ -578,16 +727,23 @@ Ubuntu and Debian call this unit `cron.service`; on RHEL it is `crond.service`. 
 
 ### Task 2: Configure a Service
 
-Give a tiny web server a page to serve:
+Give a tiny web server a page to serve. This block first checks that nothing on the machine uses the names and the port of this exercise, and creates nothing if something does:
 
 ```bash
-sudo mkdir /srv/dojo-web
-echo 'hello from dojo-web' | sudo tee /srv/dojo-web/index.html
+taken=$(find /srv/dojo-web /etc/systemd/system/dojo-{web,other}.service{,.d} \
+  /run/systemd/transient/dojo-other.service -maxdepth 0 2>/dev/null
+  ss -Hltn 'sport = :8088')
+if [ -n "$taken" ]; then
+  printf 'STOP, already in use:\n%s\n' "$taken"
+elif sudo mkdir /srv/dojo-web; then
+  sudo touch /srv/dojo-web/.kubedojo-0.4
+  echo 'hello from dojo-web' | sudo tee /srv/dojo-web/index.html
+fi
 ```
 
-If `mkdir` says that the directory exists, stop: it belongs to something else, and the cleanup at the end would delete it.
+If it prints `STOP`, do not go on. If the names are left over from an earlier run of this exercise, run the [Clean Up](#clean-up) block and start Task 2 again. Otherwise they belong to something else: use another machine. The empty file `.kubedojo-0.4` marks the directory as yours, and Clean Up deletes nothing without it.
 
-Now draft the unit file `/etc/systemd/system/dojo-web.service` that runs this command:
+Now draft, in your home directory or on paper, a unit file `dojo-web.service` that runs this command:
 
 ```text
 /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 --directory /srv/dojo-web
@@ -611,7 +767,10 @@ The check before the start is an `ExecStartPre=`. The table of service types sho
 <summary>Solution: the unit file</summary>
 
 ```bash
-sudo tee /etc/systemd/system/dojo-web.service >/dev/null <<'EOF'
+if [ -e /etc/systemd/system/dojo-web.service ]; then
+  echo 'STOP: dojo-web.service already exists, nothing was written'
+else
+  sudo tee /etc/systemd/system/dojo-web.service >/dev/null <<'EOF'
 [Unit]
 Description=KubeDojo practice web service
 StartLimitIntervalSec=60
@@ -629,6 +788,7 @@ RestartSec=1s
 [Install]
 WantedBy=multi-user.target
 EOF
+fi
 ```
 
 Two lines are extras. `DynamicUser=yes` runs the server as a temporary user without rights of its own, and `PYTHONUNBUFFERED=1` makes Python write its messages to the journal at once.
@@ -649,7 +809,7 @@ curl -sS http://127.0.0.1:8088/
 `verify` prints nothing when it finds no mistake. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
 
 ```bash
-sudo journalctl -u dojo-web.service --since=-5min -o json | jq -c '{PRIORITY, _PID, _SYSTEMD_UNIT, MESSAGE}'
+sudo journalctl -b -u dojo-web.service -o json | jq -c '{PRIORITY, _PID, _SYSTEMD_UNIT, MESSAGE}'
 ```
 
 Compare the `_SYSTEMD_UNIT` values. Some lines were written by your web server, others by systemd about your web server. Which field would you filter on in a central log store to get only the server's own output?
@@ -666,11 +826,13 @@ Predict before you run this: what does `is-active` print after the `SIGKILL`, an
 
 ```bash
 systemctl show -p MainPID -p NRestarts dojo-web.service
-sudo kill -KILL "$(systemctl show -p MainPID --value dojo-web.service)"
+sudo systemctl kill --kill-whom=main --signal=KILL dojo-web.service
 sleep 3
 systemctl is-active dojo-web.service
 systemctl show -p MainPID -p NRestarts dojo-web.service
 ```
+
+`systemctl kill` only sends the signal, here to the main process; it does not tell systemd to stop the service. Now stop it properly:
 
 ```bash
 sudo systemctl stop dojo-web.service
@@ -683,6 +845,8 @@ sudo systemctl start dojo-web.service
 <summary>Check your prediction</summary>
 
 After the `SIGKILL` the service is `active` again with a new `MainPID`, and `NRestarts` went from 0 to 1. Death by an unclean signal is a failure, so `Restart=on-failure` applied. After `systemctl stop` it prints `inactive` and stays there, because no restart policy overrides a stop you asked for. To keep a service down, talk to systemd and not to the process.
+
+Every start in this task counts toward the start limit. If you repeat the task within a minute and a start is refused, run `sudo systemctl reset-failed dojo-web.service` and start it again.
 </details>
 
 ### Task 4: Diagnose an Unknown Fault
@@ -690,22 +854,28 @@ After the `SIGKILL` the service is `active` again with a new `MainPID`, and `NRe
 **Exercise scenario:** a colleague worked on this machine, and `dojo-web.service` is down. Nobody wrote down what changed. The next block picks one of several faults at random, so reading it does not tell you which one you have.
 
 ```bash
-case $(shuf -n 1 -e 1 2 3) in
-  1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
-  2) sudo systemctl stop dojo-web.service
-     sudo systemd-run --quiet --unit=dojo-other /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 ;;
-  3) sudo mkdir -p /etc/systemd/system/dojo-web.service.d
-     printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/python3-dojo -m http.server 8088\n' |
-       sudo tee /etc/systemd/system/dojo-web.service.d/override.conf >/dev/null
-     sudo systemctl daemon-reload ;;
-esac
-sleep 1
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl restart --no-block dojo-web.service
-sleep 8
+if systemctl is-active --quiet dojo-web.service; then
+  fault_time=$(date '+%Y-%m-%d %H:%M:%S')
+  case $(shuf -n 1 -e 1 2 3) in
+    1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
+    2) sudo systemctl stop dojo-web.service
+       sudo systemd-run --quiet --unit=dojo-other /usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 ;;
+    3) sudo mkdir /etc/systemd/system/dojo-web.service.d &&
+         printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/python3-dojo -m http.server 8088\n' |
+         sudo tee /etc/systemd/system/dojo-web.service.d/override.conf >/dev/null
+       sudo systemctl daemon-reload ;;
+  esac
+  sleep 1
+  sudo systemctl reset-failed dojo-web.service
+  sudo systemctl restart --no-block dojo-web.service
+  sleep 8
+  echo "The fault was set at $fault_time"
+else
+  echo 'STOP: dojo-web.service is not running. Repair or start it before you set a new fault.'
+fi
 ```
 
-Do not restart anything yet. Collect evidence with the triage flow from the lesson, and answer four questions in writing:
+Do not restart anything yet. Collect evidence with the triage flow from the lesson, but start your journal queries at the time of the fault with `--since "$fault_time"`. An older window also shows the kill from Task 3, which has nothing to do with this fault. In a new terminal the variable is empty; type the time that the block printed. Answer four questions in writing:
 
 1. What state is the unit in, and how often did systemd try to start it?
 2. Which command failed: `ExecStartPre=`, or `ExecStart=`?
@@ -718,7 +888,7 @@ Do not restart anything yet. Collect evidence with the triage flow from the less
 ```bash
 systemctl status dojo-web.service
 systemctl cat dojo-web.service
-sudo journalctl -u dojo-web.service --since=-1min
+sudo journalctl --no-pager -u dojo-web.service --since "$fault_time"
 systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
 ```
 </details>
@@ -726,13 +896,13 @@ systemctl show -p Result -p NRestarts -p ExecMainStatus dojo-web.service
 <details>
 <summary>Hint: where each kind of fault shows up</summary>
 
-Look for the first failure in the journal, not the last line; the last line only says that the start limit was reached. An exit status like `203/EXEC` means systemd could not run the program at all. A Python traceback means the program ran and hit a problem. If a program complains about something it does not own, such as a port, ask the kernel who owns it: `sudo ss -ltnp 'sport = :8088'`.
+Look for the first failure after the fault was set, not for the last lines; those only say that the start limit was reached. An exit status like `203/EXEC` means systemd could not run the program at all. A Python traceback means the program ran and hit a problem. If a program complains about something it does not own, such as a port, ask the kernel who owns it: `sudo ss -ltnp 'sport = :8088'`.
 </details>
 
 <details>
 <summary>Worked solution for Task 4</summary>
 
-In every case the unit is `failed` after three starts, because `StartLimitBurst=3` ended the loop. The evidence separates the causes:
+In every case the unit is `failed` after three starts, because `StartLimitBurst=3` ended the loop. `NRestarts=3` does not contradict that: it counts the restarts that systemd scheduled, and the start limit refused the third one. The evidence separates the causes:
 
 | Evidence | Cause | Smallest repair |
 |---|---|---|
@@ -748,7 +918,8 @@ if [ -e /srv/dojo-web/index.html.old ]; then
 elif systemctl is-active --quiet dojo-other.service; then
   sudo systemctl stop dojo-other.service
 elif [ -e /etc/systemd/system/dojo-web.service.d/override.conf ]; then
-  sudo rm -r /etc/systemd/system/dojo-web.service.d
+  sudo rm /etc/systemd/system/dojo-web.service.d/override.conf
+  sudo rmdir /etc/systemd/system/dojo-web.service.d
   sudo systemctl daemon-reload
 fi
 
@@ -777,12 +948,16 @@ Run a one-time check as root that asks whether `dojo-web.service` is active. Run
 
 ```bash
 sudo systemd-run --unit=service-log-probe --wait --collect \
-  /usr/bin/bash -c 'echo probe-start; systemctl is-active dojo-web.service; echo probe-end'
+  /usr/bin/bash -c 'echo probe-start; systemctl is-active dojo-web.service && echo probe-ok'
 
-sudo journalctl -u service-log-probe.service
+# The whole story, including what systemd wrote about the unit
+sudo journalctl --no-pager -u service-log-probe.service
+
+# Only what the command itself printed
+sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service
 ```
 
-The journal shows `probe-start`, `active` and `probe-end`. A background job started with `&` would have printed them to one terminal and left nothing else. Here the journal also keeps the time of every line, the unit name, the exact command, and the message from systemd about how the unit ended.
+The last command prints `probe-start`, `active` and `probe-ok`. If the web service were down, `probe-ok` would be missing and `systemd-run` would report and return the exit status of `is-active`. A background job started with `&` would have printed them to one terminal and left nothing else. Here the journal also keeps the time of every line, the unit name, the exact command, and the message from systemd about how the unit ended.
 </details>
 
 ### Task 6: Will the Evidence Survive a Reboot?
@@ -799,7 +974,7 @@ ls -d /var/log/journal
 <details>
 <summary>Check your decision</summary>
 
-With `Storage=auto`, journald keeps data across reboots only if `/var/log/journal` exists. With `persistent` it creates that directory; with `volatile` everything is lost at shutdown. More than one line in `--list-boots` proves that it has worked before. A single line proves nothing on a machine that has booted only once.
+With `Storage=auto`, journald keeps data across reboots only if `/var/log/journal` exists. With `persistent` it creates that directory; with `volatile` everything is lost at shutdown. More than one boot in `--list-boots` proves that it has worked before; do not count the header line. A single boot proves nothing on a machine that has booted only once.
 </details>
 
 ### Optional Task 7: Compare with a Cluster
@@ -814,10 +989,22 @@ With access to a cluster and one of its nodes, compare `kubectl logs` for a work
 
 ### Clean Up
 
+Run this at the end, and also if you stop halfway: it undoes a fault from Task 4 that you did not repair. It removes only what this exercise created.
+
 ```bash
-sudo systemctl disable --now dojo-web.service
-sudo rm -r /etc/systemd/system/dojo-web.service /srv/dojo-web
-sudo systemctl daemon-reload
+if [ -e /srv/dojo-web/.kubedojo-0.4 ]; then
+  sudo systemctl stop dojo-other.service 2>/dev/null
+  sudo systemctl disable --now dojo-web.service
+  sudo rm -f /etc/systemd/system/dojo-web.service.d/override.conf
+  sudo rmdir /etc/systemd/system/dojo-web.service.d 2>/dev/null
+  sudo rm -f /etc/systemd/system/dojo-web.service
+  sudo systemctl daemon-reload
+  sudo systemctl reset-failed dojo-web.service 2>/dev/null
+  sudo rm -f /srv/dojo-web/index.html /srv/dojo-web/index.html.old /srv/dojo-web/.kubedojo-0.4
+  sudo rmdir /srv/dojo-web
+else
+  echo 'Nothing removed: /srv/dojo-web is missing or was not created by this exercise'
+fi
 ```
 
 ### Success Criteria
