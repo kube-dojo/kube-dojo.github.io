@@ -90,7 +90,7 @@
       "verify": [
         "[[ $drill_rc == 6 || $drill_rc == 28 ]]",
         "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ ( $rc -eq 6 || $rc -eq 28 ) && $out != *Trying* ]]",
-        "out=$(drill_contract 2>&1); rc=$?; printf 'exit code %s\\n%s\\n' \"$rc\" \"$out\"; [[ ( $rc -eq 6 && $out == *\"curl: (6) Could not resolve host\"* ) || ( $rc -eq 28 && $out == *\"curl: (28)\"* ) ]]"
+        "for i in 1 2 3 4 5; do out=$(drill_contract 2>&1); rc=$?; [[ $out == *\"after 5001 ms\"* ]] && break; done; [[ $rc -eq 28 && $out == *\"curl: (28) Connection timeout after 5001 ms\"* ]]"
       ]
     },
     {
@@ -267,7 +267,7 @@
         "[[ $(drill get networkpolicy web-allow-frontend -o jsonpath='{.spec.ingress[0].from[0].podSelector.matchLabels.role}') == frontend ]]",
         "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}{\"\\n\"}{end}' | grep -c '^true$') -eq 2 ]]",
         "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ $rc -eq 28 && $out == *Trying* ]]",
-        "out=$(drill_contract 2>&1); rc=$?; printf 'exit code %s\\n%s\\n' \"$rc\" \"$out\"; [[ $rc -eq 28 && $out == *\"curl: (28)\"* && $out == *\"command terminated with exit code 28\"* ]]"
+        "out=$(drill_contract 2>&1); rc=$?; [[ $rc -eq 28 && $out == *\"curl: (28)\"* && $out == *\"command terminated with exit code 28\"* ]]"
       ]
     },
     {
