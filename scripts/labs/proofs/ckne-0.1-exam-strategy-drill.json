@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
-  "page_sha256": "95fcf319a8af64489db1bdab4838e0849062f5d00029b3e51eb0ab46c2d8ebc2",
+  "page_sha256": "6a597a93f759e90a8488cd51f8adbfca7aabc23921b69452e8e25dc7877b987b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -135,7 +135,8 @@
         }
       ],
       "verify": [
-        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.local in-addr.arpa ip6.arpa'"
+        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.local in-addr.arpa ip6.arpa'",
+        "out=$(drill_contract 2>&1); rc=$?; [[ $rc -eq 7 && $out == *\"Could not connect to server\"* ]]"
       ]
     },
     {
@@ -181,7 +182,8 @@
         }
       ],
       "verify": [
-        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 2 ]]"
+        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 2 ]]",
+        "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ $rc -eq 28 && $out == *Trying* ]]"
       ]
     },
     {
@@ -203,7 +205,8 @@
       ],
       "verify": [
         "[[ $DRILL_POD_IP =~ ^[0-9.]+$ ]]",
-        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]"
+        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]",
+        "out=$(drill exec client -- curl -sS --connect-timeout 5 \"http://$DRILL_POD_IP:8080/hostname\" 2>&1); rc=$?; [[ $rc -eq 28 && $out == *\"curl: (28)\"* ]]"
       ]
     },
     {
