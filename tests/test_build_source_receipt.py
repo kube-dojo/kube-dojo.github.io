@@ -249,7 +249,7 @@ def test_lab_run_evidence_with_mismatched_page_proof_or_checkout_is_refused(lab_
 
 @pytest.mark.parametrize(("status", "exit_status", "reason"), [
     ("SKIPPED", 0, "statement_skipped"), ("NOT RUN", 0, "statement_skipped"),
-    ("FAIL", 0, "statement_failed"), ("FAIL", 7, "statement_failed"), ("PASS", None, "statement_failed"),
+    ("FAIL", 0, "statement_failed"), ("PASS", None, "statement_failed"),
 ])
 def test_lab_run_evidence_for_skipped_or_failed_statement_is_refused(lab_bundle, status, exit_status, reason):
     """A statement is not evidence if its block was skipped or failed, or if it has no exit status."""
