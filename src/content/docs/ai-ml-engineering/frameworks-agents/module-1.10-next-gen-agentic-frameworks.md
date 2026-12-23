@@ -125,9 +125,13 @@ from letta_client import Letta
 # Illustrative — connect to Letta Cloud or self-hosted server
 client = Letta(api_key=os.environ["LETTA_API_KEY"])
 
+# Handles have the form provider/model-name. List the ones your server offers:
+#   for m in client.models.list(): print(m.handle)
+MODEL = "openai/gpt-6-luna"  # checked 2026-12-23
+
 # Core memory blocks map to the MemGPT "persona" and "human" partitions
 agent = client.agents.create(
-    model="openai/gpt-4.1",
+    model=MODEL,
     memory_blocks=[
         {
             "label": "persona",
@@ -204,7 +208,17 @@ from autogen_agentchat.ui import Console
 from autogen_ext.models.openai import OpenAIChatCompletionClient
 
 async def main() -> None:
-    model_client = OpenAIChatCompletionClient(model="gpt-4o")
+    # AutoGen's built-in list ends at older models, so a newer ID needs model_info.
+    model_client = OpenAIChatCompletionClient(
+        model="gpt-6-luna",  # checked 2026-12-23
+        model_info={
+            "vision": True,
+            "function_calling": True,
+            "json_output": True,
+            "structured_output": True,
+            "family": "unknown",
+        },
+    )
 
     supervisor = AssistantAgent(
         name="Supervisor",
@@ -283,7 +297,7 @@ tech_crew = Crew(
     agents=[researcher, writer],
     tasks=[research_task, writing_task],
     process=Process.hierarchical,
-    manager_llm="gpt-4o",
+    manager_llm="openai/gpt-6-luna",  # checked 2026-12-23
     verbose=True,
 )
 
