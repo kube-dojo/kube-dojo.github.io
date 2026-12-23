@@ -68,11 +68,13 @@ Each ticket must also receive one of these severity values:
 - `high`
 - `critical`
 
-The team is choosing between two specific models in its API catalog, and the first option is `gpt-5 mini`. It is faster and cheaper, and it is a good fit for well-defined tasks, while the second option is `gpt-5.2`, which is [stronger for complex reasoning and agentic work](https://openai.com/index/introducing-gpt-5-2/). It costs more and may not be necessary for simple classification, and the first product requirement says tickets must appear in the correct queue within a few seconds.
+The team is choosing between two models in its API catalog. The *fast model* is cheaper and is a good fit for well-defined tasks. The *strong model* handles harder reasoning, but it costs more and may not be necessary for simple classification. The first product requirement says tickets must appear in the correct queue within a few seconds.
+
+> **Model snapshot, checked 2026-12-23.** In OpenAI's catalog, `gpt-6-luna` is the model for [focused, high-volume tasks](https://developers.openai.com/api/docs/models/gpt-6-luna), and `gpt-6.2-sol` is the one for [everyday work, from coding to agents at scale](https://developers.openai.com/api/docs/models/gpt-6.2-sol). At the standard rate, input and output tokens of the second cost twenty times as much. Model IDs change faster than this decision does, so the text says *fast model* and *strong model*, and only the selection record and the log carry an ID. Check the [deprecation page](https://developers.openai.com/api/docs/deprecations) before you use one.
 
 The second requirement says security-risk tickets must not be missed, and the third requirement says the team processes many routine tickets every day. The fourth requirement says a human support lead already reviews critical escalations. A weak decision would say: "Use the strongest model because it is best." That ignores cost and workflow shape. Another weak decision would say: "Use the cheapest model because it is only classification." That ignores the high-risk class.
 
-A stronger decision separates the workflow, and use `gpt-5 mini` for the first-pass classification because most tickets are routine and the output schema is narrow. Add validation rules that reject impossible combinations, and add a second pass with `gpt-5.2` only for ambiguous, security-related, or high-severity tickets. Send any ticket that remains uncertain to a human queue, and this is product design, and the model choice is connected to the user experience, risk model, and operational cost. The implementation does not pretend one model solves every case, and it creates a path for ordinary cases and a different path for risky cases.
+A stronger decision separates the workflow, and use the fast model for the first-pass classification because most tickets are routine and the output schema is narrow. Add validation rules that reject impossible combinations, and add a second pass with the strong model only for ambiguous, security-related, or high-severity tickets. Send any ticket that remains uncertain to a human queue, and this is product design, and the model choice is connected to the user experience, risk model, and operational cost. The implementation does not pretend one model solves every case, and it creates a path for ordinary cases and a different path for risky cases.
 
 ### Decision Point: Choose The Model Path
 
@@ -88,7 +90,7 @@ Start with the task, and do not start with the model catalog, and ask what the u
 Feature: support ticket routing
 
 Primary model:
-gpt-5 mini
+gpt-6-luna
 
 Why:
 Low-latency structured classification is the common path.
@@ -97,7 +99,7 @@ Most tickets are routine.
 The validation layer can reject invalid labels.
 
 Escalation model:
-gpt-5.2
+gpt-6.2-sol
 
 When:
 The ticket mentions security, fraud, account takeover, legal threats, or self-harm.
@@ -558,7 +560,7 @@ Log the model name, and log the model version or snapshot when available, and lo
 ```json
 {
   "feature": "support_ticket_triage",
-  "model": "gpt-5 mini",
+  "model": "gpt-6-luna",
   "schema_version": "ticket_triage_v1",
   "policy_version": "support_policy_2026_04",
   "validation_result": "rejected",
@@ -878,8 +880,8 @@ Add a second-pass review path. Define when the first model's output should be se
 
 ## Sources
 
-- [openai.com: introducing gpt 5 2](https://openai.com/index/introducing-gpt-5-2/) — OpenAI's GPT-5.2 launch page explicitly describes GPT-5.2 as built for professional work, long-running agents, tool use, and complex multi-step tasks.
-- [GPT-5 Is Here](https://openai.com/gpt-5/) — Useful for current OpenAI model-family positioning, pricing snapshots, and high-level model-selection context.
+- [OpenAI: GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) — Purpose, prices and supported features of the two models in the snapshot.
+- [OpenAI: Deprecations](https://developers.openai.com/api/docs/deprecations) — Shutdown dates and recommended replacements for each model ID.
 - [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) — Useful background for the module's validation, risk-gating, and human-review design guidance.
 - [OpenAI structured outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs)
 - [OpenAI function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
@@ -888,7 +890,6 @@ Add a second-pass review path. Define when the first model's output should be se
 - [OpenAI data controls guide](https://developers.openai.com/api/docs/guides/your-data)
 - [OpenAI Responses API tool orchestration cookbook](https://developers.openai.com/cookbook/examples/responses_api/responses_api_tool_orchestration)
 - [OpenAI context engineering session memory cookbook](https://developers.openai.com/cookbook/examples/agents_sdk/session_memory)
-- [OpenAI GPT-5 troubleshooting guide](https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_troubleshooting_guide)
 
 ## Next Module
 

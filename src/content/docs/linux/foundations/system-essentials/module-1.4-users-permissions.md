@@ -13,285 +13,351 @@ lab:
   environment: "ubuntu"
 ---
 
-> **Complexity**: `[MEDIUM]` - Operator-grade Linux identity and access control
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (reading + in-page tasks: ~50–80 min; Killercoda lab: ~30 min)
+> **Time to Complete**: 80–110 minutes (reading and exercise)
 >
-> **Prerequisites**:
->
-> - **Required**: [Module 1.3: Filesystem Hierarchy](../module-1.3-filesystem-hierarchy/), shell navigation, basic `ls -l`, and a Linux host or VM with `sudo`.
-> - **Optional (Kubernetes cluster path)**: Enough Kubernetes context to read a Pod `securityContext` helps with the SecurityContext material and one optional hands-on exercise. That live `kubectl` exercise is gated behind an explicit fork below.
->
-> A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-1.4-users-permissions` is an Ubuntu host scenario with no cluster provided, and the full host identity/permissions exercise — including every host success criterion — completes on any Linux host without `kubectl`.
+> **Prerequisites**: [Module 1.3: Filesystem Hierarchy](../module-1.3-filesystem-hierarchy/), a shell, and an Ubuntu machine with `sudo` that you may break and rebuild, such as a virtual machine. A Kubernetes cluster is optional.
+
+---
 
 ## What You'll Be Able to Do
 
-After completing this module, you will be able to treat Linux users and permissions as the kernel boundary behind container security, not as isolated administration trivia.
+After this module, you will be able to:
 
-- **Analyze** UID/GID resolution across `/etc/passwd`, `/etc/shadow`, `/etc/group`, NSS, SSSD, LDAP, and long-running process credentials. *(Host-only)*
-- **Diagnose** permission denials by tracing syscall intent through file mode bits, parent directories, POSIX ACL masks, capabilities, and LSM policy. *(Host-only)*
-- **Design** least-privilege ownership, octal modes, `umask`, setgid directories, sticky directories, and default ACLs for shared service paths. *(Host-only)*
-- **Evaluate** sudoers, PAM, `login.defs`, `limits.conf`, and auditd configuration for escalation risk, accountability, and operational recovery. *(Host-only)*
-- **Implement** Kubernetes `securityContext`, user namespace, rootless container, and capability-drop patterns that map cleanly to Linux kernel access checks. *(Cluster path: the live Pod exercise needs `kubectl` access to a running cluster; on the host-only path, read the SecurityContext material and the exercise below as a worked example — see the fork in Hands-On Practice.)*
+- **Trace** the identity of a process from an account name to the numbers that the kernel compares, and explain why the account and the running process can differ.
+- **Diagnose** a refused operation by finding the gate that refused it: path, mount, mode bits, ACL mask, capability, or security module.
+- **Design** owner, group, mode, setgid, and ACL for a shared directory, and prove the design with an account that must get in and one that must not.
+- **Evaluate** capabilities, `sudo` rules, and PAM stacks by the rights that they really give.
+- **Implement** a Kubernetes `securityContext`, and explain it with the same Linux rules.
 
 ## Why This Module Matters
 
-Every serious container security control eventually lands on ordinary Linux identity and authorization. A Pod Security Standard that requires `runAsNonRoot`, a runtime default that drops capabilities, a CIS recommendation that forbids privileged containers, and a storage bug where a workload cannot write its PVC all reduce to questions the kernel already knows how to answer: which subject is acting, which object is being accessed, what credentials are effective, and which rule grants or denies the operation. Kubernetes adds API objects and admission policy, but it does not replace UID/GID ownership, process capability sets, discretionary access control, access control
-lists, and Linux Security Module decisions. The kernel credentials documentation is explicit about this model: tasks act as subjects, files and other objects carry ownership and security context, and access decisions compare the task's subjective context with the object's objective context through DAC, ACL, capability, and MAC rules. ([Linux Credentials](https://docs.kernel.org/security/credentials.html))
+Every `Permission denied` is the answer to one question: may this process do this to that object? The kernel answers it from a few facts, namely the numbers of the user and the groups, the permission bits, an access control list, capabilities, and sometimes a security module. Kubernetes adds an API on top, but it does not replace this check. A Pod with `runAsUser: 10001` that cannot write to its volume fails for the same reason as a service on a virtual machine.
 
-That framing changes how an operator debugs. If a container runs as UID `10001`, mounts `/data`, and receives `EACCES`, the first useful question is not "what is wrong with Kubernetes?" The first question is "what did UID `10001`, with which groups and capabilities, try to do to which inode?" A workload may be non-root but still able to bind to a low port because it was given `CAP_NET_BIND_SERVICE`. A process may be UID `0` inside a user namespace but mapped to an unprivileged host UID outside the namespace. A file may show group write in `ls -l` while an ACL mask silently removes that write from a named group. A sudo rule may look narrow because it names one editor, but
-the editor can escape to a shell. The operator skill is to turn those facts into a short diagnostic chain instead of widening permissions until the error disappears.
+The usual wrong answer is to widen permissions until the error disappears: `chmod 777`, `sudo`, a privileged container. The error is gone, and so is the protection, and nobody knows which rule was the problem.
 
-This module teaches that chain at the level you need for Kubernetes and CKS work. You will connect account databases to numeric kernel identities, ordinary mode bits to ACLs, root to capabilities, sudo to audit trails, PAM to login-time policy, and `securityContext` fields to Linux process attributes. The goal is not to memorize every permission command. The goal is to make a defensible decision under pressure: change the identity, change the group, change the file mode, add an ACL, drop a capability, adjust a volume security context, or reject the design because it depends on root-equivalent behavior. The examples use Ubuntu Server 24.04 style commands where
-Debian-family systems (like Ubuntu Server 24.04) prefer `adduser`, while RHEL 9 style commands follow documentation that shows `useradd`, `usermod --append -G`, and rootless Podman with `/etc/subuid` and `/etc/subgid`. ([Ubuntu User Management](https://ubuntu.com/server/docs/how-to/security/user-management/), [RHEL 9 Managing Users and Groups](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_basic_system_settings/index))
+This module teaches the other way. You find out who the process is, which object it touched, and which rule refused it. Then you change that one rule, and you test two things: that the right user gets in, and that a neighbour still does not.
+
+**The examples** were run on Ubuntu 24.04 LTS. In the lesson they create only temporary directories and remove them again. They need the package `acl`, which small installations do not have: `sudo apt-get update && sudo apt-get install -y acl`.
 
 ## Analyze UID/GID Resolution
 
-Linux account names are labels; the durable identity in kernel checks is numeric. The `/etc/passwd` file maps login names to UID, primary GID, home directory, and shell, while the manual page notes that modern systems usually store only `x` in the password field and keep password hashes in `/etc/shadow`. The root account is special because UID `0`, not the spelling `root`, is the superuser identity. The `passwd(5)` page states that the privileged root login account has UID `0`, and `capabilities(7)` explains the older UNIX split between effective UID `0` privileged processes and nonzero-UID unprivileged processes. Linux still preserves that semantics, but since Linux 2.2
-it divides root's privileges into separately enabled and disabled capabilities. ([passwd(5)](https://man7.org/linux/man-pages/man5/passwd.5.html), [capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html))
+Names are for people. The kernel stores and compares numbers: a user ID (UID) and group IDs (GIDs). The account with UID `0` is the superuser because of that number, not because it is called `root`. ([credentials(7)](https://man7.org/linux/man-pages/man7/credentials.7.html), [passwd(5)](https://man7.org/linux/man-pages/man5/passwd.5.html))
 
-`/etc/shadow` is where credential secrecy enters the account model. It contains password hash and aging fields and must not be readable by ordinary users if password security is to hold. `/etc/group` maps group names to numeric GIDs and member lists. Those three files explain many lab systems, but production identity often arrives through the Name Service Switch. `/etc/nsswitch.conf` tells glibc which sources to query for databases such as `passwd`, `group`, `shadow`, and `initgroups`, and the order matters because a lookup can stop on success or continue to another source. Ubuntu's SSSD documentation describes SSSD as the integration point that lets PAM and NSS recognize
-users and groups from Active Directory, LDAP, Kerberos, and similar providers, with caching for network failures. ([shadow(5)](https://man7.org/linux/man-pages/man5/shadow.5.html), [group(5)](https://man7.org/linux/man-pages/man5/group.5.html), [nsswitch.conf(5)](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html), [Ubuntu SSSD](https://documentation.ubuntu.com/server/explanation/intro-to/sssd/))
+Three local files connect names and numbers:
 
-An operator therefore reads identity through the same API the program uses. `cat /etc/passwd` proves only the local file; `getent passwd appsvc` proves the active NSS chain for the `passwd` database. `id appsvc` proves the UID, primary GID, and supplementary groups that a new session should receive.
+| File | Holds | Who may read it |
+|---|---|---|
+| [`/etc/passwd`](https://man7.org/linux/man-pages/man5/passwd.5.html) | Name, UID, primary GID, home directory, shell | Everybody |
+| [`/etc/group`](https://man7.org/linux/man-pages/man5/group.5.html) | Group name, GID, list of members | Everybody |
+| [`/etc/shadow`](https://man7.org/linux/man-pages/man5/shadow.5.html) | Password hashes and password ages | Only privileged programs, because hashes can be attacked offline |
 
-**Pause and predict:** You added `appsvc` to `deploy` in `/etc/group`, but the long-running service still cannot write. What does `id` inside that still-running process show, and what must you restart before the new group takes effect?
+These files are often not the whole answer. Programs ask the C library, and the library follows `/etc/nsswitch.conf`, the configuration of the Name Service Switch (NSS). It lists the sources for each database in order. A company may add [SSSD](https://documentation.ubuntu.com/server/explanation/intro-to/sssd/), which brings in users from Active Directory or LDAP and caches them for times without a network. So `cat /etc/passwd` shows one source, and `getent passwd NAME` shows what programs really get. ([nsswitch.conf(5)](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html))
+
+```bash
+getent passwd root
+grep -E '^(passwd|group|shadow):' /etc/nsswitch.conf
+id
+id root
+grep -E '^(Uid|Gid|Groups):' /proc/self/status
+```
+
+The commands look similar, but they answer two different questions:
+
+- `id root` asks the **database**: which groups does this account have on paper?
+- `id` without a name, and `/proc/PID/status`, ask a **process**: which numbers does it carry right now? ([proc_pid_status(5)](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html))
+
+The kernel looks only at the second answer.
+
+**Pause and predict:** A service runs as `appsvc`. You add `appsvc` to the group `deploy`, and `id appsvc` lists the new group. The service still cannot read a file of that group. Why, and what do you do?
 
 <details>
 <summary>Check your prediction</summary>
 
-Process credentials are copied at session or exec boundaries rather than magically updated everywhere, so the old group list can linger. Retest from the same type of process that failed: a fresh SSH login, a restarted systemd service, or a newly created container process — editing `/etc/group` alone is not the end of the fix.
+A process gets its groups when it starts a session. A child [inherits them from its parent, and they survive `execve`](https://man7.org/linux/man-pages/man7/credentials.7.html). Nothing goes back and changes a process that already runs. `id appsvc` reads the database, so it shows the new group. `grep Groups /proc/PID/status` for the service still shows the old list. Restart the service. A person must log in again.
 </details>
 
-```bash
-getent passwd appsvc
-getent group deploy
-id appsvc
-grep -E '^(passwd|group|shadow|sudoers|subid):' /etc/nsswitch.conf
-# sudoers appears only when sudo NSS integration such as sudo-ldap is configured.
-```
+### Create Accounts With the Tools of the Distribution
 
-Ubuntu Server 24.04 operators commonly use `adduser` and `addgroup` wrappers for human accounts because they create homes and prompt for profile details. RHEL 9 examples commonly use the lower-level shadow-utils commands directly. Both styles end at the same kernel model, so the operational difference is not theological. Use the distro's supported account tooling, verify the numeric identity, and avoid editing the files by hand unless you are recovering a broken system with a second privileged session open.
+| Task | Debian and Ubuntu | RHEL and Fedora |
+|---|---|---|
+| Account for a person | `sudo adduser dana` (asks for a password) | `sudo useradd -m dana`, then `sudo passwd dana` |
+| Account for a service | `sudo adduser --system --group appsvc` | `sudo useradd --system --shell /sbin/nologin appsvc` |
+| New group | `sudo addgroup deploy` | `sudo groupadd deploy` |
+| Add a member | `sudo adduser dana deploy` | `sudo usermod -aG deploy dana` |
 
-```bash
-# Ubuntu-family example
-sudo adduser appsvc
-sudo addgroup deploy
-sudo adduser appsvc deploy
-id appsvc
+Do not forget the `-a` in the last command. Without it, [`usermod -G`](https://man7.org/linux/man-pages/man8/usermod.8.html) replaces the whole list and removes the user from every other extra group, which can include `sudo` or `wheel`. A service account needs no password and no login shell.
 
-# RHEL-family example
-sudo useradd --create-home --shell /sbin/nologin releasebot
-sudo groupadd deploy
-sudo usermod --append -G deploy releasebot
-id releasebot
-```
+### Two Traps With Lasting Effects
 
-The dangerous account operation is changing a UID or GID after files already exist. Files store numeric ownership. If `appsvc` changes from UID `10001` to UID `20001`, existing files remain owned by the old number until you intentionally migrate them. That can break services immediately or become a later privilege bug when the old number is reused. The safe pattern is inventory first, migrate only owned paths, and never run a blind `chown -R` from `/`. Treat UID/GID changes like data migrations, especially when persistent volumes, image layers, and network filesystems are involved.
+**A changed UID leaves files behind.** Files store the number, not the name. `usermod -u` corrects the files inside the home directory of the user. [Files anywhere else keep the old number](https://man7.org/linux/man-pages/man8/usermod.8.html), and if somebody later gets that number, they own those files. Find them before you change anything, for example with `sudo find /srv /var -xdev -uid 1001 -ls`. Then correct only these paths. Never run `chown -R` over a tree that you have not listed.
 
-```bash
-sudo find /srv /var/lib/app -xdev -uid 10001 -ls
-sudo find /srv /var/lib/app -xdev -gid 10001 -ls
-```
-
-Directory-backed identity also changes the failure mode for incident response. If an employee is disabled in Active Directory but still has an SSH public key on a local fallback account, locking the remote identity did not remove every login path. Ubuntu's user-management guide calls out this exact class of issue: password locking does not remove existing SSH-key authentication, and external database users must be disabled both externally and locally when local fallback is possible. In an operator runbook, account disablement should therefore include `getent`, SSSD cache status, `authorized_keys`, running sessions, sudoers membership, and group-driven device or runtime
-access. A user in the `docker`, `podman`, `lxd`, or container-runtime socket group may have a host escalation path that is much broader than ordinary file access. Treat those group memberships as privileges to inventory, approve, and remove with the same care as sudo. ([Ubuntu User Management](https://ubuntu.com/server/docs/how-to/security/user-management/))
+**A locked password does not close every door.** `passwd -l` stops the password, but [an SSH key still works](https://documentation.ubuntu.com/server/how-to/security/user-management/). To shut out an account, look at its keys, its running sessions, its `sudo` rights, and its groups as well. Some groups are as strong as `sudo`: Docker's documentation says that the group `docker` [grants root-level privileges](https://docs.docker.com/engine/install/linux-postinstall/).
 
 ## Diagnose Syscall Permission Decisions
 
-A permission denial is a path through multiple gates, not one boolean bit. The process asks for an operation through a syscall such as `openat`, `mkdir`, `execve`, `bind`, or `mount`. The kernel resolves the path, checking search permission on parent directories before it can even evaluate the final file. It compares the process credentials with the target inode's owner, group, mode bits, ACL entries, and sometimes capability shortcuts. Then LSM hooks such as SELinux, AppArmor, or another loaded security module can apply mandatory policy. The LSM documentation describes the framework as hooks at critical kernel points that security modules use to perform access control,
-and the credentials documentation places DAC and MAC as separate rule sources in the security calculation. ([Linux Security Modules](https://docs.kernel.org/security/lsm.html), [Linux Credentials](https://docs.kernel.org/security/credentials.html))
+You now know who asks. The next question is which check refuses. A process asks through a system call such as `openat`, and the kernel walks through several gates. The first gate that says no ends the request:
 
 ```mermaid
 flowchart TD
-    A[Process issues syscall<br/>openat, execve, bind, mount] --> B[Path and object lookup<br/>parent directory search bits]
-    B --> C[Subject credentials<br/>effective UID, FSUID, GIDs, caps]
-    C --> D{Capability shortcut?}
-    D -->|CAP_DAC_OVERRIDE or specific cap| E[Capability check passes<br/>for that operation]
-    D -->|No relevant cap| F[DAC mode and POSIX ACL check]
-    E --> G[LSM hook<br/>SELinux, AppArmor, Landlock]
-    F --> G
-    G -->|Allow| H[Operation proceeds]
-    G -->|Deny| I[EACCES or EPERM]
+    A["Process asks for an operation<br/>openat, mkdir, execve"] --> B{"Every directory of the path open?<br/>x bit, or a capability"}
+    B -->|no| X["EACCES<br/>Permission denied"]
+    B -->|yes| C{"Write to a read-only mount<br/>or an immutable file?"}
+    C -->|read-only mount| R["EROFS<br/>Read-only file system"]
+    C -->|immutable file| P["EPERM<br/>Operation not permitted"]
+    C -->|no| D{"Mode bits or ACL<br/>allow it?"}
+    D -->|yes| L{"Security module<br/>AppArmor or SELinux allows it?"}
+    D -->|no| E{"Capability that overrides<br/>file permissions?"}
+    E -->|no| X
+    E -->|yes| L
+    L -->|yes| G["Operation goes ahead"]
+    L -->|no| X
 ```
 
-The distinction between `EACCES` and `EPERM` is useful but not enough by itself. For `chmod`, the man page lists `EACCES` when search permission is denied on a path prefix and `EPERM` when the effective UID does not match the file owner and the process lacks `CAP_FOWNER`. A real investigation still needs the identity, parent directories, target metadata, ACL, capability set, mount flags, and LSM context. Do not prove the fix from a root shell. Root often bypasses the failing gate, which means you have only proved that root can act as root. Reproduce as the service account, container UID, or systemd unit that originally failed.
-([chmod(2)](https://man7.org/linux/man-pages/man2/chmod.2.html))
+Three details of this picture explain many confusing cases:
 
-**Pause and predict:** `config.yml` is `root:deploy` mode `644`, but `/srv/app` is `700 root:root`. Would you expect `EACCES` or `EPERM` for a non-root reader, and which command proves the parent path is the problem?
+- **The path comes first.** A file with mode `644` is out of reach if one directory above it lacks `x` for you. ([path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html))
+- **Capabilities come after the mode bits, as an exception.** Root is refused by the bits like everybody else and then passes, because it holds [`CAP_DAC_OVERRIDE`](https://man7.org/linux/man-pages/man7/capabilities.7.html). The same is true for a locked directory in the path. So a test as root proves nothing about your service.
+- **The security module can only refuse.** It runs after the other checks and cannot repair a missing permission. ([Linux Security Modules](https://docs.kernel.org/security/lsm.html))
+
+The message is a first hint, not a diagnosis. Compare two refusals:
+
+```bash
+sudo -u nobody cat /etc/shadow
+sudo -u nobody chmod 644 /etc/hostname
+sudo namei -l /etc/shadow
+```
+
+The first command prints `Permission denied` (`EACCES`): a permission rule said no. The second prints `Operation not permitted` (`EPERM`): no permission bit can allow this, because [only the owner of a file or a process with `CAP_FOWNER`](https://man7.org/linux/man-pages/man2/chmod.2.html) may change its mode. The third command lists every step of the path with its owner and mode, so that you see a locked directory at once. Use `sudo` for `namei`, because it must be able to look behind the locked directory.
+
+| Evidence | Command | What it answers |
+|---|---|---|
+| Identity of the process | `grep -E '^(Uid\|Gid\|Groups)' /proc/PID/status` | Who asks? |
+| Every step of the path | `sudo namei -l /full/path` | Which directory or file stops the walk? |
+| Access control list | `sudo getfacl -p /full/path` | Is there more than the mode bits, and what does the mask cut? |
+| Mount options | `findmnt -T /full/path` | Is the filesystem read-only? |
+| Immutable flag | `sudo lsattr -d /full/path` | Is there an `i`? |
+| Security module | `sudo journalctl -k \| grep -i denied` | Did AppArmor or SELinux refuse? |
+
+Always repeat the failed operation as the actor that failed, for example with `sudo -u appsvc cat /srv/app/config.yml`. Even that is not the same as the service. systemd can restrict a unit further: with [`ProtectSystem=` or `ReadOnlyPaths=`](https://man7.org/linux/man-pages/man5/systemd.exec.5.html), a service sees a read-only filesystem where your shell can write. So the last test is always the service itself.
+
+**Pause and predict:** `/srv/app/config.yml` has mode `644` and belongs to `root:deploy`. The directory `/srv/app` has mode `700` and belongs to `root:root`. A service in the group `deploy` cannot read the file. A colleague wants to change the file to `666`. What would that change?
 
 <details>
 <summary>Check your prediction</summary>
 
-Expect `EACCES` from a failed path search on the locked parent, not an ownership `EPERM` on the leaf. `namei -l` walks each component and exposes parent directory traversal failures; then `ls -ld`, `getfacl`, `id`, and `sudo -u` confirm mode, ACL mask, and group membership. Retest through the real unit or workload after narrowing with `sudo -u`, because service manager settings like `User=`, `Group=`, `SupplementaryGroups=`, `ReadWritePaths=`, and `NoNewPrivileges=` are not identical to an interactive shell.
+Nothing for the service. The walk stops at `/srv/app`, before the kernel looks at the file, so no mode on the file can help. It would only prepare a new problem: once the directory is open, everybody could write to the file. The service needs `x` on the directory. `root:deploy` with mode `750` gives it to the group and to nobody else.
 </details>
-
-```bash
-sudo mkdir -p /srv/app/current && sudo touch /srv/app/current/config.yml && sudo chown root:deploy /srv/app/current/config.yml
-namei -l /srv/app/current/config.yml
-ls -ld /srv /srv/app /srv/app/current
-ls -l /srv/app/current/config.yml
-getfacl -p /srv/app/current /srv/app/current/config.yml
-id releasebot
-sudo -u releasebot test -w /srv/app/current/config.yml
-```
-
-Mount state is part of the same path. A process with correct UID and mode bits still cannot write through a read-only mount, and a container with a read-only root filesystem must write only to declared volumes. The kernel will report the denial near the syscall, but the fix lives in the layer that introduced the restriction. That may be a Kubernetes `readOnlyRootFilesystem` field, a systemd sandboxing option, an NFS export mode, an immutable file flag, or an LSM rule. The fastest troubleshooting habit is to classify the denial before editing: identity mismatch, path traversal mismatch, DAC or ACL mismatch, capability requirement, mount restriction, or mandatory policy.
-Once you name the class, the fix narrows naturally and you avoid the common anti-pattern of making the file world-writable when the real problem was a read-only mount or an AppArmor denial.
 
 ## Design File Modes, Special Bits, and umask
 
-The ordinary triad selects exactly one class for a given file access: owner, group, or other. The classes are not added together. If the process matches the owner UID, owner bits decide; otherwise a matching effective or supplementary group leads to group bits; otherwise other bits decide. On regular files, read means read content, write means modify content, and execute means ask the kernel to execute the file. On directories, read lists names, write creates or removes directory entries, and execute searches or traverses the directory. That directory execute bit is why a file can look world-readable but still be inaccessible through a locked parent path.
+Every file has three classes with the bits read (`r`), write (`w`), and execute (`x`): owner, group, and other. The kernel uses **exactly one** class, the first that matches. If you own the file, only the owner bits count, even if the group bits would give you more. You can see this with your own file:
 
-| Octal | Symbolic | Common use | Operator check |
+```bash
+d=$(mktemp -d)
+echo hello > "$d/note"
+chmod 077 "$d/note"
+cat "$d/note"
+rm -rf -- "$d"
+```
+
+`cat` prints `Permission denied`. The bits of the file would let everybody else read it. You are refused, because you are the owner and the owner class is empty.
+
+For a directory, the bits mean something else: `r` lists the names, `w` creates and deletes entries, and `x` lets you pass through. This has a surprising result. To delete a file you need `w` and `x` on its **directory**. The mode of the file itself does not matter.
+
+| Octal | Symbolic | Common use | What to check |
 |---|---|---|---|
-| `600` | `rw-------` | Private keys, service tokens | Owner must be the only intended reader |
-| `640` | `rw-r-----` | App config readable by a service group | Group membership must be present in the running process |
-| `644` | `rw-r--r--` | Public config or static files | No secrets; other users can read |
-| `700` | `rwx------` | Private home or state directory | Automation must run as the owner |
-| `750` | `rwxr-x---` | Shared service directory with read/traverse group | Parent directories need compatible group or ACL |
-| `755` | `rwxr-xr-x` | Public executable or directory tree | Everyone can traverse directories and execute files |
-| `775` | `rwxrwxr-x` | Collaborative directory with trusted group | Often combine with setgid to preserve group ownership |
-| `1777` | `rwxrwxrwt` | Shared temporary directory | Sticky bit prevents users deleting each other's files |
-| `2775` | `rwxrwsr-x` | Shared project directory | setgid makes new entries inherit directory group |
+| `600` | `rw-------` | Private keys, tokens | The owner is the account that needs it |
+| `640` | `rw-r-----` | Configuration that a service reads through its group | The running process has the group |
+| `644` | `rw-r--r--` | Public configuration | No secret inside, because everybody can read it |
+| `700` | `rwx------` | Private directory | Nobody else has to pass through |
+| `750` | `rwxr-x---` | Directory of a service, readable for its group | The directories above it are open enough |
+| `755` | `rwxr-xr-x` | Programs and public directories | Everybody may enter and list |
+| `1777` | `rwxrwxrwt` | Shared temporary directory such as `/tmp` | The sticky bit is set |
+| `2775` | `rwxrwsr-x` | Shared project directory | setgid is set, so that new files keep the group |
 
-The setuid, setgid, and sticky bits are small fields with large consequences. A setuid executable runs with the file owner's effective UID, which is why setuid root binaries are high-value audit targets. A setgid executable runs with the file group's effective GID, while a setgid directory causes newly created entries to inherit the directory's group, which is usually the right design for shared release or data directories. The sticky bit on a world-writable directory such as `/tmp` prevents a user from deleting another user's entry unless the user owns the file, owns the directory, or has the required privilege. Kubernetes Pod Security Standards call out set-user-ID and
-set-group-ID file modes as privilege escalation examples when requiring `allowPrivilegeEscalation: false`. ([Kubernetes Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/))
+The fourth digit in the last two rows sets a special bit. There are three ([inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html)):
+
+| Bit | On a program | On a directory |
+|---|---|---|
+| setuid (`4000`) | Runs with the rights of the file's owner. `passwd` needs it to write `/etc/shadow`. | No effect on Linux |
+| setgid (`2000`) | Runs with the rights of the file's group | New entries get the group of the directory, and new subdirectories get the bit too |
+| sticky (`1000`) | No effect on Linux | Only the owner of an entry, the owner of the directory, or a privileged process may delete or rename the entry |
+
+A setuid program that belongs to root is a door to root for every user who may start it, so a mistake in it is serious. List these programs, and ask about each one that no package installed:
 
 ```bash
-sudo install -d -o root -g deploy -m 2775 /srv/app/releases
-sudo install -d -o root -g root -m 1777 /srv/app/dropbox
 find /usr/bin /usr/sbin -xdev -perm -4000 -ls
-ls -ld /tmp /srv/app/releases /srv/app/dropbox
 ```
 
-`umask` is a process setting that removes permissions from newly created files and directories. The `umask(2)` page describes it as the file mode creation mask used by `open`, `mkdir`, and other creation calls, where permissions present in the mask are turned off from the requested mode. A common `022` mask turns `0666` file creation into `0644` and `0777` directory creation into `0755`. A service with `umask 007` creates files private to owner and group. That is useful only if the group is correct and stable. If a parent directory has a default ACL, the man page notes that the default ACL path can override the ordinary umask calculation for inherited ACL entries, so
-default ACLs and umask must be tested together. ([umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html))
+### umask: What New Files Get
+
+A program asks for a mode when it creates a file, usually `666` for files and `777` for directories. The `umask` of the process takes bits away from that. It never adds any:
 
 ```bash
-umask
-mkdir /tmp/umask-demo
-touch /tmp/umask-demo/file
-ls -ld /tmp/umask-demo /tmp/umask-demo/file
+d=$(mktemp -d)
+(umask 022; touch "$d/open"; mkdir "$d/open-dir")
+(umask 077; touch "$d/private"; mkdir "$d/private-dir")
+ls -l "$d"
+rm -rf -- "$d"
 ```
 
-Mode design should start from the actor and workflow. A release bot that writes only release directories should not own `/srv`, should not receive `777` as a shortcut, and should not need a root shell. A better design is `root:deploy` on the shared path, setgid on the directory, `2775` for collaborative subdirectories, `664` or `640` for files depending on read exposure, and a service restart rule that names one exact systemd operation. That design is explainable during review: root owns the trust boundary, the deploy group owns collaboration, and other users receive only the access needed for read or traverse.
+With `022` you get `644` and `755`, with `077` you get `600` and `700`. The parentheses start a subshell, so your own shell keeps its `umask`. The value belongs to a process, like the groups. This is why a shared directory works for one colleague and not for another: they have different `umask` values. ([umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html))
 
-Numeric and symbolic `chmod` are both useful, but they support different review habits. Octal is compact when you know the final state, such as `chmod 640 config.yml` or `chmod 2775 releases`. Symbolic mode is safer when you are changing one dimension while preserving the rest, such as `chmod g+w file` or `chmod o-rwx secret`. Recursive mode changes deserve special suspicion. A recursive `chmod -R g+w /srv/app` can change directories, scripts, sockets, copied secrets, and package-managed files in one command. If you truly need a recursive repair, split directory and file intent with `find`, test on a small path first, and record why the whole tree belongs to the same
-permission domain. The ability to explain the domain boundary is what separates repair from permission spray.
+### Choose the Mode From the Work
+
+Start with who has to do what. Suppose a team publishes releases into one directory, and a service reads them. `root` owns the directory, so that no team member can change its rights. The team is the group and may write. setgid keeps new files in the group. Now each bit has a reason that you can defend in a review.
+
+Take care with recursive changes. `chmod -R g+w /srv/app` also hits scripts, sockets, and a copied private key. If you really need to repair a tree, treat directories and files separately with `find -type d` and `find -type f`, and look at the list before you change it.
 
 ## Design POSIX ACLs for Exceptions and Defaults
 
-POSIX ACLs extend the owner/group/other model without replacing it. The `acl(5)` page defines access ACLs for files and directories, default ACLs for directories, named user entries, named group entries, and a mask that limits named users, named groups, and the owning group. The most important operator detail is the mask. ([acl(5)](https://man7.org/linux/man-pages/man5/acl.5.html))
+Mode bits know one owner and one group. What if the team may write, and one audit account may only read? You could invent another group, but the file still has only one. An access control list (ACL) adds entries for further users and groups. ([acl(5)](https://man7.org/linux/man-pages/man5/acl.5.html))
 
-**Pause and predict:** `ls -l` shows group write on a file, but the named group is still denied. What will `getfacl` print for the mask, and why does fixing only the named entry fail?
+An ACL brings one new idea, the **mask**. It is the upper limit for all named users, all groups, and the owning group. Only the owner and "other" are outside it. As soon as a file has an ACL, the middle three bits in `ls -l` show the mask and not the rights of the group. And `chmod g=...` changes the mask. That is how a harmless `chmod` breaks an ACL:
+
+```bash
+d=$(mktemp -d)
+chmod 755 "$d"
+echo hello > "$d/report"
+chmod 640 "$d/report"
+setfacl -m u:nobody:rw "$d/report"
+ls -l "$d/report"
+sudo -u nobody sh -c "echo one >> $d/report" && echo "write works"
+chmod 640 "$d/report"
+getfacl -p "$d/report"
+sudo -u nobody sh -c "echo two >> $d/report" || echo "write refused"
+```
+
+After `setfacl`, `ls -l` shows `-rw-rw----+`. The `+` says that there is an ACL, and the `rw-` in the middle is the mask. The second `chmod 640` looks like a change that changes nothing, but it sets the mask to `r--`. `getfacl` shows the result:
+
+```text
+user::rw-
+user:nobody:rw-			#effective:r--
+group::r--
+mask::r--
+other::---
+```
+
+The entry for `nobody` still says `rw-`. The comment `#effective` tells the truth. Repair the mask, not the entry, and remove the example:
+
+```bash
+setfacl -m m::rw "$d/report"
+sudo -u nobody sh -c "echo two >> $d/report" && echo "write works again"
+rm -rf -- "$d"
+```
+
+**Pause and predict:** On another file, `ls -l` shows `-rw-rw-r--+`. A user who belongs only to the owning group cannot write. The colleague says: "The group has `rw-`, so it must be AppArmor." Which command do you run first, and what do you expect to see?
 
 <details>
 <summary>Check your prediction</summary>
 
-`getfacl` often shows a named group with `#effective:r--` because the ACL mask removed write even though `ls -l` displayed a group-write bit that mirrors the mask. If the mask is wrong, changing the named entry alone still leaves the process denied — raise or redesign the mask as part of the fix.
+Run `getfacl`. The `rw-` in the middle is the mask, so it says only that some entry **may** have write permission. The owning group has its own line, `group::`, and you should expect `group::r--` there. The right to write belongs to somebody else, for example to a named user. An AppArmor message in the kernel log would be a reason to change your mind; the output of `ls -l` is not.
 </details>
 
-```bash
-sudo setfacl -m u:releasebot:rwX /srv/app/current
-sudo setfacl -m d:u:releasebot:rwX /srv/app/current
-sudo setfacl -m g:deploy:rwX,d:g:deploy:rwX /srv/app/current
-getfacl -p /srv/app/current
-```
+### Default ACLs: Rights for Files That Do Not Exist Yet
 
-Uppercase `X` in `rwX` is intentional. It grants execute/search permission only on directories or on files that already have an execute bit, so a recursive ACL can preserve directory traversal without accidentally making ordinary data files executable.
+A directory can also carry a **default ACL**. New entries inherit it, and for them [the `umask` is ignored](https://man7.org/linux/man-pages/man2/umask.2.html). The mode that the program asks for still limits the result. So `touch`, which asks for `666`, gives a file that the group can write. For a program that asks for `600`, the mask becomes `---`, and the inherited entries have no effect.
 
-Use ACLs when the exception is real and narrow. If one service account needs write access to one directory tree but should not become a member of a broad group, a named-user ACL is clearer than adding that service account to `deploy`, `wheel`, or a container runtime group. If every member of a team should collaborate on every file created under a path, a setgid directory plus group mode is simpler than dozens of named ACLs. Default ACLs are good for inheritance on shared directories, but they are not a policy engine. They do not magically repair existing files, and they do not cross every remote filesystem or container mount in the same way. Test the mounted path from the
-workload identity before you call the design complete.
+Three more rules prevent surprises. The default ACL has an entry for "other" too. If you do not set it, `setfacl` copies it from the directory, so in a `2775` directory everybody can read the new files, even files of a user with `umask 077`. Set `d:o::-` if you do not want that. A default ACL also changes nothing for files that already exist. And in `setfacl`, a capital `X`, as in `g:deploy:rwX`, gives execute permission [only to directories and to files that are already executable for somebody](https://man7.org/linux/man-pages/man1/setfacl.1.html), so data files do not become programs.
 
-Containers add one more reason to be explicit. Image layers may contain files owned by UID `0`; a Pod may run as UID `10001`; a mounted volume may arrive as `root:root`; and an ACL created on the host may name a UID that has no meaningful username inside the container. The kernel still compares numbers. A named ACL entry for user `releasebot` becomes a numeric UID on disk. Inside a container, `getfacl` may display a different name or only a number depending on the container's `/etc/passwd` and NSS setup. When storage is shared across host and container boundaries, document the numeric UID/GID and the identity mapping, not only the friendly name.
+| You need | Use | Because |
+|---|---|---|
+| One team shares a directory, all with `umask 002` | Group and setgid (`2775`) | `ls -l` tells the whole story |
+| One more account needs a different right | ACL entry for that account | No new group, and no wider rights for others |
+| New files must be shared whatever the `umask` is | setgid and a default ACL | The default ACL replaces the `umask` |
+| Many accounts with many different rights | A better directory layout | A long ACL is hard to review |
 
-ACLs also interact with backups, image builds, and cross-filesystem moves. A tar or rsync workflow that does not preserve ACLs can silently convert a carefully designed access model back into plain mode bits. A filesystem that lacks POSIX ACL support may ignore the design entirely. A container image build can carry numeric ownership but not the host's intended names, so `COPY --chown=10001:10001` is often clearer than relying on a username that exists only in the build stage. When ACLs are part of a production control, include `getfacl -R` or an equivalent structured capture in backup and validation tests. The operator question is not merely "does the ACL work now?" It is
-"will the ACL survive the restore, rollout, and runtime boundary where the application will depend on it?"
+ACLs get lost easily. `cp` without `-a` and `tar` without `--acls` do not keep them, and the restored file can even be more open than the original. In a test, a file whose owning group could only read came back from `tar` with write permission for that group, because the old mask had become the group bits. Record them with `getfacl -R`, and test one restore. Entries are stored as numbers, like owners. Inside a container the same number can have another name or none, so write down the number when hosts and containers share files.
 
 ## Evaluate Capabilities Instead of Treating Root as One Bit
 
-Linux capabilities are the modern answer to the all-or-nothing root model. The `capabilities(7)` page explains that Linux divides privileges traditionally associated with the superuser into distinct per-thread units. That is why a non-root process can bind a privileged port with `CAP_NET_BIND_SERVICE`, why a process with `CAP_DAC_OVERRIDE` can bypass file read/write/execute checks, and why `CAP_SYS_ADMIN` is treated as dangerous: the manual describes it as overloaded and lists broad administrative operations such as mount and namespace-sensitive operations. Kubernetes manifests omit the `CAP_` prefix when listing capabilities, but the kernel names keep the prefix.
-([capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html), [Kubernetes Security Context](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/))
+So far, root was the exception that passes every gate. Linux divides this power into about 40 separate rights, the **capabilities**. A process can hold one of them without being root, and a root process can lack most of them, as in a container. ([capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html))
 
-| Capability | Common legitimate need | Why drop by default |
+| Capability | What it allows | Why you should hesitate |
 |---|---|---|
-| `CAP_DAC_OVERRIDE` | Backup or recovery tooling that must read files regardless of mode | It bypasses the permission triad and can defeat carefully designed ownership |
-| `CAP_FOWNER` | Narrow tools that must change modes or ownership-like metadata on files they do not own | It bypasses owner checks, can set ACLs, and can ignore sticky directory restrictions |
-| `CAP_NET_BIND_SERVICE` | Binding to TCP or UDP ports below `1024` | Often replaceable by high ports, service mapping, or a reverse proxy |
-| `CAP_NET_ADMIN` | Interface, route, firewall, or traffic-control administration | It is far beyond ordinary application networking and can alter node networking behavior |
-| `CAP_NET_RAW` | Raw sockets for packet tools or selected diagnostics | It can support packet crafting and network reconnaissance from a workload |
-| `CAP_SYS_ADMIN` | Mount, namespace, and broad system administration operations | It is overloaded and commonly treated as near-root for container risk analysis |
-| `CAP_SYS_PTRACE` | Debuggers and profilers that inspect other processes | It can expose process memory and secrets across process boundaries |
-| `CAP_SETUID` / `CAP_SETGID` | Programs that intentionally switch identity | They can create surprising identity transitions after admission review |
+| `CAP_DAC_OVERRIDE` | Ignores the mode bits and ACLs of files | All the work of the last two sections has no effect on this process |
+| `CAP_FOWNER` | Changes mode and ACL of files that belong to others | The process can open any door for itself |
+| `CAP_NET_BIND_SERVICE` | Listens on privileged ports, by default those below 1024 | Harmless in comparison, but a higher port often makes it unnecessary |
+| `CAP_NET_ADMIN` | Changes interfaces, routes, and firewall rules | An application does not need to change the network of the machine |
+| `CAP_NET_RAW` | Builds raw packets, as `ping` may do | Can imitate other senders in the local network |
+| `CAP_SYS_PTRACE` | Reads and changes other processes | Their memory holds passwords and keys |
+| `CAP_SETUID`, `CAP_SETGID` | Takes on another identity | One step to UID 0 |
+| `CAP_SYS_ADMIN` | Mounts filesystems and much more | So broad that the manual page warns against it; treat it as root |
 
-File capabilities let you grant a narrow privilege to an executable without making it setuid root. That is useful for a small, reviewed binary and dangerous for a generic interpreter or shell. `getcap` and `setcap` are the operational tools, while `/proc/<pid>/status` exposes process capability bitmaps such as `CapEff`. Kubernetes documents that you can inspect those bitmaps inside a container and that manifest capability names omit `CAP_`.
-([Kubernetes Security Context](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/))
+A process has several sets of capabilities. Three matter for daily work. The **effective** set holds what the kernel checks now. The **bounding** set limits what the process can gain when it starts another program. The **ambient** set is passed on to ordinary programs that the process starts. Look at them, and at the programs that carry a capability in their file:
 
-**Pause and predict:** A container cannot bind `:80`. A teammate proposes privileged mode. What narrower fix would you try first, and what should you refuse to add back?
+```bash
+getcap -r /usr/bin /usr/sbin 2>/dev/null
+grep '^Cap' /proc/self/status
+awk '/^CapEff:/ {print $2}' /proc/1/status
+capsh --decode="$(awk '/^CapEff:/ {print $2}' /proc/1/status)"
+```
+
+Each value is a bit mask in hexadecimal, with one bit for each capability, and `capsh` turns it into names. The effective set of your shell is empty. PID 1 of the machine has all of them.
+
+A process that is not root can get a capability in two usual ways:
+
+| Way | Who gets the right | Use it for |
+|---|---|---|
+| File capability, set with `setcap` | Every user who may start this file | A small program with one purpose, whose execute permission you control |
+| [`AmbientCapabilities=`](https://man7.org/linux/man-pages/man5/systemd.exec.5.html) in a systemd unit | This one service | Services, because nothing changes for other users |
+
+A file capability belongs to the file, not to the name. A copy does not have it, and [a change of owner or group removes it](https://man7.org/linux/man-pages/man2/chown.2.html), so run `setcap` last. Never put one on an interpreter or a shell: `setcap` on `python3` gives the right to every script of every user. And if a process has the flag `no_new_privs`, starting a program [gives no new rights](https://man7.org/linux/man-pages/man2/PR_SET_NO_NEW_PRIVS.2const.html), neither through setuid nor through file capabilities.
+
+**Pause and predict:** A Python service runs as `appsvc` under systemd and must listen on port 443. There are three proposals: remove `User=appsvc`, run `setcap` on `/usr/bin/python3.12`, or add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the unit. Who gets which right in each case? Which one do you choose?
 
 <details>
 <summary>Check your prediction</summary>
 
-Prefer a Service or reverse proxy on a high port, or add only `NET_BIND_SERVICE` after dropping `ALL`, and keep `allowPrivilegeEscalation: false`. Do not add `SYS_ADMIN` or full privileged mode to clear a mysterious bind failure — prove the need with `CapEff` / workload behavior first.
+Without `User=`, the service runs as root and gets everything. With `setcap` on the interpreter, every user of the machine can listen on every port with a Python script. With the line in the unit, one service gets one right. Choose the unit. Before that, ask whether the service needs port 443 itself. If a proxy or a load balancer stands in front, a port such as 8443 needs no capability at all.
 </details>
-
-```bash
-getcap -r /usr/bin /usr/local/bin 2>/dev/null
-sudo setcap 'cap_net_bind_service=ep' /usr/local/bin/web-listener
-getcap /usr/local/bin/web-listener
-grep '^Cap' /proc/1/status
-capsh --decode="$(awk '/^CapEff:/ {print $2}' /proc/1/status)"
-```
-
-Capabilities also explain why UID `0` remains special even after the kernel split root privileges. When a process runs as UID `0` in the initial user namespace, its capability sets can include powerful permissions unless the runtime, service manager, or executable transition drops them. When a process is UID `0` inside a non-initial user namespace, the capabilities are scoped to resources governed by that namespace. The user namespace man page states that a process can have UID `0` inside a user namespace while having an ordinary unprivileged UID outside, with full privileges inside the namespace but not outside. That distinction is the reason rootless containers can be
-safer than rootful containers without pretending that "root in a container" is harmless. ([user_namespaces(7)](https://man7.org/linux/man-pages/man7/user_namespaces.7.html))
-
-Capability review should include all sets, not only the one visible in a manifest. The kernel credentials documentation distinguishes permitted, inheritable, effective, and bounding sets, and Kubernetes shows how to inspect process capability bitmaps under `/proc/1/status`. The ambient set (`CapAmb`) carries capabilities that are inherited by child processes across exec without needing file capabilities, which matters for rootless container runtimes. A capability must already be present in BOTH the permitted and inheritable sets before a process can raise it into the ambient set; trying to add an ambient capability without those prerequisites silently fails. ([capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html)) The effective set is what the task can currently use, while the bounding set limits what can be gained later across an executable transition. That is why `allowPrivilegeEscalation: false` matters beside capability drops: it reduces surprise from setuid, setgid, and file-capability transitions after the container has started. When a runtime alert reports a shell in a container, the difference between
-`CapEff=0` for dangerous bits and a broad effective capability set changes the containment priority. A shell without `SYS_ADMIN`, `DAC_OVERRIDE`, `NET_ADMIN`, or `SYS_PTRACE` is still serious, but it has fewer immediate host and peer-process options.
 
 ## Evaluate sudo, PAM, and Policy Files
 
-`sudo` is policy-controlled privilege execution, not a magic synonym for good administration. The sudoers manual defines rich policy syntax for users, hosts, runas targets, commands, defaults, environment handling, and logging. A rule such as `ops ALL=(ALL) NOPASSWD: ALL` is easy to type and hard to defend because it grants broad root-equivalent execution without fresh authentication. A narrow rule should name the actor, the runas target, the exact command path, and any arguments you intend to permit. It should also avoid interactive programs with shell escapes unless the business decision is genuinely "this user may become root." Use `visudo -cf` on drop-in files before
-relying on them, because a sudoers syntax error can lock out normal escalation paths. ([sudoers(5)](https://www.man7.org/linux/man-pages/man5/sudoers.5.html))
-
-```bash
-cat <<'EOF' | sudo tee /etc/sudoers.d/releasebot
-# /etc/sudoers.d/releasebot
-Cmnd_Alias APP_RESTART = /usr/bin/systemctl restart app.service, \
-                         /usr/bin/systemctl status app.service
-
-releasebot ALL=(root) PASSWD: APP_RESTART
-EOF
-
-sudo visudo -cf /etc/sudoers.d/releasebot
-sudo -l -U releasebot
-```
-
-`NOPASSWD` is not automatically wrong. It can be appropriate for noninteractive automation that runs one constrained command and already has a separate authentication boundary. It is risky when used for human convenience, broad command sets, or commands that can invoke shells, editors, pagers, package managers, scripting languages, or file writes to arbitrary paths. `PASSWD` gives you a fresh authentication checkpoint and a better human audit moment. Command restriction gives you the real boundary. The worst pattern is combining `NOPASSWD` with `ALL` and then trying to recover safety through convention.
-
-Auditability has two separate concerns. First, audit sudo policy changes with auditd file watches on `/etc/sudoers.d` and other privileged account files. These rules catch write and attribute changes to policy files; they do not prove which sudo commands a user executed. `auditd` is the userspace component of the Linux Audit system that writes audit records to disk and works with `auditctl`, `ausearch`, and `aureport`. ([auditd(8)](https://man7.org/linux/man-pages/man8/auditd.8.html))
-
-```bash
-sudo auditctl -w /etc/sudoers.d -p wa -k sudoers-policy
-sudo auditctl -w /etc/passwd -p wa -k identity-files
-sudo auditctl -w /etc/shadow -p wa -k identity-files
-sudo ausearch -k sudoers-policy
-```
-
-Second, audit sudo command executions through sudoers event logging. Use `Defaults logfile=/var/log/sudo.log` when you want a dedicated sudo log, or configure sudo's syslog facility in the sudoers `Defaults` block and ship those records centrally. This is especially important when sudo grants deployment powers that can modify running services or secrets. ([sudoers(5)](https://www.man7.org/linux/man-pages/man5/sudoers.5.html))
+A capability belongs to a program. `sudo` answers another need: a person or an automation account must run one command as root. The rules stand in `/etc/sudoers` and in files under `/etc/sudoers.d/`. ([sudoers(5)](https://man7.org/linux/man-pages/man5/sudoers.5.html))
 
 ```text
-# /etc/sudoers.d/logging
-Defaults logfile=/var/log/sudo.log
-# Or, on syslog-based hosts:
-Defaults syslog=authpriv
+releasebot  ALL = (root)  NOPASSWD:  /usr/bin/systemctl restart app.service
+who         where  as whom  tag       which command with which arguments
 ```
 
-The files everyone forgets often explain behavior that account and mode bits do not. `/etc/login.defs` defines site-specific defaults for the shadow password suite, including UID/GID ranges, password aging defaults, home directory mode, and a fallback login retry setting that PAM usually overrides. PAM is the configurable authentication and session framework used by programs such as `login`, `su`, `sudo`, and SSH-related stacks; `/etc/pam.d/` machine configuration overrides vendor defaults with the same service name. `/etc/security/limits.conf` and `/etc/security/limits.d/*.conf` are read by `pam_limits` to set login-session resource limits such as open files, processes,
-core size, and even `nonewprivs`. ([login.defs(5)](https://man7.org/linux/man-pages/man5/login.defs.5.html), [PAM(8)](https://man7.org/linux/man-pages/man8/pam.8.html), [limits.conf(5)](https://man7.org/linux/man-pages/man5/limits.conf.5.html))
+A rule is as narrow as its command. Read it with these questions:
+
+- **Are the arguments fixed?** With arguments in the rule, only exactly this call is allowed: `stop` or one more option is refused. A command without arguments in the rule allows **every** argument. A `*` in the arguments [also matches spaces](https://man7.org/linux/man-pages/man5/sudoers.5.html), so it can stand for several words.
+- **Can the command start other programs?** An editor or a pager can open a shell, and that shell is root. `NOPASSWD: /usr/bin/vi /etc/app.conf` therefore means "may become root". For editing there is `sudoedit`: it works on a copy with the rights of the user.
+- **Is root needed at all?** Every user may run `systemctl status`, so it does not belong in the rule.
+- **Who types the password?** `sudo` asks for the password of the user who calls it. For people this is a useful stop, so leave out `NOPASSWD`. An automation account has no password to type. There, `NOPASSWD` on one exact command is right, and `NOPASSWD: ALL` is root without a question.
+
+Order matters when you install a rule. After a syntax error, `sudo` before version 1.9.3 refuses to work for everybody. Newer versions [drop the rest of the bad line](https://man7.org/linux/man-pages/man5/sudoers.5.html), so a rule can silently mean something else than you wrote. So check a draft first, and copy only a good draft into place:
+
+```bash
+draft=$(mktemp)
+cat > "$draft" <<'EOF'
+releasebot ALL=(root) NOPASSWD: /usr/bin/systemctl restart app.service
+EOF
+sudo visudo -cf "$draft"
+rm -- "$draft"
+```
+
+`parsed OK` means that the syntax is right. It does not mean that the rule is safe. The next step would be `sudo install -m 440 -o root -g root "$draft" /etc/sudoers.d/releasebot`, and then a test with `sudo -l -U releasebot`. Keep a root shell open until the test has passed. Do not give the file a name with a dot: `sudo` [skips such files](https://man7.org/linux/man-pages/man5/sudoers.5.html) without a message.
+
+### Who Did What?
+
+`sudo` writes every call to the system log. On Ubuntu 24.04 you find it with `sudo journalctl -t sudo`. The line `Defaults logfile=/var/log/sudo.log` in a sudoers file adds a separate log. Newer Ubuntu releases such as 26.04 come with `sudo-rs`, a new implementation that [does not support `logfile`](https://github.com/trifectatechfoundation/sudo-rs) and always uses the system log.
+
+These logs show commands. To see who changed the rules themselves, use the audit system (package `auditd`). This rule records every write and every change of attributes in the directory. Put it into a file such as `/etc/audit/rules.d/sudoers.rules` and load it with `sudo augenrules --load`:
+
+```text
+-a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -F key=sudoers-policy
+```
+
+`sudo ausearch -k sudoers-policy` then finds the events. Many guides use the short form `-w /etc/sudoers.d -p wa`. It still works, but [the manual calls it deprecated](https://man7.org/linux/man-pages/man7/audit.rules.7.html). Send logs to another machine: whoever is root here can change them here.
 
 ### Read PAM Stacks, Not Just PAM Names
+
+`sudo`, `login`, and SSH do not check passwords themselves. They ask PAM, the Pluggable Authentication Modules, and each service has a file in `/etc/pam.d/`. ([PAM(8)](https://man7.org/linux/man-pages/man8/pam.8.html))
 
 A PAM file is a stack: the lines of one type run from top to bottom, and together they give one answer. Each line has a type, a control field, and a module. The types answer different questions: `auth` proves who the caller is, `account` checks whether that account may use the service now, `password` changes credentials, and `session` prepares and tears down the login session.
 
@@ -326,260 +392,702 @@ password   required        pam_unix.so
 session    required        pam_limits.so
 ```
 
-Follow a wrong password through the `auth` lines. `pam_env` only sets variables, and it does not refuse. The `preauth` line succeeds as long as the account is not locked. `pam_unix` checks the password and fails, and a `sufficient` line ignores that failure. Then `authfail` records the failure, and `[default=die]` ends the stack with a refusal. A right password never gets that far: `pam_unix` succeeds, and `sufficient` ends the stack with a success. After that, the `account` line of `pam_faillock` resets the counter.
+Follow a wrong password through the `auth` lines. `pam_env` only sets variables, and it does not refuse. The `preauth` line succeeds as long as the account is not locked. `pam_unix` checks the password and fails, and a `sufficient` line ignores that failure. Then `authfail` records the failure. Its own answer is [`PAM_IGNORE`](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c), which means "do not count me", and `[default=die]` turns this answer into a refusal and ends the stack. A right password never gets that far: `pam_unix` succeeds, and `sufficient` ends the stack with a success. After that, the `account` line of `pam_faillock` resets the counter.
 
 **Pause and predict:** A colleague finds `[default=die]` hard to read. They write `required` in its place and remove the `pam_deny` line, because "`required` already means that it must pass". What happens to a user with a wrong password?
 
 <details>
 <summary>Check your prediction</summary>
 
-The user gets in. In the `authfail` position, `pam_faillock` records the failure and then [returns `PAM_IGNORE`](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c), so a `required` line does not count it. The failure of `pam_unix` was ignored as well. Only successes are left, such as that of the `preauth` line, and so the whole stack succeeds. The lock does not help either: the `account` line sees a successful login and resets the counter. In a test on Ubuntu 24.04, this version accepted six wrong passwords in a row.
+The user gets in. `authfail` answers `PAM_IGNORE`, and `required` contains `ignore=ignore`, so this line does not count. The failure of `pam_unix` was ignored as well. Only successes are left, such as that of the `preauth` line, and so the whole stack succeeds. The lock does not help either: the `account` line sees a successful login and resets the counter. In a test on Ubuntu 24.04, this version accepted six wrong passwords in a row.
 
 Two lines of the excerpt prevent this: `[default=die]` turns every answer of the module into a refusal, and `pam_deny.so` at the end refuses whatever no line has accepted. The same reading finds another mistake, the line `auth sufficient pam_permit.so` before the password check: [pam_permit(8)](https://man7.org/linux/man-pages/man8/pam_permit.8.html) always succeeds, and `sufficient` ends the stack there. In every review, ask which line refuses a wrong password, and then test one.
 </details>
 
-These policy files are not interchangeable. `login.defs` shapes defaults used by account tools and selected login behavior, but PAM usually owns live authentication and session decisions. `limits.conf` applies per login session through `pam_limits`; it does not retroactively change already-running daemons, and it does not replace cgroups for service resource control. Sudoers controls privileged command execution after authentication; it does not decide whether SSH accepts a key or whether a password has expired. During reviews, keep a small map of which layer is responsible for which decision. That map prevents contradictory fixes, such as changing `PASS_MAX_DAYS` in
-`login.defs` while the actual password policy is enforced by PAM modules, or raising `nofile` in `limits.conf` while the failing process is a systemd service that never passed through a PAM login session.
+### Which File Decides What?
+
+Four files are often mixed up. Before you change one, make sure that it decides your question at all:
+
+| File | Decides | Does not decide |
+|---|---|---|
+| `/etc/pam.d/SERVICE` | How a service checks people and prepares their session | What they may do afterwards |
+| [`/etc/login.defs`](https://man7.org/linux/man-pages/man5/login.defs.5.html) | Defaults for new accounts: UID ranges, password ages, mode of the home directory | Accounts that already exist |
+| [`/etc/security/limits.conf`](https://man7.org/linux/man-pages/man5/limits.conf.5.html) | Limits such as open files, for sessions that go through [`pam_limits`](https://man7.org/linux/man-pages/man8/pam_limits.8.html) | Limits of systemd services; use `LimitNOFILE=` in the unit |
+| `/etc/sudoers.d/*` | Which commands a user may run as another user | Whether the user may log in |
 
 ## Implement Kubernetes SecurityContext and User Namespace Patterns
 
-Kubernetes security context fields are Linux identity and privilege knobs expressed in YAML. `runAsUser` sets the UID used by container processes unless overridden by image or container-level settings. `runAsGroup` sets the primary GID. `runAsNonRoot` asks the kubelet to reject a container that would run as UID `0`, but it is not a substitute for choosing a known numeric UID. `fsGroup` adds a supplementary group intended for mounted volumes and may cause ownership or permission changes depending on volume type and policy. `fsGroupChangePolicy: OnRootMismatch` tells the kubelet to skip the recursive chown/chmod pass when the volume's root directory already has `fsGroup` as its owning group and carries group read and write permissions, which matters on large volumes where the recursive walk is otherwise the slow part of pod startup. `allowPrivilegeEscalation: false` directly controls the Linux `no_new_privs` flag for the container process, and the `PR_SET_NO_NEW_PRIVS` man page
-explains that once set, `execve` will not grant privileges through setuid, setgid, or file capability transitions. `readOnlyRootFilesystem: true` mounts the image root read-only, pushing writes into declared volumes. ([Kubernetes Security Context](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/), [PR_SET_NO_NEW_PRIVS](https://man7.org/linux/man-pages/man2/PR_SET_NO_NEW_PRIVS.2const.html))
+A container is a process with these same numbers and rights. The `securityContext` of a Pod sets them ([Kubernetes: security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)):
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: users-perms-demo
-spec:
-  securityContext:
-    runAsUser: 10001
-    runAsGroup: 10001
-    runAsNonRoot: true
-    fsGroup: 20001
-    fsGroupChangePolicy: OnRootMismatch
-    seccompProfile:
-      type: RuntimeDefault
-  containers:
-    - name: app
-      image: busybox:1.36
-      command: ["sh", "-c", "id; touch /data/created-by-app; sleep 3600"]
-      securityContext:
-        allowPrivilegeEscalation: false
-        readOnlyRootFilesystem: true
-        capabilities:
-          drop: ["ALL"]
-      volumeMounts:
-        - name: data
-          mountPath: /data
-        - name: tmp
-          mountPath: /tmp
-  volumes:
-    - name: data
-      emptyDir: {}
-    - name: tmp
-      emptyDir: {}
-```
+| Field | What it sets in Linux |
+|---|---|
+| `runAsUser`, `runAsGroup` | UID and primary GID of the process |
+| `runAsNonRoot: true` | Nothing; the kubelet refuses to start a container that would run as UID 0 |
+| `fsGroup` | An extra group for the process, and the group of supported volumes |
+| `fsGroupChangePolicy: OnRootMismatch` | Skips the slow change of all files if the top directory of the volume is already right. It has no effect on `emptyDir`, `configMap`, and `secret` volumes. |
+| `allowPrivilegeEscalation: false` | The flag `no_new_privs` |
+| `capabilities.drop`, `capabilities.add` | The capability sets, with names without `CAP_` |
+| `readOnlyRootFilesystem: true` | A read-only mount, so a write ends with `EROFS` and not with `EACCES` |
 
-The YAML does not make storage semantics disappear. Pod Security Standards Restricted policy goes further than "not root": it requires privilege escalation to be false, containers to run as non-root, `runAsUser` not to be zero when set, seccomp to be `RuntimeDefault` or `Localhost`, and capabilities to drop `ALL` while only allowing `NET_BIND_SERVICE` back. That policy language is Kubernetes admission vocabulary for the Linux mechanics you already learned.
-([Kubernetes Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/))
+The Pod Security Standard "Restricted" [demands most of this](https://kubernetes.io/docs/concepts/security/pod-security-standards/): not root, no privilege escalation, a seccomp profile, and `drop: ["ALL"]`. Only `NET_BIND_SERVICE` may be added again.
 
-**Pause and predict:** A Pod has `runAsUser: 10001`, `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, a PVC at `/data`, and the app cannot write. Which four evidence commands do you run before anyone edits YAML?
+But this one addition often does nothing. When a container starts with a UID other than 0, the kernel [clears its effective and permitted sets](https://github.com/kubernetes/enhancements/blob/master/keps/sig-security/2763-ambient-capabilities/README.md). Kubernetes has no field for the ambient set, and `allowPrivilegeEscalation: false` blocks file capabilities. So the capability stays in the bounding set, as a limit without a right. For a low port, use one of these instead:
 
-<details>
-<summary>Check your prediction</summary>
+1. Let the application listen on a port such as 8080. The Service can still offer port 80.
+2. Set the sysctl [`net.ipv4.ip_unprivileged_port_start`](https://kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/) for the Pod. Kubernetes counts it as safe, because it applies only inside the network namespace of the Pod.
 
-Collect `id` from the container, `stat` and `getfacl` on `/data`, then compare the Pod `securityContext` / `fsGroup` / `fsGroupChangePolicy` with the volume type. A PVC that arrives as `root:root` `0755` still denies UID `10001` until the volume plugin, `fsGroup`, init setup, image ownership, or ACLs produce a writable path — choose the fix from that evidence, not from guesswork.
-</details>
+containerd [lowers this limit to 0 by default](https://github.com/containerd/containerd/blob/main/docs/cri/config.md) since version 2.0. Then even a process without any capability can use port 80, and a manifest that "needs" the capability seems to work for the wrong reason.
+
+### The Same Number, Seen From Two Sides
+
+A **user namespace** gives a container its own table of numbers. Root inside can be an ordinary, powerless number outside. ([user_namespaces(7)](https://man7.org/linux/man-pages/man7/user_namespaces.7.html)) This picture shows a range that starts at 100000:
 
 ```mermaid
 flowchart LR
-    A[Container view<br/>UID 0 root] -->|userns map<br/>0 -> 100000| B[Host kernel UID 100000]
-    C[Container view<br/>UID 10001 app] -->|userns map<br/>10001 -> 110001| D[Host kernel UID 110001]
-    B --> E[Host file permission check<br/>uses mapped kernel ID]
+    A[In the container<br/>UID 0 root] -->|mapping<br/>0 to 100000| B[On the host<br/>UID 100000]
+    C[In the container<br/>UID 10001 app] -->|mapping<br/>10001 to 110001| D[On the host<br/>UID 110001]
+    B --> E[Permission check for a host file<br/>uses the host number]
     D --> E
-    E --> F{Host inode owner/group/mode/ACL}
-    F -->|match| G[Access granted]
-    F -->|no match| H[EACCES or EPERM]
+    E --> F{Owner, group, mode, ACL<br/>of the host file}
+    F -->|allows| G[Access]
+    F -->|refuses| H[EACCES]
 ```
 
-User namespaces are the kernel feature behind many rootless and userns-remap designs. The user namespace man page describes how a process can carry different UIDs and GIDs inside and outside the namespace, and the kernel idmapping documentation shows the translation between userspace IDs and kernel IDs used for ownership and permission checking. RHEL 9 container documentation describes rootless Podman setup with `/etc/subuid` and `/etc/subgid` ranges, warns that rootless users have no root privileges on the host operating system, and notes that manual subuid/subgid changes require `podman system migrate` for the new mappings to apply. This is the practical host-side
-reason operators inspect subordinate ID ranges when rootless containers cannot read or write bind-mounted paths. ([Kernel idmappings](https://docs.kernel.org/filesystems/idmappings.html), [RHEL 9 Containers](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/building_running_and_managing_containers/index))
+In Kubernetes, `hostUsers: false` in the Pod spec turns this on. The feature is [stable since version 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/); version 1.35 has it as beta. It needs a runtime and filesystems that support it.
 
-```bash
-grep "^appuser:" /etc/subuid /etc/subgid
-podman unshare id
-podman unshare stat -c '%u:%g %a %n' /path/on/host
-podman system migrate
+Rootless Podman (package `podman`) uses the same idea with one difference. Root in the container is **you**, and all other numbers come from the range that `/etc/subuid` gives to your account. On an Ubuntu 24.04 machine with the user ID 1001:
+
+```text
+$ grep "^$(id -un):" /etc/subuid
+runner:165536:65536
+$ podman unshare cat /proc/self/uid_map
+         0       1001          1
+         1     165536      65536
 ```
 
-CKS-style operator decisions follow from this mapping. Prefer workload-specific service accounts in Kubernetes and workload-specific UIDs in images. Build images so writable paths are owned by the UID that will run the process. Use `runAsNonRoot`, explicit `runAsUser`, explicit `runAsGroup`, `fsGroup` only when storage needs group access, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, and `capabilities.drop: ["ALL"]` as the default shape. Add back `NET_BIND_SERVICE` only when the workload truly needs a low port and cannot use a higher port behind a Service. For rootless hosts, make subuid/subgid ranges unique, large enough for the image, and documented
-with the service owner. If a bind mount fails, debug the mapped host UID, not the username printed inside the container.
+Read the second table from left to right: first number inside, first number outside, how many. A file that UID 1000 creates in the container belongs to 165536 + 999 = 166535 on the host. So if a container cannot write to a mounted host directory, calculate the host number first. [`podman unshare`](https://docs.podman.io/en/latest/markdown/podman-unshare.1.html) `chown 1000:1000 DIR` then sets the owner in the numbers of the container.
 
-Do not confuse rootless containers with non-root containers. A non-root container may still be launched by a rootful runtime and may still share host risk through mounts, devices, broad capabilities, or privileged mode. A rootless container is launched by an unprivileged host user and relies on user namespace mappings and subordinate ID ranges to represent container IDs on the host. Those designs solve different problems and can be combined, but neither removes the need to inspect file ownership at the host boundary. A rootless container with a bind mount can fail because the mapped host UID lacks write access. A non-root Kubernetes Pod can fail for the same reason on a
-PVC. In both cases, the winning diagnostic is the same: map the container identity to the host or volume identity, then compare the resulting number against ownership, mode, ACL, mount flags, and LSM policy.
+Two words sound alike and mean different things. A **non-root** container runs its process as a UID other than 0. A **rootless** container is started by an ordinary user, without a root service on the host. Each of them limits another risk, and you can combine them.
 
-## CKS Operator Patterns
+## Patterns and Anti-Patterns
 
-The first pattern is least-privilege workload identity. In Kubernetes, that means a dedicated ServiceAccount for API identity, a dedicated UID/GID for process identity, and a dedicated filesystem path for write identity. Do not collapse those into "run it as root because the app works." When runtime detection from [Module 6.2: Runtime Security with Falco](/k8s/cks/part6-runtime-security/module-6.2-falco/) shows a shell or unexpected file read, a non-root UID, dropped capabilities, and a read-only root filesystem reduce what that shell can do while you investigate with the workflow from [Module 6.3: Container
-Investigation](/k8s/cks/part6-runtime-security/module-6.3-container-investigation/).
+| Situation | Anti-pattern, and what it costs | Pattern, and why it holds |
+|---|---|---|
+| A service gets `Permission denied` | `chmod -R 777`: everybody can change code and data, and the cause stays unknown | Find the gate, change one rule, test the service and a neighbour |
+| Several services on one machine | One shared account: a mistake in one service opens the data of all | One account for each service, with its own directories |
+| A team shares files | `chown -R` after every release: always too late, and one wrong path breaks the system | setgid, and a default ACL if the `umask` differs |
+| Automation needs root for one step | `NOPASSWD: ALL`: whoever controls the job controls the machine | One exact command in `sudoers`, checked before it is installed |
+| A Pod cannot write to its volume | `runAsUser: 0` or `privileged: true`: the volume works, and the protection is gone | A fixed UID, and `fsGroup` or the right owner on the volume |
+| A Pod needs a low port | `add: ["SYS_ADMIN"]` until it works: almost root on the node | A high port behind a Service |
 
-The second pattern is permission repair without blast-radius expansion. If a Pod cannot write a volume, inspect `id`, `stat`, `getfacl`, mount information, and the Pod `securityContext`. Prefer fixing image ownership, `fsGroup`, group mode, or a narrow ACL over changing the directory to `777` or running the container as root. If the application needs to bind port `80`, prefer listening on an unprivileged port behind a Service; if that is not possible, add back only `NET_BIND_SERVICE` and keep `allowPrivilegeEscalation: false`. If a sudo rule is required for automation, name the exact command and log the execution path. A fix is not complete until the original actor
-succeeds and a neighboring actor still fails.
+How narrow must a right be? Choose the first line that is enough:
 
-The third pattern is identity drift detection. Check for UIDs without names, names with different UIDs across nodes, root-owned writable application paths, world-writable directories without sticky bit, unexpected file capabilities, setuid binaries outside package-managed paths, broad sudoers drop-ins, stale SSSD cache behavior, and volume ownership that changes after a driver or runtime upgrade. These checks are boring in the best sense: they catch the same low-level mismatch before it becomes a confusing Kubernetes incident.
+| If the right is for | Use |
+|---|---|
+| One process and its own files | Owner and mode |
+| A group of people or services | Group and setgid |
+| One more account | ACL entry |
+| One privileged operation of a service | One capability, in its unit |
+| One administrative command of a person | One `sudo` rule |
+| More than that | A new design; ask why the task needs so much |
 
-The final pattern is written verification. A permission change should leave a note that names the actor, object, required action, rule that allowed it, and retest command. For example: "UID `10001` in namespace `prod` can write `/data` because `fsGroup: 20001` made the volume group-writable; verified with `id`, `stat`, and application startup; UID `10002` cannot write." That sentence is more valuable than "fixed permissions" because it captures the authorization model and the negative control. The same style works for sudo rules, ACLs, rootless Podman bind mounts, and file-capability exceptions. If you cannot write that sentence, the change is probably still a guess.
-
-Use the same written model when you reject a risky request. "The workload asks for `SYS_ADMIN`, but the observed failure is a write to `/var/cache/app`; the proposed capability does not match the denied operation, so the approved fix is a writable `emptyDir` mounted at that path" is a strong operator answer. It names the mismatch, denies the broad privilege, and replaces it with a control that maps to the actual syscall path. "The user asks for passwordless sudo to restart anything, but the required operation is one service restart; the approved sudoers alias permits only `systemctl restart app.service` and `systemctl status app.service`" is the same pattern for host
-administration. The point is not to be obstructionist. The point is to make privilege requests prove their relationship to the action being denied.
-
-When you are under exam pressure, compress the whole module into one loop: identify the actor, identify the object, identify the requested action, inspect the direct Linux rule, then inspect privilege shortcuts and mandatory policy. For files, that means UID/GID, parent directory execute bits, mode bits, ACL mask, mount flags, capabilities, and LSM. For sudo, that means user, runas target, command path, arguments, authentication mode, environment, and logs. For containers, that means image user, Pod security context, runtime capability set, user namespace mapping, volume ownership, and storage behavior. The commands differ, but the loop is stable. If you can run that loop
-without skipping the original actor retest, you can debug most "permission denied" incidents without falling back to root, `777`, privileged containers, or broad sudo. That loop is also easy to teach during handoff, which makes the next incident faster and safer.
+Whatever you change, leave a note that somebody else can test: who, what, which object, by which rule, and who is still refused. For example: "UID 10001 can write to `/data`, because `fsGroup: 20001` owns the volume. Tested with the application; UID 10002 is refused." If you cannot write this sentence, you have not found the cause yet.
 
 ## Did You Know?
 
-- UID `0` is privileged because of the numeric UID and capability transition rules, not because the account is spelled `root`.
-- `getent passwd USER` is a better production identity check than reading `/etc/passwd` because NSS may return SSSD, LDAP, Winbind, or other provider entries.
-- An ACL mask can make a named user or group entry less powerful than it appears, which is why `getfacl` output matters more than `ls -l` alone.
+- **A process can belong to 65,536 extra groups.** Before Linux 2.6.4, the limit was 32. ([credentials(7)](https://man7.org/linux/man-pages/man7/credentials.7.html))
+- **Linux ignores the setuid bit on scripts.** [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html) honours it only for binary programs.
+- **The number 65534 often means "unknown here".** In a user namespace, an owner without a mapping [appears as this number](https://man7.org/linux/man-pages/man7/user_namespaces.7.html), which many systems call `nobody`.
 - Kubernetes capability names omit the `CAP_` prefix in YAML, so `NET_BIND_SERVICE` in a manifest maps to Linux `CAP_NET_BIND_SERVICE`.
 
 ## Common Mistakes
 
 | Mistake | Why It Hurts | Better Operator Move |
 |---|---|---|
-| Fixing a denial with `chmod 777` | It grants every local or container-mapped user broad access and hides the real identity mismatch | Identify the actor with `id`, then fix owner, group, ACL, or `fsGroup` precisely |
-| Assuming `/etc/passwd` is the whole user database | NSS may resolve users and groups from SSSD, LDAP, Winbind, or another provider | Use `getent` and inspect `/etc/nsswitch.conf` before changing local files |
-| Adding a user to a group but not restarting the session | Existing processes may keep the old supplementary group vector | Start a fresh login, restart the service, or recreate the Pod and verify with `id` |
-| Treating `runAsNonRoot` as a complete security context | It blocks UID `0` but does not choose ownership, drop capabilities, or make volumes writable | Set explicit UID/GID, drop capabilities, disable escalation, and test mounted paths |
-| Granting `CAP_SYS_ADMIN` to solve a mystery | It is broad, overloaded, and often near-root for container risk analysis | Find the exact denied operation and add a narrower capability or redesign the workflow |
-| Writing broad sudoers rules with `NOPASSWD: ALL` | It turns automation convenience into root-equivalent command execution without a fresh checkpoint | Use command aliases, exact paths, `PASSWD` for humans, and audit the drop-in |
-| Forgetting `/etc/security/limits.conf` and PAM | Login-time limits and `nonewprivs` can change behavior outside file ownership | Inspect `/etc/pam.d/`, limits files, and service manager settings during privilege investigations |
+| Fixing a refusal with `chmod 777` | Every account gets every right, and the real cause stays unknown | Find the gate that refused, and change only that one |
+| Reading only `/etc/passwd` | Accounts can come from SSSD, LDAP, or another source | Use `getent`, and read `/etc/nsswitch.conf` |
+| Adding a user to a group and testing with `id NAME` | The database is new, but the running process keeps its old groups | Read `/proc/PID/status`, then restart the service or log in again |
+| Testing as root | Root passes gates that stop the service | Repeat the operation as the account that failed, and then with the service itself |
+| Reading the middle bits of `ls -l` as group rights when a `+` follows | They show the mask, not the rights of the group | Read `getfacl` |
+| Setting a file capability first and the owner second | The change of owner removes the capability | Owner, mode, and then `setcap` |
+| Trusting `visudo -c` | It checks the syntax and not what the rule allows | List with `sudo -l -U NAME`, and test a command that must be refused |
+| Testing a PAM change with the right password only | A stack that accepts everything passes this test | Test a wrong password, and the right one on a locked account |
+| Adding `NET_BIND_SERVICE` to a Pod with a UID other than 0 | The process does not get the right | Use a high port behind a Service |
 
 ## Quiz
 
 <details>
-<summary>Analyze UID/GID resolution: <code>getent passwd appsvc</code> returns an LDAP user, but <code>/etc/passwd</code> has no <code>appsvc</code> line. A service owned by <code>appsvc</code> fails after boot when LDAP is unavailable. What do you investigate first?</summary>
+<summary><code>getent passwd appsvc</code> returns a user, but <code>/etc/passwd</code> has no line for <code>appsvc</code>. A systemd service with <code>User=appsvc</code> fails after every reboot and works when you start it by hand ten minutes later. What do you investigate, and which two repairs can you defend?</summary>
 
-Start with `/etc/nsswitch.conf`, SSSD status, cache behavior, and whether the service starts before network identity is available. The absence of a local `/etc/passwd` line is not itself a bug if NSS resolves the account from SSSD or LDAP. The operational question is whether boot-time startup can rely on remote identity, whether SSSD caching is configured, and whether the service should use a local system account instead.
+The account comes from another source, so read the `passwd:` line in `/etc/nsswitch.conf`. The missing line in the file is not a fault by itself. The timing is the clue: right after the boot, the directory service may not be reachable yet, so the name cannot be turned into a number. Confirm it in the journal of the unit and of SSSD. One repair is a local system account, which suits a service that must start without a network. The other is to keep the central account and to start the unit only after SSSD, with its cache enabled. A higher file permission would repair nothing, because the kernel was never asked about a file.
 </details>
 
 <details>
-<summary>Diagnose permission denials: a process running as UID <code>10001</code> gets <code>EACCES</code> reading <code>/srv/app/current/config.yml</code>, which is <code>root:deploy</code> mode <code>640</code>. <code>id</code> shows no <code>deploy</code> group. What is the smallest safe fix?</summary>
+<summary>An administrator changed the UID of <code>appsvc</code> from 1001 to 2001 with <code>usermod -u</code>. A month later, a new employee gets UID 1001 and reports: "I can read and change files in <code>/srv/app/data</code> that are not mine." What happened, and what do you do first?</summary>
 
-Add the process identity to the `deploy` group or choose a narrower ACL for UID `10001`, then restart or recreate the process so the new group list is effective. Do not change the file to `644` unless every local and mapped container user should read it. Do not change ownership away from root if root ownership is the intended control boundary.
+`usermod -u` corrected only the home directory. The files in `/srv/app/data` kept the number 1001, and that number now means the new employee. First list all files with the old number, with `find` and `-uid 1001` on each filesystem of the machine, because the list shows how far the problem goes. Then give exactly the files of the service to 2001. Files that the employee has created since then must keep 1001, so a blind `chown` of everything with this number would be the next mistake. Check also whether the service has really been able to write during this month.
 </details>
 
 <details>
-<summary>Design file modes and ACLs: a shared release directory must let deployers create files but preserve group ownership for future deployers. Which mode pattern is better than recursive <code>chown</code> after every release?</summary>
+<summary><code>/srv/app/releases</code> is <code>root:deploy</code> with mode <code>2775</code>. In it lies <code>policy.txt</code>, <code>root:root</code> with mode <code>644</code>. No member of <code>deploy</code> can edit the file. One morning it has other content and another owner. No root access was used. How is that possible, and how do you prevent it?</summary>
 
-Use a directory owned by `root:deploy` with setgid, such as `2775`, and pair it with a suitable `umask` or default ACL so new files keep group access. The setgid directory makes new entries inherit the directory group. Recursive `chown` is slower, easier to over-scope, and can damage unrelated ownership if the release path is wrong.
+To delete, rename, or create an entry, a user needs `w` and `x` on the directory, and the group has both. Somebody deleted or renamed the file and created a new one with the same name, which explains the new owner. The mode of the old file never mattered. Setting the file to `600` would not help either. Put the file into a directory in which the group cannot write. The sticky bit on `releases` is a second possibility: then members can delete only their own entries, which may be too strict for a directory where they replace each other's releases.
 </details>
 
 <details>
-<summary>Evaluate capabilities: a container cannot bind port <code>80</code>, and a teammate proposes privileged mode. What should you propose instead, and when would you avoid even that?</summary>
+<summary>A directory has a default ACL that gives a team read and write permission. Files made with <code>touch</code> work. Files from a backup program appear as <code>-rw-------+</code>, and the team cannot read them. A colleague lowers the <code>umask</code> of the program to <code>000</code>. Does that help?</summary>
 
-Prefer listening on an unprivileged port behind a Kubernetes Service. If the workload truly must bind a low port, add back only `NET_BIND_SERVICE` while still dropping `ALL` first and keeping `allowPrivilegeEscalation: false`. Avoid even that add-back when a simple port remap satisfies the requirement, because every added capability increases the runtime authority you must defend.
+No. In a directory with a default ACL, the `umask` is ignored already. The limit comes from the program: it asks for mode `600`, so the mask of the new file is empty, and the inherited entries have no effect. `getfacl` on such a file shows the entries with `#effective:---`. Look for a setting of the program that controls the mode of its files. If there is none, raise the mask after the backup, with `setfacl -m m::rw` on exactly these files. And ask first whether the program has a reason: a backup can hold secrets that the team should not read.
 </details>
 
 <details>
-<summary>Evaluate sudo and PAM policy: a sudoers drop-in grants <code>releasebot ALL=(root) NOPASSWD: /usr/bin/vi /etc/app.conf</code>. Why is that not a narrow file-edit rule?</summary>
+<summary>A monitoring agent runs as <code>agent</code> and must read one log file, <code>/var/log/app/audit.log</code>, which is <code>root:adm</code> with mode <code>640</code>. The vendor's guide says: "Give the binary <code>CAP_DAC_OVERRIDE</code>." Compare this with two other solutions, and choose one.</summary>
 
-`vi` is an interactive editor that can often write other files or launch commands, so the rule can become a shell or broad file-write path. A safer design is a constrained helper, a validated deployment command, or a `sudoedit` workflow with careful environment handling and logging. The rule should authorize the required operation, not a general-purpose interactive tool.
+`CAP_DAC_OVERRIDE` ignores the permission bits of **every** file, for writing too. Whoever takes over the agent can then read `/etc/shadow` and change it. As a file capability, the right even goes to every user who may start the binary. Membership in `adm` is smaller, but it opens all other logs of this group as well. An ACL entry `u:agent:r` on this one file is the smallest right. It has one weak point: log rotation creates a new file, so the rule must also reach future files, for example through a default ACL on the directory or the rotation settings. Test after the next rotation, not only today.
 </details>
 
 <details>
-<summary>Implement Kubernetes SecurityContext: a Pod uses <code>runAsUser: 10001</code>, <code>runAsNonRoot: true</code>, <code>readOnlyRootFilesystem: true</code>, and a PVC mounted at <code>/data</code>, but the app cannot write. What evidence do you collect before changing YAML?</summary>
+<summary>An audit finds <code>dbadmin ALL=(root) NOPASSWD: /usr/bin/less /var/log/postgresql/*.log</code>. The team says: "It is read-only." How do you evaluate the rule, and what do you offer instead?</summary>
 
-Collect `id` from the container, `stat` and `getfacl` on `/data`, the Pod security context, volume type, storage driver notes, and any `fsGroup` or `fsGroupChangePolicy` settings. The likely issue is that the mounted path is not writable by UID `10001` or any group the process has. Choose image ownership, `fsGroup`, init setup, or a storage-side permission change based on the evidence.
+The file is read, but the program is `less`, and `less` can start a shell, which then belongs to root. The wildcard is a second problem: in arguments, `*` also matches spaces and slashes, so another file can be added in the same call. So the rule gives full root rights to everybody who has this account. The team needs to read logs, and that needs no `sudo` at all: a group or an ACL entry on the log directory is enough. If you see such a rule in many places, look for the common reason, for example logs that are too closed by default.
 </details>
 
-## Hands-On Practice
+<details>
+<summary>After a change in <code>/etc/pam.d/common-auth</code>, the administrator logs in with the right password, sees that it works, and closes the ticket. Which two tests are missing, and why does the successful login prove so little?</summary>
 
-All tasks except the last one are host-only: a learner on the Killercoda `linux-1.4-users-permissions` ubuntu lab or any local Linux host with `sudo` can complete them without a Kubernetes cluster. The last task follows the cluster fork below.
+A successful login proves only that some path through the stack ends in success. A stack that accepts everybody gives the same result. The first missing test is a wrong password. The second is the right password on an account that must be refused, for example one that is locked after too many failures. The file is shared by `login`, `su`, `sudo`, and SSH on Ubuntu, so test more than one of them. And the tests belong before the last root session is closed, because afterwards nobody may be able to repair the file.
+</details>
 
-- [ ] Analyze UID/GID resolution by comparing `getent passwd "$(whoami)"`, `id`, `/etc/passwd`, `/etc/group`, and `/etc/nsswitch.conf` on an Ubuntu 24.04 or RHEL 9 lab host. *(Host-only)*
-- [ ] Diagnose permission denials by creating a `root:deploy` test directory, adding a non-root account to the group, restarting the session, and proving the before/after result with the original actor. *(Host-only)*
-- [ ] Design file modes and ACLs by building a setgid shared directory under `/tmp`, adding a default ACL, creating files from two users or shells, and explaining why the new group and mask are correct. *(Host-only)*
-- [ ] Evaluate capabilities by finding file capabilities with `getcap -r`, inspecting `CapEff` in `/proc/1/status`, and explaining which capability you would drop or keep for a low-port web process. *(Host-only)*
-- [ ] Evaluate sudo and PAM policy by creating a disposable sudoers drop-in for one harmless command, validating it with `visudo -cf`, checking `sudo -l`, then removing the drop-in. *(Host-only)*
-- [ ] *(Cluster path — optional)* Implement Kubernetes SecurityContext by running a disposable Pod with explicit UID/GID, `fsGroup`, dropped capabilities, no privilege escalation, and a read-only root filesystem with an `emptyDir` mounted at `/tmp`. Needs `kubectl` on a running cluster; on the host-only path, read the Implement Kubernetes SecurityContext section and the Pod exercise below as a worked example instead.
+<details>
+<summary>A Pod with <code>runAsUser: 10001</code>, <code>fsGroup: 20001</code>, and <code>readOnlyRootFilesystem: true</code> writes to its volume <code>/data</code> without a problem, but the application stops with <code>Read-only file system</code> for <code>/var/cache/app</code>. A colleague wants to set <code>runAsUser: 0</code>. Evaluate this, and name the repair.</summary>
 
-Use this local exercise on a disposable Linux VM or lab host where you have sudo. It creates only temporary paths and a temporary group, and it forces you to retest with the non-root actor rather than root. If your distribution already has a `deploy` group, use a different lab group name.
+The error is `EROFS` and not `EACCES`, so the refusal comes from the mount and not from the mode bits. UID 0 would get the same error, and the Pod would lose the protection of its own UID for nothing. The repair is a writable volume at `/var/cache/app`, for example an `emptyDir`. `fsGroup` then takes care that the group `20001` can write there. `readOnlyRootFilesystem: false` would work as well, but then an attacker could also change the programs in the container.
+</details>
+
+## Hands-On Exercise
+
+You look after a machine that a small team shares. Users report refusals, and a new shared directory is needed. In each task you first collect evidence and only then change something. A repair counts only if the right account gets in **and** a neighbour stays out.
+
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. A container is not enough, because Task 1 needs a running systemd. Do not use a machine that you need. If you can take a snapshot, take one now: going back to it is the complete reset.
+
+The setup installs three small packages and creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. Two later tasks add one file each in `/etc/sudoers.d` and `/etc/pam.d`, both under a name of their own. It stops without a change if one of the names is already in use:
 
 ```bash
-sudo groupadd kddeploy
-sudo useradd --create-home --shell /bin/bash kdsvc
-sudo usermod --append -G kddeploy kdsvc
-
-sudo install -d -o root -g kddeploy -m 2775 /tmp/kd-shared
-sudo setfacl -m d:g:kddeploy:rwx,g:kddeploy:rwx /tmp/kd-shared
-
-sudo -u kdsvc id
-sudo -u kdsvc touch /tmp/kd-shared/from-kdsvc
-ls -l /tmp/kd-shared/from-kdsvc
-getfacl -p /tmp/kd-shared /tmp/kd-shared/from-kdsvc
-
-sudo rm -rf /tmp/kd-shared
-sudo userdel -r kdsvc
-sudo groupdel kddeploy
+kd_in_use() {
+  getent passwd kdamy kdben kdsvc kdeve
+  getent group kdteam kdreports kdamy kdben kdsvc kdeve
+  sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null
+  systemctl list-units --all --plain --no-legend kd-report.service
+}
+if [ -n "$(kd_in_use)" ]; then
+  echo "STOP: these names are already in use. If they come from this lab, run Clean Up first."
+  kd_in_use
+elif ! { sudo apt-get update && sudo apt-get install -y acl netcat-openbsd pamtester; }; then
+  echo "STOP: the packages could not be installed. No account was created."
+else
+  sudo touch /srv/kd-lab.created
+  sudo groupadd kdteam
+  sudo groupadd kdreports
+  for u in kdamy kdben kdsvc kdeve; do sudo useradd --no-create-home --shell /bin/bash "$u"; done
+  sudo usermod -aG kdteam kdamy
+  sudo usermod -aG kdteam kdben
+  sudo install -d -m 755 /srv/kd-lab
+  echo "setup finished"
+fi
 ```
 
-**Expected Evidence (Host Exercise):**
-- `id` for `kdsvc` reports membership in supplementary group `kddeploy` (`groups=...kddeploy`).
-- `ls -l /tmp/kd-shared/from-kdsvc` confirms directory setgid enforced group ownership as `kddeploy`.
-- `getfacl -p /tmp/kd-shared` confirms the default group ACL entry: `default:group:kddeploy:rwx`.
-- Cleanup commands remove `/tmp/kd-shared`, user `kdsvc`, and group `kddeploy` cleanly without orphan state.
+| Account | Who it is | Groups |
+|---|---|---|
+| `kdamy`, `kdben` | Members of the team | `kdteam` |
+| `kdsvc` | A service account | None at first |
+| `kdeve` | A user who must not see anything | None |
 
-### Diagnostic Triage Challenge (Frozen Incident Cards)
+Run a command as one of them with `sudo -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup: if `ls /srv/kd-lab.created` does not find the file, run the setup first, because the clean-up looks for this file. If you stop in the middle, lose the terminal, or want to repeat a task, run Clean Up and start again from here. A task does not write anything if this setup did not run, or if its directory exists already.
 
-The host recipe above stays. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
+### Task 1: The Service That Still Cannot Read
 
-**Card A: NSS / boot-time identity.** `getent passwd appsvc` works while LDAP is up; `/etc/passwd` has no `appsvc` line; the systemd unit fails on boot when the directory is unreachable.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: nsswitch/SSSD network identity without a local system account or boot-time cache. Next action: provision a local system account (or SSSD offline cache + `After=`/`Wants=` for the directory) so boot does not depend on a live LDAP path for the unit's `User=`.
-</details>
-
-**Card B: DAC class.** UID `10001` gets `EACCES` on `/srv/app/current/config.yml` (`root:deploy` `640`); `id` shows no `deploy`. On-call proposes `chmod 644`.
+The service `kd-report` runs as `kdsvc` and must read `/srv/kd-lab/report/plan.txt`. An administrator writes: "I fixed the permissions an hour ago, I checked it with `id`. It must be a bug in the program."
 
 <details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: missing supplementary group on the actor, not an over-restrictive mode. Next action: add UID `10001` to `deploy`, restart the same process type, retest as that actor — refuse world-readable `644` when group membership is the intended control.
-</details>
-
-**Card C: setgid vs recursive chown.** A shared release directory needs deployers to create files that stay group-owned. A teammate's runbook is `chown -R` after every release.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: collaboration model — recursive `chown` is the wrong domain and fights every new file. Next action: set `root:deploy` ownership with mode `2775` (setgid) plus umask/default ACL so new files inherit the deploy group without post-release chown loops.
-</details>
-
-**Card D: sudoers / PAM policy.** Drop-in is `releasebot ALL=(root) NOPASSWD: /usr/bin/vi /etc/app.conf`.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: interactive editor escape — this is not a file-edit rule; `vi` can spawn a shell. Next action: replace with `sudoedit` / a constrained helper / an exact `systemctl` alias, then `visudo -cf` before relying on the drop-in.
-</details>
-
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer. *(Host-only)*
-
-> **Host-only vs cluster fork:** This exercise uses `kubectl` and needs a running Kubernetes cluster. Pick your path before running anything:
->
-> - **Killercoda lab / local Linux host:** The linked lab `linux-1.4-users-permissions` is an Ubuntu host scenario without a cluster. The host exercise above is the complete required hands-on path — read the Pod manifest and commands below as a worked example instead of running them.
-> - **Optional cluster path:** If you have a local [`kind`](https://kind.sigs.k8s.io/) cluster or an existing cluster with `kubectl` access, run the exercise below on a disposable namespace.
-> - **Skip-as-read:** Without a cluster, read the manifest and commands as illustrative; the surrounding text describes the expected identity and permission evidence, and a live cluster will differ in pod and path details.
-
-Use this Kubernetes exercise on a disposable namespace when you have cluster access. The Pod prints its identity, writes to the `emptyDir` volume, and keeps running so you can inspect the result. Note that this hands-on exercise focuses on container process identity and `NoNewPrivs` evidence; it intentionally uses a lightweight `/tmp` mount without exercising the `fsGroupChangePolicy` recursive walk shown in the earlier teaching example. The root filesystem is read-only, so `/tmp` is explicitly provided as a writable volume.
+<summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-kubectl create namespace users-perms-lab
-kubectl apply -n users-perms-lab -f - <<'EOF'
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/report; then
+  sudo tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF'
+#!/bin/bash
+while true; do
+  if cat /srv/kd-lab/report/plan.txt > /dev/null 2>&1; then
+    echo "report: ok"
+  else
+    echo "report: failed"
+  fi
+  sleep 1
+done
+EOF
+  sudo chmod 755 /srv/kd-lab/report/run.sh
+  echo "the plan" | sudo tee /srv/kd-lab/report/plan.txt > /dev/null
+  sudo chown root:kdreports /srv/kd-lab/report/plan.txt
+  sudo chmod 640 /srv/kd-lab/report/plan.txt
+  sudo systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
+  sudo usermod -aG kdreports kdsvc
+fi
+```
+</details>
+
+See the symptom. The last line of the log says `report: failed`. Note the rights of the directory and the file as well:
+
+```bash
+sleep 2
+sudo journalctl -u kd-report -n 1 -o cat --no-pager
+ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
+```
+
+**Goal:** Explain with two pieces of evidence that contradict each other why the service fails. Then repair it. Do not change the file, the directory, or any group.
+
+<details>
+<summary>Hint</summary>
+
+The administrator asked the database. Which question did nobody ask? You get the PID of the service with `systemctl show -p MainPID --value kd-report`.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+id kdsvc
+pid=$(systemctl show -p MainPID --value kd-report)
+grep -E '^(Uid|Groups):' "/proc/$pid/status"
+getent group kdreports
+```
+
+`id` lists `kdreports`. The process does not have the number of this group in its `Groups` line. It started before the change and keeps the list from its start. The file is correct, and so is the group. The process is out of date, so restart it. You can see the change in its new PID and its new list:
+
+```bash
+[ -e /srv/kd-lab.created ] && sudo systemctl restart kd-report
+pid=$(systemctl show -p MainPID --value kd-report)
+grep -E '^Groups:' "/proc/$pid/status"
+```
+</details>
+
+**Check:** you need `report: ok`, the same two lines from `ls` as before, and `kdeve refused`.
+
+```bash
+sleep 2
+sudo journalctl -u kd-report -n 1 -o cat --no-pager
+ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
+sudo -u kdeve cat /srv/kd-lab/report/plan.txt 2>/dev/null || echo "kdeve refused"
+```
+
+If it still says `failed`, collect both pieces of evidence again. If a line from `ls` has changed, even by a `+` at its end, you changed the file and not the cause. Take that back first.
+
+### Task 2: Three Files, One Message
+
+The account `kdamy` must be able to read three files. Each attempt ends with the same message, `Permission denied`. The setup gives each file one of three faults, in random order.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/cases; then
+  set -- $(shuf -e 1 2 3)
+  for c in a b c; do
+    dir=/srv/kd-lab/cases/$c/data
+    sudo mkdir -m 755 "/srv/kd-lab/cases/$c" "$dir"
+    echo "content of $c" | sudo tee "$dir/file.txt" > /dev/null
+    case $1 in
+      1) sudo chmod 644 "$dir/file.txt"; sudo chmod 750 "$dir" ;;
+      2) sudo setfacl -m u:kdamy:r "$dir/file.txt"; sudo chmod 600 "$dir/file.txt" ;;
+      3) sudo chown kdamy:kdteam "$dir/file.txt"; sudo chmod 040 "$dir/file.txt" ;;
+    esac
+    shift
+  done
+fi
+```
+</details>
+
+See the symptom:
+
+```bash
+for c in a b c; do sudo -u kdamy cat "/srv/kd-lab/cases/$c/data/file.txt" || true; done
+```
+
+**Goal:** For each file, name the rule that refuses `kdamy` and the line of output that proves it. Then make the smallest change that lets `kdamy` read. `kdeve` must stay out of all three.
+
+<details>
+<summary>Hint 1: a fixed order of questions</summary>
+
+Follow the diagram of the gates. Can `kdamy` pass every directory? Which class does the kernel choose for this account and this file: owner, ACL entry, group, or other? What does this class allow?
+</details>
+
+<details>
+<summary>Hint 2: commands</summary>
+
+`sudo namei -l FILE` answers the first question. `sudo getfacl -p FILE` answers the other two: look at the `# owner:` line, at the entry for `kdamy`, and at the comment `#effective`.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+for c in a b c; do
+  f=/srv/kd-lab/cases/$c/data/file.txt
+  echo "=== $c"
+  sudo namei -l "$f"
+  sudo getfacl -p "$f"
+done
+```
+
+Your order differs, but you find these three:
+
+| Evidence | Rule | Smallest repair |
+|---|---|---|
+| `namei` shows `drwxr-x--- root root data`. The file itself is `644`. | No search permission on a directory of the path | Give the directory to the group of `kdamy`: `sudo chgrp kdteam DIR` |
+| `user:kdamy:r--  #effective:---` | The mask cuts the ACL entry | Raise the mask to read: `sudo setfacl -m m::r FILE` |
+| `# owner: kdamy` and `user::---`, although the group may read | The owner class is chosen, and it is empty | `sudo chmod u+r FILE` |
+
+Opening the directory with `chmod 755` would also help `kdamy`. But the file is `644`, so `kdeve` could read it as well. These commands apply each repair to the case whose evidence asks for it:
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  for c in a b c; do
+    dir=/srv/kd-lab/cases/$c/data
+    f=$dir/file.txt
+    if ! sudo -u kdamy test -x "$dir"; then
+      sudo chgrp kdteam "$dir"
+    elif sudo getfacl -p "$f" | grep -q '^user:kdamy:.*#effective:---'; then
+      sudo setfacl -m m::r "$f"
+    else
+      sudo chmod u+r "$f"
+    fi
+  done
+fi
+```
+</details>
+
+**Check:** you need `kdamy reads only, kdeve refused` three times.
+
+```bash
+for c in a b c; do
+  f=/srv/kd-lab/cases/$c/data/file.txt
+  amy=refused; eve=refused
+  sudo -u kdamy cat "$f" > /dev/null 2>&1 && amy="reads only"
+  sudo -u kdamy test -w "$f" && amy="reads and writes"
+  sudo -u kdeve cat "$f" > /dev/null 2>&1 && eve=reads
+  echo "$c: kdamy $amy, kdeve $eve"
+done
+```
+
+`kdamy refused` means that you repaired another gate than the one that refuses. Collect the evidence again. `kdeve reads` or `kdamy reads and writes` means that your repair was too wide. Take it back and give the right to the team or to `kdamy` only.
+
+### Task 3: Design a Shared Directory
+
+The team needs `/srv/kd-lab/share`. Now nothing is broken; you decide how to build it. These are the requirements:
+
+1. `kdamy` and `kdben` can create files and change each other's files. This must also work if one of them has `umask 077`.
+2. `kdsvc` can read everything, also files that somebody creates next month. It can write nothing.
+3. `kdeve` cannot even list the directory.
+4. No member of the team can change the rights of the directory itself.
+
+**Goal:** Write down owner, group, mode, and ACL of the directory, with one reason for each. Then create it. Before you run your commands, predict which requirement a plain `2770` directory of `root:kdteam` would miss.
+
+<details>
+<summary>Hint</summary>
+
+Two requirements are about files that do not exist yet. Only one of the tools in this module gives rights to future files whatever the `umask` is. `kdsvc` needs an entry for the directory as it is now and one for the future.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+A plain `2770` directory misses the first two requirements. With `umask 077`, a new file gets mode `600`, so the colleague is refused. And `kdsvc` is not in the team, so it cannot enter. A default ACL solves both:
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo install -d -o root -g kdteam -m 2770 /srv/kd-lab/share; then
+  sudo setfacl -m u:kdsvc:rx,d:g::rwx,d:u:kdsvc:rx,d:o::- /srv/kd-lab/share
+  getfacl -p /srv/kd-lab/share
+fi
+```
+
+| Part | Reason |
+|---|---|
+| Owner `root` | Only the owner or root can change the rights (requirement 4) |
+| Group `kdteam` and setgid | New entries belong to the team |
+| Mode `770` | Nothing for others (requirement 3) |
+| `u:kdsvc:rx` | The service can enter and list now |
+| Default entries | New files and directories give the team and the service their rights, and the `umask` is ignored |
+
+Adding `kdsvc` to `kdteam` would be shorter, but then the service could write.
+</details>
+
+**Check:** this function tests each requirement with the real accounts. It works under a new name of its own and removes only that afterwards.
+
+```bash
+check_share() {
+  local s=/srv/kd-lab/share d bad=0
+  if [ ! -e /srv/kd-lab.created ]; then echo "STOP: run the setup of the exercise first."; return 1; fi
+  d=$(sudo mktemp -u "$s/check.XXXXXX") || return 1
+  expect() {
+    local want=$1 text=$2 got=no; shift 2
+    sudo -u "$@" > /dev/null 2>&1 && got=yes
+    if [ "$got" = "$want" ]; then echo "pass  $text"; else echo "FAIL  $text"; bad=1; fi
+  }
+  expect yes "1 kdamy creates with umask 077"    kdamy bash -c "umask 077; mkdir $d && echo v1 > $d/app"
+  expect yes "1 kdben changes the file of kdamy" kdben bash -c "echo v2 >> $d/app"
+  expect yes "1 kdben creates with umask 077"    kdben bash -c "umask 077; echo v1 > $d/lib"
+  expect yes "1 kdamy changes the file of kdben" kdamy bash -c "echo v2 >> $d/lib"
+  expect yes "2 kdsvc reads the new file"        kdsvc cat "$d/app"
+  expect no  "2 kdsvc cannot change it"          kdsvc bash -c "echo x >> $d/app"
+  expect no  "2 kdsvc cannot create a file"      kdsvc touch "$d-svc"
+  expect no  "3 kdeve cannot list"               kdeve ls "$s"
+  expect no  "4 kdamy cannot change the rights"  kdamy chmod 2770 "$s"
+  expect no  "4 kdben cannot change the rights"  kdben chmod 2770 "$s"
+  sudo rm -rf -- "$d" "$d-svc"
+  return "$bad"
+}
+check_share && echo "all requirements met"
+```
+
+Read a `FAIL` line as a question. If a member cannot change the file of the other one, look at that file, not at the directory: `sudo getfacl -p` shows whether the entries were inherited and what the mask cuts. A line with `cannot` that fails means that a right is too wide.
+
+### Task 4: One Right Instead of Root
+
+`kdsvc` needs a small network listener on port 81. Somebody suggests `sudo`. You start with a copy of `nc`, a program that has no special right:
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo mkdir -m 755 /srv/kd-lab/bin; then
+  sudo install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen
+  sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true
+fi
+```
+
+It prints `Permission denied`, because the port is privileged.
+
+**Goal:** `kdsvc` can listen on port 81 with this program and without root. `kdeve` cannot use the program for this. Use a group that exists already. (If you skipped Task 1, first run `sudo usermod -aG kdreports kdsvc`.) Before you start, write down in which order you run your commands, and why the order matters.
+
+<details>
+<summary>Hint</summary>
+
+A file capability works for everybody who may start the file, so you also need the mode bits. After every step, look at the result with `getcap` and `ls -l`. One of the two steps can undo the other.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+`kdsvc` is in `kdreports` since Task 1, so this group may start the program and nobody else. The capability comes last, because a change of owner or group removes it:
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  sudo chgrp kdreports /srv/kd-lab/bin/listen
+  sudo chmod 750 /srv/kd-lab/bin/listen
+  sudo setcap cap_net_bind_service=ep /srv/kd-lab/bin/listen
+  sudo getcap /srv/kd-lab/bin/listen
+fi
+```
+
+For a real service, `AmbientCapabilities=` in its unit is usually better: the file stays an ordinary file, and an update that replaces it cannot lose the right.
+</details>
+
+**Check:** you need `kdsvc: yes`, `kdeve: no`, `runs as root: no`, `without new rights: no`, and exactly one capability, `cap_net_bind_service=ep`.
+
+```bash
+can_listen() {
+  sudo -u "$1" "${@:2}" timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 > /dev/null 2>&1
+  if [ $? -eq 124 ]; then echo yes; else echo no; fi
+}
+echo "kdsvc: $(can_listen kdsvc)"
+echo "kdeve: $(can_listen kdeve)"
+echo "runs as root: $(sudo test -u /srv/kd-lab/bin/listen && echo yes || echo no)"
+echo "without new rights: $(can_listen kdsvc setpriv --no-new-privs)"
+echo "capabilities: $(sudo getcap /srv/kd-lab/bin/listen | cut -d" " -f2-)"
+```
+
+The function counts it as a success if the program still listens after two seconds. The fourth line starts the program as many hardened services do, with `no_new_privs`. The file capability then has no effect. If you see `yes` for `kdeve`, check who may start the file. If you see `no` for `kdsvc`, repeat your steps one by one and run `getcap` after each of them. If the last line shows `=ep` without a name, or a second name, the program has more rights than it needs.
+
+### Task 5: Judge a sudo Rule
+
+`kdben` must restart the service `kd-report`, and nothing else. `kdben` has no password. A colleague sends this rule and writes: "It is limited to our service, and `visudo` says it is OK."
+
+```text
+kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service
+```
+
+**Goal:** Name two things that this rule allows and the task does not need, and say which one leads to a root shell. Then write a better rule and install it as `/etc/sudoers.d/kd-lab`. `sudo` must never read a draft that you have not checked.
+
+<details>
+<summary>Hint</summary>
+
+Read the list of commands in `systemctl --help`. Which of them changes what the service does, or opens another program?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+The rule also allows `stop` and `disable`, so `kdben` can switch the service off. Worse is `systemctl edit`: it opens an editor as root. From an editor you can start a shell, and you can also change the unit so that it runs any command as root. `visudo` checks the syntax, not the consequences. (`sudo-rs` in Ubuntu 26.04 is stricter: its `visudo` does not accept a wildcard at this place.)
+
+```bash
+draft=$(mktemp)
+echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service' > "$draft"
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo visudo -cf "$draft"; then
+  sudo install -m 440 -o root -g root "$draft" /etc/sudoers.d/kd-lab
+fi
+rm -- "$draft"
+sudo -l -U kdben
+```
+
+The draft is checked before it reaches the directory that `sudo` reads.
+</details>
+
+**Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`, and the last line must show exactly one command, the restart.
+
+```bash
+may() { if sudo -u kdben sudo -n -l "$@" > /dev/null 2>&1; then echo "allowed  $*"; else echo "refused  $*"; fi; }
+for c in restart cat disable edit enable kill mask reload revert start stop; do
+  may /usr/bin/systemctl "$c" kd-report.service
+done
+may /usr/bin/systemctl restart ssh.service
+may /usr/bin/id
+sudo -l -U kdben | grep '^ *('
+```
+
+If `restart` is refused, compare the path and every argument with your rule. If the file has a dot in its name, `sudo` does not read it.
+
+### Task 6: Test a Login Lock
+
+A login service should lock an account for ten minutes after three wrong passwords. A ticket says: "An attacker tried hundreds of passwords last night. The configuration has `deny=3`, and `faillock` lists the failures, so the lock works."
+
+You test a copy of this stack under a name of its own, `kd-pam`. No login program uses this name; only the test tool `pamtester` does. **Do not change any other file in `/etc/pam.d/`.** A mistake there can lock you out of the machine.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the fault</summary>
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  sudo mkdir -p -m 755 /srv/kd-lab/faillock
+  sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
+auth       required        pam_env.so
+auth       sufficient      pam_unix.so
+auth       requisite       pam_faillock.so   preauth silent deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
+auth       [default=die]   pam_faillock.so   authfail deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
+auth       required        pam_deny.so
+account    required        pam_faillock.so   dir=/srv/kd-lab/faillock
+account    required        pam_unix.so
+EOF
+  kd_password=$(head -c 18 /dev/urandom | base64)
+  echo "kdeve:$kd_password" | sudo chpasswd
+  try() {
+    if printf '%s\n' "$1" | sudo pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1
+    then echo accepted; else echo refused; fi
+  }
+  unlock() { sudo faillock --dir /srv/kd-lab/faillock --user kdeve --reset; }
+fi
+```
+</details>
+
+The setup gives `kdeve` a random password and defines two helpers. `try PASSWORD` prints `accepted` or `refused`. `unlock` deletes the recorded failures. The right password is in `"$kd_password"`.
+
+**Goal:** Write a short test plan before you read the file: which passwords do you try, in which order, and which answer do you expect? Find the answer that differs from your plan. Then read `/etc/pam.d/kd-pam`, explain the difference line by line, and repair it.
+
+<details>
+<summary>Hint 1: what to test</summary>
+
+A lock has two sides. It must not get in the way after one mistake. And after three mistakes, it must refuse something that is accepted otherwise. What is that?
+</details>
+
+<details>
+<summary>Hint 2: how to read the file</summary>
+
+Follow the **right** password from the top. At which line does the stack end? Which lines does it never reach?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+unlock
+echo "wrong once:            $(try wrong)"
+echo "right:                 $(try "$kd_password")"
+for i in 1 2 3; do try wrong > /dev/null; done
+sudo faillock --dir /srv/kd-lab/faillock --user kdeve
+echo "right after 3 wrong:   $(try "$kd_password")"
+```
+
+The last answer should be `refused`, and it is `accepted`. The failures are recorded, but nobody asks for them in time. With the right password, `pam_unix` succeeds, and `sufficient` ends the stack in the second line. The `preauth` line, which would refuse a locked account, comes after it. So the attacker can go on until one password is right. The check for the lock must stand **before** the check of the password:
+
+```bash
+[ -e /srv/kd-lab.created ] && sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
+auth       required        pam_env.so
+auth       requisite       pam_faillock.so   preauth silent deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
+auth       sufficient      pam_unix.so
+auth       [default=die]   pam_faillock.so   authfail deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
+auth       required        pam_deny.so
+account    required        pam_faillock.so   dir=/srv/kd-lab/faillock
+account    required        pam_unix.so
+EOF
+```
+</details>
+
+<details>
+<summary>Check: open it when you have your own test plan and your repair</summary>
+
+The five answers must be `refused`, `accepted`, `accepted`, `refused`, `accepted`.
+
+```bash
+unlock
+echo "wrong once:            $(try wrong)"
+echo "right:                 $(try "$kd_password")"
+for i in 1 2; do try wrong > /dev/null; done
+echo "right after 2 wrong:   $(try "$kd_password")"
+for i in 1 2 3; do try wrong > /dev/null; done
+echo "right after 3 wrong:   $(try "$kd_password")"
+unlock
+echo "right after unlock:    $(try "$kd_password")"
+```
+
+This check does not wait for the ten minutes. Read your file once more: both `auth` lines of `pam_faillock` must still say `deny=3` and `unlock_time=600`.
+
+If every answer is `refused`, look at the reason with `sudo journalctl -t pamtester -n 5`. Often a module name has a typing error: PAM then refuses everybody. This is the mistake that locks you out on a real server.
+</details>
+
+### Task 7 (Optional): A Pod That Wants Port 80
+
+This task needs Docker, [`kind`](https://kind.sigs.k8s.io/), and `kubectl`. Without them, read the manifest and answer the questions; nothing later depends on it.
+
+A team wants to listen on port 80 in a Pod that does not run as root. Read the manifest and predict before you run it: which groups does the process have, who owns the file `/data/ok`, and which capabilities are in the **effective** set?
+
+```bash
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif ! clusters=$(kind get clusters); then
+  echo "STOP: kind cannot list its clusters. Check that kind is installed and Docker runs. Nothing was changed."
+elif grep -qx kd-perms <<< "$clusters"; then
+  echo "STOP: a cluster kd-perms exists already, and this task does not touch it."
+else
+  sudo touch /srv/kd-lab/cluster.created
+  kind create cluster --name kd-perms --wait 120s
+fi
+```
+
+```bash
+if [ ! -e /srv/kd-lab/cluster.created ]; then
+  echo "STOP: this lab has no cluster of its own. Create it first."
+else
+  kubectl --context kind-kd-perms apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -595,25 +1103,154 @@ spec:
   containers:
     - name: app
       image: busybox:1.36
-      command: ["sh", "-c", "id; touch /tmp/ok; sleep 3600"]
+      command: ["sh", "-c", "touch /data/ok; sleep 3600"]
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
         capabilities:
           drop: ["ALL"]
+          add: ["NET_BIND_SERVICE"]
       volumeMounts:
-        - name: tmp
-          mountPath: /tmp
+        - name: data
+          mountPath: /data
   volumes:
-    - name: tmp
+    - name: data
       emptyDir: {}
 EOF
-
-kubectl wait pod/users-perms-demo -n users-perms-lab --for=condition=Ready --timeout=90s
-kubectl logs users-perms-demo -n users-perms-lab
-kubectl exec users-perms-demo -n users-perms-lab -- sh -c 'id; ls -l /tmp/ok; grep NoNewPrivs /proc/1/status'
-kubectl delete namespace users-perms-lab
+  kubectl --context kind-kd-perms wait pod/users-perms-demo --for=condition=Ready --timeout=90s
+  kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data; ls -ln /data/ok; grep -E "^(CapEff|CapBnd|NoNewPrivs)" /proc/1/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start'
+fi
 ```
+
+<details>
+<summary>What you should see, and why</summary>
+
+- `id` reports user `10001`, group `10001`, and the extra group `20001` from `fsGroup`. There is no name, because the image has no account with this number; the kernel does not need one.
+- The file belongs to the group `20001`. `ls -ld /data` shows an `s`: Kubernetes prepared the volume like the shared directory of Task 3.
+- `CapEff` is zero, although the manifest adds a capability. It appears only in `CapBnd`, the bounding set, which limits and does not grant. `NoNewPrivs: 1` comes from `allowPrivilegeEscalation: false` and closes the way through a file capability.
+- The last line decides whether the Pod can use port 80. With the default settings of containerd 2.0 or later it is `0`, so every process in the Pod may use every port. The line `add:` can go.
+</details>
+
+**Goal:** The Pod must also work on a node whose runtime keeps the usual limit of 1024. Change the manifest so that the application listens on port 80 and answers `hello`, still as user `10001`, without any capability and without root. Write down the lines that you change before you open the solution.
+
+<details>
+<summary>Hint</summary>
+
+The limit is a setting of the kernel, and each Pod has its own copy of it. The section about the `securityContext` names it.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+Remove `add:`, and set the sysctl for the Pod. This application needs no volume, so the manifest is shorter:
+
+```bash
+if [ ! -e /srv/kd-lab/cluster.created ]; then
+  echo "STOP: this lab has no cluster of its own. Create it first."
+else
+  kubectl --context kind-kd-perms apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: users-perms-fixed
+spec:
+  securityContext:
+    runAsUser: 10001
+    runAsGroup: 10001
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+    sysctls:
+      - name: net.ipv4.ip_unprivileged_port_start
+        value: "80"
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do echo hello | nc -l -p 80; done"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+EOF
+  kubectl --context kind-kd-perms wait pod/users-perms-fixed --for=condition=Ready --timeout=90s
+fi
+```
+
+Ports from 80 upwards are now free for every process in this Pod, and for no process outside it.
+</details>
+
+**Check:** give your Pod the name `users-perms-fixed`. You need `hello`, the user `10001`, two capability lines with only zeros, and the limit `80`.
+
+```bash
+sleep 2
+kubectl --context kind-kd-perms exec users-perms-fixed -- sh -c 'nc 127.0.0.1 80 < /dev/null; id -u; grep -E "^(CapEff|CapBnd)" /proc/1/status; echo "limit $(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)"'
+```
+
+If the Pod does not start, read the last lines of `kubectl --context kind-kd-perms describe pod users-perms-fixed`. If `CapBnd` is not zero, a capability is still in the manifest.
+
+Remove the cluster of this task. Clean Up does the same if you stop before this point:
+
+```bash
+if [ -e /srv/kd-lab/cluster.created ]; then
+  kind delete cluster --name kd-perms && sudo rm /srv/kd-lab/cluster.created
+else
+  echo "nothing to delete: this lab has no cluster"
+fi
+```
+
+### Clean Up
+
+This removes what the setup created, and nothing else. The setup had checked that none of these names existed before. You can run it again at any time, also after an interruption:
+
+```bash
+kd_leftovers() {
+  getent passwd kdamy kdben kdsvc kdeve
+  getent group kdteam kdreports kdamy kdben kdsvc kdeve
+  sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null
+  systemctl list-units --all --plain --no-legend kd-report.service
+}
+if [ -e /srv/kd-lab.created ]; then
+  sudo rm -f /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam
+  sudo systemctl stop kd-report.service 2>/dev/null
+  sudo systemctl reset-failed kd-report.service 2>/dev/null
+  for u in kdamy kdben kdsvc kdeve; do
+    if getent passwd "$u" > /dev/null; then sudo userdel "$u"; fi
+  done
+  for g in kdteam kdreports kdamy kdben kdsvc kdeve; do
+    if getent group "$g" > /dev/null; then sudo groupdel "$g"; fi
+  done
+  if [ -e /srv/kd-lab/cluster.created ]; then
+    kind delete cluster --name kd-perms && sudo rm /srv/kd-lab/cluster.created
+  fi
+  if [ ! -e /srv/kd-lab/cluster.created ]; then sudo rm -rf /srv/kd-lab; fi
+  left=$(kd_leftovers)
+  if [ -z "$left" ]; then
+    sudo rm /srv/kd-lab.created
+    echo "clean-up complete"
+  else
+    echo "still there:"
+    echo "$left"
+  fi
+else
+  echo "nothing to clean: the setup of this lab did not run here"
+fi
+```
+
+If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user. End it and run the block again. If only the directory is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
+
+### Success Criteria
+
+- [ ] Proved with two contradicting outputs why `kd-report` failed, and repaired it without touching a file, a directory, or a group
+- [ ] Named the refusing rule and its evidence for each of the three files, and kept `kdeve` out
+- [ ] Gave a reason for owner, group, mode, and ACL of the shared directory, and passed every line of `check_share`
+- [ ] Gave `kdsvc` one right without root, in an order that kept the capability, and kept `kdeve` out
+- [ ] Named two dangers of the wide `sudo` rule, and replaced it with a rule that allows only the restart
+- [ ] Found the fault of the login lock with a test plan of your own, and explained it line by line
+- [ ] *(Optional)* Compared your prediction for the Pod with its real capability sets, and changed the manifest so that port 80 works without any capability
+- [ ] Ran the clean-up until it printed `clean-up complete`
+
+**Transfer:** Choose a directory on a machine that you look after, for example the data directory of a database. Write one sentence that names who may do what, by which rule, and which account must be refused. Then test both halves of the sentence.
 
 ## Next Module
 
@@ -621,30 +1258,43 @@ kubectl delete namespace users-perms-lab
 
 ## Sources
 
-- [Linux kernel: Credentials in Linux](https://docs.kernel.org/security/credentials.html) - kernel model for subjects, objects, subjective context, objective context, DAC, ACLs, MAC, task credentials, and capability sets.
+- [man7: credentials(7)](https://man7.org/linux/man-pages/man7/credentials.7.html) - the numbers that a process carries, and how children inherit them.
+- [man7: path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html) - search permission on directories, the three classes, and the capabilities that override them.
+- [man7: inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html) - mode bits, setgid directories, and the sticky bit.
+- [man7: proc_pid_status(5)](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html) - `Uid`, `Gid`, and `Groups` of a running process.
+- [man7: usermod(8)](https://man7.org/linux/man-pages/man8/usermod.8.html) - group lists with and without `-a`, and which files follow a changed UID.
+- [man7: execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html) - setuid programs, and why the bit has no effect on scripts.
+- [man7: setfacl(1)](https://man7.org/linux/man-pages/man1/setfacl.1.html) - ACL entries, default entries, and the capital `X`.
+- [man7: systemd.exec(5)](https://man7.org/linux/man-pages/man5/systemd.exec.5.html) - restrictions that a service has and your shell does not.
 - [Linux kernel: Linux Security Modules](https://docs.kernel.org/security/lsm.html) - kernel hook framework for access-control modules such as SELinux and AppArmor.
-- [Linux kernel: Idmappings](https://docs.kernel.org/filesystems/idmappings.html) - kernel explanation of user ID and group ID mappings used for ownership and permission checks.
 - [man7: passwd(5)](https://man7.org/linux/man-pages/man5/passwd.5.html) - `/etc/passwd` fields, UID `0`, and shadow password relationship.
 - [man7: shadow(5)](https://man7.org/linux/man-pages/man5/shadow.5.html) - `/etc/shadow` password hash and aging fields and readability requirements.
 - [man7: group(5)](https://man7.org/linux/man-pages/man5/group.5.html) - `/etc/group` format, numeric GID, and member list fields.
 - [man7: nsswitch.conf(5)](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html) - NSS database source order and lookup behavior for passwd, group, shadow, and initgroups.
-- [Ubuntu Server: User management](https://ubuntu.com/server/docs/how-to/security/user-management/) - Ubuntu account management, sudo group behavior, UID ranges, and NSS notes.
+- [Ubuntu Server: User management](https://documentation.ubuntu.com/server/how-to/security/user-management/) - account tools, locked passwords, and SSH keys that still work.
 - [Ubuntu Server: Introduction to SSSD](https://documentation.ubuntu.com/server/explanation/intro-to/sssd/) - SSSD integration with PAM and NSS for remote identity providers and caching.
-- [RHEL 9: Configuring basic system settings](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_basic_system_settings/index) - RHEL user and group management examples, supplementary groups, and ownership notes.
+- [Docker: Linux post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/) - why membership in the group `docker` equals root.
 - [man7: chmod(2)](https://man7.org/linux/man-pages/man2/chmod.2.html) - chmod errors, owner checks, path search permission, and `CAP_FOWNER`.
 - [man7: umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html) - process file mode creation mask and interaction with default ACLs.
 - [man7: acl(5)](https://man7.org/linux/man-pages/man5/acl.5.html) - POSIX ACL entries, masks, default ACLs, and access check algorithm.
 - [man7: capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html) - Linux capability model, root privilege split, and capability meanings.
 - [man7: user_namespaces(7)](https://man7.org/linux/man-pages/man7/user_namespaces.7.html) - UID/GID differences inside and outside user namespaces and scoped capabilities.
-- [man7: sudoers(5)](https://www.man7.org/linux/man-pages/man5/sudoers.5.html) - sudoers policy syntax, defaults, environment handling, and event logging behavior.
-- [man7: auditd(8)](https://man7.org/linux/man-pages/man8/auditd.8.html) - Linux Audit userspace daemon, rules, auditctl, ausearch, and audit log responsibilities.
+- [man7: sudoers(5)](https://man7.org/linux/man-pages/man5/sudoers.5.html) - commands and arguments in a rule, wildcards, shell escapes, and file names that are skipped.
+- [sudo-rs: differences from the original sudo](https://github.com/trifectatechfoundation/sudo-rs) - settings that the new implementation does not support.
+- [man7: audit.rules(7)](https://man7.org/linux/man-pages/man7/audit.rules.7.html) - file system rules, and the deprecated short form `-w`.
 - [man7: login.defs(5)](https://man7.org/linux/man-pages/man5/login.defs.5.html) - shadow suite defaults including UID/GID ranges, password policy, home mode, and login settings.
 - [man7: PAM(8)](https://man7.org/linux/man-pages/man8/pam.8.html) - Linux-PAM service configuration and auth/account/password/session management groups.
 - [man7: pam.d(5)](https://man7.org/linux/man-pages/man5/pam.d.5.html) - PAM service file syntax, management groups, and control flag behavior.
 - [man7: pam_permit(8)](https://man7.org/linux/man-pages/man8/pam_permit.8.html) - PAM module that always returns success and is unsafe before real authentication checks.
-- [man7: pam_faillock(8)](https://man7.org/linux/man-pages/man8/pam_faillock.8.html) - PAM module for recording authentication failures and enforcing temporary lockouts.
-- [man7: limits.conf(5)](https://man7.org/linux/man-pages/man5/limits.conf.5.html) - `pam_limits` syntax for login-session resource limits and `nonewprivs`.
+- [man7: pam_faillock(8)](https://man7.org/linux/man-pages/man8/pam_faillock.8.html) - counting failures, with two complete example stacks.
+- [Linux-PAM 1.5.3: pam_faillock.c](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c) - the return values of `preauth`, `authfail`, and `authsucc`.
+- [man7: limits.conf(5)](https://man7.org/linux/man-pages/man5/limits.conf.5.html) and [pam_limits(8)](https://man7.org/linux/man-pages/man8/pam_limits.8.html) - limits for sessions that go through PAM.
+- [man7: chown(2)](https://man7.org/linux/man-pages/man2/chown.2.html) - why a change of owner or group removes file capabilities.
 - [man7: PR_SET_NO_NEW_PRIVS](https://man7.org/linux/man-pages/man2/PR_SET_NO_NEW_PRIVS.2const.html) - kernel `no_new_privs` behavior across `execve`, fork, and clone.
-- [Kubernetes v1.35: Configure a Security Context](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/) - `runAsUser`, `runAsGroup`, `fsGroup`, capabilities, `allowPrivilegeEscalation`, and read-only root filesystem behavior.
-- [Kubernetes v1.35: Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/) - Baseline and Restricted controls for non-root users, privilege escalation, seccomp, and capability drops.
-- [RHEL 9: Building, running, and managing containers](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/building_running_and_managing_containers/index) - rootless Podman setup, `/etc/subuid`, `/etc/subgid`, and rootless container limitations.
+- [Kubernetes: Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) - the fields of the `securityContext`, and volumes on which `fsGroupChangePolicy` has no effect.
+- [Kubernetes: Using sysctls](https://kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/) - the safe sysctl for low ports.
+- [Kubernetes: User Namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/) - `hostUsers: false`, its state, and its requirements.
+- [Kubernetes enhancement 2763: ambient capabilities](https://github.com/kubernetes/enhancements/blob/master/keps/sig-security/2763-ambient-capabilities/README.md) - why an added capability does not reach a process with a UID other than 0.
+- [containerd: CRI plugin configuration](https://github.com/containerd/containerd/blob/main/docs/cri/config.md) - the default for unprivileged ports since version 2.0.
+- [Kubernetes: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) - the policy levels Baseline and Restricted.
+- [Podman: podman-unshare(1)](https://docs.podman.io/en/latest/markdown/podman-unshare.1.html) - work with files in the numbers of the container.
