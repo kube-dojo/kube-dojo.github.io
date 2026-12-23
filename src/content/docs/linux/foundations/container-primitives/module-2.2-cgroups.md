@@ -117,7 +117,7 @@ Two properties of the tree cause most surprises:
 <details>
 <summary>Check your prediction</summary>
 
-Yes, as long as the program runs. It got its cgroup when it was created, and it stays there until somebody moves it. A process that cannot write to the cgroup files cannot leave on its own. This is an important difference to a limit set by the shell for itself: with cgroups, a program cannot escape by starting children or by losing its parent. That is why systemd can stop a service completely, with all processes that it ever started.
+Yes, as long as the program runs. It got its cgroup when it was created, and it stays there until somebody moves it. A process that cannot write to the cgroup files cannot leave on its own. This differs from `ulimit` in the shell, which limits each process separately: ten children may then use ten times as much. A cgroup limits the sum. The program cannot escape by starting children or by losing its parent. That is why systemd can stop a service completely, with all processes that it ever started.
 </details>
 
 ## 2. Version 1 and Version 2
@@ -382,24 +382,26 @@ A weight, lower than the one of the web server. At night the job has no competit
 
 `pids.max` limits the number of processes and threads in a group. Its purpose is to contain programs that start more and more processes until the machine cannot start any. When the group is full, the system calls that create a process or thread [fail with `EAGAIN`](https://docs.kernel.org/admin-guide/cgroup-v2.html#pid-interface-files). Everything that already runs continues.
 
-Here, Bash tries to start six background processes in a group that may hold five, including Bash itself:
+Here, a program tries to start six threads in a group that may hold five tasks. Its own main thread counts as the first one:
 
 ```bash
-sudo systemd-run --wait --pipe --collect -p TasksMax=5 bash -c '
-  for i in 1 2 3 4 5 6; do sleep 3 & done
-  wait
-  cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
-  cat pids.max pids.events'
+sudo systemd-run --wait --pipe --collect -p TasksMax=5 python3 -c '
+import threading, time
+try:
+    for n in range(6):
+        threading.Thread(target=time.sleep, args=(1,)).start()
+except RuntimeError as error:
+    print(n, "threads started, then:", error)
+group = open("/proc/self/cgroup").read().strip().split("::")[1]
+print(open("/sys/fs/cgroup" + group + "/pids.events").read())'
 ```
 
 ```text
-/usr/bin/bash: fork: retry: Resource temporarily unavailable
-/usr/bin/bash: fork: retry: Resource temporarily unavailable
-5
-max 2
+4 threads started, then: can't start new thread
+max 1
 ```
 
-`Resource temporarily unavailable` is the text of `EAGAIN`. Bash tries again, and it succeeds as soon as older processes have ended. Many programs do not try again. They exit, or they continue without a worker that they need, and their message often speaks about memory or "resources" in general. The proof is in `pids.events`: the line `max` counts how often the limit refused something.
+The message names no reason, and that is typical. Other programs print `Resource temporarily unavailable`, which is the text of `EAGAIN`. Some exit, some try again, and some continue without a worker that they need. The proof is in `pids.events`: the line `max` counts how often the limit refused something.
 
 The same error can come from other limits, such as the [limit on processes for each user](https://man7.org/linux/man-pages/man2/fork.2.html). If `max` stays at 0 in the group and in its parents, look there.
 
@@ -734,6 +736,7 @@ The output has this form. Values of other files depend on your machine:
     pids.max = max
 /cglab.slice
     memory.max = max
+    cpu.max = max 100000
     pids.max = max
 ```
 
@@ -759,11 +762,20 @@ If `oom_memcg` ends in `cglab-team.slice`, you have proved which directory decid
 
 Each of three programs handles 200 MB. Each runs in a group of its own that may use 64 MB of memory and no swap:
 
-- **A** writes a file of 200 MB to the disk.
+- **A** reads a file of 200 MB from the disk.
 - **B** keeps 200 MB of data in its memory.
 - **C** writes a file of 200 MB to `/dev/shm`.
 
-**Goal:** Write down for each program whether it survives, and why. Then run all three. This function starts a command with the limits:
+First create the file for A. The kernel keeps new files in memory, so the second and third command write it to the disk and drop the copy. `fincore` shows how much of a file is in memory; the column `RES` must be 0:
+
+```bash
+head -c 200M /dev/zero > big.bin
+sync big.bin
+dd if=big.bin iflag=nocache count=0 status=none
+fincore big.bin
+```
+
+This function starts a command with the limits:
 
 ```bash
 limited() {
@@ -772,7 +784,7 @@ limited() {
 }
 ```
 
-For A and C you can use `dd if=/dev/zero of=FILE bs=1M count=200 status=none`. Use the file names `"$CGLAB/big.bin"` and `/dev/shm/cglab.bin`, because the clean-up removes these two.
+**Goal:** Write down for each program whether it survives, and why. Then run all three with `limited`. For A, `sha1sum` reads a whole file. For C, use `dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none`; the clean-up removes this file.
 
 <details>
 <summary>Hint</summary>
@@ -786,28 +798,29 @@ Do not ask how much a program handles. Ask what the kernel can take back when th
 A survives, B and C do not:
 
 ```bash
-limited dd if=/dev/zero of="$CGLAB/big.bin" bs=1M count=200 status=none
+limited sha1sum "$CGLAB/big.bin"
 limited python3 -c 'data = b"x" * (200 << 20)'
 limited dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none
 ```
 
-A finishes with `success`, and its `Memory peak` is not above 64 MB. B and C end with `oom-kill`.
+A finishes with `success`. B and C end with `oom-kill`.
 
-A also fills its group, but with file cache. The kernel writes the data to the disk and drops it from memory, again and again. B holds `anon` memory, and without swap there is no other place for it. C looks like A, with the same program and only another path. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
+A fills its group too, but with file cache. Each page is an exact copy of data on the disk, so the kernel can drop it and use the space for the next one. B holds `anon` memory, and without swap there is no other place for it. C only writes a file, which sounds as harmless as A. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
 </details>
 
-**Check:** prove that A really reached its limit and that the kernel made room. Write the file again and read the counters before the group disappears:
+**Check:** prove that A really reached its limit and that the kernel made room. Read the file again, and read the counters before the group disappears:
 
 ```bash
+dd if="$CGLAB/big.bin" iflag=nocache count=0 status=none
 limited bash -c '
-  dd if=/dev/zero of="$0" bs=1M count=200 status=none
+  sha1sum "$0"
   cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
   grep -E "^(max|oom_kill) " memory.events
   grep -E "^(anon|file|shmem) " memory.stat' "$CGLAB/big.bin"
 rm -f /dev/shm/cglab.bin
 ```
 
-`max` must be above 0: so often the group was about to cross the limit. `oom_kill` must be 0. `file` is far larger than `anon`. If `max` is 0, the function did not set the limit; define it again. On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
+`max` must be above 0: so often the group was about to cross the limit. `oom_kill` must be 0. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: run `fincore big.bin`, and define the function again. On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
 
 ### Task 3: The Same 25 Percent, Twice
 
@@ -1093,13 +1106,13 @@ sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec python3 -c 'data = b\"
 grep '^oom_kill ' "$RAW/batch/memory.events"
 ```
 
-You must see `Killed` and a counter above 0. If the program finishes quietly, your machine has swap: the group may move its memory there. Write `0` to `memory.swap.max` of the group and try again. If `memory.max` does not exist, the controller is not switched on in `$RAW`.
+You must see `Killed` and a counter above 0. If the program finishes quietly, your machine has swap: the group may move its memory there. Write `0` to `memory.swap.max` of the group and try again. If `memory.max` does not exist, the controller is not switched on in `$RAW`. If the kernel answered `Operation not supported`, you switched on `+pids` alone while the process was still in `$RAW`. That puts the group into another mode, which cannot hand out memory. Stop the service with `sudo systemctl stop cglab-raw.service` and start the task again.
 
 Why did you not create the group directly below `/sys/fs/cgroup`? The kernel would allow it. But that directory belongs to systemd, which would not know your group and could change the settings that it depends on. `Delegate=yes` is the agreement that systemd leaves everything below `$RAW` alone.
 
 ### Task 6: Decide for Three Containers
 
-No commands this time. The node of these three containers has 16 GB of memory. The profiles are invented for this exercise, and they were taken during an ordinary busy hour:
+The decision needs no commands. The node of these three containers has 16 GB of memory. The profiles are invented for this exercise, and they were taken during an ordinary busy hour:
 
 ```text
                           api            report          cache
@@ -1112,7 +1125,7 @@ memory.stat: anon         190Mi          110Mi           3.0Gi
 memory.stat: file         12Mi           385Mi           40Mi
 memory.stat: shmem        0              0               0
 memory.events: oom_kill   0              0               0
-restarts this week        0              0               2 (last: Evicted)
+Pods lost this week       0              0               2 (last: Evicted)
 container image size      90 MB          1.2 GB          40 MB
 ```
 
@@ -1133,7 +1146,7 @@ Take the three words from section 1 and test each container for all of them: kil
 
 **report: healthy.** `memory.current` is 98 % of the limit, and this looks alarming. But 385Mi of it is file cache of a disk, as `shmem` is 0, and the kernel can drop it. Only 110Mi is data of the program. Nothing was killed. An alarm on `memory.current` would wake somebody up for nothing. Raising the limit would only give it a larger cache.
 
-**cache: in danger from the node.** It uses three times its request, and its last restart was an eviction. Its own limit is far away, so `oom_kill` is 0, and a higher limit would not help. The scheduler reserved 1Gi for a container that needs 3Gi. Raise the request to the real use plus a reserve, or configure the cache to be smaller.
+**cache: in danger from the node.** It uses three times its request, and the last Pod was evicted. Its own limit is far away, so `oom_kill` is 0, and a higher limit would not help. The scheduler reserved 1Gi for a container that needs 3Gi. Raise the request to the real use plus a reserve, or configure the cache to be smaller.
 
 The size of the image has nothing to do with these limits: it is disk space, not memory. No line tells you about `pids.max`, so you cannot exclude that a process was refused. That is worth writing down as well.
 </details>
@@ -1169,8 +1182,11 @@ esac
 
 ```bash
 systemctl list-units --all --no-legend 'cglab*'
-[ ! -e /sys/fs/cgroup/cglab.slice ] && [ ! -e "$CGLAB" ] && echo "clean"
+[ ! -e /sys/fs/cgroup/cglab.slice ] && [ ! -e /dev/shm/cglab.bin ] &&
+  ! ls -d /var/tmp/cgroup-lab.* 2>/dev/null && echo "clean"
 ```
+
+If the word `clean` is missing, the output names what is left: a unit, or a directory of an earlier attempt.
 
 ### Success Criteria
 
