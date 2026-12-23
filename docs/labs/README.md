@@ -51,6 +51,7 @@ of proof:
   - Linux Container Primitives 2.1, Linux Namespaces (`proofs/linux-2.1-namespaces.json`, [PR #4910 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4910/checks))
   - Linux Container Primitives 2.2, Control Groups (`proofs/linux-2.2-cgroups.json`, [PR #4908 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4908/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
+  - Linux System Essentials 1.3, Filesystem Hierarchy (`proofs/linux-1.3-filesystem-hierarchy.json`, [PR #4878 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4878/checks))
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))
   - CKNE 1.2, kube-proxy Replacement, CoreDNS, Endpoint Availability and Gateway API (`proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, [PR #4802 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4802/checks))
   - CKNE 2.1, Optimizing LLM Traffic (`proofs/ckne-2.1-llm-traffic-routing.json`, [PR #4828 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4828/checks))
