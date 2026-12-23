@@ -46,6 +46,7 @@ of proof:
   - Linux Everyday Use 0.3, Process & Resource Survival Guide (`proofs/linux-0.3-processes-resources.json`, [PR #4862 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4862/checks))
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
   - Linux System Essentials 1.1, Kernel & Architecture (`proofs/linux-1.1-kernel-architecture.json`, [PR #4875 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4875/checks))
+  - Linux System Essentials 1.2, Processes & systemd (`proofs/linux-1.2-processes-systemd.json`, [PR #4909 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4909/checks))
   - Linux Container Primitives 2.1, Linux Namespaces (`proofs/linux-2.1-namespaces.json`, [PR #4910 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4910/checks))
   - Linux Container Primitives 2.2, Control Groups (`proofs/linux-2.2-cgroups.json`, [PR #4908 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4908/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
