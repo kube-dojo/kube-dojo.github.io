@@ -50,3 +50,28 @@ Idle work is the same as on the live site. No page loads the data files yet, so 
 | Lab lists | 6 | 1,434 (`k8s`, 88 labs) | 2,304 | 870 |
 
 The largest English part file is AI History with 2,216 bytes.
+
+## Card 1b, second half (`#4835`): lab banner and Daily Dojo lists
+
+Added by the preview with the lab banner, the first half included, measured in run [51286564536](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51286564536) on 23 December 2026 (merge `dbfa3106d`, flag off and flag on):
+
+| Page | HTML | CSS | JavaScript | Data | Total | Limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Home, English and Ukrainian | 0 | 0 | 0 | 0 | 0 | 25,600 |
+| Track | 0 | 514 | 0 | 0 | 514 | 25,600 |
+| Part | 320 | 514 | 0 | 0 | 834 | 25,600 |
+| Part, Ukrainian | 304 | 514 | 0 | 0 | 818 | 25,600 |
+| Lesson with a lab | 1,091 | 514 | 0 | 0 | 1,605 | 25,600 |
+| Progress | 0 | 514 | 0 | 0 | 514 | 25,600 |
+| Daily Dojo | 0 | 0 | 0 | 0 | 0 | 25,600 |
+
+The banner's script is part of the page itself: 847 bytes on a lesson with a lab, against the limit of 15,360 for script and data. Idle work is the same as on the live site.
+
+The Daily Dojo lists, one file per track in `study-data/daily/` (run [51286551115](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51286551115)). No page loads them yet, so they add nothing to a page. `tests/design-daily-manifest.test.ts` fails when a file is over the limit.
+
+| File | Packs | Units | Size | Limit | Room left |
+|---|---:|---:|---:|---:|---:|
+| `daily/k8s.json` | 3 | 20 | 381 | 3,584 | 3,203 |
+| `daily/prerequisites.json` | 43 | 210 | 3,340 | 3,584 | 244 |
+
+A new pack adds roughly 70 to 80 bytes, so the `prerequisites` list has room for about three more.
