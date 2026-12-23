@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "9e47e9ba234023cf6a79f78f5698a541468cce44659a8538e561640c04287ea7",
+  "page_sha256": "06b4b471e94511625203f4aef6af50208ad0adcba32e19a1a48b49eff85e236a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -214,14 +214,13 @@
       "statements": 3,
       "run": "required",
       "verify": [
-        "for v in new old; do\n  # On failure, show what the web server is doing at that moment.\n  sed 's|^  return 1$|  p=$(pgrep -n -f \"http.server --bind $1 \" \\|\\| true); echo \"DIAG address $1 pid ${p:-none}\" >\\&2; if [ -n \"$p\" ]; then grep State \"/proc/$p/status\" >\\&2; echo \"wchan $(cat \"/proc/$p/wchan\")\" >\\&2; cat \"/proc/$p/syscall\" >\\&2; ls -l \"/proc/$p/fd\" >\\&2; fi; on server ss -uanp >\\&2; on server ss -tlnp >\\&2; on server ip -br address >\\&2; uptime >\\&2; return 1|' \"$LAB/netlab\" > \"$LAB/netlab-$v\"\n  sed \"s|\\\"\\$LAB/netlab\\\"|\\\"\\$LAB/netlab-$v\\\"|\" \"$LAB/break-services\" > \"$LAB/break-$v\"\n  chmod 755 \"$LAB/netlab-$v\" \"$LAB/break-$v\"\ndone\nsed -i '/hosts: files. > .*-server/d' \"$LAB/netlab-old\"\necho \"variants differ in: $(diff \"$LAB/netlab-new\" \"$LAB/netlab-old\" | grep -c '^[<>]') line; DIAG in both: $(grep -c DIAG \"$LAB/netlab-new\") $(grep -c DIAG \"$LAB/netlab-old\")\"\nfor v in old new; do\n  failed=0; slow=0; slowest=0\n  for i in $(seq 110); do\n    start=$(date +%s%N)\n    sudo \"$LAB/break-$v\" 2> \"$LAB/err.txt\" || { failed=$((failed + 1)); echo \"== $v run $i failed\"; cat \"$LAB/err.txt\"; }\n    took=$((($(date +%s%N) - start) / 1000000))\n    [ \"$took\" -lt 2000 ] || { slow=$((slow + 1)); echo \"== $v run $i took $took ms\"; }\n    [ \"$took\" -le \"$slowest\" ] || slowest=$took\n  done\n  echo \"RESULT $v: runs 110, failed $failed, slower than 2 s: $slow, slowest $slowest ms\"\ndone\n",
         "sudo \"$LAB/break-services\" && test \"$(node2 nft list table ip filter | grep -c 'dport 8080 drop')\" = 1 && test \"$(server nft list table ip filter | grep -c 'icmp drop')\" = 1 && test \"$(server ip rule show | grep -c '^14[1-4]:')\" = 4 && test \"$(server ss -Htln 'src 127.0.0.1 and sport = :8080' | wc -l)\" = 1 && test \"$(server ss -Htln 'sport = :8080' | wc -l)\" = 5"
       ]
     },
     {
       "n": 18,
       "heading": "Task 5: Four Broken Services",
-      "line": 1161,
+      "line": 1163,
       "lang": "bash",
       "sha256": "c56fc437ce97200edbc9301a125fac9f8349e64bbcdca3be730c445c01b5002b",
       "statements": 2,
@@ -233,7 +232,7 @@
     {
       "n": 19,
       "heading": "Task 5: Four Broken Services",
-      "line": 1201,
+      "line": 1203,
       "lang": "bash",
       "sha256": "744e89ca4867db51e6e1e31c7daf91b423d9d33dbabe5c73b7b737d55ecb8780",
       "statements": 10,
@@ -255,7 +254,7 @@
     {
       "n": 20,
       "heading": "Task 5: Four Broken Services",
-      "line": 1241,
+      "line": 1243,
       "lang": "bash",
       "sha256": "b160084a2ff96bf2830af7c3f2ef32458697a47f9653ac4f09750421bdbdf350",
       "statements": 11,
@@ -267,7 +266,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Broken Services",
-      "line": 1269,
+      "line": 1271,
       "lang": "bash",
       "sha256": "9e69aa19fd8deb5c42b517ca9df187a7fd0e57e02d19c60901b5d47533111f9b",
       "statements": 1,
@@ -279,7 +278,7 @@
     {
       "n": 22,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1288,
+      "line": 1290,
       "lang": "bash",
       "sha256": "2183a6728154e944bcdd61641449eb7725133a7560201bdfa9d8f15a9cbf3b29",
       "statements": 1,
@@ -288,7 +287,7 @@
     {
       "n": 23,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1317,
+      "line": 1319,
       "lang": "bash",
       "sha256": "1c7b8dcbf5d05e7592518541b1c853f51fcaaea371439fedcc8a1c1482faf0d6",
       "statements": 5,
@@ -304,7 +303,7 @@
     {
       "n": 24,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1329,
+      "line": 1331,
       "lang": "bash",
       "sha256": "9df6c7808bf9fc2c98cb1b97f10d337eef7b58d1054adb66e0a957447d8da46d",
       "statements": 2,
@@ -316,7 +315,7 @@
     {
       "n": 25,
       "heading": "Clean Up",
-      "line": 1340,
+      "line": 1342,
       "lang": "bash",
       "sha256": "03b124070dd1f797ebcdd73bdaf1e9a869ce3d430c0453f8f5d92f7473ed3dce",
       "statements": 3,

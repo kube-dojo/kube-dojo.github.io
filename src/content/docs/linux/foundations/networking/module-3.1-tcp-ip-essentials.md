@@ -1153,6 +1153,8 @@ EOF
 chmod 755 "$LAB/break-services"
 sudo "$LAB/break-services"
 ```
+
+If the script stops with `no listener on ...`, a web server did not start in time. Run the last line again: it begins with a fresh network.
 </details>
 
 See the symptoms. Each Service must be able to deliver a small file and a large one:
