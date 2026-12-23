@@ -1720,7 +1720,7 @@ svclab_rule=$(svclab_weights | grep -nE '(^| )PathPrefix/ ' | cut -d: -f1) && [[
 
 </details>
 
-**Check your work.** The block changes nothing. It waits until `catalog` answers for the first time, prints the route's conditions, and counts 100 requests by Service. Open it once you have changed the route.
+**Check your work.** The block changes nothing. It checks up to 30 times until `catalog` answers for the first time, then prints the route's conditions and counts 100 requests by Service. Open it once you have changed the route.
 
 <details>
 <summary>Check block</summary>
