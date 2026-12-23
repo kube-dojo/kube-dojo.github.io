@@ -1,0 +1,240 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
+  "page_sha256": "fca402862a4462ff52ec4c276df454cb1b18cfaaf0705b07ab95d27573f39bba",
+  "section": "## Hands-On Practice",
+  "timeout_seconds": 420,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Read a Unit You Did Not Write",
+      "line": 578,
+      "lang": "bash",
+      "sha256": "f2c932721c82b9395888cbb9333296721c1812f6cfd777d75a4ad6d75011ce3c",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "WantedBy=multi-user.target",
+        "Type=simple",
+        "Restart=on-failure"
+      ],
+      "verify": [
+        "systemctl list-dependencies --reverse --plain cron.service | grep -qx ' *multi-user.target'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 2: Configure a Service",
+      "line": 597,
+      "lang": "bash",
+      "sha256": "6edccfe84ebdd5f57e2e7bec70f5a3af81e951d16befaef3c028c02dcb1b4491",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "test ! -e /srv/dojo-web",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\""
+      ],
+      "expect_output": [
+        "hello from dojo-web"
+      ],
+      "verify": [
+        "test \"$(cat /srv/dojo-web/index.html)\" = \"hello from dojo-web\"",
+        "test -e /srv/dojo-web/.kubedojo-0.4"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Configure a Service",
+      "line": 618,
+      "lang": "text",
+      "sha256": "5622f0d779b1c80db61a577bdb00694e943e0592b2c118df2b95a698f5ebd374",
+      "run": "skip",
+      "reason": "Not a command to type: it is the ExecStart= value that the learner's unit file must contain. The next block installs it and the block after that proves that it serves the page."
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Configure a Service",
+      "line": 639,
+      "lang": "bash",
+      "sha256": "95f9a146dc66403e3b59674c762869bcd1eca97cdf683f10e1f6b7c268bc082b",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -s /etc/systemd/system/dojo-web.service"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Configure a Service",
+      "line": 671,
+      "lang": "bash",
+      "sha256": "122d4c83cf4bcfefe0eb18b45d0de143f594eea167e837bedd39866aa20550b7",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "enabled",
+        "hello from dojo-web"
+      ],
+      "verify": [
+        "systemctl is-active --quiet dojo-web.service",
+        "systemctl is-enabled --quiet dojo-web.service",
+        "test \"$(systemctl show -p StartLimitBurst --value dojo-web.service)\" = 3",
+        "test \"$(systemctl show -p StartLimitIntervalUSec --value dojo-web.service)\" = 1min",
+        "test -z \"$(systemd-analyze verify /etc/systemd/system/dojo-web.service 2>&1)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Configure a Service",
+      "line": 683,
+      "lang": "bash",
+      "sha256": "96aa3c33189f2cbd287e4ca0e345d900bd807f7f2990e48a430b1c267561b6fa",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "\"_SYSTEMD_UNIT\":\"dojo-web.service\"",
+        "\"_SYSTEMD_UNIT\":\"init.scope\"",
+        "Started dojo-web.service"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Kill It, Then Stop It",
+      "line": 699,
+      "lang": "bash",
+      "sha256": "0c0e7813dd4abe203824b5198e0f9249ee60aad1fb7cb6a35e29a818aa4b56bb",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "NRestarts=0",
+        "NRestarts=1"
+      ],
+      "verify": [
+        "systemctl is-active --quiet dojo-web.service"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Kill It, Then Stop It",
+      "line": 709,
+      "lang": "bash",
+      "sha256": "a52146d932a62530201395507e187b46f8e0b28ce454e342b6780acafd4c7276",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "inactive"
+          ]
+        }
+      ],
+      "verify": [
+        "systemctl is-active --quiet dojo-web.service"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Diagnose an Unknown Fault",
+      "line": 728,
+      "lang": "bash",
+      "sha256": "50fc1296b7af02e76dd08b2598b442eb8a1a7338bf250f29dc70b44fb2d94d9d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "The fault was set at "
+      ],
+      "verify": [
+        "systemctl is-failed --quiet dojo-web.service"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Diagnose an Unknown Fault",
+      "line": 761,
+      "lang": "bash",
+      "sha256": "bbc91bcfa4eeb9aed015c7d9d7558081a0d8e9c5289cca06952c6372882bc03a",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "failed"
+          ]
+        }
+      ],
+      "expect_output": [
+        "Start request repeated too quickly",
+        "NRestarts=3"
+      ],
+      "verify": [
+        "sudo journalctl --no-pager -u dojo-web.service --since \"$fault_time\" | grep -Eq 'Address already in use|status=203/EXEC|Control process exited, code=exited, status=1/FAILURE'",
+        "! sudo journalctl --no-pager -u dojo-web.service --since \"$fault_time\" | grep -q 'status=9/KILL'"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Diagnose an Unknown Fault",
+      "line": 788,
+      "lang": "bash",
+      "sha256": "db7d3aa0daf0c00245afc81d23a50390f88020ffbb78217e1eb27ae367cdf537",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "hello from dojo-web"
+      ],
+      "verify": [
+        "systemctl is-active --quiet dojo-web.service",
+        "! systemctl is-active --quiet dojo-other.service",
+        "test ! -e /etc/systemd/system/dojo-web.service.d",
+        "test -r /srv/dojo-web/index.html"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
+      "line": 824,
+      "lang": "bash",
+      "sha256": "56308c7cef398178242f5b7e7b2f2381c26060c8e06a39a944f73fb40fab0506",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service --since \"$probe_time\")\" = \"$(printf 'probe-start\\nactive\\nprobe-ok')\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value service-log-probe.service | xargs)\" = \"not-found inactive\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Will the Evidence Survive a Reboot?",
+      "line": 843,
+      "lang": "bash",
+      "sha256": "4c3692ab6f24244201b85e2d930dfc95eaf1e2452c2819a857b14b63ee66db60",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Archived and active journals take up",
+        "Storage=",
+        "/var/log/journal"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Clean Up",
+      "line": 870,
+      "lang": "bash",
+      "sha256": "e8630d4bdc7b33a1266b30043376f4c2ecb0770ac8afe3a45b11f5899c8ee206",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test ! -e /etc/systemd/system/dojo-web.service",
+        "test ! -e /etc/systemd/system/dojo-web.service.d",
+        "test ! -e /srv/dojo-web",
+        "test -z \"$(ss -Hltn 'sport = :8088')\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\""
+      ]
+    }
+  ]
+}
