@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.5-networking-tools.md",
-  "page_sha256": "9f8a7ec30e66bd41f0b3b6e3af0989b256867b8ba46b0c808e12d8e97d31832a",
+  "page_sha256": "77f599d042c49febcdd21b78dba45319bec247f7f0f8db34b6d522d65eb26e1f",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 420,
   "blocks": [
     {
       "n": 1,
@@ -388,17 +388,8 @@
     },
     {
       "n": 25,
-      "heading": "Temporary probe (removed before review)",
-      "line": 1018,
-      "lang": "bash",
-      "sha256": "66ba12d4f7f97c56962d7e8446148ec83d986bcd09a262dc25e546597103e16c",
-      "statements": 10,
-      "run": "required"
-    },
-    {
-      "n": 26,
       "heading": "Clean Up",
-      "line": 1079,
+      "line": 1020,
       "lang": "bash",
       "sha256": "e85af67d8bb52d648eb79da0b12ee407fc66e093298f03d87d218fdd6d34491a",
       "statements": 1,

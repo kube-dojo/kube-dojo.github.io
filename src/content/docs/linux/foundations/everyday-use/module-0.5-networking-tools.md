@@ -462,7 +462,7 @@ kubectl run dns-check --rm -i --image=busybox:1.36 --restart=Never \
   -- nslookup kubernetes.default.svc.cluster.local
 ```
 
-**Names.** A Pod asks the cluster DNS by default, and CoreDNS forwards external names to another resolver. The node itself usually does not use the cluster DNS, so a cluster name that fails on the node is no fault. ([DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/), [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)) Test from where the failure is. The probe uses the full name because the `nslookup` in this small image does not complete short names such as `kubernetes.default` reliably.
+**Names.** A Pod asks the cluster DNS by default, and CoreDNS forwards external names to another resolver. The node itself usually does not use the cluster DNS, so a cluster name that fails on the node is no fault. ([DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/), [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)) Test from where the failure is. The probe uses the full name because the `nslookup` in this small image does not complete short names: for `kubernetes.default` it reports `NXDOMAIN` even in a healthy cluster.
 
 **Services.** If a Service has no ready endpoints, look at its selector, the Pod labels and the readiness of the Pods, not at the network. ([Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)) If the endpoints are fine but a node cannot reach the Service address, look at kube-proxy. On Linux it writes its rules with iptables or nftables, or with IPVS, a mode that is deprecated since v1.35. ([Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)) Some network plugins replace kube-proxy altogether.
 
@@ -551,7 +551,7 @@ sudo apt-get install -y iputils-ping iputils-tracepath traceroute curl bind9-dns
   dnsmasq-base iptables nftables openssl python3
 ```
 
-The next block writes a small web application and a file of helper functions into a new directory. It starts nothing yet.
+The next block writes a small web application and a file of helper functions into a new directory. It starts nothing yet. Paste it as it is; you do not need to understand every line. Leave the function `break_lab` unread for now, because it lists the possible faults of Task 5.
 
 ```bash
 if LAB_DIR=$(mktemp -d ~/net-lab.XXXXXX); then
@@ -1011,65 +1011,6 @@ A good note names the evidence and the owner's part, for example: "From 192.0.2.
 - [ ] I inserted and deleted exactly one firewall rule, and the rule of the other team survived.
 - [ ] I found the cause of all four tickets from evidence, before I changed anything.
 - [ ] I can explain why repairing one fault can change the symptom instead of removing it.
-
-### Temporary probe (removed before review)
-
-```bash
-cat > /tmp/ctrlc.py <<'EOF'
-import os, pty, re, select, subprocess, sys, tempfile, time, shutil
-first = sys.argv[1]
-def shell():
-    pid, fd = pty.fork()
-    if pid == 0:
-        os.environ.update(TERM="dumb", PS1="READY> ")
-        os.execvp("bash", ["bash", "--norc", "-i"])
-    until(fd, 5)
-    return pid, fd
-def until(fd, limit):
-    buf, end = b"", time.time() + limit
-    while time.time() < end:
-        if select.select([fd], [], [], 0.3)[0]:
-            try: buf += os.read(fd, 65536)
-            except OSError: break
-        elif buf.rstrip().endswith(b"READY>"): return buf.decode("utf-8", "replace")
-    return buf.decode("utf-8", "replace") + "[NO PROMPT]"
-def run(cmd): return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip().replace("\n", " ")
-def residue(lab, ident):
-    return run(f"ls /run/netns /etc/netns | grep {ident}; ls -d {lab}; pgrep -af {ident}; ip -br link | grep -E '^(lan|wan)[@ ]'") or "nothing"
-for what, delay in [("build_lab", 0.1), ("build_lab", 0.25), ("build_lab", 0.4), ("build_lab", 0.7), ("break_lab", 0.5), ("break_lab", 1.2), ("remove_lab", 0.05), ("remove_lab", 0.12), ("remove_lab", 0.2)]:
-    lab = tempfile.mkdtemp(prefix="net-lab.", dir=os.path.expanduser("~")).replace("_", "_")
-    for f in ("app.py", "lab.sh"): shutil.copy(f"{first}/{f}", lab)
-    ident = lab.rsplit(".", 1)[1]
-    pid, fd = shell()
-    os.write(fd, f". {lab}/lab.sh\r".encode()); until(fd, 5)
-    if what != "build_lab": os.write(fd, b"build_lab\r"); until(fd, 20)
-    os.write(fd, (what + "\r").encode()); time.sleep(delay); os.write(fd, b"\x03")
-    out = until(fd, 15)
-    state = "finished" if re.search("is ready|are open|Removed", out) else "interrupted"
-    left = residue(lab, ident)[:150]
-    os.close(fd); os.waitpid(pid, 0)
-    pid, fd = shell()
-    os.write(fd, f". {lab}/lab.sh && remove_lab; echo status $?\r".encode())
-    out2 = [x for x in until(fd, 15).splitlines() if x.startswith(("Removed", "status", "bash:", "rm", "sudo"))]
-    os.close(fd); os.waitpid(pid, 0); time.sleep(0.5)
-    print(f"== {what} Ctrl+C after {delay}s: {state}; left: {left}\n   new shell: {out2}; residue: {residue(lab, ident)}", flush=True)
-EOF
-ip netns list | wc -l
-timeout 200 python3 /tmp/ctrlc.py "$LAB_DIR" > /tmp/part_ctrlc 2>&1 &
-( kind create cluster --name probe --wait 120s >/dev/null 2>&1; echo "[kind exit $?]"
-  for i in {1..30}; do kubectl get sa default >/dev/null 2>&1 && break; sleep 1; done
-  kubectl -n kube-system rollout status deploy/coredns --timeout=90s
-  kubectl get svc,endpointslices -n default; kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide
-  timeout 60 kubectl run dns-check --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default.svc.cluster.local </dev/null; echo "[full name exit $?]"
-  timeout 60 kubectl run dns-short --rm -i --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default </dev/null; echo "[short name exit $?]"
-  kubectl get networkpolicy; kind delete cluster --name probe ) > /tmp/part_k8s 2>&1 &
-( echo '192.0.2.77 pinned.example' | sudo tee -a /etc/hosts >/dev/null; sleep 1
-  echo "getent: $(getent ahostsv4 pinned.example | head -1)"; echo "dig, local stub: $(dig +short pinned.example)"; echo "dig @8.8.8.8: $(dig +short @8.8.8.8 pinned.example)"
-  sudo sed -i '/pinned.example/d' /etc/hosts; dig nosuch.invalid | grep status; dig example.com SRV | grep status ) > /tmp/part_hosts 2>&1 &
-wait
-cat /tmp/part_ctrlc /tmp/part_k8s /tmp/part_hosts
-ls -d ~/net-lab.*; ls /etc/netns; ip netns list
-```
 
 ### Clean Up
 
