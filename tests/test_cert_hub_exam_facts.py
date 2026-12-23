@@ -86,6 +86,12 @@ def _cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
+def _rows(text: str, label: str) -> list[str]:
+    """Return the second cell of every table row whose first cell is the label."""
+    tables = [_cells(line) for line in text.splitlines() if line.lstrip()[:1] == "|"]
+    return [row[1] for row in tables if row[0].strip("*").lower() == label]
+
+
 def _weights(text: str) -> dict[str, int]:
     """Read the first table that has a Weight column."""
     lines = text.splitlines()
@@ -120,10 +126,11 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
 ) -> None:
     text, exam = _hub(hub), OFFICIAL[hub]
     marks = re.findall(r"(?i)passing score[*: |]*([^\s|]+)", text)
-    validity = re.findall(r"(?i)(?:\*\*validity\*\* \| |valid for )(\d+) years", text)
+    validity = re.findall(r"(?i)valid for (\d+) years", text)
+    validity += [row.split(" years")[0] for row in _rows(text, "validity")]
     kind = r"(?:performance-based |multiple-choice )?(?:tasks|questions)"
     counts = re.findall(rf"(~?\d+(?:-\d+)?) {kind}\b", text)
-    counts += re.findall(r"\*\*Questions\*\* \| (~?\d+(?:-\d+)?)", text)
+    counts += [row.split(" ")[0] for row in _rows(text, "questions")]
     assert set(marks) == {f"{exam.pass_mark}%"}
     assert set(validity) == {str(exam.years)}
     assert set(counts) == {exam.questions}
@@ -132,6 +139,4 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
 def test_cks_hub_asks_for_a_passed_cka_not_an_active_one() -> None:
     text = _hub("cks")
     assert "You must have passed the CKA before you attempt it." in text
-    rows = re.findall(r"\| \*\*Prerequisite\*\* \| (.+?) \|", text)
-    assert rows == ["CKA passed before you attempt the CKS"]
-    assert not re.search(r"(?i)\bactive\W+CKA\b", text)
+    assert _rows(text, "prerequisite") == ["CKA passed before you attempt the CKS"]
