@@ -27,10 +27,13 @@ describe('the Daily Dojo lists of the preview build', () => {
     expect(listed.filter(([id]) => withdrawn.has(id))).toEqual([]);
   });
 
-  it('are sorted, and each lesson is in the list of its own track (defect class: a page that loads the wrong list)', () => {
+  it('are one sorted file per track, with the lessons of that track (defect class: a page whose list is missing or wrong)', () => {
+    const trackOf = (lesson: string) => lesson.split('/')[0];
+    const tracks = new Set(DAILY_PACKS.map((pack) => trackOf(pack.parentModulePath.replace(/^\//, ''))));
+    expect(files.map(({ track }) => track).sort()).toEqual([...tracks].sort());
     for (const { track, packs } of files) {
       expect(packs.map(([id]) => id)).toEqual(packs.map(([id]) => id).sort());
-      expect(packs.filter(([, lesson]) => !lesson.startsWith(`${track}/`))).toEqual([]);
+      expect(packs.filter(([, lesson]) => trackOf(lesson) !== track)).toEqual([]);
     }
   });
 
