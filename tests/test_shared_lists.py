@@ -44,7 +44,8 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     settings = ("user.name=t", "user.email=t@example.invalid", "commit.gpgsign=false", "core.hooksPath=/dev/null")
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     flags = [part for setting in settings for part in ("-c", setting)]
-    return subprocess.run(["git", *flags, *args], check=False, cwd=repo, env=env, capture_output=True, text=True)
+    command = ["git", *flags, *args]
+    return subprocess.run(command, check=False, cwd=repo, env=env, capture_output=True, text=True, timeout=60)
 
 
 def merge_two_lessons(repo: Path, write_lesson) -> subprocess.CompletedProcess[str]:
