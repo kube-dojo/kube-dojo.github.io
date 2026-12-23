@@ -3,6 +3,7 @@
  * Custom PageTitle — breadcrumbs + title + lab banner + progress bar on index pages
  */
 import type { Props } from '@astrojs/starlight/props';
+import { routes } from '#kubedojo-progress-routes';
 import LabBanner from './LabBanner.astro';
 import LabProgressBar from './LabProgressBar.astro';
 import DailyBanner from './DailyBanner.astro';
@@ -23,9 +24,7 @@ const qaPending = (route.entry.data as any).qa_pending === true;
 const entryFilePath = (route.entry as any).filePath as string | undefined;
 const isIndexPage = typeof entryFilePath === 'string' && entryFilePath.endsWith('/index.md');
 
-const slug = route.slug || '';
-
-// Use URL pathname to detect index pages (slug can be empty for index pages)
+// Use URL pathname to detect index pages (the route id is empty on the home page)
 const pathname = Astro.url.pathname.replace(/^\/uk/, '').replace(/^\/|\/$/g, '');
 const isModulePage = pathname.includes('/module-');
 const trackKey = Object.keys(labTrackMap).find(k => pathname.includes(k));
@@ -41,29 +40,24 @@ const dailyBanner = resolveDailyBanner({
   isUk,
 });
 // Strip 'uk/' prefix from parts so breadcrumbs work the same way
-const rawParts = slug.split('/').filter(Boolean);
+const rawParts = route.id.split('/').filter(Boolean);
 const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;
 
 const locale = isUk ? 'uk' : 'en';
 
-const crumbs: { label: string; href: string }[] = [];
-const prefix = isUk ? '/uk' : '';
-if (parts.length > 1) {
-  let path = prefix;
-  for (let i = 0; i < parts.length - 1; i++) {
-    path += '/' + parts[i];
-    const label = segmentLabel(parts[i], locale);
-    crumbs.push({ label, href: path + '/' });
-  }
-}
+// A folder that only groups others, such as platform/toolkits/cicd-delivery, has no page to link to.
+const crumbs = parts.slice(0, -1).map((segment, i) => {
+  const key = [...(isUk ? ['uk'] : []), ...parts.slice(0, i + 1)].join('/');
+  return { label: segmentLabel(segment, locale), href: routes.some(({ id }) => id === key) ? `/${key}/` : undefined };
+});
 ---
 
 {crumbs.length > 0 && (
   <nav class="kd-bc" aria-label="Breadcrumb">
     {crumbs.map((c) => (
-      <><a href={c.href}>{c.label}</a><span class="kd-bc-sep">/</span></>
+      <>{c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}<span class="kd-bc-sep" aria-hidden="true">/</span></>
     ))}
-    <span class="kd-bc-cur">{parts[parts.length - 1]?.replace(/-/g, ' ').replace(/^module \d+\.?\d* /i, '').slice(0, 40)}</span>
+    <span aria-current="page">{title}</span>
   </nav>
 )}
 <h1 id={PAGE_TITLE_ID} class="kd-title">{title}</h1>
@@ -104,9 +98,8 @@ if (parts.length > 1) {
 
 <style>
   /* Exact POC v2 values */
-  .kd-bc { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: #9CA3AF; margin-bottom: 0.75rem; flex-wrap: wrap; }
-  .kd-bc a { color: #9CA3AF; text-decoration: none; } .kd-bc a:hover { color: #326CE5; }
-  .kd-bc-sep { opacity: 0.5; }
-  .kd-bc-cur { color: #9CA3AF; }
+  .kd-bc { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: #4B5563; margin-bottom: 0.75rem; flex-wrap: wrap; }
+  :global([data-theme='dark']) .kd-bc { color: #9CA3AF; }
+  .kd-bc a { color: inherit; } .kd-bc a:hover { text-decoration-thickness: 2px; }
   .kd-title { margin-top: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; line-height: var(--sl-line-height-headings); color: var(--sl-color-white); }
 </style>
