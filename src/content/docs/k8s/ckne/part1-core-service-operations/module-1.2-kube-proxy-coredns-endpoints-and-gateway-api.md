@@ -259,7 +259,7 @@ Each of these inputs moves the conditions:
 
 `spec.trafficDistribution` expresses a preference for nearby endpoints. The Kubernetes documentation lists `PreferSameZone` (endpoints in the client's zone), `PreferSameNode` (endpoints on the client's node) and `PreferClose`, a deprecated older name for `PreferSameZone`. Without the field, traffic is spread over all endpoints. The EndpointSlice controller expresses the preference as hints on each endpoint, `hints.forZones` and, for `PreferSameNode`, also `hints.forNodes`, and the proxy on each node reads them. With `PreferSameNode`, a client whose node has no available endpoint falls back to its zone, and then to the whole cluster.
 
-Two details matter on the exam:
+Two details about this field:
 
 - **It is a preference, carried out by the proxy.** kube-proxy honours the hints. Cilium's replacement honours them only with `loadBalancer.serviceTopology=true`, which the lab sets, and version 1.20.6 reads the zone hints but not the node hints. There, `PreferSameNode` works as a preference for the zone. <!-- exam-version-literal: example 1.20 --> **Lesson advice.** If the field changes nothing, check the proxy's configuration.
 - **A `Local` traffic policy wins.** If `externalTrafficPolicy` or `internalTrafficPolicy` is `Local`, it takes precedence over `trafficDistribution` for that kind of traffic. So does the legacy `service.kubernetes.io/topology-mode: Auto` annotation.
@@ -715,7 +715,7 @@ The mode is one field in kube-proxy's configuration file. Changing the file is h
 <details>
 <summary>Hint 2: the objects to touch</summary>
 
-The file lives in the `kube-proxy` ConfigMap in `kube-system`, and the Pods that read it belong to the `kube-proxy` DaemonSet. The switch is complete when `mode` says `nftables` and the DaemonSet's restart has rolled out. `uname -r` on a node prints the kernel release.
+The file lives in the `kube-proxy` ConfigMap in `kube-system`, and the Pods that read it belong to the `kube-proxy` DaemonSet. Those Pods read `mode` when they start. `uname -r` on a node prints the kernel release.
 
 </details>
 
