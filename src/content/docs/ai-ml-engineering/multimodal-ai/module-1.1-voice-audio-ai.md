@@ -128,20 +128,20 @@ Managed APIs are useful when you do not want to operate GPU infrastructure or wh
 ```python
 from openai import OpenAI
 
+TRANSCRIPTION_MODEL = "gpt-transcribe"  # checked 2026-12-23
+
 client = OpenAI()
 
 with open("audio.mp3", "rb") as audio_file:
     transcript = client.audio.transcriptions.create(
-        model="whisper-1",
+        model=TRANSCRIPTION_MODEL,
         file=audio_file,
-        response_format="verbose_json",
-        timestamp_granularities=["word", "segment"],
     )
 
 print(transcript.text)
-for word in transcript.words:
-    print(word)
 ```
+
+This response holds text without timings, and that is a real example of the contract risk above. OpenAI's hosted `whisper-1` returns word timestamps, but it [shuts down on 2027-02-26](https://developers.openai.com/api/docs/deprecations). OpenAI [warns](https://developers.openai.com/api/docs/guides/transcription) that changing only the model ID does not keep every capability. If your product needs word timings, take them from a Whisper model that you run yourself, as in the example before this one, or choose a vendor that documents them.
 
 For production self-hosting, faster-whisper is often a better runtime than the reference implementation. [It uses CTranslate2 and supports efficient compute types such as `float16` and `int8`.](https://github.com/SYSTRAN/faster-whisper) The important lesson is not that one package is always better; the important lesson is to measure the same audio, model size, batch size, hardware, and decoding settings before making a claim.
 
@@ -543,44 +543,49 @@ Text-to-speech is not just the inverse of transcription. STT tries to preserve w
 | Provider | Quality profile | Latency profile | Deployment model | Voice cloning |
 |---|---|---|---|---|
 | ElevenLabs | Expressive commercial voices | Low-latency options available | Managed API | Available under vendor policy |
-| OpenAI TTS | High-quality general voices | Low-latency managed synthesis | Managed API | Built-in voice set |
+| OpenAI Realtime API | Speech from a conversational model, which may not read your text word for word | Streams audio during a session | Managed API | Built-in voice set |
 | Amazon Polly | Mature cloud service | Low-latency cloud synthesis | Managed API | Feature set varies |
 | Google TTS | Mature cloud service | Low-latency cloud synthesis | Managed API | Feature set varies |
 | Coqui TTS | Open-source and self-hostable | Depends on model and hardware | Local or server-hosted | Community options |
 | Bark | Expressive experimental generation | Often higher latency | Local or server-hosted | Setup-dependent |
 
-For a first implementation, managed TTS is easier because you can focus on conversational behavior instead of model hosting. Save the output to a file when you are testing, but [stream bytes in production](https://developers.openai.com/api/docs/guides/text-to-speech). A file-first flow hides latency because nothing plays until the full object exists.
+For a first implementation, managed TTS is easier because you can focus on conversational behavior instead of model hosting. Save the output to a file when you are testing, but [stream bytes in production](https://docs.aws.amazon.com/polly/latest/dg/API_SynthesizeSpeech.html). A file-first flow hides latency because nothing plays until the full object exists.
+
+> **Provider snapshot, checked 2026-12-23.** All models of OpenAI's text-to-speech endpoint (`tts-1`, `tts-1-hd` and `gpt-4o-mini-tts`) [shut down on 2027-01-06](https://developers.openai.com/api/docs/guides/text-to-speech). The replacement needs a Realtime session and does not guarantee an exact reading. The examples below use Amazon Polly instead. A Polly request names an engine and a voice, not a model version.
+
+Install the client with `pip install boto3`. You also need AWS credentials and [a region that offers the neural engine](https://docs.aws.amazon.com/polly/latest/dg/neural-voices.html), and AWS bills each synthesized character.
 
 ```python
 from pathlib import Path
-from openai import OpenAI
 
-client = OpenAI()
+import boto3
 
-response = client.audio.speech.create(
-    model="tts-1",
-    voice="alloy",
-    input="Your transcription pipeline is ready for a test call.",
-    speed=1.0,
+polly = boto3.client("polly")
+
+response = polly.synthesize_speech(
+    Engine="neural",
+    VoiceId="Joanna",
+    OutputFormat="mp3",
+    Text="Your transcription pipeline is ready for a test call.",
 )
 
-speech_file = Path("output.mp3")
-response.stream_to_file(speech_file)
+Path("output.mp3").write_bytes(response["AudioStream"].read())
 ```
 
 ```python
-from openai import OpenAI
+import boto3
 
-client = OpenAI()
+polly = boto3.client("polly")
 
-response = client.audio.speech.create(
-    model="tts-1",
-    voice="alloy",
-    input="This response can be streamed to the player as chunks arrive.",
+response = polly.synthesize_speech(
+    Engine="neural",
+    VoiceId="Joanna",
+    OutputFormat="mp3",
+    Text="This response can be streamed to the player as chunks arrive.",
 )
 
 with open("streamed_output.mp3", "wb") as audio_file:
-    for chunk in response.iter_bytes(chunk_size=1024):
+    for chunk in response["AudioStream"].iter_chunks(chunk_size=1024):
         audio_file.write(chunk)
 ```
 
@@ -606,17 +611,21 @@ A senior answer includes both consent and system controls. You need verifiable a
 
 ## Section 6: Building a Complete Voice Assistant
 
-A complete assistant joins the pieces into one loop: listen, detect speech, transcribe, reason, synthesize, play, and keep enough state to respond coherently. The code below is intentionally compact, but it demonstrates the production shape. In a real service, the microphone and speaker would usually be browser, mobile, or telephony clients, while STT, reasoning, and TTS run as backend services.
+A complete assistant joins the pieces into one loop: listen, detect speech, transcribe, reason, synthesize, play, and keep enough state to respond coherently. The code below is intentionally compact, but it demonstrates the production shape. In a real service, the microphone and speaker would usually be browser, mobile, or telephony clients, while STT, reasoning, and TTS run as backend services. The constants at the top are the only place where the program names a hosted model or voice, so a retirement changes two lines. Playback uses `ffplay`, which comes with FFmpeg.
 
 ```python
-import os
+import subprocess
 import tempfile
 from pathlib import Path
 
+import boto3
 import numpy as np
 import pyaudio
 from faster_whisper import WhisperModel
 from openai import OpenAI
+
+CHAT_MODEL = "gpt-6-luna"  # fast tier, checked 2026-12-23
+VOICE = {"Engine": "neural", "VoiceId": "Joanna"}
 
 
 class VoiceAssistant:
@@ -624,6 +633,7 @@ class VoiceAssistant:
 
     def __init__(self) -> None:
         self.client = OpenAI()
+        self.polly = boto3.client("polly")
         self.whisper = WhisperModel("base", device="cuda", compute_type="float16")
         self.conversation_history: list[dict[str, str]] = []
 
@@ -659,7 +669,7 @@ class VoiceAssistant:
         self.conversation_history.append({"role": "user", "content": user_message})
 
         response = self.client.chat.completions.create(
-            model="gpt-5",
+            model=CHAT_MODEL,
             messages=[
                 {
                     "role": "system",
@@ -676,17 +686,18 @@ class VoiceAssistant:
         return assistant_message
 
     def speak(self, text: str) -> None:
-        response = self.client.audio.speech.create(
-            model="tts-1",
-            voice="nova",
-            input=text,
+        response = self.polly.synthesize_speech(
+            Text=text, OutputFormat="mp3", **VOICE
         )
 
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as audio_file:
+            audio_file.write(response["AudioStream"].read())
             output_path = Path(audio_file.name)
 
-        response.stream_to_file(output_path)
-        os.system(f"afplay {output_path}")
+        subprocess.run(
+            ["ffplay", "-nodisp", "-autoexit", "-loglevel", "error", str(output_path)],
+            check=True,
+        )
         output_path.unlink(missing_ok=True)
 
     def conversation_loop(self) -> None:
@@ -791,18 +802,20 @@ from pyannote.audio import Pipeline
 import torch
 
 pipeline = Pipeline.from_pretrained(
-    "pyannote/speaker-diarization-3.1",
-    use_auth_token="YOUR_HF_TOKEN",
+    "pyannote/speaker-diarization-community-1",
+    token="YOUR_HF_TOKEN",
 )
 
 if torch.cuda.is_available():
     pipeline = pipeline.to(torch.device("cuda"))
 
-diarization = pipeline("meeting.wav")
+output = pipeline("meeting.wav")
 
-for turn, _, speaker in diarization.itertracks(yield_label=True):
+for turn, speaker in output.speaker_diarization:
     print(f"[{turn.start:.1f}s - {turn.end:.1f}s] {speaker}")
 ```
+
+The example needs `pyannote.audio` 4 and FFmpeg. Accept the [model's conditions](https://huggingface.co/pyannote/speaker-diarization-community-1) on Hugging Face first, and then create a token.
 
 Diarization is not the same as speaker identification. Diarization labels segments like `SPEAKER_00` and `SPEAKER_01`; it does not prove that a speaker is a specific person. If your product needs identity, you need separate enrollment, consent, verification, and privacy controls. Confusing diarization with identity is a serious design error.
 
@@ -1044,8 +1057,8 @@ Speech AI economics depend on utilization. A managed API is often cheaper for lo
 
 | Service | STT cost model | TTS cost model | Operational burden | Notes |
 |---|---|---|---|---|
-| OpenAI Whisper API | Per audio duration | Not applicable | Low | Managed transcription |
-| OpenAI TTS | Not applicable | Per generated audio or characters | Low | Managed speech synthesis |
+| OpenAI transcription API | Per audio duration | Not applicable | Low | Managed transcription |
+| Amazon Polly | Not applicable | Per character | Low | Managed speech synthesis |
 | ElevenLabs | Not applicable | Vendor-specific usage pricing | Low | Commercial TTS and voice features |
 | Deepgram | Usage-based | Vendor-dependent | Low | Strong streaming STT focus |
 | AssemblyAI | Usage-based | Vendor-dependent | Low | Managed transcription features |
@@ -1251,9 +1264,9 @@ started = time.perf_counter()
 
 model = WhisperModel("base", device="auto", compute_type="int8")
 segments, info = model.transcribe("normalized.wav", beam_size=5)
+segments = list(segments)  # the transcription runs here, not in the line above
 
 elapsed_ms = (time.perf_counter() - started) * 1000
-segments = list(segments)
 
 print(f"Language: {info.language}")
 print(f"Elapsed ms: {elapsed_ms:.1f}")
@@ -1302,12 +1315,14 @@ Now that your AI can hear and speak, the next module adds visual perception. You
 - [Moshi: a speech-text foundation model for real-time dialogue](https://arxiv.org/abs/2410.00037) — Primary Kyutai paper describing the dual-stream spoken-dialogue architecture, 12.5 Hz runtime characteristics, theoretical latency (160 ms, ~200 ms in practice), and the full-duplex objective.
 - [github.com: kyutai-labs/moshi](https://github.com/kyutai-labs/moshi) — Primary open-source project reference for Moshi and its associated streaming neural codec integration.
 - [Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) — Primary paper for Whisper's training data, multilingual scope, and robustness claims.
-- [pyannote speaker-diarization-3.1](https://github.com/pyannote/hf-speaker-diarization-3.1) — Relevant upstream reference for diarization capabilities used later in the module.
+- [github.com: pyannote.audio](https://github.com/pyannote/pyannote-audio) — Current usage of the `community-1` diarization pipeline shown in this module.
 - [github.com: whisper](https://github.com/openai/whisper) — The official Whisper README describes Whisper as a multitasking model that performs multilingual speech recognition, speech translation, and language identification.
 - [huggingface.co: whisper large v2](https://huggingface.co/openai/whisper-large-v2) — The official Hugging Face model card snippet for openai/whisper-large-v2 lists large-v2 at 1550M parameters.
 - [huggingface.co: whisper large v3](https://huggingface.co/openai/whisper-large-v3) — The official Hugging Face model card snippet for openai/whisper-large-v3 lists large-v3 at 1550M parameters.
 - [github.com: faster whisper](https://github.com/SYSTRAN/faster-whisper) — The faster-whisper README explicitly says it is a CTranslate2 reimplementation and states up to 4x faster inference with less memory, with benchmark tables on the same page.
-- [developers.openai.com: text to speech](https://developers.openai.com/api/docs/guides/text-to-speech) — OpenAI's text-to-speech docs say the endpoint has built-in voices and can provide realtime audio output using streaming.
+- [developers.openai.com: text to speech](https://developers.openai.com/api/docs/guides/text-to-speech) — Gives the 2027-01-06 shutdown date of all three speech models and the move to the Realtime API.
+- [developers.openai.com: transcription](https://developers.openai.com/api/docs/guides/transcription) — Recommends `gpt-transcribe` for files and lists what the retired models could do that it cannot.
+- [docs.aws.amazon.com: SynthesizeSpeech](https://docs.aws.amazon.com/polly/latest/dg/API_SynthesizeSpeech.html) — Request fields, engines, limits and the audio stream in the response.
 - [aws.amazon.com: polly](https://aws.amazon.com/documentation-overview/polly/) — AWS's Polly documentation overview says the API returns audio streams and describes Brand Voice as a custom neural TTS offering.
 - [docs.cloud.google.com: docs](https://docs.cloud.google.com/text-to-speech/docs) — Google's Cloud Text-to-Speech docs say the service converts text or SSML into natural human speech and link supported voices plus streaming guides.
 - [github.com: coqui-tts (maintained idiap fork)](https://github.com/idiap/coqui-ai-TTS) — The project's GitHub repository describes Coqui TTS as an open-source deep learning toolkit for text-to-speech.
@@ -1319,4 +1334,4 @@ Now that your AI can hear and speak, the next module adds visual perception. You
 - [GPT-4o Realtime model](https://developers.openai.com/api/docs/models/gpt-4o-realtime-preview) — Official model definition for GPT-4o Realtime speech-to-speech baseline.
 - [gpt-realtime model](https://developers.openai.com/api/docs/models/gpt-realtime) — Current Realtime model family details and multimodal audio pricing context.
 - [ibm.com: voice recognition](https://www.ibm.com/history/voice-recognition) — IBM's history page explicitly calls Shoebox the world's first speech-recognition system and lists ten digits plus six command words.
-- [pyannote Speaker Diarization 3.1](https://huggingface.co/pyannote/speaker-diarization-3.1) — Helpful background for the module's multi-speaker section and the practical diarization pipeline used in examples.
+- [pyannote Speaker Diarization community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) — Model card of the diarization pipeline in the example, with its access conditions.
