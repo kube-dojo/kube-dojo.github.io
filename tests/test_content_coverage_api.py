@@ -127,6 +127,11 @@ def test_course_order_follows_real_navigation_and_linux_milestone():
         assert section_order == sorted(set(section_order)), sections
         assert all(rank != float('inf') for rank in section_order), sections
 
+    foundations = ('systems-thinking', 'reliability-engineering', 'observability-theory', 'security-principles',
+                   'distributed-systems', 'advanced-networking', 'ebpf', 'engineering-leadership')
+    foundation_order = [key(f'platform/foundations/{section}/module-example.md')[1] for section in foundations]
+    assert foundation_order == list(range(len(foundations)))
+
     deep = 'ai-ml-engineering/deep-learning/'
     first = key(deep + 'module-1.1-numpy-pandas-data-tooling.md')
     inserted = key(deep + 'module-1.1.1-nn-math-warmup.md')

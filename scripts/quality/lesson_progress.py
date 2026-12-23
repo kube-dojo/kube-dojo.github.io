@@ -27,6 +27,7 @@ SIDEBAR_ENTRY = re.compile(
     r"|\blink\s*:\s*['\"]/(?P<link>[\w./-]+)['\"]"
 )
 PLAN_SECTION = re.compile(r"^\| \d+ \| ((?:prerequisites|linux)(?:/[\w-]+)*) \|", re.MULTILINE)
+FOUNDATION_SECTION = re.compile(r"^\| \[[^]]+\]\(/(platform/foundations/[\w-]+)/\) \|", re.MULTILINE)
 
 
 def _practice_routes(repo: Path) -> set[str] | None:
@@ -57,11 +58,12 @@ def _natural(value: str) -> tuple:
     return tuple(int(part) if i % 2 else part for i, part in enumerate(re.split(r"([0-9]+)", value)))
 
 
-def _published_order(repo: Path) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
-    """Use declarative sidebar entries and the approved first-milestone order without executing config."""
+def _published_order(repo: Path) -> tuple[dict[str, int], dict[str, int], dict[str, int], dict[str, int]]:
+    """Read the sidebar, first-milestone plan and Platform Foundations section order."""
     directories: dict[str, int] = {}
     links: dict[str, int] = {}
     plan: dict[str, int] = {}
+    foundations: dict[str, int] = {}
     try:
         sidebar = SIDEBAR.search((repo / "astro.config.mjs").read_text(encoding="utf-8"))
         if sidebar:
@@ -78,20 +80,28 @@ def _published_order(repo: Path) -> tuple[dict[str, int], dict[str, int], dict[s
         plan = {section: position for position, section in enumerate(PLAN_SECTION.findall(source))}
     except (OSError, UnicodeError):
         pass
-    return directories, links, plan
+    # The sidebar declares Foundations as one group. The hub lists its sections and common starting point.
+    try:
+        source = (repo / DOCS / "platform/foundations/index.md").read_text(encoding="utf-8")
+        foundations = {section: position for position, section in enumerate(FOUNDATION_SECTION.findall(source))}
+    except (OSError, UnicodeError):
+        pass
+    return directories, links, plan, foundations
 
 
-def _course_order(path: Path, slug: str, order: Any, published: tuple[dict, dict, dict]) -> tuple:
-    directories, links, plan = published
+def _course_order(path: Path, slug: str, order: Any, published: tuple[dict, dict, dict, dict]) -> tuple:
+    directories, links, plan, foundations = published
     course = next((plan[parent.as_posix()] for parent in path.parents if parent.as_posix() in plan), None)
     if course is None:
         course = links.get(slug)
     if course is None:
         course = next((directories[parent.as_posix()] for parent in Path(slug).parents
                        if parent.as_posix() in directories), math.inf)
+    subsection = next((foundations[parent.as_posix()] for parent in path.parents
+                       if parent.as_posix() in foundations), math.inf)
     numeric = type(order) is int or (type(order) is float and math.isfinite(order))
     position = order if numeric else math.inf
-    return course, tuple(map(_natural, path.parts[:-1])), position, _natural(path.stem)
+    return course, subsection, tuple(map(_natural, path.parts[:-1])), position, _natural(path.stem)
 
 
 def _lab_runs(repo: Path) -> tuple[set[str], set[str]]:
