@@ -736,7 +736,7 @@ An Ubuntu server normally has all these programs. If the loop names a missing on
 
 `bind.py` tries to open one port and prints the result. All services and AppArmor profiles of this exercise carry the name of your lab directory, which is in `ID`. So the clean-up finds exactly the things of this run.
 
-If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again. Until you do that, the commands that create something stop with `set LAB and ID first`.
+If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again. Until you do that, the commands that create something stop with `set LAB and ID first`. That is the purpose of the notation `${LAB:?set LAB and ID first}`: it means `$LAB`, and it stops the command if the variable is empty.
 
 ### Task 1: What Can This Root Do?
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "4efdaaae7639cf534e367f631f4a5cc30007f23d80380eb36bae659d5cfea9bd",
+  "page_sha256": "4c92bfb9dfb146b91e1e2e210dec559adce2eecadc995f79042826bd67936a95",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
