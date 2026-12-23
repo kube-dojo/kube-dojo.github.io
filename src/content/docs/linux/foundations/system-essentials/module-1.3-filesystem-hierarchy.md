@@ -1214,8 +1214,6 @@ strace: Process 48213 attached
 strace: Process 48213 detached
 41636   112/fs/app/cache
 
-$ grep -c '</app/cache/.* = 1048576$' /tmp/writes.txt
-1024
 $ grep -m 1 '</app/cache/' /tmp/writes.txt
 48213 write(9</app/cache/render-0412.tmp>, ""..., 1048576) = 1048576
 
@@ -1233,7 +1231,7 @@ kube-api-access-x7k2p
 **Goal**: Write down, with one line of evidence each:
 
 1. Which filesystem is under pressure, and is it short of space or of inodes?
-2. Which directory grows, does it belong to a container log, a volume, or the writable layer, and which process of which pod writes there? Which line only suggests the writer, and which one proves it?
+2. Which directory grows, does it belong to a container log, a volume, or the writable layer, and which process of which pod writes there? Which line only suggests that it writes, and which one proves it?
 3. Would the teammate's change help?
 4. What do you change so that it does not come back, and what must nobody do on the node in the meantime?
 5. What does this output not prove?
@@ -1248,14 +1246,14 @@ Snapshot `112/fs` is the `writable` directory of Part 8, seen on a real node. Fo
 <summary>Solution</summary>
 
 1. The filesystem at `/var/lib/containerd`, and it is short of space: 94 percent of the blocks are used, but only 11 percent of the inodes. The default threshold for the image filesystem is less than 15 percent of free space. ([Node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)) The root filesystem, which holds the kubelet's data, is healthy.
-2. `/app/cache` holds about 41G and grew by 1024 MiB in one minute. Its files lie in the `upperdir` of snapshot `112`, so they are in the writable layer; files on a volume would not be there. One process has that layer as its root, PID 48213. That it holds a file in `/app/cache` open for writing only suggests the writer, because a process can keep a file open and write nothing. The trace proves it: in the same minute, PID 48213 completed 1024 writes of 1 MiB each to files in `/app/cache`, which is all of the growth. ([`strace(1)`](https://man7.org/linux/man-pages/man1/strace.1.html)) A trace slows the process down, so keep it short. Its cgroup names the container, and the container runtime names the pod: `report-7d9c5`. The volume list agrees, because it shows no volume of the pod's own.
+2. `/app/cache` holds about 41G. The sizes before and after the trace show that it grew by 1024 MiB in that minute. Its files lie in the `upperdir` of snapshot `112`, so they are in the writable layer; files on a volume would not be there. One process has that layer as its root, PID 48213. That it holds a file in `/app/cache` open for writing only suggests the writer, because a process can keep a file open and write nothing. The trace proves it: PID 48213 wrote 1 MiB to `/app/cache/render-0412.tmp`. ([`strace(1)`](https://man7.org/linux/man-pages/man1/strace.1.html)) A trace slows the process down, so keep it short. Its cgroup names the container, and the container runtime names the pod: `report-7d9c5`. The volume list agrees, because it shows no volume of the pod's own.
 3. No. All pod logs together take 18M, and they lie on the other filesystem.
 4. Start where the data is made: give the cache a maximum size in the application, so that it deletes old entries itself. Then move it out of the writable layer: to an `emptyDir` with a `sizeLimit` mounted at `/app/cache`, or to a PersistentVolumeClaim if the cache must survive the pod. On this node an `emptyDir` lies below `/var/lib/kubelet`, so it uses space on `/`, and the size must fit there.
 
    Add an `ephemeral-storage` limit as a second line of defence, not as a wall. The kubelet does not refuse the write that crosses the limit. It measures the usage from time to time and evicts the pod when it finds too much, and the same goes for `sizeLimit`. A fast writer can bring the node to `DiskPressure` first, and then other pods can be evicted too. The kubelet applies these limits only on a disk layout that it can measure. ([Local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/)) Check that it reports the usage of this pod: `kubectl get --raw /api/v1/nodes/worker-2/proxy/stats/summary` has an `ephemeral-storage` entry for each pod.
 
    Nobody deletes files below `snapshots` by hand, because containerd owns them. Deleting the pod is the supported way to release its writable layer.
-5. It shows one night. It does not prove that this pod caused the pressure on the nights before, or why the cache has no limit. It also does not prove that PID 48213 wrote the 40G that were there before the trace. Collect the same output on another night before you call the problem solved.
+5. It shows one night. It does not prove that this pod caused the pressure on the nights before, or why the cache has no limit. It also does not prove how much of the cache, or of the growth in that minute, came from PID 48213: the trace shows that it writes there, not that nobody else does. Collect the same output on another night before you call the problem solved.
 </details>
 
 **Check**: Your lines name one mount point, one directory, one PID, one pod, and a limit that the application itself keeps. If a line has no evidence from the output, go back to it.
@@ -1267,23 +1265,27 @@ You can run this block again at any time, also after an interrupted lab:
 ```bash
 cd ~
 
-# Stop the two background processes by name
-sudo systemctl stop fs-lab-worker fs-lab-service
+clean_up() {
+  local unit dir mounts
+  # Stop each background process by name, and go on only when it is gone
+  for unit in fs-lab-worker fs-lab-service; do
+    [ "$(systemctl is-active "$unit")" = inactive ] || sudo systemctl stop "$unit" || return
+    [ "$(systemctl is-active "$unit")" = inactive ] || return
+  done
+  # Unmount what is still mounted, however often it was mounted
+  for dir in ~/fs-lab/{north,south,west} ~/fs-lab/cow/container; do
+    while mountpoint -q "$dir"; do sudo umount "$dir" || return; done
+  done
+  # Delete the directory only when the mount list was read and no longer names it
+  mounts=$(findmnt -rno TARGET) || return
+  if grep -F "$HOME/fs-lab/" <<< "$mounts"; then return 1; fi
+  sudo rm -rf --one-file-system ~/fs-lab
+}
 
-# Unmount what is still mounted, however often it was mounted
-for dir in ~/fs-lab/{north,south,west} ~/fs-lab/cow/container; do
-  while mountpoint -q "$dir"; do sudo umount "$dir" || break; done
-done
-
-# Delete the directory only when the mount list was read and no longer names it
-if MOUNTS=$(findmnt -rno TARGET) && ! grep -F "$HOME/fs-lab/" <<< "$MOUNTS"; then
-  sudo rm -rf --one-file-system ~/fs-lab && echo "clean"
-else
-  echo "still mounted: leave these directories in every terminal, then run the block again"
-fi
+if clean_up; then echo "clean"; else echo "not finished: solve the problem shown above, then run the block again"; fi
 ```
 
-The block ends with `clean`. If `umount` reports `target is busy`, another terminal or program still uses one of the directories, and the block keeps `~/fs-lab`. Run `cd ~` in that terminal and repeat the whole block; it skips what is already done. After a second run, or if you skipped Part 3 or 7, `systemctl` reports that a unit is `not loaded`, which is harmless: that process is not running.
+The block ends with `clean` only when both processes have stopped and `~/fs-lab` is deleted. It stops at the first step that fails, for example when `sudo` does not accept your password, and a second run skips what is already done. If `umount` reports `target is busy`, another terminal or program still uses that directory. Run `cd ~` in that terminal, then run the whole block again.
 
 ### Success Criteria
 

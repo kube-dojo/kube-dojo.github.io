@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
-  "page_sha256": "3c8f86e190b4ed64bbf05ae76b7dfaf81196f2d7eedb43778e736c4f78c2741d",
+  "page_sha256": "0e4cc839277ce86581aaaad41963dd0dbf8afe43b0babc8487f1f97cc021a502",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -294,17 +294,17 @@
       "heading": "Part 9: Read a Node's Evidence",
       "line": 1185,
       "lang": "text",
-      "sha256": "f1e8b7ae810de70a37fb02b38a43e2cb7de7d56ae2687dfee6f0bda846caf6d7",
+      "sha256": "82ef690c12add12a4d91fd8aebaae23d3de962b9f2ad23278da71e38594f9d1b",
       "run": "skip",
       "reason": "Constructed node output that the learner reads; the page labels it as constructed. No command runs."
     },
     {
       "n": 18,
       "heading": "Clean Up",
-      "line": 1268,
+      "line": 1266,
       "lang": "bash",
-      "sha256": "2f6020fa59e1ae2325dc305b0967d9d535193a0c43d3ead23ad94084a7946348",
-      "statements": 4,
+      "sha256": "6f1416fc43786566ad1eff69195f0a72d9b0bddbca96322dafe91f53211a27ea",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "clean"
@@ -313,7 +313,11 @@
         "test ! -e ~/fs-lab",
         "mounts=$(findmnt -rno TARGET) && ! grep -F \"$HOME/fs-lab/\" <<< \"$mounts\"",
         "test ! -e /proc/$WORKER_PID && test ! -e /proc/$SERVICE_PID",
-        "for u in fs-lab-worker fs-lab-service; do test \"$(systemctl show --property=LoadState --value $u)\" = not-found || exit 1; done"
+        "for u in fs-lab-worker fs-lab-service; do test \"$(systemctl show --property=LoadState --value $u)\" = not-found || exit 1; done",
+        "mkdir -p ~/fs-lab/app && sudo systemd-run --quiet --collect --unit=fs-lab-worker sleep 60 && sudo() { test \"$1\" != systemctl && command sudo \"$@\"; } && ! clean_up && test \"$(systemctl is-active fs-lab-worker)\" = active && test -d ~/fs-lab/app",
+        "sudo() { test \"$1\" = systemctl || command sudo \"$@\"; }; ! clean_up && test \"$(systemctl is-active fs-lab-worker)\" = active && test -d ~/fs-lab/app",
+        "clean_up && test ! -e ~/fs-lab && test \"$(systemctl is-active fs-lab-worker)\" = inactive",
+        "mkdir -p ~/fs-lab/north && sudo mount -t tmpfs tmpfs ~/fs-lab/north && (cd ~/fs-lab/north && ! clean_up) && mountpoint -q ~/fs-lab/north && clean_up && test ! -e ~/fs-lab"
       ]
     }
   ]
