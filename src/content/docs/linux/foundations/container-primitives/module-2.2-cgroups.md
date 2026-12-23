@@ -260,7 +260,7 @@ What can the kernel free? That depends on the kind of memory, and `memory.stat` 
 | Key in `memory.stat` | What it is | Can the kernel take it back? |
 |----------------------|------------|------------------------------|
 | `anon` | Data of the program: heap and stacks | Only by moving it to swap |
-| `file` | Contents of files, kept in memory. **Includes `shmem`.** | The cache of files on a disk: yes, after changes are written |
+| `file` | Contents of files, kept in memory. **Includes `shmem`.** | Unchanged copies of files on a disk: yes, at once. Changed data: only after it is written to the disk |
 | `shmem` | Shared memory and files on a `tmpfs`, such as `/dev/shm` | Only by moving it to swap |
 | `kernel` | Memory that the kernel needs for this group | Partly |
 
@@ -650,9 +650,9 @@ Somebody probably used `systemctl set-property` in an earlier incident, without 
 </details>
 
 <details>
-<summary>A program must run with a memory limit of 1 GB. It writes a temporary file of 3 GB. On the old server it works. On the new one, with the same limit and more memory, the kernel kills it. The only difference is that <code>/tmp</code> is a <code>tmpfs</code> on the new server. Explain it.</summary>
+<summary>A job runs with a memory limit of 1 GB and without swap. It downloads a file of 3 GB to <code>/tmp</code>, at about 10 MB per second. On the old server it works. On the new one, with the same limit and more memory, the kernel kills it after about a third of the file. On the new server, <code>/tmp</code> is a <code>tmpfs</code>. Explain it.</summary>
 
-On the old server the file is on a disk. While the program writes, the kernel keeps the data in memory as file cache, writes it to the disk and can then drop it. The group stays below 1 GB. On the new server the file exists only in memory. It is counted as `shmem`, and there is no disk copy, so the kernel cannot drop it. Without enough swap, the group reaches its limit and a process is killed. `memory.stat` shows the difference: a high `shmem` value in place of ordinary file cache. The repair is a directory on a disk, such as `/var/tmp`, and not a higher limit.
+On the old server the file is on a disk. The kernel keeps the new data in memory as file cache, writes it to the disk, which is much faster than the download, and can then drop it. The group stays below 1 GB. On the new server the file exists only in memory. It is counted as `shmem`, and there is no disk copy, so the kernel cannot drop it. After about 1 GB the group reaches its limit, and a process is killed. `memory.stat` shows the difference: a high `shmem` value in place of ordinary file cache. The repair is a directory on a disk, such as `/var/tmp`, and not a higher limit.
 </details>
 
 ## Hands-On Exercise
@@ -766,13 +766,12 @@ Each of three programs handles 200 MB. Each runs in a group of its own that may 
 - **B** keeps 200 MB of data in its memory.
 - **C** writes a file of 200 MB to `/dev/shm`.
 
-First create the file for A. The kernel keeps new files in memory, so the second and third command write it to the disk and drop the copy. `fincore` shows how much of a file is in memory; the column `RES` must be 0:
+First create the file for A. The kernel keeps new files in memory, so the second and third command write it to the disk and drop the copy. Otherwise A would find the file in memory, and its own group would not grow:
 
 ```bash
 head -c 200M /dev/zero > big.bin
 sync big.bin
 dd if=big.bin iflag=nocache count=0 status=none
-fincore big.bin
 ```
 
 This function starts a command with the limits:
@@ -805,7 +804,9 @@ limited dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none
 
 A finishes with `success`. B and C end with `oom-kill`.
 
-A fills its group too, but with file cache. Each page is an exact copy of data on the disk, so the kernel can drop it and use the space for the next one. B holds `anon` memory, and without swap there is no other place for it. C only writes a file, which sounds as harmless as A. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
+A fills its group too, but with file cache. Each page is an exact copy of data on the disk, so the kernel can drop it and use the space for the next one. B holds `anon` memory, and without swap there is no other place for it. C only writes a file, which sounds harmless. But `/dev/shm` is a `tmpfs`: its files exist only in memory and count as `shmem`.
+
+Would C survive if it wrote to the disk? Do not rely on it. The kernel can drop new data only after the disk has it. On the test machine, `dd` wrote 200 MB to the disk as fast as it could, under the same limit, and it was killed in each of eight attempts. A slow writer gives the disk time to follow. If a job must write large files quickly, give it more memory.
 </details>
 
 **Check:** compare each prediction with the line `Finished with result`. Then look at A more closely. This reads the file again, and prints the counters before the group disappears:
@@ -823,7 +824,7 @@ rm -f /dev/shm/cglab.bin
 <details>
 <summary>What these numbers tell you</summary>
 
-A reached its limit too. `max` is above 0: so often the group was about to cross it. `oom_kill` is 0, because the kernel could make room each time. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: run `fincore big.bin`, and define the function again. 
+A reached its limit too. `max` is above 0: so often the group was about to cross it. `oom_kill` is 0, because the kernel could make room each time. `file` is far larger than `anon`. If `max` is 0, the file was still in memory or the limit is missing: define the function again, and repeat the whole block. 
 
 On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its files in `/var/tmp`.
 </details>
