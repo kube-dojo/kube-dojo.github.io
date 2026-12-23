@@ -159,7 +159,7 @@ You have three ways to avoid the cost, and each has a price:
 | Lower `ndots` for this workload | All external names with enough dots get cheaper | Internal names with that many dots now fail once before they work. |
 | Look up less often: reuse connections, use a cache near the client | Fewer questions of every kind | More state that can hold an old address. |
 
-> **Pause and predict:** The file of the Pod above gets a second `nameserver`, and later the first one falls silent. How long does a lookup of `api.prod` take now? How long does it take with the full name and a final dot?
+> **Pause and predict:** The file of the Pod above gets a second `nameserver` with the same content, and later the first one falls silent. How long does a lookup of `api.prod` take now? How long does it take with the full name and a final dot?
 
 <details>
 <summary>Check your prediction</summary>
@@ -293,7 +293,7 @@ That gives you a simple rule for a planned move:
 3. Move the record. Now every correct cache follows within a minute.
 4. Keep the old address working until the traffic there has stopped. Then raise the TTL again.
 
-"This name does not exist" is cached as well. [The zone itself says for how long](https://www.rfc-editor.org/rfc/rfc2308.html#section-3), in a field of its SOA record. If somebody looks up a new name before you publish it, their resolver can repeat the "no" for minutes or hours.
+"This name does not exist" is cached as well. [The SOA record of the zone says for how long](https://www.rfc-editor.org/rfc/rfc2308.html#section-3): the smaller one of its own TTL and its last field, `MINIMUM`. If somebody looks up a new name before you publish it, their resolver can repeat the "no" for minutes or hours.
 
 ### When the TTL Is Over and the Address Is Still Old
 
@@ -822,7 +822,7 @@ done
 If the line does not appear, look at the CoreDNS Pods with `kubectl -n kube-system get pods -l k8s-app=kube-dns`. Then remove the cluster:
 
 ```bash
-kind delete cluster --name "dnslab-${ID,,}"
+kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"
 unset KUBECONFIG
 ```
 
@@ -948,8 +948,10 @@ Report A   The orders database moved 40 minutes ago. The TTL was 60 seconds.
            The program was started 3 hours ago.
 
 Report B   A laptop with VPN. git.corp.example does not resolve, wiki.corp.internal does.
-           resolvectl status:   Link 2 (wlan0)  DNS Servers: 192.168.1.1
-                                Link 7 (tun0)   DNS Servers: 10.8.0.1
+           resolvectl status:   Link 2 (wlan0)  Protocols: +DefaultRoute
+                                                DNS Servers: 192.168.1.1
+                                Link 7 (tun0)   Protocols: -DefaultRoute
+                                                DNS Servers: 10.8.0.1
                                                 DNS Domain: ~corp.internal
            dig @10.8.0.1 git.corp.example    status: NOERROR, one address
            dig git.corp.example              status: NXDOMAIN
@@ -973,7 +975,7 @@ For A, ask when a program looks up a name, and when it does not. For B, find out
 
 **Report A: open connections, not DNS.** The deciding line is the age of the connections: they are older than the move, and an open connection needs no lookup. Next action: make the program reconnect, for example by a restart during a quiet minute, or close the connections on the old database. Not proved: that the program will use the new address then. It may also keep the address in a cache of its own.
 
-**Report B: the routing of names in `systemd-resolved`.** The deciding line is `~corp.internal`. Only this domain goes to the VPN's server. `git.corp.example` goes to the home router, which does not know it. Next action: test it at runtime with `sudo resolvectl domain tun0 '~corp.internal' '~corp.example'`, and then have the domain added to the VPN configuration, because the test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
+**Report B: the routing of names in `systemd-resolved`.** The deciding lines are `~corp.internal` and the two `DefaultRoute` marks. Only this domain goes to the VPN's server. `git.corp.example` matches no domain, so it goes to the link with `+DefaultRoute`, to the home router, which does not know it. Next action: test it at runtime with `sudo resolvectl domain tun0 '~corp.internal' '~corp.example'`, and then have the domain added to the VPN configuration, because the test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
 
 **Report C: DNS over TCP.** The deciding line is `retrying in TCP mode`: the UDP answer arrived and was cut off, and the second question over TCP got no answer. Next action: check whether TCP port 53 is open between the two machines. `dig +tcp @10.0.0.2` with a small record is a quick test. Not proved: who drops the packets. It can be a firewall on the way, or a server that does not listen on TCP.
 </details>
@@ -990,7 +992,7 @@ This removes the cluster of Task 4 if it still exists, stops the DNS servers of 
 cd ~
 LAB=${LAB%/}
 ID=${LAB##*.}
-if command -v kind > /dev/null; then kind delete cluster --name "dnslab-${ID,,}"; fi
+if command -v kind > /dev/null; then kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "${LAB:?}/kubeconfig"; fi
 sudo systemctl stop "dnslab-$ID-*.service"
 if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
 rm -rf -- "${LAB:?}"

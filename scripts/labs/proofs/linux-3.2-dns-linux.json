@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "bbe2fdaef27138281325c539a00ad9c6957b8d504796a9b306552647e39ca745",
+  "page_sha256": "8e1f502bee406d21beacf1df956faf61c753fa72ead0ff9fcc82dd7e921262c2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -283,7 +283,7 @@
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
       "line": 825,
       "lang": "bash",
-      "sha256": "2f03ebe18f4a09a183aa60655d9233d2f534a18c6296b584fc54a6783a17b41a",
+      "sha256": "8afd8de49da4c3e742897234857baac2b789f040920b5a7693a4cd0c4d39326e",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -362,22 +362,22 @@
       "heading": "Task 6: Three Reports",
       "line": 945,
       "lang": "text",
-      "sha256": "093211592fa0d3974d6e6458dd8dd4af6f4fffcc8545735934f3be8f4b2a9ef2",
+      "sha256": "f17cf867ac7b9eae7ebcdb21a148204104bd5da0959a26c128faa399b6f5383f",
       "run": "skip",
       "reason": "Three reports invented for the exercise and labelled so on the page; not a command."
     },
     {
       "n": 27,
       "heading": "Clean Up",
-      "line": 990,
+      "line": 992,
       "lang": "bash",
-      "sha256": "416adc316b3b893896b0492d2006ef3c2f16cb16c455b23dc8e3b6382ad48793",
+      "sha256": "e0a7ef5b52629a9734bf9e6281a1e5ad64667d620506f7981353e4deff6a82a5",
       "statements": 7,
       "run": "required",
       "verify": [
         "test ! -e \"$LAB\" && test ! -e \"/sys/class/net/dnslab-$ID\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$ID-*\")\"",
         "LAB=\"$LAB\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-7].sh)\"",
-        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); I=${L##*.}; sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-7].sh)\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\"",
+        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-7].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
         "! resolvectl domain | grep corp.example"
       ]
     }
