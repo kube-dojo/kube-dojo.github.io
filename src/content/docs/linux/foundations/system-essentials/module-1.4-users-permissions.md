@@ -293,30 +293,50 @@ core size, and even `nonewprivs`. ([login.defs(5)](https://man7.org/linux/man-pa
 
 ### Read PAM Stacks, Not Just PAM Names
 
-A PAM file is a stack, not a list of suggestions. Each non-comment line starts with a management group, then a control flag, then a module. The management groups answer different questions: `auth` proves the caller's identity, `account` checks whether that identity may use the service now, `password` changes credentials, and `session` prepares or tears down the login session. The simple control flags are review signals: `required` must pass but lets the stack continue, `requisite` fails immediately on failure, `sufficient` can return success early if no previous required module has failed, and `optional` usually matters only when no stronger rule decides the result. ([pam.d(5)](https://man7.org/linux/man-pages/man5/pam.d.5.html))
+A PAM file is a stack: the lines of one type run from top to bottom, and together they give one answer. Each line has a type, a control field, and a module. The types answer different questions: `auth` proves who the caller is, `account` checks whether that account may use the service now, `password` changes credentials, and `session` prepares and tears down the login session.
+
+The control field says what the result of one module does to the answer of the whole stack:
+
+| Control | If the module succeeds | If the module fails |
+|---|---|---|
+| `required` | Counts as a success, the stack continues | The stack fails in the end, but the remaining modules still run |
+| `requisite` | Counts as a success, the stack continues | The stack fails at once |
+| `sufficient` | The stack succeeds at once, unless a `required` module failed before | Ignored, the stack continues |
+| `optional` | Matters only if no other module decides | Ignored, the stack continues |
+
+Each keyword is a short form of a longer notation in square brackets. `required`, for example, stands for `[success=ok new_authtok_reqd=ok ignore=ignore default=bad]`. Look at `ignore=ignore`: a module can also answer "do not count me", and then a `required` line decides nothing. The form `[default=die]` leaves no such gap: whatever the module answers, the stack ends there and fails. ([pam.d(5)](https://man7.org/linux/man-pages/man5/pam.d.5.html))
+
+:::caution[Do not try PAM changes on a machine that you need]
+A mistake in `/etc/pam.d/` can lock everybody out, root included, or let everybody in. Read the example below; do not copy it over a real login file. If you want to run it, use a container or a virtual machine that you can delete. When you must change a real server, copy the file first and keep a second root session open. Then test a right **and** a wrong password in a new session before you close the old one. On Debian and Ubuntu, `login`, `su`, `sudo`, and SSH all include `/etc/pam.d/common-auth`, so one edit there changes them together.
+:::
+
+This excerpt locks an account for 15 minutes after five wrong passwords. It follows the second example in the manual page of [pam_faillock(8)](https://man7.org/linux/man-pages/man8/pam_faillock.8.html):
 
 ```text
-# /etc/pam.d/sshd excerpt (illustrative; distro files vary)
-# management  control     module             arguments
-auth          required    pam_env.so
-auth          requisite   pam_faillock.so    preauth silent audit deny=5 unlock_time=900
-auth          sufficient  pam_unix.so        try_first_pass
-auth          required    pam_faillock.so    authfail audit deny=5 unlock_time=900
-account       required    pam_unix.so
-password      required    pam_unix.so
-session       optional    pam_motd.so
-session       required    pam_limits.so
+# Excerpt for a service named "demo"; the files of a distribution look different
+# type     control         module            arguments
+auth       required        pam_env.so
+auth       requisite       pam_faillock.so   preauth silent deny=5 unlock_time=900
+auth       sufficient      pam_unix.so
+auth       [default=die]   pam_faillock.so   authfail deny=5 unlock_time=900
+auth       required        pam_deny.so
+account    required        pam_faillock.so
+account    required        pam_unix.so
+password   required        pam_unix.so
+session    required        pam_limits.so
 ```
 
-**Pause and predict:** `auth sufficient pam_permit.so` appears before `pam_unix.so`. Can a wrong password still succeed, and why?
+Follow a wrong password through the `auth` lines. `pam_env` only sets variables, and it does not refuse. The `preauth` line succeeds as long as the account is not locked. `pam_unix` checks the password and fails, and a `sufficient` line ignores that failure. Then `authfail` records the failure, and `[default=die]` ends the stack with a refusal. A right password never gets that far: `pam_unix` succeeds, and `sufficient` ends the stack with a success. After that, the `account` line of `pam_faillock` resets the counter.
+
+**Pause and predict:** A colleague finds `[default=die]` hard to read. They write `required` in its place and remove the `pam_deny` line, because "`required` already means that it must pass". What happens to a user with a wrong password?
 
 <details>
 <summary>Check your prediction</summary>
 
-Yes — `pam_permit` always succeeds, and `sufficient` can short-circuit the rest of the stack so the real password check never runs. A hardened stack puts real checks first, makes failures count, and uses modules such as `pam_faillock.so` to record repeated failures. During review, ask which management group decides, which control flag can short-circuit, and which module actually enforces the property.
-</details>
+The user gets in. In the `authfail` position, `pam_faillock` records the failure and then [returns `PAM_IGNORE`](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c), so a `required` line does not count it. The failure of `pam_unix` was ignored as well. Only successes are left, such as that of the `preauth` line, and so the whole stack succeeds. After five wrong passwords the `preauth` line does refuse, which makes the hole look like a working lock.
 
-([pam_permit(8)](https://man7.org/linux/man-pages/man8/pam_permit.8.html), [pam_faillock(8)](https://man7.org/linux/man-pages/man8/pam_faillock.8.html))
+Two lines of the excerpt prevent this: `[default=die]` turns every answer of the module into a refusal, and `pam_deny.so` at the end refuses whatever no line has accepted. The same reading finds another mistake, the line `auth sufficient pam_permit.so` before the password check: [pam_permit(8)](https://man7.org/linux/man-pages/man8/pam_permit.8.html) always succeeds, and `sufficient` ends the stack there. In every review, ask which line refuses a wrong password, and then test one.
+</details>
 
 These policy files are not interchangeable. `login.defs` shapes defaults used by account tools and selected login behavior, but PAM usually owns live authentication and session decisions. `limits.conf` applies per login session through `pam_limits`; it does not retroactively change already-running daemons, and it does not replace cgroups for service resource control. Sudoers controls privileged command execution after authentication; it does not decide whether SSH accepts a key or whether a password has expired. During reviews, keep a small map of which layer is responsible for which decision. That map prevents contradictory fixes, such as changing `PASS_MAX_DAYS` in
 `login.defs` while the actual password policy is enforced by PAM modules, or raising `nofile` in `limits.conf` while the failing process is a systemd service that never passed through a PAM login session.
