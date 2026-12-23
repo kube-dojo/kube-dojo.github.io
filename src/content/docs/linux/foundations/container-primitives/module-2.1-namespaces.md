@@ -188,7 +188,7 @@ PID 1 has three duties and one privilege in its namespace:
 - When it ends, [the kernel kills every other process in the namespace](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html).
 - It receives only signals for which it has installed a handler. This holds for signals from its own namespace and from outside. The exceptions are `SIGKILL` and `SIGSTOP` from an ancestor namespace.
 
-The last point causes a common fault. An ordinary program without a handler dies on `SIGTERM`. The same program as PID 1 ignores it. When Kubernetes stops a Pod, the runtime [sends TERM to process 1 of each container](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), waits for the grace period, which is 30 seconds by default, and then uses `SIGKILL`. A program without a handler wastes the whole period and never closes its connections. The repair is a handler in the program, or a small init process that forwards signals and collects zombies, such as [`tini`, which `docker run --init` adds](https://docs.docker.com/reference/cli/docker/container/run/#init).
+The last point causes a common fault. An ordinary program without a handler dies on `SIGTERM`. The same program as PID 1 ignores it. When Kubernetes stops a Pod, the runtime [sends TERM to process 1 of each container](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), waits for the grace period, which is 30 seconds by default, and then uses `SIGKILL`. A program without a handler wastes the whole period and never closes its connections. The repair is a handler in the program, or a small init process that forwards signals and collects zombies, such as [`tini`, which `docker run --init` adds](https://docs.docker.com/reference/cli/docker/container/run/#init).
 
 ## Network Namespaces: Interfaces, Routes, and Port Space
 
@@ -625,7 +625,8 @@ Try each task before you open the hint. Note for every statement the command tha
 **Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. Do not use a shared or production machine. A container is not enough, because the exercise creates namespaces. Work in one Bash session, because later tasks reuse files and functions.
 
 ```bash
-sudo apt-get update && sudo apt-get install -y util-linux iproute2 procps python3
+sudo -v
+for c in unshare nsenter lsns ip pgrep python3; do command -v "$c" > /dev/null || echo "missing: $c"; done
 LAB=$(mktemp -d /tmp/ns-lab.XXXXXX)
 chmod 755 "$LAB"
 cd "$LAB"
@@ -641,6 +642,8 @@ EOF
 lab_pid() { pgrep -f "^python3 $LAB/$1"; }
 echo "Lab directory: $LAB"
 ```
+
+An Ubuntu server has all these programs. If the loop names a missing one, install its package: `util-linux` for `unshare`, `nsenter`, and `lsns`, `iproute2` for `ip`, `procps` for `pgrep`, or `python3`.
 
 `idle.py` is a program that does nothing until it gets a signal. All long-running processes of this exercise start as `python3 $LAB/...`. So `lab_pid` can find them by name, and the clean-up can find exactly the processes of this run.
 
@@ -737,10 +740,10 @@ sleep 1
 **Check:** neither program may be left.
 
 ```bash
-lab_pid "idle.py (stubborn|polite)" || echo "both programs are gone"
+[ -n "$LAB" ] && ! pgrep -f "^python3 $LAB/idle.py (stubborn|polite)" && echo "both programs are gone"
 ```
 
-If a number appears, that program still runs. Compare its command line with the solution: `ps -o args= -p <number>`.
+If a number appears, that program still runs. Compare its command line with the solution: `ps -o args= -p <number>`. If nothing appears, `LAB` is empty: see the note about a new terminal.
 
 ### Task 3: The Name Is Gone. Is the Namespace?
 
@@ -787,7 +790,7 @@ sleep 1
 **Check:** the identity of the namespace must no longer appear.
 
 ```bash
-[ -n "$net_id" ] && ! sudo lsns -n -t net -o NS | grep -w "$net_id" && echo "the namespace is gone"
+[ -n "$net_id" ] && list=$(sudo lsns -n -t net -o NS) && ! grep -w "$net_id" <<< "$list" && echo "the namespace is gone"
 ```
 
 If a number appears, `sudo lsns -t net` shows which process still holds it. If nothing appears, `net_id` is empty: you deleted the namespace before you read its identity, so repeat the task.
@@ -1052,13 +1055,13 @@ case "$LAB" in
 esac
 ```
 
-**Check:** no process and no directory of this run may be left.
+**Check:** no process, no network name, and no directory of this run may be left.
 
 ```bash
-pgrep -af "^python3 $LAB/" || [ -e "$LAB" ] || echo "clean"
+[ -n "$LAB" ] && ! pgrep -af "^python3 $LAB/" && [ ! -e "/run/netns/${LAB##*/}" ] && [ ! -e "$LAB" ] && echo "clean"
 ```
 
-The mounts of the boxes need no separate step: they disappear with the last process of their mount namespace. The installed packages stay. For a complete reset, delete the virtual machine.
+If the word does not appear, run the clean-up again and read its messages. `Device or resource busy` means that a mount from Task 4 landed on the host: `sudo umount "$LAB/inbox"` removes it. The mounts of the boxes need no step of their own, because they disappear with the last process of their mount namespace. For a complete reset, delete the virtual machine.
 
 ### Success Criteria
 
@@ -1080,7 +1083,7 @@ The mounts of the boxes need no separate step: they disappear with the last proc
 - [Ubuntu 24.04 release notes: unprivileged user namespaces](https://documentation.ubuntu.com/release-notes/24.04/)
 - Docker: [`--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), and [the daemon socket](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
 - Kubernetes 1.35: [Pod networking and IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), [shared process namespace](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/), and [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline)
-- Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [Pod termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
+- Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [Pod termination](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
 
 ## Next Module
 

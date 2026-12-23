@@ -1,17 +1,17 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "c5235c587e77901590ae887be275cc773f6aac2230b5a2d2ce74d484a9b839d4",
+  "page_sha256": "382fed8b46d8167e328aa3f3c9ae47aa94fc115936d592dbf9a31d54d7425583",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 900,
+  "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "",
       "line": 628,
       "lang": "bash",
-      "sha256": "ffb2b7db2b894d52c65d979ec854e91c4e12be48d0d0d1bfb9ab5d3b631b84c6",
-      "statements": 7,
+      "sha256": "4e30157cd203c147934a5fed2ccf5a5b3c20ebee29cf93895b7176398ac445b9",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "Lab directory: /tmp/ns-lab."
@@ -24,7 +24,7 @@
     {
       "n": 2,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 657,
+      "line": 660,
       "lang": "bash",
       "sha256": "fb734ffbd4f4145c85c83ffaf8a5f8f0ad75ef732ed0e5e8675608d87782fdce",
       "statements": 3,
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 675,
+      "line": 678,
       "lang": "bash",
       "sha256": "10645a24b0bb8e8c4cfcf7c16db0cb82578f995cdfda5d4a35898d64a833e625",
       "statements": 2,
@@ -50,7 +50,7 @@
     {
       "n": 4,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 691,
+      "line": 694,
       "lang": "bash",
       "sha256": "8c8cff9e95e7eaee0c768fa6f35219d8a8c24812bc272bf385ed38ecd8be607e",
       "statements": 1,
@@ -62,7 +62,7 @@
     {
       "n": 5,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 710,
+      "line": 713,
       "lang": "bash",
       "sha256": "66647ae7a2f535997fe4d54a43b6cb3d240d54ed4a779a75cb2cfcf7a83b6ec0",
       "statements": 7,
@@ -78,7 +78,7 @@
     {
       "n": 6,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 722,
+      "line": 725,
       "lang": "bash",
       "sha256": "5b972667cd4b253323d2b3dfd681b2b9b8406e8483e3cdd23db1a71abd86a1b1",
       "statements": 5,
@@ -90,7 +90,7 @@
     {
       "n": 7,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 732,
+      "line": 735,
       "lang": "bash",
       "sha256": "e41dae0be6c17a4b346ae7ac04712b62085538521a62dc6b8edc2fe8d5e16946",
       "statements": 2,
@@ -102,19 +102,22 @@
     {
       "n": 8,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 740,
+      "line": 743,
       "lang": "bash",
-      "sha256": "8d43011f78926b5ac12a94bb6beaede7a27b9de04535325437509c6063ccb1d5",
+      "sha256": "f7faa815d7866e4d8fbd9e2d65140d05324fecd59844231123ee0d344f5329b1",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "both programs are gone"
+      ],
+      "verify": [
+        "out=$( LAB=; . \"$__lp_out/b8s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q 'are gone' <<< \"$out\""
       ]
     },
     {
       "n": 9,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 759,
+      "line": 762,
       "lang": "bash",
       "sha256": "252b970c8bcde8e22a84c48b13587732178ee4bbcc74896fb8bb9f5c97c9e140",
       "statements": 7,
@@ -131,7 +134,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 771,
+      "line": 774,
       "lang": "bash",
       "sha256": "158ddc61b7b1aa6f147bfed71135b435210a253ca0d79dcd318db0ca15ee60c5",
       "statements": 6,
@@ -148,7 +151,7 @@
     {
       "n": 11,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 782,
+      "line": 785,
       "lang": "bash",
       "sha256": "6a2a7d8a0669b0dcf24be78251e2dbbfd3fd5a7fa29c08bf069c713bd2e68b85",
       "statements": 2,
@@ -160,9 +163,9 @@
     {
       "n": 12,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 790,
+      "line": 793,
       "lang": "bash",
-      "sha256": "d3f708b06d6f508e8a57f707ceb1d4532ecd1290c2782903ace513243959aa63",
+      "sha256": "0adfbed779c5d7a45deef298cdca8323fbca15f37917720b261e68e7a6363dda",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -172,7 +175,7 @@
     {
       "n": 13,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 809,
+      "line": 812,
       "lang": "bash",
       "sha256": "245768312d2c95627f7bb888fca9617d16f5c56c69e036d7c1f69c1d7ea5e857",
       "statements": 8,
@@ -190,7 +193,7 @@
     {
       "n": 14,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 827,
+      "line": 830,
       "lang": "bash",
       "sha256": "e245941ab6104357547044f7f45df9ed71e2279192eb2db261aa0b823797d65e",
       "statements": 1,
@@ -202,7 +205,7 @@
     {
       "n": 15,
       "heading": "Task 5: Root Without Power",
-      "line": 846,
+      "line": 849,
       "lang": "bash",
       "sha256": "f7b73e65d8651bffac46e01ac30cbdcc501a2cf8bc2e6a71da656fd1f8198224",
       "statements": 8,
@@ -218,7 +221,7 @@
     {
       "n": 16,
       "heading": "Task 5: Root Without Power",
-      "line": 862,
+      "line": 865,
       "lang": "bash",
       "sha256": "52ce7c6e09c93aed898248fc924392748813ff5638993731fe0cdaa83072afc5",
       "statements": 1,
@@ -230,7 +233,7 @@
     {
       "n": 17,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 881,
+      "line": 884,
       "lang": "bash",
       "sha256": "13f2355ab9b2cee6fc2d90735f4ad511ef454c45db46b4a214f029222dde07f0",
       "statements": 5,
@@ -242,7 +245,7 @@
     {
       "n": 18,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 933,
+      "line": 936,
       "lang": "bash",
       "sha256": "c1561673a2d55b5134354bf20c8c4b599c4fc299fbb24a67b8e6275a83059542",
       "statements": 1,
@@ -256,7 +259,7 @@
     {
       "n": 19,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 956,
+      "line": 959,
       "lang": "bash",
       "sha256": "e17525fd53480366b81853b07770eac06a861af56f7ec0601626a649b0d068e8",
       "statements": 1,
@@ -273,7 +276,7 @@
     {
       "n": 20,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 976,
+      "line": 979,
       "lang": "bash",
       "sha256": "efe325c5a96d61d0d5ea6a6268fee3518b0d45f632fc69761e0204013edb1b00",
       "statements": 2,
@@ -285,7 +288,7 @@
     {
       "n": 21,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 995,
+      "line": 998,
       "lang": "bash",
       "sha256": "38cf819a7cd75524d4fb8cf5089208a89bcfa196e756d903f5f5bb03c06d1e07",
       "statements": 2,
@@ -302,7 +305,7 @@
     {
       "n": 22,
       "heading": "Task 7: How Much May These Pods Share?",
-      "line": 1006,
+      "line": 1009,
       "lang": "text",
       "sha256": "adb8d6622ceaace52660e44cd08af2cdf7aa1debd0a7c7ba23a132e0825f54a0",
       "run": "skip",
@@ -311,7 +314,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1043,
+      "line": 1046,
       "lang": "bash",
       "sha256": "5f40f8552b771d8e2da4b1bff112c40ea700cbd78f94df0731c473ad60f43130",
       "statements": 2,
@@ -325,31 +328,17 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1058,
+      "line": 1061,
       "lang": "bash",
-      "sha256": "8a5869db49ea6cba6f64805e0e58bd72f97cd5b02c52477deadd1c24407e01d4",
+      "sha256": "7b504b023eb905c4dc84853aa3af8fd60e91b157441c827f5d811af25491d92c",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "clean"
       ],
       "verify": [
-        "ps --version; unshare --version; ip -V; uname -r; sysctl kernel.apparmor_restrict_unprivileged_userns; docker version --format '{{.Server.Version}}'",
-        "set -x\nls -l /proc/$$/ns\n",
-        "set -x\ntarget_pid=1\n\nfor ns in cgroup ipc mnt net pid time user uts; do\n  mine=$(readlink \"/proc/$$/ns/$ns\")\n  target=$(sudo readlink \"/proc/$target_pid/ns/$ns\")\n  if [ \"$mine\" = \"$target\" ]; then\n    printf '%-7s shared     %s\\n' \"$ns\" \"$mine\"\n  else\n    printf '%-7s different  mine=%s target=%s\\n' \"$ns\" \"$mine\" \"$target\"\n  fi\ndone\n",
-        "set -x\nsudo lsns\nsudo lsns -t net\n",
-        "set -x\nsudo unshare --pid --fork ps -ef | tail -n 3\nsudo unshare --pid --fork --mount-proc ps -ef\n",
-        "set -x\nsudo unshare --net sh -c 'ip -brief address; ip link set lo up; ip -brief address; ip route'\n",
-        "set -x\nsudo unshare --mount sh -c 'mount -t tmpfs tmpfs /mnt; findmnt /mnt'\nfindmnt /mnt || echo \"the host has no mount on /mnt\"\n",
-        "set -x\nfindmnt -o TARGET,PROPAGATION /\n",
-        "set -x\nsudo unshare --uts sh -c 'hostname box-1; echo \"inside:  $(hostname)\"'\necho \"outside: $(hostname)\"\n",
-        "set -x\nsudo unshare --ipc sh -c 'ipcmk -M 4096; echo \"inside:\"; ipcs -m'\necho \"outside:\"\nipcs -m\n",
-        "set -x\ncat /proc/self/uid_map\n",
-        "set -x\ncat /proc/self/cgroup\nsudo unshare --cgroup cat /proc/self/cgroup\n",
-        "set -x\nuptime -p\nsudo unshare --time --fork --boottime 864000 uptime -p\n",
-        "set -x\ndocker run -d --name ns-demo registry.k8s.io/pause:3.10\ndocker exec ns-demo sh || echo \"no shell in this image\"\n\nPID=$(docker inspect --format '{{.State.Pid}}' ns-demo)\necho \"host PID: $PID\"\n\nreadlink /proc/$$/ns/net\nsudo readlink \"/proc/$PID/ns/net\"\n\nsudo nsenter -t \"$PID\" -n ip -brief address\nsudo nsenter -t \"$PID\" -n ip route\nsudo nsenter -t \"$PID\" -n ss -lntp\n\nsudo findmnt --task \"$PID\" -o TARGET,FSTYPE | head -n 5\nsudo grep NSpid \"/proc/$PID/status\"\n\ndocker rm -f ns-demo\n",
-        "unshare --user --map-root-user id; true",
-        "set -ex\nkind create cluster --name nsprobe --wait 120s\ncat <<'Y' | kubectl apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: shared-volume-demo\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"while true; do date >> /var/log/app/app.log; sleep 5; done\"]\n    volumeMounts:\n    - name: app-logs\n      mountPath: /var/log/app\n  - name: sidecar\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"tail -F /logs/app.log\"]\n    volumeMounts:\n    - name: app-logs\n      mountPath: /logs\n  volumes:\n  - name: app-logs\n    emptyDir: {}\nY\ncat <<'Y' | kubectl apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: process-share-demo\nspec:\n  shareProcessNamespace: true\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n  - name: inspector\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"sleep 5; ps -ef; sleep 3600\"]\nY\nkubectl wait --for=condition=Ready pod/shared-volume-demo pod/process-share-demo --timeout=180s\nsleep 12\nkubectl logs shared-volume-demo -c sidecar\nkubectl logs process-share-demo -c inspector\ndocker exec nsprobe-control-plane sh -c 'id=$(crictl ps -q --name sidecar); crictl inspect --output go-template --template \"{{.info.pid}}\" $id'\nkind delete cluster --name nsprobe"
+        "out=$( LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\"",
+        "out=$( LAB=$(mktemp -d /tmp/ns-lab.XXXXXX); . \"$__lp_out/b24s1.sh\"; rc=$?; rmdir \"$LAB\"; exit $rc ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\""
       ]
     }
   ]
