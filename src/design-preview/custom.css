@@ -26,6 +26,9 @@
 :root[data-theme] .kd-complete-btn:is(:hover, .completed) { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-fg); }
 [data-completed]::after { color: var(--ok-fg); }
 
+/* The live rule takes a grey that is a divider in the dark palettes. */
+starlight-toc a:not([aria-current='true']):hover { color: var(--ink) !important; }
+
 :root[data-theme] .kd-footer.kd-footer { background: var(--panel); color: var(--sub); border: 1px solid var(--divider); }
 :root[data-theme] .kd-footer.kd-footer a { color: var(--blue); text-decoration: underline; }
 /* The progress page writes its styles into the elements. */
