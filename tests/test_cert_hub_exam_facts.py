@@ -75,6 +75,37 @@ OFFICIAL = {
         pass_mark=64,
         questions="15-20",
     ),
+    "otca": Exam(
+        {
+            "Fundamentals of Observability": 18,
+            "The OpenTelemetry API and SDK": 46,
+            "The OpenTelemetry Collector": 26,
+            "Maintaining and Debugging Observability Pipelines": 10,
+        },
+        pass_mark=75,
+        questions="60",
+    ),
+    "lfcs": Exam(
+        {
+            "Operations Deployment": 25,
+            "Networking": 25,
+            "Storage": 20,
+            "Essential Commands": 20,
+            "Users and Groups": 10,
+        },
+        pass_mark=67,
+        questions="17-20",
+    ),
+    "ica": Exam(
+        {
+            "Installation, Upgrade & Configuration": 20,
+            "Traffic Management": 35,
+            "Securing Workloads": 25,
+            "Troubleshooting": 20,
+        },
+        pass_mark=68,
+        questions="15-20",
+    ),
 }
 
 
@@ -105,6 +136,7 @@ def _weights(text: str) -> dict[str, int]:
                 break
             cells = _cells(row)
             if re.fullmatch(r"\d+%", cells[weight]):
+                assert cells[weight - 1] not in found, f"repeated domain: {row}"
                 found[cells[weight - 1]] = int(cells[weight][:-1])
         return found
     return {}

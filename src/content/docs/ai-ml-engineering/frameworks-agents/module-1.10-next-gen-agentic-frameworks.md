@@ -125,9 +125,13 @@ from letta_client import Letta
 # Illustrative — connect to Letta Cloud or self-hosted server
 client = Letta(api_key=os.environ["LETTA_API_KEY"])
 
+# Handles have the form provider/model-name. List the ones your server offers:
+#   for m in client.models.list(): print(m.handle)
+MODEL = "openai/gpt-6-luna"  # checked 2026-12-23
+
 # Core memory blocks map to the MemGPT "persona" and "human" partitions
 agent = client.agents.create(
-    model="openai/gpt-4.1",
+    model=MODEL,
     memory_blocks=[
         {
             "label": "persona",
@@ -204,7 +208,17 @@ from autogen_agentchat.ui import Console
 from autogen_ext.models.openai import OpenAIChatCompletionClient
 
 async def main() -> None:
-    model_client = OpenAIChatCompletionClient(model="gpt-4o")
+    # AutoGen's built-in list ends at older models, so a newer ID needs model_info.
+    model_client = OpenAIChatCompletionClient(
+        model="gpt-6-luna",  # checked 2026-12-23
+        model_info={
+            "vision": True,
+            "function_calling": True,
+            "json_output": True,
+            "structured_output": True,
+            "family": "unknown",
+        },
+    )
 
     supervisor = AssistantAgent(
         name="Supervisor",
@@ -248,13 +262,18 @@ In CrewAI's Hierarchical process, a manager agent or manager model oversees task
 ### Example: Defining a Crew with a Manager
 
 ```python
-# Illustrative CrewAI — pin crewai version from landscape snapshot
+# Illustrative CrewAI — run with crewai 1.15.54; pin the version you test with
 from crewai import Agent, Task, Crew, Process
+
+# Name the model for every agent. An agent without llm uses CrewAI's default,
+# which depends on the release and can be a model that is about to shut down.
+MODEL = "openai/gpt-6-luna"  # checked 2026-12-23
 
 researcher = Agent(
     role="Senior Data Analyst",
     goal="Uncover deep trends in the cloud computing market",
     backstory="An expert analyst with a decade of experience in tech trends.",
+    llm=MODEL,
     verbose=True,
     allow_delegation=False,
 )
@@ -263,6 +282,7 @@ writer = Agent(
     role="Tech Content Strategist",
     goal="Craft compelling narratives from raw analytical data",
     backstory="A renowned tech writer known for simplifying complex topics.",
+    llm=MODEL,
     verbose=True,
     allow_delegation=False,
 )
@@ -283,7 +303,7 @@ tech_crew = Crew(
     agents=[researcher, writer],
     tasks=[research_task, writing_task],
     process=Process.hierarchical,
-    manager_llm="gpt-4o",
+    manager_llm=MODEL,
     verbose=True,
 )
 

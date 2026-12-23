@@ -204,7 +204,7 @@ Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 9
    - Every `key` is a route key, the path that `kubedojo-progress` uses, with `uk/` for Ukrainian pages; `parentDir` is one too. `code` is the number in the file name (`2.1`), `isFallback` is `0` or `1`, and `track` is the first directory without the language. `art` is hashed from the part's path without the language, so both languages show the same island.
    - `rows` follow the site navigation (a page listed twice keeps its first place; pages the navigation leaves out come last). `nextPart` is the next part in the navigation, also across tracks, and `null` for the last part and for a part the navigation leaves out.
    - `relation` says what the row's own page is to a split module: `legacy` (the original English page) or `whole-module` (an unsplit translation).
-3. **Starlight lab triples:** `[runtimeKey, labId, labDuration]`, one file per language and track at `/study-data/labs/<track>.json` and `/study-data/labs/uk/<track>.json`, so that a page loads only the list it needs.
+3. **Starlight lab triples:** `[runtimeKey, labId, labDuration]`, one file per language and track at `/study-data/labs/<track>.json` and `/study-data/labs/uk/<track>.json`, so that a page loads only the list it needs. A track without labs has no file.
 4. **Sorted EN active Daily manifest:** Emitted by Card 1, from an endpoint in `src/design-preview/`, out of `src/data/daily/registry.ts` (46 active packs, 230 unique units; all 38 packs in `withdrawn.ts` excluded).
 
 ### Budget B ceilings (hard release gate G3)

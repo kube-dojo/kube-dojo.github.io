@@ -1,0 +1,105 @@
+---
+/**
+ * Design preview counterpart of src/components/PageTitle.astro. The lab bar shows the labs of exactly
+ * this part, taken from its lessons, instead of a hand-kept total found by a partial path match.
+ */
+import type { Props } from '@astrojs/starlight/props';
+import LabBanner from '../components/LabBanner.astro';
+import { routes } from '#kubedojo-progress-routes';
+import LabProgressBar from './LabProgressBar.astro';
+import DailyBanner from '../components/DailyBanner.astro';
+import RevisionBanner from '../components/RevisionBanner.astro';
+import QaBanner from '../components/QaBanner.astro';
+import SectionHealthSummary from '../components/SectionHealthSummary.astro';
+import { resolveDailyBanner } from '../components/daily-banner';
+import { labsOf, partByKey } from './course-data';
+import { segmentLabel } from '../data/curriculum-labels';
+const PAGE_TITLE_ID = '_top';
+const route = Astro.locals.starlightRoute;
+const title = route.entry.data.title;
+const lab = (route.entry.data as any).lab;
+const revisionPending = (route.entry.data as any).revision_pending === true;
+const qaPending = (route.entry.data as any).qa_pending === true;
+// Detect index pages from the source filePath (more reliable than slug
+// inspection — index.md files have an empty trailing segment in the slug).
+const entryFilePath = (route.entry as any).filePath as string | undefined;
+const isIndexPage = typeof entryFilePath === 'string' && entryFilePath.endsWith('/index.md');
+
+// Use URL pathname to detect index pages (the route id is empty on the home page)
+const pathname = Astro.url.pathname.replace(/^\/uk/, '').replace(/^\/|\/$/g, '');
+const part = partByKey.get(route.id);
+const labIds = part ? labsOf(part).map(([, id]) => id) : [];
+const isUk = Astro.url.pathname.startsWith('/uk/') || Astro.url.pathname === '/uk';
+// Every first-level Kubernetes index is a certification track except these topic hubs.
+const nonCertificationHubs = ['k8s/bridges', 'k8s/extending', 'k8s/releases'];
+const isCertificationIndex = !isUk && isIndexPage && /^k8s\/[^/]+$/.test(pathname) &&
+  !nonCertificationHubs.includes(pathname);
+const dailyBanner = resolveDailyBanner({
+  pathname: Astro.url.pathname,
+  entryFilePath,
+  isUk,
+});
+// Strip 'uk/' prefix from parts so breadcrumbs work the same way
+const rawParts = route.id.split('/').filter(Boolean);
+const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;
+
+const locale = isUk ? 'uk' : 'en';
+
+// A folder that only groups others, such as platform/toolkits/cicd-delivery, has no page to link to.
+const crumbs = parts.slice(0, -1).map((segment, i) => {
+  const key = [...(isUk ? ['uk'] : []), ...parts.slice(0, i + 1)].join('/');
+  return { label: segmentLabel(segment, locale), href: routes.some(({ id }) => id === key) ? `/${key}/` : undefined };
+});
+---
+
+{crumbs.length > 0 && (
+  <nav class="kd-bc" aria-label="Breadcrumb">
+    {crumbs.map((c) => (
+      <>{c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}<span class="kd-bc-sep" aria-hidden="true">/</span></>
+    ))}
+    <span aria-current="page">{title}</span>
+  </nav>
+)}
+<h1 id={PAGE_TITLE_ID} class="kd-title">{title}</h1>
+{isCertificationIndex && <p><a href="/k8s/releases/">Kubernetes Release Radar</a></p>}
+
+{revisionPending && <RevisionBanner />}
+{qaPending && !revisionPending && <QaBanner />}
+
+{isIndexPage && <SectionHealthSummary currentPath={route.id} />}
+
+{labIds.length > 0 && (
+  <LabProgressBar
+    labIds={labIds}
+    label={isUk ? 'Прогрес лабораторних робіт Killercoda' : 'Killercoda lab progress'}
+    hint={isUk ? 'Інтерактивні лабораторні роботи, не кількість модулів' : 'Interactive labs, not module completion'}
+    completedLabel={isUk ? 'завершено' : 'completed'}
+  />
+)}
+
+{lab && (
+  <LabBanner
+    id={lab.id}
+    url={lab.url}
+    duration={lab.duration}
+    difficulty={lab.difficulty}
+    environment={lab.environment}
+  />
+)}
+
+{dailyBanner && (
+  <DailyBanner
+    packId={dailyBanner.packId}
+    href={dailyBanner.href}
+    unitCount={dailyBanner.unitCount}
+  />
+)}
+
+<style>
+  /* Exact POC v2 values */
+  .kd-bc { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: #9CA3AF; margin-bottom: 0.75rem; flex-wrap: wrap; }
+  /* Without JavaScript the page has no data-theme and is dark. */
+  :global([data-theme='light']) .kd-bc { color: #4B5563; }
+  .kd-bc a { color: inherit; } .kd-bc a:hover { text-decoration-thickness: 2px; }
+  .kd-title { margin-top: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; line-height: var(--sl-line-height-headings); color: var(--sl-color-white); }
+</style>

@@ -1,0 +1,103 @@
+---
+/**
+ * Design preview counterpart of src/components/LabProgressBar.astro. It counts the finished labs of one
+ * part by their exact IDs, not by the beginning of the ID.
+ */
+interface Props {
+  labIds: string[];
+  label?: string;
+  hint?: string;
+  completedLabel?: string;
+}
+
+const {
+  labIds,
+  label = 'Killercoda lab progress',
+  hint = 'Interactive labs, not module completion',
+  completedLabel = 'completed',
+} = Astro.props;
+---
+
+<div
+  class="lab-progress-bar"
+  data-lab-ids={JSON.stringify(labIds)}
+  data-completed-label={completedLabel}
+>
+  <div class="lab-progress-header">
+    <span class="lab-progress-label">{label}</span>
+    <span class="lab-progress-count" data-progress-count>0/{labIds.length} {completedLabel}</span>
+  </div>
+  <p class="lab-progress-hint">{hint}</p>
+  <div class="lab-progress-track">
+    <div class="lab-progress-fill" data-progress-fill style="width: 0%"></div>
+  </div>
+</div>
+
+<style>
+  .lab-progress-bar {
+    background: #F3F4F6;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 1rem 0;
+  }
+  .lab-progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.125rem;
+  }
+  .lab-progress-hint {
+    font-size: 0.6875rem;
+    color: #4B5563;
+    margin: 0 0 0.375rem;
+    line-height: 1.35;
+  }
+  .lab-progress-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+  }
+  .lab-progress-count {
+    font-size: 0.75rem;
+    color: #4B5563;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+  .lab-progress-track {
+    height: 6px;
+    background: #E5E7EB;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .lab-progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #326CE5;
+    transition: width 0.5s ease;
+  }
+</style>
+
+<script>
+  import { getProgress } from '../components/LabProgress';
+
+  document.querySelectorAll('.lab-progress-bar').forEach((bar) => {
+    const el = bar as HTMLElement;
+    const labIds: string[] = JSON.parse(el.dataset.labIds!);
+    const total = labIds.length;
+    const completedLabel = el.dataset.completedLabel || 'completed';
+    const countEl = el.querySelector('[data-progress-count]') as HTMLElement;
+    const fillEl = el.querySelector('[data-progress-fill]') as HTMLElement;
+
+    const progress = getProgress();
+    const completed = labIds.filter((id) => progress[id]?.status === 'completed').length;
+
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    countEl.textContent = `${completed}/${total} ${completedLabel}`;
+    fillEl.style.width = `${pct}%`;
+
+    // Color based on completion
+    if (pct === 0) fillEl.style.background = '#9CA3AF';
+    else if (pct < 50) fillEl.style.background = '#326CE5';
+    else if (pct < 100) fillEl.style.background = '#F59E0B';
+    else fillEl.style.background = '#00A651';
+  });
+</script>
