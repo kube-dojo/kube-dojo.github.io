@@ -104,6 +104,24 @@ export const design = selectDesign(designPreview, {
   },
 });
 
+export const codeBlocks = {
+  // The copy button must copy every line. By default it drops comment lines of a terminal block,
+  // and with them the shebang of a script that the block writes (#4906).
+  frames: { removeCommentsWhenCopyingTerminalFrames: false },
+  shiki: {
+    langAlias: {
+      ascii: 'txt',
+      jinja2: 'jinja',
+      kubernetes: 'yaml',
+      logql: 'txt',
+      promql: 'txt',
+      rego: 'txt',
+      traceql: 'txt',
+      wing: 'typescript',
+    },
+  },
+};
+
 export default defineConfig({
   site: 'https://kube-dojo.github.io',
   trailingSlash: 'always',
@@ -2749,20 +2767,7 @@ export default defineConfig({
           },
         },
       ],
-      expressiveCode: {
-        shiki: {
-          langAlias: {
-            ascii: 'txt',
-            jinja2: 'jinja',
-            kubernetes: 'yaml',
-            logql: 'txt',
-            promql: 'txt',
-            rego: 'txt',
-            traceql: 'txt',
-            wing: 'typescript',
-          },
-        },
-      },
+      expressiveCode: codeBlocks,
       social: [
         {
           label: 'GitHub',
