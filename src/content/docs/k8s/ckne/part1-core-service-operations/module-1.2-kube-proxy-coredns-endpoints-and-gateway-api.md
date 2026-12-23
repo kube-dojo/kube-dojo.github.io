@@ -38,7 +38,7 @@ Hypothetical scenario: after a platform team enables a new feature in their CNI,
 
 ## Exam Knowledge and Lab Scaffolding
 
-The lab in this module runs on kind, so some of its steps exist only to imitate the exam environment on your machine. Keep the two apart as you read:
+The lab in this module runs on kind, so some of its steps exist only to imitate the exam environment on your machine. **Lesson advice.** Keep the two apart as you read:
 
 | You will see | What it is | On the exam |
 |---|---|---|
@@ -47,7 +47,7 @@ The lab in this module runs on kind, so some of its steps exist only to imitate 
 | Envoy Gateway as the Gateway API controller | Illustrative tooling: one implementation of the Gateway API, chosen because it installs in one Helm command | Whatever controller the task's cluster runs; the `Gateway`, `HTTPRoute` and `ReferenceGrant` objects and their status conditions are the same |
 | A second CoreDNS Pod playing a company DNS server | Lab scaffolding, so the stub domain has something to forward to | Lab only |
 | A `CiliumLoadBalancerIPPool` | Lab scaffolding, so `LoadBalancer` Services get an address on a laptop | A cloud load balancer, MetalLB or Cilium LB IPAM, as the task's cluster provides |
-| `nicolaka/netshoot` and `agnhost` Pods | Illustrative tooling: `dig` and `curl` in a client, and a backend that answers with its own name | Use what the task's Pods and nodes provide |
+| `nicolaka/netshoot` and `agnhost` Pods | Illustrative tooling: `dig` and `curl` in a client, and a backend that answers with its own name | Whatever the task's Pods and nodes provide |
 | kube-proxy modes, `cilium-dbg`, Cilium Helm values, the Corefile, EndpointSlice conditions, readiness gates, `trafficDistribution`, Gateway API objects and conditions | This module's choice of what to practise for the Domain 2 competencies | The curriculum names topics, not commands or fields |
 
 The CKNE's allowed documentation is `kubernetes.io/docs`, `kubernetes.io/blog`, `docs.cilium.io`, `istio.io/latest/docs` and the task's Quick Reference box. The CoreDNS plugin pages and the Gateway API project site are not on that list. Kubernetes' own pages cover the parts you need most: [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) shows the default Corefile and a stub domain, and the [Gateway API concept page](https://kubernetes.io/docs/concepts/services-networking/gateway/) shows the resource model. **Lesson advice.** Learn the `hosts`, `rewrite` and `forward` syntax and the `ReferenceGrant` shape well enough to write them without a browser.
@@ -106,7 +106,7 @@ conntrack -L -p tcp -d <cluster-ip>
 
 Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF datapath, which handles the Pod's traffic as it leaves the Pod, rewrote the destination from the ClusterIP to a backend before the packets reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself still goes through kube-proxy: in the lab, kube-proxy's packet counters count its requests and not the Pod's.
 
-With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` for TCP and connected UDP, and at `sendmsg()` and `recvmsg()` for UDP, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly: set `k8sServiceHost` and `k8sServicePort`, as the Cilium guide does, or use `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
+With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` for TCP and connected UDP, and at `sendmsg()` and `recvmsg()` for UDP, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly. The Cilium guide sets `k8sServiceHost` and `k8sServicePort` for that; the other way is `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
 
 Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `kube-proxy` DaemonSet and its ConfigMap (so a kubeadm upgrade does not reinstall it), remove kube-proxy's leftover rules on every node, and install or upgrade Cilium with the replacement on. The guide's rule removal, `iptables-save | grep -v KUBE | iptables-restore`, is for the iptables mode; for the nftables mode, deleting the `kube-proxy` tables removes its rules. `kube-proxy --cleanup` also removes leftover rules (the 1.37 source cleans all three modes with it), but the Kubernetes documentation calls the cleanup function "not an official feature". The guide warns that removing kube-proxy breaks existing Service connections and stops Service traffic until Cilium's replacement is running. **Lesson advice.** On the exam, make this change only if the task asks for it, because it interrupts Service traffic.
 
@@ -116,7 +116,7 @@ Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `
 2. Write down the probes that must pass afterwards, and run them now: a ClusterIP from a Pod and from a node, a NodePort or load balancer address from outside, and a DNS name.
 3. Check that every node reaches the API server at the address you will give Cilium.
 
-Rehearse the way back on a test cluster before you need it. `helm rollback` returns the Cilium release to an earlier revision, and the saved objects are what you need to run kube-proxy again. The Cilium guide warns that connections break in this direction too, and this lab does not run it, so prove your own order of steps with the same probes.
+**Lesson advice.** Rehearse the way back on a test cluster before you need it. `helm rollback` returns the Cilium release to an earlier revision, and the saved objects are what you need to run kube-proxy again. The Cilium guide warns that connections break in this direction too, and this lab does not run it, so prove your own order of steps with the same probes.
 
 **Lesson advice.** Which of the three should a cluster run?
 
@@ -124,7 +124,7 @@ Rehearse the way back on a test cluster before you need it. `helm rollback` retu
 - **Move to `nftables` mode** when endpoint changes reach the rules too slowly on a large cluster: the page describes it as faster and more efficient at processing them. Check first that every node has kernel 5.13 or later, that no firewall needs the accept rules which only the `iptables` mode adds for NodePorts, and that your network plugin supports the mode.
 - **Let Cilium replace kube-proxy** when Cilium is already your network plugin and you want what the replacement adds, such as DSR (direct server return, explained below). The price is a new owner: `cilium-dbg` takes the place of the rule listings, and Service traffic depends on the agent's configuration.
 
-Read the replacement's state from the agent:
+The agent reports the replacement's state:
 
 ```bash
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --verbose   # KubeProxyReplacement Details
@@ -279,7 +279,7 @@ Hypothetical scenario: a Service has four Pods, two in zone A and two in zone B,
 | `PreferSameZone` | 300 / 2 = 150, over its limit | 60 / 2 = 30, mostly idle |
 | `PreferSameZone`, with two more Pods in zone A | 300 / 4 = 75 | 60 / 2 = 30 |
 
-Without the field, all four Pods stay under their limit, but part of the traffic crosses zones. With `PreferSameZone` alone, zone A is overloaded while zone B idles, and as long as the overloaded Pods stay ready, nothing sends their traffic elsewhere. The setting fits once zone A has the capacity for its own clients. The Kubernetes page suggests spreading Pods with topology spread constraints, or a separate Deployment for each zone that scales on its own.
+Without the field, all four Pods stay under their limit, but part of the traffic crosses zones. With `PreferSameZone` alone, zone A is overloaded while zone B idles, and as long as the overloaded Pods stay ready, nothing sends their traffic elsewhere. **Lesson advice.** Use the setting once zone A has the capacity for its own clients. The Kubernetes page suggests spreading Pods with topology spread constraints, or a separate Deployment for each zone that scales on its own.
 
 **Lesson advice.** Before you turn the preference on, compare each zone's request rate with the capacity of its own Pods. Afterwards, watch request rate and latency per zone, not only the total: a total does not show that one zone is over its limit.
 
@@ -321,7 +321,7 @@ A refused route reports it in `status.parents[].conditions`, with `Accepted=Fals
 
 ### Routing rules and filters
 
-An `HTTPRoute` rule has `matches` (path, headers, query parameters, method), optional `filters` and `backendRefs`. The filters to know for Gateway API tasks:
+An `HTTPRoute` rule has `matches` (path, headers, query parameters, method), optional `filters` and `backendRefs`. The API's filters include these:
 
 | Filter | What it does |
 |---|---|
@@ -368,7 +368,7 @@ The route is still accepted, because attachment is the listener's decision. Its 
 
 **Lesson advice.** Read status before you read logs. Each object reports what its controller made of it. Two checks come first. A condition can be older than your last edit: compare its `observedGeneration` with the object's `metadata.generation`. And a route has one set of conditions for each parent, so read the set whose `parentRef` names your Gateway.
 
-| Object | Condition | Look for |
+| Object | Condition | Lesson advice: look for |
 |---|---|---|
 | `GatewayClass` | `Accepted` | `Unknown` with reason `Pending` ("Waiting for controller", the CRD's default status): no controller has processed the class yet. Check that a controller runs and that it owns this `controllerName`. `False`: a controller looked at the class and rejected it |
 | `Gateway` | `Accepted`, `Programmed` | Both `Unknown`/`Pending`: no controller has processed it; look at its class first. `Programmed=False` with `AddressNotAssigned`: the controller could not assign the Gateway an address |
@@ -432,7 +432,7 @@ It is wrong. With the replacement off, Cilium still load-balances ClusterIP traf
 <details>
 <summary>2. A task asks you to move a kubeadm cluster's kube-proxy from iptables to nftables mode. You change <code>mode</code> in the <code>kube-proxy</code> ConfigMap. Ten minutes later, <code>iptables-save -t nat</code> still shows every <code>KUBE-SVC-*</code> chain. What did you miss, and how do you prove the switch?</summary>
 
-kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode: `kubectl -n kube-system rollout restart daemonset/kube-proxy`. **Lesson advice.** Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
+kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode. **Lesson advice.** Restart them with `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
 
 </details>
 
@@ -1132,7 +1132,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step; keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step. **Lesson advice.** Keep the saved copy anyway.
 
 </details>
 
@@ -1261,7 +1261,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system rollout status deployment/coredns --timeout=180s
 ```
 
-Each CoreDNS Pod reports `1 x Reloading complete` since the rollback, and only then does the block restart the Deployment, which rolls out. Restarting after the rollback, not after the broken edit, is the safe order: a Pod that starts reads whatever the ConfigMap holds.
+Each CoreDNS Pod reports `1 x Reloading complete` since the rollback, and only then does the block restart the Deployment, which rolls out. **Lesson advice.** Restart after the rollback, not after the broken edit: a Pod that starts reads whatever the ConfigMap holds.
 
 </details>
 
@@ -1746,9 +1746,9 @@ svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example'
 <details>
 <summary>What the check should show, and the three answers</summary>
 
-Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that no Pod answered. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
+Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that brought no name back. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
 
-The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. That is worth knowing before you write a grant. `ResolvedRefs` would report a missing one.
+The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. `ResolvedRefs` would report a missing one.
 
 If the proxy chooses for each request on its own, 100 requests will rarely give exactly 10. A count from about 4 to 16 is then ordinary; 0 or 50 is not. **Lesson advice.** To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
 
