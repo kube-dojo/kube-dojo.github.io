@@ -61,7 +61,7 @@ The most useful way to understand KCSA is as a bridge. KCNA gives broad cloud na
 │  ┌─────────────────────────────────────────────────────┐   │
 │  │  CKS - Certified Kubernetes Security Specialist     │   │
 │  │  • Hands-on security implementation                 │   │
-│  │  • Requires active CKA certification                │   │
+│  │  • Requires a passed CKA exam                       │   │
 │  └─────────────────────────────────────────────────────┘   │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -85,7 +85,7 @@ The KCSA-versus-CKS distinction is the first decision point most learners ask ab
 | Format | Multiple-choice and multi-select | Hands-on CLI |
 | Focus | Security concepts | Security implementation |
 | Skills tested | Understanding threats and defenses | Configuring security |
-| Prerequisites | None | Active CKA |
+| Prerequisites | None | CKA passed first |
 | Duration | 90 min | 120 min |
 
 KCSA is perfect for security professionals entering Kubernetes, developers who need better security awareness, compliance and audit professionals who must understand what evidence means, platform engineers preparing for deeper hardening work, and anyone using KCSA as a conceptual runway toward CKS. It is also useful for engineering managers who approve exceptions, because many Kubernetes incidents begin when someone accepts a convenience tradeoff without knowing which attack path it opens. The exam does not require you to become a cluster administrator first, but it does expect you to think like someone whose decisions affect production risk.
@@ -291,13 +291,13 @@ The matching anti-pattern is to treat KCSA as either trivia or a miniature CKS. 
 
 ## When You'd Use This vs Alternatives
 
-Use KCSA when you need a vendor-neutral security foundation for Kubernetes and cloud native systems, especially if your work touches production clusters but does not require immediate hands-on hardening certification. Use KCNA when the main gap is broader Kubernetes and cloud native literacy rather than security specialization. Use CKS when you already have an active CKA, can operate Kubernetes from the command line, and need to demonstrate implementation skill for controls such as admission, runtime security, supply chain hardening, and cluster hardening tasks.
+Use KCSA when you need a vendor-neutral security foundation for Kubernetes and cloud native systems, especially if your work touches production clusters but does not require immediate hands-on hardening certification. Use KCNA when the main gap is broader Kubernetes and cloud native literacy rather than security specialization. Use CKS when you have already passed the CKA, can operate Kubernetes from the command line, and need to demonstrate implementation skill for controls such as admission, runtime security, supply chain hardening, and cluster hardening tasks.
 
 | Goal | Better Fit | Reason |
 |------|------------|--------|
 | Learn general Kubernetes and cloud native concepts | KCNA | It covers broader foundations before security specialization |
 | Validate baseline cloud native security knowledge | KCSA | It focuses on security concepts, threats, controls, and frameworks |
-| Prove hands-on Kubernetes security implementation | CKS | It tests live cluster work and requires active CKA |
+| Prove hands-on Kubernetes security implementation | CKS | It tests live cluster work and requires a passed CKA |
 | Align a mixed team around security vocabulary | KCSA | It gives developers, auditors, and operators a shared model |
 | Prepare for deeper security labs later | KCSA then CKS | The conceptual sequence makes implementation choices less mechanical |
 
@@ -344,7 +344,7 @@ No, because domain weight should guide time allocation, not create blind spots. 
 
 <details><summary>Your team wants every developer who touches production manifests to understand Kubernetes security basics before a new cluster launch. Which certification path is the best fit: KCNA, KCSA, or CKS?</summary>
 
-KCSA is the best fit for that team goal. KCNA is valuable for broad Kubernetes and cloud native literacy, but it does not focus deeply enough on security threats and defenses. CKS is powerful but too implementation-heavy for a shared baseline, and it requires active CKA. KCSA sits in the middle by validating the security reasoning developers need when they review service accounts, pod settings, Secrets, image sources, and traffic boundaries.
+KCSA is the best fit for that team goal. KCNA is valuable for broad Kubernetes and cloud native literacy, but it does not focus deeply enough on security threats and defenses. CKS is powerful but too implementation-heavy for a shared baseline, and you must pass the CKA first. KCSA sits in the middle by validating the security reasoning developers need when they review service accounts, pod settings, Secrets, image sources, and traffic boundaries.
 
 </details>
 

@@ -4,7 +4,9 @@ sidebar:
   order: 0
   label: "OTCA"
 ---
-> **Multiple-choice exam** | 90 minutes | Passing score: 75% | $250 USD | **CNCF Certification**
+> **Multiple-choice exam** | 60 questions in 90 minutes | Passing score: 75% | Valid for 2 years | $250 USD | **CNCF Certification**
+
+Exam facts checked on 2026-12-23 against the [Linux Foundation OTCA page](https://training.linuxfoundation.org/certification/opentelemetry-certified-associate-otca/), its [multiple-choice exam FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-mc) and [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-mc). Check them again before you book.
 
 ## Overview
 
@@ -32,9 +34,9 @@ These modules cover the areas between KubeDojo's existing observability modules 
 | Domain | Weight | KubeDojo Coverage |
 |--------|--------|-------------------|
 | Fundamentals of Observability | 18% | Excellent (4 foundation modules) |
-| OTel API and SDK | 46% | Excellent ([OTel SDK Deep Dive](module-1.1-otel-sdk-deep-dive/) + overview module) |
-| OTel Collector | 26% | Excellent ([OTel Collector Advanced](module-1.2-otel-collector-advanced/) + overview module) |
-| Ecosystem | 10% | Good (covered across multiple modules) |
+| The OpenTelemetry API and SDK | 46% | Excellent ([OTel SDK Deep Dive](module-1.1-otel-sdk-deep-dive/) + overview module) |
+| The OpenTelemetry Collector | 26% | Excellent ([OTel Collector Advanced](module-1.2-otel-collector-advanced/) + overview module) |
+| Maintaining and Debugging Observability Pipelines | 10% | Good (both OTCA modules, plus [schema management](#schema-management-in-brief) on this page) |
 
 ---
 
@@ -45,6 +47,7 @@ These modules cover the areas between KubeDojo's existing observability modules 
 - Applying semantic conventions for consistent telemetry
 - Distinguishing instrumentation approaches (auto vs. manual)
 - Understanding signals and their relationships
+- Analyzing telemetry and choosing an action from it
 
 ### KubeDojo Learning Path
 
@@ -72,7 +75,7 @@ These modules cover the areas between KubeDojo's existing observability modules 
 
 ---
 
-## Domain 2: OTel API and SDK (46%)
+## Domain 2: The OpenTelemetry API and SDK (46%)
 
 > **This is the exam.** Nearly half your score comes from this domain. You need to understand the SDK pipeline architecture at a level deeper than "it collects telemetry."
 
@@ -84,6 +87,7 @@ These modules cover the areas between KubeDojo's existing observability modules 
 - Working with context propagation (W3C TraceContext, B3, Baggage)
 - Understanding metric instruments (Counter, Histogram, Gauge, UpDownCounter)
 - Configuring exporters and SDK pipelines
+- Composing and extending the SDK with your own processors, samplers and exporters
 - Using the OTel agent for auto-instrumentation
 
 ### KubeDojo Learning Path
@@ -114,7 +118,7 @@ All of the following are covered in the [OTel SDK Deep Dive](module-1.1-otel-sdk
 
 ---
 
-## Domain 3: OTel Collector (26%)
+## Domain 3: The OpenTelemetry Collector (26%)
 
 ### Competencies
 - Understanding Collector architecture and deployment patterns
@@ -122,6 +126,8 @@ All of the following are covered in the [OTel SDK Deep Dive](module-1.1-otel-sdk
 - Building pipelines for traces, metrics, and logs
 - Deploying Collector as agent (DaemonSet) vs. gateway (Deployment)
 - Understanding Collector distributions (core vs. contrib)
+- Scaling the Collector
+- Transforming data with processors
 
 ### KubeDojo Learning Path
 
@@ -149,32 +155,61 @@ All of the following are covered in the [OTel Collector Advanced](module-1.2-ote
 
 ---
 
-## Domain 4: Ecosystem (10%)
+## Domain 4: Maintaining and Debugging Observability Pipelines (10%)
 
 ### Competencies
-- Understanding OpenTelemetry project status and maturity levels
-- Knowing signal stability (traces = stable, metrics = stable, logs = stable, profiling = development)
-- Understanding OTLP (OpenTelemetry Protocol) and its role
-- Knowing the relationship between OTel and CNCF
-- Understanding backend integrations and vendor neutrality
+- Context propagation
+- Debugging pipelines
+- Error handling
+- Schema management
 
 ### KubeDojo Learning Path
 
-| Module | Topic | Relevance |
-|--------|-------|-----------|
-| [OpenTelemetry](../../platform/toolkits/observability-intelligence/observability/module-1.2-opentelemetry/) | OTel project overview, CNCF status, architecture | Direct |
-| [Observability 3.1](../../platform/foundations/observability-theory/module-3.1-what-is-observability/) | Observability landscape and evolution | Partial |
-| [Prometheus](../../platform/toolkits/observability-intelligence/observability/module-1.1-prometheus/) | Prometheus as OTel metrics backend | Partial |
-| [Tracing](../../platform/toolkits/observability-intelligence/observability/module-1.5-tracing/) | Jaeger/Tempo as OTel trace backends | Partial |
-| [Continuous Profiling](../../platform/toolkits/observability-intelligence/observability/module-1.9-continuous-profiling/) | Profiling signal (newest addition) | Partial |
+| Competency | Where to study | What to be able to do |
+|------------|----------------|-----------------------|
+| Context propagation | [OTel SDK Deep Dive](module-1.1-otel-sdk-deep-dive/), Part 4 | Explain why one request shows up as two separate traces, starting from the `traceparent` header |
+| Debugging pipelines | [OTel Collector Advanced](module-1.2-otel-collector-advanced/), "Debugging and Operating a Multi-Signal Pipeline" | Find the stage that loses data with the `debug` exporter, zPages and the Collector's own metrics |
+| Error handling | [OTel Collector Advanced](module-1.2-otel-collector-advanced/), "Exporters, Connectors, and OTLP Transport Choices"; [Collector resiliency](https://opentelemetry.io/docs/collector/resiliency/); [SDK error handling](https://opentelemetry.io/docs/specs/otel/error-handling/) | Say what happens to data while a backend is down, and what the application notices |
+| Schema management | [Schema management in brief](#schema-management-in-brief), below | Explain how old and new attribute names can exist side by side |
 
-### Key Exam Topics — Coverage Notes
+Two rules help with most error-handling questions:
 
-- **OTLP protocol details** — Covered in [OTel Collector Advanced](module-1.2-otel-collector-advanced/) (gRPC, HTTP/protobuf transports, OTLP/JSON)
-- **OpenTelemetry Operator for Kubernetes** — Covered in [OTel Collector Advanced](module-1.2-otel-collector-advanced/) (auto-instrumentation injection, Collector CRD)
-- **Signal maturity model** — Supplement with the [OTel status page](https://opentelemetry.io/status/); traces/metrics/logs = stable, profiling = development
-- **Community structure** — SIGs, language SIGs, Collector SIG, specification process; review [OTel community docs](https://opentelemetry.io/community/)
-- **Compatibility guarantees** — What "stable" means for API vs. SDK vs. Collector components; review [OTel versioning spec](https://opentelemetry.io/docs/specs/otel/versioning-and-stability/)
+- **In the application,** the SDK must not throw unhandled exceptions at runtime. Losing telemetry is better than changing how the application behaves ([specification](https://opentelemetry.io/docs/specs/otel/error-handling/)).
+- **In the Collector,** an exporter normally puts data in a sending queue and retries. Data is still lost when the queue is full or when the retry time runs out, which is 5 minutes by default ([resiliency guide](https://opentelemetry.io/docs/collector/resiliency/)).
+
+### Schema management in brief
+
+Semantic conventions change over time. Version 1.27.0, for example, [renamed](https://opentelemetry.io/schemas/1.27.0) the resource attribute `deployment.environment` to `deployment.environment.name`. A service that uses the new conventions sends the new name. A dashboard that filters on the old name then shows nothing for that service, although every span arrived.
+
+[Telemetry schemas](https://opentelemetry.io/docs/specs/otel/schemas/) handle such changes with three parts:
+
+1. **A schema URL travels with the telemetry.** It names the version that the data follows, for example `https://opentelemetry.io/schemas/1.27.0`. The last part of the path is the version.
+2. **A schema file sits at that URL.** It lists the changes between versions, such as the rename above.
+3. **A consumer translates.** A backend, or the Collector on its behalf, reads the schema URL and converts the data to the version it expects.
+
+In the Collector, the contrib [schema processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/schemaprocessor) does this. It was still in alpha on 2026-12-23. You give it a target version:
+
+```yaml
+processors:
+  schema:
+    targets:
+      - https://opentelemetry.io/schemas/1.27.0
+```
+
+By default, it removes the old name and writes the new one, so a query on the old name silently stops matching. Its optional `migration` setting writes both names until you have updated your dashboards and alerts.
+
+A schema does not describe all of your telemetry, and it does not check values. It only describes what changed between versions.
+
+<details>
+<summary>Check yourself: after a library upgrade, one service disappears from a dashboard that filters on <code>deployment.environment</code>. Collector metrics show that its spans are still accepted and exported. What do you check first, and what is a safe fix?</summary>
+
+Look at one exported span with the `debug` exporter at `verbosity: detailed`. Compare its schema URL and attribute names with those of a service that still appears. If the service now sends `deployment.environment.name`, the data is complete and only the name changed. A safe fix keeps both names for a while, updates the dashboard and alerts, and then drops the old name. Raising the queue size or the sampling rate would change nothing, because no data was lost.
+
+</details>
+
+### Useful Background
+
+The official list does not name these topics as a domain, but they help you to read the documentation: [signal and component maturity](https://opentelemetry.io/status/) and the [versioning and stability guarantees](https://opentelemetry.io/docs/specs/otel/versioning-and-stability/). OTLP and the Operator belong to Domain 3.
 
 ---
 
@@ -206,10 +241,10 @@ Week 4: OTel Collector (Domain 3 — 26%)
 ├── Know: core vs. contrib distributions, ocb builder
 └── Study the connector component (spanmetrics, count)
 
-Week 5: Ecosystem + Review (Domain 4 — 10%)
-├── Read OTel project status pages
-├── Understand OTLP protocol (gRPC + HTTP transports)
-├── Review OpenTelemetry Operator for Kubernetes
+Week 5: Pipelines in trouble + Review (Domain 4 — 10%)
+├── Break context propagation on purpose, then find the split trace
+├── Stop a backend and watch the exporter's queue and retries
+├── Read "Schema management in brief" and answer its question
 ├── Practice exam questions (see resources below)
 └── Final review: focus 60% of time on Domain 2 + Domain 3
 ```
@@ -230,7 +265,7 @@ Week 5: Ecosystem + Review (Domain 4 — 10%)
 
 ## Gap Analysis
 
-KubeDojo's observability modules plus the two dedicated OTCA modules now provide comprehensive coverage across all four domains.
+KubeDojo's observability modules plus the two dedicated OTCA modules cover all four domains. Error handling and schema management are the thinnest parts, so read the linked official pages for them.
 
 | Topic | Status | Notes |
 |-------|--------|-------|
@@ -247,7 +282,9 @@ KubeDojo's observability modules plus the two dedicated OTCA modules now provide
 | Collector connectors | Covered | [OTel Collector Advanced](module-1.2-otel-collector-advanced/) |
 | OTLP protocol details | Covered | [OTel Collector Advanced](module-1.2-otel-collector-advanced/) |
 | OTel Operator for Kubernetes | Covered | [OTel Collector Advanced](module-1.2-otel-collector-advanced/) |
-| Signal maturity levels | Minor gap | Review [OTel status page](https://opentelemetry.io/status/) for current signal maturity levels |
+| Pipeline debugging | Covered | [OTel Collector Advanced](module-1.2-otel-collector-advanced/) |
+| Error handling and data loss | Partly covered | Retries are in the Collector module; read the [resiliency guide](https://opentelemetry.io/docs/collector/resiliency/) for queues and persistent storage |
+| Schema management | Partly covered | [In brief on this page](#schema-management-in-brief), without a lab |
 
 ---
 
@@ -257,7 +294,7 @@ KubeDojo's observability modules plus the two dedicated OTCA modules now provide
 - **OTel Specification**: [github.com/open-telemetry/opentelemetry-specification](https://github.com/open-telemetry/opentelemetry-specification) — the exam tests spec concepts
 - **OTel Collector Docs**: [opentelemetry.io/docs/collector](https://opentelemetry.io/docs/collector/)
 - **Semantic Conventions**: [opentelemetry.io/docs/specs/semconv](https://opentelemetry.io/docs/specs/semconv/)
-- **CNCF OTCA Page**: [training.linuxfoundation.org](https://training.linuxfoundation.org/) — official exam details
+- **Official OTCA pages**: [Linux Foundation](https://training.linuxfoundation.org/certification/opentelemetry-certified-associate-otca/) — exam details; [CNCF curriculum](https://github.com/cncf/curriculum/tree/main/otca) — domains and competencies
 
 ---
 
@@ -269,8 +306,7 @@ CERTIFICATION PATH
 
 Observability Track:
 ├── KCNA (Cloud Native Associate) — includes observability basics
-├── OTCA (OTel Certified Associate) ← YOU ARE HERE
-└── Future: Advanced OTel certification (TBD)
+└── OTCA (OTel Certified Associate) ← YOU ARE HERE
 
 Complementary Certifications:
 ├── CKA (K8s Administrator) — deploy/manage observability stacks
