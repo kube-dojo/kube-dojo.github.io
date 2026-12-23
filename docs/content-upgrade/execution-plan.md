@@ -80,4 +80,4 @@ Milestone 1 closes only when all 100 pages have current review records, every ma
 
 At each session boundary, refresh the tracked review record and owning issues for delivered work, plus the ignored local handoff/do-next pointers. Learner-facing What's New entries describe shipped improvements and useful lesson links; no model names, CI counts, SHAs, pipeline schemas or operational issue lists. Record operational evidence in the review reports instead.
 
-Keep What's New to 3–5 curated recent highlights that help readers decide what to revisit, grouping related updates rather than adding a bullet for every patch. Put detailed per-fix notes in the Git [changelog history](../changelog-history.md).
+Keep What's New to 3–5 curated recent highlights that help readers decide what to revisit, grouping related updates rather than adding a bullet for every patch. Put each detailed per-fix note in its own file in [docs/changelog](../changelog/README.md).
