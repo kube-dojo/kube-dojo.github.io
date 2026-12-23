@@ -4,6 +4,7 @@
 - **Change note (v2, 2026-12-22):** adds the preview-only rule (build-time flag, flag-off production, owner-visible preview build, owner-GO cutover) to §2, §3, §10 and §11, with consistency edits in §1, §6–§8; no other design decision changed. Consequence: Card 1's lab-count correction reaches the live site only at the cutover.
 - **Change note (v2, council conditions, 2026-12-22):** folds in the council's six conditions (`#4773`): evidence bound to what ships, preview checks on the built output, flag-off comparison matching today's deploy, production deploys only from `main`, card split rule, and the §6 lab-count contradiction; also corrects two contrast minimums in §4.
 - **Change note (v2, Card 1a, 2026-12-22):** §3, §10 and §11 now say what Card 1a (`#4833`) built: the pull request run compares two fixed commits, one normalisation rule covers three files, a landed commit without a pull request fails the after-landing run, no page may disappear, a second workflow builds the owner's preview from `main` only, all preview files live in `src/design-preview/` (paths in §3, §6, §7 and §9 follow), the cutover GO covers one named commit, and a live fix also reaches its counterpart. It records the determinism result and the artifact storage answer. No other design decision changed.
+- **Change note (v2, Card 1b part 1, 2026-12-22):** §6 now says how the data files are built (`#4834`): their addresses, what each field holds, and that the lab list is split into one file per language and track. claude-cto decided the split on 2026-12-22 because the single English list was within 83 bytes of its limit. The limits stay as they were.
 - **Tracking issue:** `kube-dojo/kube-dojo.github.io#4773` (parent epic `#2272`; supersedes planning record `learn-ukrainian/learn-ukrainian.github.io#13904`)
 - **Status:** Reconstructed from surviving 2026-12-12 design outputs and council reviews (`APPROVE` on round-3 corrected packet, which covered the v1 design only). The council approved v2 on 2026-12-22 with six conditions, recorded on `#4773` (`AC-03`); this text carries them, and the build cards are filed from it.
 - **Verified baseline commit:** `085a68a97` (`origin/main`, 2026-12-20; Astro `^7.4.14`, Starlight `^0.43.2`, `axe-core` `4.14.1`)
@@ -196,11 +197,14 @@ With the flag on, Card 1b derives lab IDs, counts and durations per **exact sect
 Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 904 EN / 408 UK lessons with titles and lab metadata) violates Budget B. Instead:
 
 1. **Part lists and prev/next links render statically at build time** in Astro.
-2. **Per-part positional v1 shards** supply compact resume and status metadata on demand:
+2. **Per-part positional v1 shards** supply compact resume and status metadata on demand, one file per part and language at `/study-data/parts/<partKey>.json` (`src/design-preview/course-data.ts` builds them):
    - `Ref = [key, title, isFallback]`
    - `Shard = [1, partKey, partTitle, parentDir, nextPart, rows, track, art, partIsFallback]`
    - `Row = [key, code, title, labIdOrEmpty, labDurationOrEmpty, flagBits]` (plus optional 7th element `SplitRow = [relation, childRows]`), where `flagBits` encodes `0` (normal), `1` (`revision_pending`), `2` (`qa_pending`), OR'd with `4` (`isFallback`).
-3. **Starlight lab triples:** `[runtimeKey, labId, labDuration]` emitted compactly for sidebar/part hydration.
+   - Every `key` is a route key, the path that `kubedojo-progress` uses, with `uk/` for Ukrainian pages; `parentDir` is one too. `code` is the number in the file name (`2.1`), `isFallback` is `0` or `1`, and `track` is the first directory without the language. `art` is hashed from the part's path without the language, so both languages show the same island.
+   - `rows` follow the site navigation (a page listed twice keeps its first place; pages the navigation leaves out come last). `nextPart` is the next part in the navigation, also across tracks, and `null` for the last part and for a part the navigation leaves out.
+   - `relation` says what the row's own page is to a split module: `legacy` (the original English page) or `whole-module` (an unsplit translation).
+3. **Starlight lab triples:** `[runtimeKey, labId, labDuration]`, one file per language and track at `/study-data/labs/<track>.json` and `/study-data/labs/uk/<track>.json`, so that a page loads only the list it needs.
 4. **Sorted EN active Daily manifest:** Emitted by Card 1, from an endpoint in `src/design-preview/`, out of `src/data/daily/registry.ts` (46 active packs, 230 unique units; all 38 packs in `withdrawn.ts` excluded).
 
 ### Budget B ceilings (hard release gate G3)
@@ -210,7 +214,7 @@ Fetching a monolithic expanded `/progress-catalog.json` (~35 KiB gzip-9 across 9
 | Cumulative route additions (total) | **≤ 25 KiB** | HTML delta + CSS + JS + every deferred resource fetched through first use of the feature (excluding pre-existing baseline `/progress-catalog.json` on Starlight routes and self-hosted `/count.js`, both tracked separately in the budget report) |
 | Cumulative script + inline/deferred data | **≤ 15 KiB** | JS + inline JSON + fetched shards/manifest through first use |
 | Largest per-part shard (e.g., 73-ch AI History) | **≤ 3,072 B** | Single shard JSON gzip-9 |
-| Starlight lab triples payload | **≤ 2,304 B** | EN triples JSON gzip-9 |
+| Starlight lab triples payload | **≤ 2,304 B** | Each file: the triples JSON of one language and track, gzip-9 |
 | Active Daily Dojo manifest | **≤ 3,584 B** | Sorted EN manifest JSON gzip-9 |
 | Home worst-case first-use payload | **≤ 8,448 B** | Resume shard + Daily manifest + Home scripts gzip-9 |
 | Idle main-thread budget (10 s trace) | **0 ms** | Zero page script execution, layout, or paint while idle |

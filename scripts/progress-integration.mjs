@@ -25,6 +25,7 @@ export function progressIntegration() {
           '#kubedojo-progress-routes': runtime('./utils/routing/index.js'),
           '#kubedojo-progress-slugs': runtime('./utils/slugs.js'),
           '#kubedojo-progress-canonical': runtime('./utils/canonical.js'),
+          '#kubedojo-progress-navigation': runtime('./utils/navigation.js'),
         } } } });
         injectRoute({ pattern: '/progress-catalog.json', entrypoint: new URL('../src/progress-endpoint.ts', import.meta.url), prerender: true });
       },
