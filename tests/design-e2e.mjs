@@ -8,7 +8,8 @@
  * 2. The same with Menu open, at 400% zoom and with forced colours. Anything that moves with reduced motion.
  * 3. The switch: a change that moves the learner, is lost, claims to be saved when it is not, or shows the
  *    wrong look first.
- * 4. Menu and the page list: not usable with the keyboard, or without a way out.
+ * 4. Menu and the page list: not usable with the keyboard, or without a way out. Without JavaScript (#4951):
+ *    Menu shows again when the keyboard returns to the header, or a control of the header is out of reach.
  * 5. Daily Dojo: the switch or an analytics request on its pages.
  *
  * Usage: node tests/design-e2e.mjs [part of a check's name: a path below, or a function such as keyboard]
@@ -21,8 +22,8 @@ import { launchChrome, serve, sleep } from '../scripts/quality/design-budget.mjs
 
 /** One page of every kind in the design's §3 table. A later card adds its pages here. */
 const PAGES = [
-  // The lessons take longest, so they start first. They have no Mermaid diagram: src/scripts/mermaid-renderer.ts
-  // makes a button of the figure that holds the copy button, a serious axe-core problem of the live site too.
+  // The lessons take longest, so they start first. They have no Mermaid diagram: on the live site too, a diagram's
+  // name as a button leaves out its text and the labels on its lines have a contrast of 4.43 in the dark theme.
   '/k8s/ckad/part3-observability/module-3.5-api-deprecations/', '/uk/k8s/ckad/part3-observability/module-3.5-api-deprecations/', // with a lab
   '/ai/foundations/module-1.1-what-is-ai/', '/uk/ai/foundations/module-1.1-what-is-ai/',
   '/', '/uk/',
@@ -85,9 +86,10 @@ async function open(path, { context, before = '', width = 1280, height = 900, sc
     },
     /** A scroll bar takes room, except on a phone (`mobile`). */
     size: (w, h = 900, deviceScaleFactor = 1, mobile = false) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor, mobile }),
-    async press(key, code = key, windowsVirtualKeyCode = { Tab: 9, Enter: 13, Escape: 27 }[key]) {
-      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode, ...(key === 'Enter' && { text: '\r' }) });
-      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+    async press(key, { shift = false } = {}) {
+      const event = { key, code: key, windowsVirtualKeyCode: { Tab: 9, Enter: 13, Escape: 27 }[key], modifiers: shift ? 8 : 0 };
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event, ...(key === 'Enter' && { text: '\r' }) });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     },
     async go(to) {
       await send('Page.navigate', { url: site.origin + to });
@@ -179,9 +181,7 @@ async function sweep(path) {
    * up to 5 seconds; axe-core reports what it leaves out.
    */
   const resize = async (width, height = 900, scale = 1) => {
-    // Daily Dojo keeps the live layout, which with some fonts needs 307 px: it fits a phone of 320 px, but not
-    // a window of that width with a scroll bar.
-    await tab.size(width, height, scale, !header && width === 320);
+    await tab.size(width, height, scale);
     await sleep(300);
     await tab.until(`[...document.querySelectorAll('.expressive-code pre')].every((one) => !one.checkVisibility() || one.scrollWidth <= one.clientWidth || one.tabIndex === 0)`, 100).catch(() => {});
   };
@@ -343,15 +343,6 @@ async function keyboard() {
   await tab.run(`document.querySelector('main a').focus()`);
   assert.equal((await tab.run(focus)).menu, false, 'Menu covers what the focus moved to');
 
-  const plain = await open(LESSON, { width: 360, height: 800, scripts: false });
-  await plain.run(`document.querySelector('.kd-menu-toggle').focus()`);
-  await plain.press('Enter');
-  const covers = `document.getElementById('kd-menu').getClientRects().length > 0`;
-  assert.equal(await plain.run(covers), true, 'Menu does not open without JavaScript');
-  for (let count = 0; count < 40 && await plain.run(`Boolean(document.activeElement.closest('.kd-header-shell'))`); count += 1) await plain.press('Tab');
-  assert.deepEqual(await plain.run(`[document.activeElement === document.body, ${covers}]`), [false, false], 'without JavaScript, Menu covers what the focus moved to');
-  await plain.close();
-
   await tab.run(`document.querySelector('.kd-menu-toggle').focus()`);
   await tabTo('.sl-menu-button');
   for (const way of ['Enter', 'touch']) {
@@ -373,6 +364,52 @@ async function keyboard() {
     assert.deepEqual([back.pages, back.is.includes('sl-menu-button')], [false, true], `${way}: the page list does not close back to its button`);
   }
   await tab.close();
+}
+
+/** The header without JavaScript: through it with the keyboard, out of it and back. */
+async function withoutScripts() {
+  for (const path of ['/', LESSON]) {
+    for (const width of [320, 390, 1440]) {
+      const where = `${path} without JavaScript, ${width}px`;
+      const tab = await open(path, { width, height: 800, scripts: false });
+      const look = `(() => {
+        const one = document.activeElement;
+        const box = one.getBoundingClientRect();
+        const shows = (x) => one.contains(document.elementFromPoint(x, box.y + box.height / 2));
+        return { name: (one.ariaLabel ?? one.textContent).trim().slice(0, 30), header: Boolean(one.closest('.kd-header-shell')), body: one === document.body, href: one.getAttribute('href'),
+          opens: one.matches('[popovertarget=kd-menu]'), shows: shows(box.left + 3) && shows(box.right - 3), high: box.height >= 43.9, menu: document.getElementById('kd-menu').getClientRects().length > 0 };
+      })()`;
+      // The bar scrolls to what has the focus a moment later. Frames cannot be awaited without JavaScript.
+      const focus = async () => {
+        let seen = await tab.run(look);
+        for (let tries = 0; tries < 20 && !seen.shows; tries += 1) {
+          await sleep(25);
+          seen = await tab.run(look);
+        }
+        return seen;
+      };
+      assert.equal(await tab.run(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), true, `${where}: the page scrolls sideways`);
+      const reached = [];
+      let seen = await focus();
+      for (let count = 0; count < 45 && !(reached.length && !seen.header); count += 1) {
+        await tab.press('Tab');
+        seen = await focus();
+        if (!seen.header) continue;
+        assert.ok(seen.shows && seen.high, `${where}: ${seen.name} is cut off, covered or too small`);
+        reached.push(seen.href);
+        if (seen.opens) await tab.press('Enter');
+      }
+      const links = await tab.run(`[...new Set([...document.querySelectorAll('.kd-header-shell a')].map((one) => one.getAttribute('href')))]`);
+      assert.deepEqual(links.filter((href) => !reached.includes(href)), [], `${where}: links out of reach`);
+      assert.deepEqual([seen.body, seen.menu], [false, false], `${where}: Menu covers what the focus moved to`);
+      for (let count = 0; count < 5 && !seen.header; count += 1) {
+        await tab.press('Tab', { shift: true });
+        seen = await focus();
+      }
+      assert.deepEqual([seen.header, seen.shows, seen.menu], [true, true, false], `${where}: Menu shows again when the focus returns`);
+      await tab.close();
+    }
+  }
 }
 
 /** With forced colours the current look must differ from the other one, and the focus must show. */
@@ -397,7 +434,7 @@ async function noAnalyticsOnDaily() {
 
 const jobs = [
   ...PAGES.map((path) => ({ name: path, run: () => sweep(path) })),
-  ...[phoneBar, studySwitch, firstPaint, keyboard, forcedColours, noAnalyticsOnDaily].map((run) => ({ name: run.name, run })),
+  ...[phoneBar, studySwitch, firstPaint, keyboard, withoutScripts, forcedColours, noAnalyticsOnDaily].map((run) => ({ name: run.name, run })),
 ].filter(({ name }) => name.includes(process.argv[2] ?? ''));
 assert.ok(PAGES.length > 0 && jobs.length > 0, 'nothing to check');
 let next = 0;
