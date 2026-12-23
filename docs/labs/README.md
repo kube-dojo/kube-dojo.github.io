@@ -46,6 +46,7 @@ of proof:
   - Linux Everyday Use 0.1, The CLI Power User (`proofs/linux-0.1-cli-power-user.json`, [PR #4867 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4867/checks))
   - Linux Everyday Use 0.2, Environment & Permissions (`proofs/linux-0.2-environment-permissions.json`)
   - Linux Everyday Use 0.3, Process & Resource Survival Guide (`proofs/linux-0.3-processes-resources.json`, [PR #4862 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4862/checks))
+  - Linux Everyday Use 0.4, Services & Logs Demystified (`proofs/linux-0.4-services-logs.json`, [PR #4893 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4893/checks))
   - Linux Everyday Use 0.5, Everyday Networking Tools (`proofs/linux-0.5-networking-tools.json`, [PR #4901 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4901/checks))
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
   - Linux System Essentials 1.1, Kernel & Architecture (`proofs/linux-1.1-kernel-architecture.json`, [PR #4875 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4875/checks))
