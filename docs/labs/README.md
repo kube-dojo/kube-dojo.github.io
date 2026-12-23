@@ -50,7 +50,6 @@ of proof:
   - Linux System Essentials 1.1, Kernel & Architecture (`proofs/linux-1.1-kernel-architecture.json`, [PR #4875 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4875/checks))
   - Linux System Essentials 1.2, Processes & systemd (`proofs/linux-1.2-processes-systemd.json`, [PR #4909 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4909/checks))
   - Linux Container Primitives 2.1, Linux Namespaces (`proofs/linux-2.1-namespaces.json`, [PR #4910 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4910/checks))
-  - Linux Container Primitives 2.3, Capabilities & Linux Security Modules (`proofs/linux-2.3-capabilities-lsms.json`, [PR #4922 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4922/checks))
   - Linux Container Primitives 2.2, Control Groups (`proofs/linux-2.2-cgroups.json`, [PR #4908 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4908/checks))
   - Linux Networking 3.1, TCP/IP Essentials (`proofs/linux-3.1-tcp-ip-essentials.json`, [PR #4911 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4911/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
