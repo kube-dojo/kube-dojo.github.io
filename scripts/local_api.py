@@ -16,7 +16,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -248,12 +248,13 @@ _RECENT_CHANGES_WINDOW = "7 days ago"
 _CONTENT_CHANGE_PATHS = ("src/content/docs", "docs/content-upgrade")
 
 
-def _landed_changes(repo_root: Path, since: str, paths: tuple[str, ...]) -> list[dict] | None:
+def _landed_changes(repo_root: Path, since: str, paths: tuple[str, ...], *, ref: str | None = None) -> list[dict] | None:
     """Commits on the served checkout that touched ``paths``, newest first; ``None`` if Git cannot answer."""
+    history = ["--first-parent", "--diff-merges=first-parent", ref] if ref else []
     try:
         result = subprocess.run(
             ["git", "-C", str(repo_root), "-c", "core.quotePath=false", "log", f"--since={since}",
-             "--name-only", "--format=%x1e%H%x1f%cI%x1f%s", "--", *paths],
+             *history, "--name-only", "--format=%x1e%H%x1f%cI%x1f%s", "--", *paths],
             check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -310,7 +311,7 @@ def _explain_work_errors(repo_root: Path, ledger: Path, errors: list[str]) -> li
     return explained
 
 
-def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
+def _content_coverage_report(repo_root: Path, *, compact: bool = False, include_activity: bool = True) -> dict:
     """Isolate optional coverage dependencies and reuse unchanged evidence scans."""
     try:
         from quality.content_coverage import build_coverage, coverage_ledger
@@ -342,13 +343,15 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
         if compact:
             keys = ("status", "coverage_health", "locales", "milestones", "split", "caveat", "parked_locales")
             return {"endpoint": "/api/content/coverage", **{key: report[key] for key in keys}, "errors": report["errors"][:5], "receipt_error_count": len(report["receipt_errors"]), "receipt_errors": [item[:200] for item in report["receipt_errors"][:5]]}
+        if not include_activity:
+            return report
         from quality.process_timing import add_process_times
         # Read on every request: a landed change need not touch the files that key the cache.
         report["recent_changes"] = _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)
         return add_process_times(report, repo_root, dependencies[0], version[1][0][1:])
     except (OSError, UnicodeError, TypeError, ValueError, AttributeError, LookupError, ImportError, RuntimeError, ArithmeticError) as exc:
         return {"status": "unavailable", "coverage_health": "unknown", "errors": [f"coverage unavailable: {type(exc).__name__}"], "endpoint": "/api/content/coverage",
-                **({} if compact else {"recent_changes": _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)})}
+                **({} if compact or not include_activity else {"recent_changes": _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)})}
 
 
 DEFAULT_HOST = "127.0.0.1"
@@ -2917,8 +2920,7 @@ _TOP_NAV_CSS = """
 
 # Local pages for this app, then the same three plain links every local UI shows.
 _LOCAL_NAV = (
-    ("home", "/", "Overview"),
-    ("quality", "/quality", "Curriculum"),
+    ("home", "/", "Coverage"),
     ("operations", "/operations", "Operations"),
     ("artifacts", "/artifacts", "Artifacts"),
     ("uk", "/uk", "Translation"),
@@ -3853,8 +3855,7 @@ def build_state_manifest() -> dict[str, Any]:
             {
                 "category": "dashboards",
                 "entries": [
-                    {"name": "Overview", "path": "/", "purpose": "Canonical coverage and separately recorded upgrade work.", "type": "html"},
-                    {"name": "Curriculum", "path": "/quality", "purpose": "Per-page acceptance evidence and recorded work.", "type": "html"},
+                    {"name": "Coverage", "path": "/", "purpose": "Lesson progress and recent changes by track.", "type": "html"},
                     {"name": "Operations", "path": "/operations", "purpose": "Active leases and the pipeline snapshot.", "type": "html"},
                     {"name": "Legacy operator link", "path": "/operator", "purpose": "Redirect to active leases.", "type": "redirect", "target": "/operations#leases"},
                     {"name": "Legacy pipeline link", "path": "/pipeline", "purpose": "Redirect to the pipeline snapshot.", "type": "redirect", "target": "/operations#pipeline"},
@@ -4337,53 +4338,6 @@ def _find_quality_board_module(repo_root: Path, module_key: str) -> dict[str, An
     }
 
 
-def render_quality_board_page_html() -> str:
-    return f"""<!doctype html>
-<html lang=\"en\">
-<head>
-  <meta charset=\"utf-8\">
-  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-  <title>Curriculum - KubeDojo Local Monitor</title>
-  {_design_system_link()}
-  <style>
-{_TOP_NAV_CSS}
-{_QUALITY_BOARD_PAGE_CSS}
-{_poll_stale_css()}
-  </style>
-</head>
-<body>
- {_render_top_nav("quality")}
-<main class=\"main\">
-  <div class=\"page-head\">
-    <div>
-      <h1 class=\"page-title\">Curriculum</h1>
-      <div class=\"page-sub\">Canonical page acceptance evidence and recorded work.</div>
-    </div>
-    <div class=\"page-actions\">
-      <span class=\"status-pill\" id=\"conn-status\"><span class=\"dot\"></span> Connected</span>
-      <span class=\"status-pill\" id=\"last-updated\"></span>
-      <button class=\"refresh-btn\" id=\"refresh\">Refresh</button>
-    </div>
-  </div>
-
-  <section class=\"panel qb-wrap\" style=\"margin-bottom:18px;overflow-wrap:anywhere\" aria-label=\"Canonical coverage\">
-    <h2>Canonical page coverage</h2>
-    <p id=\"cc-summary\" role=\"status\">Loading canonical coverage&hellip;</p><div id=\"cc-tracks\"></div>
-    <p id=\"cc-work-summary\"></p><details><summary>Coverage definitions</summary><p>Accepted: current acceptance recorded. Reviewed, not accepted: current review without acceptance or revision. Needs revision: current review requests revision or expansion. Stale: receipt does not match the page. Invalid: invalid receipt. No review recorded means no current review, not a missing page.</p><p id=\"cc-note\"></p></details>
-    <div class=\"qb-tools\">
-      <input class=\"qb-input\" id=\"cc-search\" type=\"search\" aria-label=\"Search pages\" placeholder=\"Search titles or paths\">
-      <select class=\"qb-select\" id=\"cc-locale\" aria-label=\"Locale\"><option value=\"\">All locales</option><option value=\"en\">English</option><option value=\"uk\">Ukrainian (parked)</option></select>
-      <select class=\"qb-select\" id=\"cc-status\" aria-label=\"Evidence status\"><option value=\"\">All page states</option><option value=\"accepted\">Accepted</option><option value=\"current_unaccepted\">Reviewed, not accepted</option><option value=\"needs_revision\">Needs revision</option><option value=\"stale\">Stale</option><option value=\"invalid\">Invalid</option><option value=\"unreviewed\">No review recorded</option></select>
-      <select class=\"qb-select\" id=\"cc-work\" aria-label=\"Recorded work state\"><option value=\"\">All work states</option><option value=\"preparing\">Preparing</option><option value=\"prepared\">Prepared</option><option value=\"awaiting_review\">Waiting for review</option><option value=\"reviewing\">In review</option><option value=\"review_failed\">Review failed</option><option value=\"blocked\">Blocked</option><option value=\"accepted\">Accepted</option><option value=\"parked\">Parked</option><option value=\"unknown\">Not recorded</option></select>
-    </div>
-    <p id=\"cc-count\"></p><div id=\"cc-rows\" style=\"max-height:600px;overflow:auto\"></div>
-  </section>
-</main>
-<script src=\"/static/content-coverage.js\"></script>
-<script src=\"/static/quality-coverage.js\"></script>
-{_render_poll_stale_script()}
-</body>
-</html>"""
 
 
 def render_quality_module_not_found_page_html(module_key: str) -> str:
@@ -4411,7 +4365,7 @@ def render_quality_module_not_found_page_html(module_key: str) -> str:
   <div class=\"panel\">
     <h1>Curriculum page not found</h1>
     <p>Could not locate coverage data for <code>{safe_key}</code>.</p>
-    <p><a href=\"/quality\">← Back to Curriculum</a></p>
+    <p><a href=\"/\">← Back to Coverage</a></p>
   </div>
 </main>
 </body>
@@ -4426,7 +4380,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     matched_path = str(module.get("path") or "")
     is_mdx = matched_path.endswith(".mdx")
     rel = module_key.removesuffix('.md').removesuffix('.mdx')
-    canonical_key = rel[3:] if rel.startswith("uk/") else rel
+    canonical_key = rel.removeprefix("uk/")
     state = {} if is_mdx else build_module_state(repo_root, canonical_key)
     diagnostics = state.get("diagnostics") if isinstance(state.get("diagnostics"), list) else []
     orchestration = state.get("orchestration") if isinstance(state.get("orchestration"), dict) else {}
@@ -4493,7 +4447,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
     layers = module.get("layers") if isinstance(module.get("layers"), dict) else {}
     layers_text = html.escape(", ".join(f"{k}: {v}" for k, v in layers.items())) or "none"
     if is_mdx:
-        base_rel = matched_path[3:] if matched_path.startswith("uk/") else matched_path
+        base_rel = matched_path.removeprefix("uk/")
         en_file = repo_root / "src" / "content" / "docs" / base_rel
         uk_file = repo_root / "src" / "content" / "docs" / "uk" / base_rel
         en_disp = _relative_path(en_file) if en_file.is_file() else ""
@@ -4543,7 +4497,7 @@ def render_quality_module_page_html(repo_root: Path, module_key: str) -> str | N
       <h1 class=\"page-title\">{title}</h1>
       <div class=\"page-sub\">{tracks} · {safe_key_display}</div>
     </div>
-    <div class=\"page-actions\"><a href=\"/quality\" class=\"back-link\">← Curriculum</a></div>
+    <div class=\"page-actions\"><a href=\"/\" class=\"back-link\">← Coverage</a></div>
   </div>
 
   <section class=\"panel\">
@@ -4756,7 +4710,7 @@ def build_api_schema() -> dict[str, Any]:
             "cache": "Weak ETag returned on cacheable responses; send If-None-Match to get 304.",
         },
         "endpoints": [
-            {"path": "/", "desc": "Visual curriculum progress and recorded work overview", "content_type": "text/html"},
+            {"path": "/", "desc": "Curriculum coverage and recent lesson changes by track", "content_type": "text/html"},
             {"path": "/operations", "desc": "Active leases and the pipeline snapshot", "content_type": "text/html"},
             {"path": "/artifacts", "desc": "Browseable HTML and Markdown artifact index", "content_type": "text/html", "query": ["include=research", "include_research=1"]},
             {
@@ -4764,7 +4718,9 @@ def build_api_schema() -> dict[str, Any]:
                 "desc": "Static HTML/assets and server-rendered Markdown from approved artifact directories",
                 "content_type": "text/html or asset MIME type",
             },
-            {"path": "/quality", "desc": "All-page acceptance evidence and recorded upgrade work", "content_type": "text/html"},
+            {"path": "/quality", "desc": "Compatibility redirect to /"},
+            {"path": "/quality-board", "desc": "Compatibility redirect to /"},
+            {"path": "/dashboard", "desc": "Compatibility redirect to /"},
             {"path": "/pipeline", "desc": "Compatibility redirect to /operations#pipeline"},
             {
                 "path": "/healthz",
@@ -4847,11 +4803,20 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
 
     if path.startswith("/static/"):
         return serve_static_file(repo_root, path[len("/static/"):])
-    if path in {"/", "/dashboard", "/operations"}:
-        from local_api_monitor import render_monitor_page
-        operations = path == "/operations"
-        return 200, render_monitor_page(operations=operations,
-            top_nav=_render_top_nav("operations" if operations else "home")), "text/html; charset=utf-8"
+    if path == "/":
+        from local_api_monitor import render_coverage_page
+        from quality.lesson_progress import DOCS, UPGRADE_START, lesson_progress
+
+        report = _content_coverage_report(repo_root, include_activity=False)
+        changes = _landed_changes(repo_root, UPGRADE_START, (DOCS.as_posix(),), ref="refs/heads/main")
+        progress = lesson_progress(repo_root, report, changes, datetime.now(UTC) - timedelta(days=7))
+        return 200, render_coverage_page(_render_top_nav("home"), progress), "text/html; charset=utf-8"
+    if path in {"/dashboard", "/quality", "/quality-board"}:
+        return 301, "/", "text/plain; charset=utf-8"
+    if path == "/operations":
+        from local_api_monitor import render_operations_page
+
+        return 200, render_operations_page(_render_top_nav("operations")), "text/html; charset=utf-8"
     if path in {"/operator", "/pipeline"}:
         anchor = {"/operator": "leases", "/pipeline": "pipeline"}[path]
         return 302, f"/operations#{anchor}", "text/plain; charset=utf-8"
@@ -4859,8 +4824,6 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
         return 200, render_artifacts_index_html(repo_root, query), "text/html; charset=utf-8"
     if path.startswith("/artifacts/"):
         return serve_artifact_file(repo_root, path[len("/artifacts/"):], query)
-    if path == "/quality":
-        return 200, render_quality_board_page_html(), "text/html; charset=utf-8"
     if path == "/uk":
         return 200, render_uk_board_page_html(), "text/html; charset=utf-8"
     if path.startswith("/quality/"):
@@ -4871,8 +4834,6 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
         if html is None:
             return 404, render_quality_module_not_found_page_html(module_key), "text/html; charset=utf-8"
         return 200, html, "text/html; charset=utf-8"
-    if path == "/quality-board":
-        return 301, "/quality", "text/plain; charset=utf-8"
     if path == "/telemetry":
         from module_build_telemetry_page import render_module_builds_page_html
 

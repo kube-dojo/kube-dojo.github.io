@@ -7,10 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-_MONOLITH_EXPORTS = {
-    "build_quality_scores",
-    "render_quality_board_page_html",
-}
+__all__ = ["build_quality_scores"]
 
 
 def _load_local_api_monolith() -> Any:
@@ -29,9 +26,6 @@ def _load_local_api_monolith() -> Any:
 
 
 def __getattr__(name: str) -> Any:
-    if name in _MONOLITH_EXPORTS:
+    if name in __all__:
         return getattr(_load_local_api_monolith(), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-__all__ = sorted(_MONOLITH_EXPORTS)

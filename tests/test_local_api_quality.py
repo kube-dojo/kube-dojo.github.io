@@ -24,19 +24,6 @@ def _load_module():
 local_api = _load_module()
 
 
-def test_quality_route_remains_real_page(tmp_path: Path) -> None:
-    status, body, content_type = local_api.route_request(tmp_path, "/quality")
-    assert status == 200
-    assert "text/html" in content_type
-    assert 'id="cc-summary"' in body
-    assert 'id="cc-rows"' in body
-    assert 'id="quality-board"' not in body
-    assert "Legacy pipeline progress" not in body
-    assert '<a class="navlink active" href="/quality"' in body
-    assert 'href="/static/design-system.css"' in body
-    assert 'data-search-widget' not in body
-
-
 def test_every_source_state_has_plain_name_and_unique_colour() -> None:
     """Fail if any coverage, work, report, or translation state lacks a plain English name or shares a colour."""
     sys.path.insert(0, str(REPO_ROOT))

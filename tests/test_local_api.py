@@ -411,9 +411,9 @@ def test_route_request_serves_dashboard_and_issue_watch(tmp_path: Path) -> None:
     assert status_code == 200
     assert content_type.startswith("text/html")
     assert "KubeDojo Local Monitor" in html
-    assert 'id="coverage-body"' in html
-    assert 'id="work-body"' in html
-    assert '/static/monitor.js' in html
+    assert 'Curriculum coverage' in html
+    assert 'What comes next' in html
+    assert '/static/monitor.js' not in html
     assert "id=\"quality-board\"" not in html
     assert "qb-search" not in html
 
@@ -423,26 +423,19 @@ def test_route_request_serves_dashboard_and_issue_watch(tmp_path: Path) -> None:
     assert payload["comments_count"] == 1
 
 
-def test_route_request_serves_quality_board_and_module_detail(tmp_path: Path) -> None:
+def test_route_request_preserves_module_detail_bookmarks(tmp_path: Path) -> None:
     module_key, _en_path = _setup_repo(tmp_path)
     repo_root = tmp_path
-    status_code, html, content_type = local_api.route_request(repo_root, "/quality")
-    assert status_code == 200
-    assert content_type.startswith("text/html")
-    assert "Curriculum" in html
-    assert "<title>Curriculum - KubeDojo Local Monitor</title>" in html
-    assert 'id="quality-board"' not in html
-
     status_code, html, content_type = local_api.route_request(
         repo_root, f"/quality/{module_key}"
     )
     assert status_code == 200
     assert content_type.startswith("text/html")
     assert "Recorded acceptance summary" in html
-    assert "← Curriculum" in html
+    assert "← Coverage" in html
 
 
-def test_quality_board_redirect_points_to_quality(tmp_path: Path) -> None:
+def test_quality_board_http_redirect_points_to_coverage(tmp_path: Path) -> None:
     repo_root = tmp_path
     _init_repo(repo_root)
 
@@ -460,8 +453,8 @@ def test_quality_board_redirect_points_to_quality(tmp_path: Path) -> None:
         resp = conn_http.getresponse()
         body = resp.read().decode("utf-8")
         assert resp.status == 301
-        assert resp.getheader("Location") == "/quality"
-        assert body.strip() == "/quality"
+        assert resp.getheader("Location") == "/"
+        assert body.strip() == "/"
     finally:
         server.shutdown()
         server.server_close()

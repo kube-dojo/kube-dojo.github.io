@@ -28,17 +28,17 @@ def _route(tmp_path: Path, path: str) -> str:
 
 
 def test_local_pages_and_three_app_links(tmp_path: Path) -> None:
-    for route, active in (('/', '/'), ('/operations', '/operations'), ('/quality', '/quality')):
+    for route, active in (('/', '/'), ('/operations', '/operations')):
         page = _route(tmp_path, route)
         nav = page.split('<nav class="topnav"', 1)[1].split('</nav>', 1)[0]
         pages, apps = nav.split('<span class="nav-apps"', 1)
-        assert len(re.findall(r'class="navlink', pages)) == 6
+        assert len(re.findall(r'class="navlink', pages)) == 5
         assert f'href="{active}" aria-current="page"' in pages
         assert len(re.findall(r'class="navlink', apps)) == 3
         for href in ('http://localhost:8765/machinery', 'http://localhost:8765/', 'http://localhost:8768/'):
             assert f'href="{href}"' in apps
         assert 'nav-tools' not in nav
-        for gone in ('/channels', '/decisions', '/agents', '/headroom', '/benchmarks', '/health'):
+        for gone in ('/quality', '/channels', '/decisions', '/agents', '/headroom', '/benchmarks', '/health'):
             assert f'href="{gone}"' not in nav
 
 
@@ -47,12 +47,4 @@ def test_secondary_pages_keep_navigation_and_current_location(tmp_path: Path) ->
         page = _route(tmp_path, route)
         key = '/' + route.strip('/').split('/')[0]
         assert f'href="{key}" aria-current="page"' in page
-        assert 'href="/operations"' in page and 'href="/quality"' in page
-
-
-def test_quality_retains_canonical_inspection_without_legacy_board(tmp_path: Path) -> None:
-    page = _route(tmp_path, '/quality')
-    for key in ('cc-summary', 'cc-work-summary', 'cc-rows'):
-        assert f'id="{key}"' in page
-    assert 'id="quality-board"' not in page
-    assert 'Legacy pipeline progress' not in page
+        assert 'href="/operations"' in page and '>Coverage</a>' in page
