@@ -144,7 +144,7 @@ function builtFile(dist, pathname) {
 }
 
 /** @param {string} dist */
-async function serve(dist) {
+export async function serve(dist) {
   const server = http.createServer((request, response) => {
     const file = builtFile(dist, new URL(request.url ?? '/', 'http://localhost').pathname);
     if (!existsSync(file)) return void response.writeHead(404).end();
@@ -154,7 +154,7 @@ async function serve(dist) {
   return { origin: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-function launchChrome() {
+export function launchChrome() {
   const binary = process.env.CHROME_BIN ?? ['google-chrome', 'chromium', 'chromium-browser'].flatMap((name) => (process.env.PATH ?? '').split(':').map((dir) => join(dir, name))).find((path) => existsSync(path));
   if (!binary) throw new Error('No Chrome or Chromium found (set CHROME_BIN)');
   const profile = mkdtempSync(join(tmpdir(), 'design-budget-'));
@@ -212,7 +212,7 @@ function launchChrome() {
 }
 
 /** @param {number} ms */
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+export const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /**
  * What the page does in a given time when nobody touches it.
