@@ -44,7 +44,7 @@ of proof:
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
   - Linux Everyday Use 0.1, The CLI Power User (`proofs/linux-0.1-cli-power-user.json`, [PR #4867 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4867/checks))
   - Linux Everyday Use 0.3, Process & Resource Survival Guide (`proofs/linux-0.3-processes-resources.json`, [PR #4862 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4862/checks))
-  - Linux Everyday Use 0.4, Services & Logs Demystified (`proofs/linux-0.4-services-logs.json`, checked in the pull request that added it)
+  - Linux Everyday Use 0.4, Services & Logs Demystified (`proofs/linux-0.4-services-logs.json`, [PR #4893 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4893/checks))
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
   - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
   - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))

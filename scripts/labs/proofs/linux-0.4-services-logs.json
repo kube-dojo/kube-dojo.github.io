@@ -1,26 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "5e40a63010198af0e78fcae8cd52c2b3a7ab55bdf1dae91c4bb1c802058d693d",
+  "page_sha256": "8cbf2f6e4f553fde918302c3a9b7616c37c41cf17b942545c1ea50530a7245c2",
   "section": "## Hands-On Practice",
-  "timeout_seconds": 900,
+  "timeout_seconds": 420,
   "blocks": [
     {
       "n": 1,
-      "heading": "CI probe",
-      "line": 576,
-      "lang": "bash",
-      "sha256": "402f3028d7120196e550507ad4931759ee34aa19dfb4b2320b8c0ecc09d25165",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PROBE FAILS="
-      ]
-    },
-    {
-      "n": 2,
       "heading": "Task 1: Read a Unit You Did Not Write",
-      "line": 714,
+      "line": 578,
       "lang": "bash",
       "sha256": "f2c932721c82b9395888cbb9333296721c1812f6cfd777d75a4ad6d75011ce3c",
       "statements": 4,
@@ -35,9 +23,9 @@
       ]
     },
     {
-      "n": 3,
+      "n": 2,
       "heading": "Task 2: Configure a Service",
-      "line": 733,
+      "line": 597,
       "lang": "bash",
       "sha256": "847e8dc649ae7ecd38e1160fd5d8e9ad42b93520957cce2fcbcf7128ce905a3e",
       "statements": 2,
@@ -54,18 +42,18 @@
       ]
     },
     {
-      "n": 4,
+      "n": 3,
       "heading": "Task 2: Configure a Service",
-      "line": 749,
+      "line": 613,
       "lang": "text",
       "sha256": "5622f0d779b1c80db61a577bdb00694e943e0592b2c118df2b95a698f5ebd374",
       "run": "skip",
       "reason": "Not a command to type: it is the ExecStart= value that the learner's unit file must contain. The next block installs it and the block after that proves that it serves the page."
     },
     {
-      "n": 5,
+      "n": 4,
       "heading": "Task 2: Configure a Service",
-      "line": 770,
+      "line": 634,
       "lang": "bash",
       "sha256": "1c9a3621ade0876b1a63ee2f1c7c8259e98ca0dc8d9dbcb1e4909affc633f4c9",
       "statements": 1,
@@ -75,9 +63,9 @@
       ]
     },
     {
-      "n": 6,
+      "n": 5,
       "heading": "Task 2: Configure a Service",
-      "line": 800,
+      "line": 664,
       "lang": "bash",
       "sha256": "fce80cd4e91dfa501c385a6d9d5adb069cb8b203d9e8af153422faaa6e3a4d47",
       "statements": 7,
@@ -95,9 +83,9 @@
       ]
     },
     {
-      "n": 7,
+      "n": 6,
       "heading": "Task 2: Configure a Service",
-      "line": 812,
+      "line": 676,
       "lang": "bash",
       "sha256": "96aa3c33189f2cbd287e4ca0e345d900bd807f7f2990e48a430b1c267561b6fa",
       "statements": 1,
@@ -109,9 +97,9 @@
       ]
     },
     {
-      "n": 8,
+      "n": 7,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 828,
+      "line": 692,
       "lang": "bash",
       "sha256": "5e3d9a1b032def265b9a7fb0f81eb64fffd1d997c381cb0bca11df45dcf26d5e",
       "statements": 5,
@@ -125,9 +113,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 8,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 838,
+      "line": 702,
       "lang": "bash",
       "sha256": "fb18a6ed3993c9da5fddc995089ceaed9d6941bfec607ea760a414fc66266a28",
       "statements": 4,
@@ -145,9 +133,9 @@
       ]
     },
     {
-      "n": 10,
+      "n": 9,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 857,
+      "line": 721,
       "lang": "bash",
       "sha256": "5d2fd77a95e54fdbcd12208e194512d7b877ae71cf6911dba93590dadd57285a",
       "statements": 1,
@@ -160,9 +148,9 @@
       ]
     },
     {
-      "n": 11,
+      "n": 10,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 889,
+      "line": 753,
       "lang": "bash",
       "sha256": "bbc91bcfa4eeb9aed015c7d9d7558081a0d8e9c5289cca06952c6372882bc03a",
       "statements": 4,
@@ -185,9 +173,9 @@
       ]
     },
     {
-      "n": 12,
+      "n": 11,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 916,
+      "line": 780,
       "lang": "bash",
       "sha256": "5da21634ae0f96c96f74a8bedff5e178ea3385cab5a879ee3581b23a0dd3db29",
       "statements": 6,
@@ -203,25 +191,22 @@
       ]
     },
     {
-      "n": 13,
+      "n": 12,
       "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
-      "line": 950,
+      "line": 814,
       "lang": "bash",
       "sha256": "ece9a02333ff7e6fa2d593a4104da68b24c7ed687e8472b5f1d78911a139db47",
       "statements": 3,
       "run": "required",
-      "expect_output": [
-        "probe-ok"
-      ],
       "verify": [
         "test \"$(sudo journalctl --no-pager -b -o cat _SYSTEMD_UNIT=service-log-probe.service)\" = \"$(printf 'probe-start\\nactive\\nprobe-ok')\"",
         "test \"$(systemctl show -p LoadState --value service-log-probe.service)\" = not-found"
       ]
     },
     {
-      "n": 14,
+      "n": 13,
       "heading": "Task 6: Will the Evidence Survive a Reboot?",
-      "line": 968,
+      "line": 832,
       "lang": "bash",
       "sha256": "4c3692ab6f24244201b85e2d930dfc95eaf1e2452c2819a857b14b63ee66db60",
       "statements": 4,
@@ -233,9 +218,9 @@
       ]
     },
     {
-      "n": 15,
+      "n": 14,
       "heading": "Clean Up",
-      "line": 995,
+      "line": 859,
       "lang": "bash",
       "sha256": "dace274da389da9efb2cb5926e8158d7474d35153ee5b5acac3c303a5fa06492",
       "statements": 1,
