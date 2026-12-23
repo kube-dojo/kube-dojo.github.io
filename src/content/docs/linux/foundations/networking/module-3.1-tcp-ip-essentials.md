@@ -714,7 +714,7 @@ chmod 755 "$LAB"
 cat > "$LAB/netlab" <<'EOF'
 #!/usr/bin/env bash
 # Practice network of Module 3.1. Usage: netlab up | down | serve ADDRESS PORT
-[ -n "${BASH_VERSION:-}" ] || { echo "netlab needs bash: copy the whole block, with its first line" >&2; exit 1; }
+command -v shopt > /dev/null || { echo "netlab needs bash: copy the whole block, with its first line" >&2; exit 1; }
 set -euo pipefail
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ID=${LAB##*/}

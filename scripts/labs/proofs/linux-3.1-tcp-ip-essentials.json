@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "1c52a73559bc3300ddfcda49cda3b6024925c0d1890fb14afae6e295ad9b91e1",
+  "page_sha256": "0d37f417092a9ffef22034483c8d4e585af84663445f6c6effbc90339841d1c6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Set Up the Practice Network",
       "line": 710,
       "lang": "bash",
-      "sha256": "03439a2e8a6a5f62b9a9b9b45f94d786b7a15527e7782892df6060df1a411ea9",
+      "sha256": "6bc9dba156453c4ec26511c662759fc92d09351ae3a69e9535d4ae9eeff16af6",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -18,7 +18,7 @@
         "The practice network is up."
       ],
       "verify": [
-        "cd \"$(mktemp -d)\" && ! sh \"$LAB/netlab\" up 2> err.txt && grep 'needs bash' err.txt && test \"$(ls)\" = err.txt",
+        "# Regression: netlab goes on in a shell that is not Bash and creates files in the current directory.\ncd \"$(mktemp -d)\" && ! BASH_VERSION=5 sh \"$LAB/netlab\" up 2> err.txt && grep 'needs bash' err.txt && test \"$(ls)\" = err.txt",
         "client ip route get 10.244.2.37 | grep -F 'via 10.244.1.1 dev eth0 src 10.244.1.10'",
         "node1 ip route get 10.244.2.37 | grep -F 'dev vxlan0'",
         "node1 ip link show vxlan0 | grep -F 'mtu 1450'",
