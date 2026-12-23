@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
-  "page_sha256": "e8b509f713c1a6984be93850d3953f41909e9731e7972ff9f4438c9ae9063d11",
+  "page_sha256": "3b3123a3123a1809a56862914b43893050a356bd54def33701ce40badd546cca",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -19,8 +19,7 @@
       ],
       "verify": [
         "test \"$PWD\" = \"$CGLAB\" && test -z \"$(ls -A \"$CGLAB\")\"",
-        "test ! -e /sys/fs/cgroup/cglab.slice",
-        "set +e\necho \"=== quota of a parent\"\nsudo systemd-run --quiet --unit=xthr-child --slice=xthr.slice -p CPUQuota=90% sha1sum /dev/zero\nsudo systemctl set-property --runtime xthr.slice CPUQuota=20%\nsleep 6\nfor d in /sys/fs/cgroup/xthr.slice/xthr-child.service /sys/fs/cgroup/xthr.slice; do echo \"$d\"; grep -E '^(usage_usec|nr_periods|nr_throttled) ' \"$d/cpu.stat\"; done\nsudo systemctl stop xthr.slice; sudo systemctl revert xthr.slice\necho \"=== interrupted demo\"\nsudo systemd-run --quiet --unit=cg-demo -p MemoryMax=256M sleep 600\nsudo systemctl set-property --runtime cg-demo.service MemoryMax=128M\nsudo systemctl stop cg-demo.service; echo \"stop rc $?\"\npython3 -I - <<'PY'\nimport os\nt = open(os.environ[\"GITHUB_WORKSPACE\"] + \"/src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md\").read()\nlesson, lab = t.split(\"## Hands-On Exercise\")\nos.makedirs(\"/tmp/lesson\", exist_ok=True)\nfor name, text in ((\"lesson\", lesson), (\"lab\", lab)):\n    with open(f\"/tmp/lesson/{name}.sh\", \"w\") as f:\n        n = 0\n        for p in text.split(\"```\")[1::2]:\n            if p.startswith(\"yaml\\n\") and \"hungry\" in p:\n                f.write(f\"cat > cgroup-demo.yaml <<'YAML'\\n{p[5:]}YAML\\n\")\n            if p.startswith(\"bash\\n\"):\n                n += 1\n                f.write(f\"echo; echo '=== {name} block {n}'\\n{p[5:]}\\necho \\\"--- status $?\\\"\\n\")\nPY\n( cd /tmp/lesson && bash lesson.sh 2>&1; echo \"=== after the lesson\"; ls /tmp/lesson; kind get clusters; kind delete cluster --name cgroup-demo; echo \"second delete rc $?\" ) 2>&1\n( unset CGLAB; cd /tmp/lesson && bash lab.sh 2>&1 )\ntrue\n"
+        "test ! -e /sys/fs/cgroup/cglab.slice"
       ]
     },
     {
@@ -425,8 +424,8 @@
       ],
       "verify": [
         "f=$(grep -lF 'echo \"clean\"' \"$__lp_out\"/b*s2.sh); mkdir /var/tmp/cgroup-lab.left; out=$( unset CGLAB; . \"$f\" 2>&1 ); rc=$?; rmdir /var/tmp/cgroup-lab.left; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\"",
-        "f=$(grep -lF 'systemctl stop cglab.slice' \"$__lp_out\"/b*s1.sh); n=${f%s1.sh}; for i in 1 2 3 4 5 6; do . \"$30s$i.sh\" || exit 1; done",
-        "f=$(grep -lF 'systemctl stop cglab.slice' \"$__lp_out\"/b*s1.sh); n=${f%s1.sh}; mkdir /var/tmp/cgroup-lab.left; ( unset CGLAB; for i in 1 2 3 4 5 6; do . \"$30s$i.sh\" || exit 1; done ) && rmdir /var/tmp/cgroup-lab.left"
+        "f=$(grep -lF 'systemctl stop cglab.slice' \"$__lp_out\"/b*s1.sh); q=${f%s1.sh}; for i in 1 2 3 4 5 6; do . \"${q}s$i.sh\" || exit 1; done",
+        "f=$(grep -lF 'systemctl stop cglab.slice' \"$__lp_out\"/b*s1.sh); q=${f%s1.sh}; mkdir /var/tmp/cgroup-lab.left; ( unset CGLAB; for i in 1 2 3 4 5 6; do . \"${q}s$i.sh\" || exit 1; done ) && rmdir /var/tmp/cgroup-lab.left"
       ]
     }
   ]

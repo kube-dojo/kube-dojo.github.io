@@ -376,7 +376,7 @@ Read it from top to bottom. The group used about one second of CPU time in five 
 
 `nr_throttled` alone is only a count since the group was created. Read it twice, a few seconds apart, and compare it with `nr_periods`. If the group was throttled in most of the new periods, and answers are slow at the same time, the quota is a likely cause.
 
-The counter belongs to the group that has the quota. If the quota of a **parent** is used up, [the child must wait too](https://docs.kernel.org/scheduler/sched-bwc.html#hierarchical-considerations), even if it has no quota or has some budget left. Its own `nr_throttled` can stay at 0 all the time. So before you exclude throttling, read `cpu.stat` in every directory up to the root, as you do for limits.
+The counter belongs to the group that has the quota. If the quota of a **parent** is used up, [the child must wait too](https://docs.kernel.org/scheduler/sched-bwc.html#hierarchical-considerations), even if it has no quota or has some budget left. Its own `nr_throttled` can stay at 0 all the time: on the test machine, a parent with a quota of 20 % was throttled in 60 of 60 periods, and its busy child counted none. So before you exclude throttling, read `cpu.stat` in every directory up to the root, as you do for limits.
 
 > **Pause and predict:** A batch job runs alone on a machine at night. You want it to finish early, but it must not disturb the web server during the day. Do you give it a quota or a weight?
 
