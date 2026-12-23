@@ -44,6 +44,11 @@ describe('data files', () => {
     put('off/study-data/labs/k8s.json', '[]');
     expect(dataFiles(off, on).problems).toEqual([expect.stringContaining('flag-off build'), expect.stringContaining('study-data/other/a.json')]);
   });
+
+  it('fail when the preview has none (defect class: a check that passes because there is nothing to check)', () => {
+    rmSync(join(on, 'study-data'), { recursive: true });
+    expect(dataFiles(off, on).problems).toEqual([expect.stringContaining('study-data/parts/ has no files'), expect.stringContaining('study-data/labs/ has no files')]);
+  });
 });
 
 describe('one page', () => {
@@ -65,6 +70,11 @@ describe('one page', () => {
     const withoutCatalogue = page(0, { resources: [{ url: '/', kind: 'html', bytes: 1000 }] });
     expect(additions(withoutCatalogue, page(0))).toMatchObject({ data: 9000, scriptData: 9000 });
     expect(routeProblems({ type: 'Home', path: '/' }, withoutCatalogue, page(0))).toEqual(['/ adds 9000 bytes of script and data; the limit is 8448']);
+  });
+
+  it('counts new data in full when the preview drops the catalogue (defect class: a removed file that hides a new one)', () => {
+    const preview = page(0, { resources: [{ url: '/', kind: 'html', bytes: 1000 }, { url: '/new.json', kind: 'data', bytes: 8000 }] });
+    expect(additions(page(0), preview)).toMatchObject({ data: 8000, scriptData: 8000 });
   });
 
   it('fails above each limit and not at it (defect class: a page over budget that passes)', () => {
