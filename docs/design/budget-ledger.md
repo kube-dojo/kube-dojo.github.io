@@ -10,7 +10,7 @@ node scripts/quality/design-budget.mjs <flag-off dist> <flag-on dist>
 
 How to read the numbers:
 
-- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. In the added size, whatever the live page also loads cancels out. A kind of file that shrinks counts as 0, so it never hides one that grows.
+- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. In the added size, whatever the live page also loads cancels out. A kind of file that shrinks counts as 0, so it never hides one that grows. Each data file is compared only with itself, so one that the preview drops never hides a new one.
 - **Idle work** is what the page does in 10 seconds when nobody touches it: script, layout and paint time in the page's own process, and the frames it draws. The frames matter because an endless CSS animation keeps drawing without any script, layout or paint. A page that is quiet on the live site must stay at 0 in the preview. A page that is already busy there is recorded, not failed.
 
 ## Baseline: the live site at `84701552a` (22 December 2026)
@@ -28,13 +28,50 @@ How to read the numbers:
 
 The home page draws about 60 frames a second for as long as it is open. The cause is the endless `pulse` animation of the badge in `src/layouts/Homepage.astro`. Card 4 replaces that part of the page, so the preview's home page should reach 0 there.
 
-## Daily Dojo list (#4835)
+## Card 1b, first half (`#4834`): lab counts and part files
 
-One file per track in `study-data/daily/`; no page loads it yet, so it adds nothing to a page. The limit is 3,584 bytes for each file. `tests/design-daily-manifest.test.ts` fails above it.
+Added by the preview, measured in run [51270380556](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51270380556) on 23 December 2026 (merge `cce23ce8d`, flag off and flag on):
 
-| File | Packs | Units | Size | Room left |
+| Page | HTML | CSS | JavaScript | Data | Total | Limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Home, English and Ukrainian | 0 | 0 | 0 | 0 | 0 | 25,600 |
+| Track | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Part | 44 | 3 | 0 | 0 | 47 | 25,600 |
+| Part, Ukrainian | 28 | 3 | 0 | 0 | 31 | 25,600 |
+| Lesson with a lab | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Progress | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Daily Dojo | 0 | 0 | 0 | 0 | 0 | 25,600 |
+
+Idle work is the same as on the live site. No page loads the data files yet, so they are not part of these totals.
+
+| Data files | Count | Largest | Limit | Room left |
 |---|---:|---:|---:|---:|
-| `daily/k8s.json` | 3 | 20 | 381 | 3,203 |
-| `daily/prerequisites.json` | 43 | 210 | 3,340 | 244 |
+| Part files | 284 | 2,504 (`uk/ai-history`, 73 chapters) | 3,072 | 568 |
+| Lab lists | 6 | 1,434 (`k8s`, 88 labs) | 2,304 | 870 |
+
+The largest English part file is AI History with 2,216 bytes.
+
+## Card 1b, second half (`#4835`): lab banner and Daily Dojo lists
+
+Added by the preview with the lab banner, the first half included, measured in run [51286564536](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51286564536) on 23 December 2026 (merge `dbfa3106d`, flag off and flag on):
+
+| Page | HTML | CSS | JavaScript | Data | Total | Limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Home, English and Ukrainian | 0 | 0 | 0 | 0 | 0 | 25,600 |
+| Track | 0 | 514 | 0 | 0 | 514 | 25,600 |
+| Part | 320 | 514 | 0 | 0 | 834 | 25,600 |
+| Part, Ukrainian | 304 | 514 | 0 | 0 | 818 | 25,600 |
+| Lesson with a lab | 1,091 | 514 | 0 | 0 | 1,605 | 25,600 |
+| Progress | 0 | 514 | 0 | 0 | 514 | 25,600 |
+| Daily Dojo | 0 | 0 | 0 | 0 | 0 | 25,600 |
+
+The banner's script is part of the page itself: 847 bytes on a lesson with a lab, against the limit of 15,360 for script and data. Idle work is the same as on the live site.
+
+The Daily Dojo lists, one file per track in `study-data/daily/` (run [51286551115](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51286551115)). No page loads them yet, so they add nothing to a page. `tests/design-daily-manifest.test.ts` fails when a file is over the limit.
+
+| File | Packs | Units | Size | Limit | Room left |
+|---|---:|---:|---:|---:|---:|
+| `daily/k8s.json` | 3 | 20 | 381 | 3,584 | 3,203 |
+| `daily/prerequisites.json` | 43 | 210 | 3,340 | 3,584 | 244 |
 
 A new pack adds roughly 70 to 80 bytes, so the `prerequisites` list has room for about three more.

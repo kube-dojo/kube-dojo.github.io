@@ -69,7 +69,8 @@ export function inlineBytes(html) {
 
 /**
  * What the flag adds to one route. A file that the live page also loads, such as `/progress-catalog.json`
- * on a lesson, cancels out. A kind that shrinks counts as 0, so it never hides one that grows.
+ * on a lesson, cancels out. A kind that shrinks counts as 0, so it never hides one that grows. Each data
+ * file is compared only with itself, so one that the preview drops never hides a new one.
  * @param {Page} off
  * @param {Page} on
  */
@@ -78,7 +79,9 @@ export function additions(off, on) {
   const sum = (page, kind) => page.resources.filter((item) => item.kind === kind).reduce((bytes, item) => bytes + item.bytes, 0);
   /** @param {string} kind */
   const added = (kind) => Math.max(0, sum(on, kind) - sum(off, kind));
-  const [html, css, js, data, other] = ['html', 'css', 'js', 'data', 'other'].map(added);
+  const [html, css, js, other] = ['html', 'css', 'js', 'other'].map(added);
+  const live = new Map(off.resources.map((item) => [item.url, item.bytes]));
+  const data = on.resources.filter((item) => item.kind === 'data').reduce((bytes, item) => bytes + Math.max(0, item.bytes - (live.get(item.url) ?? 0)), 0);
   const inline = Math.max(0, on.inline - off.inline);
   return { html, css, js, data, other, total: html + css + js + data + other, scriptData: js + data + inline };
 }
@@ -125,6 +128,7 @@ export function dataFiles(off, on) {
     const seen = folders.get(folder) ?? { count: 0, largest: 0, path };
     folders.set(folder, { count: seen.count + 1, ...(bytes > seen.largest ? { largest: bytes, path } : { largest: seen.largest, path: seen.path }) });
   }
+  for (const folder of ['parts', 'labs']) if (!folders.has(folder)) problems.push(`study-data/${folder}/ has no files, so nothing was measured`);
   return { folders, problems };
 }
 

@@ -141,7 +141,9 @@ def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -
     row = source["observation"]
     require_lab(canonical_digest(row) == source.get("snapshot_digest") == "sha256:" + row_digest,
                 "statement_mismatch", "retained statement digest differs from the hosted record")
-    require_lab(type(row.get("exit_status")) is int and row["exit_status"] == 0,
+    # A block passes only if each failing learner statement was declared in the proof's
+    # expect_failures and printed the declared text (lab_proof.judge). A verify line must exit 0.
+    require_lab(type(row.get("exit_status")) is int and (row["exit_status"] == 0 or kind == "s"),
                 "statement_failed", "statement did not exit successfully")
     require_lab(_text(row.get("command")), "bindings_invalid", "statement text missing")
     for stream in ("stdout", "stderr"):

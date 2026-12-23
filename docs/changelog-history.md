@@ -2,7 +2,7 @@
 
 This archive preserves the historical English What’s New entries; earlier internal records remain in [internal-changelog.md](internal-changelog.md). Their descriptions reflect their original dates and are not a statement of current status or quality acceptance.
 
-Add detailed patch notes here, newest first, with absolute `https://kube-dojo.github.io/` links. Keep the web What’s New page to 3–5 curated recent highlights, grouping related updates for readers.
+This archive is closed. Write each new detailed note as its own file in [changelog/](changelog/README.md), so that pull requests do not conflict here. Keep the web What’s New page to 3–5 curated recent highlights, grouping related updates for readers.
 
 ## December 2026
 

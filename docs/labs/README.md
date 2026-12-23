@@ -18,54 +18,15 @@ of proof:
 
 - **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
   a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
-  The shared harness has proved these labs:
-  - CKA 1.1, Control Plane (`proofs/cka-1.1-control-plane.json`)
-  - CKA 1.2, Extension Interfaces (`proofs/cka-1.2-extension-interfaces.json`)
-  - CKA 1.3, Helm (`proofs/cka-1.3-helm.json`)
-  - CKA 1.4, Kustomize (`proofs/cka-1.4-kustomize.json`)
-  - ICA hub, Practice Environment Setup (`proofs/ica-hub-practice-environment.json`, [PR #4931 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4931/checks))
-  - CKA 1.5, CRDs and Operators (`proofs/cka-1.5-crds-operators.json`)
-  - CKA 1.6, RBAC (`proofs/cka-1.6-rbac.json`)
-  - CKA 1.7, kubeadm (`proofs/cka-1.7-kubeadm.json`)
-  - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
-  - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
-  - Cloud Native 101 1.1, What Are Containers? (`proofs/cn101-1.1-what-are-containers.json`)
-  - Zero to Terminal 0.2, What Is a Terminal? (`proofs/ztt-0.2-what-is-a-terminal.json`)
-  - Zero to Terminal 0.3, First Terminal Commands (`proofs/ztt-0.3-first-commands.json`)
-  - Zero to Terminal 0.4, Files and Directories (`proofs/ztt-0.4-files-and-directories.json`)
-  - Zero to Terminal 0.5, Editing Files (`proofs/ztt-0.5-editing-files.json`, [main run 47537756535](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47537756535/job/145728898319))
-  - Zero to Terminal 0.6, Git Basics (`proofs/ztt-0.6-git-basics.json`, [main run 47537756535](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47537756535/job/145728898319))
-  - Zero to Terminal 0.7, What Is Networking? (`proofs/ztt-0.7-what-is-networking.json`, [PR #4222 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4222/checks))
-  - Zero to Terminal 0.8, Servers and SSH (`proofs/ztt-0.8-servers-and-ssh.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
-  - Zero to Terminal 0.9, Software and Packages (`proofs/ztt-0.9-software-and-packages.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
-  - Zero to Terminal 0.10, What Is the Cloud? (`proofs/ztt-0.10-what-is-the-cloud.json`, [main run 47563346490](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47563346490/job/145809421485))
-  - Zero to Terminal 0.11, Your First Server (`proofs/ztt-0.11-your-first-server.json`, [PR #4230 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4230/checks))
-  - Cloud Native 101 1.2, Docker Fundamentals (`proofs/cn101-1.2-docker-fundamentals.json`, [PR #4270 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4270/checks))
-  - Cloud Native 101 1.3, What Is Kubernetes? (`proofs/cn101-1.3-what-is-kubernetes.json`)
-  - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
-  - Linux Everyday Use 0.1, The CLI Power User (`proofs/linux-0.1-cli-power-user.json`, [PR #4867 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4867/checks))
-  - Linux Everyday Use 0.2, Environment & Permissions (`proofs/linux-0.2-environment-permissions.json`)
-  - Linux Everyday Use 0.3, Process & Resource Survival Guide (`proofs/linux-0.3-processes-resources.json`, [PR #4862 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4862/checks))
-  - Linux Everyday Use 0.4, Services & Logs Demystified (`proofs/linux-0.4-services-logs.json`, [PR #4893 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4893/checks))
-  - Linux Everyday Use 0.5, Everyday Networking Tools (`proofs/linux-0.5-networking-tools.json`, [PR #4901 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4901/checks))
-  - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
-  - Linux System Essentials 1.1, Kernel & Architecture (`proofs/linux-1.1-kernel-architecture.json`, [PR #4875 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4875/checks))
-  - Linux System Essentials 1.2, Processes & systemd (`proofs/linux-1.2-processes-systemd.json`, [PR #4909 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4909/checks))
-  - Linux Container Primitives 2.1, Linux Namespaces (`proofs/linux-2.1-namespaces.json`, [PR #4910 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4910/checks))
-  - Linux Container Primitives 2.2, Control Groups (`proofs/linux-2.2-cgroups.json`, [PR #4908 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4908/checks))
-  - Linux Networking 3.1, TCP/IP Essentials (`proofs/linux-3.1-tcp-ip-essentials.json`, [PR #4911 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4911/checks))
-  - Linux Networking 3.2, DNS in Linux (`proofs/linux-3.2-dns-linux.json`, [PR #4912 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4912/checks))
-  - CKNE 0.1, Exam Strategy, Environment and Allowed Docs (`proofs/ckne-0.1-exam-strategy-drill.json`, [PR #4805 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4805/checks))
-  - Linux System Essentials 1.3, Filesystem Hierarchy (`proofs/linux-1.3-filesystem-hierarchy.json`, [PR #4878 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4878/checks))
-  - CKNE 1.1, CNI, IPAM, Multus and Packet Triage (`proofs/ckne-1.1-cni-ipam-multus.json`, [PR #4800 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4800/checks))
-  - CKNE 1.2, kube-proxy Replacement, CoreDNS, Endpoint Availability and Gateway API (`proofs/ckne-1.2-kpr-coredns-endpoints-gw.json`, [PR #4802 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4802/checks))
-  - CKNE 2.1, Optimizing LLM Traffic (`proofs/ckne-2.1-llm-traffic-routing.json`, [PR #4828 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4828/checks))
-  - CKNE 3.1, Network Policies, Gateway TLS, Encryption and Pod AuthN/AuthZ (`proofs/ckne-3.1-gateway-tls-authz.json`, [PR #4849 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4849/checks))
-  - CKNE 3.2, Network Metrics, Tracing and Traffic Auditing (`proofs/ckne-3.2-network-obs-audit.json`, [PR #4860 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4860/checks))
-  - CKNE 2.2, External Routing and Cluster Egress Gateways (`proofs/ckne-2.2-bgp-egress-gateway.json`, [PR #4820 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4820/checks))
-  - CKNE 2.3, Cross-Cluster Service Discovery and Load Balancing (`proofs/ckne-2.3-cross-cluster-discovery.json`, [PR #4829 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4829/checks))
-  - CKNE 3.3, Full Mock Exam (`proofs/ckne-3.3-mock-exam-checks.json`, [PR #4861 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4861/checks))
-  - Linux System Essentials 1.4, Users & Permissions (`proofs/linux-1.4-users-permissions.json`, [PR #4919 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4919/checks))
+  The proof files are the index of these labs; a pull request adds its proof
+  file and no line here. Print each proof with its page, and the pull requests
+  that changed one proof:
+
+  ```bash
+  grep -o '"page": *"[^"]*"' scripts/labs/proofs/*.json
+  git log --oneline -- scripts/labs/proofs/linux-2.2-cgroups.json
+  ```
+
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.
