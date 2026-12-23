@@ -15,14 +15,17 @@
  */
 
 /**
- * What the flag selects. Empty until the first card that adds design files.
+ * What the flag selects.
  * @type {Entries}
  */
 export const previewEntries = {
   components: {},
   customCss: {},
   alias: [],
-  routes: [],
+  routes: [
+    { pattern: '/study-data/parts/[...part].json', entrypoint: new URL('./part-shard-endpoint.ts', import.meta.url) },
+    { pattern: '/study-data/labs/[...track].json', entrypoint: new URL('./lab-triples-endpoint.ts', import.meta.url) },
+  ],
 };
 
 /**
