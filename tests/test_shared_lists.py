@@ -17,28 +17,28 @@ ROOT = Path(__file__).resolve().parents[1]
 LABS = "docs/labs/README.md"
 HISTORY = "docs/changelog-history.md"
 NOTES = "docs/changelog"
-# The archive is closed, so any edit is refused. Change this only to correct an old entry.
-HISTORY_SHA256 = "013a2c0087bff23dd977673cfe06e793b92a95b07154f88302cb3a4f81105ba7"
-# What an entry for one lab needs: the name of its proof, or a link to its pull request or run.
-LAB_ENTRY = re.compile(r"proofs/[\w.-]+\.json|/pull/\d+|/actions/runs/\d+")
-NOTE = re.compile(r"\d{4}-\d{2}-\d{2}/.+\.md")
+# A lesson never edits these files, in any format. Change a digest only when the
+# pull request is about the lab guide itself or corrects an old archive entry.
+SHA256 = {
+    LABS: "c11864764dffbdb4eae435272fc912823a0f4d526ce51531f869993b3b4a0740",
+    HISTORY: "aa54f032f654334885afe30e9a60accd8e7fc73939cb5f13c4e30b98d294bd8e",
+}
+INSTEAD = {
+    LABS: "The proof file in scripts/labs/proofs/ is the index entry; nothing else is needed",
+    HISTORY: f"Put your note in a new file, {NOTES}/<pull request number>.md; see {NOTES}/README.md",
+}
 
 
 def problems(root: Path) -> list[str]:
     found = [
-        f"{LABS} has an entry for one lab: {entry}. Drop it. The file in scripts/labs/proofs/ is "
-        "the index entry; nothing else is needed. Commands in the README use proofs/<name>.json."
-        for entry in LAB_ENTRY.findall((root / LABS).read_text(encoding="utf-8"))
+        f"{name} changed. A lesson adds no line there: restore the file from main. {INSTEAD[name]}. "
+        "Only a change of the file's own text updates its digest in tests/test_shared_lists.py."
+        for name, digest in SHA256.items()
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest
     ]
-    if hashlib.sha256((root / HISTORY).read_bytes()).hexdigest() != HISTORY_SHA256:
-        found.append(
-            f"{HISTORY} is a closed archive, and this change edits it. Restore it from main and "
-            f"put your note in a new file, {NOTES}/<date>/<branch>.md; see {NOTES}/README.md."
-        )
-    for path in sorted((root / NOTES).rglob("*")):
-        name = path.relative_to(root / NOTES).as_posix()
-        if path.is_file() and name != "README.md" and not NOTE.fullmatch(name):
-            found.append(f"{NOTES}/{name}: name each note <date>/<branch>.md, one file per change.")
+    for path in sorted((root / NOTES).iterdir()):
+        if path.name != "README.md" and not re.fullmatch(r"[1-9]\d*\.md", path.name):
+            found.append(f"{NOTES}/{path.name}: name the note after its pull request, such as {NOTES}/4910.md.")
     return found
 
 
@@ -50,21 +50,19 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, check=False, cwd=repo, env=env, capture_output=True, text=True, timeout=60)
 
 
-def conflicts_of_two_lessons(repo: Path, write_note) -> list[str]:
-    """Branch two lessons from a base with the real shared files, merge both, return the conflicts."""
+def conflicts_of_two_lessons(repo: Path, write_lesson) -> list[str]:
+    """Branch pull requests 1 and 2 from the real shared files, merge both, return the conflicts."""
     for name in (LABS, HISTORY, f"{NOTES}/README.md"):
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, repo / name)
     assert git(repo, "init", "-q", "-b", "main").returncode == 0
-    # Two names that differ only in "/" and "-", for one topic.
-    first, second = "claude/linux/networking", "claude/linux-networking"
-    for branch in ("main", first, second):
-        if branch != "main":
-            assert git(repo, "switch", "-q", "-c", branch, "main").returncode == 0
-            write_note(repo, branch)
+    for number in (0, 1, 2):
+        if number:
+            assert git(repo, "switch", "-q", "-c", f"pr-{number}", "main").returncode == 0
+            write_lesson(repo, number)
         assert git(repo, "add", "-A").returncode == 0
-        assert git(repo, "commit", "-q", "-m", branch).returncode == 0
-    merge = git(repo, "merge", "-q", "--no-edit", first)
+        assert git(repo, "commit", "-q", "-m", f"change {number}").returncode == 0
+    merge = git(repo, "merge", "-q", "--no-edit", "pr-1")
     conflicts = git(repo, "diff", "--name-only", "--diff-filter=U").stdout.split()
     assert (merge.returncode == 0) == (not conflicts), merge.stderr
     return conflicts
@@ -77,32 +75,27 @@ def test_no_shared_list_is_edited_by_hand():
 
 
 def test_two_lesson_branches_merge_without_a_conflict(tmp_path):
-    """Fails when two notes of one date and topic conflict, or when a rule needs a shared line."""
+    """Fails when two lessons of one date and topic conflict, or when a rule needs a shared line."""
 
-    def write_note(repo: Path, branch: str) -> None:
-        note = repo / NOTES / "2026-12-23" / f"{branch}.md"
-        note.parent.mkdir(parents=True)
-        note.write_text(f"**Linux networking.** Checked in {branch}.\n", encoding="utf-8")
+    def write_lesson(repo: Path, number: int) -> None:
+        proof = repo / f"scripts/labs/proofs/linux-3.{number}.json"
+        proof.parent.mkdir(parents=True, exist_ok=True)
+        proof.write_text(f'{{"page": "module-3.{number}.md"}}\n', encoding="utf-8")
+        note = repo / NOTES / f"{number}.md"
+        note.write_text(f"**2026-12-23: Linux networking.** Module 3.{number}.\n", encoding="utf-8")
 
-    assert conflicts_of_two_lessons(tmp_path, write_note) == []
-    assert len(list((tmp_path / NOTES / "2026-12-23").rglob("*.md"))) == 2
+    assert conflicts_of_two_lessons(tmp_path, write_lesson) == []
+    assert {"1.md", "2.md"} <= {path.name for path in (tmp_path / NOTES).iterdir()}
     assert problems(tmp_path) == []
 
 
 def test_the_old_way_conflicts_and_is_refused(tmp_path):
-    """Fails when an entry in a shared list gets past the check, however it is formatted."""
+    """Fails when an entry in a shared list gets past the check."""
 
-    def write_note(repo: Path, branch: str) -> None:
-        lesson = branch.replace("/", "_")
-        for name, entry in (
-            (HISTORY, f"\n**2026-12-23: {lesson}.** Checked.\n"),
-            (LABS, f"\n- Linux\n  (`proofs/{lesson}.json`)\n"),
-            (LABS, f"\n```bash\ngit log -- scripts/labs/proofs/{lesson}.json\n```\n"),
-            (LABS, "\n- Linux, [lab checks](https://github.com/o/r/pull/4910/checks)\n"),
-        ):
-            before = problems(repo)
+    def write_lesson(repo: Path, number: int) -> None:
+        for done, name in enumerate((LABS, HISTORY)):
             with (repo / name).open("a", encoding="utf-8") as shared:
-                shared.write(entry)
-            assert len(problems(repo)) == len(before) + 1, entry
+                shared.write(f"\n- Linux 3.{number} (`linux-3.{number}.json`)\n")
+            assert len(problems(repo)) == done + 1, name
 
-    assert conflicts_of_two_lessons(tmp_path, write_note) == sorted([HISTORY, LABS])
+    assert conflicts_of_two_lessons(tmp_path, write_lesson) == sorted([HISTORY, LABS])

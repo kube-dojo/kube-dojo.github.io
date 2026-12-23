@@ -24,7 +24,7 @@ of proof:
 
   ```bash
   grep -o '"page": *"[^"]*"' scripts/labs/proofs/*.json
-  git log --oneline -- scripts/labs/proofs/<name>.json
+  git log --oneline -- scripts/labs/proofs/linux-2.2-cgroups.json
   ```
 
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
@@ -68,7 +68,7 @@ proof file in your pull request instead:
    ```bash
    python3 -I scripts/labs/lab_proof.py inventory \
      src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md \
-     > scripts/labs/proofs/<name>.json
+     > scripts/labs/proofs/cka-2.2-deployments.json
    ```
 
 2. Decide each block. A `bash` block is `"run": "required"` by default. Any
