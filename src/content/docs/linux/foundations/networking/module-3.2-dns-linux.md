@@ -17,779 +17,1012 @@ lab:
 >
 > **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
 >
-> **Track**: Linux Foundations
+> **Prerequisites**: See [Prerequisites](#prerequisites) below
 
 ## Prerequisites
 
-Required (Linux host skills only):
+Finish [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/) first. You should know what an IP address, a port, UDP and TCP are, and be able to read command output in a terminal.
 
-- [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/), plus comfort reading command-line output, editing configuration files safely, and distinguishing an IP connectivity problem from an application error. Basic networking vocabulary helps: hostname, IP address, port, UDP, TCP, and service discovery.
+The commands of the lesson only read. The exercise needs `sudo` and a disposable virtual machine with Ubuntu 24.04 or 26.04 LTS. The lesson was checked on Ubuntu 24.04 LTS. Other distributions use the same ideas, but the service that manages DNS may be a different one.
 
-Helpful but not required:
-
-- Kubernetes Basics (pod, Service, and ClusterIP vocabulary). The module explains cluster DNS concepts as it goes; the host-only path below works without them.
-
-A running Kubernetes cluster is **not** required for most of this module. Tasks 1–3 and Task 5 in the Hands-On Exercise run on any Linux host. Task 4 tests cluster DNS from a pod and needs `kubectl` access — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.
-
-When you do take the cluster path, this module assumes a Kubernetes 1.35+ cluster and the common `kubectl` shortcut. Define it once with `alias k=kubectl`, then use commands such as `k get pods` and `k logs` during troubleshooting. The alias keeps examples compact, but the operational habit is more important: always test DNS from the same environment where the failing process runs.
+You do **not** need a Kubernetes cluster. One section explains DNS in a Pod, and Task 4 of the exercise is an optional practice for it with a small local cluster.
 
 ## Learning Outcomes
 
-After completing this module, you will be able to:
+After this module, you will be able to:
 
-- **Diagnose** Linux DNS resolution failures by comparing `/etc/hosts`, `/etc/nsswitch.conf`, `/etc/resolv.conf`, resolver caches, and direct DNS query results.
-- **Debug** Kubernetes DNS failures by inspecting pod resolver configuration, CoreDNS health, service records, and the query path used by applications (cluster path — see the Hands-On fork; host-only learners can complete this module without it).
-- **Evaluate** the performance and correctness impact of `ndots`, search domains, fully qualified names, TTLs, and DNS caching in Linux and, with the cluster fork, Kubernetes environments.
-- **Implement** a repeatable DNS investigation workflow that separates local overrides, resolver behavior, upstream DNS behavior, and stale-cache symptoms — plus CoreDNS behavior when you take the cluster path.
+- **Trace** a name lookup on a Linux host from the program to the DNS server, and name the file or service that decides each step.
+- **Predict** which names a resolver asks for from `search` and `ndots`, and **evaluate** a change of these settings.
+- **Diagnose** a wrong, missing or slow answer by comparing the system lookup, a direct DNS query, and a query to a chosen server.
+- **Locate** the place that keeps an old address, and **plan** a DNS change around its TTL.
+- **Debug** name resolution in a Kubernetes Pod by separating the Pod's resolver file, the cluster DNS service, and the upstream servers.
 
 ## Why This Module Matters
 
-The Facebook 2021 BGP outage <!-- incident-xref: facebook-2021-bgp --> showed how DNS and routing failures can appear as separate symptoms while actually forming part of one incident, and why troubleshooting should trace failures from resolver behavior through routing topology.
+In the Facebook 2021 BGP outage <!-- incident-xref: facebook-2021-bgp -->, the company's DNS servers [were still running, but nobody could reach them](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/), because the routes to them had been withdrawn. For users it looked like a DNS failure. The cause was one layer lower.
 
-The same pattern appears at smaller scale inside Linux fleets and Kubernetes clusters. A database migration succeeds, the new service IP is healthy, and the application still connects to the old address because a local cache ignored the intended TTL. A pod can reach `8.8.8.8` by IP, yet it fails every request to `api.partner.example` because the resolver burns time trying cluster search suffixes first. A developer proves that `dig` returns the right answer, but the application keeps using a stale `/etc/hosts` override because applications do not necessarily resolve names the same way diagnostic DNS tools do.
+Small systems have the same problem every day. "DNS is broken" can mean a forgotten line in a local file, a wrong search domain, a server that does not answer, a cache, or a program that never asked DNS at all. All of them can end in the same error message.
 
-This module teaches DNS as an operational path rather than as a memorized definition. You will start with the Linux resolver contract, move through `/etc/hosts`, `/etc/nsswitch.conf`, and `/etc/resolv.conf`, compare the tools that observe different layers, and then carry the same reasoning into Kubernetes CoreDNS. By the end, a "name or service not known" message should feel less like a vague networking failure and more like a structured investigation with named checkpoints and evidence.
+This module treats a lookup as a path with stations. At each station, one file or one service makes a decision, and one command shows you that decision. When you know the stations, you stop guessing: you find the first one where the result differs from what you expect.
 
-## The Pillars of Linux DNS Resolution
+## 1. The Path from a Name to an Address
 
-DNS resolution on Linux is not simply "ask a DNS server and get an IP address." Most applications call a resolver library, usually glibc on general-purpose distributions or musl on Alpine-based images, and that library follows local policy before it sends a packet to a name server. This policy matters because local files, name service switch ordering, search domains, resolver options, caches, and network DNS servers can all produce different answers for the same text name.
-
-The first habit of DNS debugging is to ask which resolver path produced the symptom. A command such as `dig example.com` talks like a DNS specialist, while an application often talks through `getaddrinfo`, Name Service Switch, `/etc/hosts`, and `/etc/resolv.conf`. Those paths usually agree, but when they do not, the disagreement is the clue. If you only test one path, you can accidentally prove that DNS infrastructure is healthy while missing the exact path the workload uses.
-
-```mermaid
-graph TD
-    A["Application: #quot;Connect to api.example.com#quot;"] --> B{1. Check /etc/hosts};
-    B -- Not found --> C{2. Check /etc/resolv.conf for DNS server};
-    B -- Found --> E1[Application connects to 192.168.1.10];
-    C --> D["3. Query DNS server (10.96.0.10)"];
-    D --> F[4. DNS server returns: 93.184.216.34];
-    F --> E2[5. Application connects to 93.184.216.34];
-
-    subgraph etc_hosts_lookup ["/etc/hosts content"]
-        H1["127.0.0.1 localhost"]
-        H2["192.168.1.10 api.example.com"]
-    end
-    subgraph resolv_conf_content ["/etc/resolv.conf content"]
-        R1["nameserver 10.96.0.10"]
-        R2["search default.svc.cluster.local ..."]
-    end
-    B -- Check --> H1;
-    B -- Check --> H2;
-    C -- Read --> R1;
-    C -- Read --> R2;
-```
-
-The diagram shows the normal shape of the lookup path, but the important operational detail is the early exit. If `/etc/hosts` maps `api.example.com` to `192.168.1.10`, the resolver does not need to ask the DNS server, even if public DNS now returns `93.184.216.34`. That local override can be a deliberate migration technique, a development convenience, or a stale artifact from last year's incident. The resolver does not know intent; it follows configured order.
-
-The Name Service Switch file decides that order for several databases, including hostnames. Most Linux systems use `files dns` for host lookups, which means local files are checked before DNS. Some environments add `mdns`, `myhostname`, LDAP, or other sources, and each addition changes the evidence you need to collect. When you troubleshoot a production host, do not assume the resolver order from memory; read it from the machine that is failing.
+A program that wants to connect to `api.example.com` needs an IP address. Most programs do not speak DNS themselves. They call [`getaddrinfo()`](https://man7.org/linux/man-pages/man3/getaddrinfo.3.html), a function of the C library. The library then reads the **Name Service Switch**, the file `/etc/nsswitch.conf`. Its `hosts` line names the sources and [their order](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html):
 
 ```bash
-cat /etc/nsswitch.conf | grep hosts
-
-# Output: hosts: files dns
-# Meaning: Check files (/etc/hosts) first, then DNS
+grep '^hosts:' /etc/nsswitch.conf
 ```
 
-`/etc/hosts` is intentionally simple: an IP address followed by one or more names. That simplicity is why it is still useful and still dangerous. It is useful because you can create a fast local override without waiting for DNS publication, but dangerous because it bypasses central DNS policy and can outlive the migration or test that created it. Treat every unexpected `/etc/hosts` entry as a configuration decision that deserves an owner.
-
-```bash
-# /etc/hosts
-127.0.0.1       localhost
-::1             localhost
-192.168.1.100   myserver.local myserver
-10.0.0.50       database.internal db
-```
-
-Local overrides are especially common in development, staging cutovers, and emergency mitigation. A team may point `legacy-api.example.com` at a replacement IP before the authoritative DNS change is ready, or they may block a domain by mapping it to loopback. Those are valid tactics when they are documented and short-lived. The failure mode begins when an override becomes invisible background state and the team keeps debugging DNS servers that never receive the query.
-
-```bash
-# In a Kubernetes pod
-cat /etc/hosts
-
-# Output:
-127.0.0.1       localhost
-10.244.1.5      my-pod-name
-```
-
-Kubernetes also writes `/etc/hosts` inside pods, usually for `localhost` and the pod's own hostname. That file does not replace CoreDNS service discovery, but it does mean the same principle applies inside containers: the local resolver may consult local files before the cluster DNS service. If you are diagnosing a pod, inspect the file from inside that pod rather than assuming it matches the node or another workload.
-
-**Pause and predict:** An application server has `10.0.0.150 legacy-api.example.com` in `/etc/hosts`, while authoritative DNS now points `legacy-api.example.com` at `10.0.0.151`. What address will the application use, and what single command proves whether the system resolver agrees with that stale override?
-
-<details>
-<summary>Check your prediction</summary>
-
-The application uses `10.0.0.150` if NSS checks files before DNS. Prove it with `getent hosts legacy-api.example.com`, not only `dig`. `dig` shows what a DNS server says; `getent` shows what the Name Service Switch path hands to applications.
-</details>
-
-## `/etc/resolv.conf`, Search Domains, and `ndots`
-
-Once the resolver decides to ask DNS, `/etc/resolv.conf` tells it where to send the query and how to expand names that are not already absolute. On older systems this file might be edited directly, while on modern distributions it is commonly generated by NetworkManager, netplan, DHCP clients, or `systemd-resolved`. Either way, the file is still the compact summary most troubleshooters inspect first because it exposes name servers, search domains, and resolver options in one place.
-
-```bash
-# /etc/resolv.conf
-
-# DNS servers to query (up to 3)
-nameserver 10.96.0.10    # Primary DNS
-nameserver 8.8.8.8       # Secondary DNS
-
-# Domain search list
-search default.svc.cluster.local svc.cluster.local cluster.local
-
-# Options
-options ndots:5 timeout:2 attempts:2
-```
-
-| Directive  | Purpose                                           | Example                     |
-|------------|---------------------------------------------------|-----------------------------|
-| `nameserver` | IP address of a DNS server to query. Up to 3 can be listed. | `nameserver 8.8.8.8`        |
-| `search`   | List of domain suffixes to append to unqualified hostnames. | `search example.com corp.internal` |
-| `domain`   | Default domain name; overridden by `search` if both are present. | `domain example.com`        |
-| `options`  | Various resolver options, like `ndots`, `timeout`, `attempts`. | `options ndots:5`           |
-
-The `nameserver` entries tell the resolver where to send DNS traffic, and most traditional resolvers use up to three. The `search` directive is a convenience feature that makes short names work inside an organization or cluster. The `options` directive changes resolver behavior, and `ndots` is the option that most often surprises Kubernetes users because it changes whether a name is tried as absolute first or expanded through the search list first.
-
-```text
-ndots:5 means:
-- If hostname has < 5 dots -> try search domains first
-- If hostname has >= 5 dots -> try as absolute first
-
-Example with ndots:5 and search: default.svc.cluster.local
-
-Query: "api" (0 dots < 5)
-  Try: api.default.svc.cluster.local  <- First!
-  Try: api.svc.cluster.local
-  Try: api.cluster.local
-  Try: api  (absolute)
-
-Query: "api.example.com" (2 dots < 5)
-  Try: api.example.com.default.svc.cluster.local  <- Wastes time!
-  Try: api.example.com.svc.cluster.local
-  Try: api.example.com.cluster.local
-  Try: api.example.com  <- What we wanted
-
-Query: "a.b.c.example.com" (4 dots < 5)
-  Still tries search domains first! (need ≥5 dots to skip search expansion)
-```
-
-The trailing dot is the clean escape hatch when you mean "this name is already complete." In DNS notation, `api.example.com.` is absolute, while `api.example.com` may still be treated as a candidate for search expansion depending on resolver settings. That final dot looks odd in application configuration, but it can remove several failed queries per outbound request in clusters that use `ndots:5`. The tradeoff is readability and compatibility; some application libraries accept absolute names cleanly, while a few configuration validators reject the trailing dot.
-
-Kubernetes uses this behavior deliberately. A pod in the `default` namespace can connect to a Service named `payments` by using the short name `payments`, because the pod search list expands it into `payments.default.svc.cluster.local`, then broader service and cluster domains.
-
-**Pause and predict:** The same pod calls `api.external-partner.com` with `ndots:5`. Why can that lookup be slower than `api.external-partner.com.`?
-
-<details>
-<summary>Check your prediction</summary>
-
-The name has fewer than five dots, so the resolver tries cluster search suffixes before the external query. The trailing dot marks the name absolute and skips that expansion. A four-dot name such as `a.b.c.example.com` still goes through search first.
-</details>
-
-```bash
-# In a Kubernetes pod
-cat /etc/resolv.conf
-
-# Output:
-nameserver 10.96.0.10
-search default.svc.cluster.local svc.cluster.local cluster.local
-options ndots:5
-```
-
-**Pause and predict:** From namespace `staging`, with search list `staging.svc.cluster.local svc.cluster.local cluster.local`, in what order does the resolver try `db-service`?
-
-<details>
-<summary>Check your prediction</summary>
-
-`db-service.staging.svc.cluster.local`, then `db-service.svc.cluster.local`, then `db-service.cluster.local`, and only then the bare name. That order tells you which Service namespace, CoreDNS record, or search suffix to inspect first.
-</details>
-
-Timeout and attempt settings are the second half of the performance story. A single failed lookup can become several network packets multiplied by search suffixes, retry attempts, and name server fallbacks. In a busy service mesh or API-heavy workload, that multiplication can look like application latency, connection pool pressure, or intermittent partner timeouts. Good DNS tuning is not only about making names resolve; it is about limiting how much work the resolver does before it reaches the name you intended.
-
-## The DNS Debugger's Toolkit
-
-Linux gives you several DNS tools because each one answers a slightly different question. `dig` is best when you want to interrogate DNS protocol behavior, choose a specific server, inspect TTLs, or trace delegation. `nslookup` and `host` are convenient for quick human checks, especially on minimal systems. `getent` is the critical bridge back to application behavior because it asks through the system's configured Name Service Switch path.
-
-```bash
-# Basic query: Resolves A record for example.com using default DNS server
-dig example.com
-
-# Query specific record type: Fetch only IPv4 address
-dig example.com A
-
-# Query specific record type: Fetch only IPv6 address
-dig example.com AAAA
-
-# Query specific record type: Fetch Mail Exchanger records
-dig example.com MX
-
-# Query specific record type: Fetch Name Server records
-dig example.com NS
-
-# Query specific record type: Fetch Text records (often used for SPF, DKIM, DMARC)
-dig example.com TXT
-
-# Query specific record type: Fetch Canonical Name record
-dig example.com CNAME
-
-# Short output: Displays only the answer section (useful for scripting)
-dig +short example.com
-
-# Use specific DNS server: Query Google's public DNS (8.8.8.8)
-dig @8.8.8.8 example.com
-
-# Trace full resolution path: Shows iterative queries from root servers down
-dig +trace example.com
-
-# Reverse lookup: Resolves IP address to hostname (PTR record)
-dig -x 8.8.8.8
-```
-
-Use `dig` when you need to know what a DNS server says and how it says it. The status code, flags, answer section, authority section, query time, and responding server all matter. `NOERROR` with zero answers means something different from `NXDOMAIN`, and a response from an unexpected resolver points toward local configuration, DHCP, VPN, or pod DNS policy. Do not reduce `dig` output to "it works" or "it fails"; read the metadata.
-
-Illustrative output on a typical host (your resolver, TTL, and timestamp will differ):
-
-```bash
-dig example.com
-
-; <<>> DiG 9.16.1 <<>> example.com
-;; global options: +cmd
-;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 12345
-;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
-
-;; QUESTION SECTION:
-;example.com.                   IN      A
-
-;; ANSWER SECTION:
-example.com.            3600    IN      A       93.184.216.34
-
-;; Query time: 25 msec
-;; SERVER: 10.96.0.10#53(10.96.0.10)
-;; WHEN: Mon Dec 01 10:00:00 UTC 2024
-;; MSG SIZE  rcvd: 56
-```
-
-In this sample, the answer is not just `93.184.216.34`. The TTL is `3600`, which tells caches how long they may reuse the answer. The server is `10.96.0.10`, which is a clue that the query came through a Kubernetes cluster DNS service rather than a public resolver. The query time is low enough to rule out a broad timeout problem for this lookup, but it does not prove that application lookups with search expansion are equally fast.
-
-```bash
-dig example.com
-# ... lots of output ...
-# example.com.  3600  IN  A  93.184.216.34
-# ... query time, server, etc ...
-
-dig +short example.com
-# 93.184.216.34
-```
-
-`dig +short` is useful for scripts and quick comparisons, but the concise form hides the details you need during incidents. A senior troubleshooting pattern is to start concise when you only need an answer, then switch to full output when the answer conflicts with application behavior. If the short output and full output both look healthy, the next question is whether the application uses the same resolver path.
-
-```bash
-# Basic lookup: Resolves example.com using default DNS server
-nslookup example.com
-
-# Use specific server: Query Google's public DNS (8.8.8.8)
-nslookup example.com 8.8.8.8
-
-# Reverse lookup: Resolves IP address to hostname
-nslookup 8.8.8.8
-```
-
-`nslookup` remains common because it is widely installed and easy to remember. It is fine for a first pass, but it is less expressive than `dig` when you need flags, delegation traces, or repeatable output for an incident note. If you use it, write down which server answered and whether the failure was a DNS error or a transport timeout. Those details determine whether you investigate records, resolver reachability, or network policy.
-
-```bash
-# Basic lookup: Resolves example.com
-host example.com
-
-# Reverse lookup: Resolves IP address to hostname
-host 8.8.8.8
-
-# Find mail servers: Queries MX records
-host -t MX example.com
-```
-
-`host` is the terse human-readable option. It is handy when you want to confirm a record family quickly, such as A, AAAA, MX, or PTR. The limitation is the same as with every direct DNS client: it can tell you what DNS says, but it may not tell you what a glibc-linked application receives after local files, resolver policy, and caching are considered.
-
-```bash
-# Resolve like applications do: Checks /etc/hosts, then DNS, respecting nsswitch.conf
-getent hosts example.com
-
-# This command is crucial because it mimics the behavior of system calls that applications make.
-# If 'getent' succeeds where 'dig' fails, it often points to an issue with /etc/hosts or search domains.
-```
-
-`getent hosts` is often the decisive command on Linux hosts because it follows the configured Name Service Switch. If `dig api.internal` returns the new address and `getent hosts api.internal` returns the old address, the system resolver path is different from direct DNS. That usually points to `/etc/hosts`, NSS configuration, a local resolver cache, or a generated resolver file that differs from what you expected.
-
-Which approach would you choose here and why: a user reports that `curl https://service.internal` fails, `dig service.internal` succeeds, and `getent hosts service.internal` returns a different address than `dig`? The best next move is not to restart the application. It is to inspect `/etc/nsswitch.conf`, `/etc/hosts`, and local resolver cache state because you have already proven the direct DNS answer and the application-style answer diverge.
-
-## Kubernetes DNS and CoreDNS
-
-Kubernetes turns DNS from a host convenience into the primary service discovery mechanism. Pods are ephemeral, Service ClusterIPs are stable within the cluster, and application configuration usually points to names instead of raw pod addresses. CoreDNS is the default DNS server for modern Kubernetes clusters, and kubelet writes each pod's resolver configuration so that short names can resolve through the cluster's service naming scheme.
-
-> **Cluster path:** The commands in this section assume `kubectl` access to a running cluster (the Killercoda lab, a local `kind` cluster, or an existing one). Host-only readers can treat them as worked examples and return when a cluster is available.
-
-```mermaid
-graph TD
-    P["Pod Query: #quot;my-service.default.svc.cluster.local#quot;"] --> C(CoreDNS);
-    C -- Cluster queries: *.cluster.local --> K[Answer from Kubernetes API];
-    C -- External queries: *.* --> U[Forward to upstream DNS];
-    K --> R["Returns: 10.96.45.123 (Service ClusterIP)"];
-    U --> R;
-
-    subgraph CoreDNS_Server ["CoreDNS (10.96.0.10)"]
-        C
-    end
-```
-
-CoreDNS has two major responsibilities in this path. For cluster names under the configured cluster domain, it answers from Kubernetes state, which means Services and some pod records become DNS records without hand-maintained zone files. For external names, it forwards to upstream resolvers according to its Corefile. When internal lookups fail and external lookups work, suspect Kubernetes record generation, service existence, namespace assumptions, or CoreDNS Kubernetes plugin behavior. When both internal and external lookups fail, suspect CoreDNS health, service routing, network policy, node DNS configuration, or upstream reachability.
-
-```mermaid
-graph TD
-    A["Service Fully Qualified Domain Name (FQDN)"] --> B("my-service.namespace.svc.cluster.local")
-    B --> C{Components of the FQDN}
-    C --> D[Service Name: my-service]
-    C --> E[Namespace: namespace]
-    C --> F[Service Type Indicator: svc]
-    C --> G[Cluster Domain: cluster.local]
-```
-
-The fully qualified Service name encodes four useful facts: service name, namespace, record type marker, and cluster domain. The short name `my-service` only works when the resolver search list expands it to the namespace you intended. That is convenient inside a single namespace and risky across namespace boundaries. A production incident often begins with a service moved from `default` to `payments`, while clients still use a short name that now expands inside the wrong namespace first.
-
-```bash
-# examples below use the kubectl shortcut
-alias k=kubectl
-
-# Run a temporary busybox pod to test DNS resolution
-k run dnstest --image=busybox --rm -it --restart=Never -- sh
-
-# Inside the pod:
-# 1. Resolve the Kubernetes API service (short name)
-nslookup kubernetes
-
-# 2. Resolve the Kubernetes API service (fully qualified name)
-nslookup kubernetes.default.svc.cluster.local
-
-# 3. Inspect the pod's resolv.conf
-cat /etc/resolv.conf
-
-# 4. Test external DNS resolution
-nslookup google.com
-
-# 5. Exit the busybox pod
-exit
-```
-
-Testing from inside a temporary pod is valuable because it reproduces pod DNS policy, service routing, container image resolver behavior, and network restrictions more closely than a node shell. A node may resolve through `systemd-resolved` or corporate DNS while pods resolve through CoreDNS. A developer laptop may resolve through a VPN while the cluster forwards through node resolvers. If the failing application lives in a pod, your first trustworthy DNS test should live in a pod too.
-
-```bash
-# Issue: "nslookup: can't resolve 'kubernetes'"
-
-# Debug steps:
-# 1. Check if CoreDNS pods are running and healthy
-k get pods -n kube-system -l k8s-app=kube-dns
-
-# 2. Check CoreDNS pod logs for any errors or configuration issues
-k logs -n kube-system -l k8s-app=kube-dns
-
-# 3. Verify the kube-dns service exists and has a ClusterIP
-k get svc -n kube-system kube-dns
-
-# 4. Inspect the DNS Service's backend addresses, ports, and readiness conditions
-kubectl get endpointslice -n kube-system \
-  -l kubernetes.io/service-name=kube-dns -o yaml
-
-# 5. Test the DNS Service's TCP port using the actual ClusterIP from step 3
-# This uses netcat (nc) from a busybox pod to test connectivity
-# Replace 10.96.0.10 below if your Service uses a different IP
-k run test --image=busybox --rm -it -- \
-  nc -zv 10.96.0.10 53
-```
-
-This sequence separates CoreDNS workload health, the DNS Service, its advertised backends, and network reachability to port 53. An existing Service does not establish that it has ready backend endpoints. Inspect every matching EndpointSlice: missing addresses or explicitly unready endpoints direct attention to Service selection, Pod readiness and endpoint reconciliation. Ready endpoints alone do not prove that a query reaches CoreDNS or receives a valid answer. The port test has a subtle limitation: many `nc` builds test TCP more naturally than UDP, while most DNS queries use UDP unless responses are large or truncated. A successful TCP connection therefore does not establish that UDP DNS works. The official [DNS debugging sequence](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#are-dns-endpoints-exposed) includes the EndpointSlice check.
-
-```bash
-# Option 1: Exec into the pod and check its resolv.conf
-k exec pod-name -- cat /etc/resolv.conf
-
-# Option 2: Get the ClusterIP of the kube-dns service
-k get svc -n kube-system kube-dns -o wide
-
-# The 'nameserver' entry in the pod's resolv.conf should match the 'ClusterIP' of the kube-dns service.
-```
-
-The pod's `nameserver` should normally match the `kube-dns` Service ClusterIP, even when the backing pods are CoreDNS. If it does not, inspect the pod `dnsPolicy`, any `dnsConfig`, and kubelet configuration on the node. A custom `dnsPolicy: None` can be correct for specialized workloads, but it also removes the default cluster service discovery behavior unless the replacement configuration is complete.
-
-```bash
-dig kubernetes.default.svc.cluster.local  # Works by directly querying the FQDN
-dig +search kubernetes                      # Explicitly tells dig to use search domains
-getent hosts kubernetes                     # Uses the system resolver, respecting /etc/hosts and search domains
-```
-
-The comparison between `dig`, `dig +search`, and `getent` is one of the most useful Kubernetes DNS lessons. A direct FQDN query tests whether CoreDNS can answer the exact cluster record. A search-enabled `dig` test shows whether suffix expansion works for that command. `getent hosts kubernetes` is closer to what many applications do, although minimal images may lack `getent` or use musl resolver behavior. When these commands disagree, the disagreement tells you which resolver layer to inspect next.
-
-## DNS Caching, TTLs, and Freshness
-
-Caching is the reason DNS scales and the reason DNS changes can feel haunted during migrations. Every DNS answer carries a Time To Live, and resolvers are allowed to reuse that answer until the TTL expires. Caches may live in browsers, language runtimes, operating system services, local stub resolvers, CoreDNS, upstream recursive resolvers, and application connection pools. The operational question is not "is there a cache?" but "which cache is still serving the old answer?"
-
-TTL planning is a deployment skill. If a service is going to move next week, lowering the TTL ahead of time gives caches time to age out under the shorter policy before the cutover. Lowering the TTL at the moment of migration helps future responses but does not force every existing cache to forget old answers immediately. That is why DNS change plans should include timing, cache flush options, rollback names, and application behavior, especially for clients that maintain long-lived connections or their own DNS caches.
-
-**Pause and predict:** A database record moves to a new IP with a 60-second TTL. Five minutes later one Ubuntu web server still connects to the old IP, while `dig db.internal` returns the new one. Which layer is most suspicious, and what evidence do you collect before restarting processes?
-
-<details>
-<summary>Check your prediction</summary>
-
-Not authoritative DNS. Compare `getent hosts db.internal` with `dig`, check `/etc/hosts`, and read `resolvectl statistics`. A local stub cache, an application cache, or a stale hosts entry can outlive the 60-second TTL. Flush only the cache you can prove.
-</details>
-
-```bash
-# Check resolver status (Ubuntu 22.04/24.04 canonical tool)
-resolvectl status
-
-# Flush the DNS cache maintained by systemd-resolved
-sudo resolvectl flush-caches
-
-# Display statistics about systemd-resolved operations
-resolvectl statistics
-```
-
-Many modern Linux distributions use `systemd-resolved` as a local resolver and cache. On Ubuntu 22.04 and 24.04, `resolvectl` is the supported interface; legacy `systemd-resolve` commands may still exist but are deprecated. Depending on distribution version and configuration, applications may send queries to a local stub address, and `/etc/resolv.conf` may be a generated file that points at that stub rather than directly at upstream DNS servers. In that model, editing `/etc/resolv.conf` by hand is often the wrong fix because the file is regenerated by the network stack. Use the owning tool to change configuration, and use resolver-specific commands to inspect and flush cache state.
-
-```bash
-# Check if systemd-resolved is active
-systemctl status systemd-resolved
-
-# View statistics (cache hits, misses, current cache size)
-resolvectl statistics
-
-# Flush cache (clears all cached entries)
-sudo resolvectl flush-caches
-
-# View current DNS servers and domains configured
-resolvectl status
-```
-
-`resolvectl status` is a better modern habit than only reading the symlink target of `/etc/resolv.conf`. It shows per-link DNS servers and routing domains, which matters on laptops, VPN-connected hosts, and servers with multiple interfaces. A host can send corporate domains to one resolver and public domains to another. If the wrong link owns the domain route, DNS symptoms may appear only for a subset of names. The `DNS Domain` and `DNS Servers` lines are scoped per link (for example `eth0` versus `wlan0`), so a name can resolve on one interface and fail on another even when `/etc/resolv.conf` lists a single stub address.
-
-```bash
-# Symptom: An application connects to an old IP address for a domain, even after DNS records have been updated.
-
-# Solutions:
-# 1. Flush the local DNS cache (if systemd-resolved is in use)
-sudo resolvectl flush-caches
-# Legacy: systemd-resolve --flush-caches (deprecated on Ubuntu 22.04/24.04)
-
-# 2. Check the Time To Live (TTL) of the DNS record to understand how long it's designed to be cached
-dig example.com | grep -E "^example.*IN.*A"
-# The TTL is the number BEFORE 'IN' in the answer section (e.g. 3600 = cached for 1 hour).
-
-# 3. In Kubernetes, if CoreDNS is caching stale external records, you might need to restart its pods to force a refresh
-k rollout restart deployment coredns -n kube-system
-```
-
-Restarting CoreDNS is a blunt instrument and should not be the first move for every stale answer. It can clear CoreDNS cache state, but it also affects cluster-wide name resolution and may hide the original cause if the stale answer lived in an application runtime or node-local cache instead. Use it when evidence points to CoreDNS caching or a CoreDNS configuration problem, and record what you observed before the restart. During an incident, evidence gathered before mutation is often more valuable than a lucky fix.
-
-## Building a DNS Incident Workflow
-
-A repeatable DNS workflow starts with the failing name, the failing environment, and the expected destination. Those three facts sound basic, but many incidents skip one of them and drift into vague claims. A short Service name inside a pod, a public FQDN from a node, and a corporate split-DNS name from a VPN-connected host are different cases. Write the exact name and the exact place where it failed before collecting commands, because the rest of the evidence only has meaning in that context.
-
-### Symptom Triage
-
-The second step is to decide whether the symptom is name resolution or post-resolution connectivity. If a log says `connection refused`, the name may have resolved correctly and the remote service may be rejecting connections. If a log says `temporary failure in name resolution`, the resolver path is still suspicious. If a TLS client rejects a certificate, DNS may have sent the client to an unexpected endpoint, but the immediate evidence lives in certificate identity and connection destination. Good DNS debugging does not absorb every network symptom; it proves or clears the name-to-address step.
-
-Raw IP tests are useful when you already know the expected address, but they must be interpreted carefully. Reaching an IP address does not prove DNS is healthy, and failing to reach an IP address does not prove DNS is broken. The value is separation. If `curl http://10.96.45.123` reaches a Service while `curl http://payments` does not, the name path deserves attention. If both fail, DNS may still be wrong, but service routing, endpoints, network policy, or application health are at least as likely.
-
-### Layer Separation
-
-After that separation, compare direct DNS with application-style resolution. A direct query to the configured resolver answers "what does this DNS server say?" while `getent hosts` answers "what does this Linux resolver path return?" If those two results differ, you have a local policy problem, not a generic DNS outage. If they agree, the next question is whether the application runtime uses that same resolver path or maintains its own cache and connection behavior.
-
-### Evidence Collection
-
-On hosts, collect `/etc/nsswitch.conf`, `/etc/hosts`, `/etc/resolv.conf`, and resolver service status together. Reading only one file can mislead you because generated resolver files often point at local stubs, and local stubs may route different domains to different upstream servers. A useful incident note says, "NSS is `files dns`; no hosts override exists; resolved routes this suffix to resolver X; `getent` returns address Y." That sentence gives the next engineer a coherent model instead of a pile of commands.
-
-On Kubernetes, collect the pod namespace, pod DNS policy, pod `/etc/resolv.conf`, CoreDNS Service ClusterIP, CoreDNS pod status, and a lookup from the affected context. These facts let you distinguish a missing Service record from a broken DNS service path. A short name failing while the fully qualified name works points toward search domains or namespace assumptions. Both names failing while external names work points toward Kubernetes record generation or service existence. Everything failing points toward CoreDNS health, service routing, or network reachability to the DNS service.
-
-When external names are slow inside Kubernetes, inspect query shape before scaling DNS. A workload that calls `api.partner.example` without a trailing dot may force the resolver to try several cluster-suffixed names first. CoreDNS metrics may show high QPS, but the root cause can be client-side expansion. Scaling CoreDNS may reduce immediate pain, yet it leaves wasted queries in place. The better fix might be an absolute FQDN, a pod-specific DNS option, or application connection reuse that reduces lookup frequency.
-
-### Cache Ownership
-
-When DNS answers are correct but applications still use old addresses, shift from record correctness to cache ownership. The stale answer may live in `systemd-resolved`, CoreDNS, a recursive resolver, a browser, a JVM, a Go process, or a connection pool. Each owner has different visibility and different clearing behavior. Restarting every component is tempting, but it destroys evidence and broadens impact. Start with the narrowest cache you can prove, then widen only if before-and-after checks show the stale answer remains.
-
-The most useful DNS timeline includes TTL changes. If a team lowered a TTL after the cutover started, old caches may still hold answers from the earlier longer TTL. If a name was created moments before clients started, negative caching may explain why some clients briefly keep receiving failure. If a rollback reused the same name, clients with cached answers may reach different backends until their caches expire. Timelines convert "propagation is weird" into concrete cache and query events.
-
-Do not ignore IPv6 during modern investigations. Some clients ask for AAAA records, prefer IPv6 when available, or race IPv4 and IPv6 connections. A service can have a healthy A record and a broken AAAA record, causing only some clients or networks to fail. When symptoms vary by environment, query both A and AAAA records and compare the connection path each address family uses. This is especially important in cloud and corporate networks where IPv6 enablement may be partial.
-
-CNAME chains deserve similar attention. A friendly application name may point to a regional name, which points to a load balancer name, which finally returns address records. Each step can have its own TTL and ownership boundary. If the first record is correct but the target name fails, the incident belongs to the next link in the chain. `dig` output that shows CNAMEs is not noise; it is a map of delegation and responsibility.
-
-Authoritative and recursive DNS are different operational layers. Authoritative servers publish the truth for a zone, while recursive resolvers cache and chase answers on behalf of clients. If an authoritative query returns the expected record but a recursive resolver returns the old one, the record change is not necessarily wrong; the recursive cache may still be within TTL. If authoritative servers disagree with each other, the zone publication process or delegation is suspicious. Matching your test to the layer prevents premature escalations.
-
-VPN and split-DNS environments add another decision point. A name may intentionally resolve only when a VPN link is active, or it may resolve differently depending on the interface that owns the suffix. On laptops, `resolvectl status` often reveals routing domains that explain why a name works in one terminal session and fails after network changes. On servers, DHCP or cloud-init may rewrite DNS configuration after reboot. Treat network attachment as part of resolver state.
-
-Containers add filesystem and image differences. A pod may mount a generated `/etc/resolv.conf`, but the application image determines which resolver library and tools are available. Alpine-based images using musl can behave differently from Debian-based images using glibc in edge cases around search behavior and options. Debug images are useful, but they are not identical to application images. If a debug pod succeeds and the application fails, inspect the application image, runtime, and process environment before declaring the cluster healthy.
-
-A good incident workflow also includes mutation discipline. Before you remove a hosts entry, flush a cache, restart CoreDNS, or change pod DNS config, capture the evidence that justified the change. After the change, rerun the same command from the same environment. That before-and-after pair proves whether your action affected the suspicious layer. Without it, a temporary recovery may leave the team unsure whether the fix was causal or coincidental.
-
-Logging and metrics can turn one-off command output into fleet evidence. CoreDNS query counts, response codes, latency histograms, and cache metrics reveal whether a problem is isolated or cluster-wide. Application logs that include resolved addresses can show whether only one replica is stale. Host resolver statistics can show cache behavior over time. Use commands for fast diagnosis, but use metrics to decide scope and urgency.
-
-There is also a security angle to resolver evidence. Search domains can leak internal-looking names to resolvers that should never see them if configuration is wrong. Hosts-file overrides can bypass centrally monitored DNS controls. Unexpected upstream resolvers can expose query patterns outside the intended trust boundary. When you inspect DNS during an incident, note not only whether the answer works, but also whether the query traveled through the expected resolver path.
-
-Change management should treat DNS settings as application dependencies. A deployment that introduces a new external API name, a new cross-namespace Service name, or a custom pod DNS policy is changing how the workload discovers the network. Review those changes with the same seriousness as endpoint URLs and firewall rules. The cost of a bad DNS assumption often appears later, during load, failover, or migration, when the name path is suddenly exercised at scale.
-
-For post-incident follow-up, convert the lesson into a reusable check. If a stale hosts entry caused the outage, add a configuration-management rule or audit. If `ndots` expansion created latency, add a guideline for external FQDNs in cluster workloads. If CoreDNS saturation was involved, add metrics and alerts that distinguish response codes, latency, and cache behavior. A DNS incident that only produces a one-time fix is likely to repeat with a different name.
-
-The workflow is intentionally evidence-heavy because DNS failures are easy to overgeneralize. A single name can pass from local files, to stub resolvers, to recursive resolvers, to authoritative servers, and back through caches before an application ever opens a socket. Each layer can be healthy while another layer is wrong. Your job during debugging is to find the first layer where expectation and observation diverge, then make the smallest change that corrects that layer.
-
-Record resolver evidence in the same order you test it. A useful note includes the failing name, the namespace or host where the query ran, the resolver address, the command output, the observed TTL, and the configuration file or pod field that explains the result. That format turns a scattered command session into a reproducible diagnosis.
-
-Finally, write the conclusion in layer-specific language. "DNS is broken" is less useful than "pod `web-2` in namespace `staging` has `dnsPolicy: None` and lacks the cluster search domains, while CoreDNS answers the fully qualified Service name correctly." The second sentence identifies the failing layer, clears CoreDNS for that record, and points to the owning configuration. That is the standard you should aim for when communicating DNS findings during real operations.
-
-## Patterns & Anti-Patterns
-
-Reliable DNS operations come from testing the same path the workload uses, keeping local overrides visible, and making resolver behavior explicit when performance matters. The patterns below are less about memorizing commands and more about narrowing the investigation without losing context. DNS failures often cross team boundaries, so a good diagnostic note should state which layer was tested, from where, with which resolver, and what answer was observed.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---|---|---|---|
-| Compare `dig` with `getent` | Application behavior disagrees with direct DNS tests | It separates DNS server answers from Linux resolver policy | Automate both checks in host diagnostics so incidents collect comparable evidence |
-| Test from the workload namespace | Pods, containers, VPN hosts, and multi-interface servers fail differently | The failing process may see different `/etc/resolv.conf`, routes, and caches | Standardize debug images and document how to launch them safely |
-| Use absolute names for external dependencies in Kubernetes | Cluster workloads call stable external APIs | Trailing dots bypass search suffix expansion and reduce wasted queries | Validate that application config accepts absolute DNS names before broad rollout |
-| Plan TTL changes before migrations | Service IPs, load balancers, or database endpoints will move | Caches need time to age out under shorter TTLs before the cutover | Include rollback names and cache-flush instructions in change plans |
-
-Anti-patterns usually start as shortcuts during pressure. A local hosts entry fixes a migration, a CoreDNS restart clears a symptom, or a team changes `ndots` without measuring the effect on internal service lookups. Each shortcut can be valid when it is deliberate, but it becomes risky when it replaces the investigation. The better alternative is to name the layer, make the change reversible, and leave enough evidence for the next engineer.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|---|---|---|
-| Editing `/etc/resolv.conf` directly on managed systems | NetworkManager, DHCP, netplan, or `systemd-resolved` overwrites the file | Change DNS through the owning network configuration tool |
-| Treating `dig` success as application success | `dig` may bypass `/etc/hosts`, NSS order, search behavior, or local caches | Compare `dig`, `dig +search`, `getent hosts`, and application logs |
-| Restarting CoreDNS first | It disrupts cluster DNS and can hide whether the problem was records, network, or cache | Inspect CoreDNS pods, service, logs, Corefile, and a pod-level lookup before mutation |
-| Leaving emergency hosts entries behind | Future DNS changes are ignored locally and failures look mysterious | Add expiry notes, config management ownership, and post-incident cleanup tasks |
-
-## Decision Framework
-
-DNS debugging is fastest when you decide which layer can still be guilty after each observation. Start close to the failing process, then move outward. If the application says a name does not resolve, do not begin at the registrar or public authoritative servers unless the workload actually uses them directly. Begin with the runtime view, then compare resolver policy, local cache, DNS server behavior, and upstream reachability.
+On a server, the answer is often `hosts: files dns`. `files` means `/etc/hosts`. `dns` means: ask the servers that `/etc/resolv.conf` names. The library stops at the first source that has an answer.
 
 ```mermaid
 flowchart TD
-    A[Name lookup fails] --> B{Can raw IP connectivity work?}
-    B -- No --> C[Investigate routing, firewall, service health]
-    B -- Yes --> D{Does getent return the expected IP?}
-    D -- No --> E[Inspect nsswitch, hosts file, local cache]
-    D -- Yes --> F{Does dig to configured resolver work?}
-    F -- No --> G[Inspect resolver reachability and port 53]
-    F -- Yes --> H{Is this a Kubernetes pod?}
-    H -- Yes --> I[Inspect pod resolv.conf, CoreDNS, service records]
-    H -- No --> J[Inspect upstream DNS, TTLs, app cache]
+    A["Program calls getaddrinfo()<br/>for api.example.com"] --> N["/etc/nsswitch.conf<br/>hosts: files dns"]
+    N --> F{"files: is the name<br/>in /etc/hosts?"}
+    F -- "yes" --> R1["Address from /etc/hosts<br/>DNS is not asked"]
+    F -- "no" --> C["dns: read /etc/resolv.conf<br/>servers, search list, options"]
+    C --> S["Ask the first nameserver<br/>on Ubuntu: 127.0.0.53, a local service"]
+    S --> U["The local service asks<br/>the DNS server of the network"]
+    U --> R2["Address from DNS"]
 ```
 
-Use this flow as a forcing function rather than a rigid script. If raw IP connectivity fails, DNS may be innocent because the name resolved to an address the host cannot reach. If `getent` fails while `dig` succeeds, local resolver policy is suspicious. If `dig` to the configured resolver fails but `dig @8.8.8.8` succeeds, the configured resolver or path to it is suspicious. If everything resolves correctly but the application still fails, inspect application DNS caching, connection pooling, TLS name validation, and the actual destination address in logs.
+You may meet other sources on this line. `mdns4_minimal` finds devices on the local network. `mymachines` finds local containers of systemd. [`resolve`](https://man7.org/linux/man-pages/man8/nss-resolve.8.html) asks the service `systemd-resolved` directly, without `/etc/resolv.conf`. It usually stands as `resolve [!UNAVAIL=return] dns`. The part in brackets is a rule: if the service gave any answer, even "not found", stop here. The `dns` source after it is then used only when the service is not running.
 
-| Symptom | First Check | Likely Layer | Common Fix |
+### Ask the Way Programs Ask
+
+`getent` sends a name through the same path as a program:
+
+```bash
+getent ahosts example.com
+```
+
+Each address appears three times, once for each socket type. The first line is the address that most programs try first. If nothing is found, `getent` prints nothing and exits with status 2.
+
+You will often see `getent hosts` instead. It uses [an older function](https://man7.org/linux/man-pages/man1/getent.1.html) that returns one address family only. For a name with IPv4 and IPv6 addresses it can show just the IPv6 ones, and you may think that the IPv4 address is missing. Prefer `ahosts`.
+
+`getent` is not proof for every program. A program can bring its own resolver. Programs in Go [prefer one that is written in Go](https://pkg.go.dev/net#hdr-Name_Resolution), and web browsers may use an encrypted DNS service of their choice. When `getent` is right and the program is wrong, ask how that program resolves names.
+
+### `/etc/hosts`: Fast, Local and Easy to Forget
+
+[`/etc/hosts`](https://man7.org/linux/man-pages/man5/hosts.5.html) is a table of addresses and names:
+
+```text
+127.0.0.1       localhost
+10.0.0.50       database.internal  database
+```
+
+An entry works at once and on this machine only. That is useful for a test or an emergency. It is dangerous afterwards, because it has no expiry date. When the DNS record changes, this machine keeps the old address, and nobody sees a failed query, because there is no query. If you add an entry, write down who removes it and when.
+
+> **Pause and predict:** `/etc/hosts` on an application server contains `10.0.0.150 legacy-api.example.com`. The DNS record now says `10.0.0.151`. The `hosts` line is `files dns`. An engineer restarts the application, and then restarts the DNS server. Which address does the application use after that?
+
+<details>
+<summary>Check your prediction</summary>
+
+Still `10.0.0.150`. `files` comes first and has an answer, so the library never reaches DNS. Neither restart touches the file. This is the reason to find the station before you repair anything: two restarts cost time and possibly an outage, and could not have helped.
+</details>
+
+## 2. `/etc/resolv.conf`: Servers, Search List and Options
+
+When the library asks DNS, [`/etc/resolv.conf`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html) tells it how. A file for a machine in a company network could look like this:
+
+```text
+nameserver 10.0.0.2
+nameserver 10.0.0.3
+search corp.example
+options timeout:2 attempts:2
+```
+
+| Keyword | Meaning |
+|---|---|
+| `nameserver` | Address of a DNS server. Up to three are used, in this order. |
+| `search` | Domains that are added to short names. If the line appears twice, the last one counts. |
+| `options ndots:n` | How many dots a name needs to be tried as it is first. The default is 1. |
+| `options timeout:n` | Seconds to wait for one server before the next one is asked. The default is 5. |
+| `options attempts:n` | How many rounds through the server list. The default is 2. |
+
+### The Second Server Is Not a Load Balancer
+
+glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green.
+
+A server that answers "this name does not exist" has given a usable reply. The second server is not asked. So two servers with different contents do not complete each other: the first one decides.
+
+### The Search List and `ndots`
+
+You can type `db` instead of `db.corp.example` because the library tries the domains of the `search` line. The option `ndots` decides the order:
+
+- The name has **fewer** dots than `ndots`: try the search domains first, and the name as it is last.
+- The name has **at least** `ndots` dots: try the name as it is first, and the search domains only if that fails.
+- The name ends with a dot: it is complete. Nothing is added.
+
+The library stops at the first name that exists. With the default `ndots:1`, only names without a dot go through the search list first. Kubernetes writes `ndots:5` into its Pods. This is a file from a Pod in the namespace `staging`:
+
+```text
+nameserver 10.96.0.10
+search staging.svc.cluster.local svc.cluster.local cluster.local
+options ndots:5
+```
+
+| The program asks for | Dots | Names that the library tries, in order |
+|---|---|---|
+| `api` | 0 | **`api.staging.svc.cluster.local`** |
+| `api.prod` | 1 | `api.prod.staging.svc.cluster.local`, **`api.prod.svc.cluster.local`** |
+| `www.example.com` | 2 | `www.example.com.staging.svc.cluster.local`, `www.example.com.svc.cluster.local`, `www.example.com.cluster.local`, **`www.example.com`** |
+| `www.example.com.` | ends with a dot | **`www.example.com`** |
+
+The bold name exists, and the search ends there. The table assumes a Service `api` in both namespaces. Look at the third row: three names must fail before the right one is asked. The library asks for each name twice, once for IPv4 and once for IPv6, so one lookup sends eight questions instead of two. Every connection to an external address pays for this.
+
+You have three ways to avoid the cost, and each has a price:
+
+| Change | Gain | Price |
+|---|---|---|
+| Write the final dot: `www.example.com.` | One name, no guessing | Some programs reject the dot, or pass it on to the certificate check or the HTTP host name. Test your program. |
+| Lower `ndots` for this workload | All external names with enough dots get cheaper | Internal names with that many dots now fail once before they work. |
+| Look up less often: reuse connections, use a cache near the client | Fewer questions of every kind | More state that can hold an old address. |
+
+> **Pause and predict:** In the Pod above, a developer types `api.prod.svc`. It works, because `api.prod.svc.cluster.local` exists. How many names fail before that? Would `ndots:2` make this lookup cheaper or more expensive?
+
+<details>
+<summary>Check your prediction</summary>
+
+Two names fail: `api.prod.svc.staging.svc.cluster.local` and `api.prod.svc.svc.cluster.local`. The third, with `cluster.local`, exists.
+
+`ndots:2` makes it more expensive. The name has two dots, so the library tries `api.prod.svc` as it is first. That fails too, and the same three names follow. A lower `ndots` helps external names and costs internal names that are half complete. In a cluster, write either the short form (`api`, `api.prod`) or the full one.
+</details>
+
+### Not Every C Library Does the Same
+
+Alpine Linux uses musl instead of glibc. [Two differences](https://wiki.musl-libc.org/functional-differences-from-glibc.html) matter here. musl asks all nameservers at the same time and takes the first answer. And if a name has at least `ndots` dots, musl tries it only as it is and never goes back to the search list. The same `/etc/resolv.conf` can therefore work in a Debian image and fail in an Alpine image. Test in the image that has the problem.
+
+## 3. `systemd-resolved`: The DNS Server on Your Own Machine
+
+Look at the file on your machine:
+
+```bash
+ls -l /etc/resolv.conf
+grep -v '^#' /etc/resolv.conf
+```
+
+On Ubuntu it is a link to `/run/systemd/resolve/stub-resolv.conf`, and the only server is `127.0.0.53`. That address belongs to [`systemd-resolved`](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html), a service on this machine. It takes your question, forwards it to the right DNS server, and keeps the answer in a cache.
+
+Do not edit this file. The service writes it again. Change the owner of the setting instead: on Ubuntu Server that is usually [netplan](https://netplan.readthedocs.io/en/stable/netplan-yaml/), on a desktop NetworkManager. To see the servers that are really in use, ask the service:
+
+```bash
+resolvectl status --no-pager
+```
+
+The output has a section for each network link. This matters on a machine with a VPN, because each link can have its own DNS servers and domains. A domain with a `~` in front is a **routing domain**: questions for names below it go to the servers of this link. The [closest match wins](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html). Names that match no domain go to the links that are marked as default route. So "the DNS server of this machine" may be the wrong question. Ask which server gets *this name*.
+
+### Three Things That Surprise People
+
+**The service reads `/etc/hosts` too.** Many texts say that `dig` ignores `/etc/hosts`. `dig` itself does. But on Ubuntu it asks `127.0.0.53`, and the service answers from `/etc/hosts` before it asks any DNS server. You can see it without changing anything, because Ubuntu's file contains the name `ip6-allnodes`:
+
+```bash
+grep ip6-allnodes /etc/hosts
+dig +short AAAA ip6-allnodes
+```
+
+`dig` prints `ff02::1`, although no DNS server on the internet has this name. So if `getent` and `dig` agree, the DNS record is not proved. Only a question to a named server skips your machine.
+
+**The search list still belongs to the C library.** The service offers its search domains in the file, but it [never adds them to a name that contains a dot](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html), and it ignores `ndots`.
+
+**The cache obeys the TTL.** The service drops an answer when its lifetime is over, unless an administrator has set [`StaleRetentionSec`](https://man7.org/linux/man-pages/man5/resolved.conf.5.html). If a machine uses an old address for much longer than the TTL allows, this cache is not your suspect. Section 5 lists better ones.
+
+## 4. The Tools and What Each One Proves
+
+| Command | Who is asked | What it proves | What it does not prove |
 |---|---|---|---|
-| `dig` returns new IP, app uses old IP | `getent hosts name` and local cache stats | `/etc/hosts`, NSS, or OS cache | Remove stale override or flush the owning cache |
-| Pod resolves internal Service but external name is slow | Pod `/etc/resolv.conf` and `ndots` behavior | Search suffix expansion | Use an absolute external FQDN or tune pod DNS config carefully |
-| Pod cannot resolve `kubernetes.default` | CoreDNS pods, kube-dns Service, pod resolver file | Cluster DNS service path | Restore CoreDNS health or service reachability |
-| Only one node's pods have DNS failures | Compare pod resolver files and node DNS config | Kubelet or node resolver configuration | Repair node config and recycle affected pods if needed |
-| DNS changed but clients vary by region | TTLs and recursive resolver answers | Distributed caching | Wait for TTL, lower future TTL earlier, or use staged endpoints |
+| `getent ahosts NAME` | The whole path of the C library | What most programs get | Where the answer came from |
+| `resolvectl query NAME` | `systemd-resolved` | The link that was used, and whether the data came from the network, the cache or a local file | What programs get if `files` answers first |
+| `dig NAME` | The first server in `/etc/resolv.conf` | What this server says, with status and TTL | The state of the DNS record, if this server is local or has a cache |
+| `dig +search NAME` | The same server, with the search list | Whether the short name works | What programs get |
+| `dig @SERVER NAME` | Exactly this server | What this server says | That your programs ever ask it |
+
+`dig` does [not use the search list](https://bind9.readthedocs.io/en/stable/manpages.html#dig-dns-lookup-utility) unless you add `+search`. A plain `dig db` therefore fails on a machine where `db` works in every program. That is no fault.
+
+`nslookup` and `host` also ask a DNS server directly and skip the C library. They are fine for a quick look. This module uses `dig`, because it shows the status, the lifetime and the server in every answer.
+
+### Read the Whole Answer
+
+```bash
+dig example.com
+```
+
+This is a shortened answer from an Ubuntu machine. Your addresses and times will differ:
+
+```text
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 14325
+;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+...
+;; ANSWER SECTION:
+example.com.		101	IN	A	172.66.147.243
+example.com.		101	IN	A	104.20.23.154
+
+;; Query time: 1 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+```
+
+Four parts carry the evidence:
+
+- **`status`** says what kind of answer this is. See the next table.
+- **`101`** is the TTL: how many more seconds this answer may be kept. Run the command again after two seconds. If the number has gone down, the answer comes from a cache.
+- **`SERVER`** says who answered. Here it is the local service, not the server of the network.
+- **`(UDP)`** is the transport. If an answer is too big for UDP, the server marks it as cut off, and [the client repeats the question over TCP](https://www.rfc-editor.org/rfc/rfc7766.html). A firewall that lets only UDP port 53 pass breaks exactly the big answers.
+
+| What `dig` shows | Meaning | What a program reports |
+|---|---|---|
+| `NOERROR` with an answer | The record exists | It connects |
+| `NOERROR` with `ANSWER: 0` | The name exists, but not this record type | `No address associated with hostname` |
+| `NXDOMAIN` | The server says: this name does not exist | `Name or service not known` |
+| `SERVFAIL` | The server tried and could not find out | `Temporary failure in name resolution` |
+| `REFUSED` | The server does not want to answer you | `Temporary failure in name resolution` |
+| `timed out` or `connection refused` | No answer at all | `Temporary failure in name resolution`, usually after some seconds |
+
+The right column shows the usual texts of glibc. The difference between the second and the third is worth remembering. "Name or service not known" is a definite *no*: check the spelling, the search list, `/etc/nsswitch.conf` and the record. "Temporary failure" is *no usable answer*: check the servers and the way to them.
+
+To see how the public DNS finds a name, `dig +trace` starts at the root servers and follows each referral itself:
+
+```bash
+dig +trace example.com
+```
+
+This skips your resolver and its cache, so it shows the published record. It needs direct access to DNS servers on the internet, which many company networks block. Then it fails, although your normal lookups work.
+
+### Worked Example: The Address That Did Not Move
+
+**Hypothetical scenario:** `reports.corp.example` moved from `10.0.0.150` to `10.0.0.151` this morning. The TTL is 60 seconds. Hours later, one Ubuntu server still connects to the old address. An engineer says: "I checked with `dig`, and `dig` shows the old address too. The DNS team made a mistake."
+
+Go through the stations. Each step has a question, and the answer decides the next step.
+
+1. **What does the program get?** `getent ahosts reports.corp.example` prints `10.0.0.150`. The system lookup is wrong, so the fault is not inside the program.
+2. **What does the published record say?** `dig @10.0.0.2 reports.corp.example`, sent to the DNS server of the network, prints `10.0.0.151`. The DNS team is right.
+3. **What did the first `dig` ask?** Its last lines say `SERVER: 127.0.0.53`. It asked the local service. So the old address sits on this machine: in the cache or in `/etc/hosts`.
+4. **Which of the two?** The TTL is 60 seconds and hours have passed, so a cache is unlikely. `resolvectl query reports.corp.example` ends with a line `Data from:`. For the cache it says `cache`. Here it says `synthetic`, which means that the service made the answer itself. `grep reports /etc/hosts` shows the line that somebody added for a test.
+
+The repair is to delete that line. A flush of the cache would have changed nothing, and a ticket for the DNS team would have cost a day. Note what found the fault: not one clever command, but two answers to the same question from two different stations.
+
+## 5. Caches, TTL and Old Addresses
+
+Every DNS record has a TTL, a [limit for how long a copy may be kept](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.6). The owner of the record sets it. Copies can sit in `systemd-resolved`, in the DNS server of your network, in CoreDNS, and inside programs. Nothing tells them that the record has changed. They ask again when their time is over.
+
+That gives you a simple rule for a planned move:
+
+1. Look at the current TTL, for example 86400 seconds, which is one day.
+2. Lower it, for example to 60 seconds, **at least one old TTL before** the move. A server that copied the record a minute before you lowered it keeps the copy for a whole day.
+3. Move the record. Now every correct cache follows within a minute.
+4. Keep the old address working until the traffic there has stopped. Then raise the TTL again.
+
+"This name does not exist" is cached as well. [The zone itself says for how long](https://www.rfc-editor.org/rfc/rfc2308.html#section-3), in a field of its SOA record. If somebody looks up a new name before you publish it, their resolver can repeat the "no" for minutes or hours.
+
+### When the TTL Is Over and the Address Is Still Old
+
+| Where the old address can live | How to see it | What ends it |
+|---|---|---|
+| `/etc/hosts` | `grep NAME /etc/hosts` | Somebody deletes the line. No time limit. |
+| An open connection | `ss -tnp` shows the old address | The connection closes. DNS is asked only for new connections. |
+| The program's own cache | `getent` is right, new connections are wrong | Its own setting. Java, for example, has [`networkaddress.cache.ttl`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html). |
+| `systemd-resolved` | `resolvectl query NAME` says `Data from: cache` | The TTL, or `sudo resolvectl flush-caches` |
+| The DNS server of the network | `dig @SERVER NAME` shows the old address and a falling TTL | The TTL, or its administrator |
+
+The first three do not know the TTL at all. That is why they are the usual suspects when an address stays old for hours.
+
+Flushing is safe, but it removes your evidence. Save the output of the lookup first.
+
+> **Pause and predict:** You flush the cache of `systemd-resolved`, and the very next `dig` shows the old address again, with a TTL of 2417. Did the flush fail?
+
+<details>
+<summary>Check your prediction</summary>
+
+No. The local copy is gone, and the service asked its server again. That server has a cache of its own and still holds the old record for 2417 seconds, about 40 minutes. The odd number is the clue: owners choose round values, and a number like this is the rest of one. Ask the authoritative server of the zone to see the published record. Then wait, or ask the owner of the caching server to flush it.
+</details>
+
+## 6. The Same Path in a Kubernetes Pod
+
+A Pod uses the same stations. The [kubelet configures the DNS settings of the Pod](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/), so the Pod's `/etc/resolv.conf` differs from the one on the node. Its `nameserver` is normally the address of a Service with the name `kube-dns`. Behind the Service run the Pods of CoreDNS.
+
+```mermaid
+flowchart TD
+    P["Program in a Pod asks for: payments"] --> R["The Pod's /etc/resolv.conf<br/>adds shop.svc.cluster.local"]
+    R --> V["Service kube-dns<br/>one fixed address, port 53"]
+    V --> C["CoreDNS Pods"]
+    C -- "names below cluster.local" --> K["Answer from the cluster's own data<br/>the address of the Service"]
+    C -- "all other names" --> U["Question goes to an upstream DNS server"]
+    U --> X["Address from public or company DNS"]
+```
+
+A Service has a full name with four parts:
+
+```mermaid
+flowchart LR
+    F["payments.shop.svc.cluster.local"] --> A["payments<br/>name of the Service"]
+    F --> B["shop<br/>its namespace"]
+    F --> C["svc<br/>this is a Service"]
+    F --> D["cluster.local<br/>domain of the cluster"]
+```
+
+The first search domain contains the namespace of the *Pod*. So `payments` works only for Pods in `shop`. From another namespace you write `payments.shop`.
+
+The stations give you a short list of questions. Always ask from a Pod, because the node has another resolver file:
+
+| What you see from the Pod | What it points to | Look at |
+|---|---|---|
+| `payments.shop.svc.cluster.local.` works, `payments` does not | Search list or namespace | The Pod's `/etc/resolv.conf`, its namespace, `dnsPolicy` and `dnsConfig` |
+| All cluster names get `NXDOMAIN`, external names work | The Pod asks a server that does not know the cluster | The `nameserver` line, `dnsPolicy` |
+| One Service gets `NXDOMAIN`, others work | The Service does not exist under this name | `kubectl get service -A` |
+| Every lookup times out or is refused | The path to CoreDNS, or CoreDNS itself | Service `kube-dns`, its EndpointSlices, the CoreDNS Pods |
+| Cluster names work, external names fail | The upstream server | The CoreDNS logs, and the server to which CoreDNS forwards |
+| External names work, but slowly | Search list, or a silent server | Count the names; measure whether the delay is about five seconds |
+
+For the fourth row, a Service that exists proves little. It is an address, not a program. The [EndpointSlices](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) show whether any ready CoreDNS Pod stands behind it.
+
+Some clusters run [NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/), a DNS cache on every node. Then the `nameserver` can be another address, often from `169.254.0.0/16`, and that is correct. Find out whether the cluster uses it before you call the address wrong.
+
+You can change the options of a single workload in its Pod specification. This Pod keeps the normal cluster settings and lowers only `ndots`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: external-client
+spec:
+  dnsConfig:
+    options:
+      - name: ndots
+        value: "2"
+  containers:
+    - name: app
+      image: registry.k8s.io/e2e-test-images/agnhost:2.39
+```
+
+`dnsPolicy: None` goes further: it [removes all cluster settings](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy), and you must supply the servers and the search list yourself.
+
+> **Snapshot — as of 2026-12. Verify before you rely on it.** kubeadm in Kubernetes 1.35 [sets up CoreDNS with `cache 30`](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kubeadm/app/phases/addons/dns/manifests.go) and turns the cache off for successful and failed lookups in the cluster domain. So CoreDNS keeps an external record for at most 30 seconds. A restart of CoreDNS is no cure for an address that has been old for ten minutes.
+
+## Patterns & Anti-Patterns
+
+### Pattern: Ask the Same Question at Two Stations
+
+Compare `getent ahosts` with `dig @SERVER`, where `SERVER` is the DNS server of your network. If both agree, DNS is not your problem. If they differ, the fault is on this machine. This works for hosts, containers and Pods, and it takes ten seconds.
+
+### Pattern: Test Where It Fails
+
+Run the lookup on the affected machine, in the affected container, under the affected VPN. Your laptop has other servers, other search domains and another cache. An answer from there is true, but for another path.
+
+### Pattern: Treat DNS Settings as Part of the Service
+
+Write down the name that a program uses, with or without a final dot, the TTL of the record, and the setting of the program's own cache. During a move, these three values tell you how long the old address will live.
+
+### Anti-Pattern: Repairing `/etc/resolv.conf` by Hand
+
+It works until the next restart, the next DHCP lease or the next VPN connection. Then the fault comes back, and nobody remembers why. Change the netplan or NetworkManager configuration.
+
+### Anti-Pattern: Restarting CoreDNS First
+
+It is easy, it affects every Pod of the cluster, and it destroys logs and state. If the fault was a search list, a missing Service or a program's cache, it changes nothing. Look at one lookup and at the EndpointSlices before.
+
+### Anti-Pattern: The Second Nameserver as a Safety Net
+
+A public server as a second `nameserver` line looks harmless. It is asked only when the company server is silent. Then internal names get a definite "does not exist" from outside, and your internal names have been sent to a third party. Use two servers with the same content.
+
+## Decision Framework
+
+```mermaid
+flowchart TD
+    A["A connection by name fails, is slow,<br/>or goes to the wrong address"] --> B{"getent ahosts NAME:<br/>what happens?"}
+    B -- "right address" --> C["Not the system lookup.<br/>Check the program: own cache,<br/>open connections, own resolver"]
+    B -- "right, but slow" --> S["Count the names and look for<br/>a silent first server"]
+    B -- "wrong address" --> W{"dig @SERVER NAME:<br/>same address?"}
+    W -- "yes" --> W1["The server has it:<br/>cache of the server or the record itself"]
+    W -- "no" --> W2["This machine has it:<br/>/etc/hosts or the local cache"]
+    B -- "nothing" --> N{"dig @SERVER with<br/>the full name?"}
+    N -- "address" --> N1["Search list, nsswitch.conf,<br/>or the local service"]
+    N -- "NXDOMAIN" --> N2["Name or record is wrong"]
+    N -- "no answer" --> N3["Server or path to it:<br/>port 53, UDP and TCP"]
+```
+
+Two more decisions come up again and again:
+
+| Decision | Choose this | When | Not when |
+|---|---|---|---|
+| How to point one machine at a new address for a test | `/etc/hosts` | Minutes to hours, one owner, a date for removal | More than a few machines, or no end date |
+| | A DNS record of its own, such as `api-test` | Several people or machines need it | You must test under the original name |
+| How to make external names cheaper in Pods | Final dot in the configuration | Few names, and the program accepts it | The program checks certificates or host names with the dot |
+| | `dnsConfig` with a lower `ndots` | One workload with many external names | Its internal names contain that many dots, or the image is based on musl |
+| | A cache on the node | Many workloads, high query rate | You have not measured that DNS is the bottleneck |
 
 ## Did You Know?
 
-- **DNS was created in 1983** by Paul Mockapetris to replace the HOSTS.TXT file, a manually distributed flat file that listed every hostname on the ARPANET. That architectural shift let naming become hierarchical and delegated instead of centrally copied to every host.
-- **Kubernetes' CoreDNS can handle millions of queries per hour** in large clusters, and every short Service lookup, external API lookup, and failed search-suffix attempt adds to that load. DNS is often invisible until query volume turns a small configuration choice into measurable latency.
-- **The `search` directive is both convenience and risk** because it lets applications use short names like `my-service`, but it also creates extra candidate names and can route surprising queries through internal DNS infrastructure. Search domains are helpful only when engineers remember they exist.
-- **DNS primarily uses UDP port 53, but TCP port 53 still matters** for large responses, truncation, DNSSEC, and some operational workflows. Firewalls that allow UDP while blocking TCP can create intermittent failures that look random until packet size or truncation enters the investigation.
+- **DNS replaced a text file.** Until the 1980s, one organization kept all host names of the network in a file, `HOSTS.TXT`, and every machine copied it. [RFC 1034](https://www.rfc-editor.org/rfc/rfc1034.html#section-2.1) explains why that could not grow. Your `/etc/hosts` is a small relative of that file.
+- **`.local` is special.** `systemd-resolved` [does not send names that end in `.local` to a DNS server](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html), unless you configure that domain. This is one reason why `payments.shop.svc.cluster.local` does not work on your laptop even with access to the cluster network.
+- **Not all addresses are equal.** `getaddrinfo()` [sorts its results](https://man7.org/linux/man-pages/man3/getaddrinfo.3.html), and programs usually try them in that order. A name with a working IPv4 and a broken IPv6 address can therefore fail or be slow for some clients only. Ask for both types: `dig NAME A` and `dig NAME AAAA`.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---|---|---|
-| Modifying `/etc/resolv.conf` directly on a managed host | The file looks authoritative, but another service may regenerate it after DHCP renewal, link changes, or reboot | Identify the owner with `ls -l /etc/resolv.conf` and `resolvectl status`, then change DNS through NetworkManager, netplan, DHCP, or resolved configuration |
-| Ignoring `/etc/hosts` during application incidents | Direct DNS tools bypass local overrides, so engineers trust the DNS answer and miss the resolver path | Run `getent hosts <name>` and inspect `/etc/nsswitch.conf` plus `/etc/hosts` before blaming upstream DNS |
-| Using external names without a trailing dot in Kubernetes hot paths | `ndots:5` makes names with fewer dots try cluster search suffixes before the intended external name | Use an absolute external FQDN where supported, measure lookup latency, and avoid changing cluster defaults without testing internal lookups |
-| Restarting CoreDNS for every DNS symptom | It is visible and easy, while application caches and node resolver state are less obvious | Prove whether CoreDNS is serving the stale or failed answer before restarting, and capture logs and query evidence first |
-| Testing only from a node shell for pod failures | Nodes and pods can have different resolver files, DNS policies, routes, and network policies | Launch a temporary debug pod or exec into the affected pod to test from the workload environment |
-| Forgetting TCP port 53 in firewall rules | Teams remember DNS as UDP and miss fallback behavior for larger or truncated responses | Allow and monitor both UDP and TCP port 53 between clients and approved resolvers |
-| Treating low TTL as immediate propagation | Existing caches may already hold the previous answer until their stored TTL expires | Lower TTL ahead of planned migrations and include cache-flush or waiting periods in the change plan |
+| Trusting `dig` as proof of the DNS record | The command looks like a direct question, but on Ubuntu it asks the local service | Read the `SERVER` line, or name the server: `dig @SERVER NAME` |
+| Reading "`dig db` fails" as a fault | `dig` ignores the search list by default | Use `dig +search db` or the full name |
+| Using `getent hosts` to check for an IPv4 address | It can show only the IPv6 addresses | Use `getent ahosts` or `getent ahostsv4` |
+| Ignoring a delay of about five seconds | The name resolves in the end, so the check is green | Measure the time, and test each `nameserver` on its own |
+| Lowering the TTL just before the move | It feels like preparation | Lower it at least one old TTL earlier |
+| Opening only UDP port 53 | Small answers work, so the rule looks complete | Allow TCP port 53 too, and test it with `dig +tcp` |
+| Treating "Name or service not known" and "Temporary failure" as the same | Both appear when a connection by name fails | The first is a definite no, the second is no usable answer. They lead to different stations. |
 
 ## Quiz
 
-<details><summary>Your Node.js service connects to <code>api.internal.corp</code> at <code>192.168.1.200</code>, but <code>dig api.internal.corp</code> returns <code>10.50.0.100</code>. What do you check first, and why?</summary>
+<details>
+<summary>An administrator adds a new <code>nameserver</code> line at the top of <code>/etc/resolv.conf</code> and saves the file. <code>dig</code> uses the new server at once. The programs on the machine still get answers from the old one. The <code>hosts</code> line is <code>files resolve [!UNAVAIL=return] dns</code>. Why do the two differ, and where does the change belong?</summary>
 
-Check `getent hosts api.internal.corp`, `/etc/nsswitch.conf`, and `/etc/hosts` on the same host where the service runs. `dig` proves what a DNS server returns, but the application likely uses the system resolver path, which may consult local files first. If `getent` returns `192.168.1.200`, you have evidence that local resolver policy or a stale hosts entry is overriding DNS. The fix is to remove or update the local override through the system's managed configuration process.
-
+`dig` reads `/etc/resolv.conf`. The programs follow the `hosts` line, and there `resolve` comes before `dns`. It talks to `systemd-resolved` directly and does not read the file. The rule in brackets ends the search after any answer of the service, so `dns`, the only source that reads the file, is never reached while the service runs. The change belongs in the configuration that the service uses, for example netplan, and `resolvectl status` shows whether it arrived. An edit of the file would probably be lost anyway, because the service writes it again.
 </details>
 
-<details><summary>A Kubernetes 1.35+ workload calls <code>api.external-partner.com</code> during load tests, and DNS latency is high even though upstream resolvers answer quickly. What resolver behavior is likely responsible?</summary>
+<details>
+<summary>To save DNS queries, a team wants to set <code>ndots:1</code> for all Pods of a cluster. Programs there use names such as <code>payments.shop</code>. Half of the images are based on Debian (glibc), half on Alpine (musl). What happens to these names in each half, and what do you recommend?</summary>
 
-The likely cause is `ndots:5` combined with Kubernetes search domains in the pod's `/etc/resolv.conf`. The name has fewer than five dots, so the resolver may try cluster-suffixed candidates before the intended external name. Each failed candidate adds latency and DNS load, which becomes visible under concurrency. If the application accepts it, configuring the dependency as `api.external-partner.com.` tells the resolver the name is absolute and bypasses the search path.
-
+`payments.shop` has one dot, so with `ndots:1` it is tried as it is first. That fails, because no such public name exists. glibc then continues with the search list and finds the Service: the lookup works, with one useless question that also leaves the cluster. musl does not go back to the search list, so in the Alpine half the lookup fails. Recommend a change for single workloads with many external names, not for the whole cluster, and full Service names there. `ndots:2` would keep `payments.shop` working in both halves.
 </details>
 
-<details><summary>A pod cannot resolve <code>kubernetes.default.svc.cluster.local</code>, but it can reach an external IP address. What sequence separates DNS from general networking?</summary>
+<details>
+<summary>Two servers cannot connect to <code>queue.corp.example</code>. The program on server A logs <code>Name or service not known</code>, on server B <code>Temporary failure in name resolution</code>. A colleague opens one ticket for both: "DNS record missing". Do you agree? What is your first command on each?</summary>
 
-First inspect the pod's `/etc/resolv.conf`, then check the cluster's DNS configuration for a node-local cache, such as the `node-local-dns` DaemonSet. A nameserver matching the `kube-dns` ClusterIP does not identify the complete path. Check CoreDNS Pod readiness and logs, the Service, and its EndpointSlices with `kubectl get endpointslice -n kube-system -l kubernetes.io/service-name=kube-dns -o yaml`. Compare backend addresses, ports and readiness conditions; a Service ClusterIP alone is not backend evidence. Test lookup from a temporary pod, then investigate the DNS transport path if endpoints appear ready but queries still fail. Raw external-IP connectivity does not prove the DNS path works, and a TCP port-53 connection does not establish a successful UDP query.
-
+No. Server A got a definite no. The record may be missing, but the program may also use a wrong name, or A's search list, `/etc/nsswitch.conf` or DNS server is different. Start with `dig queue.corp.example` and read the status and the `SERVER` line. Server B got no usable answer, which says nothing about the record. Look for a server that is silent or refuses: ask each server from `resolvectl status` with `dig @SERVER queue.corp.example`. If the record were simply missing, B would report the same text as A. These are two faults until you have shown that they are one.
 </details>
 
-<details><summary>A database DNS record moved to a new IP with a 60-second TTL, but one Ubuntu web server still uses the old IP five minutes later while <code>dig</code> returns the new IP. What is the probable layer and response?</summary>
+<details>
+<summary>A database moves on Saturday at 10:00. The TTL of its record is 86400. On Saturday at 09:50 the team lowers it to 60, and at 10:00 it changes the address. Which clients have a problem, for how long, and what should the plan have said?</summary>
 
-The probable layer is a local resolver cache, application DNS cache, or stale local override rather than authoritative DNS. Compare `getent hosts db.internal` with `dig db.internal`, inspect `resolvectl statistics` (cache hits and misses), and check `/etc/hosts` before restarting services. If `systemd-resolved` is serving stale data, `sudo resolvectl flush-caches` is the targeted fix. If the application maintains its own DNS cache or long-lived connections, you may need an application reload after collecting evidence.
-
+Every resolver that copied the record before 09:50 may keep the old address until its copy is 86400 seconds old. In the worst case that is until 09:50 on Sunday. Only resolvers that asked after 09:50 follow within a minute. The plan should lower the TTL on Friday before 10:00 at the latest, and keep the old address in service until its traffic has ended. If it is already Saturday, the team can postpone the move, or forward the traffic from the old address to the new one. Flushing the caches that the team controls helps those clients only.
 </details>
 
-<details><summary>Your team added <code>dnsPolicy: None</code> to a pod for a special resolver, and now short Service names no longer work. What design issue should you evaluate?</summary>
+<details>
+<summary>At 14:00 a new program starts and looks for <code>api-v2.corp.example</code>. The record is published at 14:05. At 14:20 the authoritative server answers correctly, but the program still reports that the name is not known. Nothing is wrong in <code>/etc/hosts</code>, because the name is not there. What happened, and how do you prevent it next time?</summary>
 
-`dnsPolicy: None` replaces the default pod DNS behavior, so the pod may no longer receive the CoreDNS nameserver, cluster search domains, or `ndots` options needed for short Service discovery. Evaluate whether the workload truly needs custom DNS or only needs an additional nameserver or option. If custom policy is required, provide a complete `dnsConfig` that preserves cluster search behavior where appropriate. Otherwise, revert to the default policy and solve the special resolver need outside the application pod.
-
+The lookup at 14:00 got "this name does not exist", and a resolver on the way stored that answer. The zone decides how long such a "no" may be kept, through its SOA record, so the time has nothing to do with the TTL of the new record. Ask the DNS server of the network with `dig @SERVER api-v2.corp.example`: `NXDOMAIN` with a falling number at the SOA line proves the stored answer. It ends by itself, or when the cache is flushed. Next time, publish the record first, check it, and start the program after that.
 </details>
 
-<details><summary>A firewall change allows UDP port 53 to CoreDNS but blocks TCP port 53. Most lookups work, yet some domains fail intermittently. Why is this plausible?</summary>
+<details>
+<summary>After a change, a Pod reaches <code>www.example.com</code> but no Service of its own cluster. Its specification contains <code>dnsPolicy: None</code> and a <code>dnsConfig</code> with the company's DNS server. The author says that CoreDNS must be broken. Which evidence decides this, and which repairs are possible?</summary>
 
-DNS commonly uses UDP, but TCP is required when responses are truncated, large, or affected by features such as DNSSEC. Small A record lookups may work while larger TXT, DNSSEC-related, or multi-record responses fail. The intermittent nature comes from response size and record type rather than random resolver behavior. The fix is to allow both UDP and TCP port 53 between clients and approved resolvers, then retest the failing record types.
-
+Read `/etc/resolv.conf` in the Pod. It names the company's server and no search domains of the cluster, because `None` removes all cluster settings. The Pod never asks CoreDNS, so its failure says nothing about CoreDNS. A lookup from another Pod with the default policy confirms that CoreDNS works. If the Pod does not really need the special server, remove the policy. If it needs company names, let CoreDNS forward that domain to the company's server, which helps all Pods. Writing the address of `kube-dns` and the search list into `dnsConfig` works too, but it has to be maintained by hand.
 </details>
 
-<details><summary>A production incident note says "DNS is broken because <code>nslookup service</code> fails on my laptop." What evidence is missing before you accept that conclusion?</summary>
+<details>
+<summary>Monitoring shows that most requests of a service to an external API take 40 ms, but some take about 5040 ms. No request fails. The team wants to buy a faster API plan. Why should you look at DNS first, and what do you measure?</summary>
 
-The test was not run from the failing environment, so it may not use the same resolver, search domains, VPN route, or network policy as the workload. You need lookup results from the affected host or pod, the local resolver configuration, and a comparison between `getent` and direct DNS queries. In Kubernetes, you also need the pod namespace and whether the service name was short or fully qualified. Without that context, the laptop test is only a clue, not proof.
-
+The extra time is almost exactly five seconds, and that is the default waiting time of glibc for one DNS server. It suggests that a lookup sometimes gets no answer, waits, and succeeds at the second try. Requests that reuse a connection need no lookup and stay fast. Measure the lookup alone, on the affected machine: repeat `getent ahosts` for the name and note the time. Then ask each server from `/etc/resolv.conf` or `resolvectl status` directly, many times. If one server is silent now and then, or its UDP packets get lost, you have the cause. If all lookups are fast, the theory is wrong, and the API is a suspect again.
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will build a small DNS investigation worksheet from real commands. Use a disposable Linux host, VM, or lab environment, and use a Kubernetes 1.35+ cluster only for the Kubernetes-specific task. Do not change production resolver settings while practicing; the goal is to observe, compare, and explain the resolver path before making changes.
+You work for the operations team of a small company. Its zone is `corp.example`, and its database is about to move. In this exercise you run the company's DNS server yourself. So you can see every question that reaches it, change its records, and make it fall silent.
 
-Tasks 1, 2, 3, and 5 need only a Linux host. Task 4 tests Kubernetes DNS from a pod, so pick one fork before starting it:
+Try each task before you open the hint. Write down your prediction first when a task asks for one.
 
-- **Use the Killercoda lab** linked in this module's header (`linux-3.2-dns`), which provides a ready environment.
-- **Or spin up a local cluster first**, for example with [`kind`](https://kind.sigs.k8s.io/) on your own machine, then run the task there.
-- **Or skip the cluster task.** Read Task 4 as a worked example and treat the cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo` and the standard DNS service `systemd-resolved`. Do not use a shared or production machine. A container is not enough. Use Bash, and work in one terminal session. All addresses and names are reserved for documentation, so nothing here reaches a real company.
 
-### Task 1: Compare direct DNS with system resolver behavior
+### Setup
 
-- [ ] Run `dig example.com`, `dig +short example.com`, and `getent hosts example.com` on the same Linux host.
-- [ ] Record the responding DNS server from full `dig` output and the address returned by `getent`.
-- [ ] Explain whether the direct DNS answer and application-style resolver answer agree.
+Install the tools and create a directory for this run:
 
-<details><summary>Solution notes</summary>
+```bash
+sudo apt-get update && sudo apt-get install -y dnsmasq-base bind9-dnsutils
+LAB=$(mktemp -d /tmp/dns-lab.XXXXXX)
+chmod 755 "$LAB"
+cd "$LAB"
+echo "Lab directory: $LAB"
+```
 
-The full `dig` output should show a server line, query status, answer section, and TTL. `dig +short` should show a concise answer but hide the metadata. `getent hosts` may return an IPv4 or IPv6 answer depending on host configuration, but the key comparison is whether it follows the same expected name-to-address mapping. If results differ, inspect `/etc/nsswitch.conf`, `/etc/hosts`, and local resolver services.
+Now create the helpers. You do not have to understand every line, but read the comments:
 
-</details>
+```bash
+cat > lab.sh <<'EOF'
+# Helpers of the DNS lab. In a new terminal: . /tmp/dns-lab.XXXXXX/lab.sh
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ID=${LAB##*.}
 
-### Task 2: Inspect local resolver policy
+# dns_server NAME ADDRESS DB: run a DNS server as a systemd unit.
+# It knows three names and answers "does not exist" for all others.
+dns_server() {
+  sudo systemctl stop "dnslab-$ID-$1*.service"
+  sudo systemd-run --quiet --collect --unit="dnslab-$ID-$1" \
+    dnsmasq --keep-in-foreground --conf-file=/dev/null --no-resolv --no-hosts \
+    --bind-interfaces --listen-address="$2" --log-queries --log-facility=- \
+    --local=/#/ \
+    --host-record=db.corp.example,"$3",3600 \
+    --host-record=api.partner.example,198.51.100.7,3600 \
+    --host-record=payments.shop.svc.cluster.local,10.96.0.20,3600
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    if [ "$(dig @"$2" +short +time=1 +tries=1 db.corp.example)" = "$3" ]; then
+      echo "DNS server $2: db.corp.example is $3"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "DNS server $2 does not answer"
+  return 1
+}
 
-- [ ] Read the `hosts` line from `/etc/nsswitch.conf`.
-- [ ] Inspect `/etc/hosts` for any non-localhost mappings.
-- [ ] Inspect `/etc/resolv.conf` and identify nameservers, search domains, and `options`.
+# as_host NAME COMMAND...: run a command that sees the files hosts,
+# nsswitch.conf and resolv.conf of the directory NAME instead of your own.
+as_host() {
+  local files="$LAB/$1"
+  shift
+  sudo unshare --mount sh -c '
+    for f in hosts nsswitch.conf resolv.conf; do
+      mount --bind "$0/$f" "/etc/$f" || exit 1
+    done
+    exec "$@"' "$files" "$@"
+}
 
-<details><summary>Solution notes</summary>
+# new_queries: the questions that reached the main server since the last call
+new_queries() {
+  sudo journalctl --sync
+  sudo journalctl --quiet --output=cat --unit="dnslab-$ID-main" \
+    --cursor-file="$LAB/.cursor" |
+    sed -n 's/.*query\[\([A-Z]*\)\] \([^ ]*\) from .*/  \1 \2/p'
+}
 
-The common `hosts: files dns` order means local files are checked before DNS. Non-localhost hosts entries should be treated as intentional overrides and documented. In `/etc/resolv.conf`, nameserver entries show where DNS queries go, search entries show how short names are expanded, and options such as `ndots`, `timeout`, and `attempts` explain retry and expansion behavior.
+# asked COMMAND...: run a command, then show what the main server was asked
+asked() {
+  new_queries > /dev/null
+  "$@"
+  echo "questions to the DNS server:"
+  new_queries
+}
+EOF
+. ./lab.sh
+```
 
-</details>
+`as_host` is the trick of this lab. It starts a command in a [mount namespace](../../container-primitives/module-2.1-namespaces/) of its own and puts other files over the three in `/etc`. The command believes that it runs on another machine. Your own files never change.
 
-### Task 3: Observe cache tooling on a modern Linux host
+Start the DNS server on an address of its own:
 
-- [ ] Run `systemctl status systemd-resolved` or the equivalent for your distribution.
-- [ ] Run `resolvectl status` and identify per-link DNS servers or routing domains.
-- [ ] If safe in your lab, run `sudo resolvectl flush-caches` and then `resolvectl statistics`.
+```bash
+if ip -oneline address | grep -q ' 192\.0\.2\.53/'; then
+  echo "192.0.2.53 is in use, probably by an earlier run. Clean that run up first."
+else
+  sudo ip link add "dnslab-$ID" type dummy
+  sudo ip address add 192.0.2.53/32 dev "dnslab-$ID"
+  sudo ip address add 192.0.2.54/32 dev "dnslab-$ID"
+  sudo ip link set "dnslab-$ID" up
+  dns_server main 192.0.2.53 203.0.113.10
+fi
+```
 
-<details><summary>Solution notes</summary>
+You must see `DNS server 192.0.2.53: db.corp.example is 203.0.113.10`.
 
-If `systemd-resolved` is active, `resolvectl status` usually gives better operational context than reading `/etc/resolv.conf` alone. Per-link DNS and routing domains can explain why corporate or VPN names behave differently from public names. Flushing caches in a lab should clear local resolver state, but it will not clear application-level caches, browser caches, CoreDNS caches, or upstream recursive resolver caches.
+Every name of this run contains its random ID, so the clean-up cannot hit anything else. If you open a new terminal, load the helpers again with the printed path: `. /tmp/dns-lab.XXXXXX/lab.sh`, then `cd "$LAB"`. After a reboot the server and its address are gone. Then start again with the setup. A new terminal also forgets the functions and variables of a task, so begin that task again.
 
-</details>
+### Task 1: The Stations of Your Own Machine
 
-### Task 4: Test Kubernetes DNS from a pod
-
-> **Cluster fork:** This task needs `kubectl` access to a running cluster (Killercoda lab, `kind`, or an existing cluster). Without one, skip it or read it as a worked example — see the forks above.
-
-- [ ] Define `alias k=kubectl` in your shell if you have not already.
-- [ ] Start a temporary BusyBox pod and resolve `kubernetes` and `kubernetes.default.svc.cluster.local`.
-- [ ] Read the pod's `/etc/resolv.conf`, compare its nameserver to the `kube-dns` Service ClusterIP, and check whether a node-local cache is configured; record any access limits.
-- [ ] Record CoreDNS Pod readiness, the DNS Service and all its EndpointSlices, including backend addresses, ports and readiness conditions. State what this evidence establishes and what remains untested.
-
-<details><summary>Solution notes</summary>
-
-Use a command such as `k run dnstest --image=busybox --rm -it --restart=Never -- sh`, then run `nslookup kubernetes`, `nslookup kubernetes.default.svc.cluster.local`, and `cat /etc/resolv.conf` inside the pod. In another shell, `k get svc -n kube-system kube-dns -o wide` gives the ClusterIP for comparison. Check the configured DNS path, including any node-local cache, before interpreting that comparison. If short and fully qualified lookups differ, focus on search domains and `ndots`.
-
-Use `k get pods -n kube-system -l k8s-app=kube-dns` and the EndpointSlice command from the troubleshooting sequence to collect backend evidence even when lookups succeed. If a lookup fails, compare the resolver configuration, Service and endpoint evidence before choosing the next test; do not infer a unique cause from any one of them. An authorization error means the evidence is unavailable, not that endpoints are missing. Record that limit and request the output from someone with access.
-
-With [NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/), a node-local nameserver can be intentional. In iptables mode the cache can also answer on the `kube-dns` ClusterIP, including the TCP port test above. Check for a node-local DNS DaemonSet and its configuration even when addresses match, and record the cache-to-CoreDNS path before treating an address difference as a fault. Neither matching addresses nor ready endpoints establish end-to-end resolution; the lookup results are separate evidence.
-
-</details>
-
-### Task 5: Build a DNS incident note
-
-- [ ] Write a short note that states the failing name, failing environment, resolver configuration, direct DNS result, system resolver result, cache status, and next action.
-- [ ] Include one sentence explaining which layer is still suspicious and which layer has been ruled out.
-- [ ] Avoid changing configuration until the note contains enough evidence for another engineer to reproduce your conclusion.
-
-<details><summary>Solution notes</summary>
-
-A good note might say: "From pod `web` in namespace `staging`, `getent hosts db-service` fails, `nslookup db-service.staging.svc.cluster.local` succeeds, and `/etc/resolv.conf` search domains are missing `staging.svc.cluster.local`; CoreDNS is healthy for the FQDN, so pod DNS policy or custom `dnsConfig` is suspicious." That sentence is more useful than "DNS broken" because it names the environment, test path, evidence, and next layer.
-
-</details>
-
-### Diagnostic Triage Challenge (Frozen Incident Cards)
-
-Tasks 1–5 stay as the inspection recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
-
-**Card A: dig and the app disagree.** Authoritative DNS says `legacy-api.example.com` is `10.0.0.151`. The app still opens `10.0.0.150`. `/etc/hosts` contains the old address. `dig` matches DNS.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: NSS files before DNS, not the authoritative zone. Next action: `getent hosts legacy-api.example.com` on the app host, then remove the hosts override.
-</details>
-
-**Card B: Short name, wrong namespace.** A pod in `staging` calls `db-service`. CoreDNS has the Service only in `payments`. Search list is `staging.svc.cluster.local svc.cluster.local cluster.local`.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: search expansion hits `staging` first. Next action: query `db-service.payments.svc.cluster.local` explicitly; do not restart CoreDNS until that FQDN is proven.
-</details>
-
-**Card C: TTL elapsed, one host is old.** Record TTL is 60 seconds. Five minutes later `dig` is new and one Ubuntu process still uses the old IP.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: local resolver or application cache, not the zone. Next action: `getent` versus `dig`, then `resolvectl statistics`, before any process restart.
-</details>
-
-**Card D: External name is slow only in the pod.** `api.external-partner.com` is fast from a laptop and slow from a pod with `ndots:5`. Upstream resolvers are quick.
+**Goal:** Describe the path of a lookup on this machine in four short lines. Which sources does the C library use, and in which order? Which server does `/etc/resolv.conf` name? To which server does that one forward? And is this statement true here: "`dig` shows only what is in DNS"? Prove your answer with a name that already exists, without changing a file.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Hint</summary>
 
-Failure layer: search-suffix attempts, not upstream latency. Next action: compare the trailing-dot name; keep cluster `ndots` unless internal short names were measured too.
+Section 1 names the file for the first question, section 3 the commands for the next two. For the last one, you need a name that stands in `/etc/hosts` and surely in no DNS zone. Ask for it twice: once with plain `dig`, once with `dig @192.0.2.53`.
 </details>
 
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer.
+<details>
+<summary>Solution</summary>
+
+```bash
+grep '^hosts:' /etc/nsswitch.conf
+grep '^nameserver' /etc/resolv.conf
+resolvectl dns
+grep ip6-allnodes /etc/hosts
+dig +short AAAA ip6-allnodes
+dig @192.0.2.53 AAAA ip6-allnodes | grep status
+```
+
+On a standard Ubuntu machine, the first server is `127.0.0.53`, and `resolvectl dns` shows the real servers for each link. The statement is false here. Plain `dig` prints `ff02::1`, the address from `/etc/hosts`, because the local service reads that file. The lab server says `NXDOMAIN`: it knows nothing about your file.
+</details>
+
+**Check:** this line appears only if your own machine answered from the file.
+
+```bash
+[ "$(dig +short AAAA ip6-allnodes)" = "$(awk '$2 == "ip6-allnodes" { print $1 }' /etc/hosts)" ] && echo "dig got a name from /etc/hosts"
+```
+
+If it does not appear, look at the `SERVER` line of `dig ip6-allnodes`. If that is not `127.0.0.53`, your machine does not use the local service, and Task 3 will not work on it. If `/etc/hosts` has no such name, choose another one from the file.
+
+### Task 2: Count the Questions
+
+Create two machines. `vm` is a server of the company. `pod` has the resolver file of a Pod in the namespace `shop`:
+
+```bash
+mkdir -p vm pod
+for h in vm pod; do
+  echo '127.0.0.1 localhost' > $h/hosts
+  echo 'hosts: files dns' > $h/nsswitch.conf
+done
+cat > vm/resolv.conf <<'EOF'
+nameserver 192.0.2.53
+search corp.example
+EOF
+cat > pod/resolv.conf <<'EOF'
+nameserver 192.0.2.53
+search shop.svc.cluster.local svc.cluster.local cluster.local
+options ndots:5
+EOF
+```
+
+**Goal, part 1:** Predict how many different names each lookup asks for. Then measure it with `asked as_host vm getent ahosts NAME`, and the same for `pod`:
+
+1. `api.partner.example` on `vm`
+2. `api.partner.example` on `pod`
+3. `api.partner.example.` with the final dot on `pod`
+4. `payments` on `pod`
+
+**Goal, part 2:** The programs in the Pod use `api.partner.example`, `payments` and `payments.shop`. Create a third machine `tuned` with a resolver file with which all three names work, and `api.partner.example` costs only one name. Then find a name of the same Service that is now *more* expensive than before.
+
+<details>
+<summary>Hint</summary>
+
+Count the dots, compare with `ndots`, and write down the list before you measure. For part 2 you need a number that is greater than the dots in `payments.shop` and not greater than the dots in `api.partner.example`. The name that suffers has as many dots as the partner's name.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+asked as_host vm getent ahosts api.partner.example
+asked as_host pod getent ahosts api.partner.example
+asked as_host pod getent ahosts api.partner.example.
+asked as_host pod getent ahosts payments
+```
+
+The numbers are 1, 4, 1 and 1. On `pod`, the external name has two dots, which is fewer than five. So three names with the search domains fail before the right one. `payments` is cheap, because the first search domain already fits. You see most names twice: `A` asks for IPv4 and `AAAA` for IPv6. A machine without any IPv6 address asks only for `A`.
+
+```bash
+cp -r pod tuned
+sed -i 's/ndots:5/ndots:2/' tuned/resolv.conf
+asked as_host tuned getent ahosts api.partner.example
+asked as_host tuned getent ahosts payments.shop
+asked as_host pod getent ahosts payments.shop.svc
+asked as_host tuned getent ahosts payments.shop.svc
+```
+
+`payments.shop.svc` needs three names with `ndots:5` and four with `ndots:2`, because the name as it is comes first and fails. The setting does not remove work, it moves it. It is a good choice only if you know which names the programs use.
+</details>
+
+**Check:** all three names must give an address on `tuned`, and the last command must print 1.
+
+```bash
+for n in api.partner.example payments payments.shop; do
+  echo "$n: $(as_host tuned getent ahostsv4 $n | awk 'NR == 1 { print $1 }')"
+done
+asked as_host tuned getent ahosts api.partner.example | awk '/^  A/ { print $2 }' | sort -u | wc -l
+```
+
+If a line has no address, look at `cat tuned/resolv.conf`. A missing `search` line breaks both `payments` names. If the last number is 4, the external name still has fewer dots than your `ndots`.
+
+### Task 3: The Database Moves
+
+Your own machine must reach the company's names. Tell `systemd-resolved` that questions for `corp.example`, and only those, go to the lab server:
+
+```bash
+sudo resolvectl dns "dnslab-$ID" 192.0.2.53
+sudo resolvectl domain "dnslab-$ID" '~corp.example'
+getent ahostsv4 db.corp.example
+```
+
+You see the current address, `203.0.113.10`. Now the database moves, and the DNS administrator publishes the new address:
+
+```bash
+dns_server main 192.0.2.53 203.0.113.11
+getent ahostsv4 db.corp.example
+```
+
+The server has the new address, and your machine still uses the old one. The TTL of the record is one hour, so you have enough time to look around.
+
+**Goal:** Find the place that holds the old address, and prove it with two answers that differ. Find out how long it would stay there if you did nothing. Then repair it with the smallest action. Do not restart anything.
+
+<details>
+<summary>Hint</summary>
+
+Ask the same question at each station: the C library, the local service, the lab server. Compare not only the addresses but also the TTL in the answers. `resolvectl query` tells you where its data came from.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+dig +noall +answer db.corp.example
+dig +noall +answer @192.0.2.53 db.corp.example
+resolvectl query db.corp.example
+```
+
+Plain `dig` shows the old address, because it asks the local service. The lab server shows the new one with the full TTL of 3600. `resolvectl query` ends with `Data from: cache`. So the old address sits in the cache of this machine. The TTL in the first answer is the time that it would stay.
+
+This removes it:
+
+```bash
+sudo resolvectl flush-caches
+```
+
+That empties the whole DNS cache of the machine. Nothing is lost: the service asks again when it needs a name. In a real move you cannot flush the caches of all clients. You would have lowered the TTL at least one hour before the move.
+</details>
+
+**Check:** the address must be the new one now.
+
+```bash
+[ "$(getent ahostsv4 db.corp.example | awk 'NR == 1 { print $1 }')" = "203.0.113.11" ] && echo "this machine uses the new address"
+```
+
+If the line is missing, repeat the lookups of the solution. If the lab server itself shows the old address, the second block did not run.
+
+### Task 4 (Optional): DNS from Inside a Pod
+
+This task needs [Docker](https://docs.docker.com/engine/install/ubuntu/), [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/) and `kubectl` on the virtual machine, and about five minutes. Without them, read it as a worked example, and continue with Task 5.
+
+The cluster gets a name and a configuration file of its own, so it does not touch another cluster of yours:
+
+```bash
+export KUBECONFIG="$LAB/kubeconfig"
+kind create cluster --name "dnslab-${ID,,}" --wait 120s
+kubectl create namespace shop
+kubectl -n shop wait --for=create serviceaccount/default --timeout=60s
+kubectl -n shop create service clusterip payments --tcp=80:80
+kubectl -n shop run probe --image=registry.k8s.io/e2e-test-images/agnhost:2.39
+kubectl -n shop wait --for=condition=Ready pod/probe --timeout=120s
+```
+
+**Goal:** First show the healthy path: the resolver file of the Pod, the Service behind its `nameserver`, the Pods behind that Service, and a lookup of `payments`. Then switch CoreDNS off with the command below, and predict before you look: which of these four still look healthy?
+
+```bash
+kubectl -n kube-system scale deployment coredns --replicas=0
+kubectl -n kube-system wait --for=delete pod -l k8s-app=kube-dns --timeout=90s
+```
+
+<details>
+<summary>Hint</summary>
+
+`kubectl -n shop exec probe -- COMMAND` runs a command in the Pod. The image contains `dig`; remember `+search` for a short name. The objects are in the namespace `kube-system`, and the Service has the name `kube-dns`. Its EndpointSlices have the label `kubernetes.io/service-name=kube-dns`.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+Look at the four stations. Run this once before and once after you switch CoreDNS off. In the healthy state, the lookup prints the address of the Service `payments`:
+
+```bash
+kubectl -n shop exec probe -- cat /etc/resolv.conf
+kubectl -n kube-system get service kube-dns
+kubectl -n kube-system get endpointslice -l kubernetes.io/service-name=kube-dns
+kubectl -n shop exec probe -- dig +search +short +time=2 +tries=1 payments
+```
+
+After the change, the resolver file and the Service look as before. The EndpointSlice has no addresses, and the lookup gets no answer. That is the lesson of this task: a correct file and an existing Service prove only half of the path. The missing endpoints point to the Pods, and `kubectl -n kube-system get deployment coredns` shows the reason, `0/0`.
+
+Repair it and wait until the Pods are ready:
+
+```bash
+kubectl -n kube-system scale deployment coredns --replicas=2
+kubectl -n kube-system rollout status deployment coredns --timeout=120s
+```
+</details>
+
+**Check:** the short name must give the address of the Service again. The loop allows the cluster a few seconds:
+
+```bash
+want=$(kubectl -n shop get service payments -o jsonpath='{.spec.clusterIP}')
+for _ in $(seq 1 20); do
+  got=$(kubectl -n shop exec probe -- dig +search +short +time=1 +tries=1 payments)
+  [ -n "$want" ] && [ "$got" = "$want" ] && echo "cluster DNS works: payments is $got" && break
+  sleep 1
+done
+```
+
+If the line does not appear, look at the CoreDNS Pods with `kubectl -n kube-system get pods -l k8s-app=kube-dns`. Then remove the cluster:
+
+```bash
+kind delete cluster --name "dnslab-${ID,,}"
+unset KUBECONFIG
+```
+
+### Task 5: Four Servers Without a Database
+
+Four application servers use the short name `db`. Each one gives up after two seconds and prints only `no connection to the database`. The setup gives each server one of four faults, in random order.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
+
+```bash
+. ./lab.sh
+dns_server main 192.0.2.53 203.0.113.11
+dns_server second 192.0.2.54 203.0.113.11
+sudo systemctl kill --signal=STOP "dnslab-$ID-second.service"
+set -- $(shuf -e 1 2 3 4)
+for h in app-a app-b app-c app-d; do
+  mkdir -p $h
+  echo '127.0.0.1 localhost' > $h/hosts
+  echo 'hosts: files dns' > $h/nsswitch.conf
+  printf 'nameserver 192.0.2.53\nsearch corp.example\n' > $h/resolv.conf
+  case $1 in
+    1) echo '203.0.113.10 db.corp.example db' >> $h/hosts ;;
+    2) echo 'hosts: files' > $h/nsswitch.conf ;;
+    3) sed -i '1i nameserver 192.0.2.54' $h/resolv.conf ;;
+    4) sed -i 's/^search.*/search old.example/' $h/resolv.conf ;;
+  esac
+  shift
+done
+app() {
+  local got
+  got=$(as_host "$1" timeout 2 getent ahostsv4 db | awk 'NR == 1 { print $1 }')
+  if [ "$got" = "203.0.113.11" ]; then
+    echo "$1: connected to the database"
+  else
+    echo "$1: no connection to the database"
+  fi
+}
+```
+</details>
+
+See the symptom. All four must fail:
+
+```bash
+for h in app-a app-b app-c app-d; do app $h; done
+```
+
+**Goal:** For each server, name the station that fails and the evidence for it. Then repair each server with a change of one line in one of its three files. Collect the evidence with lookups first, and open a file only when the evidence points to it. On a real server, you would not know that only three files are involved.
+
+<details>
+<summary>Hint 1: which questions to ask</summary>
+
+You need three facts for each server: which address the C library gets, how long that takes, and which address DNS gives for the same short name. `time as_host app-a getent ahostsv4 db` answers the first two, `as_host app-a dig +search db` the third.
+</details>
+
+<details>
+<summary>Hint 2: how to read the answers</summary>
+
+Compare the two addresses. Both right, but slow: look at the servers in the order in which they are asked. Different: a station before DNS decides. Only DNS has an answer: does the library ask DNS at all? `asked` shows it. Neither has one: which full name was asked for?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+Collect the three facts for every server:
+
+```bash
+for h in app-a app-b app-c app-d; do
+  start=$SECONDS
+  lib=$(as_host $h getent ahostsv4 db | awk 'NR == 1 { print $1 }')
+  took=$((SECONDS - start))
+  dns=$(as_host $h dig +search +short +time=1 +tries=1 db | tail -n 1)
+  echo "${lib:-nothing} ${dns:-nothing} $took" > $h/evidence
+  echo "$h: library ${lib:-nothing} after $took s, DNS ${dns:-nothing}"
+done
+```
+
+Your order differs, but you find these four:
+
+| Library | DNS | Time | Station | Confirm it with | Repair |
+|---|---|---|---|---|---|
+| `203.0.113.10` | `203.0.113.11` | short | `/etc/hosts` holds the old address | `grep db app-X/hosts` | Delete the line |
+| nothing | `203.0.113.11` | short | `/etc/nsswitch.conf`: the library never asks DNS | `asked` shows no question for `getent` | Add `dns` to the `hosts` line |
+| `203.0.113.11` | `203.0.113.11` | 5 s | The first server is silent, the second one answers | `dig @192.0.2.54 db.corp.example` times out | Remove the silent server, or repair it |
+| nothing | nothing | short | The search list: the wrong full name is asked | `asked` shows `db.old.example` | Correct the `search` line |
+
+The third server shows why "does it resolve?" is a weak test. The name resolves, but later than the program waits. The fourth looks like a missing record, and the DNS server is right: `db.old.example` does not exist.
+
+These commands apply each repair to the server whose evidence asks for it:
+
+```bash
+for h in app-a app-b app-c app-d; do
+  read -r lib dns took < $h/evidence
+  if [ "$lib" = "203.0.113.10" ]; then
+    sed -i '/^203\.0\.113\.10 /d' $h/hosts
+  elif [ "$lib" = "203.0.113.11" ]; then
+    sed -i '/^nameserver 192\.0\.2\.54$/d' $h/resolv.conf
+  elif [ "$dns" = "203.0.113.11" ]; then
+    sed -i 's/^hosts:.*/hosts: files dns/' $h/nsswitch.conf
+  else
+    sed -i 's/^search.*/search corp.example/' $h/resolv.conf
+  fi
+done
+```
+</details>
+
+**Check:** you must see `connected to the database` four times.
+
+```bash
+for h in app-a app-b app-c app-d; do app $h; done
+```
+
+If a server still fails, collect its three facts again. The same facts as before mean that your change did not reach the right file. New facts mean that the first repair uncovered or caused another fault.
+
+### Task 6: Three Reports
+
+Three colleagues send you what they have. The reports are invented for this exercise:
+
+```text
+Report A   The orders database moved 40 minutes ago. The TTL was 60 seconds.
+           On the application server, getent and dig @10.0.0.2 both show the new address.
+           ss -tnp: 20 connections of the program to the old address, open for 3 hours.
+           The program was started 3 hours ago.
+
+Report B   A laptop with VPN. git.corp.example does not resolve, wiki.corp.internal does.
+           resolvectl status:   Link 2 (wlan0)  DNS Servers: 192.168.1.1
+                                Link 7 (tun0)   DNS Servers: 10.8.0.1
+                                                DNS Domain: ~corp.internal
+           dig @10.8.0.1 git.corp.example    status: NOERROR, one address
+           dig git.corp.example              status: NXDOMAIN
+
+Report C   A mail server cannot read one long TXT record. All A records work.
+           dig @10.0.0.2 TXT mail.partner.example
+           ;; Truncated, retrying in TCP mode.
+           ;; communications error to 10.0.0.2#53: timed out
+```
+
+**Goal:** For each report, write three lines: the station that fails, the line of the report that decides it, and the next action. Then name one thing for each report that the evidence does *not* prove.
+
+<details>
+<summary>Hint</summary>
+
+For A, ask when a program looks up a name, and when it does not. For B, find out which server gets each of the two names. For C, read the second line of the output and section 4.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+**Report A: open connections, not DNS.** The deciding line is the age of the connections: they are older than the move, and an open connection needs no lookup. Next action: make the program reconnect, for example by a restart during a quiet minute, or close the connections on the old database. Not proved: that the program will use the new address then. It may also keep the address in a cache of its own.
+
+**Report B: the routing of names in `systemd-resolved`.** The deciding line is `~corp.internal`. Only this domain goes to the VPN's server. `git.corp.example` goes to the home router, which does not know it. Next action: test it at runtime with `sudo resolvectl domain tun0 '~corp.internal' '~corp.example'`, and then have the domain added to the VPN configuration, because the test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
+
+**Report C: DNS over TCP.** The deciding line is `retrying in TCP mode`: the UDP answer arrived and was cut off, and the second question over TCP got no answer. Next action: check whether TCP port 53 is open between the two machines. `dig +tcp @10.0.0.2` with a small record is a quick test. Not proved: who drops the packets. It can be a firewall on the way, or a server that does not listen on TCP.
+</details>
+
+**Check:** compare your notes with these questions. Does each deciding line come from the report and not from your experience? Would your next action also show you that you are wrong? If not, choose a smaller one.
+
+**Transfer:** Choose a real service that you depend on, at work or at home. Write down the name that its clients use, the stations between them and the DNS record, the TTL, and every place that could keep an old address if the service moved tomorrow.
+
+### Clean Up
+
+This stops the DNS servers of this run and removes its address and its directory. The setting from Task 3 disappears with the address:
+
+```bash
+cd ~
+ID=${LAB##*.}
+sudo systemctl stop "dnslab-$ID-*.service"
+if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
+rm -rf -- "${LAB:?}"
+```
+
+You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path, for example `LAB=/tmp/dns-lab.XXXXXX`. If you stopped in the middle of Task 4, remove its cluster first, with the two commands at the end of that task.
+
+The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so does the container image of `kind`. For a complete reset, delete the virtual machine.
 
 ### Success Criteria
 
-- [ ] You can explain the difference between `dig` and `getent hosts` using evidence from your own host.
-- [ ] Classified each frozen DNS-layer card before opening the reveal.
-- [ ] You can identify the active nameserver, search domains, and `ndots` setting for a Linux host or pod.
-- [ ] You can test Kubernetes DNS from inside a pod, identify its resolver path, and interpret Service/EndpointSlice evidence or record access limits (cluster fork — Task 4; optional for host-only learners).
-- [ ] You can describe a stale-cache scenario without blaming authoritative DNS prematurely.
-- [ ] You can write a DNS incident note that names the resolver layer still under investigation.
-
-## Next Module
-
-Next, continue to **[Module 3.3: Network Namespaces & veth](../module-3.3-network-namespaces/)**, where you will trace how Linux creates isolated network stacks for containers and why pod networking starts with namespaces before it reaches Services.
+- [ ] Described the stations of a lookup on your own machine, and proved that `dig` can answer from `/etc/hosts`
+- [ ] Predicted and measured the number of names for four lookups, and wrote a resolver file that makes external names cheaper
+- [ ] Named the name that got more expensive through your change
+- [ ] Proved with two different answers where the old address was kept, and removed it without a restart
+- [ ] Optional: showed which parts of a Pod's DNS path still look healthy when CoreDNS is off
+- [ ] Diagnosed all four servers from lookups, and repaired each with a change of one line
+- [ ] Judged three reports by the line that decides them, and named what the evidence does not prove
 
 ## Sources
 
+- [`getaddrinfo(3)`](https://man7.org/linux/man-pages/man3/getaddrinfo.3.html) and [`getent(1)`](https://man7.org/linux/man-pages/man1/getent.1.html)
+- [`nsswitch.conf(5)`](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html), [`hosts(5)`](https://man7.org/linux/man-pages/man5/hosts.5.html), and [`resolv.conf(5)`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
+- [`systemd-resolved.service(8)`](https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html), [`resolved.conf(5)`](https://man7.org/linux/man-pages/man5/resolved.conf.5.html), [`resolvectl(1)`](https://man7.org/linux/man-pages/man1/resolvectl.1.html), and [`nss-resolve(8)`](https://man7.org/linux/man-pages/man8/nss-resolve.8.html)
+- [BIND 9: manual page of `dig`](https://bind9.readthedocs.io/en/stable/manpages.html#dig-dns-lookup-utility)
+- [Netplan: YAML configuration](https://netplan.readthedocs.io/en/stable/netplan-yaml/)
+- [musl: functional differences from glibc](https://wiki.musl-libc.org/functional-differences-from-glibc.html)
+- [Go: name resolution in the package `net`](https://pkg.go.dev/net#hdr-Name_Resolution)
+- [Java: caching in `InetAddress`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html)
+- [RFC 1034: Domain Names, Concepts and Facilities](https://www.rfc-editor.org/rfc/rfc1034.html)
+- [RFC 1035: Domain Names, Implementation and Specification](https://www.rfc-editor.org/rfc/rfc1035.html)
+- [RFC 2308: Negative Caching of DNS Queries](https://www.rfc-editor.org/rfc/rfc2308.html)
+- [RFC 7766: DNS Transport over TCP](https://www.rfc-editor.org/rfc/rfc7766.html)
 - [Meta Engineering: More details about the October 4 outage](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
-- [RFC 1034: Domain Names - Concepts and Facilities](https://www.rfc-editor.org/rfc/rfc1034)
-- [RFC 1035: Domain Names - Implementation and Specification](https://www.rfc-editor.org/rfc/rfc1035)
-- [Linux man-pages: resolv.conf](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
-- [Linux man-pages: nsswitch.conf](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html)
-- [Linux man-pages: hosts](https://man7.org/linux/man-pages/man5/hosts.5.html)
-- [Linux man-pages: getent](https://man7.org/linux/man-pages/man1/getent.1.html)
-- [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
-- [Kubernetes Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)
-- [Kubernetes EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
-- [Kubernetes NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
-- [Kubernetes Pod DNS Config](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-config)
-- [CoreDNS Kubernetes Plugin](https://coredns.io/plugins/kubernetes/)
-- [systemd-resolved service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html)
+- [Kubernetes: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+- [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)
+- [Kubernetes: NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
+- [CoreDNS: the `cache` plugin](https://coredns.io/plugins/cache/)
+- Kubernetes 1.35 source: [kubeadm's CoreDNS configuration](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kubeadm/app/phases/addons/dns/manifests.go)
+
+## Next Module
+
+Continue to [Module 3.3: Network Namespaces & veth](../module-3.3-network-namespaces/), where you will build the isolated network stacks that containers and Pods use, and follow a packet out of one of them.
