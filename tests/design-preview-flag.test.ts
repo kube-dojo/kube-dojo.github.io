@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, posix, relative } from 'node:path';
+import { basename, dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
-import { previewEntries, selectDesign } from '../src/design-preview/select.mjs';
+import { counterparts, previewEntries, selectDesign } from '../src/design-preview/select.mjs';
 
 // Git gives GIT_DIR and others to its hooks. Without this, the scratch repositories below would be the
 // developer's own repository when a hook runs the tests.
@@ -201,6 +202,22 @@ describe('no preview code can reach the live build', () => {
     mkdirSync(join(scratch, 'src/lib'));
     symlinkSync('../design-preview/a.ts', join(scratch, 'src/lib/a.ts'));
     expect(reachesPreview(scratch)).toEqual(['src/lib/a.ts']);
+  });
+});
+
+describe('live fixes reach the counterparts', () => {
+  it.each(Object.entries(counterparts))('%s was checked against the current live file (defect class: the public switch brings a fixed defect back)', (counterpart, { live: file, sha256 }) => {
+    expect(
+      createHash('sha256').update(read(file)).digest('hex'),
+      `${file} changed, but its design preview counterpart ${counterpart} was not checked against the change. Either carry the change into ${counterpart}, or say in the PR why it does not need it. Then put the new SHA-256 of ${file} into \`counterparts\` in ${PREVIEW_DIR}/select.mjs.`,
+    ).toBe(sha256);
+  });
+
+  it('names every counterpart (defect class: a counterpart whose live file nobody watches)', () => {
+    const names = new Set(liveFiles(REPO).filter((file) => file.startsWith('src/') && !file.startsWith('src/content/')).map((file) => basename(file)));
+    const sameName = readdirSync(join(REPO, PREVIEW_DIR), { recursive: true, encoding: 'utf8' }).filter((file) => names.has(basename(file))).map((file) => `${PREVIEW_DIR}/${file}`);
+    const selected = [...Object.values(previewEntries.components), ...Object.values(previewEntries.customCss)].map((file) => posix.normalize(file));
+    expect(Object.keys(counterparts).sort()).toEqual([...new Set([...sameName, ...selected])].sort());
   });
 });
 
