@@ -3,8 +3,10 @@
 Each change that needs a detailed note adds one new file here and edits no
 shared list, so two pull requests never conflict over their notes.
 
-- Name the file `<date>-<slug>.md`, with the page or topic as the slug, such as
-  `2026-12-23-linux-1.2-processes-systemd.md`.
+- Name the file `<date>-<branch>.md`: the date and your whole branch name, with
+  `-` for each `/`. The branch `claude/linux-1.2` gives
+  `2026-12-23-claude-linux-1.2.md`. A topic is not enough, because two changes
+  can share a topic and a date.
 - Start with one bold title, then say what changed for the learner. Use absolute
   `https://kube-dojo.github.io/` links.
 
