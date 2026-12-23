@@ -1,0 +1,222 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
+  "page_sha256": "ca1045f5b79b8c4f97e085a22690da8c7476fd248bdac9825a9212642cfdd8d6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 576,
+      "lang": "bash",
+      "sha256": "5ea9575dc55cd9471e3eac6e063f6fc471dce0464676a9bd6f034b0e926e74bf",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; ls -d /srv/kd-lab /srv/kd-lab.created 2>/dev/null)\""
+      ],
+      "expect_output": [
+        "setup finished"
+      ],
+      "verify": [
+        "test \"$(id -nG kdamy)\" = 'kdamy kdteam' && test \"$(id -nG kdben)\" = 'kdben kdteam' && test \"$(id -nG kdsvc)\" = kdsvc && test \"$(id -nG kdeve)\" = kdeve",
+        "out=$( . \"$__lp_out/b1s2.sh\" 2>&1 ); echo \"$out\"; grep -q \"^STOP: these names\" <<< \"$out\" && ! grep -q \"setup finished\" <<< \"$out\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: The Service That Still Cannot Read",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "9d634b46525b46a99f48dcb03bb0512f654ea72420e82edc51ceabf619a3eabb",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "gid=$(getent group kdreports | cut -d: -f3); id -G kdsvc | tr ' ' '\\n' | grep -x \"$gid\" && ! grep '^Groups:' \"/proc/$(systemctl show -p MainPID --value kd-report)/status\" | grep -w \"$gid\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: The Service That Still Cannot Read",
+      "line": 639,
+      "lang": "bash",
+      "sha256": "b3566696eb3973aa12c97a81649b13000f5795929ad6861788285ae3ab551e7a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "report: failed"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: The Service That Still Cannot Read",
+      "line": 655,
+      "lang": "bash",
+      "sha256": "7bb61d5e3e954f712b387f86958ffbfe83a2cd64e6b127a083371c76583c3953",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "(kdreports)"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 1: The Service That Still Cannot Read",
+      "line": 664,
+      "lang": "bash",
+      "sha256": "6b1ea94bd70119d63a9e333791cc36e86686aa84fec022313580f0853dfc6c18",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "grep '^Groups:' \"/proc/$pid/status\" | grep -w \"$(getent group kdreports | cut -d: -f3)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 1: The Service That Still Cannot Read",
+      "line": 673,
+      "lang": "bash",
+      "sha256": "b3566696eb3973aa12c97a81649b13000f5795929ad6861788285ae3ab551e7a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "report: ok"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Three Files, One Message",
+      "line": 687,
+      "lang": "bash",
+      "sha256": "6d6829e2ae2fcd9cb2bb11c06b6c260cad1a762090c090b48404145355dde119",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "for c in a b c; do f=/srv/kd-lab/cases/$c/data/file.txt; if ! sudo -u kdamy test -x \"${f%/*}\"; then echo path; elif sudo getfacl -p \"$f\" 2>/dev/null | grep -q '^user:kdamy:r--.*#effective:---'; then echo mask; elif sudo getfacl -p \"$f\" | grep -q '^user::---'; then echo owner; fi; done | sort | tr '\\n' ' ' | grep -x 'mask owner path '"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Three Files, One Message",
+      "line": 705,
+      "lang": "bash",
+      "sha256": "9c20ede5e67b034322e443321964ddd829d66e838f81d18a004193c50f40c3af",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$( . \"$__lp_out/b8s1.sh\" 2>&1 ); test \"$(grep -c \"Permission denied\" <<< \"$out\")\" = 3"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 2: Three Files, One Message",
+      "line": 726,
+      "lang": "bash",
+      "sha256": "4339076c60b5701a89cce3359d4aaa0032836e8b831cf86c89328d3223206830",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "#effective:---",
+        "# owner: kdamy",
+        "drwxr-x--- root  root   data"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 2: Three Files, One Message",
+      "line": 745,
+      "lang": "bash",
+      "sha256": "6ea78783456d4b6eb1cc3335ada3a11d8fac44fcf1ce430456d8a28ee645acd9",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Task 2: Three Files, One Message",
+      "line": 762,
+      "lang": "bash",
+      "sha256": "a4cc32187b01f2c23d803f9ef070556e8e39047d2fcb92753bbc43ecda562da4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "a: kdamy reads, kdeve refused",
+        "b: kdamy reads, kdeve refused",
+        "c: kdamy reads, kdeve refused"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: Design a Shared Directory",
+      "line": 796,
+      "lang": "bash",
+      "sha256": "70c82ff7f0f43341e2ece3ecc25a9c16b66545ef813bf22a5cf2b4a4f4153502",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "# flags: -s-",
+        "default:user:kdsvc:r-x",
+        "default:other::---"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 3: Design a Shared Directory",
+      "line": 815,
+      "lang": "bash",
+      "sha256": "dce6eb8c62deef6c3785c1bdb43e23797f8637b40bd1b9ad8691e1a24e82d25c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "all requirements met"
+      ],
+      "verify": [
+        "test -z \"$(sudo ls -A /srv/kd-lab/share)\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4 (Optional): The Same Rules in a Pod",
+      "line": 844,
+      "lang": "bash",
+      "sha256": "d643d95bca35c42c8e4252ea0e22708c3679c114967a9eab79787efd87793064",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "uid=10001 gid=10001 groups=10001,20001",
+        "drwxrwsrwx",
+        "10001    20001",
+        "NoNewPrivs:\t1"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4 (Optional): The Same Rules in a Pod",
+      "line": 887,
+      "lang": "bash",
+      "sha256": "e1ae844137aa5e2b9b4bf2a2dedc36935df816fc04b8f8abf6500a4b08b33ac5",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -x kd-perms"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Clean Up",
+      "line": 895,
+      "lang": "bash",
+      "sha256": "94fdf0d17ec93fdce4ecff718a389ca96331bf7d6bb994c168e6c686e4599fef",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "clean"
+      ],
+      "verify": [
+        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; ls -d /srv/kd-lab /srv/kd-lab.created 2>/dev/null)\"",
+        ". \"$__lp_out/b16s1.sh\" | grep \"nothing to clean\"",
+        "exec 2>&1\npage=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md\"\nw=$(mktemp -d)\n# lesson blocks (outside the exercise) and exercise blocks, one file each\nawk -v w=\"$w\" '/^## /{ex=($0==\"## Hands-On Exercise\")} /^```bash$/{n++; f=sprintf(\"%s/%s%02d.sh\",w,ex?\"ex\":\"le\",n); on=1; next} /^```$/{on=0} on{print > f}' \"$page\"\nls \"$w\"\nh() { echo; echo \"##### $*\"; }\nstop=\"Evaluate Capabilities\"\nlast=$(awk -v s=\"$stop\" '/^```bash$/{n++} /^## Evaluate Capabilities/{print n; exit}' \"$page\")\nh \"lesson blocks up to $last in one shell\"\ncat \"$w\"/le*.sh > /dev/null\nfor f in \"$w\"/le*.sh; do n=${f##*/le}; n=$((10#${n%.sh})); [ \"$n\" -le \"$last\" ] && { echo \"echo; echo '=== $n'\"; cat \"$f\"; }; done > \"$w/lesson.sh\"\nbash \"$w/lesson.sh\"; echo \"lesson exit $?\"\nsetup=$(grep -l '^kd_in_use()' \"$w\"/ex*.sh); clean=$(grep -l 'the setup of this lab did not run here' \"$w\"/ex*.sh)\nshare=$(grep -l '^check_share()' \"$w\"/ex*.sh); cases=$(grep -l 'shuf -e 1 2 3' \"$w\"/ex*.sh); casecheck=$(grep -l 'amy=refused' \"$w\"/ex*.sh)\nh \"clean-up without setup leaves a foreign account alone\"\nsudo useradd --no-create-home kdeve; bash \"$setup\"; bash \"$clean\"; getent passwd kdeve; sudo userdel kdeve\nh \"clean-up after partial removal, and with a process that still runs\"\nbash \"$setup\" | tail -n 1; sudo userdel kdamy; sudo rm -rf /srv/kd-lab; bash \"$clean\"; ls /srv\nbash \"$setup\" | tail -n 1; sudo -u kdeve sleep 60 & sleep 1; bash \"$clean\"; ls -l /srv/kd-lab.created; sudo pkill -u kdeve; sleep 1; bash \"$clean\"; bash \"$clean\"\nh \"setup interrupted after the first account\"\nsudo touch /srv/kd-lab.created; sudo groupadd kdteam; sudo useradd --no-create-home kdamy; bash \"$setup\" | head -n 2; bash \"$clean\"\nh \"too narrow and too wide answers must fail\"\nbash \"$setup\" | tail -n 1\nsudo install -d -o root -g kdteam -m 2770 /srv/kd-lab/share; bash \"$share\"\nsudo rm -rf /srv/kd-lab/share; sudo install -d -o root -g kdteam -m 2775 /srv/kd-lab/share; sudo usermod -aG kdteam kdsvc; bash \"$share\"\nbash \"$cases\"; for c in a b c; do sudo chmod 755 \"/srv/kd-lab/cases/$c/data\"; sudo setfacl -b \"/srv/kd-lab/cases/$c/data/file.txt\"; sudo chmod 644 \"/srv/kd-lab/cases/$c/data/file.txt\"; done; bash \"$casecheck\"\nh \"file made with mode 600 under a default ACL\"\nsudo setfacl -m d:g:kdteam:rwx /srv/kd-lab/share\nsudo -u kdamy bash -c 'umask 0; python3 -c \"import os; os.close(os.open(\\\"/srv/kd-lab/share/b600\\\", os.O_CREAT|os.O_WRONLY, 0o600))\"; ls -l /srv/kd-lab/share/b600; getfacl -p /srv/kd-lab/share/b600'\nbash \"$clean\"\nh \"paste into an interactive terminal\"\n{ sleep 1; for f in \"$setup\" \"$cases\" \"$clean\"; do printf '\\e[200~%s\\e[201~\\n' \"$(cat \"$f\")\"; sleep 14; done; printf 'exit\\n'; } | timeout 60 script -qec 'bash --norc -i' /dev/null | grep -aE '^(setup finished|clean|STOP|still)'\nh left; getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; ls /srv\ntrue\n"
+      ]
+    }
+  ]
+}
