@@ -96,6 +96,16 @@ OFFICIAL = {
         pass_mark=67,
         questions="17-20",
     ),
+    "ica": Exam(
+        {
+            "Installation, Upgrade & Configuration": 20,
+            "Traffic Management": 35,
+            "Securing Workloads": 25,
+            "Troubleshooting": 20,
+        },
+        pass_mark=68,
+        questions="15-20",
+    ),
 }
 
 
