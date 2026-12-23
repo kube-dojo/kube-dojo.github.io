@@ -627,6 +627,14 @@ publish_app() {
     --host-record=charlie.lab.test,delta.lab.test,198.51.100.10
 }
 
+# reset_dns: publish the old address again and start the resolver with an empty cache
+reset_dns() {
+  publish_app 198.51.100.10
+  end_in "$ROUTER" dnsmasq
+  on_router dnsmasq --conf-file=/dev/null --no-hosts --no-resolv --user="$ME" \
+    --pid-file="$LAB_DIR/resolver.pid" --server=198.51.100.10
+}
+
 make_certs() (
   set -e
   cd "$LAB_DIR"
@@ -669,9 +677,7 @@ build_lab() (
   echo "hosts: files dns" | sudo tee "/etc/netns/$CLIENT/nsswitch.conf" >/dev/null
   echo "127.0.0.1 localhost" | sudo tee "/etc/netns/$CLIENT/hosts" >/dev/null
 
-  publish_app 198.51.100.10
-  on_router dnsmasq --conf-file=/dev/null --no-hosts --no-resolv --user="$ME" \
-    --pid-file="$LAB_DIR/resolver.pid" --server=198.51.100.10
+  reset_dns
   echo data > "$LAB_DIR/app.data"
   start_app app 0.0.0.0 8080
   make_certs 2>"$LAB_DIR/openssl.log"
@@ -768,9 +774,10 @@ None of the three commands touched port 8080. You know that packets travel both 
 
 ### Task 2: Watch a DNS Change Arrive
 
-`app.lab.test` moves from `198.51.100.10` to `198.51.100.20`. Look up the old state first, once the way an application does and twice the DNS way:
+`app.lab.test` moves from `198.51.100.10` to `198.51.100.20`. Look up the old state first, once the way an application does and twice the DNS way. `reset_dns` is a helper of this lab: it publishes the old address and empties the resolver's cache, so you can take your time and repeat each block.
 
 ```bash
+reset_dns
 on_client getent ahosts app.lab.test
 on_client dig +noall +answer app.lab.test
 sleep 5
@@ -779,9 +786,11 @@ on_client dig +noall +answer app.lab.test
 
 The second column of the `dig` answers is the TTL. It is lower in the second answer, because the resolver on the router counts down its cached copy.
 
-Now publish the new address, and at once ask both the authoritative server and the resolver. Predict the two answers first:
+The next block starts from the old state again. It lets the resolver look the name up, publishes the new address, and right after that asks the authoritative server and the resolver. Predict their two answers first:
 
 ```bash
+reset_dns
+on_client dig +noall +answer app.lab.test
 publish_app 198.51.100.20
 on_client dig +noall +answer @198.51.100.10 app.lab.test
 on_client dig +noall +answer app.lab.test
@@ -911,7 +920,7 @@ Each service has a different cause, and the causes are dealt out at random, so n
 2. Name the layer you suspect, and the command that could prove you wrong.
 3. Repair only that cause. Do not flush a firewall, and do not restart things to see what happens.
 
-Two of the four look alike from the client. You may use three facts about the server: `$LAB_DIR/<name>.log` is the log of a service, `start_app <name> <address> <port>` restarts one, and the client reads its own `hosts` file, `/etc/netns/$CLIENT/hosts`. For loops, `$TICKETS` holds the four names with their ports.
+Two of the four look alike from the client. You may use three facts: `$LAB_DIR/<name>.log` is the log of a service, `start_app <name> <address> <port>` restarts one, and the client reads its own `hosts` file, `/etc/netns/$CLIENT/hosts`. For loops, `$TICKETS` holds the four names with their ports.
 
 <details><summary>Hint 1: sort the symptoms</summary>
 
