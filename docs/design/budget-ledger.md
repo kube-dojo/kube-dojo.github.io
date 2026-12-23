@@ -10,7 +10,7 @@ node scripts/quality/design-budget.mjs <flag-off dist> <flag-on dist>
 
 How to read the numbers:
 
-- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. In the added size, whatever the live page also loads cancels out. A kind of file that shrinks counts as 0, so it never hides one that grows.
+- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. In the added size, whatever the live page also loads cancels out. A kind of file that shrinks counts as 0, so it never hides one that grows. Each data file is compared only with itself, so one that the preview drops never hides a new one.
 - **Idle work** is what the page does in 10 seconds when nobody touches it: script, layout and paint time in the page's own process, and the frames it draws. The frames matter because an endless CSS animation keeps drawing without any script, layout or paint. A page that is quiet on the live site must stay at 0 in the preview. A page that is already busy there is recorded, not failed.
 
 ## Baseline: the live site at `84701552a` (22 December 2026)
@@ -27,3 +27,26 @@ How to read the numbers:
 | Daily Dojo `/daily/` | 63,294 | 0 / 0 / 0 ms | 0 |
 
 The home page draws about 60 frames a second for as long as it is open. The cause is the endless `pulse` animation of the badge in `src/layouts/Homepage.astro`. Card 4 replaces that part of the page, so the preview's home page should reach 0 there.
+
+## Card 1b, first half (`#4834`): lab counts and part files
+
+Added by the preview, measured in run [51270380556](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51270380556) on 23 December 2026 (merge `cce23ce8d`, flag off and flag on):
+
+| Page | HTML | CSS | JavaScript | Data | Total | Limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Home, English and Ukrainian | 0 | 0 | 0 | 0 | 0 | 25,600 |
+| Track | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Part | 44 | 3 | 0 | 0 | 47 | 25,600 |
+| Part, Ukrainian | 28 | 3 | 0 | 0 | 31 | 25,600 |
+| Lesson with a lab | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Progress | 0 | 3 | 0 | 0 | 3 | 25,600 |
+| Daily Dojo | 0 | 0 | 0 | 0 | 0 | 25,600 |
+
+Idle work is the same as on the live site. No page loads the data files yet, so they are not part of these totals.
+
+| Data files | Count | Largest | Limit | Room left |
+|---|---:|---:|---:|---:|
+| Part files | 284 | 2,504 (`uk/ai-history`, 73 chapters) | 3,072 | 568 |
+| Lab lists | 6 | 1,434 (`k8s`, 88 labs) | 2,304 | 870 |
+
+The largest English part file is AI History with 2,216 bytes.
