@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "14d8723c4ec19f0f70d14febca517dca067c62791aaef6042d9fdad3585166d9",
+  "page_sha256": "8307f1221f27a7667207d50298ae45923ac243b89e4e955b3a5987b48a22847a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -68,7 +68,7 @@
       "heading": "Task 1: The Service That Still Cannot Read",
       "line": 668,
       "lang": "bash",
-      "sha256": "6b1ea94bd70119d63a9e333791cc36e86686aa84fec022313580f0853dfc6c18",
+      "sha256": "0b0bf0c883d3b7c7c9b596ba5fcc981243020acf60fa9699187d6cfc558b1add",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -170,7 +170,7 @@
       "heading": "Task 3: Design a Shared Directory",
       "line": 833,
       "lang": "bash",
-      "sha256": "5913b62461612d54623d6dda713258efc6b8d9955a060d5f9ca1e176e1359d7d",
+      "sha256": "3a44628e20e94c7907aae09e1da89e78cb03f989ace37d4a25ae425a307cb45e",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -183,7 +183,7 @@
     {
       "n": 14,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 863,
+      "line": 865,
       "lang": "bash",
       "sha256": "2f3c6f98a60fae5bfdcc87025868246a901aa735a11823749fa983d57a4052a2",
       "statements": 1,
@@ -198,7 +198,7 @@
     {
       "n": 15,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 887,
+      "line": 889,
       "lang": "bash",
       "sha256": "187cf448f47cbb44fedf073cff035c75fee651605f4730e21e6501aae04e9c27",
       "statements": 1,
@@ -214,7 +214,7 @@
     {
       "n": 16,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 903,
+      "line": 905,
       "lang": "bash",
       "sha256": "d426179e9465ab0602b4ce8239fb6430302175c22ffe6c923caac88159f601e1",
       "statements": 6,
@@ -230,7 +230,7 @@
     {
       "n": 17,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 921,
+      "line": 923,
       "lang": "text",
       "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
       "run": "skip",
@@ -239,7 +239,7 @@
     {
       "n": 18,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 938,
+      "line": 940,
       "lang": "bash",
       "sha256": "bb1bbae2fc899e7305cbb19713bf2f8f9e72022937758e43034cca0878adc415",
       "statements": 5,
@@ -257,7 +257,7 @@
     {
       "n": 19,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 955,
+      "line": 957,
       "lang": "bash",
       "sha256": "3cca6ec7a0fa692417fb0886a3c0f0a0b4954ab025feaf07eb4917c1959f4a94",
       "statements": 5,
@@ -278,10 +278,10 @@
     {
       "n": 20,
       "heading": "Task 6: Test a Login Lock",
-      "line": 976,
+      "line": 978,
       "lang": "bash",
-      "sha256": "113d87bac4e5ed8ddf5806fa2df287a9021c1b3753b20993eb4aca340a57112e",
-      "statements": 3,
+      "sha256": "d02efe90d90dc15f3bd2eab06d2ccf2c0d69e629b48a89dfc6708f32e90826ea",
+      "statements": 1,
       "run": "required",
       "verify": [
         "declare -F try unlock",
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1020,
+      "line": 1022,
       "lang": "bash",
       "sha256": "b220677cffae8a327978a23b765875a98d225e0e5ba7271218de7761ee99fb18",
       "statements": 6,
@@ -305,7 +305,7 @@
     {
       "n": 22,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1031,
+      "line": 1033,
       "lang": "bash",
       "sha256": "d64706e3c2ede3ebfef84f3869845fae43696854bb870452935d4ac612b13c43",
       "statements": 1,
@@ -314,7 +314,7 @@
     {
       "n": 23,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1049,
+      "line": 1051,
       "lang": "bash",
       "sha256": "cf8c0bbf7cab1f0989421eda18928b18a54992bda482235ed18c4eba6a8bec42",
       "statements": 9,
@@ -330,26 +330,26 @@
     {
       "n": 24,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1070,
+      "line": 1074,
       "lang": "bash",
-      "sha256": "78ddeee809e9786f3b483877095c55cca6d204c159e35076f7950401e617253c",
+      "sha256": "a06ec3e9e95b92b8a6b144020923a609c5ad74a26c325b18a98e5e88035d85d6",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! kind get clusters | grep -x kd-perms"
       ],
       "verify": [
-        "kind get clusters | grep -x kd-perms",
+        "kind get clusters | grep -x kd-perms && test -e /srv/kd-lab/cluster.created",
         "out=$( . \"$__lp_out/b24s1.sh\" 2>&1 ); echo \"$out\"; grep -q '^STOP: a cluster' <<< \"$out\""
       ]
     },
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1078,
+      "line": 1085,
       "lang": "bash",
-      "sha256": "fd092f865049d6c14288ddbea0c2c029bfe4ed8cf7cf2a7fcbed7339326d7bd2",
-      "statements": 3,
+      "sha256": "3f1d2bdfb65da174a067c62152b252d0c15662908e69826acc3b413d3fb6983b",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "uid=10001 gid=10001 groups=10001,20001",
@@ -363,10 +363,10 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1135,
+      "line": 1146,
       "lang": "bash",
-      "sha256": "0349f1b0cb469e2dace6878c6bb8c3f438bb4aa05c80d6ba32364870fed3aec1",
-      "statements": 2,
+      "sha256": "a758dc6b479c425401b0d24eebcef77c3e4dec9668a468fa8fae27d3e14853be",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/users-perms-fixed condition met"
@@ -375,7 +375,7 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1169,
+      "line": 1184,
       "lang": "bash",
       "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
       "statements": 2,
@@ -391,21 +391,22 @@
     {
       "n": 28,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1178,
+      "line": 1193,
       "lang": "bash",
-      "sha256": "e1ae844137aa5e2b9b4bf2a2dedc36935df816fc04b8f8abf6500a4b08b33ac5",
+      "sha256": "81b27bf8e868568c120b6c0e0184504e9e37302208a38c623f5954b8ef58c3c8",
       "statements": 1,
       "run": "required",
       "verify": [
-        "! kind get clusters | grep -x kd-perms"
+        "! kind get clusters | grep -x kd-perms && ! test -e /srv/kd-lab/cluster.created",
+        "calls=$__lp_out/kind.calls; : > \"$calls\"; kind() { echo \"kind $*\" >> \"$calls\"; if [ \"$1\" = get ]; then echo kd-perms; fi; }; kubectl() { echo \"kubectl $*\" >> \"$calls\"; }; for b in 24 25 26 28; do . \"$__lp_out/b${b}s1.sh\"; done; cat \"$calls\"; grep -q '^kind get' \"$calls\" && ! grep -q 'create\\|delete\\|kubectl' \"$calls\""
       ]
     },
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1186,
+      "line": 1205,
       "lang": "bash",
-      "sha256": "6093378dd8fe91fa1e315cd1ff575844f68a05aa7fdfcc2de3ef84d8e74b6410",
+      "sha256": "d4f6d55d336a1889325b560d6866837a0878549ffceba8e2caceb57cd92513c6",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -414,7 +415,8 @@
       "verify": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
-        ". \"$__lp_out/b29s2.sh\" | grep \"nothing to clean\""
+        ". \"$__lp_out/b29s2.sh\" | grep \"nothing to clean\"",
+        "for n in $(seq 2 23); do ( for f in \"$__lp_out\"/b${n}s?.sh; do if [ -e \"$f\" ]; then . \"$f\"; fi; done ) < /dev/null; done; sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam && exit 1; test -z \"$(kd_in_use)\""
       ]
     }
   ]

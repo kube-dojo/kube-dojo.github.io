@@ -665,7 +665,7 @@ getent group kdreports
 `id` lists `kdreports`. The process does not have the number of this group in its `Groups` line. It started before the change and keeps the list from its start. The file is correct, and so is the group. The process is out of date, so restart it. You can see the change in its new PID and its new list:
 
 ```bash
-sudo systemctl restart kd-report
+[ -e /srv/kd-lab.created ] && sudo systemctl restart kd-report
 pid=$(systemctl show -p MainPID --value kd-report)
 grep -E '^Groups:' "/proc/$pid/status"
 ```
@@ -827,11 +827,13 @@ fi
 Adding `kdsvc` to `kdteam` would be shorter, but then the service could write.
 </details>
 
-**Check:** this function tests each requirement with the real accounts. It works in a directory of its own and removes it afterwards.
+**Check:** this function tests each requirement with the real accounts. It works under a new name of its own and removes only that afterwards.
 
 ```bash
 check_share() {
-  local s=/srv/kd-lab/share d=/srv/kd-lab/share/check-$$ bad=0
+  local s=/srv/kd-lab/share d bad=0
+  if [ ! -e /srv/kd-lab.created ]; then echo "STOP: run the setup of the exercise first."; return 1; fi
+  d=$(sudo mktemp -u "$s/check.XXXXXX") || return 1
   expect() {
     local want=$1 text=$2 got=no; shift 2
     sudo -u "$@" > /dev/null 2>&1 && got=yes
@@ -843,11 +845,11 @@ check_share() {
   expect yes "1 kdamy changes the file of kdben" kdamy bash -c "echo v2 >> $d/lib"
   expect yes "2 kdsvc reads the new file"        kdsvc cat "$d/app"
   expect no  "2 kdsvc cannot change it"          kdsvc bash -c "echo x >> $d/app"
-  expect no  "2 kdsvc cannot create a file"      kdsvc touch "$s/check-svc"
+  expect no  "2 kdsvc cannot create a file"      kdsvc touch "$d-svc"
   expect no  "3 kdeve cannot list"               kdeve ls "$s"
   expect no  "4 kdamy cannot change the rights"  kdamy chmod 2770 "$s"
   expect no  "4 kdben cannot change the rights"  kdben chmod 2770 "$s"
-  sudo rm -rf -- "$d" "$s/check-svc"
+  sudo rm -rf -- "$d" "$d-svc"
   return "$bad"
 }
 check_share && echo "all requirements met"
@@ -988,12 +990,12 @@ account    required        pam_unix.so
 EOF
   kd_password=$(head -c 18 /dev/urandom | base64)
   echo "kdeve:$kd_password" | sudo chpasswd
+  try() {
+    if printf '%s\n' "$1" | sudo pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1
+    then echo accepted; else echo refused; fi
+  }
+  unlock() { sudo faillock --dir /srv/kd-lab/faillock --user kdeve --reset; }
 fi
-try() {
-  if printf '%s\n' "$1" | sudo pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1
-  then echo accepted; else echo refused; fi
-}
-unlock() { sudo faillock --dir /srv/kd-lab/faillock --user kdeve --reset; }
 ```
 </details>
 
@@ -1057,6 +1059,8 @@ unlock
 echo "right after unlock:    $(try "$kd_password")"
 ```
 
+This check does not wait for the ten minutes. Read your file once more: both `auth` lines of `pam_faillock` must still say `deny=3` and `unlock_time=600`.
+
 If every answer is `refused`, look at the reason with `sudo journalctl -t pamtester -n 5`. Often a module name has a typing error: PAM then refuses everybody. This is the mistake that locks you out on a real server.
 </details>
 
@@ -1067,15 +1071,21 @@ This task needs Docker, [`kind`](https://kind.sigs.k8s.io/), and `kubectl`. With
 A team wants to listen on port 80 in a Pod that does not run as root. Read the manifest and predict before you run it: which groups does the process have, who owns the file `/data/ok`, and which capabilities are in the **effective** set?
 
 ```bash
-if kind get clusters 2>/dev/null | grep -qx kd-perms; then
-  echo "STOP: a cluster kd-perms exists already. Do not go on with this task."
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif kind get clusters 2>/dev/null | grep -qx kd-perms; then
+  echo "STOP: a cluster kd-perms exists already, and this task does not touch it."
 else
+  sudo touch /srv/kd-lab/cluster.created
   kind create cluster --name kd-perms --wait 120s
 fi
 ```
 
 ```bash
-kubectl --context kind-kd-perms apply -f - <<'EOF'
+if [ ! -e /srv/kd-lab/cluster.created ]; then
+  echo "STOP: this lab has no cluster of its own. Create it first."
+else
+  kubectl --context kind-kd-perms apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1105,8 +1115,9 @@ spec:
     - name: data
       emptyDir: {}
 EOF
-kubectl --context kind-kd-perms wait pod/users-perms-demo --for=condition=Ready --timeout=90s
-kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data; ls -ln /data/ok; grep -E "^(CapEff|CapBnd|NoNewPrivs)" /proc/1/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start'
+  kubectl --context kind-kd-perms wait pod/users-perms-demo --for=condition=Ready --timeout=90s
+  kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data; ls -ln /data/ok; grep -E "^(CapEff|CapBnd|NoNewPrivs)" /proc/1/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start'
+fi
 ```
 
 <details>
@@ -1132,7 +1143,10 @@ The limit is a setting of the kernel, and each Pod has its own copy of it. The s
 Remove `add:`, and set the sysctl for the Pod. This application needs no volume, so the manifest is shorter:
 
 ```bash
-kubectl --context kind-kd-perms apply -f - <<'EOF'
+if [ ! -e /srv/kd-lab/cluster.created ]; then
+  echo "STOP: this lab has no cluster of its own. Create it first."
+else
+  kubectl --context kind-kd-perms apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1157,7 +1171,8 @@ spec:
         capabilities:
           drop: ["ALL"]
 EOF
-kubectl --context kind-kd-perms wait pod/users-perms-fixed --for=condition=Ready --timeout=90s
+  kubectl --context kind-kd-perms wait pod/users-perms-fixed --for=condition=Ready --timeout=90s
+fi
 ```
 
 Ports from 80 upwards are now free for every process in this Pod, and for no process outside it.
@@ -1172,10 +1187,14 @@ kubectl --context kind-kd-perms exec users-perms-fixed -- sh -c 'nc 127.0.0.1 80
 
 If the Pod does not start, read the last lines of `kubectl --context kind-kd-perms describe pod users-perms-fixed`. If `CapBnd` is not zero, a capability is still in the manifest.
 
-Remove the cluster of this task:
+Remove the cluster of this task. Clean Up does the same if you stop before this point:
 
 ```bash
-kind delete cluster --name kd-perms
+if [ -e /srv/kd-lab/cluster.created ]; then
+  kind delete cluster --name kd-perms && sudo rm /srv/kd-lab/cluster.created
+else
+  echo "nothing to delete: this lab has no cluster"
+fi
 ```
 
 ### Clean Up
@@ -1199,7 +1218,10 @@ if [ -e /srv/kd-lab.created ]; then
   for g in kdteam kdreports kdamy kdben kdsvc kdeve; do
     if getent group "$g" > /dev/null; then sudo groupdel "$g"; fi
   done
-  sudo rm -rf /srv/kd-lab
+  if [ -e /srv/kd-lab/cluster.created ]; then
+    kind delete cluster --name kd-perms && sudo rm /srv/kd-lab/cluster.created
+  fi
+  if [ ! -e /srv/kd-lab/cluster.created ]; then sudo rm -rf /srv/kd-lab; fi
   left=$(kd_leftovers)
   if [ -z "$left" ]; then
     sudo rm /srv/kd-lab.created
@@ -1213,7 +1235,7 @@ else
 fi
 ```
 
-If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user. End it and run the block again. If you stopped in Task 7, also run `kind delete cluster --name kd-perms`; it does no harm if the cluster is already gone. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
+If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user. End it and run the block again. If only the directory is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
