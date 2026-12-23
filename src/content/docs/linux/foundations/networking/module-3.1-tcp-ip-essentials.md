@@ -706,7 +706,7 @@ Try each task before you open the hint. For every conclusion, note the command t
 
 You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`.
 
-```bash
+```bash frame="code"
 sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
 LAB=$(mktemp -d /var/tmp/tcpip-lab.XXXXXX)
 echo "Lab directory: $LAB"
@@ -714,6 +714,7 @@ chmod 755 "$LAB"
 cat > "$LAB/netlab" <<'EOF'
 #!/usr/bin/env bash
 # Practice network of Module 3.1. Usage: netlab up | down | serve ADDRESS PORT
+command -v shopt > /dev/null || { echo "netlab needs bash: copy the whole block, with its first line" >&2; exit 1; }
 set -euo pipefail
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ID=${LAB##*/}
