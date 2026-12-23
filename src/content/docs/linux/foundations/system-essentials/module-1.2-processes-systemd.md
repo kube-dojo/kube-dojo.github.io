@@ -562,16 +562,15 @@ printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/helo\n' |
 sudo systemctl daemon-reload
 sudo systemctl restart kubedojo-hello
 sleep 3
-sudo journalctl _SYSTEMD_UNIT=kubedojo-hello.service + UNIT=kubedojo-hello.service -n 40 --no-pager -o cat | grep -E 'helo|status=|repeated'
+sudo journalctl -u kubedojo-hello -n 40 --no-pager -o cat | grep -E 'helo|status=|repeated'
 systemctl show kubedojo-hello -p ActiveState,ExecMainStatus,NRestarts
+systemd-analyze verify /etc/systemd/system/kubedojo-hello.service 2>&1 | grep hello
 ```
-
-The long `journalctl` command asks for two kinds of messages: those that the processes of the unit wrote (`_SYSTEMD_UNIT=`), **or** those that systemd wrote about the unit ([`UNIT=`](https://man7.org/linux/man-pages/man7/systemd.journal-fields.7.html)). `journalctl -u` is shorter and usually enough. But a process that fails at once can be gone before the journal has found out to which unit it belongs, and then `-u` leaves out its last message. In a test on Ubuntu 24.04, exactly the line with the cause was missing. If `-u` shows a failure without a reason, use the long form.
 
 Read the evidence in this order:
 
 1. **How did the process end?** The status is `203/EXEC`. [Statuses from 200 up](https://man7.org/linux/man-pages/man5/systemd.exec.5.html#PROCESS_EXIT_CODES) come from systemd itself: it could not prepare or execute the program. (A program may use these numbers too, but few do.) A lower status, such as `1/FAILURE`, comes from the program. So this one number usually tells you whether to read the unit file or the log of the application.
-2. **What does the first message say?** `Unable to locate executable '/usr/local/bin/helo': No such file or directory`. It names the cause.
+2. **What names the cause?** On Ubuntu 26.04 the journal says `Unable to locate executable '/usr/local/bin/helo': No such file or directory`. On Ubuntu 24.04 this message was missing in a test, and the status was the only clue: `EXEC` means that the program could not be executed, so check the path in `ExecStart=`. `systemd-analyze verify` does that for you and prints `Command /usr/local/bin/helo is not executable`. `systemctl cat NAME` shows which file the wrong line comes from.
 3. **What does the last message say?** `Start request repeated too quickly`. systemd tried to restart the service, failed each time, and gave up. This line describes a consequence. Many people see only this one, because it is at the end.
 
 Take the fault away. `reset-failed` clears the counter of the failed starts, which would otherwise still block the service for some seconds:
@@ -584,7 +583,7 @@ sudo systemctl start kubedojo-hello
 systemctl is-active kubedojo-hello
 ```
 
-Finally, remove the service. If you are interrupted, run the block again: `rm -rf` does not mind if something is already gone.
+Finally, remove the service. This block is also the way back if you were interrupted anywhere in the example: run it, and then start again with "Create a Service". It removes only these two paths, and you can repeat it. If the service is already gone, `systemctl stop` reports that the unit is not loaded, which is fine.
 
 ```bash
 sudo systemctl stop kubedojo-hello
@@ -1186,7 +1185,7 @@ for s in lab-red lab-green lab-blue; do echo "$s: $(systemctl is-active $s)"; do
 <details>
 <summary>Hint 1: where the evidence is</summary>
 
-Use the order of the section "Read a Failed Start": first how the process ended, then the first message about it. `systemctl show -P ExecMainStatus NAME` prints the number, and the journal has the sentence. If `journalctl -u NAME` shows no reason, that section has a wider search.
+Use the order of the section "Read a Failed Start": first how the process ended, then the first message about it. `systemctl show -P ExecMainStatus NAME` prints the number, and `sudo journalctl -u NAME` has the sentence.
 </details>
 
 <details>
@@ -1201,7 +1200,7 @@ A drop-in changes one line: `sudo systemctl edit NAME`, or a file in `/etc/syste
 ```bash
 for s in lab-red lab-green lab-blue; do
   echo "== $s: $(systemctl show -P ExecMainStatus $s)"
-  sudo journalctl _SYSTEMD_UNIT=$s.service + UNIT=$s.service -n 14 --no-pager -o cat | grep -Ei 'failed|error|denied' | sort -u
+  sudo journalctl -u $s -n 14 --no-pager -o cat | grep -Ei 'failed|error|denied' | sort -u
 done
 ```
 
@@ -1410,7 +1409,7 @@ One machine already gives you a shell on the real system. On another one, the ke
 | A | systemd runs; one mount failed | None: press Enter | Compare `/etc/fstab` with `lsblk -f`. Has the disk another UUID, or is it gone? | Correct or remove the line, or add `nofail` if the machine may run without the disk; then `findmnt --verify` |
 | B | Everything | `rd.break` | That you are allowed to do this, and that the console works | Remount `/sysroot`, `chroot`, `passwd root`, `touch /.autorelabel` |
 | C | The `initramfs`; it looks for the wrong disk | Press **e** in the GRUB menu and delete the second `root=` | `blkid` shows that the first UUID exists and the second does not. The last `root=` wins | Find the parameter with `grep -r root= /etc/default/grub /etc/default/grub.d`, remove it, run `sudo update-grub`, and look at the `linux` line in `/boot/grub/grub.cfg` |
-| D | Everything, up to the login prompt | `systemd.unit=rescue.target` | `ls -lt /etc/systemd/system` shows what is new there, and `journalctl -b -1 -u NAME` shows what that unit did in the last boot. The end of the whole log only shows the shutdown | `systemctl disable` the unit that you found, and then repair it |
+| D | Everything, up to the login prompt | `systemd.unit=rescue.target` | `ls -lt /etc/systemd/system` shows what is new there. Compare the end of that unit, `journalctl -b -1 -u NAME`, with the moment of the restart, `journalctl -b -1 \| grep 'will reboot'` | `systemctl disable` the unit that you found, and then repair it |
 
 Other ways can be right too, for example `systemd.unit=emergency.target` for D. The proof is the same for all four: a normal boot without a change in the GRUB menu, after which `systemctl is-active "$(systemctl get-default)"` prints `active`.
 
@@ -1474,7 +1473,7 @@ The packages `python3`, `psmisc`, and `curl` stay, if they were not installed be
 - [`systemd.unit(5)`](https://man7.org/linux/man-pages/man5/systemd.unit.5.html), [`systemd.service(5)`](https://man7.org/linux/man-pages/man5/systemd.service.5.html), and [`systemd.syntax(7)`](https://man7.org/linux/man-pages/man7/systemd.syntax.7.html)
 - [`systemd.exec(5)`: users, sandboxing, exit statuses](https://man7.org/linux/man-pages/man5/systemd.exec.5.html), [`systemd.kill(5)`](https://man7.org/linux/man-pages/man5/systemd.kill.5.html), and [`systemd.resource-control(5)`](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html)
 - [`systemd.special(7)`: rescue, emergency, and network targets](https://man7.org/linux/man-pages/man7/systemd.special.7.html)
-- [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html), [`journalctl(1)`](https://man7.org/linux/man-pages/man1/journalctl.1.html), and [`systemd.journal-fields(7)`](https://man7.org/linux/man-pages/man7/systemd.journal-fields.7.html)
+- [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html), [`journalctl(1)`](https://man7.org/linux/man-pages/man1/journalctl.1.html), and [`systemd-analyze(1)`](https://man7.org/linux/man-pages/man1/systemd-analyze.1.html)
 - [`kernel-command-line(7)`](https://man7.org/linux/man-pages/man7/kernel-command-line.7.html) and [`dracut.cmdline(7)`: `rd.break`](https://man7.org/linux/man-pages/man7/dracut.cmdline.7.html)
 - [Ubuntu: `initramfs-tools(7)`: `break=`](https://manpages.ubuntu.com/manpages/noble/en/man7/initramfs-tools.7.html)
 - [Ubuntu: `update-grub(8)`](https://manpages.ubuntu.com/manpages/noble/en/man8/update-grub.8.html)
