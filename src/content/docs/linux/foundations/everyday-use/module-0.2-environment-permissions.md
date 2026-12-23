@@ -958,7 +958,9 @@ if grep -q '^# <<< kubedojo lab <<<$' ~/.bashrc; then
 fi
 ```
 
-The first `if` deletes the project only if you created it in Task 3. Its `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot empty a directory without `x`. The `sed` command deletes the lines from the first marker to the second. Without the second marker it would delete everything down to the end of the file, so the `if` checks for that marker first. If yours is missing, remove the lines in an editor.
+The first `if` deletes the project only if you created it in Task 3. Its `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot empty a directory without `x`. If the directory is still there afterwards, it has no marker: look at what it contains, and delete it yourself only if you need nothing in it.
+
+The `sed` command deletes the lines from the first marker to the second. Without the second marker it would delete everything down to the end of the file, so the `if` checks for that marker first. If yours is missing, remove the lines in an editor.
 
 Then open a new terminal, which starts without the changed `PATH` and the exported variables.
 
