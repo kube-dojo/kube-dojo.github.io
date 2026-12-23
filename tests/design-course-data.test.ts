@@ -90,12 +90,13 @@ describe('the course on this site', () => {
   it.each(languages)('%s: every lesson is listed once, in the order of the site navigation (defect class: a lost lesson, or a next part that is not next)', (language) => {
     const parts = partsIn(language);
     expect(parts.flatMap(keys).toSorted()).toEqual(lessons[language].map(({ id }) => id).toSorted());
-    const place = (key: string) => navigation[language].indexOf(key);
+    // A lesson that the navigation leaves out comes after the others.
+    const place = (key: string) => (navigation[language].includes(key) ? navigation[language].indexOf(key) : Infinity);
     for (const part of parts) {
-      const listed = keys(part).map(place).filter((index) => index >= 0);
-      expect(listed, part[1]).toEqual(listed.toSorted((a, b) => a - b));
+      const places = keys(part).map(place);
+      expect(places, part[1]).toEqual(places.toSorted((a, b) => (a < b ? -1 : 1)));
     }
-    const first = parts.map((part) => Math.min(...keys(part).map(place).filter((index) => index >= 0)));
+    const first = parts.map((part) => Math.min(...keys(part).map(place)));
     expect(first).toEqual(first.toSorted((a, b) => (a < b ? -1 : 1)));
     const listed = parts.filter((_, index) => Number.isFinite(first[index])).map((part) => part[1]);
     expect(parts.map((part) => part[4]?.[0])).toEqual(parts.map((part) => (listed.includes(part[1]) ? listed[listed.indexOf(part[1]) + 1] : undefined)));
@@ -171,6 +172,8 @@ describe('a part file, version 1', () => {
       ['ai/x/module-1-big/a', '', 'a', 'x-a', '20 min', 0], ['ai/x/module-1-big/b', '', 'b', '', '', 0],
     ]]]]);
     expect(course.labsOf(part)).toEqual([['ai/x/module-1-big/a', 'x-a', '20 min']]);
+    const untranslated = all.filter((route) => route !== translated).concat(fallback(english[1]));
+    expect(course.buildParts(untranslated, [], 'uk', splits)[0][5][0].slice(5)).toEqual([4, ['legacy', expect.any(Array)]]);
     const [ukrainian] = course.buildParts(all, [], 'uk', splits);
     expect(ukrainian[5][0][6]).toEqual(['whole-module', [
       ['uk/ai/x/module-1-big/a', '', 'a', 'x-a', '20 min', 4], ['uk/ai/x/module-1-big/b', '', 'b', '', '', 4],
