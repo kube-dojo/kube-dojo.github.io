@@ -87,9 +87,11 @@ On Linux, kube-proxy has three modes. The Kubernetes documentation describes the
 | `nftables` | The kernel's nftables API: an `ip kube-proxy` table (and `ip6 kube-proxy` for IPv6), with a `service-ips` map from address, protocol and port to each Service's chain | Needs kernel 5.13 or later; the documentation calls the nftables API the successor to iptables and notes behaviour differences, such as accepting NodePort traffic only on the node's primary addresses by default (`--nodeport-addresses primary`) |
 | `ipvs` | The kernel's IP Virtual Server load balancer; kube-proxy binds each ClusterIP to a dummy interface, `kube-ipvs0`, so finding the address there is normal in this mode | Deprecated since Kubernetes 1.35; the documentation says it will be disabled by default from 1.40 and removed in 1.43 <!-- exam-version-literal: historical 1.35 1.40 1.43 --> |
 
-The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts, so restart its Pods after a change. At start, kube-proxy also removes the rules of modes it is not running: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in an iptables-based mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
+The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts. **Lesson advice.** Restart its Pods after a change.
 
-Each mode has its own evidence. A Service with several ports has several chains in `iptables` mode, so match the port before you read a counter:
+At start, kube-proxy also removes the rules of modes it is not running: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in an iptables-based mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
+
+Each mode has its own evidence. A Service with several ports has several chains in `iptables` mode. **Lesson advice.** Match the port before you read a counter:
 
 ```bash
 # iptables mode: the Service's chain, with per-rule packet counters
@@ -122,7 +124,7 @@ Rehearse the way back on a test cluster before you need it. `helm rollback` retu
 
 - **Stay with kube-proxy in `iptables` mode** when it works for you. It is the default on Linux. The Kubernetes page says that the faster packet path of `nftables` becomes noticeable only with tens of thousands of Services.
 - **Move to `nftables` mode** when endpoint changes reach the rules too slowly on a large cluster: the page describes it as faster and more efficient at processing them. Check first that every node has kernel 5.13 or later, that no firewall needs the accept rules which only the `iptables` mode adds for NodePorts, and that your network plugin supports the mode.
-- **Let Cilium replace kube-proxy** when Cilium is already your network plugin and you want what the replacement adds, such as DSR. The price is a new owner: `cilium-dbg` takes the place of the rule listings, and Service traffic depends on the agent's configuration.
+- **Let Cilium replace kube-proxy** when Cilium is already your network plugin and you want what the replacement adds, such as DSR (direct server return, explained below). The price is a new owner: `cilium-dbg` takes the place of the rule listings, and Service traffic depends on the agent's configuration.
 
 Read the replacement's state from the agent:
 
@@ -132,7 +134,7 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg service list
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf lb list        # the same table, as eBPF maps
 ```
 
-`cilium-dbg status --verbose` prints a `KubeProxyReplacement Details` block: the status, whether socket LB is enabled, the NodePort mode (`SNAT` by default) and which Service types the agent handles. With the replacement off, the lab's agent lists only `ClusterIP: Enabled`; with it on, every type is enabled. `ds/cilium` picks one agent; when the question is about one node, select the agent on that node, as the lab does.
+`cilium-dbg status --verbose` prints a `KubeProxyReplacement Details` block: the status, whether socket LB is enabled, the NodePort mode (`SNAT` by default) and which Service types the agent handles. With the replacement off, the lab's agent lists only `ClusterIP: Enabled`; with it on, every type is enabled. `ds/cilium` picks one agent. **Lesson advice.** When the question is about one node, select the agent on that node, as the lab does.
 
 ### Source addresses: SNAT, DSR and externalTrafficPolicy
 
@@ -141,7 +143,7 @@ When a request arrives at a NodePort or LoadBalancer address on one node and its
 - **`externalTrafficPolicy: Local`** sends external traffic only to endpoints on the node that received it, so no forwarding and no source rewrite happens. A node without a local endpoint does not forward the traffic. For `LoadBalancer` Services with this policy, Kubernetes allocates a `healthCheckNodePort`. kube-proxy answers it with HTTP 200 while it is healthy and the node has a *ready* local endpoint, and with 503 otherwise. So during a drain, a node whose last local endpoint is terminating already answers 503 while that endpoint still serves: the load balancer can stop sending new clients there before the endpoint is gone. How soon it does depends on how often it polls. In the lab, Cilium answered 200 on the node with a ready endpoint and 503 on the node without one. An external load balancer that polls the port can leave out the nodes that fail the check.
 - **DSR (direct server return)**, Cilium's `loadBalancer.mode=dsr`, forwards the request with the original client address and lets the backend's node reply to the client directly. The Cilium documentation lists the client source address preservation as an advantage and states the cost: the IP-option and IPIP dispatch methods need native routing and do not work in encapsulation mode, IPIP also needs the Service's port to equal the backend's port, and the Geneve dispatch works with native routing or Geneve tunnelling, not with VXLAN. A `hybrid` mode uses DSR for TCP and SNAT for UDP.
 
-The lab runs Cilium in its default VXLAN tunnel mode, so it does not enable DSR. Know which knob preserves the source address, and what each requires.
+The lab runs Cilium in its default VXLAN tunnel mode, so it does not enable DSR. **Lesson advice.** Know which knob preserves the source address, and what each requires.
 
 ### Troubleshooting Service traffic
 
@@ -221,7 +223,7 @@ corp.example:53 {
 
 The `reload` plugin checks the Corefile every 30 seconds, with up to 15 seconds of jitter, and applies a changed file without a restart. Before that, the kubelet has to update the ConfigMap's file inside each CoreDNS Pod, which takes its own time; the Kubernetes page says to allow two minutes.
 
-Each CoreDNS replica reloads on its own schedule. While one has the new Corefile and another has the old one, the Service spreads queries across both, and answers can disagree. Prove a change from each replica's log, not from one lucky query. Each successful reload logs `Reloading` and then `Reloading complete`.
+Each CoreDNS replica reloads on its own schedule. While one has the new Corefile and another has the old one, the Service spreads queries across both, and answers can disagree. Each successful reload logs `Reloading` and then `Reloading complete`. **Lesson advice.** Prove a change from each replica's log, not from one lucky query.
 
 ### A Corefile that does not parse
 
@@ -353,7 +355,7 @@ spec:
     name: catalog                # omit to allow every Service in shop
 ```
 
-`ReferenceGrant` was promoted to `v1` in Gateway API v1.5, so an older installation does not serve that version. Check what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io` before you write the manifest.
+`ReferenceGrant` was promoted to `v1` in Gateway API v1.5, so an older installation does not serve that version. **Lesson advice.** Check what the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io` before you write the manifest.
 
 > **Pause and predict:** a listener allows a route's namespace, the route names a Service in a third namespace, and no grant exists. Does the route attach to its Gateway? What does a client receive?
 
@@ -388,7 +390,7 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 
 ## Version Snapshot
 
-> **Landscape snapshot — as of 2026-12, checked 2026-12-22. Verify against each project's release page and compatibility list before relying on specifics.**
+> **Landscape snapshot — as of 2026-12.** **Lesson advice.** These versions change fast, so check each project's own documentation before you rely on them.
 >
 > | Component | Version in the lab | Note |
 > |---|---|---|
@@ -405,7 +407,7 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 
 ## Common Mistakes
 
-| Mistake | Why it happens | Fix |
+| Mistake | Why it happens | Lesson advice: the fix |
 |---|---|---|
 | Reading kube-proxy's rules to debug a Service on a Cilium cluster | kube-proxy is running and its rules exist | Check `cilium-dbg status` first: even with `kubeProxyReplacement=false`, Cilium translates the Pods' ClusterIP traffic before netfilter |
 | Editing the kube-proxy ConfigMap and expecting a new mode | The ConfigMap looks like live configuration | Restart the kube-proxy DaemonSet, then confirm `Using nftables Proxier` (or the mode you chose) in its log |
@@ -432,7 +434,7 @@ It is wrong. With the replacement off, Cilium still load-balances ClusterIP traf
 <details>
 <summary>2. A task asks you to move a kubeadm cluster's kube-proxy from iptables to nftables mode. You change <code>mode</code> in the <code>kube-proxy</code> ConfigMap. Ten minutes later, <code>iptables-save -t nat</code> still shows every <code>KUBE-SVC-*</code> chain. What did you miss, and how do you prove the switch?</summary>
 
-kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode: `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
+kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode: `kubectl -n kube-system rollout restart daemonset/kube-proxy`. **Lesson advice.** Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
 
 </details>
 
@@ -453,14 +455,14 @@ With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCh
 <details>
 <summary>5. After adding a <code>hosts</code> entry to the Corefile, <code>dig legacy.lab.internal</code> answers correctly twice in a row, but an application on another Pod still cannot resolve the name a minute later. What is the likely cause, and what proves it?</summary>
 
-The two CoreDNS replicas reload independently: one has the new Corefile, the other does not yet, because the kubelet updates each Pod's copy of the ConfigMap on its own schedule and `reload` checks every 30 seconds with jitter. The two `dig` queries happened to reach the updated replica. Prove it from every replica's log (`Reloading complete` once per Pod), or query each CoreDNS Pod's IP with `dig @<pod-ip>`. Wait for all replicas before you call the change done.
+The two CoreDNS replicas reload independently: one has the new Corefile, the other does not yet, because the kubelet updates each Pod's copy of the ConfigMap on its own schedule and `reload` checks every 30 seconds with jitter. The two `dig` queries happened to reach the updated replica. **Lesson advice.** Prove it from every replica's log (`Reloading complete` once per Pod), or query each CoreDNS Pod's IP with `dig @<pod-ip>`. Wait for all replicas before you call the change done.
 
 </details>
 
 <details>
 <summary>6. You applied a Corefile edit and DNS still works, but one CoreDNS Pod logs <code>Corefile changed but reload failed: ... Unknown directive</code>. Nothing is broken. Should you leave it until later?</summary>
 
-No. `reload` kept the old configuration, so DNS works now, but the ConfigMap holds a file that does not parse. The next CoreDNS Pod that starts, after a node drain, a rollout or an eviction, reads that file and exits, so DNS capacity drops one replica at a time. Restore the previous Corefile now, wait until each replica that logged the failure also logs `Reloading complete`, and validate the intended edit in a throwaway Pod running the cluster's CoreDNS image before you apply it again.
+No. `reload` kept the old configuration, so DNS works now, but the ConfigMap holds a file that does not parse. The next CoreDNS Pod that starts, after a node drain, a rollout or an eviction, reads that file and exits, so DNS capacity drops one replica at a time. **Lesson advice.** Restore the previous Corefile now, wait until each replica that logged the failure also logs `Reloading complete`, and validate the intended edit in a throwaway Pod running the cluster's CoreDNS image before you apply it again.
 
 </details>
 
@@ -476,7 +478,7 @@ The second Pod's container is not ready, so it shows `ContainersReady=False` and
 <details>
 <summary>8. An <code>HTTPRoute</code> in namespace <code>net-lab</code> sends <code>/shop</code> to Service <code>catalog</code> in namespace <code>shop</code>. The route shows <code>Accepted=True</code>, yet <code>/shop</code> requests through the Gateway return 500 while <code>/</code> works. What do you read before you change anything? If it says <code>RefNotPermitted</code>, what is the fix, and where does it go?</summary>
 
-Read the `ResolvedRefs` condition and its reason for this Gateway, and check that its `observedGeneration` is current. A 500 alone does not name the cause: a wrong Service name (`BackendNotFound`) or an unsupported kind (`InvalidKind`) makes the backend invalid too, and a grant would fix neither. With `RefNotPermitted`, the route attached, but its cross-namespace backend reference is not permitted. Create a `ReferenceGrant` in the `shop` namespace, from `HTTPRoute` in `net-lab` to `Service` (optionally named `catalog`). The grant lives with the target because the target's owner decides who may reference it. Check which API version the cluster serves first: `ReferenceGrant` has a `v1` only since Gateway API v1.5.
+**Lesson advice.** Read the `ResolvedRefs` condition and its reason for this Gateway, and check that its `observedGeneration` is current. A 500 alone does not name the cause: a wrong Service name (`BackendNotFound`) or an unsupported kind (`InvalidKind`) makes the backend invalid too, and a grant would fix neither. With `RefNotPermitted`, the route attached, but its cross-namespace backend reference is not permitted. The grant lives with the target because the target's owner decides who may reference it. `ReferenceGrant` has a `v1` only since Gateway API v1.5. **Lesson advice.** Check which API version the cluster serves. Then create a `ReferenceGrant` in the `shop` namespace, from `HTTPRoute` in `net-lab` to `Service` (optionally named `catalog`).
 
 </details>
 
@@ -772,7 +774,7 @@ Each node lists `table ip kube-proxy` and, on the hosted runner, `table ip6 kube
 
 The block does not rely on the rollout alone: the loop checks up to 30 times on each node until the Service is in the table's map, and the block then waits five seconds more for the `ip6` table.
 
-The restart made the change, not the ConfigMap edit alone. If the check still counts `KUBE-SVC` chains or finds no `kube-proxy` table, look in this order: the mode stored in the ConfigMap, the age of the kube-proxy Pods, and their logs. Zero chains is evidence that kube-proxy's cleanup at start worked.
+The restart made the change, not the ConfigMap edit alone. **Lesson advice.** If the check still counts `KUBE-SVC` chains or finds no `kube-proxy` table, look in this order: the mode stored in the ConfigMap, the age of the kube-proxy Pods, and their logs. Zero chains is evidence that kube-proxy's cleanup at start worked.
 
 </details>
 
@@ -1165,9 +1167,9 @@ The change can take about two minutes to take effect. Then each CoreDNS Pod repo
 
 The loop asks up to 20 times because a loaded configuration does not mean that every name answers: a reload starts the plugins again, and the CoreDNS documentation says that the starting `kubernetes` plugin delays serving for up to 5 seconds by default while it synchronizes with the API server, and that records it has not synchronized get `SERVFAIL`.
 
-If Service names still fail after that and `dig` reports `status: SERVFAIL`, look at your `hosts` block first. Without `fallthrough`, its zone is the server block's `.`, which is every name, so it answers for names it does not know instead of passing them on. If the block has `fallthrough`, read the CoreDNS log: the `kubernetes` plugin also answers `SERVFAIL` while it cannot read Services from the API server.
+**Lesson advice.** If Service names still fail after that and `dig` reports `status: SERVFAIL`, look at your `hosts` block first. Without `fallthrough`, its zone is the server block's `.`, which is every name, so it answers for names it does not know instead of passing them on. If the block has `fallthrough`, read the CoreDNS log: the `kubernetes` plugin also answers `SERVFAIL` while it cannot read Services from the API server.
 
-If a replica never reports the reload, read its log. A `reload failed` line means that CoreDNS could not restart with your file, and it gives the reason; [A Corefile that does not parse](#a-corefile-that-does-not-parse) covers a file with an error. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that already started with the new file logs no reload.
+**Lesson advice.** If a replica never reports the reload, read its log. A `reload failed` line means that CoreDNS could not restart with your file, and it gives the reason; [A Corefile that does not parse](#a-corefile-that-does-not-parse) covers a file with an error. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that already started with the new file logs no reload.
 
 </details>
 
@@ -1494,7 +1496,7 @@ Three endpoints, in two steps. The deleted Pod is `ready=false serving=true term
 
 `serving` follows the Pod's `Ready` condition and `ready` adds "not terminating", so the gate held both at `false` until you set it, and deletion moved only `ready` and `terminating`. The draining Pod stayed `serving=true` because the Pod was still `Ready`; with another ready endpoint left, the proxy stopped choosing it because it was terminating, which is the point of a drain. With no ready endpoint left in `zone-b`, Cilium sent the client to `zone-a`. `trafficDistribution` is a preference, not a rule. The replacement Pod will wait at `0/1` gates until something sets its condition, as a real readiness-gate controller would.
 
-To repeat the test, wait until `svclab get pods -l app=avail` no longer lists the deleted Pod. Then set the gate on the replacement Pod as in step 2, run that step's check block again, and start this step again.
+**Lesson advice.** To repeat the test, wait until `svclab get pods -l app=avail` no longer lists the deleted Pod. Then set the gate on the replacement Pod as in step 2, run that step's check block again, and start this step again.
 
 </details>
 
@@ -1607,7 +1609,7 @@ svclab_weights() {  # usage: svclab_weights: print each rule's path matches and 
 for svclab_try in $(seq 1 30); do svclab_route | grep -q '^Accepted=' && break; sleep 2; done; svclab_route
 ```
 
-The class must report `condition met` for `Accepted`, and the Gateway for `Programmed`, with an `ADDRESS` from the lab pool. The parent is `lab-gw`, both of its conditions are `False`, and their `observed` number equals the route's `generation`, so they describe your last edit. Make that comparison in every status you read below.
+The class must report `condition met` for `Accepted`, and the Gateway for `Programmed`, with an `ADDRESS` from the lab pool. The parent is `lab-gw`, both of its conditions are `False`, and their `observed` number equals the route's `generation`, so they describe your last edit. **Lesson advice.** Make that comparison in every status you read below.
 
 **Step 2. Goal:** read the two reasons. For each one, say what is missing, in which namespace, and who would own the fix. Then fix only the condition that stops the route from attaching.
 
@@ -1700,7 +1702,7 @@ echo "other host -> $(svclab exec client -- curl -s -o /dev/null -w '%{http_code
 
 `Accepted=True Accepted` and `ResolvedRefs=True ResolvedRefs`, and `/shop/hostname -> 200`. `/shop/hostname` returns a `catalog-...` Pod name: the rewrite turned `/shop/hostname` into `/hostname` before `catalog` saw it. `/shop/header?key=X-Lab-Route` returns `shop`, the header the filter added. `/hostname` still returns a `web-...` Pod name, and a request for `other.lab.example` gets `404`, because no route claims that host name.
 
-Two different consents were missing, and the status said which. The listener's `allowedRoutes` decides whether a route may attach (`Accepted`); a `ReferenceGrant` in the target namespace decides whether a route may use a Service there (`ResolvedRefs`). On another cluster the controller and the class name can differ, so read `kubectl get gatewayclass` first; the kinds, conditions and reasons are part of the API.
+Two different consents were missing, and the status said which. The listener's `allowedRoutes` decides whether a route may attach (`Accepted`); a `ReferenceGrant` in the target namespace decides whether a route may use a Service there (`ResolvedRefs`). On another cluster the controller and the class name can differ; the kinds, conditions and reasons are part of the API. **Lesson advice.** On such a cluster, read `kubectl get gatewayclass` first.
 
 </details>
 
@@ -1746,11 +1748,11 @@ svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example'
 <details>
 <summary>What the check should show, and the three answers</summary>
 
-Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that got no answer. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
+Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that no Pod answered. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
 
 The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. That is worth knowing before you write a grant. `ResolvedRefs` would report a missing one.
 
-If the proxy chooses for each request on its own, 100 requests will rarely give exactly 10. A count from about 4 to 16 is then ordinary; 0 or 50 is not. To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
+If the proxy chooses for each request on its own, 100 requests will rarely give exactly 10. A count from about 4 to 16 is then ordinary; 0 or 50 is not. **Lesson advice.** To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
 
 </details>
 
@@ -1763,7 +1765,7 @@ On a two-node cluster that runs kube-proxy, a `LoadBalancer` Service with `exter
 <details>
 <summary>Check your answers</summary>
 
-Before: both nodes answer 200, because each has a ready local endpoint. During: node A still answers 200, and node B answers 503, because the check counts only ready endpoints and a terminating one is not ready. A connection that reaches node B is served all the same: with no ready local endpoint left, kube-proxy falls back to the local endpoint that is terminating but still serving. That overlap is the point of the drain. A load balancer that polls often enough sees the 503 and moves new clients to node A before the Pod is gone. After: node B still answers 503 and has no endpoint, so it drops what still arrives. To test this, read the port with `kubectl get service <name> -o jsonpath='{.spec.healthCheckNodePort}'` and request it with `curl` on both nodes' addresses while you scale.
+Before: both nodes answer 200, because each has a ready local endpoint. During: node A still answers 200, and node B answers 503, because the check counts only ready endpoints and a terminating one is not ready. A connection that reaches node B is served all the same: with no ready local endpoint left, kube-proxy falls back to the local endpoint that is terminating but still serving. That overlap is the point of the drain. A load balancer that polls often enough sees the 503 and moves new clients to node A before the Pod is gone. After: node B still answers 503 and has no endpoint, so it drops what still arrives. **Lesson advice.** To test this, read the port with `kubectl get service <name> -o jsonpath='{.spec.healthCheckNodePort}'` and request it with `curl` on both nodes' addresses while you scale.
 
 </details>
 
