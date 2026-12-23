@@ -8,7 +8,7 @@
 | Questions | 4 | 19 (4 kept, 15 new) |
 | Outcome 3, permissions | directories only | whose set applies, folders, looking at an entry, tracing a refusal |
 
-One new unit a day, with the reviews that are due, stays inside the present 5-minute session. The claim IDs name accepted
+Do due reviews first. Start a new unit only if enough time remains in the five-minute session. The claim IDs name accepted
 claims of the lesson to build on. The claim map per question, the source links and the new unit ids belong to the pack PR.
 
 ## 1. A Path That Works From Anywhere (kept, question added)

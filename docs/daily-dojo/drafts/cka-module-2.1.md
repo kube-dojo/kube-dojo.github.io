@@ -389,11 +389,11 @@ Outcome: design multi-container Pods. Lesson section: Multi-Container Pods, Init
 
 Unit `cka-2-1-r2-init-and-sidecar` keeps its idea, example and first question as they are: How do you run a one-time download and a proxy that stays?
 
-**Question 2.** An init container waits until the database answers. By mistake it has `restartPolicy: Always`. It has no probes. What does the application do?
+**Question 2.** A Pod has one init container. Its process waits for the database to answer. The container has `restartPolicy: Always`, with no startup probe or `postStart` hook. Once that process is running, what can the application do?
 
 - It waits for the database, because init containers go first.<br>Only regular init containers must finish first. `Always` turns this one into a native sidecar.
 - It does not start, because the init container does not finish.<br>That would be true for a regular init container. A sidecar only has to be started.
-- **Right:** It starts without waiting until the database has answered.<br>With `Always` the container is a native sidecar. Without a startup probe it counts as started when its process runs, and then the application follows.
+- **Right:** It can start while the sidecar is still waiting for the database.<br>With `Always` the init container is a native sidecar. In this example the running process is enough for the kubelet to mark it started and start the application.
 
 ### 6. When the Setup Step Fails (new)
 
