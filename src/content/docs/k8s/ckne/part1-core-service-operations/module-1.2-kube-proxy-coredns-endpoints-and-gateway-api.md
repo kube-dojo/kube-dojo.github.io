@@ -697,7 +697,7 @@ docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 
 Expected results: `answered from the node: 5 of 5`. The `KUBE-SVC-*` chain's endpoint rules now count 5 packets between them, one per new connection. The chain's `KUBE-MARK-MASQ` rule counts 5 too: the node's own address is outside the cluster's Pod range (`! -s 10.244.0.0/16`), so kube-proxy marks those connections for source NAT. `conntrack` shows 5 entries whose original destination is the ClusterIP and whose reply source is a `web` Pod's address.
 
-The counters show that the node's own connections went through kube-proxy's chain. The NAT table is consulted for the first packet of a new connection, so five requests count as five packets. On the exam, run the same reads on the node over SSH.
+The counters show that the node's own connections went through kube-proxy's chain. The NAT table is consulted for the first packet of a new connection, so five requests count as five packets. On the exam, you reach a host with `ssh`, not with `docker exec`. The published curriculum names `iptables` among its Linux tools, but not `conntrack`.
 
 </details>
 
