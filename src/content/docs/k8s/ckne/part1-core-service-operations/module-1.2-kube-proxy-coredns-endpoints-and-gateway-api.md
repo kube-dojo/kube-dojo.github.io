@@ -446,7 +446,7 @@ Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP unti
 <details>
 <summary>4. A <code>LoadBalancer</code> Service uses <code>externalTrafficPolicy: Local</code> and has one backend Pod. The cloud load balancer marks one of three nodes healthy. A developer wants all three healthy "for redundancy" and proposes switching to <code>Cluster</code>. What does each choice cost?</summary>
 
-With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so a load balancer that checks the port uses the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, any healthy node can accept the traffic and forward it to the one backend, so the load balancer can use all three, but in Cilium's default SNAT mode the extra hop hides the client's address from the backend (in the lab, the backend saw an address that was neither the client's nor the one the client called). Redundancy comes from more replicas spread across nodes, not from the policy. If the source address must survive cross-node forwarding, Cilium's DSR mode is the other option, with its routing requirements.
+With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so a load balancer that checks the port uses the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, any healthy node can accept the traffic and forward it to the one backend, so the load balancer can use all three, but in Cilium's default SNAT mode the extra hop hides the client's address from the backend (in the lab, the backend saw an address that was neither the client's nor the one the client called). Redundancy comes from more replicas spread across nodes, not from the policy. Cilium's DSR mode also keeps the source address when a node forwards the request to another, with its routing requirements.
 
 </details>
 
@@ -649,14 +649,14 @@ The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and th
 <details>
 <summary>Hint 1: what to compare</summary>
 
-There are two candidates on this node, kube-proxy and the Cilium agent, and each leaves traces of its own. A rule that exists does not show that it was used; a counter that moved during your requests does. Think about which of the two sees a Pod's packet first.
+There are two candidates on this node, kube-proxy and the Cilium agent, and each leaves traces of its own. A rule that exists does not show that it was used; a counter that moved during your requests does. Only one of the two sees a Pod's packet first.
 
 </details>
 
 <details>
 <summary>Hint 2: where to look</summary>
 
-For kube-proxy: the chain in `$svclab_chain`, in the NAT table, and netfilter's connection tracking for the ClusterIP. For Cilium: the agent's status, its service list and its own connection-tracking table. [kube-proxy's modes](#kube-proxys-modes) and [Cilium with and without kube-proxy replacement](#cilium-with-and-without-kube-proxy-replacement) show the commands, except the one for the last table: `cilium-dbg bpf ct list global`. The first kind runs on the node (`docker exec "$SVCLAB_WORKER" ...`), the second inside the agent (`svclab -n kube-system exec "$SVCLAB_AGENT" -c cilium-agent -- ...`).
+kube-proxy leaves its traces in the chain in `$svclab_chain`, in the NAT table, and in netfilter's connection tracking for the ClusterIP. Cilium leaves its own in the agent's status, its service list and its own connection-tracking table. [kube-proxy's modes](#kube-proxys-modes) and [Cilium with and without kube-proxy replacement](#cilium-with-and-without-kube-proxy-replacement) show the commands, except the one for the last table: `cilium-dbg bpf ct list global`. The first kind runs on the node (`docker exec "$SVCLAB_WORKER" ...`), the second inside the agent (`svclab -n kube-system exec "$SVCLAB_AGENT" -c cilium-agent -- ...`).
 
 </details>
 
@@ -715,7 +715,7 @@ The mode is one field in kube-proxy's configuration file. Changing the file is h
 <details>
 <summary>Hint 2: the objects to touch</summary>
 
-The file lives in the `kube-proxy` ConfigMap in `kube-system`, and the Pods that read it belong to the `kube-proxy` DaemonSet. Change `mode: iptables`, restart the DaemonSet and wait for its rollout. `uname -r` on a node prints the kernel release.
+The file lives in the `kube-proxy` ConfigMap in `kube-system`, and the Pods that read it belong to the `kube-proxy` DaemonSet. The switch is complete when `mode` says `nftables` and the DaemonSet's restart has rolled out. `uname -r` on a node prints the kernel release.
 
 </details>
 
@@ -730,7 +730,7 @@ svclab -n kube-system rollout restart daemonset/kube-proxy
 svclab -n kube-system rollout status daemonset/kube-proxy --timeout=180s
 ```
 
-The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. By hand, you would edit the ConfigMap with `svclab -n kube-system edit configmap kube-proxy` instead of `sed`.
+The kernel release must be 5.13 or later (kind nodes share the kernel of the machine that runs Docker). Then the block prints `configmap/kube-proxy replaced` and `mode: nftables`, and the rollout completes. `svclab -n kube-system edit configmap kube-proxy` makes the same change by hand, without `sed`.
 
 </details>
 
@@ -792,7 +792,7 @@ The restart made the change, not the ConfigMap edit alone. **Lesson advice.** If
 <details>
 <summary>Hint 2: the values</summary>
 
-`svclab_helm upgrade` needs `--version 1.20.6` and `--reuse-values`, and four settings: the replacement itself, the API server's address and port, and the topology option. On this cluster the API server answers on port 6443 of the control-plane node, whose name is in `$SVCLAB_CP`. `nft delete table <family> kube-proxy` removes a table on a node.
+`svclab_helm upgrade` needs `--version 1.20.6`, `--reuse-values`, which keeps the values of the last release, and four settings: the replacement itself, the API server's address and port, and the topology option. On this cluster the API server answers on port 6443 of the control-plane node, whose name is in `$SVCLAB_CP`. `nft delete table <family> kube-proxy` removes a table on a node.
 
 </details>
 
@@ -820,7 +820,7 @@ svclab -n kube-system rollout status daemonset/cilium --timeout=300s
 svclab -n kube-system rollout status deployment/cilium-operator --timeout=300s
 ```
 
-Both `delete` commands report the object `deleted from kube-system namespace`, and each node reports `deleted table ip kube-proxy` (and `ip6` where that table exists). Helm reports `Release "cilium" has been upgraded`, and both rollouts complete.
+Both `delete` commands report the object `deleted from kube-system namespace`, and each node reports `deleted table ip kube-proxy` (and `ip6` where that table exists). Helm reports `Release "cilium" has been upgraded`, the block then restarts the agent and the operator, and both rollouts complete.
 
 The agent needs an address for the API server that works without kube-proxy, which `k8sServiceHost` gives it here, because the `kubernetes` Service's ClusterIP needs a translator that is not running yet while the agent starts.
 
@@ -847,7 +847,7 @@ done
 <details>
 <summary>What the check should show</summary>
 
-The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries that Task 2's requests from the node left behind. By default, netfilter drops an entry after 120 seconds in `TIME_WAIT`, so there may be none left, and the block then says so. The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. A count that is not `0` means that the migration is not finished, even if the requests succeed.
+The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries that Task 2's requests from the node left behind. By default, netfilter drops an entry after 120 seconds in `TIME_WAIT`, so there may be none left, and the block then says so; it prints the same line if the command fails for another reason. The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. A count that is not `0` means that the migration is not finished, even if the requests succeed.
 
 The empty conntrack result has a different cause than in Task 1: socket-level load balancing picked the backend when the socket connected, so no packet addressed to the ClusterIP reached netfilter.
 
@@ -1023,7 +1023,7 @@ All 12 requests reach the same `web` Pod (`12 web-...`). Session affinity on Cil
 
 ### Task 4: Customize and Roll Back CoreDNS
 
-This block prepares the scene, so run it as it is. It saves the current Corefile, starts a separate CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which checks up to 60 times until each of the cluster's own CoreDNS Pods in `kube-system` has logged a given line since the `coredns` ConfigMap last changed, and fails if one has not or if it finds no Pods.
+This block prepares the scene, so run it as it is. It saves the current Corefile, starts a separate CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which checks up to 60 times until each of the cluster's own CoreDNS Pods in `kube-system` has logged a given line since the `coredns` ConfigMap last changed (the newest time in its `managedFields`, which moves when a manager changes a field that it owns), and fails if one has not or if it finds no Pods.
 
 ```bash
 svclab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.orig" &&
@@ -1132,7 +1132,7 @@ svclab -n kube-system create configmap coredns --from-file=Corefile="${SVCLAB_DI
   svclab -n kube-system apply -f -
 ```
 
-The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. By hand, `svclab -n kube-system edit configmap coredns` replaces the `create --dry-run | apply` step. **Lesson advice.** Keep the saved copy anyway.
+The `diff` shows the five new lines before the `kubernetes` plugin and the new `corp.example:53` block at the end. `apply` prints `configmap/coredns configured`. It also warns that the ConfigMap is missing the `last-applied-configuration` annotation, and says that it will be patched automatically. `svclab -n kube-system edit configmap coredns` makes the same change by hand, without the `create --dry-run | apply` step. **Lesson advice.** Keep the saved copy anyway.
 
 </details>
 
@@ -1187,14 +1187,14 @@ awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*(dns:\/\/)
 <details>
 <summary>Hint 1: what happened to the change</summary>
 
-A name that resolves does not tell you which configuration answered. Read what the `reload` plugin logged, in every replica.
+A name that resolves does not tell you which configuration answered. The log of each replica does: there the `reload` plugin says whether it loaded the new file.
 
 </details>
 
 <details>
 <summary>Hint 2: how to test a Corefile safely</summary>
 
-A CoreDNS Pod that starts with a broken file exits. So start one that nobody depends on: the same image (`$SVCLAB_COREDNS_IMG`), the suspect file (`$SVCLAB_DIR/files/Corefile.broken`) in a ConfigMap of its own, and `restartPolicy: Never`.
+A CoreDNS Pod that starts with a broken file exits. The test is a Pod of its own with the same image (`$SVCLAB_COREDNS_IMG`), the suspect file (`$SVCLAB_DIR/files/Corefile.broken`) in a ConfigMap of its own, and `restartPolicy: Never`: the kubelet does not restart its container, so the Pod ends in `Failed`.
 
 </details>
 
@@ -1283,7 +1283,7 @@ svclab delete configmap corefile-check
 <details>
 <summary>What the check should show</summary>
 
-Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works, so the empty second one means something. The two `delete` commands remove the objects of the throwaway check; they do not remove objects with other names.
+Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works. The two `delete` commands remove the objects of the throwaway check; they do not remove objects with other names.
 
 </details>
 
@@ -1300,7 +1300,7 @@ Each new replica answers with the ClusterIP of `web` for its Service name, and w
 <details>
 <summary>Hint: one field for each requirement</summary>
 
-[Pod Endpoint Availability](#pod-endpoint-availability) explains most of them. In the Pod template: `readinessGates`, `readinessProbe` and `lifecycle.preStop.sleep`. In the Services: `trafficDistribution`, `publishNotReadyAddresses` and `clusterIP: None`. Leave `terminationGracePeriodSeconds` above 20, because the hook uses part of it.
+[Pod Endpoint Availability](#pod-endpoint-availability) explains most of them. In the Pod template: `readinessGates`, `readinessProbe` and `lifecycle.preStop.sleep`. In the Services: `trafficDistribution`, `publishNotReadyAddresses` and `clusterIP: None`. The hook's time counts toward `terminationGracePeriodSeconds`, which is 30 seconds by default.
 
 </details>
 
@@ -1395,7 +1395,7 @@ Both Pods run, one per node, with `0/1` under `READINESS GATES`, and each report
 <details>
 <summary>Hint: where the condition lives</summary>
 
-A gate's condition is in the Pod's `status`, which a plain `kubectl patch pod` cannot change; [Common Mistakes](#common-mistakes) names the flag. Add an entry to `/status/conditions` with a `type`, a `status` and a `reason`.
+A gate's condition is in the Pod's `status`, which a plain `kubectl patch pod` cannot change; [Common Mistakes](#common-mistakes) names the flag. An entry in `/status/conditions` has a `type`, a `status` and, here, a `reason`.
 
 </details>
 
@@ -1490,7 +1490,7 @@ for svclab_try in $(seq 1 30); do svclab_new=$(svclab_slices avail | grep -vE "^
 <details>
 <summary>What the test should show</summary>
 
-Three endpoints, in two steps. The deleted Pod is `ready=false serving=true terminating=true`; the control-plane Pod is `ready=true serving=true terminating=false`; the replacement Pod is `ready=false serving=false`, and the Pod list shows its readiness gate at `0/1`. The first loop checks up to ten times, with a second between checks, that the deleted Pod is listed as terminating and the zone-a Pod is first in the worker's map. All 6 requests reach the zone-a Pod the block named first, in the other zone, although the deleted Pod is still listed as `Terminating`.
+Three endpoints, in two steps. The block deletes the Pod with `--wait=false`, so the command returns while the Pod still terminates. The deleted Pod is `ready=false serving=true terminating=true`; the control-plane Pod is `ready=true serving=true terminating=false`; the replacement Pod is `ready=false serving=false`, and the Pod list shows its readiness gate at `0/1`. The first loop checks up to ten times, with a second between checks, that the deleted Pod is listed as terminating and the zone-a Pod is first in the worker's map. All 6 requests reach the zone-a Pod the block named first, in the other zone, although the deleted Pod is still listed as `Terminating`.
 
 `serving` follows the Pod's `Ready` condition and `ready` adds "not terminating", so the gate held both at `false` until you set it, and deletion moved only `ready` and `terminating`. The draining Pod stayed `serving=true` because the Pod was still `Ready`; with another ready endpoint left, the proxy stopped choosing it because it was terminating, which is the point of a drain. With no ready endpoint left in `zone-b`, Cilium sent the client to `zone-a`. `trafficDistribution` is a preference, not a rule. The replacement Pod will wait at `0/1` gates until something sets its condition, as a real readiness-gate controller would.
 
@@ -1746,7 +1746,7 @@ svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example'
 <details>
 <summary>What the check should show, and the three answers</summary>
 
-Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that brought no name back. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
+Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that brought no name back. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage. The solution finds the rule for `/` by its line number, because `svclab_weights` prints one line for each rule, in the route's order.
 
 The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. `Accepted` would report a missing consent of the listener, and `ResolvedRefs` a missing grant.
 
