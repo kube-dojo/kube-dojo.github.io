@@ -27,3 +27,14 @@ How to read the numbers:
 | Daily Dojo `/daily/` | 63,294 | 0 / 0 / 0 ms | 0 |
 
 The home page draws about 60 frames a second for as long as it is open. The cause is the endless `pulse` animation of the badge in `src/layouts/Homepage.astro`. Card 4 replaces that part of the page, so the preview's home page should reach 0 there.
+
+## Daily Dojo list (#4835)
+
+One file per track in `study-data/daily/`; no page loads it yet, so it adds nothing to a page. The limit is 3,584 bytes for each file. `tests/design-daily-manifest.test.ts` fails above it.
+
+| File | Packs | Units | Size | Room left |
+|---|---:|---:|---:|---:|
+| `daily/k8s.json` | 3 | 20 | 381 | 3,203 |
+| `daily/prerequisites.json` | 43 | 210 | 3,340 | 244 |
+
+A new pack adds roughly 70 to 80 bytes, so the `prerequisites` list has room for about three more.
