@@ -101,14 +101,14 @@ describe('the preview header (#4836)', () => {
     return result;
   }
 
-  it.each([320, 360, 768, 992, 993, 1280, 1440, 1504, 1505, 1920])('shows the links and every setting at %i px, in the bar or in Menu with its button (defect class: a width at which a link or setting is nowhere)', (width) => {
+  it.each([320, 360, 768, 992, 993, 1280, 1440, 1696, 1697, 1920])('shows the links and every setting at %i px, in the bar or in Menu with its button (defect class: a width at which a link or setting is nowhere)', (width) => {
     const { menuButton, bar, menu } = render(width);
     expect(bar.links || (menuButton && menu.links)).toBe(true);
     expect(bar.settings.length ? bar.settings : menuButton && menu.settings).toEqual(SETTINGS);
   });
 
-  it('collapses above the 1,450 px that the full bar needs (defect class: a bar that overflows)', () => {
-    expect(render(1450).bar.links).toBe(false);
+  it('collapses above the 1,516 px that the full bar needs with Arial (defect class: a bar that overflows)', () => {
+    expect(render(1516).bar.links).toBe(false);
     expect(render(1920).bar.links).toBe(true);
   });
 });

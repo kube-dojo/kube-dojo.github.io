@@ -233,3 +233,8 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: commit
         run: node tests/timeline-render-e2e.mjs
+
+      - name: Look, switch and accessibility check on the preview
+        if: github.event_name == 'pull_request'
+        working-directory: commit
+        run: node tests/design-e2e.mjs

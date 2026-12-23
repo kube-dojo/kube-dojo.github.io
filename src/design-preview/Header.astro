@@ -131,11 +131,12 @@ const nav = [...links, ['/k8s/releases/', 'Release Radar']].map(([href, label]) 
   .kd-mobile-nav a { display: flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; font-size: 0.875rem; }
   .kd-menu .kd-settings { flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
 
-  @media (max-width: 94rem) {
+  /* The full bar needs 1,516 px with Arial. Fonts differ, so it gets about a tenth more. */
+  @media (max-width: 106rem) {
     .kd-nav { display: none; }
     .kd-menu-toggle { display: inline-flex; }
   }
-  @media (min-width: 94.01rem) {
+  @media (min-width: 106.01rem) {
     .kd-menu { display: none; }
   }
   @media (max-width: 62rem) {

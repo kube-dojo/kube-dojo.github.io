@@ -111,6 +111,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .content-section table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
     .content-section th { background: var(--soft); color: var(--deep); padding: 0.625rem 1rem; text-align: left; font-weight: 600; font-size: 0.85rem; }
     .content-section td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--divider); }
+    @media (max-width: 30rem) { .content-section :is(th, td) { padding-inline: 0.5rem; } }
     .content-section tr:hover td { background: var(--soft); }
     .content-section hr { border: none; border-top: 1px solid var(--divider); margin: 2rem 0; }
 

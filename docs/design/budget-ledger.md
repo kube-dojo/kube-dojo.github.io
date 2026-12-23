@@ -26,7 +26,7 @@ How to read the numbers:
 | Progress `/progress/` | 268,207 | 0 / 0 / 0 ms | 0 |
 | Daily Dojo `/daily/` | 63,294 | 0 / 0 / 0 ms | 0 |
 
-The home page draws about 60 frames a second for as long as it is open. The cause is the endless `pulse` animation of the badge in `src/layouts/Homepage.astro`. Card 4 replaces that part of the page, so the preview's home page should reach 0 there.
+The home page draws about 60 frames a second for as long as it is open. The cause is the endless `pulse` animation of the badge in `src/layouts/Homepage.astro`. The preview's home page has no such animation since Card 2 and draws no frames.
 
 ## Card 1b, first half (`#4834`): lab counts and part files
 
@@ -75,3 +75,22 @@ The Daily Dojo lists, one file per track in `study-data/daily/` (run [5128655111
 | `daily/prerequisites.json` | 43 | 210 | 3,340 | 3,584 | 244 |
 
 A new pack adds roughly 70 to 80 bytes, so the `prerequisites` list has room for about three more.
+
+## Card 2 (`#4836`): the two looks, the header, the home page and the page list
+
+Added by the preview, everything before included, measured in run [51338958010](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/51338958010) on 23 December 2026 (merge `1d17b962a`, flag off and flag on):
+
+| Page | HTML | CSS | JavaScript | Data | Total | Limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Home | 151 | 489 | 0 | 0 | 640 | 25,600 |
+| Home, Ukrainian | 191 | 489 | 0 | 0 | 680 | 25,600 |
+| Track | 388 | 2,053 | 0 | 0 | 2,441 | 25,600 |
+| Part | 658 | 2,053 | 0 | 0 | 2,711 | 25,600 |
+| Part, Ukrainian | 723 | 2,053 | 0 | 0 | 2,776 | 25,600 |
+| Lesson with a lab | 1,481 | 2,053 | 0 | 0 | 3,534 | 25,600 |
+| Progress | 393 | 2,053 | 0 | 0 | 2,446 | 25,600 |
+| Daily Dojo | 3 | 0 | 0 | 0 | 3 | 25,600 |
+
+The scripts are part of the pages themselves: at most 929 bytes, on a lesson with a lab, against the limit of 15,360 for script and data. The script that sets the look before the first paint has 174 bytes, uncompressed; its limit is 350.
+
+No page does any work while idle. The home page, which draws 600 frames in 10 seconds on the live site, draws none in the preview.
