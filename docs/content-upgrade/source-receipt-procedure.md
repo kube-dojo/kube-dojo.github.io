@@ -214,6 +214,11 @@ cleanup claim select `state` and the verification statement by its
 one-based index in that block. Quote the full verification command and
 explain what its successful execution verifies.
 
+A lab can run a statement that fails on purpose to show an error. You can cite
+its recorded stdout or stderr when its block passed: the harness passes a block
+only if the proof declares the failure under `expect_failures` and the output
+holds the declared text. A verification statement must exit 0.
+
 The ZIP digest checks the download during seeding. The artifact name seals
 the manifest digest and identifies the attempt and job. The manifest binds
 each proof index, and each index binds its statement records. `receipt` and
