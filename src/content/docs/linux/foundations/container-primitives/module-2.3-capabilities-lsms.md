@@ -110,11 +110,11 @@ A process does not simply "have" a capability. It has five sets, and each answer
 |-----|------------------------|-------------------------|
 | Effective | `CapEff` | What does the kernel accept **now**? Every check uses this set. |
 | Permitted | `CapPrm` | What may the process switch on by itself? |
-| Bounding | `CapBnd` | What could it **gain at most** by starting another program? |
+| Bounding | `CapBnd` | Which capabilities can a program file still **add** when the process starts it? |
 | Ambient | `CapAmb` | What does an ordinary program keep when a user other than root starts it? |
 | Inheritable | `CapInh` | What does a program keep if its file asks for it as well? Rarely used on its own. |
 
-For an audit you usually need two of them. `CapEff` tells you what the process can do now. `CapBnd` tells you the worst case.
+For an audit you usually need two of them. `CapEff` tells you what the process can do now. `CapBnd` tells you what it could still get by starting another program. Glance at `CapInh` as well: capabilities in the inheritable set [are not limited by the bounding set](https://man7.org/linux/man-pages/man7/capabilities.7.html). In almost every process it is empty. If it is not, count its capabilities as possible too.
 
 ### Worked Example: Read Your Own Sets
 
@@ -146,13 +146,15 @@ The first mask has all 41 capabilities. The second one has 14, and you will meet
 
 ## How a Program Gets a Capability
 
-Capabilities are recalculated each time a process starts another program with [`execve()`](https://man7.org/linux/man-pages/man7/capabilities.7.html). A new process alone changes nothing, because a child gets a copy of all sets. Three rules cover most cases:
+Capabilities are recalculated each time a process starts another program with [`execve()`](https://man7.org/linux/man-pages/man7/capabilities.7.html). A new process alone changes nothing, because a child gets a copy of all sets. Three rules cover most cases. They assume that the inheritable set is empty:
 
 | Who starts what | What the new program gets |
 |-----------------|---------------------------|
 | UID 0 starts any program | Everything in the bounding set |
 | Another user starts a program whose file has capabilities | The capabilities of the file, as far as the bounding set has them |
 | Another user starts an ordinary program | The ambient set, and nothing else |
+
+With an inheritable set that is not empty, root gets those capabilities in addition, and so does a program whose file asks for them in its own inheritable set.
 
 The last row is the detail from the scenario above. An ordinary user with a full bounding set and an empty ambient set gets nothing. Remember it. It returns in Kubernetes.
 
@@ -178,11 +180,11 @@ ls -l /usr/bin/ping
 A process can give up the possibility of gaining anything. After it sets the flag [`no_new_privs`](https://docs.kernel.org/userspace-api/no_new_privs.html), set-user-ID bits and file capabilities no longer add privileges, in this process and in all its children. The flag cannot be removed again. Compare:
 
 ```bash
-sudo -n id -u
-setpriv --no-new-privs sudo -n id -u
+sudo id -u
+setpriv --no-new-privs sudo id -u
 ```
 
-The first command prints 0, because `sudo` is a set-user-ID program. (If it asks for a password, run `sudo -v` first.) The second one fails, and `sudo` even names the reason: the "no new privileges" flag is set.
+The first command prints 0, because `sudo` is a set-user-ID program. The second one fails before it could ask for a password, and `sudo` even names the reason: the "no new privileges" flag is set.
 
 In Kubernetes this flag is called `allowPrivilegeEscalation: false`. It takes nothing away that the process already has. It closes the way to more.
 
@@ -228,7 +230,15 @@ An application rarely needs these 14. The safer habit is to drop all of them and
 
 ### Worked Example: What Does nginx Really Need?
 
-This example is optional and needs Docker. It uses the official `nginx` image, which starts as root and then switches its worker processes to the user `nginx`. A plausible guess says that a web server needs the capability for port 80 and nothing else:
+This example is optional. It needs a running Docker Engine that your user may control. Check that first:
+
+```bash
+docker version --format '{{.Server.Version}}'
+```
+
+If this prints a version, continue. If it reports `permission denied`, [your user has no access to the Docker daemon](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user). Then write `sudo docker` for `docker` in every command of this example.
+
+The example uses the official `nginx` image, which starts as root and then switches its worker processes to the user `nginx`. A plausible guess says that a web server needs the capability for port 80 and nothing else:
 
 ```bash
 docker run --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE nginx:1.29 nginx -g 'daemon off;' 2>&1 | grep emerg
@@ -243,18 +253,21 @@ nginx: [emerg] chown("/var/cache/nginx/client_temp", 101) failed (1: Operation n
 The message names the operation: `chown`. That is `CAP_CHOWN`. Add it, and the next message names `setgid`, and then `setuid`. The list that works is the result of three observations:
 
 ```bash
-docker run -d --name cap-demo --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29
+CID=$(docker run -d --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29)
+echo "Container: $CID"
 sleep 2
-docker exec cap-demo curl -sI http://127.0.0.1/ | head -n 1
-docker exec cap-demo grep Cap /proc/1/status
+docker exec "$CID" curl -sI http://127.0.0.1/ | head -n 1
+docker exec "$CID" grep Cap /proc/1/status
 ```
+
+The container has no fixed name. `CID` holds its ID, so the commands can only reach the container that you started. If you change to another terminal, set `CID` to the printed ID there.
 
 nginx answers with `HTTP/1.1 200 OK` on port 80, and the capability from the guess is not in the list. Docker starts containers with the kernel setting [`net.ipv4.ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html) at 0, which means that no port in this container is privileged. [This has been the default since Docker 20.10](https://docs.docker.com/engine/release-notes/20.10/), and many instructions on the internet are older than that.
 
-Remove the container:
+Remove the container. You can repeat this command; without an ID it does nothing:
 
 ```bash
-docker rm -f cap-demo
+if [ -n "$CID" ]; then docker rm -f "$CID" && CID=; fi
 ```
 
 There are two lessons. First, measure and do not guess: a guess gave you one capability too many and three too few. Second, ask whether the need itself can go away. All three capabilities serve only the switch from root to another user. An image that starts as an ordinary user and listens on port 8080 needs none of them.
@@ -450,8 +463,8 @@ A loaded profile has a mode:
 
 | Mode | What it does |
 |------|--------------|
-| Enforce | Refuses what is not allowed, and logs it |
-| Complain | Allows it, and logs what it would have refused |
+| Enforce | Refuses what no rule covers, and logs it |
+| Complain | Allows what no rule covers, and logs it. An explicit `deny` rule [still refuses](https://manpages.ubuntu.com/manpages/noble/man8/aa-complain.8.html) |
 | Unconfined | No restriction |
 
 Complain mode is the way to a working profile. Run the application through its normal work, its start and its shutdown, read the log, add the rules that are justified, and then enforce. Task 4 does this on a small scale.
@@ -490,7 +503,7 @@ graph TD
         App --> Filter["Seccomp BPF Filter<br/>Is the system call 'mkdirat' allowed?<br/>→ Check profile rules"]
         Filter -- "ALLOW" --> Allow["ALLOW<br/>(proceed)"]
         Filter -- "ERRNO" --> Errno["ERRNO(EPERM)<br/>(return error)"]
-        Filter -- "KILL" --> Kill["KILL<br/>(kill process)"]
+        Filter -- "KILL_PROCESS" --> Kill["KILL_PROCESS<br/>(end the whole process)"]
     end
 ```
 
@@ -521,7 +534,7 @@ The dots stand for the rest of the list. The default action applies to everythin
 | `SCMP_ACT_LOG` | Execute the call and log it. This protects nothing |
 | `SCMP_ACT_TRACE` | Notify a tracing program |
 
-An error number is friendly to the application and hard to diagnose, because it looks like any other refusal. A kill is easy to see and stops the service.
+An error number is friendly to the application and hard to diagnose, because it looks like any other refusal. `KILL_PROCESS` is easy to see, because the service stops. `KILL_THREAD` is the confusing one: [only the calling thread ends](https://docs.kernel.org/userspace-api/seccomp_filter.html#return-values). A service with several threads can stay alive and hang or answer only some requests, so a running process does not clear the filter.
 
 [Docker's default profile](https://docs.docker.com/engine/security/seccomp/) works like the JSON above and blocks around 44 system calls. It also follows the capabilities: `mount` is on its list of allowed calls [only if the container has `CAP_SYS_ADMIN`](https://github.com/moby/profiles/blob/main/seccomp/default.json). So one added capability can open two layers at once. That is one more reason to be careful with this one.
 
@@ -537,7 +550,7 @@ A profile of your own (`type: Localhost`) must exist as a file on each node, lik
 
 ## Putting the Layers Together
 
-This Pod uses all the layers. The image runs as an ordinary user and listens on 8080, so no capability is left:
+This Pod asks for no root, no capability, no way to gain one, and a system call filter. The image runs as an ordinary user and listens on 8080, so nothing is missing:
 
 ```yaml
 apiVersion: v1
@@ -568,6 +581,8 @@ spec:
 ```
 
 Together, `runAsNonRoot`, `allowPrivilegeEscalation: false`, `drop: ["ALL"]` and a seccomp profile are what the strictest [Pod Security Standard](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), Restricted, asks for. The only capability it lets you add back is `NET_BIND_SERVICE`.
+
+The manifest does not mention AppArmor, and that is a decision too. On a node with AppArmor the container gets the default profile of the runtime. On a node without it the Pod runs all the same, [without a profile](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-apparmor-profile-for-a-container). If the Pod must not run unconfined, add `appArmorProfile` with `type: RuntimeDefault` to the security context of the container. Then a node without AppArmor rejects it.
 
 Each line answers another attack. Without capabilities an attacker cannot use the privileges of root. `no_new_privs` closes the way back to them. The read-only filesystem leaves no place for tools except `/tmp`. The seccomp filter hides parts of the kernel. None of these lines protects the data that the application itself may read.
 
@@ -874,7 +889,7 @@ ls other
 sudo journalctl -k -g "apparmor=\"ALLOWED\".*$ID-scribe" -n 1 --no-pager
 ```
 
-The file is there, because complain mode refuses nothing. The record says `ALLOWED` and names the profile, the operation, and the path. In a real test, you would now ask for each such record whether the program should be able to do this. Here it should not, so the profile stays as it is:
+The file is there: no rule covers this path, and complain mode allows that. An explicit `deny` rule would have refused the write in this mode too. The record says `ALLOWED` and names the profile, the operation, and the path. In a real test, you would now ask for each such record whether the program should be able to do this. Here it should not, so the profile stays as it is:
 
 ```bash
 sudo apparmor_parser --replace scribe.profile
@@ -966,7 +981,8 @@ while True:
         state = "healthy"
     except OSError:
         state = "unhealthy"
-    (box / "state").write_text(state + "\n")
+    (box / "state.new").write_text(state + "\n")
+    (box / "state.new").replace(box / "state")
     time.sleep(1)
 EOF
 set -- $(shuf -e 1 2 3 4)
@@ -985,6 +1001,7 @@ for b in a b c d; do
     echo "  /usr/bin/python3* mr,"
     echo "  $LAB/service.py r,"
     echo "  $LAB/$b/state w,"
+    echo "  $LAB/$b/state.new rw,"
     [ "$1" = 2 ] || echo "  $LAB/$b/journal w,"
     echo "  $LAB/$b/work/spool/ w,"
     echo "}"
@@ -1114,8 +1131,10 @@ B  A web application in a Pod must be reachable on port 443. It runs
    as UID 1000.
    Request: runAsUser: 0, and add: ["NET_BIND_SERVICE", "SYS_ADMIN"].
 
-C  A build job calls mount to assemble an image. RuntimeDefault
-   refuses the call.
+C  A build job assembles an image and stops at this step:
+   "mount: /mnt: permission denied."
+   /proc/self/status in the job shows Uid 0,
+   CapEff 00000000a80425fb and Seccomp 2.
    Request: seccompProfile: Unconfined.
 ```
 
@@ -1124,7 +1143,7 @@ C  A build job calls mount to assemble an image. RuntimeDefault
 <details>
 <summary>Hint</summary>
 
-Use the four questions in "Decision Framework". For A, think about what has to be true for a program to be refused before it runs. For C, remember that the default filter follows the capabilities.
+Use the four questions in "Decision Framework". For A, think about what has to be true for a program to be refused before it runs. For C, decode the mask, and remember what the default filter does for a container without a certain capability.
 </details>
 
 <details>
@@ -1134,7 +1153,7 @@ Use the four questions in "Decision Framework". For A, think about what has to b
 
 **B: refuse everything, because the need can go away.** The layer is the capability check for ports below 1024. The application listens on 8443, and the Service maps port 443 to it. Then neither root nor a capability is necessary. `SYS_ADMIN` has nothing to do with ports. First command: `cat /proc/sys/net/ipv4/ip_unprivileged_port_start` in the Pod, because with a value of 443 or less there is no problem to solve. What would change your mind: the program has its port fixed and cannot be configured. Then set the sysctl for this Pod.
 
-**C: refuse, and question the design.** `mount` needs `CAP_SYS_ADMIN`, and the default filter blocks the call for a container that does not have it. So `Unconfined` alone would not even help: the capability check would refuse next. The honest request would be both, and that is close to `privileged`. First command: `grep -E 'CapEff|Seccomp' /proc/self/status` in the job. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
+**C: refuse, and question the design.** First command: `capsh --decode=00000000a80425fb`. The list has no `cap_sys_admin`, and `mount` needs it. `Seccomp 2` says that a filter is active, and the default filter blocks `mount` for exactly those containers that do not have this capability. So two layers say no, and `Unconfined` alone would not help: the capability check would refuse next. The honest request would be both, and that is close to `privileged`. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
 </details>
 
 **Check:** compare your reasons with the solution, not only your verdicts. For each refusal you should be able to complete the sentence: "The operation that failed is ..., and it is refused by ...".
