@@ -104,7 +104,7 @@ conntrack -L -p tcp -d <cluster-ip>
 
 ### Cilium with and without kube-proxy replacement
 
-Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF datapath, which handles the Pod's traffic as it leaves the Pod, rewrote the destination from the ClusterIP to a backend before the packets reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself, which has no Cilium-managed interface in front of it, still goes through kube-proxy. The lab proves both halves with kube-proxy's packet counters.
+Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF datapath, which handles the Pod's traffic as it leaves the Pod, rewrote the destination from the ClusterIP to a backend before the packets reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself still goes through kube-proxy: in the lab, kube-proxy's packet counters count its requests and not the Pod's.
 
 With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` for TCP and connected UDP, and at `sendmsg()` and `recvmsg()` for UDP, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly: set `k8sServiceHost` and `k8sServicePort`, as the Cilium guide does, or use `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
 
@@ -446,7 +446,7 @@ Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP unti
 <details>
 <summary>4. A <code>LoadBalancer</code> Service uses <code>externalTrafficPolicy: Local</code> and has one backend Pod. The cloud load balancer marks one of three nodes healthy. A developer wants all three healthy "for redundancy" and proposes switching to <code>Cluster</code>. What does each choice cost?</summary>
 
-With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so a load balancer that checks the port uses the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, any healthy node can accept the traffic and forward it to the one backend, so the load balancer can use all three, but in Cilium's default SNAT mode the extra hop hides the client's address from the backend (in the lab, the backend saw one from the forwarding node's Pod range, not its node address). Redundancy comes from more replicas spread across nodes, not from the policy. If the source address must survive cross-node forwarding, Cilium's DSR mode is the other option, with its routing requirements.
+With `Local`, only nodes with a ready local endpoint answer 200 on the `healthCheckNodePort`, so a load balancer that checks the port uses the node that can serve it, and the backend sees the client's real address because no node forwards and rewrites it. With `Cluster`, any healthy node can accept the traffic and forward it to the one backend, so the load balancer can use all three, but in Cilium's default SNAT mode the extra hop hides the client's address from the backend (in the lab, the backend saw an address that was neither the client's nor the one the client called). Redundancy comes from more replicas spread across nodes, not from the policy. If the source address must survive cross-node forwarding, Cilium's DSR mode is the other option, with its routing requirements.
 
 </details>
 
@@ -983,7 +983,7 @@ SVCLAB_HCNP=$(svclab get service solo -o jsonpath='{.spec.healthCheckNodePort}')
 [[ $svclab_src == ok ]] || { echo 'A call did not end as expected; read the lines above and run this block again.' >&2; false; }
 ```
 
-Through the worker under `Local`, `solo` sees the container's own address: `Local via the worker: source kept`. Through the control-plane node under `Local`, there is no answer: `Local via the control plane: no answer from ...`, because that node runs no backend and may not forward. Under `Cluster`, the same node forwards the request with a source address of its own, not the container's: `Cluster via the control plane: source rewritten`. In the hosted run, that address came from the control-plane node's Pod range, not its node address.
+Through the worker under `Local`, `solo` sees the container's own address: `Local via the worker: source kept`. Through the control-plane node under `Local`, there is no answer: `Local via the control plane: no answer from ...`, because that node runs no backend and may not forward. Under `Cluster`, the same node forwards the request, and `solo` sees another address instead of the container's: `Cluster via the control plane: source rewritten`. In the hosted run, that was not the node address the container had called either.
 
 The last two calls differ only in the policy: `Cluster` buys an answer from every node and pays for it with the source address, which the forwarding hop rewrites. The last patch restores `Local`. Switching the policy away from `Local` releases the health check node port, and switching back allocates one again, so the block reads it anew.
 
@@ -1167,7 +1167,7 @@ The loop asks up to 20 times because a loaded configuration does not mean that e
 
 If Service names still fail after that and `dig` reports `status: SERVFAIL`, look at your `hosts` block first. Without `fallthrough`, its zone is the server block's `.`, which is every name, so it answers for names it does not know instead of passing them on. If the block has `fallthrough`, read the CoreDNS log: the `kubernetes` plugin also answers `SERVFAIL` while it cannot read Services from the API server.
 
-If a replica never reports the reload, read its log. A `reload failed` line means that your Corefile has an error, and [A Corefile that does not parse](#a-corefile-that-does-not-parse) says what to do. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that started after the change read the new file at its start and logs no reload.
+If a replica never reports the reload, read its log. A `reload failed` line means that your Corefile has an error, and [A Corefile that does not parse](#a-corefile-that-does-not-parse) says what to do. Without such a line, compare the ConfigMap with your file: it may not have changed. A replica that already started with the new file logs no reload.
 
 </details>
 
@@ -1215,7 +1215,7 @@ svclab -n kube-system get pods -l k8s-app=kube-dns
 
 The `diff` shows the one added `hostz` line inside the `corp.example` block. Each CoreDNS Pod logs `[ERROR] plugin/reload: Corefile changed but reload failed: ... Unknown directive 'hostz'`, yet the three names still answer as they did in step 1, and both CoreDNS Pods are `Running` with no restarts.
 
-This broken edit is the dangerous kind: every running replica refused it and kept serving, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with.
+This broken edit is the dangerous kind: every running replica refused it, and the names still resolved, so a query-based check passes, while the ConfigMap holds a file that a new CoreDNS Pod cannot start with.
 
 </details>
 
@@ -1435,7 +1435,7 @@ svclab_map=$(svclab_lb avail); echo "worker's map for avail: ${svclab_map:-empty
 
 Both `avail` endpoints are now `ready=true serving=true terminating=false`, each with `forZones` naming its own zone. All 8 requests from `client` reach the zone-b Pod, and the worker's map for `avail` holds one backend, `(1)` with that Pod's address.
 
-The step waits up to about 30 seconds for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still cross zones.
+The step waits up to about 30 seconds for that map before it sends the requests, because an updated object is not yet an updated data path: each Cilium agent collects Service and EndpointSlice changes, by default for up to half a second, before it writes its map, so a request sent right after the hints appear can still meet the old map.
 
 </details>
 
@@ -1494,7 +1494,7 @@ Three endpoints, in two steps. The deleted Pod is `ready=false serving=true term
 
 `serving` follows the Pod's `Ready` condition and `ready` adds "not terminating", so the gate held both at `false` until you set it, and deletion moved only `ready` and `terminating`. The draining Pod stayed `serving=true` because the Pod was still `Ready`; with another ready endpoint left, the proxy stopped choosing it because it was terminating, which is the point of a drain. With no ready endpoint left in `zone-b`, Cilium sent the client to `zone-a`. `trafficDistribution` is a preference, not a rule. The replacement Pod will wait at `0/1` gates until something sets its condition, as a real readiness-gate controller would.
 
-To repeat the test after the 20 seconds, set the gate on the replacement Pod as in step 2, run that step's check block again, which finds the new zone-b Pod, and start this step again.
+To repeat the test, wait until `svclab get pods -l app=avail` no longer lists the deleted Pod. Then set the gate on the replacement Pod as in step 2, run that step's check block again, and start this step again.
 
 </details>
 
@@ -1817,7 +1817,7 @@ if ! svclab_cleanup; then
 fi
 ```
 
-Expected: kind prints `Deleting cluster "ckne-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 4 with the broken Corefile applied, deleting the cluster is the restore, because that Corefile exists only inside this run's cluster.
+Expected: kind prints `Deleting cluster "ckne-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 4 with the broken Corefile applied, deleting the cluster is the restore, because only this run's CoreDNS uses that Corefile.
 
 <details>
 <summary>If Cleanup stops, or you lost the Bash session</summary>

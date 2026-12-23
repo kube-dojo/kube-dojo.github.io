@@ -135,7 +135,8 @@
         }
       ],
       "verify": [
-        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.local in-addr.arpa ip6.arpa'"
+        "drill -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -q 'kubernetes cluster.local in-addr.arpa ip6.arpa'",
+        "out=$(drill_contract 2>&1); rc=$?; [[ $rc -eq 7 && $out == *\"Could not connect to server\"* ]]"
       ]
     },
     {
@@ -181,7 +182,8 @@
         }
       ],
       "verify": [
-        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 2 ]]"
+        "[[ $(drill get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | grep -c .) -eq 2 ]]",
+        "out=$(drill exec client -- curl -sv --connect-timeout 5 http://web/hostname 2>&1); rc=$?; [[ $rc -eq 28 && $out == *Trying* ]]"
       ]
     },
     {
@@ -203,7 +205,8 @@
       ],
       "verify": [
         "[[ $DRILL_POD_IP =~ ^[0-9.]+$ ]]",
-        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]"
+        "[[ $(drill get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{\"\\n\"}{end}' | sort -u) == \"$DRILL_WORKER\" ]]",
+        "out=$(drill exec client -- curl -sS --connect-timeout 5 \"http://$DRILL_POD_IP:8080/hostname\" 2>&1); rc=$?; [[ $rc -eq 28 && $out == *\"curl: (28)\"* ]]"
       ]
     },
     {
