@@ -263,7 +263,7 @@
         "EPERM"
       ],
       "verify": [
-        "test \"$(for b in a b c d; do sudo timeout 3 strace -p \"$(systemctl show -P MainPID \"$ID-$b\")\" -e 'trace=bind,openat,/^mkdir' 2>&1 | grep -m 1 -oE '^(bind|openat|mkdir)|E(ACCES|PERM)' | head -n 1; done | sort | paste -sd,)\" = bind,mkdir,openat,openat"
+        "test \"$(for b in a b c d; do sudo timeout 3 strace -p \"$(systemctl show -P MainPID \"$ID-$b\")\" -e 'trace=bind,openat,/^mkdir' 2>&1 | grep -m 1 -- ' = -1 ' | cut -d'(' -f1; done | sort | paste -sd,)\" = bind,mkdir,openat,openat"
       ]
     },
     {
