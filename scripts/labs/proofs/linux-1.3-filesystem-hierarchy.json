@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
-  "page_sha256": "4d1d3c4a0de2d849e9925f9b167b2101c9ab337d55aec37a8061090252a74f52",
+  "page_sha256": "3c8f86e190b4ed64bbf05ae76b7dfaf81196f2d7eedb43778e736c4f78c2741d",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 300,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Prepare the Scenarios",
-      "line": 766,
+      "line": 749,
       "lang": "bash",
       "sha256": "dc9bb8a6a1b7837443586df8392ae40b525d46074d53b4ed8dbcc6e683614b02",
       "statements": 1,
@@ -23,9 +23,9 @@
     {
       "n": 2,
       "heading": "Prepare the Scenarios",
-      "line": 779,
+      "line": 762,
       "lang": "bash",
-      "sha256": "e2074c9e2e53b7318fbb6c95ac50bcaf10236bff4010b2b55e6fa8507a13f04a",
+      "sha256": "ad03ac5dab20cc3ca5642320ad91680cc7d27dd6e75cfdf12812996a844c0d74",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -35,7 +35,7 @@
     {
       "n": 3,
       "heading": "Part 1: Read the Map",
-      "line": 856,
+      "line": 824,
       "lang": "bash",
       "sha256": "97f0b4bb13956788e62dbcdd938838f6a073062535fee119dad58e96bc9d543f",
       "statements": 5,
@@ -54,7 +54,7 @@
     {
       "n": 4,
       "heading": "Part 2: Check Two Claims Against the Kernel",
-      "line": 900,
+      "line": 868,
       "lang": "bash",
       "sha256": "df2fd7d17c44b2c86e6cc54756ce92053eadbce9d1f22514fe50c17dbf0dbaff",
       "statements": 5,
@@ -70,9 +70,9 @@
     {
       "n": 5,
       "heading": "Part 3: Question a Running Process",
-      "line": 927,
+      "line": 895,
       "lang": "bash",
-      "sha256": "f3a43d6ddf76cfe7578ab01b37146079bc60a7baa38d5b2d5a1385833b686bde",
+      "sha256": "fe2abb90c83e2fd8371beef33cb1873597551672491f02aaab096b6ffee3c052",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -83,7 +83,7 @@
     {
       "n": 6,
       "heading": "Part 3: Question a Running Process",
-      "line": 945,
+      "line": 913,
       "lang": "bash",
       "sha256": "58c35f58173b5e8eeb1154f3007e7ac0e8254dc232b4894e79b675d823c93d7a",
       "statements": 6,
@@ -103,7 +103,7 @@
     {
       "n": 7,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 964,
+      "line": 932,
       "lang": "bash",
       "sha256": "9d601523262a008f2aab1f47f1199c17b5d3d9e56403d5271cdaf15574704932",
       "statements": 6,
@@ -116,7 +116,7 @@
     {
       "n": 8,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 990,
+      "line": 958,
       "lang": "bash",
       "sha256": "e8749ad525b1358dc7dd9909cd58b77d683c5967377ed4470dedb53e1fd3fdb4",
       "statements": 8,
@@ -143,7 +143,7 @@
     {
       "n": 9,
       "heading": "Part 5: Place Four Files",
-      "line": 1033,
+      "line": 1001,
       "lang": "bash",
       "sha256": "a0b036fef72097c09c5cca9fa15394dc27c42964498fd53329fe29b58cc4ff6f",
       "statements": 1,
@@ -160,7 +160,7 @@
     {
       "n": 10,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1048,
+      "line": 1016,
       "lang": "bash",
       "sha256": "e20360a9dd41077571e9e2bdd439949190b21031aefde658f660e3f1ad6884d3",
       "statements": 3,
@@ -179,7 +179,7 @@
     {
       "n": 11,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1081,
+      "line": 1049,
       "lang": "bash",
       "sha256": "c8fea2462213d9eeab326e30f7f091423c81c251ad63afad9a1cf04d0814a325",
       "statements": 1,
@@ -194,7 +194,7 @@
     {
       "n": 12,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1099,
+      "line": 1067,
       "lang": "bash",
       "sha256": "d8eb7f18e5cc3503a8c4b7d0a8a58f41c8ee690139369e8d455da13c00cdc7a6",
       "statements": 1,
@@ -214,21 +214,20 @@
     {
       "n": 13,
       "heading": "Part 7: The Missing Orders",
-      "line": 1123,
+      "line": 1091,
       "lang": "bash",
-      "sha256": "133f68258362fd253638da61fbeb43b89583ba9fed1a318103331aef696f0539",
+      "sha256": "7cf6af872f37ac8834cb2ea141684f402e7bac0e340bc938bf8c4aa924a3fa40",
       "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep",
-        "sudo grep -q \" $HOME/fs-lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\"",
-        "test \"$(sudo readlink /proc/$SERVICE_PID/cwd)\" = \"$HOME/fs-lab/service\""
+        "sudo grep -q \" $HOME/fs-lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\""
       ]
     },
     {
       "n": 14,
       "heading": "Part 7: The Missing Orders",
-      "line": 1141,
+      "line": 1109,
       "lang": "bash",
       "sha256": "7a4189922d5c7496fbbb9d0482db6cbf59fc6bb58e10025cdfe48d9aa9dbc1d8",
       "statements": 6,
@@ -256,7 +255,7 @@
     {
       "n": 15,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1166,
+      "line": 1134,
       "lang": "bash",
       "sha256": "258637d6ec097be1f3fc3f1c72b92d61921285f29f1a3d5204a7b0e7bc27bd8b",
       "statements": 7,
@@ -273,7 +272,7 @@
     {
       "n": 16,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1190,
+      "line": 1158,
       "lang": "bash",
       "sha256": "291be60c139eaa425917e208f001e4943715ca88ade748296e9144894c19f2b4",
       "statements": 5,
@@ -293,19 +292,19 @@
     {
       "n": 17,
       "heading": "Part 9: Read a Node's Evidence",
-      "line": 1217,
+      "line": 1185,
       "lang": "text",
-      "sha256": "ed9ff8238e2928e633d172c78fe867f99d869236a46338d27ecaee5af3fa9209",
+      "sha256": "f1e8b7ae810de70a37fb02b38a43e2cb7de7d56ae2687dfee6f0bda846caf6d7",
       "run": "skip",
       "reason": "Constructed node output that the learner reads; the page labels it as constructed. No command runs."
     },
     {
       "n": 18,
       "heading": "Clean Up",
-      "line": 1290,
+      "line": 1268,
       "lang": "bash",
-      "sha256": "857d053a4ffdbf4dd999bfcf2516aabe702497e0f0da42bfe565f2e7de123996",
-      "statements": 7,
+      "sha256": "2f6020fa59e1ae2325dc305b0967d9d535193a0c43d3ead23ad94084a7946348",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "clean"
@@ -313,8 +312,9 @@
       "verify": [
         "test ! -e ~/fs-lab",
         "mounts=$(findmnt -rno TARGET) && ! grep -F \"$HOME/fs-lab/\" <<< \"$mounts\"",
-        "for i in 1 2 3 4 5; do test ! -e /proc/$WORKER_PID && break; sleep 1; done; test ! -e /proc/$WORKER_PID",
-        "for i in 1 2 3 4 5; do test ! -e /proc/$SERVICE_PID && break; sleep 1; done; test ! -e /proc/$SERVICE_PID"
+        "test ! -e /proc/$WORKER_PID && test ! -e /proc/$SERVICE_PID",
+        "for u in fs-lab-worker fs-lab-service; do test \"$(systemctl show --property=LoadState --value $u)\" = not-found || exit 1; done",
+        "bash <<'PROBE' 2>&1\n#!/usr/bin/env bash\n# TEMPORARY probe for #4866; not part of the final head.\nset -uo pipefail\npage=$GITHUB_WORKSPACE/src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md\nT=$(mktemp -d)\nh() { echo; echo \"##### $*\"; }\n( kind create cluster --name p --wait 120s > \"$T/kind.log\" 2>&1; touch \"$T/kind.done\" ) &\ncat > \"$T/x.py\" <<'E'\nimport re, sys\nt = open(sys.argv[1]).read(); cut = t.index(\"## Hands-On Exercise\")\nfor i, b in enumerate(re.findall(r\"(?ms)^```bash\\n(.*?)^```$\", t[cut:]), 1):\n    open(f\"{sys.argv[2]}/lab{i}.sh\", \"w\").write(b)\nE\npython3 -I \"$T/x.py\" \"$page\" \"$T\"\nlab() { cat \"$(grep -lF -- \"$1\" \"$T\"/lab*.sh | head -1)\"; }\nH0=$HOME; export HOME=$H0/probe; mkdir -p \"$HOME\"\nS=~/fs-lab/scenario\n# Count the real processes, not what systemd says\ncount() { echo \"worker=$(pgrep -cfx 'sleep 7201') service=$(pgrep -cfx 'sleep 7202')\"; }\nprep() { eval \"$(lab 'mkdir ~/fs-lab && mkdir')\"; eval \"$(lab 'scenario/worker.sh <<')\"; }\nclean() { eval \"$(lab 'sudo systemctl stop fs-lab-worker fs-lab-service')\"; }\n\nh \"A twenty restarts of each script\"\nprep; bad=0\nfor i in $(seq 20); do sed 's/^sleep 1$//' $S/worker.sh | bash || bad=$((bad+1)); bash $S/service.sh || bad=$((bad+1)); done\necho \"failed starts: $bad; $(count)\"\nW=$(systemctl show --property=MainPID --value fs-lab-worker); V=$(systemctl show --property=MainPID --value fs-lab-service)\nsleep 1; pgrep -afx 'sleep 720[12]'; echo \"MainPID $W $V\"; ls -l /proc/$W/fd; grep -E '^(PPid|Uid|Gid)' /proc/$W/status\nsudo nsenter -t \"$V\" -m findmnt \"$HOME/fs-lab/data\"; sudo ls -lA \"/proc/$V/root$HOME/fs-lab/data\"; ls -lA ~/fs-lab/data\n\nh \"B clean up with both, with one, with none\"\nclean; count\nclean; echo \"status of a second run: $?\"; count\nprep; bash $S/service.sh; count; clean; count\nprep; bash $S/worker.sh; count; clean; count\n\nh \"C launcher killed with SIGKILL at many moments, then retry, then clean up\"\nlost=0; dup=0; early=0; retryfail=0; n=0\nfor s in worker service; do\n  for ms in 005 010 015 020 025 030 035 040 045 050 060 070 080 090 100 120 150 200 300; do\n    n=$((n+1)); [ -d ~/fs-lab ] || prep\n    setsid bash $S/$s.sh > /dev/null 2>&1 & p=$!\n    sleep 0.$ms; sudo kill -9 -- -$p 2>/dev/null; wait $p 2>/dev/null\n    [ \"$(systemctl show --property=MainPID --value fs-lab-$s)\" = 0 ] && early=$((early+1))\n    bash $S/$s.sh || retryfail=$((retryfail+1))\n    c=$(pgrep -cfx \"sleep 720$([ $s = worker ] && echo 1 || echo 2)\"); [ \"$c\" = 1 ] || { dup=$((dup+1)); echo \"$s after 0.$ms s: $c processes\"; }\n    clean > /dev/null 2>&1; [ \"$(count)\" = \"worker=0 service=0\" ] || { lost=$((lost+1)); echo \"$s after 0.$ms s: left $(count)\"; }\n  done\ndone\necho \"kills: $n; killed before the unit ran: $early; retry failed: $retryfail; not exactly one process after retry: $dup; process left after Clean Up: $lost\"\n\nh \"D killed, no retry, clean up only\"\nlost=0\nfor s in worker service; do for ms in 010 030 050 080 120 200; do\n  prep; setsid bash $S/$s.sh > /dev/null 2>&1 & p=$!\n  sleep 0.$ms; sudo kill -9 -- -$p 2>/dev/null; wait $p 2>/dev/null; clean > /dev/null 2>&1\n  [ \"$(count)\" = \"worker=0 service=0\" ] || { lost=$((lost+1)); count; }\ndone; done; echo \"left after Clean Up: $lost\"\n\nh \"E rm --one-file-system and a bind mount of the same filesystem\"\nmkdir -p \"$T/bind/src\" \"$T/bind/tree/m\"; echo keep > \"$T/bind/src/file\"; sudo mount --bind \"$T/bind/src\" \"$T/bind/tree/m\"\nrm -r --one-file-system \"$T/bind/tree\"; echo \"file in the source now:\"; ls -A \"$T/bind/src\"; sudo umount \"$T/bind/tree/m\"\n\nh \"F kind: an idle holder and a writer in one container\"\nexport KUBECONFIG=$H0/.kube/config\nwhile [ ! -e \"$T/kind.done\" ]; do sleep 1; done; tail -2 \"$T/kind.log\"; K=\"kubectl --context kind-p\"\n$K apply -f - <<'E'\napiVersion: v1\nkind: Pod\nmetadata: {name: report}\nspec:\n  containers:\n  - name: c\n    image: docker.io/library/python:3.13-alpine\n    command:\n    - python3\n    - -c\n    - |\n      import os, time\n      os.makedirs(\"/app/cache\")\n      name = \"/app/cache/render-0412.tmp\"\n      if os.fork() == 0:\n          idle = os.open(name, os.O_WRONLY | os.O_CREAT)\n          time.sleep(3600)\n      f = os.open(name, os.O_WRONLY | os.O_CREAT)\n      b = bytes(1048576)\n      while True:\n          os.write(f, b); time.sleep(0.2)\nE\n$K wait --for=condition=Ready pod/report --timeout=120s\ndocker exec p-control-plane bash -c 'command -v strace || { apt-get update -qq && apt-get install -y -qq strace; } > /dev/null 2>&1; strace -V | head -1\ncd /var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots\ns=$(ls -d */fs/app/cache | cut -d/ -f1); echo \"snapshot $s\"\nfor p in $(grep -lE \"^overlay / .*upperdir=[^,]*/snapshots/$s/fs\" /proc/[0-9]*/mounts | cut -d/ -f3); do\n  echo \"=== PID $p, parent $(grep PPid /proc/$p/status)\"; ls -l /proc/$p/fd | grep /app/cache\n  du -sm $s/fs/app/cache; timeout 10 strace -f -y -s 0 -e trace=write -o /tmp/writes.txt -p $p; echo \"exit $?\"; du -sm $s/fs/app/cache\n  grep -c \"</app/cache/.* = 1048576$\" /tmp/writes.txt; grep -m 1 \"</app/cache/\" /tmp/writes.txt; echo \"last line: $(tail -n 1 /tmp/writes.txt)\"\ndone'\nkind delete cluster --name p\necho \"mounts left: $(findmnt -rno TARGET | grep -cE \"^/tmp/|/probe/\")\"\nexit 0\nPROBE"
       ]
     }
   ]

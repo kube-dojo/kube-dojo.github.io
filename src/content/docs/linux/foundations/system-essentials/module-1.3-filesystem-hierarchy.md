@@ -531,30 +531,13 @@ sudo findmnt --verify   # reads the file and checks every entry; mounts nothing
 
 The last line counts the parse errors, errors, and warnings. Run the check before your edit as well, because it can report entries that you did not touch: some cloud images declare an optional disk that is not attached, and the check marks it `[E]`. An `[E]` line for your own entry stops you here: correct the entry and check again. A `[W]` line needs a decision. That a swap file is not a device, for example, is harmless.
 
-A clean check does not prove that the entry mounts. Try the entry before you put it into `/etc/fstab`: write it to a file of its own, with a new, empty directory as the mount point. No boot reads that file, so there is nothing to revert. The example uses a small `tmpfs`. For your own entry, use its device, type, and options, on a disposable machine:
-
-```bash
-TEST=$(mktemp -d)
-mkdir "$TEST/data"
-echo "tmpfs $TEST/data tmpfs size=16M,noatime 0 0" > "$TEST/fstab"
-sudo findmnt --verify --tab-file "$TEST/fstab"
-
-# Look at the mount, and undo it, only if this mount succeeded
-sudo mount --fstab "$TEST/fstab" "$TEST/data" && findmnt "$TEST/data" && sudo umount "$TEST/data"
-rm -r --one-file-system "$TEST"
-```
-
-The check may add a `[W]` line saying that systemd still uses the old version of your fstab. That is about the date of the file, and it does not matter for this test, because systemd never reads the test file.
-
-The `&&` matters. Without it, a failed mount on a directory that is already in use would show you the old mount, and `umount` would detach it.
-
-Then make the real change:
+A clean check does not prove that the entry mounts, so mount it once while you still have a working system:
 
 1. Choose a mount point that is an empty directory, and for which `mountpoint` answers `is not a mountpoint`. A mount hides the files that its directory already holds.
 2. Keep the old file: `sudo cp /etc/fstab /etc/fstab.before`.
 3. Add the entry, run the check again, and run `sudo systemctl daemon-reload` so that systemd reads the new file.
-4. Mount this one entry by its mount point, for example `sudo mount /data`. Do not use `mount -a`, which mounts every entry that is not mounted yet.
-5. If the mount fails, copy the old file back and reload systemd again. There is nothing to unmount.
+4. Mount this one entry by its mount point, for example `sudo mount /data`, and look at the result with `findmnt /data`. Do not use `mount -a`, which mounts every entry that is not mounted yet.
+5. If the mount fails, there is nothing to unmount: copy the old file back and reload systemd again. If it succeeds but the result is wrong, run `sudo umount /data` first.
 
 A mistake that shows up here costs a minute. The same mistake at the next boot can leave the machine at an emergency prompt.
 
@@ -677,7 +660,7 @@ Two choices come with a price. A `tmpfs` is fast, but its contents use memory, a
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Answering `target is busy` with `umount -l` | The lazy option returns at once, so the problem looks solved. | The filesystem stays in use until the last process lets go of it. Find that process with `sudo fuser -vm <mount point>`, stop it or change its directory, and unmount normally. ([`umount(8)`](https://man7.org/linux/man-pages/man8/umount.8.html)) |
-| Deleting a directory tree that still contains a mount | `rm -r` follows the visible tree and does not stop at a mount point. | Search the mount list first: `findmnt -rno TARGET \| grep -F <directory>`. Use `rm -r --one-file-system` as a second barrier. ([`rm(1)`](https://man7.org/linux/man-pages/man1/rm.1.html)) |
+| Deleting a directory tree that still contains a mount | `rm -r` follows the visible tree and does not stop at a mount point. | Search the mount list first: `findmnt -rno TARGET \| grep -F <directory>`. Unmount what you find before you delete. `rm -r --one-file-system` is no substitute: it does not stop at a bind mount of the same filesystem. ([`rm(1)`](https://man7.org/linux/man-pages/man1/rm.1.html)) |
 | Moving a symbolic link that has a relative target | The link looks intact in its new place. | A relative target is read from the directory of the link, so it now points somewhere else. Create the link again, and test it with `readlink -e`. ([`symlink(7)`](https://man7.org/linux/man-pages/man7/symlink.7.html)) |
 
 ## Quiz
@@ -712,12 +695,12 @@ First classify the data by lifetime: if the service requires the data after rebo
 
 Let the database close the file. Look in its documentation for the command that stops the trace, rotates it, or reopens its files, and use that. The kernel frees the 60 GB when the last descriptor is closed, and no restart is needed. Before the command, `sudo ls -l /proc/<pid>/fd` shows the trace file with `(deleted)`. If the incident needs the content, copy it from `/proc/<pid>/fd/14` to another filesystem first. After the command, the entry must be gone from the list, and `df` must show the space.
 
-Do not make `sudo truncate -s 0 /proc/<pid>/fd/14` your routine answer, although it can release the blocks:
+You may find the advice to run `truncate` on `/proc/<pid>/fd/14`. Do not do that to a running database, even when its trace has stopped:
 
 - **It can hit the wrong file.** The database may close descriptor 14 and reuse the number after you looked at it. Your check and your `truncate` are two separate lookups, and the second one can reach a data file.
-- **The writer keeps its position.** Truncating does not move the file offset. ([`truncate(2)`](https://man7.org/linux/man-pages/man2/truncate.2.html)) A writer without `O_APPEND` continues at 60 GB, so the length jumps back at the next write. The gap before it is a hole without blocks. Judge the result by `df` or by the allocated blocks, not by the length.
+- **The writer keeps its position.** Truncating does not move the file offset. ([`truncate(2)`](https://man7.org/linux/man-pages/man2/truncate.2.html)) A writer without `O_APPEND` continues at 60 GB, so the length jumps back at the next write. The gap before it is a hole without blocks.
 
-Truncating is a last resort for a trace that is proven to be stopped, with the vendor's agreement. If the database has no command to close the file, make room in another way, such as a larger filesystem, or ask for an earlier restart. Deleting more files treats the symptom and leaves the 60 GB allocated.
+If the database has no command to close the file, make room in another way, such as a larger filesystem, or ask for an earlier restart. Deleting more files treats the symptom and leaves the 60 GB allocated.
 </details>
 
 <details>
@@ -770,7 +753,7 @@ Clean Up deletes `~/fs-lab` with everything in it. If `mkdir` answers `File exis
 
 Parts 3, 6, and 7 give you a problem to diagnose. Three small scripts create the problems, and this step only writes the scripts to `~/fs-lab/scenario`. Open the box, copy the block with the copy button, and paste it without reading it: the code contains the answers.
 
-You should still know what the scripts do to your machine when you run them later. They write files below `~/fs-lab`, start two background processes that end after two hours, and use `sudo` to mount small filesystems in memory. All of those mounts are inside `~/fs-lab`. Clean Up reverses everything.
+You should still know what the scripts do to your machine when you run them later. They write files below `~/fs-lab` and use `sudo` for two things: to mount small filesystems in memory, all inside `~/fs-lab`, and to start two background processes that end after two hours. systemd runs these two under the fixed names `fs-lab-worker` and `fs-lab-service`, so it always knows their PIDs, even if a script is interrupted. Clean Up reverses everything.
 
 <details>
 <summary>Spoiler: the scenario scripts (copy now, read after Part 7)</summary>
@@ -780,14 +763,12 @@ cat > ~/fs-lab/scenario/worker.sh <<'EOF'
 #!/usr/bin/env bash
 # Part 3: a program that keeps a deleted file open
 set -euo pipefail
-cd ~/fs-lab
-if [[ -s worker.pid && $(readlink "/proc/$(<worker.pid)/cwd") == */fs-lab/app ]]; then kill "$(<worker.pid)"; fi
-mkdir -p app && cd app
-head -c 20M /dev/zero > export.tmp
-exec 9< export.tmp
-rm export.tmp
-# The process records its own PID first, so an interrupted script cannot lose track of it
-sh -c 'echo $$ > ../worker.pid && exec sleep 7201' > service.log 2>&1 &
+mkdir -p ~/fs-lab/app
+sudo systemctl stop fs-lab-worker 2> /dev/null || true   # from an earlier run
+head -c 20M /dev/zero > ~/fs-lab/app/export.tmp
+sudo systemd-run --quiet --collect --unit=fs-lab-worker -p Type=exec \
+  --uid="$(id -un)" --working-directory="$HOME/fs-lab/app" \
+  sh -c 'exec 9< export.tmp > service.log 2>&1; rm export.tmp; exec sleep 7201'
 sleep 1
 EOF
 
@@ -812,26 +793,13 @@ EOF
 
 cat > ~/fs-lab/scenario/service.sh <<'EOF'
 #!/usr/bin/env bash
-# Part 7: a process with its own mount namespace; run with sudo
+# Part 7: a process with its own mount namespace
 set -euo pipefail
-cd -P "$(dirname "$0")/.."
-# Stop the service of an earlier run, if that PID still runs in this lab's service directory
-if [[ -s service.pid && $(readlink "/proc/$(<service.pid)/cwd") == */fs-lab/service ]]; then kill "$(<service.pid)"; fi
-rm -f service.pid service.ready
-mkdir -p data service
-echo "order 1001" > data/orders.txt
-# Until the service is ready, it ends together with this script
-trap 'kill $(jobs -p) 2> /dev/null || true' EXIT
-# The process records its PID before it mounts anything, and reports later that it is ready
-cd service
-setsid unshare --mount sh -c 'echo $$ > ../service.pid && mount -t tmpfs tmpfs ../data && touch ../service.ready && exec sleep 7202' \
-  < /dev/null > /dev/null 2>&1 &
-for _ in {1..20}; do
-  if [[ -e ../service.ready ]]; then trap - EXIT; exit 0; fi
-  sleep 0.5
-done
-echo "The service did not start" >&2
-exit 1
+mkdir -p ~/fs-lab/data
+echo "order 1001" > ~/fs-lab/data/orders.txt
+sudo systemctl stop fs-lab-service 2> /dev/null || true   # from an earlier run
+sudo systemd-run --quiet --collect --unit=fs-lab-service -p Type=exec \
+  -p TemporaryFileSystem="$HOME/fs-lab/data" sleep 7202
 EOF
 ```
 
@@ -925,7 +893,7 @@ stat -c '%F, major %t, minor %T' /dev/null
 
 ```bash
 bash ~/fs-lab/scenario/worker.sh
-WORKER_PID=$(cat ~/fs-lab/worker.pid)
+WORKER_PID=$(systemctl show --property=MainPID --value fs-lab-worker)
 ```
 
 You take over a program without documentation and know only its PID. An operator adds: "It had a temporary export file. I deleted the file, but the disk space did not come back."
@@ -1120,8 +1088,8 @@ Read the first word of the options, not any `ro` in the line: a healthy ext4 mou
 ### Part 7: The Missing Orders
 
 ```bash
-sudo bash ~/fs-lab/scenario/service.sh
-SERVICE_PID=$(cat ~/fs-lab/service.pid)
+bash ~/fs-lab/scenario/service.sh
+SERVICE_PID=$(systemctl show --property=MainPID --value fs-lab-service)
 ```
 
 The process with this PID is an order service. Its owner reports: "My service finds no files in `~/fs-lab/data`. Somebody deleted the orders. Restore the backup."
@@ -1228,9 +1196,8 @@ $ sudo du -xh --max-depth=1 . | sort -h | tail -n 3
 41G     ./112
 43G     .
 
-$ sudo du -sh 112/fs/app/cache; sleep 60; sudo du -sh 112/fs/app/cache
+$ sudo du -sh 112/fs/app/cache
 40G     112/fs/app/cache
-41G     112/fs/app/cache
 
 $ sudo grep -lE '^overlay / .*upperdir=[^,]*/snapshots/112/fs' /proc/[0-9]*/mounts
 /proc/48213/mounts
@@ -1240,6 +1207,17 @@ $ sudo cat /proc/48213/cmdline | tr '\0' ' '
 
 $ sudo ls -l /proc/48213/fd | grep /app/cache
 l-wx------ 1 root root 64 Dec 14 02:10 9 -> /app/cache/render-0412.tmp
+
+$ sudo du -sm 112/fs/app/cache; sudo timeout 60 strace -f -y -s 0 -e trace=write -o /tmp/writes.txt -p 48213; sudo du -sm 112/fs/app/cache
+40612   112/fs/app/cache
+strace: Process 48213 attached
+strace: Process 48213 detached
+41636   112/fs/app/cache
+
+$ grep -c '</app/cache/.* = 1048576$' /tmp/writes.txt
+1024
+$ grep -m 1 '</app/cache/' /tmp/writes.txt
+48213 write(9</app/cache/render-0412.tmp>, ""..., 1048576) = 1048576
 
 $ grep -o 'cri-containerd-[0-9a-f]\{13\}' /proc/48213/cgroup
 cri-containerd-9b1d4e7a30c52
@@ -1255,7 +1233,7 @@ kube-api-access-x7k2p
 **Goal**: Write down, with one line of evidence each:
 
 1. Which filesystem is under pressure, and is it short of space or of inodes?
-2. Which directory grows, does it belong to a container log, a volume, or the writable layer, and which process of which pod writes there?
+2. Which directory grows, does it belong to a container log, a volume, or the writable layer, and which process of which pod writes there? Which line only suggests the writer, and which one proves it?
 3. Would the teammate's change help?
 4. What do you change so that it does not come back, and what must nobody do on the node in the meantime?
 5. What does this output not prove?
@@ -1263,21 +1241,21 @@ kube-api-access-x7k2p
 <details>
 <summary>Hint</summary>
 
-Snapshot `112/fs` is the `writable` directory of Part 8, seen on a real node. Follow the chain from the directory to the process, from the process to its container, and from the container to the pod. The last command lists the volumes of the pod; `kube-api-access-…` is the API token that Kubernetes mounts by itself.
+Snapshot `112/fs` is the `writable` directory of Part 8, seen on a real node. Follow the chain from the directory to the process, from the process to its container, and from the container to the pod. `strace` lists the system calls of a process while it runs; with `-y` it adds the file behind each descriptor. The last command lists the volumes of the pod; `kube-api-access-…` is the API token that Kubernetes mounts by itself.
 </details>
 
 <details>
 <summary>Solution</summary>
 
 1. The filesystem at `/var/lib/containerd`, and it is short of space: 94 percent of the blocks are used, but only 11 percent of the inodes. The default threshold for the image filesystem is less than 15 percent of free space. ([Node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)) The root filesystem, which holds the kubelet's data, is healthy.
-2. `/app/cache` holds 41G and grew by about 1G in a minute. Its files lie in the `upperdir` of snapshot `112`, so they are in the writable layer; files on a volume would not be there. One process has that layer as its root, PID 48213, and it holds a file in `/app/cache` open for writing. Its cgroup names the container, and the container runtime names the pod: `report-7d9c5`. The volume list agrees, because it shows no volume of the pod's own.
+2. `/app/cache` holds about 41G and grew by 1024 MiB in one minute. Its files lie in the `upperdir` of snapshot `112`, so they are in the writable layer; files on a volume would not be there. One process has that layer as its root, PID 48213. That it holds a file in `/app/cache` open for writing only suggests the writer, because a process can keep a file open and write nothing. The trace proves it: in the same minute, PID 48213 completed 1024 writes of 1 MiB each to files in `/app/cache`, which is all of the growth. ([`strace(1)`](https://man7.org/linux/man-pages/man1/strace.1.html)) A trace slows the process down, so keep it short. Its cgroup names the container, and the container runtime names the pod: `report-7d9c5`. The volume list agrees, because it shows no volume of the pod's own.
 3. No. All pod logs together take 18M, and they lie on the other filesystem.
 4. Start where the data is made: give the cache a maximum size in the application, so that it deletes old entries itself. Then move it out of the writable layer: to an `emptyDir` with a `sizeLimit` mounted at `/app/cache`, or to a PersistentVolumeClaim if the cache must survive the pod. On this node an `emptyDir` lies below `/var/lib/kubelet`, so it uses space on `/`, and the size must fit there.
 
    Add an `ephemeral-storage` limit as a second line of defence, not as a wall. The kubelet does not refuse the write that crosses the limit. It measures the usage from time to time and evicts the pod when it finds too much, and the same goes for `sizeLimit`. A fast writer can bring the node to `DiskPressure` first, and then other pods can be evicted too. The kubelet applies these limits only on a disk layout that it can measure. ([Local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/)) Check that it reports the usage of this pod: `kubectl get --raw /api/v1/nodes/worker-2/proxy/stats/summary` has an `ephemeral-storage` entry for each pod.
 
    Nobody deletes files below `snapshots` by hand, because containerd owns them. Deleting the pod is the supported way to release its writable layer.
-5. It shows one night. It does not prove that this pod caused the pressure on the nights before, or why the cache has no limit. It also does not prove that PID 48213 wrote every one of the 41G, only that it is the process writing there now. Collect the same output on another night before you call the problem solved.
+5. It shows one night. It does not prove that this pod caused the pressure on the nights before, or why the cache has no limit. It also does not prove that PID 48213 wrote the 40G that were there before the trace. Collect the same output on another night before you call the problem solved.
 </details>
 
 **Check**: Your lines name one mount point, one directory, one PID, one pod, and a limit that the application itself keeps. If a line has no evidence from the output, go back to it.
@@ -1288,12 +1266,9 @@ You can run this block again at any time, also after an interrupted lab:
 
 ```bash
 cd ~
-WORKER_PID=$(cat ~/fs-lab/worker.pid)
-SERVICE_PID=$(cat ~/fs-lab/service.pid)
 
-# Stop each process only if the PID still belongs to this lab
-if [[ $(readlink "/proc/$WORKER_PID/cwd") == */fs-lab/app ]]; then kill "$WORKER_PID"; fi
-if [[ $(sudo readlink "/proc/$SERVICE_PID/cwd") == */fs-lab/service ]]; then sudo kill "$SERVICE_PID"; fi
+# Stop the two background processes by name
+sudo systemctl stop fs-lab-worker fs-lab-service
 
 # Unmount what is still mounted, however often it was mounted
 for dir in ~/fs-lab/{north,south,west} ~/fs-lab/cow/container; do
@@ -1308,7 +1283,7 @@ else
 fi
 ```
 
-The block ends with `clean`. If `umount` reports `target is busy`, another terminal or program still uses one of the directories, and the block keeps `~/fs-lab`. Run `cd ~` in that terminal and repeat the whole block; it skips what is already done. After a second run, or if you skipped Part 3 or 7, `cat` reports a missing PID file, which is harmless. An interrupted start is covered too: each background process records its PID before it does anything else.
+The block ends with `clean`. If `umount` reports `target is busy`, another terminal or program still uses one of the directories, and the block keeps `~/fs-lab`. Run `cd ~` in that terminal and repeat the whole block; it skips what is already done. After a second run, or if you skipped Part 3 or 7, `systemctl` reports that a unit is `not loaded`, which is harmless: that process is not running.
 
 ### Success Criteria
 
