@@ -215,8 +215,9 @@ describe('live fixes reach the counterparts', () => {
 
   it('names every counterpart (defect class: a counterpart whose live file nobody watches)', () => {
     const names = new Set(liveFiles(REPO).filter((file) => file.startsWith('src/') && !file.startsWith('src/content/')).map((file) => basename(file)));
-    const sameName = readdirSync(join(REPO, PREVIEW_DIR), { recursive: true, encoding: 'utf8' }).filter((file) => names.has(basename(file))).map((file) => `${PREVIEW_DIR}/${file}`);
-    const selected = [...Object.values(previewEntries.components), ...Object.values(previewEntries.customCss)].map((file) => posix.normalize(file));
+    const sameName = readdirSync(join(REPO, PREVIEW_DIR), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && names.has(entry.name)).map((entry) => relative(REPO, join(entry.parentPath, entry.name)));
+    const selected = [...Object.values(previewEntries.components), ...Object.values(previewEntries.customCss), ...previewEntries.alias.map((entry) => entry.replacement)]
+      .map((file) => relative(REPO, join(file.startsWith(REPO) ? '' : REPO, file)));
     expect(Object.keys(counterparts).sort()).toEqual([...new Set([...sameName, ...selected])].sort());
   });
 });
