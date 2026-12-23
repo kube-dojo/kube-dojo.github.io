@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.2-environment-permissions.md",
-  "page_sha256": "4e2220b27a2a3bdc2c50deb0231da65a64b24d8b752d8286c8aee3c4542f5684",
+  "page_sha256": "f0329fd7e30c89130994f97447b6c8150ce8070e6bae279d720e61a593a819a9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -51,7 +51,7 @@
       "heading": "Task 2: Make a Shortcut Permanent",
       "line": 718,
       "lang": "bash",
-      "sha256": "18bb0b8f6e3ee4c3736fbfb7dd42b2d5a4f8f566e1b79cc89bbf4c19842b5116",
+      "sha256": "4c5c5fa6880321b9bd3c65a28630d393738aeed84a7528abb1026a20fade6419",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -76,17 +76,18 @@
       "heading": "Task 2: Make a Shortcut Permanent",
       "line": 734,
       "lang": "bash",
-      "sha256": "6ba996ebc2af130290da14671de1b9cb732f7740c8620f25cb6e8e8fa71b2265",
-      "statements": 1,
+      "sha256": "c2169f44af0f76c45c8c6e1905920f4f2b750e3e9c5886add9b3984d5ebed60f",
+      "statements": 2,
       "run": "required",
       "expect_output": [
+        "alias k='kubectl'  # kubedojo lab\n",
         "k is aliased to `kubectl'"
       ]
     },
     {
       "n": 7,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 746,
+      "line": 747,
       "lang": "bash",
       "sha256": "3d126b7a90549381bf0f2ee898fb91a3bef037d1d5cb3a2b5a6a8755914bb400",
       "statements": 3,
@@ -107,7 +108,7 @@
     {
       "n": 8,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 760,
+      "line": 761,
       "lang": "bash",
       "sha256": "0906c57376929cac61e78b512c1dd4a686f3086e4c7e026342279cd25c5b728a",
       "statements": 4,
@@ -138,7 +139,7 @@
     {
       "n": 9,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 782,
+      "line": 783,
       "lang": "bash",
       "sha256": "7ac333ebc37edbdb3c39ebab09d2d4e8792f3c937864e9b02c30465a892fff3c",
       "statements": 3,
@@ -154,7 +155,7 @@
     {
       "n": 10,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 790,
+      "line": 791,
       "lang": "bash",
       "sha256": "df7424a936784c1d2b8257860162c1f2861209efd57f426d3172d57d802acd78",
       "statements": 5,
@@ -170,7 +171,7 @@
     {
       "n": 11,
       "heading": "Task 3: One Script, Two Failures",
-      "line": 803,
+      "line": 804,
       "lang": "bash",
       "sha256": "aceb983741d1b103b6ecc0cf6754b2413ce2edff9bb4ec9dc2b31a1da96860a5",
       "statements": 3,
@@ -187,7 +188,7 @@
     {
       "n": 12,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 813,
+      "line": 814,
       "lang": "bash",
       "sha256": "fb379e97bbbf7199829343550430003d5a389de64d656f6c4cbda122d3ef9fb8",
       "statements": 2,
@@ -199,7 +200,7 @@
     {
       "n": 13,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 827,
+      "line": 828,
       "lang": "bash",
       "sha256": "53024cc87a56b926ae77db63e591c39000957ff7fd88bb62d2b599d2bef16a9b",
       "statements": 2,
@@ -216,7 +217,7 @@
     {
       "n": 14,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 834,
+      "line": 835,
       "lang": "bash",
       "sha256": "925fe54bccb24f734833544afffce3c5242aa6e3d7368ae3de5dfa90b6d274c6",
       "statements": 1,
@@ -228,7 +229,7 @@
     {
       "n": 15,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 840,
+      "line": 841,
       "lang": "bash",
       "sha256": "5e6787461dc0257360350961a2471cd9ef098f52cefb23cca4ffc681c1eca7d2",
       "statements": 1,
@@ -240,7 +241,7 @@
     {
       "n": 16,
       "heading": "Task 4: Lock Down a Secret Without Locking Yourself Out",
-      "line": 849,
+      "line": 850,
       "lang": "bash",
       "sha256": "a03106668cfbe846ce2495dd6596d0d3583fbf59fd610c53792ec5f7073316e9",
       "statements": 2,
@@ -254,7 +255,7 @@
     {
       "n": 17,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 858,
+      "line": 859,
       "lang": "bash",
       "sha256": "ce2998e4d0b58f8821705c3cc1446368f202f86cf7180a55cc1e05deebe5dc57",
       "statements": 3,
@@ -278,7 +279,7 @@
     {
       "n": 18,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 873,
+      "line": 874,
       "lang": "bash",
       "sha256": "4acef6192dbab4cc70e2a29bd4b66980773e3908b3883608c982e47e37a6b241",
       "statements": 3,
@@ -293,7 +294,7 @@
     {
       "n": 19,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 881,
+      "line": 882,
       "lang": "bash",
       "sha256": "900d6488edeafa3f13c16b7d8b343fbdcd55a2d77b62fefb91410e514f746d5a",
       "statements": 2,
@@ -305,7 +306,7 @@
     {
       "n": 20,
       "heading": "Task 5: The Settings That Cannot Be Saved",
-      "line": 891,
+      "line": 892,
       "lang": "bash",
       "sha256": "77ca312a93199fd62533598cbdab8e7c57852b303d8e1f1ff4a24f0e332a104f",
       "statements": 2,
@@ -321,7 +322,7 @@
     {
       "n": 21,
       "heading": "Diagnose From the Evidence",
-      "line": 902,
+      "line": 903,
       "lang": "text",
       "sha256": "c1905a738b5ba1c5bf7db81e2880bfbba53be701729e9867cc6a6ae54c9a4715",
       "run": "skip",
@@ -330,7 +331,7 @@
     {
       "n": 22,
       "heading": "Diagnose From the Evidence",
-      "line": 919,
+      "line": 920,
       "lang": "text",
       "sha256": "a6a65c26b254fd55bfc39c108e2351701716016f5cb0910919d51f74233c0adb",
       "run": "skip",
@@ -339,7 +340,7 @@
     {
       "n": 23,
       "heading": "Diagnose From the Evidence",
-      "line": 935,
+      "line": 936,
       "lang": "text",
       "sha256": "96acde5193e399a4a7287b4bbe4e08f597a63ebdbbe6147285f94498ff62f8bc",
       "run": "skip",
@@ -348,7 +349,7 @@
     {
       "n": 24,
       "heading": "Cleanup",
-      "line": 965,
+      "line": 966,
       "lang": "bash",
       "sha256": "755558af50b43b01b1daaf9fb6371ae52ada5883977a4174e6529dd751d89980",
       "statements": 2,
@@ -364,9 +365,9 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 977,
+      "line": 978,
       "lang": "bash",
-      "sha256": "658838da2ee602c3e58ed72e4bce075ad63053aadc14ebe10c560a6c4e9475fc",
+      "sha256": "c02ef0ebf1d552347db1556cff46669d9e274bc546b0827be44f40975dda2e19",
       "statements": 1,
       "run": "required",
       "verify": [

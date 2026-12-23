@@ -703,19 +703,19 @@ printenv PROJECT_NAME
 
 ### Task 2: Make a Shortcut Permanent
 
-**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Add one line to `~/.bashrc`, and end it with the comment `# kubedojo lab`. The comment changes nothing for Bash. It lets the cleanup find this line and leave all others alone.
+**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Add the alias to `~/.bashrc`, on a line of its own that ends with the comment `# kubedojo lab`. The comment changes nothing for Bash. It lets the cleanup find this line and leave all others alone.
 
 Then find out whether the shell you are typing in knows `k` too. If it does not, change that without opening a new terminal.
 
 <details><summary>Hint</summary>
 
-You can use an editor, or append the line with `echo "..." >> file`. Use `>>`: a single `>` would replace your whole `~/.bashrc`. A running shell does not read the file again by itself.
+You can use an editor, or append the line with `printf "\n...\n" >> file`. Use `>>`: a single `>` would replace your whole `~/.bashrc`. The first `\n` starts a new line. Without it, your text would join the last line of a file that does not end with a line break. A running shell does not read the file again by itself.
 </details>
 
 <details><summary>Solution for Task 2</summary>
 
 ```bash
-echo "alias k='kubectl'  # kubedojo lab" >> ~/.bashrc
+printf "\nalias k='kubectl'  # kubedojo lab\n" >> ~/.bashrc
 ```
 
 Your current shell read the file before the change. Unless you already defined `k` in this terminal, `type k` reports that it is not found. Load the file by hand:
@@ -728,13 +728,14 @@ type k
 `kubectl` does not have to be installed, because an alias is only text.
 </details>
 
-**Check:** `bash -i` starts a new interactive shell, which reads `~/.bashrc`, and `-c` gives it one command. The answer should say that `k` is an alias for `kubectl`.
+**Check:** the first command shows your line in the file. The second asks a new shell: `bash -i` starts an interactive shell, which reads `~/.bashrc`, and `-c` gives it one command.
 
 ```bash
+grep 'kubedojo lab$' ~/.bashrc
 bash -ic 'type k'
 ```
 
-If it does not, check that you use Bash (`echo "$SHELL"`) and that the alias is in the file, on a line of its own (`tail -n 3 ~/.bashrc`). If your file did not end with a line break, `>>` has attached the alias to your last line. Separate the two in an editor.
+The first command should print the alias and its comment, and nothing in front of them. If other text stands in front, your alias has joined a line that was already there. Separate the two in an editor before you go on. The second command should say that `k` is an alias for `kubectl`. If it does not, check that you use Bash (`echo "$SHELL"`).
 
 ### Task 3: One Script, Two Failures
 
@@ -974,10 +975,10 @@ The `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot em
 The second block removes the alias from Task 2. Run it when you have finished the whole exercise:
 
 ```bash
-sed -i --follow-symlinks '/^alias k=.*# kubedojo lab$/d' ~/.bashrc
+sed -i --follow-symlinks '/^alias k=.\?kubectl.\? *# kubedojo lab$/d' ~/.bashrc
 ```
 
-`sed` deletes only lines that begin with `alias k=` and end with the comment. It is safe to run it twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
+`sed` deletes a line only if it holds this alias, with or without quotes, and the comment, and nothing else. An alias `k` of your own stays. So does an empty line in front of the deleted one, which does no harm. It is safe to run the command twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
 
 Then open a new terminal, which starts without the alias, the changed `PATH` and the exported variables.
 
