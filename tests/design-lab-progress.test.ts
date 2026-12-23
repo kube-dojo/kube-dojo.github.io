@@ -359,7 +359,7 @@ describe('the lab banner', () => {
     };
     const [en, uk] = ['', 'uk/'].map((locale) => { open(locale, lesson); return parts().get('facts')!; });
     expect(en).toHaveLength(3);
-    expect(uk).toEqual(en.map((fact) => ukrainian[fact] ?? fact.replace(/\bmin(utes)?\b/, 'хв')));
+    expect(uk).toEqual(en.map((fact) => ukrainian[fact] ?? fact.replace(/\bmin(utes)?\b/, 'хв').replace('-', '–')));
     expect(labOf('uk/', lesson).id).toBe(labOf('', lesson).id);
   });
 });
