@@ -565,7 +565,7 @@ If kind reports that nodes already exist for a cluster with this name, that clus
 
 </details>
 
-`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot fall back to another cluster: Bash prints `run the Setup block first` and runs nothing. Some `svclab` commands add `-n kube-system` to read another namespace; the kubeconfig and the context stay this run's.
+`svclab` and `svclab_helm` refuse to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset: Bash prints `run the Setup block first` and runs nothing. A new terminal has neither the variables nor the helpers, so Bash reports `svclab: command not found` there. In both cases, the command cannot fall back to another cluster. Some `svclab` commands add `-n kube-system` to read another namespace; the kubeconfig and the context stay this run's.
 
 ### Task 1: Find Who Translates a Service
 
