@@ -537,12 +537,14 @@ A clean check does not prove that the entry mounts. Try the entry before you put
 TEST=$(mktemp -d)
 mkdir "$TEST/data"
 echo "tmpfs $TEST/data tmpfs size=16M,noatime 0 0" > "$TEST/fstab"
-findmnt --verify --tab-file "$TEST/fstab"
+sudo findmnt --verify --tab-file "$TEST/fstab"
 
 # Look at the mount, and undo it, only if this mount succeeded
 sudo mount --fstab "$TEST/fstab" "$TEST/data" && findmnt "$TEST/data" && sudo umount "$TEST/data"
 rm -r --one-file-system "$TEST"
 ```
+
+The check may add a `[W]` line saying that systemd still uses the old version of your fstab. That is about the date of the file, and it does not matter for this test, because systemd never reads the test file.
 
 The `&&` matters. Without it, a failed mount on a directory that is already in use would show you the old mount, and `umount` would detach it.
 
@@ -696,7 +698,7 @@ AFFECTED=$(findmnt -no TARGET -T /var/lib/containerd)
 sudo du --inodes -x --max-depth=4 "$AFFECTED" | sort -n | tail
 ```
 
-A scan that starts at `/var` would skip a separate mount at `/var/lib/containerd` without a word.
+The scan reads every directory on that filesystem, so it can take minutes. A scan that starts at `/var` would skip a separate mount at `/var/lib/containerd` without a word.
 </details>
 
 <details>
@@ -1243,8 +1245,8 @@ $ grep -o 'cri-containerd-[0-9a-f]\{13\}' /proc/48213/cgroup
 cri-containerd-9b1d4e7a30c52
 
 $ sudo crictl ps --id 9b1d4e7a30c52 -o json | grep -E 'pod.name"|pod.namespace"'
-        "io.kubernetes.pod.name": "report-7d9c5",
-        "io.kubernetes.pod.namespace": "default",
+        "io.kubernetes.pod.name":  "report-7d9c5",
+        "io.kubernetes.pod.namespace":  "default",
 
 $ kubectl get pod report-7d9c5 -o jsonpath='{.spec.volumes[*].name}'
 kube-api-access-x7k2p
