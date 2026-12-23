@@ -1,0 +1,363 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
+  "page_sha256": "4c92bfb9dfb146b91e1e2e210dec559adce2eecadc995f79042826bd67936a95",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 300,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 713,
+      "lang": "bash",
+      "sha256": "1e83f86a40f8e3640f02a6fc5a00d5d62b78fe896de56a314ebcbea2e999bee0",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "Lab directory: /var/tmp/cap-lab."
+      ],
+      "verify": [
+        "test \"$PWD\" = \"$LAB\"",
+        "for c in capsh getcap setcap setpriv strace apparmor_parser systemd-run python3; do command -v \"$c\" || exit 1; done",
+        "test \"$(id -u)\" -ne 0",
+        "sudo sort /sys/kernel/security/apparmor/profiles > \"$__lp_out/profiles.before\"; ls /run/systemd/system > \"$__lp_out/units.before\"; wc -l \"$__lp_out/profiles.before\"",
+        "w=$(mktemp -d); snap() { sudo ls -A /; ls /run/systemd/system; systemctl list-units --all --plain --no-legend --type=service | grep -oE \"^ *-[^ ]+\"; sudo sort /sys/kernel/security/apparmor/profiles; }; snap > \"$__lp_out/fresh.before\"; for n in $(seq 2 21); do for s in 1 2 3 4 5 6 7 8; do f=\"$__lp_out/b${n}s$s.sh\"; [ ! -e \"$f\" ] || { cat \"$f\"; echo; }; done; done > \"$__lp_out/fresh.in\"; env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$w' && exec bash --noprofile --norc -i\" < \"$__lp_out/fresh.in\" > \"$__lp_out/fresh.log\" 2>&1; grep -c \"set LAB and ID first$\" \"$__lp_out/fresh.log\"; snap > \"$__lp_out/fresh.after\"; ls -A \"$w\"; diff \"$__lp_out/fresh.before\" \"$__lp_out/fresh.after\" && [ -z \"$(ls -A \"$w\")\" ] && [ \"$(grep -c \"set LAB and ID first$\" \"$__lp_out/fresh.log\")\" -ge 10 ]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: What Can This Root Do?",
+      "line": 749,
+      "lang": "bash",
+      "sha256": "71992312b23872e6b63eb5de44a69653bcdc40fc3e5b87034b7f05a11cfd9825",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test \"$(wc -l < .mystery)\" = 3",
+        "systemctl is-active \"$ID-mystery\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: What Can This Root Do?",
+      "line": 767,
+      "lang": "bash",
+      "sha256": "bafb7407cb4ee5e361b78aa550311d812d0084d1ff2c1b1c822023ec779ff43a",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Uid:\t0\t0\t0\t0"
+      ],
+      "verify": [
+        "test \"$(caps_of \"$pid\")\" = \"$(cat .mystery)\"",
+        "test -z \"$(caps_of $$)\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: What Can This Root Do?",
+      "line": 782,
+      "lang": "bash",
+      "sha256": "97f2e3a5f1f3e5fcdabaaec80e113e692817d38e986020f6ebd736a12c4fb8bd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "all capabilities found"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: One Port, Not Root",
+      "line": 801,
+      "lang": "bash",
+      "sha256": "ee9bd4431752868ce22cff5fd26cb13c2a75faefa4966bb5df89912707d2b2c8",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "port 81: Permission denied",
+        "web cap_net_bind_service=ep",
+        "port 81: open"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: One Port, Not Root",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "cff968151abec699b957e5a5cc7ea3a6f1348ad6867121c2b6c186aa931693bc",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "port 81: Permission denied"
+      ],
+      "verify": [
+        "./web-copy bind.py 81 | grep denied",
+        "setpriv --no-new-privs ./web bind.py 81 | grep denied"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: One Port, Not Root",
+      "line": 824,
+      "lang": "bash",
+      "sha256": "e05752aa36a2edd4cc8ea3aae4bfcae634a3c5f40d1ac225887007b9c44ebbfc",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the capability belongs to one file"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: The Capability That Does Nothing",
+      "line": 845,
+      "lang": "bash",
+      "sha256": "2f26ccf267f06cf5b5d8ecf7369d2b21b3f359389d86b06e2c56128879f75262",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "port 81: Permission denied",
+        "CapEff:\t0000000000000000",
+        "CapBnd:\t0000000000000400"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: The Capability That Does Nothing",
+      "line": 853,
+      "lang": "bash",
+      "sha256": "cffe633af2b18f5c088f18398b9579ffc45b2f11d4f8a6bdd337301309c0ba59",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "port 81: open",
+        "CapAmb:\t0000000000000400",
+        "CapEff:\t0000000000000400"
+      ],
+      "verify": [
+        "test \"$(grep -c denied before) $(grep -c open after)\" = \"1 1\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: The Capability That Does Nothing",
+      "line": 864,
+      "lang": "bash",
+      "sha256": "eeb6620998a89fbb9069e833b9296dfee76ae49c0f46eefa68e7de3bf07decf6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "bounding is not effective"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: A Rule That Root Cannot Skip",
+      "line": 883,
+      "lang": "bash",
+      "sha256": "92960dfd2262937f5dc167dc8602192296d1da04305c2c614bb920a1698219c9",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "one.txt",
+        "apparmor=\"ALLOWED\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: A Rule That Root Cannot Skip",
+      "line": 903,
+      "lang": "bash",
+      "sha256": "e392fcde98ea41b74521a5509dacc4422045474251cdb52f871a04850c935651",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "refused for you",
+        "refused for root",
+        "apparmor=\"DENIED\""
+      ],
+      "verify": [
+        "test ! -e other/two.txt",
+        "grep -x two allowed/two.txt"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: A Rule That Root Cannot Skip",
+      "line": 917,
+      "lang": "bash",
+      "sha256": "c18284715d7abb81adc50b214492f1b83dde6e9eb7cc2caaca9660161566be77",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the profile decides"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Not Even the Attempt",
+      "line": 936,
+      "lang": "bash",
+      "sha256": "652121c2f62b5c9297f4e827e79086c413989a50c15ff9a6afaf7b92c7c13295",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Uid:\t0\t0\t0\t0",
+        "Seccomp:\t2",
+        "Operation not permitted"
+      ],
+      "verify": [
+        "grep -P '^CapEff:\\t0*1ffffffffff$' filtered"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Not Even the Attempt",
+      "line": 947,
+      "lang": "bash",
+      "sha256": "2784453f3f86615b75bb1655ba2d35aeb0788fcb3023dd98af303cd35d6632c7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the call was refused, not the place"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 966,
+      "lang": "bash",
+      "sha256": "685c1dd2a0ec8156da0678e6cb765eaae4f775c7c3574966bab534c5483275e7",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test \"$(systemctl is-active \"$ID-a\" \"$ID-b\" \"$ID-c\" \"$ID-d\" | grep -cx active)\" = 4"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 1040,
+      "lang": "bash",
+      "sha256": "223c77d70bcad41c33ed3aa67ccef70df8ca641524d852b87bef43bece598fe9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "a/state:unhealthy",
+        "b/state:unhealthy",
+        "c/state:unhealthy",
+        "d/state:unhealthy"
+      ],
+      "verify": [
+        "for i in $(seq 200); do for b in a b c d; do grep -qx unhealthy $b/state || exit 1; done; sleep 0.02; done"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 1063,
+      "lang": "bash",
+      "sha256": "fee870297d49de12c6a89dd47531c5fb226cafda3ac66e93ed80584d7e0a3cb8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "bind(",
+        "mkdir",
+        "openat(",
+        "EACCES",
+        "EPERM"
+      ],
+      "verify": [
+        "test \"$(for b in a b c d; do sudo timeout 3 strace -p \"$(systemctl show -P MainPID \"$ID-$b\")\" -e 'trace=bind,openat,/^mkdir' 2>&1 | grep -m 1 -- ' = -1 ' | cut -d'(' -f1; done | sort | paste -sd,)\" = bind,mkdir,openat,openat"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 1073,
+      "lang": "bash",
+      "sha256": "6a0a3c1f0c05ea00ae4f17e3a820f2158336aee1efb07a08a70742901bd457a9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "no AppArmor record",
+        "apparmor=\"DENIED\""
+      ],
+      "verify": [
+        "test \"$(for b in a b c d; do systemctl show -P SystemCallFilter \"$ID-$b\"; done | grep -cw mkdir)\" = 1",
+        "test \"$(for b in a b c d; do caps_of \"$(systemctl show -P MainPID \"$ID-$b\")\"; done | grep -c bind)\" = 3",
+        "test \"$(stat -c %u [abcd]/journal | grep -cx 0)\" = 1"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 1093,
+      "lang": "bash",
+      "sha256": "de585e6596714468f04780b4380341f7e33642bf4dd69520f8144a97e076ae6a",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); [ \"$(cat $b/state)\" = healthy ] || exit 1; [ \"$(awk '/^Uid/ { print $3 }' /proc/$pid/status)\" = \"$(id -u)\" ] || exit 1; [ \"$(caps_of $pid)\" = cap_net_bind_service ] || exit 1; [ \"$(sudo cat /proc/$pid/attr/current)\" = \"$ID-$b (enforce)\" ] || exit 1; grep -P \"^Seccomp:\\t2$\" /proc/$pid/status || exit 1; done"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Four Unhealthy Services",
+      "line": 1121,
+      "lang": "bash",
+      "sha256": "84ede3dd51c66a380aceaae8e3509dc4cc598b2411f7c615c3234228458bf65a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "a: healthy",
+        "b: healthy",
+        "c: healthy",
+        "d: healthy"
+      ],
+      "verify": [
+        "for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); [ \"$(cat $b/state)\" = healthy ] || exit 1; [ \"$(awk '/^Uid/ { print $3 }' /proc/$pid/status)\" = \"$(id -u)\" ] || exit 1; [ \"$(caps_of $pid)\" = cap_net_bind_service ] || exit 1; [ \"$(sudo cat /proc/$pid/attr/current)\" = \"$ID-$b (enforce)\" ] || exit 1; grep -P \"^Seccomp:\\t2$\" /proc/$pid/status || exit 1; done"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 7: Three Requests for More Privilege",
+      "line": 1134,
+      "lang": "text",
+      "sha256": "cd538ec91e938866636d2c3fd1e19385170303abc2adf3eebe3b3fbbb14016f1",
+      "run": "skip",
+      "reason": "Three requests invented for the exercise and labelled so on the page; not a command."
+    },
+    {
+      "n": 23,
+      "heading": "Clean Up",
+      "line": 1175,
+      "lang": "bash",
+      "sha256": "8c5c08281d07d815e558c625f22051ca929a5e12cb56f01ce2f798128ce193b7",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e \"$LAB\"",
+        "test -z \"$(ls /run/systemd/system | grep -F \"$ID\")\""
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Clean Up",
+      "line": 1193,
+      "lang": "bash",
+      "sha256": "176cf0f734f3d8ef99a8082e15855ff3f771662c82ed67e90d6d4d2f504e40d2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "clean"
+      ],
+      "verify": [
+        "set -e; . \"$__lp_out/b23s2.sh\"",
+        "out=$( LAB=/etc; . \"$__lp_out/b23s2.sh\" ); echo \"$out\"; grep -q 'nothing was removed' <<< \"$out\"",
+        "sudo sort /sys/kernel/security/apparmor/profiles | diff \"$__lp_out/profiles.before\" - && ls /run/systemd/system | diff \"$__lp_out/units.before\" -",
+        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\""
+      ]
+    }
+  ]
+}
