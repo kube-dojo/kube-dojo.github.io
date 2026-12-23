@@ -1,20 +1,21 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "22e0fb75aaa7b05e6f0d72a8fdee4fad2aa7a9c44c88796cc09aad7e93be7a17",
+  "page_sha256": "a68d8f71cf06ea3879216d89b6017e7246dca3b0a7210fff9d3ad522af4eabbc",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "",
       "line": 576,
       "lang": "bash",
-      "sha256": "32a8ab135e74c65524dc30ca7844ea6ced88d1b35c27ab57a684bbe562f9a7c5",
+      "sha256": "ebe8af572fd6e20087df6248674c5a08a295ab297dcd9c425ff2762bc4d73d30",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; ls -d /srv/kd-lab /srv/kd-lab.created 2>/dev/null)\""
+        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null)\"",
+        "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' > \"$__lp_out/login-files.before\""
       ],
       "expect_output": [
         "setup finished"
@@ -181,23 +182,191 @@
     },
     {
       "n": 14,
-      "heading": "Task 4 (Optional): The Same Rules in a Pod",
-      "line": 851,
+      "heading": "Task 4: One Right Instead of Root",
+      "line": 849,
       "lang": "bash",
-      "sha256": "d643d95bca35c42c8e4252ea0e22708c3679c114967a9eab79787efd87793064",
+      "sha256": "0310281499b911fc7ee724296192c0b8f441e53d4292fc705197fe958922e2bf",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "! sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 2>&1 | grep -v 'Permission denied'"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: One Right Instead of Root",
+      "line": 870,
+      "lang": "bash",
+      "sha256": "176ee34d5a37581427b6cfb46adc4d14fd9b6ece3180a1b11b7646b191af7940",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "cap_net_bind_service=ep"
+      ],
+      "verify": [
+        "test -z \"$(getcap /bin/nc.openbsd)\"",
+        "c=/srv/kd-lab/bin/order; sudo cp /bin/nc.openbsd $c && sudo setcap cap_net_bind_service=ep $c && sudo chgrp kdreports $c && test -z \"$(sudo getcap $c)\"; rc=$?; sudo rm -f $c; exit $rc"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: One Right Instead of Root",
+      "line": 882,
+      "lang": "bash",
+      "sha256": "a0e75e85c1c46b288fec8da57b9913e34d17e25923f2d4e2bff88ec6dae21c41",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "kdsvc: yes",
+        "kdeve: no",
+        "runs as root: no",
+        "without new rights: no"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Judge a sudo Rule",
+      "line": 899,
+      "lang": "text",
+      "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
+      "run": "skip",
+      "reason": "The colleague's rule, shown for a judgement and never installed. The proof checks in block 18 that visudo accepts its syntax."
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: Judge a sudo Rule",
+      "line": 916,
+      "lang": "bash",
+      "sha256": "1cbd397baf7219733d18b06111890c133625e107358a63c82e7baeafb1aceadd",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "parsed OK",
+        "NOPASSWD: /usr/bin/systemctl restart kd-report.service"
+      ],
+      "verify": [
+        "echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service' | sudo visudo -cf -",
+        "test \"$(sudo stat -c '%a %U:%G' /etc/sudoers.d/kd-lab)\" = '440 root:root'",
+        "sudo -u kdben sudo -n /usr/bin/systemctl restart kd-report.service"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Judge a sudo Rule",
+      "line": 931,
+      "lang": "bash",
+      "sha256": "8c6af316718613760a299bcda335e0f3de9d0feeaa06e106bcb2ca8441fca593",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "allowed  /usr/bin/systemctl restart kd-report.service",
+        "refused  /usr/bin/systemctl stop kd-report.service",
+        "refused  /usr/bin/systemctl disable kd-report.service",
+        "refused  /usr/bin/systemctl edit kd-report.service",
+        "refused  /usr/bin/systemctl restart ssh.service",
+        "refused  /usr/bin/id"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Test a Login Lock",
+      "line": 951,
+      "lang": "bash",
+      "sha256": "cee2d2667f4f521acf224efca261c77ad00bc6af94b3ab48036154c49b85eb2c",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "declare -F try unlock",
+        "test \"${#kd_password}\" = 24"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Test a Login Lock",
+      "line": 991,
+      "lang": "bash",
+      "sha256": "b220677cffae8a327978a23b765875a98d225e0e5ba7271218de7761ee99fb18",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "wrong once:            refused",
+        "right:                 accepted",
+        "right after 3 wrong:   accepted"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 6: Test a Login Lock",
+      "line": 1002,
+      "lang": "bash",
+      "sha256": "5265b37ffc480b1a9e084a7e603cf88f317d4bad2742ce1cb3532cf570b22297",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 23,
+      "heading": "Task 6: Test a Login Lock",
+      "line": 1020,
+      "lang": "bash",
+      "sha256": "91e1a290568b4fe1f8fe08bf46ea17bbb0cd84fd27e1dbee29297dd4361a42bd",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "wrong once:            refused",
+        "right:                 accepted",
+        "right after 3 wrong:   refused",
+        "right after unlock:    accepted"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Task 7 (Optional): A Pod That Wants Port 80",
+      "line": 1039,
+      "lang": "bash",
+      "sha256": "129830cac3dfb7b08aee9ec81d34e57d57e671ba38881ac01247887d3a6a3d4c",
       "statements": 4,
       "run": "required",
       "expect_output": [
         "uid=10001 gid=10001 groups=10001,20001",
         "drwxrwsrwx",
         "10001    20001",
+        "CapEff:\t0000000000000000",
+        "CapBnd:\t0000000000000400",
         "NoNewPrivs:\t1"
       ]
     },
     {
-      "n": 15,
-      "heading": "Task 4 (Optional): The Same Rules in a Pod",
-      "line": 894,
+      "n": 25,
+      "heading": "Task 7 (Optional): A Pod That Wants Port 80",
+      "line": 1097,
+      "lang": "bash",
+      "sha256": "0349f1b0cb469e2dace6878c6bb8c3f438bb4aa05c80d6ba32364870fed3aec1",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod/users-perms-fixed condition met"
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Task 7 (Optional): A Pod That Wants Port 80",
+      "line": 1131,
+      "lang": "bash",
+      "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "hello",
+        "10001",
+        "CapEff:\t0000000000000000",
+        "CapBnd:\t0000000000000000",
+        "limit 80"
+      ]
+    },
+    {
+      "n": 27,
+      "heading": "Task 7 (Optional): A Pod That Wants Port 80",
+      "line": 1140,
       "lang": "bash",
       "sha256": "e1ae844137aa5e2b9b4bf2a2dedc36935df816fc04b8f8abf6500a4b08b33ac5",
       "statements": 1,
@@ -207,19 +376,21 @@
       ]
     },
     {
-      "n": 16,
+      "n": 28,
       "heading": "Clean Up",
-      "line": 902,
+      "line": 1148,
       "lang": "bash",
-      "sha256": "a919fa7262effa2371abb26a9df745471e360c20654f0ddc2f5d0cf892c158ed",
+      "sha256": "6093378dd8fe91fa1e315cd1ff575844f68a05aa7fdfcc2de3ef84d8e74b6410",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "clean-up complete"
       ],
       "verify": [
-        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; ls -d /srv/kd-lab /srv/kd-lab.created 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
-        ". \"$__lp_out/b16s2.sh\" | grep \"nothing to clean\""
+        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
+        "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
+        ". \"$__lp_out/b28s2.sh\" | grep \"nothing to clean\"",
+        "exec 2>&1\npage=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md\"\nw=$(mktemp -d)\nawk -v w=\"$w\" '/^## /{ex=($0==\"## Hands-On Exercise\")} /^```bash$/{n++; f=sprintf(\"%s/%s%02d.sh\",w,ex?\"ex\":\"le\",n); on=1; next} /^```$/{on=0} on{print > f}' \"$page\"\nh() { echo; echo \"##### $*\"; }\n( # independent of the lab names: the PAM excerpt of the lesson in a container\n  mkdir \"$w/in\"; awk '/^# Excerpt for a service named \"demo\"/{f=1} /^```$/{f=0} f' \"$page\" > \"$w/in/demo\"\n  cat > \"$w/in/run.sh\" <<'E'\nexport DEBIAN_FRONTEND=noninteractive\napt-get update -qq > /dev/null; apt-get install -y -qq pamtester > /dev/null 2>&1\nuseradd -m kdpam; echo 'kdpam:right-one' | chpasswd; cp /in/demo /etc/pam.d/demo\nt() { printf '%s\\n' \"$1\" | pamtester demo kdpam authenticate acct_mgmt > /dev/null 2>&1; echo \"demo $1: exit $?\"; }\nt wrong; t right-one; for i in 1 2 3 4 5; do t wrong > /dev/null; done; t right-one; faillock --user kdpam --reset; t right-one\nE\n  docker run --rm -v \"$w/in:/in:ro\" ubuntu:24.04 bash /in/run.sh ) > \"$w/pam.log\" 2>&1 &\n( sudo apt-get install -y -qq auditd > /dev/null 2>&1; echo '-a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -F key=sudoers-policy' | sudo tee /etc/audit/rules.d/kd-sudoers.rules; sudo augenrules --load | tail -n 2; sudo auditctl -l; sudo touch /etc/sudoers.d/README; sleep 1; sudo ausearch -k sudoers-policy -i | grep -c 'touch /etc/sudoers.d'; sudo rm /etc/audit/rules.d/kd-sudoers.rules; sudo augenrules --load > /dev/null ) > \"$w/audit.log\" 2>&1 &\nh \"lesson blocks in one shell\"\nfor f in \"$w\"/le*.sh; do echo \"echo; echo '=== ${f##*/}'\"; cat \"$f\"; done > \"$w/all-lesson.sh\"\nbash \"$w/all-lesson.sh\"; echo \"lesson exit $?\"\nwait\nh pam; cat \"$w/pam.log\"; h audit; cat \"$w/audit.log\"\nsetup=$(grep -l '^kd_in_use()' \"$w\"/ex*.sh); clean=$(grep -l 'the setup of this lab did not run here' \"$w\"/ex*.sh); may=$(grep -l '^may()' \"$w\"/ex*.sh); lock=$(grep -l 'kd_password=' \"$w\"/ex*.sh)\nh \"the wide rule of Task 5\"\nbash \"$setup\" | tail -n 1\necho 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service' > \"$w/wide\"; sudo visudo -cf \"$w/wide\"; sudo install -m 440 -o root -g root \"$w/wide\" /etc/sudoers.d/kd-lab; bash \"$may\"\nsudo -u kdben sudo -n -l /usr/bin/systemctl link /tmp/x.service kd-report.service && echo \"two words match the star\"\nh \"a typing error in a module name\"\nbash \"$lock\"; sudo sed -i 's/pam_unix.so/pam_unixx.so/' /etc/pam.d/kd-pam; printf 'x\\n' | sudo pamtester kd-pam kdeve authenticate; sudo journalctl -t pamtester -n 5 -o cat --no-pager\nh \"clean-up after an interruption\"\nsudo userdel kdamy; sudo rm -f /etc/sudoers.d/kd-lab; bash \"$clean\"; bash \"$clean\"\nsudo touch /etc/pam.d/kd-pam; bash \"$setup\" | head -n 2; bash \"$clean\"; ls -l /etc/pam.d/kd-pam; sudo rm /etc/pam.d/kd-pam\nh \"sticky, setgid and stars\"\nprintf 'kdq ALL=(root) NOPASSWD: /usr/bin/less /var/log/postgresql/*.log\\n' > \"$w/less\"; sudo visudo -cf \"$w/less\"; sudo useradd --no-create-home kdq; sudo install -m 440 \"$w/less\" /etc/sudoers.d/kdq; sudo -u kdq sudo -n -l /usr/bin/less /var/log/postgresql/x /etc/shadow /y.log && echo \"star matches spaces and slashes\"; sudo rm /etc/sudoers.d/kdq; sudo userdel kdq\nh podman; podman unshare cat /proc/self/uid_map\nh ambient; sudo systemd-run --quiet --wait --pipe -p User=nobody -p AmbientCapabilities=CAP_NET_BIND_SERVICE -p NoNewPrivileges=yes grep -E \"^(CapEff|NoNew)\" /proc/self/status\nh \"BEFORE: the page as published on 0a3afc422, block by block\"\nb=$(mktemp -d); curl -fsS \"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/0a3afc422663dbf28d1d8ed520603540946a5289/src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md\" > \"$b/old.md\"\nawk -v w=\"$b\" '/^```bash$/{n++; f=sprintf(\"%s/%02d.sh\",w,n); printf \"\" > f; on=1; next} /^```$/{on=0} on{print > f}' \"$b/old.md\"\nok=0; bad=0\nfor f in \"$b\"/*.sh; do\n  if grep -q kubectl \"$f\"; then echo \"skipped (cluster) ${f##*/}\"; continue; fi\n  printf 'pw-Kd14x\\npw-Kd14x\\n\\n\\n\\n\\n\\nY\\n' | timeout 40 bash -e -o pipefail \"$f\" > \"$b/log\" 2>&1; rc=$?\n  if [ $rc -eq 0 ]; then ok=$((ok+1)); else bad=$((bad+1)); fi\n  echo \"${f##*/} exit $rc: $(head -n 1 \"$f\" | cut -c1-70) | $(tail -n 1 \"$b/log\" | cut -c1-110)\"\ndone\necho \"BEFORE ok=$ok failed=$bad\"\ntrue\n"
       ]
     }
   ]
