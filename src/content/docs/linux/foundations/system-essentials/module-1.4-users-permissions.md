@@ -333,7 +333,7 @@ Follow a wrong password through the `auth` lines. `pam_env` only sets variables,
 <details>
 <summary>Check your prediction</summary>
 
-The user gets in. In the `authfail` position, `pam_faillock` records the failure and then [returns `PAM_IGNORE`](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c), so a `required` line does not count it. The failure of `pam_unix` was ignored as well. Only successes are left, such as that of the `preauth` line, and so the whole stack succeeds. After five wrong passwords the `preauth` line does refuse, which makes the hole look like a working lock.
+The user gets in. In the `authfail` position, `pam_faillock` records the failure and then [returns `PAM_IGNORE`](https://github.com/linux-pam/linux-pam/blob/v1.5.3/modules/pam_faillock/pam_faillock.c), so a `required` line does not count it. The failure of `pam_unix` was ignored as well. Only successes are left, such as that of the `preauth` line, and so the whole stack succeeds. The lock does not help either: the `account` line sees a successful login and resets the counter. In a test on Ubuntu 24.04, this version accepted six wrong passwords in a row.
 
 Two lines of the excerpt prevent this: `[default=die]` turns every answer of the module into a refusal, and `pam_deny.so` at the end refuses whatever no line has accepted. The same reading finds another mistake, the line `auth sufficient pam_permit.so` before the password check: [pam_permit(8)](https://man7.org/linux/man-pages/man8/pam_permit.8.html) always succeeds, and `sufficient` ends the stack there. In every review, ask which line refuses a wrong password, and then test one.
 </details>
