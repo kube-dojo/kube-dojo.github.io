@@ -642,7 +642,7 @@ svclab_chain=$(docker exec "${SVCLAB_WORKER:?run the Setup block first}" iptable
 
 The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then checks up to 30 times until kube-proxy's rules and Cilium's map each hold two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
 
-**Step 1. Goal:** `client` sends six requests to the ClusterIP of `web`. Decide which component translated them, and prove it with evidence from the worker node. Your proof needs two readings: one that shows the translator at work, and one that shows the other candidate idle.
+**Step 1. Goal:** `client` sends six requests to the ClusterIP of `web`. Decide which component translated them, and prove it from the worker node with two readings: one that shows the translator at work, and one that shows the other candidate idle.
 
 > **Pause and predict:** kube-proxy is running and its rules for `web` exist. After the six requests, what do you expect its packet counters and the node's connection tracking to show?
 
@@ -847,7 +847,7 @@ done
 <details>
 <summary>What the check should show</summary>
 
-The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries that Task 2's requests from the node left behind. By default, netfilter drops an entry after 120 seconds in `TIME_WAIT`, so there may be none left, and the block then says so. The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. If a count is not `0`, go back to the goal's list: the migration is not finished, even if the requests succeed.
+The agent now reports `Status: True`, `Socket LB: Enabled`, `Mode: SNAT`, and every Service type enabled: `ClusterIP`, `NodePort (Range: 30000-32767)`, `LoadBalancer`, `externalIPs` and `HostPort`. Requests from the Pod succeed, `3 of 3`. Before the node's requests, `conntrack -D` deletes the entries that Task 2's requests from the node left behind. By default, netfilter drops an entry after 120 seconds in `TIME_WAIT`, so there may be none left, and the block then says so. The node's requests then succeed, `3 of 3`, and `conntrack` lists `0 flow entries` for the ClusterIP. No `kube-proxy` object is left, and neither node has a `kube-proxy` table left. A count that is not `0` means that the migration is not finished, even if the requests succeed.
 
 The empty conntrack result has a different cause than in Task 1: socket-level load balancing picked the backend when the socket connected, so no packet addressed to the ClusterIP reached netfilter.
 
@@ -957,7 +957,7 @@ A `curl` from a node or a Pod is load-balanced by Cilium on that same node, befo
 <details>
 <summary>Solution and result</summary>
 
-`svclab_outside` runs a throwaway container on kind's Docker network (the block reads the network's name from the worker) and calls `solo`'s NodePort. One of the three calls must get no answer. If a different one gets none, the block restores the policy, says so and ends with an error; run it again before you record a result.
+`svclab_outside` runs a throwaway container on kind's Docker network (the block reads the network's name from the worker) and calls `solo`'s NodePort. One of the three calls must get no answer. If a different one gets none, the block restores the policy, says so and ends with an error, and that run has no result.
 
 ```bash
 svclab_np=$(svclab get service solo -o jsonpath='{.spec.ports[0].nodePort}') &&
@@ -1283,7 +1283,7 @@ svclab delete configmap corefile-check
 <details>
 <summary>What the check should show</summary>
 
-Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works, so the empty second one means something. The two `delete` commands remove the objects of the throwaway check; if you used other names, delete those objects instead.
+Each new replica answers with the ClusterIP of `web` for its Service name, and with nothing for `legacy.lab.internal`, because the `hosts` entry is gone. The first answer proves that the replica works, so the empty second one means something. The two `delete` commands remove the objects of the throwaway check; they do not remove objects with other names.
 
 </details>
 
@@ -1386,7 +1386,7 @@ svclab exec client -- curl -sS --max-time 3 http://avail/hostname || echo "avail
 <details>
 <summary>What the check should show</summary>
 
-Both Pods run, one per node, with `0/1` under `READINESS GATES`, and each reports `ContainersReady=True Ready=False`. For `avail`, both endpoints are `ready=false serving=false terminating=false`. For `avail-peers`, the same Pods are `ready=true serving=false`: `publishNotReadyAddresses` overrides `ready`, not `serving`. DNS for `avail-peers` returns both Pod addresses, while the request to `avail` fails. Read curl's error: the name resolved and the connection failed. `web` answers the same client, so the client works, and the two unready endpoints explain the failure.
+Both Pods run, one per node, with `0/1` under `READINESS GATES`, and each reports `ContainersReady=True Ready=False`. For `avail`, both endpoints are `ready=false serving=false terminating=false`. For `avail-peers`, the same Pods are `ready=true serving=false`: `publishNotReadyAddresses` overrides `ready`, not `serving`. DNS for `avail-peers` returns both Pod addresses, while the request to `avail` fails. curl's error shows that the name resolved and the connection failed. `web` answers the same client, so the client works, and the two unready endpoints explain the failure.
 
 </details>
 
