@@ -713,11 +713,8 @@ Try each task before you open the hint. Note for every statement the command tha
 sudo -v
 for c in capsh getcap setcap setpriv strace apparmor_parser systemd-run python3; do command -v "$c" > /dev/null || echo "missing: $c"; done
 [ "$(id -u)" -ne 0 ] || echo "You are root. Log in as an ordinary user."
-LAB=$(mktemp -d /var/tmp/cap-lab.XXXXXX)
-ID=${LAB##*/}
-chmod 755 "$LAB"
-cd "$LAB"
-cat > bind.py <<'EOF'
+LAB=$(mktemp -d /var/tmp/cap-lab.XXXXXX) && ID=${LAB##*/} && chmod 755 "$LAB" && cd "$LAB" && {
+  cat > bind.py <<'EOF'
 import os
 import socket
 import sys
@@ -729,14 +726,17 @@ try:
 except OSError as error:
     print(f"port {port}: {os.strerror(error.errno)}")
 EOF
-echo "Lab directory: $LAB"
+  echo "Lab directory: $LAB"
+}
 ```
 
 An Ubuntu server normally has all these programs. If the loop names a missing one, install its package: `libcap2-bin` for `capsh`, `getcap`, and `setcap`, `util-linux` for `setpriv`, `apparmor` for `apparmor_parser`, or the package with the name of the program.
 
 `bind.py` tries to open one port and prints the result. All services and AppArmor profiles of this exercise carry the name of your lab directory, which is in `ID`. So the clean-up finds exactly the things of this run.
 
-If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again. Until you do that, the commands that create something stop with `set LAB and ID first`. That is the purpose of the notation `${LAB:?set LAB and ID first}`: it means `$LAB`, and it stops the command if the variable is empty.
+In the tasks, every block that creates or changes something starts with the same line. It checks `LAB` and `ID` and changes into the lab directory. The rest of the block stands in braces after `&&`, so the shell reads it as one command and runs it only if that line succeeds. `${LAB:?set LAB and ID first}` means `$LAB`, but it stops the command with this message if the variable is empty.
+
+If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the assignment `ID=${LAB##*/}`, change into the directory, and define the function from Task 1 again. Until you do that, these blocks stop with `set LAB and ID first`. If the directory is already gone, they stop with `No such file or directory`. In both cases they change nothing.
 
 ### Task 1: What Can This Root Do?
 
@@ -746,9 +746,11 @@ The setup starts a process as root and gives it some capabilities. Chance decide
 <summary>Setup: copy it without studying it, because it contains the answer</summary>
 
 ```bash
-shuf -n 3 -e cap_chown cap_kill cap_net_admin cap_net_raw cap_sys_ptrace cap_sys_time cap_syslog | sort > "${LAB:?set LAB and ID first}/.mystery"
-sudo systemd-run --quiet --unit="${ID:?set LAB and ID first}-mystery" -p CapabilityBoundingSet="$(tr '\n' ' ' < .mystery)" sleep infinity
-sleep 1
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  shuf -n 3 -e cap_chown cap_kill cap_net_admin cap_net_raw cap_sys_ptrace cap_sys_time cap_syslog | sort > .mystery
+  sudo systemd-run --quiet --unit="$ID-mystery" -p CapabilityBoundingSet="$(tr '\n' ' ' < .mystery)" sleep infinity
+  sleep 1
+}
 ```
 </details>
 
@@ -798,19 +800,23 @@ If `diff` prints three lines with `>`, your function printed nothing. Run the `s
 <summary>Solution</summary>
 
 ```bash
-cp /usr/bin/python3 "${LAB:?set LAB and ID first}/web"
-./web bind.py 81
-sudo setcap cap_net_bind_service=ep "${LAB:?set LAB and ID first}/web"
-getcap web
-./web bind.py 81
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  cp /usr/bin/python3 web
+  ./web bind.py 81
+  sudo setcap cap_net_bind_service=ep web
+  getcap web
+  ./web bind.py 81
+}
 ```
 
 Before `setcap` you see `Permission denied`, and after it `open`. Now the two predictions:
 
 ```bash
-cp "${LAB:?set LAB and ID first}/web" "$LAB/web-copy"
-./web-copy bind.py 81
-setpriv --no-new-privs ./web bind.py 81
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  cp web web-copy
+  ./web-copy bind.py 81
+  setpriv --no-new-privs ./web bind.py 81
+}
 ```
 
 Both print `Permission denied`. The copy has the same contents and no capability, because the capability is stored with the file and `cp` does not take it along. With `no_new_privs` the kernel ignores the capability of the file. That is the effect of `allowPrivilegeEscalation: false` on an image that relies on file capabilities.
@@ -842,17 +848,21 @@ A Pod runs as an ordinary user and has `add: ["NET_BIND_SERVICE"]`. The program 
 <summary>Solution</summary>
 
 ```bash
-as_user=(sudo setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --bounding-set -all,+net_bind_service)
-"${as_user[@]}" python3 bind.py 81 | tee "${LAB:?set LAB and ID first}/before"
-"${as_user[@]}" grep Cap /proc/self/status
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  as_user=(sudo setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups --bounding-set -all,+net_bind_service)
+  "${as_user[@]}" python3 bind.py 81 | tee before
+  "${as_user[@]}" grep Cap /proc/self/status
+}
 ```
 
 `Permission denied`. `CapBnd` is `0000000000000400`, which is `cap_net_bind_service`, and `CapPrm` and `CapEff` are empty. This is what the Pod gets. Now with the ambient set:
 
 ```bash
-ambient=(--inh-caps +net_bind_service --ambient-caps +net_bind_service)
-"${as_user[@]}" "${ambient[@]}" python3 bind.py 81 | tee "${LAB:?set LAB and ID first}/after"
-"${as_user[@]}" "${ambient[@]}" grep Cap /proc/self/status
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  ambient=(--inh-caps +net_bind_service --ambient-caps +net_bind_service)
+  "${as_user[@]}" "${ambient[@]}" python3 bind.py 81 | tee after
+  "${as_user[@]}" "${ambient[@]}" grep Cap /proc/self/status
+}
 ```
 
 The port is open, and all five sets show `0000000000000400`. The user is still an ordinary user. For a systemd service, `AmbientCapabilities=CAP_NET_BIND_SERVICE` in the unit does the same. Kubernetes has no such field, so there you would let the program listen on a high port.
@@ -880,32 +890,36 @@ A profile has the form `profile <name> <path of the program> { <rules> }`. `incl
 <summary>Solution</summary>
 
 ```bash
-mkdir "${LAB:?set LAB and ID first}/allowed" "$LAB/other"
-cp /usr/bin/tee "${LAB:?set LAB and ID first}/scribe"
-cat > "${LAB:?set LAB and ID first}/scribe.profile" <<EOF
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  mkdir allowed other
+  cp /usr/bin/tee scribe
+  cat > scribe.profile <<EOF
 include <tunables/global>
-profile ${ID:?set LAB and ID first}-scribe $LAB/scribe {
+profile $ID-scribe $LAB/scribe {
   include <abstractions/base>
   include <abstractions/consoles>
   $LAB/scribe mr,
   $LAB/allowed/** w,
 }
 EOF
-sudo apparmor_parser --replace --Complain scribe.profile
-echo one | ./scribe other/one.txt > /dev/null
-ls other
-sudo journalctl -k -g "apparmor=\"ALLOWED\".*$ID-scribe" -n 1 --no-pager
+  sudo apparmor_parser --replace --Complain scribe.profile
+  echo one | ./scribe other/one.txt > /dev/null
+  ls other
+  sudo journalctl -k -g "apparmor=\"ALLOWED\".*$ID-scribe" -n 1 --no-pager
+}
 ```
 
 The file is there: no rule covers this path, and complain mode allows that. An explicit `deny` rule would have refused the write in this mode too. The record says `ALLOWED` and names the profile, the operation, and the path. In a real test, you would now ask for each such record whether the program should be able to do this. Here it should not, so the profile stays as it is:
 
 ```bash
-sudo apparmor_parser --replace scribe.profile
-echo two | ./scribe allowed/two.txt > /dev/null
-echo two | ./scribe other/two.txt > /dev/null || echo "refused for you"
-echo two | sudo ./scribe other/two.txt > /dev/null || echo "refused for root"
-ls allowed other
-sudo journalctl -k -g "apparmor=\"DENIED\".*$ID-scribe" -n 1 --no-pager
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  sudo apparmor_parser --replace scribe.profile
+  echo two | ./scribe allowed/two.txt > /dev/null
+  echo two | ./scribe other/two.txt > /dev/null || echo "refused for you"
+  echo two | sudo ./scribe other/two.txt > /dev/null || echo "refused for root"
+  ls allowed other
+  sudo journalctl -k -g "apparmor=\"DENIED\".*$ID-scribe" -n 1 --no-pager
+}
 ```
 
 You own the directory `other`, and root has all capabilities. Neither helps. The file permissions and the capabilities are not wrong, they are only not the last word. The record says `DENIED` now. Do not be surprised by `operation="mknod"` and `requested_mask="c"` in it: that is how AppArmor logs the creation of a file, and a rule with `w` allows it.
@@ -933,9 +947,11 @@ systemd can build the filter: `SystemCallFilter=~mkdir mkdirat` refuses these tw
 <summary>Solution</summary>
 
 ```bash
-sudo systemd-run --quiet --wait --pipe --collect \
-  -p SystemCallFilter='~mkdir mkdirat' -p SystemCallErrorNumber=EPERM \
-  sh -c "grep -E '^(Uid|CapEff|Seccomp):' /proc/self/status; mkdir '${LAB:?set LAB and ID first}/made'; touch '$LAB/touched'" 2>&1 | tee "${LAB:?set LAB and ID first}/filtered"
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  sudo systemd-run --quiet --wait --pipe --collect \
+    -p SystemCallFilter='~mkdir mkdirat' -p SystemCallErrorNumber=EPERM \
+    sh -c "grep -E '^(Uid|CapEff|Seccomp):' /proc/self/status; mkdir '$LAB/made'; touch '$LAB/touched'" 2>&1 | tee filtered
+}
 ```
 
 The UID is 0, all capabilities are there, and `Seccomp: 2` says that a filter is active. `mkdir` fails with `Operation not permitted`, and `touch` works in the same directory. So it is not about the place. The kernel refused the call before it looked at the path. File permissions and AppArmor would normally say `Permission denied`.
@@ -963,7 +979,8 @@ This is what the service does once per second, according to its manual:
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cat > "${LAB:?set LAB and ID first}/service.py" <<'EOF'
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  cat > service.py <<'EOF'
 import pathlib
 import socket
 import sys
@@ -993,44 +1010,44 @@ while True:
     (box / "state.new").replace(box / "state")
     time.sleep(1)
 EOF
-set -- $(shuf -e 1 2 3 4)
-port=701
-for b in a b c d; do
-  cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}"
-  mkdir -p "$b/work"
-  touch "$b/journal"
-  [ "$1" != 1 ] || sudo chown root "$b/journal"
-  {
-    echo "include <tunables/global>"
-    echo "profile $ID-$b {"
-    echo "  include <abstractions/base>"
-    echo "  include <abstractions/python>"
-    echo "  network inet stream,"
-    echo "  capability net_bind_service,"
-    echo "  /usr/bin/python3* mr,"
-    echo "  $LAB/service.py r,"
-    echo "  $LAB/$b/state w,"
-    echo "  $LAB/$b/state.new rw,"
-    [ "$1" = 2 ] || echo "  $LAB/$b/journal w,"
-    echo "  $LAB/$b/work/spool/ w,"
-    echo "}"
-  } > "$b.profile"
-  sudo apparmor_parser --replace "$b.profile"
-  {
-    echo "[Service]"
-    echo "User=$(id -un)"
-    echo "ExecStart=/usr/bin/python3 -I $LAB/service.py $LAB/$b $port"
-    echo "AppArmorProfile=$ID-$b"
-    [ "$1" = 3 ] || echo "AmbientCapabilities=CAP_NET_BIND_SERVICE"
-    if [ "$1" = 4 ]; then echo "SystemCallFilter=~ptrace mkdir mkdirat"; else echo "SystemCallFilter=~ptrace"; fi
-    echo "SystemCallErrorNumber=EPERM"
-  } | sudo tee "/run/systemd/system/$ID-$b.service" > /dev/null
-  shift
-  port=$((port + 1))
-done
-sudo systemctl daemon-reload
-sudo systemctl start "$ID-a" "$ID-b" "$ID-c" "$ID-d"
-sleep 3
+  set -- $(shuf -e 1 2 3 4)
+  port=701
+  for b in a b c d; do
+    mkdir -p "$b/work"
+    touch "$b/journal"
+    [ "$1" != 1 ] || sudo chown root "$b/journal"
+    {
+      echo "include <tunables/global>"
+      echo "profile $ID-$b {"
+      echo "  include <abstractions/base>"
+      echo "  include <abstractions/python>"
+      echo "  network inet stream,"
+      echo "  capability net_bind_service,"
+      echo "  /usr/bin/python3* mr,"
+      echo "  $LAB/service.py r,"
+      echo "  $LAB/$b/state w,"
+      echo "  $LAB/$b/state.new rw,"
+      [ "$1" = 2 ] || echo "  $LAB/$b/journal w,"
+      echo "  $LAB/$b/work/spool/ w,"
+      echo "}"
+    } > "$b.profile"
+    sudo apparmor_parser --replace "$b.profile"
+    {
+      echo "[Service]"
+      echo "User=$(id -un)"
+      echo "ExecStart=/usr/bin/python3 -I $LAB/service.py $LAB/$b $port"
+      echo "AppArmorProfile=$ID-$b"
+      [ "$1" = 3 ] || echo "AmbientCapabilities=CAP_NET_BIND_SERVICE"
+      if [ "$1" = 4 ]; then echo "SystemCallFilter=~ptrace mkdir mkdirat"; else echo "SystemCallFilter=~ptrace"; fi
+      echo "SystemCallErrorNumber=EPERM"
+    } | sudo tee "/run/systemd/system/$ID-$b.service" > /dev/null
+    shift
+    port=$((port + 1))
+  done
+  sudo systemctl daemon-reload
+  sudo systemctl start "$ID-a" "$ID-b" "$ID-c" "$ID-d"
+  sleep 3
+}
 ```
 </details>
 
@@ -1090,26 +1107,28 @@ In the last case nothing points directly at seccomp. All four services have `Sec
 These commands apply each repair to the service whose evidence asks for it:
 
 ```bash
-for b in a b c d; do
-  cd "${LAB:?set LAB and ID first}" && unit="${ID:?set LAB and ID first}-$b"
-  file="/run/systemd/system/$unit.service"
-  pid=$(systemctl show -P MainPID "$unit")
-  if grep -qE '^CapEff:\s+0+$' "/proc/$pid/status"; then
-    echo "AmbientCapabilities=CAP_NET_BIND_SERVICE" | sudo tee -a "$file"
-    sudo systemctl daemon-reload
-    sudo systemctl restart "$unit"
-  elif [ ! -O "$b/journal" ]; then
-    sudo chown "$(id -u)" "$b/journal"
-  elif systemctl show -P SystemCallFilter "$unit" | grep -qw mkdir; then
-    sudo sed -i 's/ mkdir mkdirat$//' "$file"
-    sudo systemctl daemon-reload
-    sudo systemctl restart "$unit"
-  elif sudo journalctl -k -g "apparmor=\"DENIED\".*$ID-$b.*journal" -n 1 -q > /dev/null; then
-    sed -i "s|^}|  $LAB/$b/journal w,\n}|" "$b.profile"
-    sudo apparmor_parser --replace "$b.profile"
-  fi
-done
-sleep 3
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  for b in a b c d; do
+    unit="$ID-$b"
+    file="/run/systemd/system/$unit.service"
+    pid=$(systemctl show -P MainPID "$unit")
+    if grep -qE '^CapEff:\s+0+$' "/proc/$pid/status"; then
+      echo "AmbientCapabilities=CAP_NET_BIND_SERVICE" | sudo tee -a "$file"
+      sudo systemctl daemon-reload
+      sudo systemctl restart "$unit"
+    elif [ ! -O "$b/journal" ]; then
+      sudo chown "$(id -u)" "$b/journal"
+    elif systemctl show -P SystemCallFilter "$unit" | grep -qw mkdir; then
+      sudo sed -i 's/ mkdir mkdirat$//' "$file"
+      sudo systemctl daemon-reload
+      sudo systemctl restart "$unit"
+    elif sudo journalctl -k -g "apparmor=\"DENIED\".*$ID-$b.*journal" -n 1 -q > /dev/null; then
+      sed -i "s|^}|  $LAB/$b/journal w,\n}|" "$b.profile"
+      sudo apparmor_parser --replace "$b.profile"
+    fi
+  done
+  sleep 3
+}
 ```
 
 Two repairs needed a restart and two did not. A process keeps the capabilities and the filter that it got at its start. File permissions and a replaced AppArmor profile apply at the next access.
