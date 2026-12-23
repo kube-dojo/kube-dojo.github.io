@@ -267,22 +267,29 @@ function closeModal(): void {
   lastFocusedEl = null;
 }
 
+// The diagram is the button, not the figure: the figure also holds the code block's copy button, and a
+// button inside a button is out of reach for screen readers and the keyboard (#4951).
 function attachZoomHandler(host: HTMLElement): void {
   if (host.dataset.kdMermaidZoomable === 'true') return;
+  const mount = host.querySelector<HTMLElement>('.kd-mermaid__mount');
+  if (!mount) return;
   host.dataset.kdMermaidZoomable = 'true';
-  host.tabIndex = 0;
-  host.setAttribute('role', 'button');
-  host.setAttribute('aria-label', 'Open diagram full size');
+  mount.tabIndex = 0;
+  mount.setAttribute('role', 'button');
+  mount.setAttribute('aria-label', 'Open diagram full size');
 
   const trigger = (event: Event) => {
-    const svg = host.querySelector<SVGElement>('svg');
+    const svg = mount.querySelector<SVGElement>('svg');
     if (!svg || host.dataset.mermaidState !== 'ready') return;
     event.preventDefault();
     openModal(svg);
   };
 
-  host.addEventListener('click', trigger);
-  host.addEventListener('keydown', (event) => {
+  // A click on "Click to enlarge", which CSS draws in the figure, opens the diagram too.
+  host.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element && event.target.closest('.copy'))) trigger(event);
+  });
+  mount.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') trigger(event);
   });
 }
