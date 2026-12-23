@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "651df36c496715f3502fe9439f42ba5ea5108f314b5bfa5e4cb30c631e63a5a4",
+  "page_sha256": "b8fc43049f2c5ba8b4df426e504b50d012955f6c7bff16e4b0f48353a788e220",
   "section": "## Hands-On Practice",
-  "timeout_seconds": 420,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
@@ -27,13 +27,13 @@
       "heading": "Task 2: Configure a Service",
       "line": 597,
       "lang": "bash",
-      "sha256": "71ba337e47f39a28cc33a5b2eb88f6fa26defb3c1e334260b9e6c1e9eaa042d9",
+      "sha256": "6edccfe84ebdd5f57e2e7bec70f5a3af81e951d16befaef3c028c02dcb1b4491",
       "statements": 2,
       "run": "required",
       "preconditions": [
         "test ! -e /srv/dojo-web",
-        "test \"$(systemctl show -p LoadState --value dojo-web.service)\" = not-found",
-        "test \"$(systemctl show -p LoadState --value dojo-other.service)\" = not-found"
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\""
       ],
       "expect_output": [
         "hello from dojo-web"
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Task 2: Configure a Service",
-      "line": 617,
+      "line": 618,
       "lang": "text",
       "sha256": "5622f0d779b1c80db61a577bdb00694e943e0592b2c118df2b95a698f5ebd374",
       "run": "skip",
@@ -55,7 +55,7 @@
     {
       "n": 4,
       "heading": "Task 2: Configure a Service",
-      "line": 638,
+      "line": 639,
       "lang": "bash",
       "sha256": "95f9a146dc66403e3b59674c762869bcd1eca97cdf683f10e1f6b7c268bc082b",
       "statements": 1,
@@ -67,7 +67,7 @@
     {
       "n": 5,
       "heading": "Task 2: Configure a Service",
-      "line": 670,
+      "line": 671,
       "lang": "bash",
       "sha256": "122d4c83cf4bcfefe0eb18b45d0de143f594eea167e837bedd39866aa20550b7",
       "statements": 7,
@@ -87,7 +87,7 @@
     {
       "n": 6,
       "heading": "Task 2: Configure a Service",
-      "line": 682,
+      "line": 683,
       "lang": "bash",
       "sha256": "96aa3c33189f2cbd287e4ca0e345d900bd807f7f2990e48a430b1c267561b6fa",
       "statements": 1,
@@ -101,7 +101,7 @@
     {
       "n": 7,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 698,
+      "line": 699,
       "lang": "bash",
       "sha256": "0c0e7813dd4abe203824b5198e0f9249ee60aad1fb7cb6a35e29a818aa4b56bb",
       "statements": 5,
@@ -117,7 +117,7 @@
     {
       "n": 8,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 708,
+      "line": 709,
       "lang": "bash",
       "sha256": "a52146d932a62530201395507e187b46f8e0b28ce454e342b6780acafd4c7276",
       "statements": 4,
@@ -137,7 +137,7 @@
     {
       "n": 9,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 727,
+      "line": 728,
       "lang": "bash",
       "sha256": "50fc1296b7af02e76dd08b2598b442eb8a1a7338bf250f29dc70b44fb2d94d9d",
       "statements": 1,
@@ -152,7 +152,7 @@
     {
       "n": 10,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 760,
+      "line": 761,
       "lang": "bash",
       "sha256": "bbc91bcfa4eeb9aed015c7d9d7558081a0d8e9c5289cca06952c6372882bc03a",
       "statements": 4,
@@ -177,7 +177,7 @@
     {
       "n": 11,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 787,
+      "line": 788,
       "lang": "bash",
       "sha256": "db7d3aa0daf0c00245afc81d23a50390f88020ffbb78217e1eb27ae367cdf537",
       "statements": 6,
@@ -195,20 +195,20 @@
     {
       "n": 12,
       "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
-      "line": 823,
+      "line": 824,
       "lang": "bash",
       "sha256": "56308c7cef398178242f5b7e7b2f2381c26060c8e06a39a944f73fb40fab0506",
       "statements": 4,
       "run": "required",
       "verify": [
         "test \"$(sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service --since \"$probe_time\")\" = \"$(printf 'probe-start\\nactive\\nprobe-ok')\"",
-        "test \"$(systemctl show -p LoadState --value service-log-probe.service)\" = not-found"
+        "test \"$(systemctl show -p LoadState -p ActiveState --value service-log-probe.service | xargs)\" = \"not-found inactive\""
       ]
     },
     {
       "n": 13,
       "heading": "Task 6: Will the Evidence Survive a Reboot?",
-      "line": 842,
+      "line": 843,
       "lang": "bash",
       "sha256": "4c3692ab6f24244201b85e2d930dfc95eaf1e2452c2819a857b14b63ee66db60",
       "statements": 4,
@@ -222,7 +222,7 @@
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 869,
+      "line": 870,
       "lang": "bash",
       "sha256": "e8630d4bdc7b33a1266b30043376f4c2ecb0770ac8afe3a45b11f5899c8ee206",
       "statements": 1,
@@ -232,8 +232,20 @@
         "test ! -e /etc/systemd/system/dojo-web.service.d",
         "test ! -e /srv/dojo-web",
         "test -z \"$(ss -Hltn 'sport = :8088')\"",
-        "test \"$(systemctl show -p LoadState --value dojo-web.service)\" = not-found",
-        "test \"$(systemctl show -p LoadState --value dojo-other.service)\" = not-found"
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\""
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "CI probe",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "458a1c9a28fddf4781ba7d53ef41f94b26bd048dce056ebe8ef6696767b6af1b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PROBE FAILS=0"
       ]
     }
   ]
