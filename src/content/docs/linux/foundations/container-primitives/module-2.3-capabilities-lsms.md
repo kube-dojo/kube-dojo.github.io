@@ -257,14 +257,14 @@ NAME=cap-demo-$(cat /proc/sys/kernel/random/uuid)
 echo "Container: $NAME"
 ```
 
+The container will run without your terminal. If a terminal closes at any moment from now on, open a new one and first set `NAME` to the name that you noted. Without a name, the next command refuses to start anything:
+
 ```bash
-docker run -d --name "$NAME" --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29
+docker run -d --name "${NAME:?set NAME to the name that you noted}" --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29
 sleep 2
 docker exec "$NAME" curl -sI http://127.0.0.1/ | head -n 1
 docker exec "$NAME" grep Cap /proc/1/status
 ```
-
-The container runs without your terminal. If the terminal closes at any moment, open a new one and set `NAME` to the name that you noted. Then the next step still finds the container.
 
 nginx answers with `HTTP/1.1 200 OK` on port 80, and the capability from the guess is not in the list. Docker starts containers with the kernel setting [`net.ipv4.ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html) at 0, which means that no port in this container is privileged. [This has been the default since Docker 20.10](https://docs.docker.com/engine/release-notes/20.10/), and many instructions on the internet are older than that.
 
@@ -736,7 +736,7 @@ An Ubuntu server normally has all these programs. If the loop names a missing on
 
 `bind.py` tries to open one port and prints the result. All services and AppArmor profiles of this exercise carry the name of your lab directory, which is in `ID`. So the clean-up finds exactly the things of this run.
 
-If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again.
+If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again. Without `LAB` and `ID`, the tasks refuse to create a service or a profile.
 
 ### Task 1: What Can This Root Do?
 
@@ -747,7 +747,7 @@ The setup starts a process as root and gives it some capabilities. Chance decide
 
 ```bash
 shuf -n 3 -e cap_chown cap_kill cap_net_admin cap_net_raw cap_sys_ptrace cap_sys_time cap_syslog | sort > .mystery
-sudo systemd-run --quiet --unit="$ID-mystery" -p CapabilityBoundingSet="$(tr '\n' ' ' < .mystery)" sleep infinity
+sudo systemd-run --quiet --unit="${ID:?set LAB and ID first}-mystery" -p CapabilityBoundingSet="$(tr '\n' ' ' < .mystery)" sleep infinity
 sleep 1
 ```
 </details>
@@ -884,7 +884,7 @@ mkdir allowed other
 cp /usr/bin/tee scribe
 cat > scribe.profile <<EOF
 include <tunables/global>
-profile $ID-scribe $LAB/scribe {
+profile ${ID:?set LAB and ID first}-scribe $LAB/scribe {
   include <abstractions/base>
   include <abstractions/consoles>
   $LAB/scribe mr,
@@ -996,6 +996,7 @@ EOF
 set -- $(shuf -e 1 2 3 4)
 port=701
 for b in a b c d; do
+  : "${LAB:?set LAB and ID first}" "${ID:?set LAB and ID first}"
   mkdir -p "$b/work"
   touch "$b/journal"
   [ "$1" != 1 ] || sudo chown root "$b/journal"
@@ -1161,7 +1162,7 @@ Use the four questions in "Decision Framework". For A, think about what has to b
 
 **B: refuse everything, because the need can go away.** The layer is the capability check for ports below 1024. The application listens on 8443, and the Service maps port 443 to it. Then neither root nor a capability is necessary. `SYS_ADMIN` has nothing to do with ports. First command: `cat /proc/sys/net/ipv4/ip_unprivileged_port_start` in the Pod, because with a value of 443 or less there is no problem to solve. What would change your mind: the program has its port fixed and cannot be configured. Then set the sysctl for this Pod.
 
-**C: refuse, and question the design.** First command: `capsh --decode=00000000a80425fb`. The list has no `cap_sys_admin`, and `mount` needs it. That is proven, and it decides the request: `Unconfined` alone cannot help, because the capability check would still refuse. What the filter does here is not proven. `Seccomp 2` says only that one is active, not which one or what it blocks. Docker's default profile would refuse `mount` for a container without this capability, so a second refusal is likely, but you would have to look at the profile that this runtime applied. If it does refuse, the honest request would be for both, and that is close to `privileged`. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
+**C: refuse, and question the design.** First command: `capsh --decode=00000000a80425fb`. The list has no `cap_sys_admin`, and `mount` needs it. That is proven, and it decides the request: `Unconfined` alone cannot help, because the capability check would still refuse. What the filter does here is not proven. `Seccomp 2` says only that one is active, not which one or what it blocks. Docker's default profile would refuse `mount` for a container without this capability, so a second refusal is likely, but you would have to look at the profile that this runtime applied. Even then the filter can stay on: that profile allows `mount` [as soon as the container has `CAP_SYS_ADMIN`](https://github.com/moby/profiles/blob/main/seccomp/default.json). Whether an AppArmor profile refuses as well, the report does not say. So the honest request is for `CAP_SYS_ADMIN`, and this capability is broad enough to question the design. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
 </details>
 
 **Check:** compare your reasons with the solution, not only your verdicts. For each refusal you should be able to complete the sentence: "The operation that failed is ..., and it is refused by ...".
