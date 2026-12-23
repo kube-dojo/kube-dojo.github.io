@@ -26,21 +26,18 @@ def _home(tmp_path: Path) -> str:
     return body
 
 
-def test_home_stays_small_and_loads_the_visual_overview(tmp_path: Path) -> None:
+def test_home_stays_small_when_no_content_is_available(tmp_path: Path) -> None:
     page = _home(tmp_path)
     assert len(page.encode()) < 26_624
-    assert 'data-monitor-view="overview"' in page
-    assert 'id="coverage-body"' in page and 'id="work-body"' in page
-    assert page.index('/static/content-coverage.js') < page.index('/static/monitor.js')
+    assert 'data-monitor-view="coverage"' in page
+    assert 'Last seven days' in page and 'What comes next' in page
+    assert '<script' not in page
     assert 'summary-card' not in page
 
 
-def test_quality_discloses_definitions_and_omits_legacy_board() -> None:
-    page = local_api.render_quality_board_page_html()
-    assert '<details><summary>Coverage definitions</summary>' in page
-    assert 'Legacy pipeline progress' not in page
-    assert 'id="quality-board"' not in page
-    assert page.index('/static/content-coverage.js') < page.index('/static/quality-coverage.js')
+def test_old_overview_and_curriculum_urls_redirect_in_one_hop(tmp_path: Path) -> None:
+    for route in ('/quality', '/quality-board', '/dashboard', '/quality?locale=en&search=linux'):
+        assert local_api.route_request(tmp_path, route)[:2] == (301, '/')
 
 
 def test_operations_shows_leases_and_pipeline_and_keeps_deep_links(tmp_path: Path) -> None:
@@ -54,16 +51,14 @@ def test_operations_shows_leases_and_pipeline_and_keeps_deep_links(tmp_path: Pat
     for old, section in {'operator':'leases', 'pipeline':'pipeline'}.items():
         status, location, _ = local_api.route_request(tmp_path, '/' + old)
         assert status == 302 and location == '/operations#' + section
-    status, dashboard, _ = local_api.route_request(tmp_path, '/dashboard')
-    assert status == 200 and 'data-monitor-view="overview"' in dashboard
 
 
 def test_specialist_records_are_secondary_not_duplicate_cards(tmp_path: Path) -> None:
     page = _home(tmp_path)
     assert 'nav-tools' not in page
-    for href in ('/', '/quality', '/operations', '/artifacts', '/telemetry', '/uk'):
+    for href in ('/', '/operations', '/artifacts', '/telemetry', '/uk'):
         assert f'href="{href}"' in page
-    for href in ('/decisions', '/channels', '/benchmarks', '/agents', '/headroom'):
+    for href in ('/quality', '/decisions', '/channels', '/benchmarks', '/agents', '/headroom'):
         assert f'href="{href}"' not in page
     assert 'operator-summary' not in page and 'pipeline-summary' not in page
 
@@ -72,9 +67,9 @@ def test_monitor_uses_static_data_fetchers_and_preserves_api_schema(tmp_path: Pa
     repo = Path(__file__).resolve().parents[1]
     status, body, _ = local_api.route_request(repo, '/static/monitor.js')
     assert status == 200
-    for endpoint in ('/api/content/coverage', '/api/pipeline/leases', '/api/pipeline/v2/status'):
+    for endpoint in ('/api/pipeline/leases', '/api/pipeline/v2/status'):
         assert endpoint in body.decode()
-    for endpoint in ('/api/runtime/services', '/api/activity'):
+    for endpoint in ('/api/content/coverage', '/api/runtime/services', '/api/activity'):
         assert endpoint not in body.decode()
     schema = {item['path']: item for item in local_api.build_api_schema()['endpoints']}
     assert '/operations' in schema
@@ -86,7 +81,8 @@ def test_manifest_lists_primary_screens_and_actual_legacy_redirects(tmp_path: Pa
     manifest = local_api.build_state_manifest()
     categories = {category['category']: category['entries'] for category in manifest['categories']}
     dashboards = {entry['path']: entry for entry in categories['dashboards']}
-    for route, name in (('/', 'Overview'), ('/quality', 'Curriculum'), ('/operations', 'Operations')):
+    assert '/quality' not in dashboards
+    for route, name in (('/', 'Coverage'), ('/operations', 'Operations')):
         assert dashboards[route]['name'] == name and dashboards[route]['type'] == 'html'
         assert local_api.route_request(tmp_path, route)[0] == 200
     for route in ('/operator', '/pipeline'):
@@ -99,7 +95,7 @@ def test_manifest_lists_primary_screens_and_actual_legacy_redirects(tmp_path: Pa
 
 
 def test_all_monitor_entry_points_share_the_app_nav_and_no_search(tmp_path: Path) -> None:
-    for route in ('/', '/dashboard', '/operations'):
+    for route in ('/', '/operations'):
         status, page, _ = local_api.route_request(tmp_path, route)
         assert status == 200
         for href in ('http://localhost:8765/machinery', 'http://localhost:8765/', 'http://localhost:8768/'):
