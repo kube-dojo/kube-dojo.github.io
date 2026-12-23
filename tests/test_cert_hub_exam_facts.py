@@ -75,6 +75,16 @@ OFFICIAL = {
         pass_mark=64,
         questions="15-20",
     ),
+    "otca": Exam(
+        {
+            "Fundamentals of Observability": 18,
+            "The OpenTelemetry API and SDK": 46,
+            "The OpenTelemetry Collector": 26,
+            "Maintaining and Debugging Observability Pipelines": 10,
+        },
+        pass_mark=75,
+        questions="60",
+    ),
 }
 
 
