@@ -87,7 +87,7 @@ On Linux, kube-proxy has three modes. The Kubernetes documentation describes the
 | `nftables` | The kernel's nftables API: an `ip kube-proxy` table (and `ip6 kube-proxy` for IPv6), with a `service-ips` map from address, protocol and port to each Service's chain | Needs kernel 5.13 or later; the documentation calls the nftables API the successor to iptables and notes behaviour differences, such as accepting NodePort traffic only on the node's primary addresses by default (`--nodeport-addresses primary`) |
 | `ipvs` | The kernel's IP Virtual Server load balancer; kube-proxy binds each ClusterIP to a dummy interface, `kube-ipvs0`, so finding the address there is normal in this mode | Deprecated since Kubernetes 1.35; the documentation says it will be disabled by default from 1.40 and removed in 1.43 <!-- exam-version-literal: historical 1.35 1.40 1.43 --> |
 
-The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts. **Lesson advice.** Restart its Pods after a change. At start, kube-proxy also removes the rules of modes it is not running: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in an iptables-based mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
+The mode is one field, `mode`, in kube-proxy's configuration file; on a kubeadm cluster such as kind, that file lives in the `kube-proxy` ConfigMap in `kube-system`. kube-proxy reads the file when it starts. **Lesson advice.** Restart its Pods after a change. At start, kube-proxy also removes some rules that another mode left behind: in the Kubernetes 1.37 source, a kube-proxy starting in `nftables` mode cleans up leftover `iptables` and `ipvs` rules, and one starting in `iptables` or `ipvs` mode cleans up leftover nftables rules. The lab shows the first case: after the switch, no `KUBE-SVC-*` chain is left in iptables. <!-- exam-version-literal: example 1.37 -->
 
 Each mode has its own evidence. A Service with several ports has several chains in `iptables` mode. **Lesson advice.** Match the port before you read a counter:
 
@@ -106,7 +106,7 @@ conntrack -L -p tcp -d <cluster-ip>
 
 Cilium can take over Service translation in eBPF. The Helm value is `kubeProxyReplacement`, and its default is `false`. The Cilium documentation is precise about what `false` still does: it "only enables per-packet in-cluster load-balancing of ClusterIP" services. That is the answer to Module 1.1's question. Cilium's eBPF datapath, which handles the Pod's traffic as it leaves the Pod, rewrote the destination from the ClusterIP to a backend before the packets reached netfilter, so kube-proxy's NAT rules were never consulted and connection tracking never saw a connection to the ClusterIP. A process on the node itself still goes through kube-proxy: in the lab, kube-proxy's packet counters count its requests and not the Pod's.
 
-With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` for TCP and connected UDP, and at `sendmsg()` and `recvmsg()` for UDP, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly. The Cilium guide sets `k8sServiceHost` and `k8sServicePort` for that; the other way is `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
+With `kubeProxyReplacement=true`, Cilium handles ClusterIP, NodePort, LoadBalancer, externalIPs and HostPort itself. It also enables socket-level load balancing: the Cilium documentation describes how, at `connect()` for TCP and connected UDP, and at `sendmsg()` and `recvmsg()` for UDP, the destination is checked against the service table and the socket is connected straight to a backend, so "no additional lower layer NAT is required". The agent then needs the API server's real address. Without kube-proxy, nothing translates the `kubernetes` Service's ClusterIP until Cilium itself is running, so the agent must reach the API server directly. The Cilium guide sets `k8sServiceHost` and `k8sServicePort` for that; another way is `k8sServiceHost=auto`, which the Helm reference describes as a lookup from the `cluster-info` ConfigMap.
 
 Replacing kube-proxy on a running cluster follows the Cilium guide: delete the `kube-proxy` DaemonSet and its ConfigMap (so a kubeadm upgrade does not reinstall it), remove kube-proxy's leftover rules on every node, and install or upgrade Cilium with the replacement on. The guide's rule removal, `iptables-save | grep -v KUBE | iptables-restore`, is for the iptables mode; for the nftables mode, deleting the `kube-proxy` tables removes its rules. `kube-proxy --cleanup` also removes leftover rules (the 1.37 source cleans all three modes with it), but the Kubernetes documentation calls the cleanup function "not an official feature". The guide warns that removing kube-proxy breaks existing Service connections and stops Service traffic until Cilium's replacement is running. **Lesson advice.** On the exam, make this change only if the task asks for it, because it interrupts Service traffic.
 
@@ -193,7 +193,7 @@ CoreDNS reads its configuration, the Corefile, from the `coredns` ConfigMap in `
 
 ### Three customizations
 
-Three common customizations for the "Customizing coreDNS for Services" competency, as they appear in the lab:
+Three customizations for the "Customizing coreDNS for Services" competency, as they appear in the lab:
 
 ```text
 .:53 {
@@ -253,7 +253,7 @@ Each of these inputs moves the conditions:
 - **A readiness probe** sets the container's readiness, which feeds the Pod's `Ready` condition. While it fails, the endpoint is `serving=false` and `ready=false`.
 - **A readiness gate** adds a condition of your own to `spec.readinessGates`. The Pod is `Ready` only when all containers are ready and every gate condition is `True`; a missing condition counts as `False`. Something outside the Pod, such as a load-balancer controller, sets the condition through the Pod's `status` subresource. `kubectl get pod -o wide` shows the gates in a `READINESS GATES` column, such as `0/1`, and the Pod's conditions show `ContainersReady=True` beside `Ready=False`.
 - **`publishNotReadyAddresses: true`** on a Service marks every selected endpoint `ready`, whatever the Pod says. The Service API reference names its primary use: a StatefulSet's headless Service that publishes SRV DNS records for its Pods so that peers can discover each other. The lab shows its DNS name returning a Pod that the normal Service refuses to route to.
-- **A `preStop` hook** runs when the Pod is deleted, before the container receives `SIGTERM`. During it, the endpoint is `terminating=true`, `ready=false`, and still `serving=true` while the Pod passes its readiness probe, so while the traffic policy still allows another ready endpoint, proxies send new connections there and the application can finish those in flight. With no such endpoint left, the exception above applies, and the terminating Pod can still receive traffic; under a `Local` policy, only the endpoints on the same node count. The grace period countdown starts before the hook runs, so the hook and the shutdown share `terminationGracePeriodSeconds`. The lab uses the `sleep` handler, which the kubelet runs, so the image needs no `sleep` binary.
+- **A `preStop` hook** runs when the Pod is deleted, before the container receives `SIGTERM`. During it, the endpoint is `terminating=true`, `ready=false`, and still `serving=true` while the Pod's `Ready` condition is `True`, so while the traffic policy still allows another ready endpoint, proxies send new connections there and the application can finish those in flight. With no such endpoint left, the exception above applies, and the terminating Pod can still receive traffic; under a `Local` policy, only the endpoints on the same node count. The grace period countdown starts before the hook runs, so the hook and the shutdown share `terminationGracePeriodSeconds`. The lab uses the `sleep` handler, which the kubelet runs, so the image needs no `sleep` binary.
 
 ### Traffic distribution
 
@@ -388,7 +388,7 @@ In the lab the `Gateway` gets its address from a `CiliumLoadBalancerIPPool`, Env
 
 ## Version Snapshot
 
-> **Landscape snapshot — as of 2026-12.** **Lesson advice.** These versions change fast, so check each project's own documentation before you rely on them.
+> **Landscape snapshot — as of 2026-12.** **Lesson advice.** These versions change, so check each project's own documentation before you rely on them.
 >
 > | Component | Version in the lab | Note |
 > |---|---|---|
@@ -432,7 +432,7 @@ It is wrong. With the replacement off, Cilium still load-balances ClusterIP traf
 <details>
 <summary>2. A task asks you to move a kubeadm cluster's kube-proxy from iptables to nftables mode. You change <code>mode</code> in the <code>kube-proxy</code> ConfigMap. Ten minutes later, <code>iptables-save -t nat</code> still shows every <code>KUBE-SVC-*</code> chain. What did you miss, and how do you prove the switch?</summary>
 
-kube-proxy reads its configuration file when it starts, and its Pods have not restarted, so they still run the old mode. **Lesson advice.** Restart them with `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes the other modes' rules at start. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
+The restart. kube-proxy reads its configuration file when it starts, so a Pod that has not restarted since your change still runs the old mode; `kubectl -n kube-system get pods` shows each Pod's age and restarts. **Lesson advice.** Restart them with `kubectl -n kube-system rollout restart daemonset/kube-proxy`. Prove the switch three ways: the log line `Using nftables Proxier`, the `ip kube-proxy` table in `nft list tables` with the Service's address in its `service-ips` map, and the old `KUBE-SVC-*` chains gone from iptables, because kube-proxy removes them when it starts in `nftables` mode. Then confirm the Service still answers. On a real node, also check the kernel, since the nftables mode needs 5.13 or later.
 
 </details>
 
@@ -640,7 +640,7 @@ svclab_chain=$(docker exec "${SVCLAB_WORKER:?run the Setup block first}" iptable
   echo "kube-proxy chain for net-lab/web: $svclab_chain"
 ```
 
-The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then checks up to 30 times until kube-proxy's rules and Cilium's map both hold the two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
+The block prints `mode: iptables` for kube-proxy, the Service's ClusterIP and the name of the worker's Cilium agent; both nodes become Ready. It defines `svclab_lb`, which prints the backends in the map that the worker's data path forwards from. The block does not rely on the rollout alone: it then checks up to 30 times until kube-proxy's rules and Cilium's map each hold two backends. Last, it prints the name of kube-proxy's chain for `web` and keeps it in `svclab_chain`.
 
 **Step 1. Goal:** `client` sends six requests to the ClusterIP of `web`. Decide which component translated them, and prove it with evidence from the worker node. Your proof needs two readings: one that shows the translator at work, and one that shows the other candidate idle.
 
@@ -822,7 +822,7 @@ svclab -n kube-system rollout status deployment/cilium-operator --timeout=300s
 
 Both `delete` commands report the object `deleted from kube-system namespace`, and each node reports `deleted table ip kube-proxy` (and `ip6` where that table exists). Helm reports `Release "cilium" has been upgraded`, and both rollouts complete.
 
-The agent needs `k8sServiceHost` to reach the API server, because the `kubernetes` Service's ClusterIP needs a translator that is not running yet while the agent starts.
+The agent needs an address for the API server that works without kube-proxy, which `k8sServiceHost` gives it here, because the `kubernetes` Service's ClusterIP needs a translator that is not running yet while the agent starts.
 
 </details>
 
