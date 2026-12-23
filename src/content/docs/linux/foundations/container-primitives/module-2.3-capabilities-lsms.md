@@ -44,7 +44,7 @@ After this module, you will be able to:
 
 The first engineer had the right idea and missed one detail of how Linux hands out capabilities. The second one removed four protections to get past one of them. Neither found out which check had said no.
 
-That is the skill of this module. Several independent parts of the kernel can refuse an operation, and they all report it with the same two error messages. If you can name the part that refused, the repair is usually one line. If you cannot, the only repair that always works is to switch everything off.
+That is the skill of this module. Several independent parts of the kernel can refuse an operation, and most refusals arrive as one of the same two error messages. If you can name the part that refused, the repair is usually one line. If you cannot, the only repair that always works is to switch everything off.
 
 ## Linux Capabilities: Root Is Not One Thing
 
@@ -146,15 +146,15 @@ The first mask has all 41 capabilities. The second one has 14, and you will meet
 
 ## How a Program Gets a Capability
 
-Capabilities are recalculated each time a process starts another program with [`execve()`](https://man7.org/linux/man-pages/man7/capabilities.7.html). A new process alone changes nothing, because a child gets a copy of all sets. Three rules cover most cases. They assume that the inheritable set is empty:
+Capabilities are recalculated each time a process starts another program with [`execve()`](https://man7.org/linux/man-pages/man7/capabilities.7.html). A new process alone changes nothing, because a child gets a copy of all sets. Three rules cover most cases. The first two are simplified: they assume that the inheritable set is empty.
 
 | Who starts what | What the new program gets |
 |-----------------|---------------------------|
 | UID 0 starts any program | Everything in the bounding set |
 | Another user starts a program whose file has capabilities | The capabilities of the file, as far as the bounding set has them |
-| Another user starts an ordinary program | The ambient set, and nothing else |
+| Another user starts an ordinary program | The ambient set, permitted and effective at once, and nothing else |
 
-With an inheritable set that is not empty, root gets those capabilities in addition, and so does a program whose file asks for them in its own inheritable set.
+With an inheritable set that is not empty, root gets those capabilities in addition, and so does a program whose file asks for them in its own inheritable set. The third rule needs no such assumption. A capability can be ambient only if it is inheritable too, which is why you set both in Task 3.
 
 The last row is the detail from the scenario above. An ordinary user with a full bounding set and an empty ambient set gets nothing. Remember it. It returns in Kubernetes.
 
@@ -250,25 +250,31 @@ The guess is wrong. nginx stops with a message like this one:
 nginx: [emerg] chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)
 ```
 
-The message names the operation: `chown`. That is `CAP_CHOWN`. Add it, and the next message names `setgid`, and then `setuid`. The list that works is the result of three observations:
+The message names the operation: `chown`. That is `CAP_CHOWN`. Add it, and the next message names `setgid`, and then `setuid`. The list that works is the result of three observations. This container runs in the background, so give it a name that no other container has, and note the name before you start it:
 
 ```bash
-CID=$(docker run -d --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29)
-echo "Container: $CID"
-sleep 2
-docker exec "$CID" curl -sI http://127.0.0.1/ | head -n 1
-docker exec "$CID" grep Cap /proc/1/status
+NAME=cap-demo-$(cat /proc/sys/kernel/random/uuid)
+echo "Container: $NAME"
 ```
 
-The container has no fixed name. `CID` holds its ID, so the commands can only reach the container that you started. If you change to another terminal, set `CID` to the printed ID there.
+```bash
+docker run -d --name "$NAME" --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29
+sleep 2
+docker exec "$NAME" curl -sI http://127.0.0.1/ | head -n 1
+docker exec "$NAME" grep Cap /proc/1/status
+```
+
+The container runs without your terminal. If the terminal closes at any moment, open a new one and set `NAME` to the name that you noted. Then the next step still finds the container.
 
 nginx answers with `HTTP/1.1 200 OK` on port 80, and the capability from the guess is not in the list. Docker starts containers with the kernel setting [`net.ipv4.ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html) at 0, which means that no port in this container is privileged. [This has been the default since Docker 20.10](https://docs.docker.com/engine/release-notes/20.10/), and many instructions on the internet are older than that.
 
-Remove the container. You can repeat this command; without an ID it does nothing:
+Remove the container:
 
 ```bash
-if [ -n "$CID" ]; then docker rm -f "$CID" && CID=; fi
+docker rm -f "${NAME:?set NAME to the name that you noted}"
 ```
+
+You can repeat this. `No such container` means that it is already gone.
 
 There are two lessons. First, measure and do not guess: a guess gave you one capability too many and three too few. Second, ask whether the need itself can go away. All three capabilities serve only the switch from root to another user. An image that starts as an ordinary user and listens on port 8080 needs none of them.
 
@@ -385,6 +391,8 @@ unconfined
 `Seccomp: 0` means that there is no filter, and `unconfined` that no AppArmor profile applies. Only the capabilities are left: the last digit is `e` and not `f`, so one is missing, and in the decoded list `cap_chown` is not there.
 
 **3. Which layer fits?** Changing the owner of a file is always privileged, `CAP_CHOWN` is missing, and nothing else is active. The narrowest repair is this one capability. If the job does not need to change owners at all, remove that step instead.
+
+The services of this example remove themselves. If you lose the terminal before the last block, only an empty file in `/tmp` stays behind.
 
 This table is the same method for all layers. You will use it in the exercise:
 
@@ -534,7 +542,7 @@ The dots stand for the rest of the list. The default action applies to everythin
 | `SCMP_ACT_LOG` | Execute the call and log it. This protects nothing |
 | `SCMP_ACT_TRACE` | Notify a tracing program |
 
-An error number is friendly to the application and hard to diagnose, because it looks like any other refusal. `KILL_PROCESS` is easy to see, because the service stops. `KILL_THREAD` is the confusing one: [only the calling thread ends](https://docs.kernel.org/userspace-api/seccomp_filter.html#return-values). A service with several threads can stay alive and hang or answer only some requests, so a running process does not clear the filter.
+An error number is friendly to the application and hard to diagnose, because it looks like any other refusal. [`KILL_PROCESS` ends the calling process with all its threads](https://docs.kernel.org/userspace-api/seccomp_filter.html#return-values), by the signal `SIGSYS`. `KILL_THREAD` ends only the calling thread. What you notice of either depends on the service: other worker processes or threads may go on, and a supervisor such as systemd may start the process again. So a service that still answers does not clear the filter. Look for a process that ended with `SIGSYS`.
 
 [Docker's default profile](https://docs.docker.com/engine/security/seccomp/) works like the JSON above and blocks around 44 system calls. It also follows the capabilities: `mount` is on its list of allowed calls [only if the container has `CAP_SYS_ADMIN`](https://github.com/moby/profiles/blob/main/seccomp/default.json). So one added capability can open two layers at once. That is one more reason to be careful with this one.
 
@@ -728,7 +736,7 @@ An Ubuntu server normally has all these programs. If the loop names a missing on
 
 `bind.py` tries to open one port and prints the result. All services and AppArmor profiles of this exercise carry the name of your lab directory, which is in `ID`. So the clean-up finds exactly the things of this run.
 
-If you open a new terminal, set `LAB` to the printed path, repeat the line with `ID=`, change into the directory, and define the function from Task 1 again.
+If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/cap-lab.*` shows it if you did not note it), repeat the line with `ID=`, change into the directory, and define the function from Task 1 again.
 
 ### Task 1: What Can This Root Do?
 
@@ -1143,7 +1151,7 @@ C  A build job assembles an image and stops at this step:
 <details>
 <summary>Hint</summary>
 
-Use the four questions in "Decision Framework". For A, think about what has to be true for a program to be refused before it runs. For C, decode the mask, and remember what the default filter does for a container without a certain capability.
+Use the four questions in "Decision Framework". For A, think about what has to be true for a program to be refused before it runs. For C, decode the mask. Then ask what the value of `Seccomp` proves, and what it leaves open.
 </details>
 
 <details>
@@ -1153,7 +1161,7 @@ Use the four questions in "Decision Framework". For A, think about what has to b
 
 **B: refuse everything, because the need can go away.** The layer is the capability check for ports below 1024. The application listens on 8443, and the Service maps port 443 to it. Then neither root nor a capability is necessary. `SYS_ADMIN` has nothing to do with ports. First command: `cat /proc/sys/net/ipv4/ip_unprivileged_port_start` in the Pod, because with a value of 443 or less there is no problem to solve. What would change your mind: the program has its port fixed and cannot be configured. Then set the sysctl for this Pod.
 
-**C: refuse, and question the design.** First command: `capsh --decode=00000000a80425fb`. The list has no `cap_sys_admin`, and `mount` needs it. `Seccomp 2` says that a filter is active, and the default filter blocks `mount` for exactly those containers that do not have this capability. So two layers say no, and `Unconfined` alone would not help: the capability check would refuse next. The honest request would be both, and that is close to `privileged`. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
+**C: refuse, and question the design.** First command: `capsh --decode=00000000a80425fb`. The list has no `cap_sys_admin`, and `mount` needs it. That is proven, and it decides the request: `Unconfined` alone cannot help, because the capability check would still refuse. What the filter does here is not proven. `Seccomp 2` says only that one is active, not which one or what it blocks. Docker's default profile would refuse `mount` for a container without this capability, so a second refusal is likely, but you would have to look at the profile that this runtime applied. If it does refuse, the honest request would be for both, and that is close to `privileged`. Propose a build tool that works without mounting in the host's user namespace, or a separate virtual machine for builds. What would change your mind: nothing in a shared cluster. On a node that only runs such builds and is thrown away afterwards, the risk is a different one.
 </details>
 
 **Check:** compare your reasons with the solution, not only your verdicts. For each refusal you should be able to complete the sentence: "The operation that failed is ..., and it is refused by ...".

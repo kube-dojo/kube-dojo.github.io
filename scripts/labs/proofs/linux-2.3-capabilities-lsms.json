@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "0db8cb832ebda864043998c5706784ee1066830d6e5e21eb3b49558f997d270b",
+  "page_sha256": "2db703c5bd7a8ccbf5056ade3d8d441446d2a33f752c1d1523d15c7131fb44fe",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 300,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 705,
+      "line": 713,
       "lang": "bash",
       "sha256": "1e83f86a40f8e3640f02a6fc5a00d5d62b78fe896de56a314ebcbea2e999bee0",
       "statements": 9,
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 741,
+      "line": 749,
       "lang": "bash",
       "sha256": "139bd81e23acf3e4f48cc64517cffca27502e732379ab1cf5c0035f088547027",
       "statements": 3,
@@ -39,7 +39,7 @@
     {
       "n": 3,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 759,
+      "line": 767,
       "lang": "bash",
       "sha256": "bafb7407cb4ee5e361b78aa550311d812d0084d1ff2c1b1c822023ec779ff43a",
       "statements": 4,
@@ -55,7 +55,7 @@
     {
       "n": 4,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 774,
+      "line": 782,
       "lang": "bash",
       "sha256": "97f2e3a5f1f3e5fcdabaaec80e113e692817d38e986020f6ebd736a12c4fb8bd",
       "statements": 1,
@@ -67,7 +67,7 @@
     {
       "n": 5,
       "heading": "Task 2: One Port, Not Root",
-      "line": 793,
+      "line": 801,
       "lang": "bash",
       "sha256": "5af4847f010eb15b2b23f664946d37ffc14cf5548dace59d781e78196fd0185e",
       "statements": 5,
@@ -81,7 +81,7 @@
     {
       "n": 6,
       "heading": "Task 2: One Port, Not Root",
-      "line": 803,
+      "line": 811,
       "lang": "bash",
       "sha256": "4732ea4cf634b3973998a825f03ee200ab96bc0365af540dd40949b3ab566be9",
       "statements": 3,
@@ -97,7 +97,7 @@
     {
       "n": 7,
       "heading": "Task 2: One Port, Not Root",
-      "line": 816,
+      "line": 824,
       "lang": "bash",
       "sha256": "e05752aa36a2edd4cc8ea3aae4bfcae634a3c5f40d1ac225887007b9c44ebbfc",
       "statements": 1,
@@ -109,7 +109,7 @@
     {
       "n": 8,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 837,
+      "line": 845,
       "lang": "bash",
       "sha256": "31979630e7337ae8a6ddeeb3a4002e1eee106f91e7b3778c44da6f647cc8ced0",
       "statements": 3,
@@ -123,7 +123,7 @@
     {
       "n": 9,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 845,
+      "line": 853,
       "lang": "bash",
       "sha256": "a19ffc43f8edb40e0f48fa90ca09258219c6078ae8f326fb6bb04e8211a0667c",
       "statements": 3,
@@ -140,7 +140,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 856,
+      "line": 864,
       "lang": "bash",
       "sha256": "eeb6620998a89fbb9069e833b9296dfee76ae49c0f46eefa68e7de3bf07decf6",
       "statements": 1,
@@ -152,7 +152,7 @@
     {
       "n": 11,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 875,
+      "line": 883,
       "lang": "bash",
       "sha256": "494299c515cc11ae274ba6bf5508f28ff58260f80a88a89a7af1d528d2b1d556",
       "statements": 7,
@@ -165,7 +165,7 @@
     {
       "n": 12,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 895,
+      "line": 903,
       "lang": "bash",
       "sha256": "e392fcde98ea41b74521a5509dacc4422045474251cdb52f871a04850c935651",
       "statements": 6,
@@ -183,7 +183,7 @@
     {
       "n": 13,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 909,
+      "line": 917,
       "lang": "bash",
       "sha256": "c18284715d7abb81adc50b214492f1b83dde6e9eb7cc2caaca9660161566be77",
       "statements": 1,
@@ -195,7 +195,7 @@
     {
       "n": 14,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 928,
+      "line": 936,
       "lang": "bash",
       "sha256": "a55b66bf0565988dffd01e32fa17f75f3b28942e3c5cac5625856b17d98299bc",
       "statements": 1,
@@ -212,7 +212,7 @@
     {
       "n": 15,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 939,
+      "line": 947,
       "lang": "bash",
       "sha256": "2784453f3f86615b75bb1655ba2d35aeb0788fcb3023dd98af303cd35d6632c7",
       "statements": 1,
@@ -224,7 +224,7 @@
     {
       "n": 16,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 958,
+      "line": 966,
       "lang": "bash",
       "sha256": "b0c5c7c70fe7d019e8b156c6c49a77fb10d014a9dffbd1b2bb64c6bab7d10991",
       "statements": 7,
@@ -236,7 +236,7 @@
     {
       "n": 17,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1031,
+      "line": 1039,
       "lang": "bash",
       "sha256": "223c77d70bcad41c33ed3aa67ccef70df8ca641524d852b87bef43bece598fe9",
       "statements": 1,
@@ -254,7 +254,7 @@
     {
       "n": 18,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1054,
+      "line": 1062,
       "lang": "bash",
       "sha256": "fee870297d49de12c6a89dd47531c5fb226cafda3ac66e93ed80584d7e0a3cb8",
       "statements": 1,
@@ -273,7 +273,7 @@
     {
       "n": 19,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1064,
+      "line": 1072,
       "lang": "bash",
       "sha256": "6a0a3c1f0c05ea00ae4f17e3a820f2158336aee1efb07a08a70742901bd457a9",
       "statements": 1,
@@ -291,7 +291,7 @@
     {
       "n": 20,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1084,
+      "line": 1092,
       "lang": "bash",
       "sha256": "5d47186ccd4d2b23affc701319b5a3e4b6d268ba6e5371c37b867940b51dca46",
       "statements": 2,
@@ -303,7 +303,7 @@
     {
       "n": 21,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1112,
+      "line": 1120,
       "lang": "bash",
       "sha256": "84ede3dd51c66a380aceaae8e3509dc4cc598b2411f7c615c3234228458bf65a",
       "statements": 1,
@@ -321,7 +321,7 @@
     {
       "n": 22,
       "heading": "Task 7: Three Requests for More Privilege",
-      "line": 1125,
+      "line": 1133,
       "lang": "text",
       "sha256": "cd538ec91e938866636d2c3fd1e19385170303abc2adf3eebe3b3fbbb14016f1",
       "run": "skip",
@@ -330,7 +330,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1166,
+      "line": 1174,
       "lang": "bash",
       "sha256": "8c5c08281d07d815e558c625f22051ca929a5e12cb56f01ce2f798128ce193b7",
       "statements": 2,
@@ -343,7 +343,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1184,
+      "line": 1192,
       "lang": "bash",
       "sha256": "176cf0f734f3d8ef99a8082e15855ff3f771662c82ed67e90d6d4d2f504e40d2",
       "statements": 1,
@@ -355,7 +355,20 @@
         "set -e; . \"$__lp_out/b23s2.sh\"",
         "out=$( LAB=/etc; . \"$__lp_out/b23s2.sh\" ); echo \"$out\"; grep -q 'nothing was removed' <<< \"$out\"",
         "sudo sort /sys/kernel/security/apparmor/profiles | diff \"$__lp_out/profiles.before\" - && ls /run/systemd/system | diff \"$__lp_out/units.before\" -",
-        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\""
+        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\"",
+        "uname -r; lsb_release -ds; strace -V | head -1; setpriv --version; systemctl --version | head -1; apparmor_parser --version | head -1; dpkg-query -W libcap2-bin util-linux strace; sysctl net.ipv4.ip_unprivileged_port_start net.ipv4.ping_group_range; docker version --format '{{.Server.Version}}'; cat /sys/kernel/security/lsm",
+        "set -x\ngrep Cap /proc/self/status\nsudo grep Cap /proc/self/status\n\ntrue",
+        "set -x\ncapsh --decode=000001ffffffffff\ncapsh --decode=00000000a80425fb\n\ntrue",
+        "set -x\ngetcap /usr/bin/ping\nls -l /usr/bin/ping\n\ntrue",
+        "set -x\nsudo id -u\nsetpriv --no-new-privs sudo id -u\n\ntrue",
+        "set -x\ndocker version --format '{{.Server.Version}}'\n\ntrue",
+        "set -x\ndocker run --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE nginx:1.29 nginx -g 'daemon off;' 2>&1 | grep emerg\n\ntrue",
+        "set -x\nNAME=cap-demo-$(cat /proc/sys/kernel/random/uuid)\necho \"Container: $NAME\"\n\ndocker run -d --name \"$NAME\" --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29\nsleep 2\ndocker exec \"$NAME\" curl -sI http://127.0.0.1/ | head -n 1\ndocker exec \"$NAME\" grep Cap /proc/1/status\n\ndocker rm -f \"${NAME:?set NAME to the name that you noted}\"\n\ntrue",
+        "set -x\nF=$(mktemp)\nsudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_CHOWN chown nobody \"$F\"\n\nsudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_CHOWN strace -e trace=fchownat chown nobody \"$F\" 2>&1 | grep fchownat\n\nsudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_CHOWN sh -c 'grep -E \"^(Uid|CapEff|NoNewPrivs|Seccomp):\" /proc/self/status; cat /proc/self/attr/current'\ncapsh --decode=000001fffffffffe\nrm -f \"$F\"\n\ntrue",
+        "set -x\ncat /sys/kernel/security/lsm; echo\n\ntrue",
+        "set -x\nsudo aa-status\n\ntrue",
+        "set -x\necho \"== guesses for nginx, one capability at a time\"\nfor caps in \"NET_BIND_SERVICE\" \"CHOWN\" \"CHOWN SETGID\" \"CHOWN SETGID SETUID\"; do\n  args=$(printf -- '--cap-add=%s ' $caps)\n  echo \"-- $caps\"\n  timeout 6 docker run --rm --cap-drop=ALL $args nginx:1.29 nginx -g 'daemon off;' 2>&1 | grep -E 'emerg|start worker process ' | head -n 2\ndone\necho \"== default container: sets, filter, profile, port limit, ping range\"\ndocker run --rm busybox:1.36 sh -c 'grep -E \"Cap|Seccomp:|NoNew\" /proc/1/status; cat /proc/1/attr/current; cat /proc/sys/net/ipv4/ip_unprivileged_port_start /proc/sys/net/ipv4/ping_group_range'\necho \"== all dropped: ping and a low port still work\"\ndocker run --rm --cap-drop=ALL busybox:1.36 sh -c 'ping -c 1 127.0.0.1; grep CapEff /proc/1/status'\necho \"== privileged\"\ndocker run --rm --privileged busybox:1.36 sh -c 'grep -E \"CapEff|Seccomp:\" /proc/1/status; cat /proc/1/attr/current; ls /dev | wc -l'\ndocker run --rm busybox:1.36 sh -c 'ls /dev | wc -l'\necho \"== a file capability that the bounding set does not have\"\nd=$(mktemp -d)\nprintf 'FROM ubuntu:24.04\\nRUN apt-get update -q && apt-get install -qy libcap2-bin && cp /usr/bin/id /agent && setcap cap_net_raw=ep /agent\\n' > \"$d/Dockerfile\"\ndocker build -q -t cap-probe \"$d\"\ndocker run --rm cap-probe /agent\ndocker run --rm --cap-drop=ALL cap-probe /agent\ndocker run --rm --cap-drop=ALL --user 65534 cap-probe /agent\necho \"== the same with an added capability and no_new_privs\"\ndocker run --rm --cap-drop=ALL --cap-add=NET_RAW --user 65534 cap-probe /agent\ndocker run --rm --cap-drop=ALL --cap-add=NET_RAW --user 65534 --security-opt no-new-privileges cap-probe /agent\necho \"== mount: filter follows the capability\"\ndocker run --rm ubuntu:24.04 mount -t tmpfs x /mnt\ndocker run --rm --security-opt seccomp=unconfined ubuntu:24.04 mount -t tmpfs x /mnt\necho \"== root without DAC_OVERRIDE\"\ndocker run --rm --cap-drop=ALL ubuntu:24.04 sh -c 'ls -ln /etc/shadow; head -c 5 /etc/shadow; id -u'\ndocker rmi cap-probe\nrm -rf \"$d\"\ntrue\necho \"== F7: a deny rule in complain mode\"\nd=$(mktemp -d /var/tmp/deny.XXXXXX); n=${d##*/}\ncp /usr/bin/tee \"$d/scribe\"\nprintf 'include <tunables/global>\\nprofile %s %s/scribe {\\n  include <abstractions/base>\\n  include <abstractions/consoles>\\n  %s/scribe mr,\\n  deny %s/no w,\\n}\\n' \"$n\" \"$d\" \"$d\" \"$d\" > \"$d/p\"\nsudo apparmor_parser --replace --Complain \"$d/p\"\nsudo grep \"$n\" /sys/kernel/security/apparmor/profiles\necho x | \"$d/scribe\" \"$d/uncovered\" > /dev/null && echo \"uncovered path: allowed\"\necho x | \"$d/scribe\" \"$d/no\" > /dev/null || echo \"deny rule: refused in complain mode\"\nsudo journalctl -k -g \"$n.*/no\" -n 1 --no-pager -q || echo \"no record for the deny rule\"\nsudo apparmor_parser --remove \"$d/p\"; rm -rf \"$d\"\necho \"== F2: what the job sees\"\ndocker run --rm ubuntu:24.04 sh -c 'grep -E \"^(Uid|CapEff|Seccomp):\" /proc/self/status; mount -t tmpfs x /mnt'\ntrue\necho \"== F1: the terminal closes right after the start; a fresh shell knows only the name\"\nN=cap-demo-$(cat /proc/sys/kernel/random/uuid)\nbash -c \"docker run -d --name $N --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID nginx:1.29 > /dev/null; kill -KILL \\$\\$\"\necho \"running after the lost terminal: $(docker ps -q --filter name=$N | wc -l)\"\necho 'docker rm -f \"${NAME:?set NAME to the name that you noted}\"' > /tmp/rm-step.sh\nenv -i PATH=\"$PATH\" HOME=\"$HOME\" NAME=\"$N\" bash /tmp/rm-step.sh\necho \"left: $(docker ps -aq --filter name=$N | wc -l)\"\necho \"-- again\"; env -i PATH=\"$PATH\" HOME=\"$HOME\" NAME=\"$N\" bash /tmp/rm-step.sh; echo \"exit $?\"\necho \"-- without a name\"; env -i PATH=\"$PATH\" HOME=\"$HOME\" bash /tmp/rm-step.sh; echo \"exit $?\"\nrm -f /tmp/rm-step.sh\ntrue\n",
+        "set -x\nkind create cluster --name capprobe --wait 120s\ncat <<'Y' | kubectl apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: limit\nspec:\n  securityContext:\n    runAsUser: 1000\n    sysctls:\n    - name: net.ipv4.ip_unprivileged_port_start\n      value: \"80\"\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"cat /proc/sys/net/ipv4/ip_unprivileged_port_start; timeout 1 nc -l -p 80; echo port80=$?; timeout 1 nc -l -p 79; echo port79=$?; sleep 3600\"]\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: added\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"grep -E 'Cap|Seccomp:|NoNew' /proc/self/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start; sleep 3600\"]\n    securityContext:\n      runAsUser: 1000\n      capabilities:\n        drop: [\"ALL\"]\n        add: [\"NET_BIND_SERVICE\"]\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: plain\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"grep -E 'CapEff|Seccomp:|NoNew' /proc/self/status; sleep 3600\"]\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: noprofile\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      appArmorProfile:\n        type: Localhost\n        localhostProfile: my-profile\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: secure-app\nspec:\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault          # Filter system calls\n  containers:\n  - name: app\n    image: nginxinc/nginx-unprivileged:1.29\n    ports:\n    - containerPort: 8080\n    securityContext:\n      allowPrivilegeEscalation: false   # Set no_new_privs\n      readOnlyRootFilesystem: true      # Nothing in the image can be changed\n      capabilities:\n        drop: [\"ALL\"]                   # Empty bounding set\n    volumeMounts:\n    - name: tmp\n      mountPath: /tmp                   # nginx writes its temporary files here\n  volumes:\n  - name: tmp\n    emptyDir: {}\nY\nkubectl wait --for=condition=Ready pod/added pod/plain pod/limit pod/secure-app --timeout=180s\necho \"== added\"; kubectl logs added\necho \"== plain\"; kubectl logs plain\necho \"== limit\"; sleep 4; kubectl logs limit\necho \"== secure-app\"; kubectl exec secure-app -- sh -c 'id -u; grep -E \"Cap|Seccomp:|NoNew\" /proc/1/status; touch /x; curl -sI http://127.0.0.1:8080/ | head -n 1'\necho \"== noprofile\"; kubectl get pod noprofile; kubectl get events --field-selector involvedObject.name=noprofile\nkubectl label namespace default pod-security.kubernetes.io/warn=restricted --overwrite\nkubectl run restricted-check --image=busybox:1.36 --dry-run=server\nkubectl get pod secure-app -o json | grep -v '\"uid\"' > /tmp/sa.json; kubectl delete pod secure-app --wait=true; kubectl label namespace default pod-security.kubernetes.io/enforce=restricted --overwrite\necho \"== restricted accepts secure-app\"\ncat <<'Y' | kubectl apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: secure-app\nspec:\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault          # Filter system calls\n  containers:\n  - name: app\n    image: nginxinc/nginx-unprivileged:1.29\n    ports:\n    - containerPort: 8080\n    securityContext:\n      allowPrivilegeEscalation: false   # Set no_new_privs\n      readOnlyRootFilesystem: true      # Nothing in the image can be changed\n      capabilities:\n        drop: [\"ALL\"]                   # Empty bounding set\n    volumeMounts:\n    - name: tmp\n      mountPath: /tmp                   # nginx writes its temporary files here\n  volumes:\n  - name: tmp\n    emptyDir: {}\nY\nkubectl version\ndocker exec capprobe-control-plane containerd --version\nkind delete cluster --name capprobe\ntrue\n"
       ]
     }
   ]
