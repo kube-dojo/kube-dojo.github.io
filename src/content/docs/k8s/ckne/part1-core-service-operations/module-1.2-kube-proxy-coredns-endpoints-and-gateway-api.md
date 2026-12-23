@@ -1023,7 +1023,7 @@ All 12 requests reach the same `web` Pod (`12 web-...`). Session affinity on Cil
 
 ### Task 4: Customize and Roll Back CoreDNS
 
-This block prepares the scene, so run it as it is. It saves the current Corefile, starts a second CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which checks up to 60 times until every CoreDNS Pod has logged a given line since the `coredns` ConfigMap last changed, and fails if one has not or if it finds no Pods.
+This block prepares the scene, so run it as it is. It saves the current Corefile, starts a separate CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which checks up to 60 times until each of the cluster's own CoreDNS Pods in `kube-system` has logged a given line since the `coredns` ConfigMap last changed, and fails if one has not or if it finds no Pods.
 
 ```bash
 svclab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.orig" &&
