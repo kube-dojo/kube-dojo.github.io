@@ -101,7 +101,7 @@ You now know who asks. The next question is which check refuses. A process asks 
 
 ```mermaid
 flowchart TD
-    A["Process asks for an operation<br/>openat, mkdir, execve"] --> B{"Search permission (x)<br/>on every directory of the path?"}
+    A["Process asks for an operation<br/>openat, mkdir, execve"] --> B{"Every directory of the path open?<br/>x bit, or a capability"}
     B -->|no| X["EACCES<br/>Permission denied"]
     B -->|yes| C{"Write to a read-only mount<br/>or an immutable file?"}
     C -->|read-only mount| R["EROFS<br/>Read-only file system"]
@@ -118,7 +118,7 @@ flowchart TD
 Three details of this picture explain many confusing cases:
 
 - **The path comes first.** A file with mode `644` is out of reach if one directory above it lacks `x` for you. ([path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html))
-- **Capabilities come after the mode bits, as an exception.** Root is refused by the bits like everybody else and then passes, because it holds [`CAP_DAC_OVERRIDE`](https://man7.org/linux/man-pages/man7/capabilities.7.html). So a test as root proves nothing about your service.
+- **Capabilities come after the mode bits, as an exception.** Root is refused by the bits like everybody else and then passes, because it holds [`CAP_DAC_OVERRIDE`](https://man7.org/linux/man-pages/man7/capabilities.7.html). The same is true for a locked directory in the path. So a test as root proves nothing about your service.
 - **The security module can only refuse.** It runs after the other checks and cannot repair a missing permission. ([Linux Security Modules](https://docs.kernel.org/security/lsm.html))
 
 The message is a first hint, not a diagnosis. Compare two refusals:
@@ -162,7 +162,7 @@ cat "$d/note"
 rm -rf -- "$d"
 ```
 
-`cat` prints `Permission denied`. Everybody except you may read the file, because you are the owner and the owner class is empty.
+`cat` prints `Permission denied`. The bits of the file would let everybody else read it. You are refused, because you are the owner and the owner class is empty.
 
 For a directory, the bits mean something else: `r` lists the names, `w` creates and deletes entries, and `x` lets you pass through. This has a surprising result. To delete a file you need `w` and `x` on its **directory**. The mode of the file itself does not matter.
 

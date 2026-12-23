@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "340d4cafc18bf0596da38017e8fda9c1834009968d3fb8e24d583d1cc519935d",
+  "page_sha256": "8db3f107542e532b0de2019316bef5b57d8298ddc9c87d0ac234e58b26d0d751",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
