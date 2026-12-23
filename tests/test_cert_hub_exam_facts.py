@@ -118,7 +118,8 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
     text, exam = _hub(hub), OFFICIAL[hub]
     marks = re.findall(r"(?i)passing score[*: |]*([^\s|]+)", text)
     validity = re.findall(r"(?i)(?:\*\*validity\*\* \| |valid for )(\d+) years", text)
-    counts = re.findall(r"(~?\d+(?:-\d+)?) (?:tasks|questions)\b", text)
+    kind = r"(?:performance-based |multiple-choice )?(?:tasks|questions)"
+    counts = re.findall(rf"(~?\d+(?:-\d+)?) {kind}\b", text)
     counts += re.findall(r"\*\*Questions\*\* \| (~?\d+(?:-\d+)?)", text)
     assert set(marks) == {f"{exam.pass_mark}%"}
     assert set(validity) == {str(exam.years)}
@@ -126,7 +127,6 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
 
 
 def test_cks_hub_asks_for_a_passed_cka_not_an_active_one() -> None:
-    row = re.search(r"\| \*\*Prerequisite\*\* \| (.+?) \|", _hub("cks"))
-    assert row is not None
-    assert "CKA passed" in row[1]
-    assert "active" not in row[1].lower()
+    text = _hub("cks")
+    assert "You must have passed the CKA before you attempt it." in text
+    assert "| **Prerequisite** | CKA passed before you attempt the CKS |" in text
