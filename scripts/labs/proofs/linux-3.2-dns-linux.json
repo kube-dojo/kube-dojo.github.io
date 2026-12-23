@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "bdd321913b0d67e4c37cdc2c687978f175314f44121b09ba4fe7a59232d215e6",
+  "page_sha256": "4819d23ff601b72e02a4c0374bd1ee404d1b362361c34cf96b26fef1130daec7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 507,
+      "line": 508,
       "lang": "bash",
       "sha256": "6c52299615456bffd08923c39ca5a0eec5b4adc37933d4c79ed5593f42a18e78",
       "statements": 5,
@@ -18,17 +18,15 @@
       ],
       "verify": [
         "command -v dnsmasq dig",
-        "test \"$PWD\" = \"$LAB\" && test -z \"$(ls -A \"$LAB\")\"",
-        "head -3 /etc/os-release; uname -r; systemctl --version | head -1; dig -v 2>&1; dnsmasq --version | head -1; ldd --version | head -1; ip -br addr; cat /etc/hosts; grep hosts /etc/nsswitch.conf",
-        "rm -rf /tmp/body; mkdir /tmp/body; awk '/^## Hands-On/{exit} /^```bash$/{n++;f=1;next} /^```$/{f=0} f{print > (\"/tmp/body/\" n \".sh\")}' \"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md\"; for i in $(ls /tmp/body | sort -n); do echo \"##### body $i\"; cat /tmp/body/$i; echo \"-----\"; timeout 60 bash /tmp/body/$i 2>&1 | head -60; echo \"rc ${PIPESTATUS[0]}\"; done"
+        "test \"$PWD\" = \"$LAB\" && test -z \"$(ls -A \"$LAB\")\""
       ]
     },
     {
       "n": 2,
       "heading": "Setup",
-      "line": 517,
+      "line": 518,
       "lang": "bash",
-      "sha256": "55937bd5f6a12d360887832cc5200039bd14f5ef75e8eb543349e1cc03e69351",
+      "sha256": "e96ce1bcf76529b143e20aab10fb04b316add8563587a9bf7856667fcd0fc85e",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -38,19 +36,22 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 580,
+      "line": 581,
       "lang": "bash",
       "sha256": "be7c8234854e4b4b82193e6b4b8f01a33c96bc3d73a65201d9bd409d80dad969",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "DNS server 192.0.2.53: db.corp.example is 203.0.113.10"
+      ],
+      "verify": [
+        "( . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; . \"$__lp_out/b1s4.sh\"; . \"$__lp_out/b2s1.sh\"; . \"$__lp_out/b2s2.sh\"; echo \"second lab $LAB $ID\"; . \"$__lp_out/b3s1.sh\"; ls /sys/class/net | grep -c dnslab; cat \"$__lp_out\"/b27s[1-5].sh > /tmp/clean.sh; . /tmp/clean.sh; echo \"clean rc $?\"; test ! -e \"$LAB\" ); test -d \"$LAB\" && dig +short @192.0.2.53 db.corp.example"
       ]
     },
     {
       "n": 4,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 609,
+      "line": 610,
       "lang": "bash",
       "sha256": "68867842f6c16dab39973486af320a56feaceee83d8aa968406a6f44a32b2448",
       "statements": 6,
@@ -65,7 +66,7 @@
     {
       "n": 5,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 623,
+      "line": 624,
       "lang": "bash",
       "sha256": "236580408667173ce7ff95b63a75cc352fdaa092c5292540aebedafd32296ddc",
       "statements": 1,
@@ -77,7 +78,7 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 633,
+      "line": 634,
       "lang": "bash",
       "sha256": "e307c596c555700f6b9836d5eb21d8eb8419a2496108d8e79204f8d36d913c67",
       "statements": 4,
@@ -90,7 +91,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 668,
+      "line": 669,
       "lang": "bash",
       "sha256": "bdda8f886903a150dde45a081db6c529f0908cf108cb2dde453aff1a38028a3e",
       "statements": 4,
@@ -105,7 +106,7 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 677,
+      "line": 678,
       "lang": "bash",
       "sha256": "f19a821981779c5b49d024ae816759f77f17a33cbb324a542927a05c3fc489d6",
       "statements": 6,
@@ -118,7 +119,7 @@
     {
       "n": 9,
       "heading": "Task 2: Count the Questions",
-      "line": 691,
+      "line": 692,
       "lang": "bash",
       "sha256": "a699ae4d96bd218964ca53298fb781c4fdc953832f3dab91e19d4017964fe4e2",
       "statements": 2,
@@ -135,7 +136,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Database Moves",
-      "line": 704,
+      "line": 705,
       "lang": "bash",
       "sha256": "694188a8531309ee62d9a4f57a480e7ab2b0cc8d4c6e3d519637b2dbc0d7b6d5",
       "statements": 3,
@@ -147,7 +148,7 @@
     {
       "n": 11,
       "heading": "Task 3: The Database Moves",
-      "line": 712,
+      "line": 713,
       "lang": "bash",
       "sha256": "4266e352e1a8a5f759a47cecbd3fd8db9e32103aa8bbd661251b3de0a57aac95",
       "statements": 2,
@@ -160,7 +161,7 @@
     {
       "n": 12,
       "heading": "Task 3: The Database Moves",
-      "line": 730,
+      "line": 731,
       "lang": "bash",
       "sha256": "12ee561c0b2785768eee11eae9edfdad925be3bc4b92a5e508171f45c9011d37",
       "statements": 3,
@@ -172,14 +173,13 @@
       ],
       "verify": [
         "dig +noall +answer @192.0.2.53 db.corp.example | awk '{ print $2, $5 }' | grep -x '3600 203.0.113.11'",
-        "dig +noall +answer db.corp.example | awk '$5 == \"203.0.113.10\" && $2 < 3600 { ok = 1 } END { exit !ok }'",
-        "dig db.corp.example; sleep 3; dig +noall +answer db.corp.example; sudo resolvectl show-cache | head -40; resolvectl statistics | head -30; resolvectl status --no-pager | tail -15"
+        "dig +noall +answer db.corp.example | awk '$5 == \"203.0.113.10\" && $2 < 3600 { ok = 1 } END { exit !ok }'"
       ]
     },
     {
       "n": 13,
       "heading": "Task 3: The Database Moves",
-      "line": 740,
+      "line": 741,
       "lang": "bash",
       "sha256": "3db9c6731537ee4dcf6acadf659266ed60a879458657305b84535a0e144e26d5",
       "statements": 1,
@@ -188,7 +188,7 @@
     {
       "n": 14,
       "heading": "Task 3: The Database Moves",
-      "line": 749,
+      "line": 750,
       "lang": "bash",
       "sha256": "bac092104b64d048feea5dccb57b34605aa8849ec08a4f843143a44782ea8b11",
       "statements": 1,
@@ -197,14 +197,14 @@
         "this machine uses the new address"
       ],
       "verify": [
-        "sudo cp /etc/hosts /tmp/hosts.save; echo '10.0.0.150 reports.corp.example' | sudo tee -a /etc/hosts; sleep 1; dig reports.corp.example; dig @192.0.2.53 +short reports.corp.example; resolvectl query reports.corp.example; getent ahosts reports.corp.example; sudo cp /tmp/hosts.save /etc/hosts",
-        "cat > gai.py <<'E'\nimport socket, sys, time\nt = time.time()\ntry:\n    print(socket.getaddrinfo(sys.argv[1], None)[0][4])\nexcept Exception as e:\n    print(e)\nprint(round(time.time() - t, 1), 's')\nE\nmkdir -p t1 t2 t3; for d in t1 t2 t3; do cp vm/* $d/; done\necho '== NXDOMAIN'; as_host vm python3 $LAB/gai.py nope.corp.example\necho '== NODATA'; as_host vm python3 $LAB/gai.py corp.example\necho '== files only'; echo 'hosts: files' > t1/nsswitch.conf; as_host t1 python3 $LAB/gai.py db.corp.example\necho '== closed port'; printf 'nameserver 192.0.2.55\\n' > t2/resolv.conf; sudo ip address add 192.0.2.55/32 dev dnslab-$ID\nas_host t2 python3 $LAB/gai.py db.corp.example; as_host t2 dig db.corp.example\necho '== REFUSED'; sudo systemd-run --quiet --collect --unit=dnslab-$ID-ref dnsmasq --keep-in-foreground --conf-file=/dev/null --no-resolv --no-hosts --bind-interfaces --listen-address=192.0.2.55; sleep 2\nas_host t2 dig db.corp.example | grep status; as_host t2 python3 $LAB/gai.py db.corp.example; sudo systemctl stop dnslab-$ID-ref\ndns_server second 192.0.2.54 203.0.113.11; sudo systemctl kill --signal=STOP dnslab-$ID-second.service\ncp pod/* t3/; sed -i '1i nameserver 192.0.2.54' t3/resolv.conf\necho '== pod, first server silent'; as_host t3 python3 $LAB/gai.py api.partner.example; as_host t3 python3 $LAB/gai.py payments\nprintf 'nameserver 192.0.2.54\\n' > t2/resolv.conf; echo '== only a silent server'; as_host t2 python3 $LAB/gai.py db.corp.example\ntime sudo systemctl stop dnslab-$ID-second.service; sudo ip address del 192.0.2.55/32 dev dnslab-$ID; rm -rf t1 t2 t3 gai.py"
+        "sudo cp /etc/hosts /tmp/hosts.save; date +%T; echo '10.0.0.150 reports.corp.example' | sudo tee -a /etc/hosts\nfor t in 1 2 3 4 5 6; do echo \"after $t s: $(dig +short reports.corp.example)\"; sleep 1; done\ndig reports.corp.example | grep -E 'status|SERVER|IN'; echo \"lab server: $(dig @192.0.2.53 reports.corp.example | grep -o 'status: [A-Z]*')\"\nresolvectl query reports.corp.example; getent ahosts reports.corp.example; sudo cp /tmp/hosts.save /etc/hosts",
+        "mkdir -p t1; cp vm/* t1/; printf 'nameserver 127.0.0.53\\n' > t1/resolv.conf\nsudo systemctl kill --signal=STOP dnslab-$ID-main.service\ntime as_host t1 dig +time=20 +tries=1 other.corp.example | grep -E 'status|SERVER'\ntime as_host t1 python3 -c 'import socket; socket.getaddrinfo(\"other2.corp.example\", None)' 2>&1 | tail -4\nsudo systemctl kill --signal=CONT dnslab-$ID-main.service; rm -rf t1; sudo resolvectl flush-caches; dig +short @192.0.2.53 db.corp.example"
       ]
     },
     {
       "n": 15,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 761,
+      "line": 762,
       "lang": "bash",
       "sha256": "9d21b80321cd9944858b925b003ab0ba85e93d33ef1114fa7bbbeab1e8628755",
       "statements": 7,
@@ -216,14 +216,13 @@
         "kubectl -n shop exec probe -- grep '^search shop.svc.cluster.local svc.cluster.local cluster.local' /etc/resolv.conf",
         "test \"$(kubectl -n shop exec probe -- awk '/^nameserver/ { print $2 }' /etc/resolv.conf)\" = \"$(kubectl -n kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}')\"",
         "test -n \"$(kubectl -n kube-system get endpointslice -l kubernetes.io/service-name=kube-dns -o jsonpath='{.items[*].endpoints[*].addresses[*]}')\"",
-        "test \"$(kubectl -n shop exec probe -- dig +search +short payments)\" = \"$(kubectl -n shop get service payments -o jsonpath='{.spec.clusterIP}')\"",
-        "awk '/^```yaml$/{f=1;next} /^```$/{f=0} f' \"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md\" | kubectl apply -f - ; kubectl wait --for=condition=Ready pod/external-client --timeout=60s; kubectl exec external-client -- cat /etc/resolv.conf; kubectl -n shop exec probe -- cat /etc/resolv.conf; kubectl -n kube-system get cm coredns -o yaml | head -40; kubectl -n shop exec probe -- dig +search payments; kubectl -n shop exec probe -- cat /etc/hosts; kubectl -n shop exec probe -- cat /etc/alpine-release; docker exec \"dnslab-${ID,,}-control-plane\" cat /etc/resolv.conf"
+        "test \"$(kubectl -n shop exec probe -- dig +search +short payments)\" = \"$(kubectl -n shop get service payments -o jsonpath='{.spec.clusterIP}')\""
       ]
     },
     {
       "n": 16,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 773,
+      "line": 774,
       "lang": "bash",
       "sha256": "810bded862fd71323a8b1691eb9a6667bb729c01074acfa1e8ab1647c183312f",
       "statements": 2,
@@ -232,7 +231,7 @@
     {
       "n": 17,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 789,
+      "line": 790,
       "lang": "bash",
       "sha256": "f02104521769209379e755cdaec52cc18713d5ee0de9a2a9dc037878ab5c23da",
       "statements": 4,
@@ -256,7 +255,7 @@
     {
       "n": 18,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 800,
+      "line": 801,
       "lang": "bash",
       "sha256": "55fb95627f2fac0cfc2003d15027778797b87748a521e7ddbffd24ceb362ac29",
       "statements": 2,
@@ -268,7 +267,7 @@
     {
       "n": 19,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 808,
+      "line": 809,
       "lang": "bash",
       "sha256": "e857af960bf2ac73d6ee776769fb21f881caef26b414dd6eb6dc07f751c5563b",
       "statements": 2,
@@ -280,7 +279,7 @@
     {
       "n": 20,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 819,
+      "line": 820,
       "lang": "bash",
       "sha256": "2f03ebe18f4a09a183aa60655d9233d2f534a18c6296b584fc54a6783a17b41a",
       "statements": 2,
@@ -292,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 831,
+      "line": 832,
       "lang": "bash",
       "sha256": "40c508ea191a9bb4e851827926e7be534a015a34bd1833ddf56d89ff159133d1",
       "statements": 7,
@@ -305,7 +304,7 @@
     {
       "n": 22,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 864,
+      "line": 865,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -320,7 +319,7 @@
     {
       "n": 23,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 887,
+      "line": 888,
       "lang": "bash",
       "sha256": "a2ac9e08c14b0af78459e3783e9d426b793f8299ddadcf5f437b97eda7502c4f",
       "statements": 1,
@@ -334,7 +333,7 @@
     {
       "n": 24,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 911,
+      "line": 912,
       "lang": "bash",
       "sha256": "84a40742a8d39cbd477143021175ceaca96d152a9cb063e52dce48e90db60ba7",
       "statements": 1,
@@ -343,7 +342,7 @@
     {
       "n": 25,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 929,
+      "line": 930,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -358,7 +357,7 @@
     {
       "n": 26,
       "heading": "Task 6: Three Reports",
-      "line": 939,
+      "line": 940,
       "lang": "text",
       "sha256": "093211592fa0d3974d6e6458dd8dd4af6f4fffcc8545735934f3be8f4b2a9ef2",
       "run": "skip",
@@ -367,7 +366,7 @@
     {
       "n": 27,
       "heading": "Clean Up",
-      "line": 984,
+      "line": 985,
       "lang": "bash",
       "sha256": "e6b02072f9721eeab6550b675d65b72facf9f484d0d6883f5441abdf148f1b9a",
       "statements": 5,
@@ -375,7 +374,8 @@
       "verify": [
         "test ! -e \"$LAB\" && test ! -e \"/sys/class/net/dnslab-$ID\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$ID-*\")\"",
         "LAB=\"$LAB\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-5].sh)\"",
-        "! resolvectl domain | grep corp.example"
+        "! resolvectl domain | grep corp.example",
+        "cat \"$__lp_out\"/b27s[1-5].sh > /tmp/clean.sh\necho '== only the directory'; L=$(mktemp -d /tmp/dns-lab.XXXXXX); LAB=$L bash -e /tmp/clean.sh; echo \"rc $?\"; test ! -e \"$L\" || exit 1\necho '== directory, link and a stopped server, new shell'; L=$(mktemp -d /tmp/dns-lab.XXXXXX); I=${L##*.}; sudo ip link add dnslab-$I type dummy; sudo systemd-run --quiet --collect --unit=dnslab-$I-main sleep 600; sudo systemctl kill --signal=STOP dnslab-$I-main.service\nLAB=$L bash -e /tmp/clean.sh; echo \"rc $?\"; test ! -e \"$L\" && test ! -e /sys/class/net/dnslab-$I && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" || exit 1\necho '== empty LAB'; LAB= bash /tmp/clean.sh; echo \"rc $?\"; ls -d ~ /tmp"
       ]
     }
   ]

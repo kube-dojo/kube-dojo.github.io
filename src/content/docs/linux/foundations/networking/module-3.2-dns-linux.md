@@ -122,7 +122,7 @@ options timeout:2 attempts:2
 
 ### The Second Server Is Not a Load Balancer
 
-glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green.
+glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green. The search list in the next part multiplies the delay, because the library waits again for every name. In our test, one lookup that tried four names took 20 seconds.
 
 A server that answers "this name does not exist" has given a usable reply. The second server is not asked. So two servers with different contents do not complete each other: the first one decides.
 
@@ -149,7 +149,7 @@ options ndots:5
 | `www.example.com` | 2 | `www.example.com.staging.svc.cluster.local`, `www.example.com.svc.cluster.local`, `www.example.com.cluster.local`, **`www.example.com`** |
 | `www.example.com.` | ends with a dot | **`www.example.com`** |
 
-The bold name exists, and the search ends there. The table assumes a Service `api` in both namespaces. Look at the third row: three names must fail before the right one is asked. The library asks for each name twice, once for IPv4 and once for IPv6, so one lookup sends eight questions instead of two. Every connection to an external address pays for this.
+The bold name exists, and the search ends there. The table assumes a Service `api` in both namespaces. Real lists are often longer, because the search domains of the node are added at the end. Look at the third row: three names must fail before the right one is asked. The library asks for each name twice, once for IPv4 and once for IPv6, so one lookup sends eight questions instead of two. Every connection to an external address pays for this.
 
 You have three ways to avoid the cost, and each has a price:
 
@@ -255,7 +255,8 @@ Four parts carry the evidence:
 | `NXDOMAIN` | The server says: this name does not exist | `Name or service not known` |
 | `SERVFAIL` | The server tried and could not find out | `Temporary failure in name resolution` |
 | `REFUSED` | The server does not want to answer you | `Temporary failure in name resolution` |
-| `timed out` or `connection refused` | No answer at all | `Temporary failure in name resolution`, usually after some seconds |
+| `connection refused` | The machine is there, but no DNS server listens | `Temporary failure in name resolution`, at once |
+| `timed out` | No answer at all | `Temporary failure in name resolution`, after 10 seconds with one server and the default options |
 
 The right column shows the usual texts of glibc. The difference between the second and the third is worth remembering. "Name or service not known" is a definite *no*: check the spelling, the search list, `/etc/nsswitch.conf` and the record. "Temporary failure" is *no usable answer*: check the servers and the way to them.
 
@@ -265,7 +266,7 @@ To see how the public DNS finds a name, `dig +trace` starts at the root servers 
 dig +trace example.com
 ```
 
-This skips your resolver and its cache, so it shows the published record. It needs direct access to DNS servers on the internet, which many company networks block. Then it fails, although your normal lookups work.
+Your resolver is asked only for the list of root servers. All other questions skip it and its cache, so you see the published record. It needs direct access to DNS servers on the internet, which many company networks block. Then it fails, although your normal lookups work.
 
 ### Worked Example: The Address That Did Not Move
 
@@ -515,7 +516,7 @@ Now create the helpers. You do not have to understand every line, but read the c
 
 ```bash
 cat > lab.sh <<'EOF'
-# Helpers of the DNS lab. In a new terminal: . /tmp/dns-lab.XXXXXX/lab.sh
+# Helpers of the DNS lab. In a new terminal, load this file again.
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ID=${LAB##*.}
 
@@ -590,7 +591,7 @@ fi
 
 You must see `DNS server 192.0.2.53: db.corp.example is 203.0.113.10`.
 
-Every name of this run contains its random ID, so the clean-up cannot hit anything else. If you open a new terminal, load the helpers again with the printed path: `. /tmp/dns-lab.XXXXXX/lab.sh`, then `cd "$LAB"`. After a reboot the server and its address are gone. Then start again with the setup. A new terminal also forgets the functions and variables of a task, so begin that task again.
+Every name of this run contains its random ID, so the clean-up cannot hit anything else. If you open a new terminal, set `LAB` to the printed path, and run `cd "$LAB"` and `. ./lab.sh`. After a reboot the server and its address are gone. Then start again with the setup. A new terminal also forgets the functions and variables of a task, so begin that task again.
 
 ### Task 1: The Stations of Your Own Machine
 
@@ -988,7 +989,7 @@ if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
 rm -rf -- "${LAB:?}"
 ```
 
-You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path, for example `LAB=/tmp/dns-lab.XXXXXX`. If you stopped in the middle of Task 4, remove its cluster first, with the two commands at the end of that task.
+You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, remove its cluster first, with the two commands at the end of that task.
 
 The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installed before, and so does the container image of `kind`. For a complete reset, delete the virtual machine.
 
