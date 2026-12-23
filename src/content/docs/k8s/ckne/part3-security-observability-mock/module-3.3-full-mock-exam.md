@@ -8,7 +8,7 @@ sidebar:
 >
 > **Time to Complete**: 120 minutes for the exam, plus the setup before it (about five minutes on the repository's hosted Linux runner; allow more on a laptop) and about an hour to review your answers. The review time is an unmeasured estimate.
 >
-> **Prerequisites**: [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) for pacing, [Modules 1.1 and 1.2](/k8s/ckne/part1-core-service-operations/), [Modules 2.1 to 2.3](/k8s/ckne/part2-advanced-traffic/), [Module 3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), and the observability topics of Module 3.2: Network Observability: Metrics, End-to-End Tracing & Traffic Auditing (not published yet)
+> **Prerequisites**: [Module 0.1](/k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment/) for pacing, [Modules 1.1 and 1.2](/k8s/ckne/part1-core-service-operations/), [Modules 2.1 to 2.3](/k8s/ckne/part2-advanced-traffic/), [Module 3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/), and [Module 3.2](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/) for metrics, tracing and traffic logs
 >
 > **Exam environment**: The CKNE exam environment runs Kubernetes {{exam-version ckne}}. This mock pins the Kubernetes 1.37 kind node image, the exam version recorded in `docs/pins/kubernetes.yaml` on 2026-12-22. <!-- exam-version-literal: example 1.37 -->
 
@@ -1845,7 +1845,7 @@ Each line names one part and, if it is not done, what the checker found. Read th
 | 9 | [Module 2.2](/k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways/) |
 | 10 | [Module 2.3](/k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing/) |
 | 11, 12, 13, 14 | [Module 3.1](/k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz/) |
-| 15, 16 | Module 3.2: Network Observability: Metrics, End-to-End Tracing & Traffic Auditing (not published yet). Until then, use the lessons that the [study map](/k8s/ckne/#domain-5-observability-15) lists |
+| 15, 16 | [Module 3.2](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/) |
 
 ### Success Criteria
 
