@@ -23,6 +23,7 @@ of proof:
   - CKA 1.2, Extension Interfaces (`proofs/cka-1.2-extension-interfaces.json`)
   - CKA 1.3, Helm (`proofs/cka-1.3-helm.json`)
   - CKA 1.4, Kustomize (`proofs/cka-1.4-kustomize.json`)
+  - ICA hub, Practice Environment Setup (`proofs/ica-hub-practice-environment.json`, [PR #4931 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4931/checks))
   - CKA 1.5, CRDs and Operators (`proofs/cka-1.5-crds-operators.json`)
   - CKA 1.6, RBAC (`proofs/cka-1.6-rbac.json`)
   - CKA 1.7, kubeadm (`proofs/cka-1.7-kubeadm.json`)
