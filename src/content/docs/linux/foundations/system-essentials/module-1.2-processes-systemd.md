@@ -421,7 +421,7 @@ systemctl get-default
 
 `status` answers most first questions: the state, since when, the main PID, all processes in the cgroup, and the last log lines.
 
-For the logs of a unit, use `journalctl`. Only root and members of the groups `adm` and `systemd-journal` [see the messages of the system](https://man7.org/linux/man-pages/man1/journalctl.1.html), so use `sudo`:
+For the logs of a unit, use `journalctl`. Only root and members of a few groups, such as `adm`, [see the messages of the system](https://man7.org/linux/man-pages/man1/journalctl.1.html), so use `sudo`:
 
 ```bash
 sudo journalctl -u systemd-journald -n 5 --no-pager
@@ -562,13 +562,15 @@ printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/helo\n' |
 sudo systemctl daemon-reload
 sudo systemctl restart kubedojo-hello
 sleep 3
-sudo journalctl -u kubedojo-hello -n 40 --no-pager -o cat | grep -E 'helo|status=|repeated'
+sudo journalctl _SYSTEMD_UNIT=kubedojo-hello.service + UNIT=kubedojo-hello.service -n 40 --no-pager -o cat | grep -E 'helo|status=|repeated'
 systemctl show kubedojo-hello -p ActiveState,ExecMainStatus,NRestarts
 ```
 
+The long `journalctl` command asks for two kinds of messages: those that the processes of the unit wrote (`_SYSTEMD_UNIT=`), **or** those that systemd wrote about the unit ([`UNIT=`](https://man7.org/linux/man-pages/man7/systemd.journal-fields.7.html)). `journalctl -u` is shorter and usually enough. But a process that fails at once can be gone before the journal has found out to which unit it belongs, and then `-u` leaves out its last message. In a test on Ubuntu 24.04, exactly the line with the cause was missing. If `-u` shows a failure without a reason, use the long form.
+
 Read the evidence in this order:
 
-1. **How did the process end?** The status is `203/EXEC`. [Statuses from 200 up](https://man7.org/linux/man-pages/man5/systemd.exec.5.html#PROCESS_EXIT_CODES) come from systemd itself: it could not prepare or execute the program. A lower status, such as `1/FAILURE`, comes from the program. So this one number tells you whether to read the unit file or the log of the application.
+1. **How did the process end?** The status is `203/EXEC`. [Statuses from 200 up](https://man7.org/linux/man-pages/man5/systemd.exec.5.html#PROCESS_EXIT_CODES) come from systemd itself: it could not prepare or execute the program. (A program may use these numbers too, but few do.) A lower status, such as `1/FAILURE`, comes from the program. So this one number usually tells you whether to read the unit file or the log of the application.
 2. **What does the first message say?** `Unable to locate executable '/usr/local/bin/helo': No such file or directory`. It names the cause.
 3. **What does the last message say?** `Start request repeated too quickly`. systemd tried to restart the service, failed each time, and gave up. This line describes a consequence. Many people see only this one, because it is at the end.
 
@@ -634,12 +636,28 @@ On Ubuntu, files in `/etc/default/grub.d/` are read after `/etc/default/grub` an
 
 ```bash
 grep -v '^#' /etc/default/grub | grep .
-grep -hv '^#' /etc/default/grub.d/*.cfg | grep .
+cat /etc/default/grub.d/*.cfg | grep -v '^#' | grep .
 sudo update-grub
 sudo grep -m 1 -E '^[[:space:]]+linux' /boot/grub/grub.cfg
 ```
 
-The last line shows the parameters that the next boot will use. `grub-install` is another command: it writes the bootloader itself to a disk. You need it after you replaced a boot disk, not after a change of parameters, and with the wrong disk name it does damage.
+The last line shows the parameters that the next boot will use. If the second command reports `No such file or directory`, your system has no such files, and only `/etc/default/grub` counts.
+
+### Reinstall the Bootloader Itself
+
+The commands above change what GRUB reads. They do not repair GRUB. If you replaced the boot disk, or if the machine stops before any GRUB menu appears, GRUB itself has to be written again. How to do that depends on the firmware, so ask for it first. These two commands change nothing:
+
+```bash
+[ -d /sys/firmware/efi ] && echo "UEFI" || echo "BIOS"
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+```
+
+| Firmware | Ubuntu, Debian | RHEL 9 and relatives |
+|---|---|---|
+| BIOS | `sudo grub-install /dev/sda` | `sudo grub2-install /dev/sda` |
+| UEFI | `sudo grub-install`; it writes to the EFI partition at `/boot/efi` | `sudo dnf reinstall grub2-efi shim`; [Red Hat warns](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_monitoring_and_updating_the_kernel/assembly_reinstalling-grub_assembly_managing-kernel-command-line-parameters-with-uki) that `grub2-install` can make a machine with Secure Boot unbootable |
+
+With BIOS, name the whole disk from which the machine boots, such as `/dev/sda`, and not a partition such as `/dev/sda1`. `lsblk` shows which disk holds `/` and `/boot`. With the wrong name you overwrite the boot code of another disk. If the machine does not start at all, boot it from the installation medium, mount its root filesystem, and run the command inside a `chroot`.
 
 ### Editing Kernel Parameters for One Boot
 
@@ -823,7 +841,7 @@ A restart is a valid action when you know the owner and the effect. It is a poor
 
 ## Did You Know?
 
-- **systemd stops trying after a while.** A unit that is started more than five times within ten seconds is refused with `start-limit-hit`. A service with `Restart=always` and a slow crash never reaches [this limit](https://man7.org/linux/man-pages/man5/systemd.unit.5.html) and can restart forever.
+- **systemd stops trying after a while.** By default, a unit that is started more than five times within ten seconds is refused with `start-limit-hit`. A service with `Restart=always` and a slow crash never reaches [this limit](https://man7.org/linux/man-pages/man5/systemd.unit.5.html) and can restart forever.
 - **PIDs are used again.** The kernel counts up to `/proc/sys/kernel/pid_max` and then starts from the beginning. A PID that you wrote down an hour ago can belong to another process now, so check the name before you send a signal. `systemctl kill` avoids the problem, because it signals a unit and not a number.
 - **Some processes cannot be stopped, on purpose.** Kernel threads, the names in square brackets in `ps`, ignore signals from users. They are part of the kernel and have no program file.
 
@@ -1168,7 +1186,7 @@ for s in lab-red lab-green lab-blue; do echo "$s: $(systemctl is-active $s)"; do
 <details>
 <summary>Hint 1: where the evidence is</summary>
 
-Use the order of the section "Read a Failed Start": first how the process ended, then the first message about it. `systemctl show -P ExecMainStatus NAME` prints the number, and `sudo journalctl -u NAME` has the sentence.
+Use the order of the section "Read a Failed Start": first how the process ended, then the first message about it. `systemctl show -P ExecMainStatus NAME` prints the number, and the journal has the sentence. If `journalctl -u NAME` shows no reason, that section has a wider search.
 </details>
 
 <details>
@@ -1183,7 +1201,7 @@ A drop-in changes one line: `sudo systemctl edit NAME`, or a file in `/etc/syste
 ```bash
 for s in lab-red lab-green lab-blue; do
   echo "== $s: $(systemctl show -P ExecMainStatus $s)"
-  sudo journalctl -u $s -n 12 --no-pager -o cat | grep -Ei 'failed|error|denied' | sort -u
+  sudo journalctl _SYSTEMD_UNIT=$s.service + UNIT=$s.service -n 14 --no-pager -o cat | grep -Ei 'failed|error|denied' | sort -u
 done
 ```
 
@@ -1191,7 +1209,7 @@ Your order differs, but you find these three:
 
 | Exit status | Message | Who reports it | Repair |
 |---|---|---|---|
-| `217/USER` | `Failed to determine user credentials` | systemd, before it executes the program | Name a user that exists, or create this one |
+| `217/USER` | `Failed to determine user credentials`; on Ubuntu 26.04 `Failed to determine credentials for user 'labreports'` | systemd, before it executes the program | Name a user that exists, or create this one |
 | `200/CHDIR` | `Changing to the requested working directory failed` | systemd, before it executes the program | Create the directory, or correct the path |
 | `1/FAILURE` | `PermissionError: [Errno 13] Permission denied` | The program, when it opens its port | Use a port of 1024 or higher |
 
@@ -1392,7 +1410,7 @@ One machine already gives you a shell on the real system. On another one, the ke
 | A | systemd runs; one mount failed | None: press Enter | Compare `/etc/fstab` with `lsblk -f`. Has the disk another UUID, or is it gone? | Correct or remove the line, or add `nofail` if the machine may run without the disk; then `findmnt --verify` |
 | B | Everything | `rd.break` | That you are allowed to do this, and that the console works | Remount `/sysroot`, `chroot`, `passwd root`, `touch /.autorelabel` |
 | C | The `initramfs`; it looks for the wrong disk | Press **e** in the GRUB menu and delete the second `root=` | `blkid` shows that the first UUID exists and the second does not. The last `root=` wins | Find the parameter with `grep -r root= /etc/default/grub /etc/default/grub.d`, remove it, run `sudo update-grub`, and look at the `linux` line in `/boot/grub/grub.cfg` |
-| D | Everything, up to the login prompt | `systemd.unit=rescue.target` | `journalctl -b -1 -n 30` shows what ran just before the restart, and `ls -lt /etc/systemd/system` shows what is new there | `systemctl disable` the unit that you found, and then repair it |
+| D | Everything, up to the login prompt | `systemd.unit=rescue.target` | `ls -lt /etc/systemd/system` shows what is new there, and `journalctl -b -1 -u NAME` shows what that unit did in the last boot. The end of the whole log only shows the shutdown | `systemctl disable` the unit that you found, and then repair it |
 
 Other ways can be right too, for example `systemd.unit=emergency.target` for D. The proof is the same for all four: a normal boot without a change in the GRUB menu, after which `systemctl is-active "$(systemctl get-default)"` prints `active`.
 
@@ -1452,15 +1470,16 @@ The packages `python3`, `psmisc`, and `curl` stay, if they were not installed be
 - [`pid_namespaces(7)`: signals to PID 1](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
 - [`proc_pid_stat(5)`: process states](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)
 - [`proc_sys_kernel(5)`: `pid_max`](https://man7.org/linux/man-pages/man5/proc_sys_kernel.5.html)
-- [`ps(1)`](https://man7.org/linux/man-pages/man1/ps.1.html)
+- [`ps(1)`](https://man7.org/linux/man-pages/man1/ps.1.html) and [`proc_loadavg(5)`](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html)
 - [`systemd.unit(5)`](https://man7.org/linux/man-pages/man5/systemd.unit.5.html), [`systemd.service(5)`](https://man7.org/linux/man-pages/man5/systemd.service.5.html), and [`systemd.syntax(7)`](https://man7.org/linux/man-pages/man7/systemd.syntax.7.html)
-- [`systemd.exec(5)`: users, sandboxing, exit statuses](https://man7.org/linux/man-pages/man5/systemd.exec.5.html)
+- [`systemd.exec(5)`: users, sandboxing, exit statuses](https://man7.org/linux/man-pages/man5/systemd.exec.5.html), [`systemd.kill(5)`](https://man7.org/linux/man-pages/man5/systemd.kill.5.html), and [`systemd.resource-control(5)`](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html)
 - [`systemd.special(7)`: rescue, emergency, and network targets](https://man7.org/linux/man-pages/man7/systemd.special.7.html)
-- [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html) and [`journalctl(1)`](https://man7.org/linux/man-pages/man1/journalctl.1.html)
+- [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html), [`journalctl(1)`](https://man7.org/linux/man-pages/man1/journalctl.1.html), and [`systemd.journal-fields(7)`](https://man7.org/linux/man-pages/man7/systemd.journal-fields.7.html)
 - [`kernel-command-line(7)`](https://man7.org/linux/man-pages/man7/kernel-command-line.7.html) and [`dracut.cmdline(7)`: `rd.break`](https://man7.org/linux/man-pages/man7/dracut.cmdline.7.html)
 - [Ubuntu: `initramfs-tools(7)`: `break=`](https://manpages.ubuntu.com/manpages/noble/en/man7/initramfs-tools.7.html)
 - [Ubuntu: `update-grub(8)`](https://manpages.ubuntu.com/manpages/noble/en/man8/update-grub.8.html)
 - [Red Hat: Configuring kernel command-line parameters](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_monitoring_and_updating_the_kernel/configuring-kernel-command-line-parameters_managing-monitoring-and-updating-the-kernel)
+- [Red Hat: Reinstalling GRUB](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_monitoring_and_updating_the_kernel/assembly_reinstalling-grub_assembly_managing-kernel-command-line-parameters-with-uki)
 - [Red Hat: Resetting the root password](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings)
 - [Kubernetes: Pod lifecycle and termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)
 
