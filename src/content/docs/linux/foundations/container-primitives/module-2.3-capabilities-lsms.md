@@ -390,7 +390,7 @@ With ordinary permissions the owner decides. Whoever owns a file can make it rea
 cat /sys/kernel/security/lsm; echo
 ```
 
-The file lists the active modules. On Ubuntu 24.04 it includes `apparmor`. Some of the others are small and have one task, such as `yama`, which limits who may trace whom. Two of them carry a complete policy, and a distribution normally uses one of these:
+The file lists the active modules. On Ubuntu 24.04 it includes `apparmor`. Some of the others are small and have one task, such as `yama`, which limits who may trace whom. SELinux and AppArmor carry a complete policy, and a distribution normally uses one of the two. The table compares them with the smaller SMACK and with seccomp, which people often list here by mistake:
 
 | Mechanism | Where you meet it | How it decides |
 |-----------|-------------------|----------------|
@@ -463,6 +463,8 @@ sudo aa-status
 This shows the loaded profiles, their modes, and the processes that they confine. On Ubuntu 24.04 most of them are in unconfined mode. They restrict nothing: they only mark programs that may create [user namespaces, which Ubuntu otherwise limits](https://documentation.ubuntu.com/release-notes/24.04/). So the number of loaded profiles says little about protection.
 
 A profile file on disk has no effect until it is loaded, and a loaded profile has no effect on a process that runs without it. So for one process, the reliable answer is `/proc/<pid>/attr/current`.
+
+One exception matters for a diagnosis: a rule that starts with `deny` [refuses without a log record](https://gitlab.com/apparmor/apparmor/-/wikis/QuickProfileLanguage). So if a process has a profile in enforce mode and no other layer explains the refusal, read the profile too, even if the log is silent.
 
 Docker gives each container the profile [`docker-default`](https://docs.docker.com/engine/security/apparmor/) if AppArmor is active on the host. In Kubernetes you name a profile in the security context:
 

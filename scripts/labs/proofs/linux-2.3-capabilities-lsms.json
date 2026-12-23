@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "ce65197c28b91a71bff952e7ab032390bfde4798ff010c443bcc2edda80656c3",
+  "page_sha256": "133c4537edb2bb35cb7624ff75f719e2b996f615c0302e726afc15002f124752",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 688,
+      "line": 690,
       "lang": "bash",
       "sha256": "1e83f86a40f8e3640f02a6fc5a00d5d62b78fe896de56a314ebcbea2e999bee0",
       "statements": 9,
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 724,
+      "line": 726,
       "lang": "bash",
       "sha256": "139bd81e23acf3e4f48cc64517cffca27502e732379ab1cf5c0035f088547027",
       "statements": 3,
@@ -39,7 +39,7 @@
     {
       "n": 3,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 742,
+      "line": 744,
       "lang": "bash",
       "sha256": "bafb7407cb4ee5e361b78aa550311d812d0084d1ff2c1b1c822023ec779ff43a",
       "statements": 4,
@@ -55,7 +55,7 @@
     {
       "n": 4,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 757,
+      "line": 759,
       "lang": "bash",
       "sha256": "97f2e3a5f1f3e5fcdabaaec80e113e692817d38e986020f6ebd736a12c4fb8bd",
       "statements": 1,
@@ -67,7 +67,7 @@
     {
       "n": 5,
       "heading": "Task 2: One Port, Not Root",
-      "line": 776,
+      "line": 778,
       "lang": "bash",
       "sha256": "5af4847f010eb15b2b23f664946d37ffc14cf5548dace59d781e78196fd0185e",
       "statements": 5,
@@ -81,7 +81,7 @@
     {
       "n": 6,
       "heading": "Task 2: One Port, Not Root",
-      "line": 786,
+      "line": 788,
       "lang": "bash",
       "sha256": "4732ea4cf634b3973998a825f03ee200ab96bc0365af540dd40949b3ab566be9",
       "statements": 3,
@@ -97,7 +97,7 @@
     {
       "n": 7,
       "heading": "Task 2: One Port, Not Root",
-      "line": 799,
+      "line": 801,
       "lang": "bash",
       "sha256": "e05752aa36a2edd4cc8ea3aae4bfcae634a3c5f40d1ac225887007b9c44ebbfc",
       "statements": 1,
@@ -109,7 +109,7 @@
     {
       "n": 8,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 820,
+      "line": 822,
       "lang": "bash",
       "sha256": "31979630e7337ae8a6ddeeb3a4002e1eee106f91e7b3778c44da6f647cc8ced0",
       "statements": 3,
@@ -123,7 +123,7 @@
     {
       "n": 9,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 828,
+      "line": 830,
       "lang": "bash",
       "sha256": "a19ffc43f8edb40e0f48fa90ca09258219c6078ae8f326fb6bb04e8211a0667c",
       "statements": 3,
@@ -140,7 +140,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 839,
+      "line": 841,
       "lang": "bash",
       "sha256": "eeb6620998a89fbb9069e833b9296dfee76ae49c0f46eefa68e7de3bf07decf6",
       "statements": 1,
@@ -152,7 +152,7 @@
     {
       "n": 11,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 858,
+      "line": 860,
       "lang": "bash",
       "sha256": "494299c515cc11ae274ba6bf5508f28ff58260f80a88a89a7af1d528d2b1d556",
       "statements": 7,
@@ -165,7 +165,7 @@
     {
       "n": 12,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 878,
+      "line": 880,
       "lang": "bash",
       "sha256": "e392fcde98ea41b74521a5509dacc4422045474251cdb52f871a04850c935651",
       "statements": 6,
@@ -183,7 +183,7 @@
     {
       "n": 13,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 892,
+      "line": 894,
       "lang": "bash",
       "sha256": "c18284715d7abb81adc50b214492f1b83dde6e9eb7cc2caaca9660161566be77",
       "statements": 1,
@@ -195,7 +195,7 @@
     {
       "n": 14,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 911,
+      "line": 913,
       "lang": "bash",
       "sha256": "a55b66bf0565988dffd01e32fa17f75f3b28942e3c5cac5625856b17d98299bc",
       "statements": 1,
@@ -212,7 +212,7 @@
     {
       "n": 15,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 922,
+      "line": 924,
       "lang": "bash",
       "sha256": "2784453f3f86615b75bb1655ba2d35aeb0788fcb3023dd98af303cd35d6632c7",
       "statements": 1,
@@ -224,7 +224,7 @@
     {
       "n": 16,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 941,
+      "line": 943,
       "lang": "bash",
       "sha256": "6a51404a945cf2a29cc54139b08eaef2fd8a33810d84704049ee0c977cfe28aa",
       "statements": 7,
@@ -236,7 +236,7 @@
     {
       "n": 17,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1012,
+      "line": 1014,
       "lang": "bash",
       "sha256": "223c77d70bcad41c33ed3aa67ccef70df8ca641524d852b87bef43bece598fe9",
       "statements": 1,
@@ -251,7 +251,7 @@
     {
       "n": 18,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1035,
+      "line": 1037,
       "lang": "bash",
       "sha256": "fee870297d49de12c6a89dd47531c5fb226cafda3ac66e93ed80584d7e0a3cb8",
       "statements": 1,
@@ -270,7 +270,7 @@
     {
       "n": 19,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1045,
+      "line": 1047,
       "lang": "bash",
       "sha256": "6a0a3c1f0c05ea00ae4f17e3a820f2158336aee1efb07a08a70742901bd457a9",
       "statements": 1,
@@ -288,7 +288,7 @@
     {
       "n": 20,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1065,
+      "line": 1067,
       "lang": "bash",
       "sha256": "5d47186ccd4d2b23affc701319b5a3e4b6d268ba6e5371c37b867940b51dca46",
       "statements": 2,
@@ -300,7 +300,7 @@
     {
       "n": 21,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1093,
+      "line": 1095,
       "lang": "bash",
       "sha256": "84ede3dd51c66a380aceaae8e3509dc4cc598b2411f7c615c3234228458bf65a",
       "statements": 1,
@@ -318,7 +318,7 @@
     {
       "n": 22,
       "heading": "Task 7: Three Requests for More Privilege",
-      "line": 1106,
+      "line": 1108,
       "lang": "text",
       "sha256": "af75c973156a2e623fcaaf094052366bcefcdaf05403f331cdb09c6f29b5e676",
       "run": "skip",
@@ -327,7 +327,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1145,
+      "line": 1147,
       "lang": "bash",
       "sha256": "8c5c08281d07d815e558c625f22051ca929a5e12cb56f01ce2f798128ce193b7",
       "statements": 2,
@@ -340,7 +340,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1163,
+      "line": 1165,
       "lang": "bash",
       "sha256": "176cf0f734f3d8ef99a8082e15855ff3f771662c82ed67e90d6d4d2f504e40d2",
       "statements": 1,
