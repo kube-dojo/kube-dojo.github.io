@@ -420,6 +420,8 @@ if [ ${PIPESTATUS[0]} -ne 0 ]; then
   aider --yes --message "Fix the failing tests shown in test_output.txt" \
         --read test_output.txt \
         tests/test_example.py src/example.py
+  # Step 3: Test again, so that the script ends with the real result
+  pytest --tb=short
 fi
 ```
 
@@ -490,16 +492,19 @@ Because external LLM API endpoints can fail, time out, or produce hallucinated c
 ```bash
 #!/bin/bash
 MAX_RETRIES=3
-RETRY=0
 
-while [ $RETRY -lt $MAX_RETRIES ]; do
-  aider --yes --message "Fix any remaining test failures"
-  # Aider can exit with 0 after a failed API call, so let the tests decide.
-  pytest -q && break
-  RETRY=$((RETRY + 1))
-  echo "Attempt $RETRY failed, retrying..."
+for attempt in $(seq 1 "$MAX_RETRIES"); do
+  # Aider's exit code does not say whether the tests pass, so ignore it.
+  aider --yes --message "Fix any remaining test failures" || true
+  if pytest -q; then
+    exit 0
+  fi
+  echo "Attempt $attempt failed"
   sleep 2
 done
+
+echo "Tests still fail after $MAX_RETRIES attempts" >&2
+exit 1
 ```
 
 ---
@@ -846,6 +851,7 @@ if [ ${PIPESTATUS[0]} -ne 0 ]; then
   echo "Failure detected. Dispatching AI agent..."
   aider --yes --message "Fix the failing tests shown in test_output.txt. Do not modify the underlying domain model." \
         --read test_output.txt test_user_service.py
+  pytest --tb=short  # the script ends with the result of this run
 fi
 EOF
 
@@ -856,7 +862,7 @@ chmod +x smart-fix.sh
 
 <details>
 <summary>Checkpoint Verification</summary>
-The shell script will execute pytest, identify the failure code, trigger Aider, supply the stack trace and the broken file directly into context, and Aider will execute a git commit fixing the typo without user intervention.
+The shell script will execute pytest, identify the failure code, trigger Aider, supply the stack trace and the broken file directly into context, and Aider will execute a git commit fixing the typo without user intervention. The second test run at the end must report `1 passed`.
 </details>
 
 **Success Checklist**:
