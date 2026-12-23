@@ -622,3 +622,260 @@ Next, continue to [Module 3.2: DNS in Linux](../module-3.2-dns-linux/) to go dee
 - [Linux kernel VXLAN documentation](https://docs.kernel.org/networking/vxlan.html)
 - [Kubernetes v1.35 Virtual IPs and Service Proxies](https://v1-35.docs.kubernetes.io/docs/reference/networking/virtual-ips/)
 - [Kubernetes v1.35 DNS for Services and Pods](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+
+## Probe
+
+```bash
+sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
+LAB=$(mktemp -d /tmp/tcpip-lab.XXXXXX)
+chmod 755 "$LAB"
+cat > "$LAB/netlab" <<'EOF'
+#!/usr/bin/env bash
+# Practice network of Module 3.1. Usage: netlab up | down | serve ADDRESS PORT
+set -euo pipefail
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ID=${LAB##*/}
+on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
+
+down() {
+  local m
+  for m in client node1 node2 server; do
+    if [ -e "/run/netns/$ID-$m" ]; then
+      ip netns pids "$ID-$m" | xargs -r kill 2>/dev/null || true
+      ip netns delete "$ID-$m"
+    fi
+    rm -rf "/etc/netns/$ID-$m"
+  done
+  if [ -e "$LAB/made-etc-netns" ]; then rmdir /etc/netns 2>/dev/null || true; fi
+}
+
+cable() { ip link add name "$2" netns "$ID-$1" type veth peer name "$4" netns "$ID-$3"; }
+
+address() {
+  local machine=$1 device=$2 a; shift 2
+  on "$machine" ip link set "$device" up
+  for a in "$@"; do
+    case $a in
+      *:*) on "$machine" ip address add "$a" dev "$device" nodad ;;
+      *) on "$machine" ip address add "$a" dev "$device" ;;
+    esac
+  done
+}
+
+serve() {
+  on server setsid python3 -m http.server --bind "$1" --directory "$LAB/www" "$2" >> "$LAB/web.log" 2>&1 < /dev/null &
+  for _ in $(seq 50); do
+    if on server ss -Htln "src $1 and sport = :$2" | grep -q .; then return; fi
+    sleep 0.1
+  done
+  echo "no listener on $1:$2, see $LAB/web.log" >&2; return 1
+}
+
+up() {
+  local m
+  down
+  for m in client node1 node2 server; do
+    ip netns add "$ID-$m"
+    on "$m" ip link set lo up
+  done
+  cable client eth0 node1 pod0
+  cable node1 eth0 node2 eth0
+  cable node2 pod0 server eth0
+  address client eth0 10.244.1.10/24 fd00:10:244:1::10/64
+  address node1 pod0 10.244.1.1/24 fd00:10:244:1::1/64
+  address node1 eth0 192.168.10.1/24
+  address node2 eth0 192.168.10.2/24
+  address node2 pod0 10.244.2.1/24 fd00:10:244:2::1/64
+  address server eth0 10.244.2.37/24 10.244.2.10/24 fd00:10:244:2::37/64
+
+  on node1 ip link add vxlan0 type vxlan id 42 local 192.168.10.1 remote 192.168.10.2 dstport 4789 dev eth0
+  on node2 ip link add vxlan0 type vxlan id 42 local 192.168.10.2 remote 192.168.10.1 dstport 4789 dev eth0
+  address node1 vxlan0 172.16.42.1/30 fd00:42::1/126
+  address node2 vxlan0 172.16.42.2/30 fd00:42::2/126
+
+  on client ip route add default via 10.244.1.1
+  on client ip -6 route add default via fd00:10:244:1::1
+  on server ip route add default via 10.244.2.1
+  on server ip -6 route add default via fd00:10:244:2::1
+  on node1 ip route add 10.244.2.0/24 via 172.16.42.2
+  on node1 ip -6 route add fd00:10:244:2::/64 via fd00:42::2
+  on node2 ip route add 10.244.1.0/24 via 172.16.42.1
+  on node2 ip -6 route add fd00:10:244:1::/64 via fd00:42::1
+  for m in node1 node2; do
+    on "$m" sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
+  done
+
+  on node1 nft -f - <<'RULES'
+table ip services {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+    ip daddr 10.96.0.10 udp dport 53 dnat to 10.244.2.10:53
+    ip daddr 10.96.12.34 tcp dport 80 dnat to 10.244.2.37:8080
+  }
+}
+RULES
+  on node2 nft -f - <<'RULES'
+table ip filter {
+  chain forward {
+    type filter hook forward priority filter; policy accept;
+    ip daddr 10.244.2.37 tcp dport 9999 drop
+  }
+}
+RULES
+
+  [ -d /etc/netns ] || touch "$LAB/made-etc-netns"
+  mkdir -p "/etc/netns/$ID-client" "$LAB/www"
+  printf '%s\n' 'nameserver 10.96.0.10' 'search shop.svc.cluster.local svc.cluster.local cluster.local' \
+    'options ndots:5' > "/etc/netns/$ID-client/resolv.conf"
+  echo 'hosts: files dns' > "/etc/netns/$ID-client/nsswitch.conf"
+  head -c 64 /dev/zero | tr '\0' a > "$LAB/www/small"
+  head -c 200000 /dev/zero | tr '\0' b > "$LAB/www/large"
+  on server dnsmasq --conf-file=/dev/null --user=root --pid-file="$LAB/dns.pid" --no-hosts --no-resolv \
+    --bind-interfaces --listen-address=10.244.2.10 --local=/cluster.local/ --local=/example.com/ \
+    --host-record=web.shop.svc.cluster.local,10.96.12.34 --host-record=api.example.com,203.0.113.10 \
+    --host-record=svc-a.shop.svc.cluster.local,10.96.20.1 --host-record=svc-b.shop.svc.cluster.local,10.96.20.2 \
+    --host-record=svc-c.shop.svc.cluster.local,10.96.20.3 --host-record=svc-d.shop.svc.cluster.local,10.96.20.4
+  serve 10.244.2.37 8080
+}
+
+case ${1:-} in
+  up) up ;;
+  down) down ;;
+  serve) serve "$2" "$3" ;;
+  *) echo "usage: netlab up | down | serve ADDRESS PORT" >&2; exit 2 ;;
+esac
+EOF
+cat > "$LAB/env" <<EOF
+LAB=$LAB
+client() { sudo ip netns exec "${LAB##*/}-client" "\$@"; }
+node1() { sudo ip netns exec "${LAB##*/}-node1" "\$@"; }
+node2() { sudo ip netns exec "${LAB##*/}-node2" "\$@"; }
+server() { sudo ip netns exec "${LAB##*/}-server" "\$@"; }
+EOF
+. "$LAB/env"
+chmod +x "$LAB/netlab"
+sudo "$LAB/netlab" up
+echo "Practice network is up. In a new terminal, first run: . $LAB/env"
+```
+
+```bash
+exec 2>&1
+r() { echo; echo "\$ $*"; "$@"; echo "[exit $?]"; }
+r client ip -br addr; r client ip route show; r client ip route get 10.244.2.37; r client ip route get 10.244.1.77; r client ip route get 10.244.1.10; r client ip -6 route get fd00:10:244:2::37
+r client ip neigh show; r client ip route get 10.96.12.34; r node1 ip route get 10.96.12.34; r node1 ip route show; r node1 ip route get 10.244.2.37; r node1 ip -br link; r node1 ip rule show
+r node1 ip -d link show vxlan0; r node2 ip route get 10.244.2.37
+r client curl -sS -m 5 http://10.244.2.37:8080/small; r client curl -sS -m 5 http://web/small
+r client ip neigh show; r node1 ip neigh show; r node2 ip neigh show
+r client ping -c 2 10.244.2.37; r client ping -c 1 fd00:10:244:2::37
+for t in "10.244.2.37 8080" "10.244.2.37 8081" "10.244.2.37 9999" "10.244.2.99 8080" "10.96.12.34 443" "203.0.113.10 443" "10.244.1.77 80"; do SECONDS=0; r client nc -vz -w 6 $t; echo "took $SECONDS"; done
+r client nc -vz -w 5 web 80
+client nc -vz -w 5 10.244.2.37 9999 & sleep 2; r client ss -tan state syn-sent; r client ss -tano state syn-sent; r node2 ip neigh show 10.244.2.99; wait
+r server ss -tlnp; r server ss -tan; r client ss -tan; r server ss -tan state time-wait; r client ss -tan state time-wait
+r server ss -tano state time-wait
+echo "--- conntrack"; r node1 conntrack -L -d 10.96.12.34; r node1 conntrack -L; r node2 conntrack -L; r node1 sysctl net.netfilter.nf_conntrack_max net.netfilter.nf_conntrack_count
+r node1 cat /proc/net/nf_conntrack
+r node1 nft list ruleset
+echo "--- dns"
+client timeout 6 tcpdump -ni eth0 -l udp port 53 > "$LAB/dns.txt" 2>/dev/null & sleep 1
+client getent ahostsv4 web; sleep 0.5; client getent ahosts api.example.com; sleep 0.5; client getent ahosts api.example.com.; sleep .5; client curl -sS -m 2 -o /dev/null http://web/small; wait; cat "$LAB/dns.txt"
+r client dig +short web; r client dig +short +search web; r client dig +noall +answer web.shop.svc.cluster.local; r client dig +search +showsearch +noall +comments +question nosuch
+r client cat /etc/resolv.conf; r client cat /etc/nsswitch.conf; grep hosts /etc/nsswitch.conf; r client curl -sS -m 3 http://nosuch/ ; r client curl -sS -m 3 http://api.example.com/
+echo "--- capture"
+node1 timeout 5 tcpdump -ni any -c 40 'tcp port 80 or tcp port 8080 or udp port 4789' > "$LAB/cap.txt" 2>/dev/null & sleep 1; client curl -sS -m 3 http://web/small >/dev/null; wait; head -30 "$LAB/cap.txt"
+echo "--- mtu"
+r client ip link show eth0; r client ping -c 1 -W 2 -M do -s 1472 10.244.2.37; r client ping -c 1 -W 2 -M do -s 1422 10.244.2.37; r client ping -c 1 -W 2 -M do -s 1423 10.244.2.37; r client ip route get 10.244.2.37
+r client tracepath -n 10.244.2.37
+r server ip route get 10.244.1.10
+r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download} bytes in %{time_total}s\n' http://web/large
+r server ip route get 10.244.1.10; r server ip route show cache
+echo "--- quic/udp"; r server ss -uanp
+true
+```
+
+```bash
+cat > "$LAB/app.py" <<'EOF'
+import socket
+import sys
+import time
+
+mode, port = sys.argv[1], int(sys.argv[2])
+listener = socket.create_server(("10.244.2.37", port), backlog=2)
+clients = []
+while True:
+    if mode == "1":
+        time.sleep(60)
+        continue
+    connection, _ = listener.accept()
+    connection.recv(4096)
+    clients.append(connection)
+EOF
+set -- $(shuf -e 1 2)
+sudo ip netns exec "${LAB##*/}-server" setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app.log" 2>&1 < /dev/null &
+sudo ip netns exec "${LAB##*/}-server" setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app.log" 2>&1 < /dev/null &
+set --
+sleep 1
+```
+
+```bash
+for p in 9001 9002; do for i in 1 2 3 4 5 6; do client curl -s -m 3 -o /dev/null http://10.244.2.37:$p/ & done; done; sleep 1.5
+r client ss -tan state syn-sent; r client ss -tan state established; r server ss -tan
+wait $(jobs -p | tail -12); r client curl -sS -m 2 http://10.244.2.37:9001/; r client curl -sS -m 2 http://10.244.2.37:9002/
+r server ss -tlnp '( sport = :9001 or sport = :9002 )'; r server ss -tanp; r client ss -tan
+r server nstat -az TcpExtListenOverflows TcpExtListenDrops
+true
+```
+
+```bash
+cat > "$LAB/break-services" <<'EOF'
+#!/usr/bin/env bash
+# Gives each of the four Services one of four faults, in random order.
+set -euo pipefail
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ID=${LAB##*/}
+on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
+n=0
+for role in $(shuf -e 1 2 3 4); do
+  n=$((n + 1))
+  a=10.244.2.4$n
+  gateway=10.244.2.1
+  listen=$a
+  on server ip address replace "$a/24" dev eth0
+  on node1 nft add rule ip services prerouting ip daddr "10.96.20.$n" tcp dport 80 dnat to "$a:8080"
+  case $role in
+    1) listen=127.0.0.1 ;;
+    2) on node2 nft add rule ip filter forward ip daddr "$a" tcp dport 8080 drop ;;
+    3) gateway=10.244.2.254 ;;
+    4) on server nft -f - <<RULES
+table ip filter {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    ip daddr $a ip protocol icmp drop
+  }
+}
+RULES
+    ;;
+  esac
+  on server ip route replace default via "$gateway" dev eth0 src "$a" table "$((140 + n))"
+  on server ip rule add from "$a" lookup "$((140 + n))" priority "$((140 + n))"
+  "$LAB/netlab" serve "$listen" 8080
+done
+EOF
+chmod +x "$LAB/break-services"
+sudo "$LAB/break-services"
+```
+
+```bash
+for s in svc-a svc-b svc-c svc-d; do for f in small large; do r client curl -sS -m 5 -o /dev/null -w '%{http_code} %{size_download}\n' http://$s/$f; done; done
+r server ss -tlnp; r server ip rule show; r server ip route show table all; r node2 nft list ruleset; r server nft list ruleset
+for n in 1 2 3 4; do node2 timeout 6 tcpdump -ni any host 10.244.2.4$n > "$LAB/c$n.txt" 2>/dev/null & done; sleep 1
+for s in svc-a svc-b svc-c svc-d; do client curl -s -m 3 -o /dev/null http://$s/large & done; sleep 2; r server ss -tan; r client ss -tan; r server ip neigh; r node2 ip neigh; sleep 5
+for n in 1 2 3 4; do echo "== 4$n"; head -30 "$LAB/c$n.txt"; done
+for n in 1 2 3 4; do r server ip route get 10.244.1.10 from 10.244.2.4$n; done
+r node1 conntrack -L
+echo --- down
+r sudo "$LAB/netlab" down; r sudo "$LAB/netlab" down; r ip netns list; r ls /etc/netns; r sudo "$LAB/netlab" up; r client curl -sS http://web/small; r sudo "$LAB/netlab" down; ls -la "$LAB"; pgrep -af "http.server|dnsmasq|app.py"
+r sudo rm -rf -- "$LAB"; r ls /etc/netns
+echo ---host; r ip neigh show; r ip -br addr ; r ip route get 1.1.1.1; r ping -c1 -W2 1.1.1.1; which tracepath mtr conntrack dig nc nft ethtool tcpdump
+r uname -r; r ip -V; r nft -v; r ss -V; r tcpdump --version; r dnsmasq --version; r conntrack -V; r curl --version
+true
+```
