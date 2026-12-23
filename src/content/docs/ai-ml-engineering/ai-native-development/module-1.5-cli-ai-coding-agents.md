@@ -120,7 +120,7 @@ The Model Context Protocol extends Claude Code's capabilities to interact with e
 }
 ```
 
-This block belongs in `.mcp.json` at the project root. It is safe to commit because Claude Code fills in the two environment variables when it reads the file. [DBHub](https://github.com/bytebase/dbhub) can also write to the database, so `READONLY_DATABASE_URL` must name a database user that has only read permission. Run `claude mcp list` to see whether both servers connect.
+This block belongs in `.mcp.json` at the project root. It is safe to commit because Claude Code fills in the two environment variables when it reads the file. [DBHub](https://github.com/bytebase/dbhub) can also write to the database, so `READONLY_DATABASE_URL` must name a database user that has only read permission. Start `claude` once in the project and approve the two servers when it asks. After that, `claude mcp list` shows whether both connect.
 
 Custom slash commands enable developers to encode repeatable project workflows directly into the agent's configuration, so the agent always operates within the team's established conventions.
 
@@ -169,7 +169,7 @@ claude --model sonnet
 
 ### Aider: Git-Native Pair Programming
 
-Aider is a specialized, Git-native AI pair-programming tool designed for direct terminal execution. The recommended installation uses an isolated installer flow triggered via `aider-install`, supporting Python environments from versions 3.8 to 3.13. Deployment is also supported through pip, pipx, and custom install scripts. Aider supports over one hundred distinct programming languages. Its core architectural advantage lies in its deep integration with the local git binary, effectively managing, tracking, and automatically committing all AI-generated code changes directly within the local working tree.
+Aider is a specialized, Git-native AI pair-programming tool designed for direct terminal execution. Version 0.86.2 runs on Python 3.10 to 3.12. The recommended installer brings its own Python 3.12, so your system version does not matter. Deployment is also supported through pip, pipx, and custom install scripts. Aider supports over one hundred distinct programming languages. Its core architectural advantage lies in its deep integration with the local git binary, effectively managing, tracking, and automatically committing all AI-generated code changes directly within the local working tree.
 
 ```mermaid
 flowchart LR
@@ -246,10 +246,13 @@ $ aider --model ollama/deepseek-coder
 $ aider --openai-api-base http://localhost:8000/v1
 ```
 
-Both hosted models refuse a request that sets `temperature`, and Aider 0.86.2 sends `temperature=0` to any model it does not know. Naming the model is therefore not enough. A settings file in the repository, or in your home directory, turns the parameter off:
+Both hosted models refuse a request that sets `temperature`, and Aider 0.86.2 sends `temperature=0` to any model it does not know. Naming the model is therefore not enough. A settings file in the repository, or in your home directory, turns the parameter off. Aider applies an entry only when `name` is exactly the model you pass, so each model needs its own entry:
 
 ```yaml
 # .aider.model.settings.yml
+- name: openai/gpt-6.2-sol
+  edit_format: diff
+  use_temperature: false
 - name: anthropic/claude-sonnet-5-6
   edit_format: diff
   use_temperature: false
@@ -411,9 +414,10 @@ Chaining tools together creates self-healing loops. A standard testing framework
 # Step 1: Run tests to find failures
 pytest --tb=short 2>&1 | tee test_output.txt
 
-# Step 2: If tests fail, use Aider to fix
-if [ $? -ne 0 ]; then
-  aider --message "Fix the failing tests shown in test_output.txt" \
+# Step 2: If tests fail, use Aider to fix.
+# PIPESTATUS[0] is the exit code of pytest; $? would be the exit code of tee.
+if [ ${PIPESTATUS[0]} -ne 0 ]; then
+  aider --yes --message "Fix the failing tests shown in test_output.txt" \
         --read test_output.txt \
         tests/test_example.py src/example.py
 fi
@@ -489,7 +493,9 @@ MAX_RETRIES=3
 RETRY=0
 
 while [ $RETRY -lt $MAX_RETRIES ]; do
-  aider --message "Fix any remaining test failures" && break
+  aider --yes --message "Fix any remaining test failures"
+  # Aider can exit with 0 after a failed API call, so let the tests decide.
+  pytest -q && break
   RETRY=$((RETRY + 1))
   echo "Attempt $RETRY failed, retrying..."
   sleep 2
@@ -658,8 +664,8 @@ $ aider
 # Repeat 20 times...
 
 #  Good: Scripted automation
-$ mypy src/ --json | jq -r '.[] | .file' | sort -u | while read f; do
-    aider --message "fix type errors" "$f"
+$ mypy src/ --output json | jq -r '.file' | sort -u | while read -r f; do
+    aider --yes --message "fix type errors" "$f" < /dev/null
 done
 ```
 
