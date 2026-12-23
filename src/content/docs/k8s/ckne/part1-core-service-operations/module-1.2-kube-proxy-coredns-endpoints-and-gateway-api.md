@@ -770,7 +770,7 @@ docker exec "$SVCLAB_WORKER" conntrack -L -p tcp -d "$SVCLAB_SVC"
 
 Each node lists `table ip kube-proxy` and, on the hosted runner, `table ip6 kube-proxy` too. Each kube-proxy Pod logs `"Using nftables Proxier"`, and the worker's `service-ips` map has an element for the ClusterIP, `<cluster-ip> . tcp . 80 : goto service-...-net-lab/web/tcp/`. Each node reports `KUBE-SVC chains left in iptables: 0`, and the node's requests still succeed, `3 of 3`. `conntrack` then shows three entries whose original destination is the ClusterIP and whose reply source is a `web` Pod. That adds what the map cannot show: the map says that kube-proxy programmed the Service, the entries say that connections were translated.
 
-The block does not rely on the rollout alone: the loop waits up to a minute on each node until the Service is in the table's map, and five seconds more for the `ip6` table.
+The block does not rely on the rollout alone: the loop checks up to 30 times on each node until the Service is in the table's map, and the block then waits five seconds more for the `ip6` table.
 
 The restart made the change, not the ConfigMap edit alone. If the check still counts `KUBE-SVC` chains or finds no `kube-proxy` table, look in this order: the mode stored in the ConfigMap, the age of the kube-proxy Pods, and their logs. Zero chains is evidence that kube-proxy's cleanup at start worked.
 
@@ -1023,7 +1023,7 @@ All 12 requests reach the same `web` Pod (`12 web-...`). Session affinity on Cil
 
 ### Task 4: Customize and Roll Back CoreDNS
 
-This block prepares the scene, so run it as it is. It saves the current Corefile, starts a second CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which waits up to about three minutes until every CoreDNS Pod has logged a given line since the `coredns` ConfigMap last changed, and fails if one has not or if it finds no Pods.
+This block prepares the scene, so run it as it is. It saves the current Corefile, starts a second CoreDNS Pod that plays a company DNS server for `corp.example`, and defines `svclab_dns_wait`, which checks up to 60 times until every CoreDNS Pod has logged a given line since the `coredns` ConfigMap last changed, and fails if one has not or if it finds no Pods.
 
 ```bash
 svclab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.orig" &&
