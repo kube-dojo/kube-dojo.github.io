@@ -143,7 +143,7 @@ Pack `git-deep-dive-undo-recovery`: 5 units, 4 missing.
 |---|---|---|---|
 | **O1. Choose soft, mixed or hard reset by predicting index and working tree** | unit 1 | **partly practised** | |
 | `git reset --soft` moves only the branch, so the removed commit's changes stay staged for a new commit. | unit 1; quiz 1; prediction; lab | practised |  |
-| `git reset --mixed`, the default, keeps the files but empties the staging, which suits splitting a commit. | quiz 1; lab | **question missing** | unit 1 |
+| `git reset --mixed`, the default, keeps the files but empties the staging, which suits splitting a commit. | lab (Task 1 prediction) | **question missing** | unit 1 |
 | `git reset --hard` also overwrites tracked files, so uncommitted edits to them are gone. | quiz 2; lab | **question missing** | unit 1 |
 | After a mixed reset, edits staged after the commit lose their staging, and a file with two versions keeps only the working one. | lab | better in the lab |  |
 | Before a hard reset, inspect with `git status` and `git diff`, and stash or commit what matters, including untracked and ignored files. | nothing | leave in the lesson |  |

@@ -1,7 +1,9 @@
 # Daily Dojo coverage review, December 2026
 
-Issue #4880. This is a review and a proposal. It changes no pack, no lesson, no player code and not the
-[pack specification](pack-spec.md). Lessons and packs were read as they stood at commit `84701552a`.
+This review uses the lessons and packs at commit `84701552a`. On 23 December 2026,
+[the decision on #4880](https://github.com/kube-dojo/kube-dojo.github.io/issues/4880#issuecomment-7992675350)
+approved coverage-based sizing (C1 to C8) and a target of 20 practice minutes a day for exam tracks.
+Updating the [pack specification](pack-spec.md) and adding practice units are subsequent work.
 
 ## The answer
 
@@ -12,9 +14,8 @@ The present packs ask good questions, but they practise about a third of what ne
 - **411 ideas have no unit.** Grouped by topic they make **297 missing units**, against 230 units today.
 - **8 of 210 learning outcomes have no pack question at all.** Most others are practised only in part.
 
-**Recommendation.** Replace the fixed pack size of 3 to 6 units with the coverage rule below, and write the 11 units for the 8 outcomes
-without a question first. Decide one more thing before the exam tracks get packs: how many minutes a day they ask for. Full coverage of
-CKA is about 670 units, and 5 minutes a day teaches 40 to 65 units in three months.
+Replace the fixed pack size of 3 to 6 units with the coverage rule below, and write the 11 units for the 8 outcomes without a
+question first. Full coverage of CKA is about 670 units. At 5 minutes a day, a learner can reach about 40 to 65 units in three months.
 
 ## Gaps in the 46 lessons that have a pack
 
@@ -52,7 +53,7 @@ Tables for all 46 lessons, with every outcome and idea, where it is practised, a
 4. **Hands-on exams are practised in prose.** Of 325 questions, 4 show a block of code or output. No CKA 2.2 unit asks the learner to read
    or produce a Deployment manifest, which is its first outcome.
 
-Of the 536 ideas that need a unit or a question, the lesson itself asks 274 once, in its quiz or a prediction. 167 come up only in the lab, and 95
+Of the 536 ideas that need a unit or a question, the lesson itself asks 273 once, in its quiz or a prediction. 168 come up only in the lab, and 95
 are never asked anywhere.
 
 ## Proposed size rule
@@ -134,17 +135,18 @@ The ranges in brackets assume that every lesson is like the smallest or the larg
 the number of units, so a narrow range such as KCSA's only shows that three lessons were alike. Read these numbers as orders of size. The hours are for one agent lane working on one lesson after another: the low figure takes the present 28 minutes per pack PR, the high one the same speed per unit
 (see "Effort"). Parallel lanes shorten the calendar, not the work. A pack also needs an accepted lesson first (G1), and that work is not included.
 
-**The learner's time is the real limit.** Units a learner can learn in 90 days, reviews included, for one track:
+**The learner's time is the real limit.** The table estimates how many units a learner can complete in one track over 90 days,
+including reviews. The modelled column uses 2.3 minutes for a first pass and 45 seconds for a review.
 
 | Minutes a day | With the stated minutes, as the player counts today | If the packs stated the modelled time |
 |---|---|---|
 | 5 | about 40 | about 65 |
-| 10 | about 95 | about 140 |
-| 20 | about 200 | about 300 |
-| 30 | about 315 | about 460 |
+| 10 | about 95 | about 149 |
+| 20 | about 200 | about 314 |
+| 30 | about 315 | about 473 |
 
-Nobody can learn 670 CKA units in three months at 5 minutes a day. At 20 minutes, a learner reaches about 200 to 300 units: CKAD if real times are close to the
-model, and less than half of CKA. I recommend three things:
+The full 670-unit CKA estimate takes longer than three months at 5 minutes a day. At the approved 20 minutes, a learner reaches about 200 to 314 units.
+That could cover CKAD if actual times are close to the model, and covers less than half of CKA. The track rollout has three steps:
 
 1. **Keep 5 minutes for Fundamentals and offer 20 for the exam tracks.** This needs a player card: today's limit is one value for the whole site, so a limit per track, or one the learner
    chooses, has to be built.
@@ -216,14 +218,14 @@ opening to merge, for 4 to 6 units each, or five to six minutes per unit. Larger
 
 ## Order of work
 
-1. **Decide the rule** (C1 to C8, with the changes to Q9, G6 and the stated minutes) and put it into the specification.
+1. **Put the approved rule** (C1 to C8) into the specification.
 2. **Write the 11 units for the 8 outcomes without a question:** Zero to Terminal 0.1, 0.7 and 0.11, Git Advanced Merging and Git Troubleshooting, Modern DevOps 1.1 and 1.6, and
    Philosophy 1.1.
 3. **Add the 125 unasked ideas and 75 second questions** to present units. This needs no new unit and no longer first pass.
-4. **Decide the daily minutes for exam tracks, measure real unit times, and ship longer review intervals (DD-7)** before packs grow further.
+4. **Offer the approved 20-minute exam-track target, measure real unit times, and ship longer review intervals (DD-7)** before packs grow further.
 5. **Write the remaining units**, track by track in learning order, with the C6 order inside each pack.
 
-**Decisions for the operator:** the size rule, the daily minutes for exam tracks, and removing the unit counts from the two accepted CKA lessons.
+The inline unit counts in the two accepted CKA lessons stay in effect pending a separate decision.
 
 ## How the review was done, and how far to trust it
 
