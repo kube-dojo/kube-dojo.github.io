@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "38ffb19488addc355dee71c4408e8f025387e22bc44af3b1896efc57ae128389",
+  "page_sha256": "6c6e1698dbf9104e2dd8d39e94b10748bb710190b8546f1264d109263aac3180",
   "section": "## Hands-On Practice",
-  "timeout_seconds": 900,
+  "timeout_seconds": 420,
   "blocks": [
     {
       "n": 1,
@@ -234,18 +234,6 @@
         "test -z \"$(ss -Hltn 'sport = :8088')\"",
         "test \"$(systemctl show -p LoadState --value dojo-web.service)\" = not-found",
         "test \"$(systemctl show -p LoadState --value dojo-other.service)\" = not-found"
-      ]
-    },
-    {
-      "n": 15,
-      "heading": "CI probe",
-      "line": 887,
-      "lang": "bash",
-      "sha256": "3474ece4adc02c88204663df5971e1a63c9ff7b04620b1f37114d8c9cfb9e0bf",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "PROBE FAILS=0"
       ]
     }
   ]
