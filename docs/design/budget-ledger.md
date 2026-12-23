@@ -10,7 +10,7 @@ node scripts/quality/design-budget.mjs <flag-off dist> <flag-on dist>
 
 How to read the numbers:
 
-- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. The added size leaves those two out. A kind of file that shrinks counts as 0, so it never hides one that grows.
+- **Page size** is every file the page loads by itself, including `/progress-catalog.json` and `/count.js`, which the live site already has. In the added size, whatever the live page also loads cancels out. A kind of file that shrinks counts as 0, so it never hides one that grows.
 - **Idle work** is what the page does in 10 seconds when nobody touches it: script, layout and paint time in the page's own process, and the frames it draws. The frames matter because an endless CSS animation keeps drawing without any script, layout or paint. A page that is quiet on the live site must stay at 0 in the preview. A page that is already busy there is recorded, not failed.
 
 ## Baseline: the live site at `84701552a` (22 December 2026)

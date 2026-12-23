@@ -18,7 +18,6 @@ import { gzipSync } from 'node:zlib';
 
 const IDLE_MS = 10_000;
 const SETTLE_MS = 3000;
-const PAGE_LIMIT_MS = 120_000;
 const MARK = 'design-budget';
 const AT_ONCE = 4;
 
@@ -29,9 +28,9 @@ export const LIMITS = { total: 25 * 1024, scriptData: 15 * 1024, homeScriptData:
 export const FILE_LIMITS = { parts: 3072, labs: 2304, daily: 3584 };
 
 /**
- * One page per route type. A card whose feature loads something on first use names that use in `firstUse`:
- * JavaScript that the preview page runs, for example a click. Its requests count, and it fails when the
- * feature is not there.
+ * One page per route type. A card whose feature loads something on first use names that use in `firstUse`,
+ * as JavaScript for the preview page: the `action`, for example a click, and `done`, which becomes true when
+ * the feature shows its result. Every request until then counts. It fails when the use does not finish.
  * @type {Route[]}
  */
 export const ROUTES = [
@@ -45,9 +44,6 @@ export const ROUTES = [
   { type: 'Daily Dojo', path: '/daily/' },
 ];
 
-// Already on the live site and counted apart from the design (design.md §6).
-const BASELINE = new Set(['/progress-catalog.json', '/count.js']);
-
 /** Work in a trace, by kind. Frames are counted, because an endless CSS animation draws without script, layout or paint. */
 const WORK = {
   script: ['EvaluateScript', 'FunctionCall', 'TimerFire', 'FireAnimationFrame', 'FireIdleCallback', 'EventDispatch', 'RunMicrotasks'],
@@ -59,7 +55,7 @@ const WORK = {
 const amount = (idle, kind) => (kind === 'frames' ? `${idle.frames} frames` : `${idle[kind].toFixed(1)} ms of ${kind}`);
 
 /** @typedef {{ url: string, kind: 'html' | 'css' | 'js' | 'data' | 'other', bytes: number }} Resource */
-/** @typedef {{ type: string, path: string, firstUse?: string }} Route */
+/** @typedef {{ type: string, path: string, firstUse?: { action: string, done: string } }} Route */
 /** @typedef {{ resources: Resource[], inline: number, idle: Record<string, number> }} Page */
 
 /** @param {string | Buffer} content */
@@ -72,13 +68,14 @@ export function inlineBytes(html) {
 }
 
 /**
- * What the flag adds to one route. A kind that shrinks counts as 0, so it never hides one that grows.
+ * What the flag adds to one route. A file that the live page also loads, such as `/progress-catalog.json`
+ * on a lesson, cancels out. A kind that shrinks counts as 0, so it never hides one that grows.
  * @param {Page} off
  * @param {Page} on
  */
 export function additions(off, on) {
   /** @param {Page} page @param {string} kind */
-  const sum = (page, kind) => page.resources.filter((item) => item.kind === kind && !BASELINE.has(item.url)).reduce((bytes, item) => bytes + item.bytes, 0);
+  const sum = (page, kind) => page.resources.filter((item) => item.kind === kind).reduce((bytes, item) => bytes + item.bytes, 0);
   /** @param {string} kind */
   const added = (kind) => Math.max(0, sum(on, kind) - sum(off, kind));
   const [html, css, js, data, other] = ['html', 'css', 'js', 'data', 'other'].map(added);
@@ -171,12 +168,14 @@ function launchChrome() {
   address.catch(() => {}); // reported by connect()
   /** @type {WebSocket | undefined} */
   let socket;
+  let closed = false;
   let id = 0;
   const waiting = new Map();
   /** @type {Set<(message: { method: string, params: any }) => void>} */
   const listeners = new Set();
   return {
     listeners,
+    closed: () => closed,
     async connect() {
       const opened = new WebSocket(await address);
       socket = opened;
@@ -194,6 +193,7 @@ function launchChrome() {
       /** @type {WebSocket} */ (socket).send(JSON.stringify({ id, method, params, sessionId }));
     }),
     async close() {
+      closed = true;
       socket?.close();
       // The whole process group at once: a child that outlives Chrome still writes to the profile.
       try {
@@ -244,15 +244,16 @@ async function watch(chrome, sessionId, path, ms) {
  * @param {string} dist
  * @param {Route} route its `firstUse` runs after the idle time
  * @param {number} [idleMs]
+ * @param {number} [limitMs]
  * @returns {Promise<Page>}
  */
-export async function measure(dist, route, idleMs = IDLE_MS) {
+export async function measure(dist, route, idleMs = IDLE_MS, limitMs = 120_000) {
   const chrome = launchChrome();
   /** @type {Awaited<ReturnType<typeof serve>> | undefined} */
   let site;
   /** @type {NodeJS.Timeout | undefined} */
   let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${route.path} was not measured within ${PAGE_LIMIT_MS / 1000} s`)), PAGE_LIMIT_MS); });
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${route.path} was not measured within ${limitMs / 1000} s`)), limitMs); });
   try {
     site = await serve(dist);
     return await Promise.race([late, observe(site, chrome, dist, route, idleMs)]);
@@ -294,8 +295,15 @@ async function observe(site, chrome, dist, { path, firstUse }, idleMs) {
   await chrome.send('Network.enable', {}, sessionId);
   await chrome.send('Page.enable', {}, sessionId);
   await chrome.send('Page.navigate', { url: site.origin + path }, sessionId);
+  /** @param {() => boolean | Promise<boolean>} condition */
+  const until = async (condition) => {
+    while (!(await condition())) {
+      if (chrome.closed()) throw new Error(`${path}: the browser is closed`); // the time limit has passed
+      await sleep(100);
+    }
+  };
   const requestsDone = async () => {
-    while (!loaded || Date.now() - last < 1500) await sleep(100);
+    await until(() => loaded && Date.now() - last >= 1500);
     if (external) throw new Error(`${path} requests ${external}, which this script cannot measure`);
   };
   await requestsDone();
@@ -306,8 +314,14 @@ async function observe(site, chrome, dist, { path, firstUse }, idleMs) {
   }
   const idle = await watch(chrome, sessionId, path, idleMs);
   if (firstUse) {
-    const { exceptionDetails } = await chrome.send('Runtime.evaluate', { expression: firstUse, awaitPromise: true, userGesture: true }, sessionId);
-    if (exceptionDetails) throw new Error(`${path}: first use failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    /** @param {string} expression */
+    const run = async (expression) => {
+      const { result, exceptionDetails } = await chrome.send('Runtime.evaluate', { expression, awaitPromise: true, userGesture: true, returnByValue: true }, sessionId);
+      if (exceptionDetails) throw new Error(`${path}: first use failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+      return result.value;
+    };
+    await run(firstUse.action);
+    await until(async () => Boolean(await run(firstUse.done)));
     last = Date.now();
     await requestsDone();
   }

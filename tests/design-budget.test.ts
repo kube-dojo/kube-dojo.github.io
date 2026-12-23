@@ -61,6 +61,12 @@ describe('one page', () => {
     expect(additions(page(500), page(500)).total).toBe(0);
   });
 
+  it('counts the course catalogue where the live page does not load it (defect class: a file that is exempt by its name)', () => {
+    const withoutCatalogue = page(0, { resources: [{ url: '/', kind: 'html', bytes: 1000 }] });
+    expect(additions(withoutCatalogue, page(0))).toMatchObject({ data: 9000, scriptData: 9000 });
+    expect(routeProblems({ type: 'Home', path: '/' }, withoutCatalogue, page(0))).toEqual(['/ adds 9000 bytes of script and data; the limit is 8448']);
+  });
+
   it('fails above each limit and not at it (defect class: a page over budget that passes)', () => {
     expect(routeProblems(part, page(0), page(LIMITS.scriptData))).toEqual([]);
     expect(routeProblems(part, page(0), page(LIMITS.scriptData + 1))).toHaveLength(1);
@@ -85,10 +91,10 @@ describe('in a real browser', () => {
 
   it.skipIf(!hasChrome)('counts what the page loads when it is first used, and fails when the use is not possible (defect class: a feature over budget that loads after the check)', async () => {
     put('off/index.html', '<!doctype html><title>x</title>');
-    put('on/index.html', '<!doctype html><title>x</title><button onclick="fetch(\'/big.json\')">Resume</button>');
+    put('on/index.html', `<!doctype html><title>x</title><button onclick="setTimeout(async () => { await fetch('/big.json'); document.title = 'ready'; }, 2100)">Resume</button>`);
     put('on/big.json', noise(LIMITS.total + 1000));
     const route = { type: 'Part', path: '/' };
-    const click = "document.querySelector('button').click()";
+    const click = { action: "document.querySelector('button').click()", done: "document.title === 'ready'" };
     const [live, unused, used, missing] = await Promise.allSettled([
       measure(off, route, 300), measure(on, route, 300), measure(on, { ...route, firstUse: click }, 300), measure(off, { ...route, firstUse: click }, 300),
     ]);
@@ -106,6 +112,23 @@ describe('in a real browser', () => {
     expect(endless.idle.script).toBeGreaterThan(0);
     expect(late.idle).toEqual({ script: 0, layout: 0, paint: 0, frames: 0 });
   }, 120_000);
+
+  it.skipIf(!hasChrome)('gives up on a page that never finishes loading, and the process ends (defect class: a job that hangs for hours)', () => {
+    mkdirSync(join(root, 'tmp'));
+    put('run.mjs', `
+      import http from 'node:http';
+      import { measure } from ${JSON.stringify(new URL('../scripts/quality/design-budget.mjs', import.meta.url).href)};
+      const never = http.createServer(() => {}).listen(0, '127.0.0.1', async () => {
+        never.unref();
+        const { mkdirSync, writeFileSync } = await import('node:fs');
+        mkdirSync('slow');
+        writeFileSync('slow/index.html', '<!doctype html><title>x</title><img src="http://127.0.0.1:' + never.address().port + '/">');
+        await measure('slow', { type: 'Part', path: '/' }, 300, 4000).catch((error) => console.log(error.message));
+      });`);
+    const { status, signal, stdout } = spawnSync(process.execPath, ['run.mjs'], { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...process.env, TMPDIR: join(root, 'tmp') } });
+    expect({ status, signal, stdout }).toEqual({ status: 0, signal: null, stdout: '/ was not measured within 4 s\n' });
+    expect(readdirSync(join(root, 'tmp')).filter((name) => name.startsWith('design-budget-'))).toEqual([]);
+  }, 70_000);
 
   it('stops at once and leaves nothing behind when the browser does not start (defect class: a job that hangs for hours)', () => {
     put('tmp/keep', '');
