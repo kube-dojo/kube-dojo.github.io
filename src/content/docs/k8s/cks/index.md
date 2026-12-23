@@ -34,7 +34,7 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 | Part 3 | System Hardening | 10% | 4 |
 | Part 4 | Minimize Microservice Vulnerabilities | 20% | 5 |
 | Part 5 | Supply Chain Security | 20% | 4 |
-| Part 6 | Monitoring, Logging, Runtime Security | 20% | 4 |
+| Part 6 | Monitoring, Logging and Runtime Security | 20% | 4 |
 | **Total** | | **100%** | **31** |
 
 Weights and exam details checked on 2026-12-23 against the [Linux Foundation CKS page](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/) and the [CNCF CKS curriculum](https://github.com/cncf/curriculum/tree/main/cks).

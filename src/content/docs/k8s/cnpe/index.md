@@ -34,15 +34,15 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 | Domain | Weight | KubeDojo Coverage |
 |--------|--------|-------------------|
-| GitOps & Continuous Delivery | 25% | Excellent (6 discipline + 7 toolkit modules) |
-| Platform APIs & Self-Service | 25% | Excellent (6 discipline + 4 toolkit modules) |
-| Observability & Operations | 20% | Excellent (4 foundation + 7 discipline + 10 toolkit modules) |
-| Platform Architecture | 15% | Excellent (7 foundation + 3 discipline modules) |
-| Security & Policy | 15% | Excellent (4 foundation + 6 discipline + 6 toolkit modules) |
+| GitOps and Continuous Delivery | 25% | Excellent (6 discipline + 7 toolkit modules) |
+| Platform APIs and Self-Service Capabilities | 25% | Excellent (6 discipline + 4 toolkit modules) |
+| Observability and Operations | 20% | Excellent (4 foundation + 7 discipline + 10 toolkit modules) |
+| Platform Architecture and Infrastructure | 15% | Excellent (7 foundation + 3 discipline modules) |
+| Security and Policy Enforcement | 15% | Excellent (4 foundation + 6 discipline + 6 toolkit modules) |
 
 ---
 
-## Domain 1: GitOps & Continuous Delivery (25%)
+## Domain 1: GitOps and Continuous Delivery (25%)
 
 ### Competencies
 - Implementing GitOps workflows for application and infrastructure deployment
@@ -76,7 +76,7 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 ---
 
-## Domain 2: Platform APIs & Self-Service (25%)
+## Domain 2: Platform APIs and Self-Service Capabilities (25%)
 
 ### Competencies
 - Designing and creating CRDs for platform services
@@ -110,7 +110,7 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 ---
 
-## Domain 3: Observability & Operations (20%)
+## Domain 3: Observability and Operations (20%)
 
 ### Competencies
 - Implementing monitoring, alerting, logging, and tracing solutions
@@ -146,7 +146,7 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 ---
 
-## Domain 4: Platform Architecture (15%)
+## Domain 4: Platform Architecture and Infrastructure (15%)
 
 ### Competencies
 - Applying best practices for networking, storage, and compute
@@ -178,7 +178,7 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 ---
 
-## Domain 5: Security & Policy (15%)
+## Domain 5: Security and Policy Enforcement (15%)
 
 ### Competencies
 - Configuring secure service-to-service communication
@@ -231,19 +231,19 @@ Week 3-4: GitOps & CD (25% of exam!)
 ├── ArgoCD + Flux toolkit modules
 └── Argo Rollouts (progressive delivery)
 
-Week 5-6: Platform APIs & Self-Service (25% of exam!)
+Week 5-6: Platform APIs and Self-Service Capabilities (25% of exam!)
 ├── Backstage + Crossplane toolkit modules
 ├── CKA CRDs/Operators module
 ├── Kubebuilder module (build an operator)
 └── vCluster for multi-tenancy
 
-Week 7-8: Observability & Operations (20%)
+Week 7-8: Observability and Operations (20%)
 ├── SRE discipline (SLOs, error budgets, incidents)
 ├── Prometheus + OTel + Grafana + Loki toolkit
 ├── SLO Tooling (Sloth/Pyrra)
 └── FinOps / OpenCost
 
-Week 9-10: Security & Policy (15%)
+Week 9-10: Security and Policy Enforcement (15%)
 ├── DevSecOps discipline (5 modules)
 ├── OPA/Gatekeeper + Kyverno
 ├── Supply chain security (Sigstore/SBOM)
@@ -265,7 +265,7 @@ Week 11-12: Architecture & Practice (15%)
 - **Know your CRDs** — designing and creating CRDs is a core skill
 - **Practice PromQL** — you'll need to write queries and create alerts
 - **RBAC + OPA/Kyverno policies** — security is tested with real policy enforcement scenarios
-- **Time management**: 120 minutes for ~15-20 tasks. Budget ~6-8 minutes per task.
+- **Time management**: 120 minutes for 15-20 tasks. Budget ~6-8 minutes per task.
 
 ---
 

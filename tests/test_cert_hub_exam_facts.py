@@ -1,35 +1,44 @@
 """Official exam facts on the certification hub pages (kube-dojo #4775).
 
-Defect class: a hub states a domain, weight, pass mark or validity that differs
-from the official exam page, so a reader books and studies on wrong numbers.
+Defect class: a hub states a domain name, weight, pass mark, validity, question
+count or prerequisite that differs from the official exam page, so a reader
+books and studies on wrong facts.
 
-The expected values were read on 2026-12-23 from the Linux Foundation exam pages
-and FAQs. When an exam changes, read its official page and change the hub and
-this table together.
+The expected values were read on 2026-12-23 from the Linux Foundation exam pages,
+FAQs and exam instructions. When an exam changes, read its official page and
+change the hub and this table together.
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
 HUBS = Path(__file__).resolve().parents[1] / "src" / "content" / "docs" / "k8s"
 
-# hub: (weights by domain name, pass mark in %, validity in years)
-OFFICIAL: dict[str, tuple[dict[str, int], int, int]] = {
-    "cba": (
+
+class Exam(NamedTuple):
+    weights: dict[str, int]
+    pass_mark: int
+    questions: str
+    years: int = 2
+
+
+OFFICIAL = {
+    "cba": Exam(
         {
             "Backstage Development Workflow": 24,
             "Backstage Infrastructure": 22,
             "Backstage Catalog": 22,
             "Customizing Backstage": 32,
         },
-        75,
-        2,
+        pass_mark=75,
+        questions="60",
     ),
-    "cca": (
+    "cca": Exam(
         {
             "Architecture": 20,
             "Network Policy": 18,
@@ -40,33 +49,37 @@ OFFICIAL: dict[str, tuple[dict[str, int], int, int]] = {
             "eBPF": 10,
             "BGP and External Networking": 6,
         },
-        75,
-        2,
+        pass_mark=75,
+        questions="60",
     ),
-    "cks": (
+    "cks": Exam(
         {
             "Cluster Setup": 15,
             "Cluster Hardening": 15,
             "System Hardening": 10,
             "Minimize Microservice Vulnerabilities": 20,
             "Supply Chain Security": 20,
-            "Monitoring, Logging, Runtime Security": 20,
+            "Monitoring, Logging and Runtime Security": 20,
         },
-        67,
-        2,
+        pass_mark=67,
+        questions="15-20",
     ),
-    "cnpe": (
+    "cnpe": Exam(
         {
-            "GitOps & Continuous Delivery": 25,
-            "Platform APIs & Self-Service": 25,
-            "Observability & Operations": 20,
-            "Platform Architecture": 15,
-            "Security & Policy": 15,
+            "GitOps and Continuous Delivery": 25,
+            "Platform APIs and Self-Service Capabilities": 25,
+            "Observability and Operations": 20,
+            "Platform Architecture and Infrastructure": 15,
+            "Security and Policy Enforcement": 15,
         },
-        64,
-        2,
+        pass_mark=64,
+        questions="15-20",
     ),
 }
+
+
+def _hub(name: str) -> str:
+    return (HUBS / name / "index.md").read_text(encoding="utf-8")
 
 
 def _cells(line: str) -> list[str]:
@@ -93,17 +106,27 @@ def _weights(text: str) -> dict[str, int]:
 
 @pytest.mark.parametrize("hub", sorted(OFFICIAL))
 def test_hub_states_the_official_domains_and_weights(hub: str) -> None:
-    text = (HUBS / hub / "index.md").read_text(encoding="utf-8")
-    expected = OFFICIAL[hub][0]
+    expected = OFFICIAL[hub].weights
     assert sum(expected.values()) == 100
-    assert _weights(text) == expected
+    assert _weights(_hub(hub)) == expected
 
 
 @pytest.mark.parametrize("hub", sorted(OFFICIAL))
-def test_hub_never_states_another_pass_mark_or_validity(hub: str) -> None:
-    text = (HUBS / hub / "index.md").read_text(encoding="utf-8")
-    _, pass_mark, years = OFFICIAL[hub]
+def test_hub_never_states_another_pass_mark_validity_or_question_count(
+    hub: str,
+) -> None:
+    text, exam = _hub(hub), OFFICIAL[hub]
     marks = re.findall(r"(?i)passing score[*: |]*([^\s|]+)", text)
     validity = re.findall(r"(?i)(?:\*\*validity\*\* \| |valid for )(\d+) years", text)
-    assert marks and set(marks) == {f"{pass_mark}%"}
-    assert validity and set(validity) == {str(years)}
+    counts = re.findall(r"(~?\d+(?:-\d+)?) (?:tasks|questions)\b", text)
+    counts += re.findall(r"\*\*Questions\*\* \| (~?\d+(?:-\d+)?)", text)
+    assert set(marks) == {f"{exam.pass_mark}%"}
+    assert set(validity) == {str(exam.years)}
+    assert set(counts) == {exam.questions}
+
+
+def test_cks_hub_asks_for_a_passed_cka_not_an_active_one() -> None:
+    row = re.search(r"\| \*\*Prerequisite\*\* \| (.+?) \|", _hub("cks"))
+    assert row is not None
+    assert "CKA passed" in row[1]
+    assert "active" not in row[1].lower()
