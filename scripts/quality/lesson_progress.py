@@ -1,6 +1,7 @@
 """Read-only projection of existing curriculum evidence for the monitor."""
 
 import json
+import math
 import re
 from collections import Counter
 from datetime import datetime
@@ -17,12 +18,15 @@ TRACKS = {
     "cloud": "Cloud", "platform": "Platform Engineering", "on-premises": "On-Premises",
     "ai": "AI", "ai-ml-engineering": "AI/ML Engineering", "ai-history": "History of AI",
 }
-FUNDAMENTALS = ("zero-to-terminal", "cloud-native-101", "kubernetes-basics",
-                "philosophy-design", "git-deep-dive", "modern-devops")
-LINUX = ("everyday-use", "system-essentials", "container-primitives", "networking",
-         "administration", "performance", "troubleshooting", "shell-scripting", "hardening")
 PACK_EXPORT = re.compile(r"export \{ (\w+) \} from ['\"]\./([0-9a-z.-]+)['\"];?")
 PACK_ROUTE = re.compile(r"^const MODULE_PATH = ['\"](/[^'\"\n]+)['\"];?$", re.MULTILINE)
+SIDEBAR = re.compile(r"^(?P<indent>[ \t]*)sidebar:\s*\[\n(?P<body>.*?)^(?P=indent)\],?\s*$",
+                     re.MULTILINE | re.DOTALL)
+SIDEBAR_ENTRY = re.compile(
+    r"\bautogenerate\s*:\s*\{\s*directory\s*:\s*['\"](?P<directory>[\w./-]+)['\"]"
+    r"|\blink\s*:\s*['\"]/(?P<link>[\w./-]+)['\"]"
+)
+PLAN_SECTION = re.compile(r"^\| \d+ \| ((?:prerequisites|linux)(?:/[\w-]+)*) \|", re.MULTILINE)
 
 
 def _practice_routes(repo: Path) -> set[str] | None:
@@ -53,12 +57,41 @@ def _natural(value: str) -> tuple:
     return tuple(int(part) if i % 2 else part for i, part in enumerate(re.split(r"([0-9]+)", value)))
 
 
-def _course_order(path: Path, order: Any) -> tuple:
-    track, *sections = path.parts[:-1]
-    published = {"prerequisites": FUNDAMENTALS, "linux": LINUX}.get(track, ())
-    section = sections[-1] if sections else ""
-    course = published.index(section) if section in published else len(published)
-    return course, tuple(map(_natural, sections)), order if type(order) is int else float("inf"), _natural(path.stem)
+def _published_order(repo: Path) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+    """Use declarative sidebar entries and the approved first-milestone order without executing config."""
+    directories: dict[str, int] = {}
+    links: dict[str, int] = {}
+    plan: dict[str, int] = {}
+    try:
+        sidebar = SIDEBAR.search((repo / "astro.config.mjs").read_text(encoding="utf-8"))
+        if sidebar:
+            body = "\n".join(line for line in sidebar["body"].splitlines() if not line.lstrip().startswith("//"))
+            for position, entry in enumerate(SIDEBAR_ENTRY.finditer(body)):
+                if directory := entry["directory"]:
+                    directories.setdefault(directory.strip("/"), position)
+                elif link := entry["link"]:
+                    links.setdefault(link.strip("/"), position)
+    except (OSError, UnicodeError):
+        pass
+    try:
+        source = (repo / "docs/content-upgrade/execution-plan.md").read_text(encoding="utf-8")
+        plan = {section: position for position, section in enumerate(PLAN_SECTION.findall(source))}
+    except (OSError, UnicodeError):
+        pass
+    return directories, links, plan
+
+
+def _course_order(path: Path, slug: str, order: Any, published: tuple[dict, dict, dict]) -> tuple:
+    directories, links, plan = published
+    course = next((plan[parent.as_posix()] for parent in path.parents if parent.as_posix() in plan), None)
+    if course is None:
+        course = links.get(slug)
+    if course is None:
+        course = next((directories[parent.as_posix()] for parent in Path(slug).parents
+                       if parent.as_posix() in directories), math.inf)
+    numeric = type(order) is int or (type(order) is float and math.isfinite(order))
+    position = order if numeric else math.inf
+    return course, tuple(map(_natural, path.parts[:-1])), position, _natural(path.stem)
 
 
 def _lab_runs(repo: Path) -> tuple[set[str], set[str]]:
@@ -130,6 +163,7 @@ def lesson_progress(repo: Path, coverage: dict, changes: list[dict] | None, week
     """Use page receipts for check/run/acceptance, the active pack registry for practice."""
     packs = _practice_routes(repo)
     labs, run_passes = _lab_runs(repo)
+    published = _published_order(repo)
     paths = {path for change in changes or [] for path in change["paths"]}
     weekly_paths = dict.fromkeys(path for change in changes or []
                                  if datetime.fromisoformat(change["date"]) >= week_start
@@ -153,15 +187,16 @@ def lesson_progress(repo: Path, coverage: dict, changes: list[dict] | None, week
                 metadata, _ = _frontmatter((repo / source).read_text(encoding="utf-8"))
             except (OSError, UnicodeError):
                 metadata = {}
-            slug = metadata.get("slug") or path.with_suffix("").as_posix()
-            practice = slug.strip("/") in packs if packs is not None and isinstance(slug, str) else None
+            custom_slug = metadata.get("slug")
+            slug = custom_slug.strip("/") if isinstance(custom_slug, str) and custom_slug else path.with_suffix("").as_posix()
+            practice = slug in packs if packs is not None else None
             track = path.parts[0] if len(path.parts) > 1 else "shared"
             sidebar = metadata.get("sidebar")
             lab = "pass" if source in run_passes else page["layers"]["lab_execution"]
             title = page.get("title") or metadata.get("title") or "Untitled lesson"
             tracks.setdefault(track, []).append({
-                "order": _course_order(path if len(path.parts) > 1 else Path("shared") / path,
-                                       sidebar.get("order") if isinstance(sidebar, dict) else None),
+                "order": _course_order(path, slug, sidebar.get("order") if isinstance(sidebar, dict) else None,
+                                       published),
                 "title": title,
                 "checked": page["review_recorded"], "lab": lab == "pass",
                 "practice": practice, "accepted": page["acceptance_recorded"],
@@ -182,4 +217,5 @@ def lesson_progress(repo: Path, coverage: dict, changes: list[dict] | None, week
     if len(weekly) > 5:
         recent = recent[:4] + [("Other tracks", sum(weekly.values()) - sum(n for _, n, _ in recent[:4]), None)]
     return {"tracks": rows, "excluded": excluded, "recent": recent if changes is not None else None,
-            "practice_known": packs is not None, "records_known": coverage.get("status") != "unavailable"}
+            "practice_known": packs is not None, "records_known": coverage.get("status") != "unavailable",
+            "order_known": bool(published[0] and published[2])}

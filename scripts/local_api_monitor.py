@@ -69,6 +69,8 @@ def render_coverage_page(top_nav: str, progress: dict) -> str:
     upcoming = next(((track, lesson) for track, lessons in tracks for lesson in lessons if not lesson['accepted']), None)
     if not progress['records_known']:
         next_html = '<p>The next lesson cannot be picked because the review records are unavailable.</p>'
+    elif not progress['order_known']:
+        next_html = '<p>The next lesson cannot be picked because the published course order could not be read.</p>'
     elif upcoming:
         track, lesson = upcoming
         action = lesson['needs'][0]

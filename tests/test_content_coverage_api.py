@@ -98,6 +98,45 @@ def test_hosted_lab_counts_only_when_the_current_proof_and_every_required_block_
     assert _lab_runs(tmp_path) == ({page}, set())
 
 
+def test_course_order_follows_real_navigation_and_linux_milestone():
+    from pathlib import Path
+
+    from quality.lesson_progress import _course_order, _published_order
+
+    published = _published_order(Path(__file__).resolve().parents[1])
+    linux = [
+        'linux/foundations/networking/module-3.1.md', 'linux/security/hardening/module-4.1.md',
+        'linux/operations/module-8.1.md', 'linux/operations/performance/module-5.1.md',
+        'linux/operations/troubleshooting/module-6.1.md', 'linux/operations/shell-scripting/module-7.1.md',
+    ]
+    def key(path, order=1):
+        return _course_order(Path(path), path.removesuffix('.md'), order, published)
+
+    linux_order = [key(path) for path in linux]
+    assert linux_order == sorted(set(linux_order))
+    for sections in (
+        ('prerequisites/zero-to-terminal', 'prerequisites/cloud-native-101', 'prerequisites/modern-devops'),
+        ('k8s/lfcs', 'k8s/kcna', 'k8s/kcsa', 'k8s/cka', 'k8s/ckad', 'k8s/cks'),
+        ('cloud/aws-essentials', 'cloud/eks-deep-dive', 'cloud/advanced-operations'),
+        ('platform/foundations', 'platform/disciplines/business-value/finops', 'platform/toolkits/infrastructure-networking/iac-tools'),
+        ('on-premises/planning', 'on-premises/ai-ml-infrastructure'),
+        ('ai/foundations', 'ai/ai-engineering-foundations', 'ai/ai-building'),
+        ('ai-ml-engineering/prerequisites', 'ai-ml-engineering/ai-native-development', 'ai-ml-engineering/advanced-genai'),
+    ):
+        section_order = [key(f'{section}/module-example.md')[0] for section in sections]
+        assert section_order == sorted(set(section_order)), sections
+        assert all(rank != float('inf') for rank in section_order), sections
+
+    deep = 'ai-ml-engineering/deep-learning/'
+    first = key(deep + 'module-1.1-numpy-pandas-data-tooling.md')
+    inserted = key(deep + 'module-1.1.1-nn-math-warmup.md')
+    bridge = key(deep + 'module-1.2-pytorch-fundamentals.md')
+    assert first[0] < inserted[0] < bridge[0] < float('inf')
+    ai = [('module-1.1.md', 1002), ('module-1.1.1.md', 1002.1), ('module-1.2.md', 1003)]
+    ai_order = [key(deep + name, order) for name, order in ai]
+    assert ai_order == sorted(set(ai_order))
+
+
 def test_worktree_ledger_override_refresh_and_static_boundary(tmp_path, monkeypatch):
     _, evidence, receipt = setup_pages(tmp_path)
     wt = tmp_path / '.worktrees/quality'; ledger = wt / 'docs/content-upgrade/page-reviews.json'
