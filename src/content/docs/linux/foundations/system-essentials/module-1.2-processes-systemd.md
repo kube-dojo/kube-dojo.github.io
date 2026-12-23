@@ -21,43 +21,50 @@ lab:
 
 ## Prerequisites
 
-Before starting this module, make sure you can describe the kernel's role from the previous architecture lesson and open a Linux shell where process tools are available.
-- **Required**: [Module 1.1: Kernel & Architecture](../module-1.1-kernel-architecture/)
-- **Helpful**: Have a Linux system available (VM, WSL, or native)
+- **Required**: [Module 1.1: Kernel & Architecture](../module-1.1-kernel-architecture/). You should be able to say what the kernel does for a process.
+- **Helpful**: [Module 0.3: Process & Resource Survival Guide](../../everyday-use/module-0.3-processes-resources/) for the basics of `ps`, `top`, and `kill`.
+- **Environment**: a Linux machine that you may break and rebuild, where systemd is PID 1 and you have `sudo`. A virtual machine is best. WSL works if systemd is enabled in it. A container does not work, because systemd does not run there.
+
+The commands were run on Ubuntu 24.04 LTS and 26.04 LTS. Check your machine first; the command must print `systemd`:
+
+```bash
+ps -p 1 -o comm=
+```
 
 ## Learning Outcomes
 
-After this module, you will be able to apply process-management concepts to realistic service failures, container shutdown behavior, and boot-time recovery decisions.
-- **Diagnose** process state, parent-child relationships, and resource symptoms using `ps`, `top`, `htop`, `pstree`, and `/proc`-backed clues.
-- **Implement** signal-aware process management for shell jobs, long-running services, and Kubernetes 1.35+ containers after setting `alias k=kubectl`.
+After this module, you will be able to:
+
+- **Diagnose** process state, parent-child relationships, and resource symptoms using `ps`, `top`, `htop`, `pstree`, and `/proc`.
+- **Implement** signal-aware process management for shell jobs, long-running services, and containers.
 - **Design** systemd unit files with appropriate dependencies, service types, restart behavior, least-privilege execution, and log inspection paths.
 - **Evaluate** boot and rescue workflows that involve GRUB2, kernel parameters, rescue targets, emergency targets, and systemd's role as PID 1.
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** During a routine rollout, a small Java worker ignored termination signals, and its process did not drain queued work before the platform reached its final stop path. The orchestrator sent a graceful stop, waited for the configured grace period, and then escalated to force. The incident review found no exotic kernel bug or failed cloud region; it showed that the team could deploy containers but could not explain what happened to PID 1, child processes, and signal delivery when the platform asked the application to stop.
+**Hypothetical scenario:** During a rollout, a small worker ignores the request to stop. Its queued work is not finished when the platform's patience runs out, and the platform ends it by force. The review finds no kernel bug and no failed cloud region. The team could deploy containers, but nobody could explain what happens to PID 1, its children, and its signals when the platform asks an application to stop.
 
-That pattern shows up outside containers too. A boot-time database migration can block the whole host if its unit dependencies are wrong, a zombie leak can exhaust the process table while CPU and memory dashboards look calm, and a service can restart forever because systemd is faithfully applying a policy that nobody read closely. Linux gives you excellent inspection tools, but those tools only help when you know which layer is responsible for process creation, scheduling, signal handling, service supervision, and boot recovery.
+The same gap shows up outside containers. A database migration can break the start of a host if its unit has the wrong dependencies. Dead processes that nobody collects can fill the process table while CPU and memory look calm. A service can restart forever because systemd follows a policy that nobody read.
 
-This module teaches those layers as one operational system rather than as disconnected commands. You will start with the kernel's view of a process, follow the fork-exec-wait lifecycle, practice reading process state, connect signals to Kubernetes pod termination, and then move into systemd as the service manager that turns individual processes into reliable boot-time services. The goal is not to memorize flags; the goal is to diagnose why a process exists, why it is stuck, who owns it, what will happen when you signal it, and how to make the host bring it back safely after a reboot.
-
-For Kubernetes work, keep one convention in mind early: define `alias k=kubectl` in your shell if you use the shorter command form. KubeDojo examples use `k` after that point because Kubernetes 1.35+ operations often happen under time pressure, and the alias matches common exam and production habits while still referring to the standard `kubectl` client.
+This module treats these topics as one system. You start with the kernel's view of a process, follow its life from creation to exit, and learn how signals reach it. Then you move to systemd, which turns single processes into services that start at boot and come back after a crash. At the end you can say why a process exists, who owns it, what a signal will do to it, and how to get a machine back when it does not boot.
 
 ## What Is a Process?
 
-A process is a running instance of a program, but that definition is only useful if you notice the word running. The program is the file on disk, such as `/usr/bin/nginx`; the process is what the kernel creates when that file's instructions, memory mappings, open file descriptors, credentials, scheduling state, and parent relationship come together at runtime. Two processes can execute the same program and still behave differently because they have different PIDs, environments, working directories, limits, and open connections.
+A process is a running instance of a program. The program is a file on disk, such as `/usr/bin/sleep`. The process is what the kernel creates when it runs that file: memory, open files, an identity, and a parent. Two processes can run the same program and behave differently, because they have different environments, directories, limits, and connections.
 
-The kernel tracks a process as a managed object with code, memory, resources, and metadata. When an engineer says "the app is down," the next useful question is usually more specific: is the process absent, sleeping, blocked in I/O, stopped by a signal, restarting under systemd, or alive but serving no traffic? Those states are different failure modes, and treating all of them as "restart it" hides the evidence you need for a durable fix.
+When someone says "the app is down," ask a more precise question. Is the process absent, sleeping, blocked on storage, stopped by a signal, or alive but not answering? Those are different faults. "Restart it" treats them all the same and removes the evidence.
 
 ### Quick /proc checks
 
-Use these commands on your own shell so the outcome is obvious from kernel metadata:
+The kernel shows every process as a directory in `/proc`. Look at your own shell:
 
 ```bash
-cat /proc/$$/status
-tr '\0' ' ' < /proc/$$/cmdline
-cat /proc/$$/stat
+grep -E '^(Name|State|Pid|PPid|Uid|VmRSS|Threads)' /proc/$$/status
+tr '\0' ' ' < /proc/$$/cmdline; echo
+ls -l /proc/$$/fd
 ```
+
+You see its name, state, parent, user, and memory, then the command line it was started with, and then its open files. Tools such as `ps` and `top` read the same data.
 
 ```mermaid
 flowchart TD
@@ -70,9 +77,9 @@ flowchart TD
     end
 ```
 
-The diagram is deliberately compact because the operational lesson is compact: a process is not just a command name. Its file descriptors may point at terminals, sockets, pipes, deleted files, or log files; its metadata decides whether it can send signals, bind ports, and survive logout; and its memory contains both your application state and the libraries mapped into the process. When a process leaks file descriptors or holds a deleted log file open, the command name alone will not explain the symptom.
+A process is more than a command name. Its open files may be terminals, sockets, pipes, or files that were already deleted. Its metadata decides which signals it may send and which files it may read. When a process leaks open files, the name alone does not explain the symptom.
 
-The same process model also explains why container debugging can feel familiar once you look past the packaging. A container runtime gives a process different namespaces, cgroups, mounts, and network views, but the kernel still schedules processes and records states. If a workload is blocked in disk sleep, leaking children, or ignoring termination, the container label changes where you inspect ownership, not the fundamental lifecycle. This is why strong Linux process skills transfer directly into Kubernetes troubleshooting.
+A container changes where you look, not what you look at. The runtime gives a process its own view of the system, but the kernel still schedules it and records its state. What you learn here applies to Pods as well.
 
 ### Process vs Program
 
@@ -81,78 +88,70 @@ The same process model also explains why container debugging can feel familiar o
 | File on disk | Running in memory |
 | Passive | Active |
 | One copy | Many instances possible |
-| `/usr/bin/nginx` | PIDs 1234, 1235, 1236 |
+| `/usr/bin/sleep` | PIDs 1234, 1235, 1236 |
 
-Think of a program as a recipe and a process as a cook actively using a kitchen. The same recipe can be used by multiple cooks, but each cook has separate ingredients, tools, timing, and mistakes. That analogy matters when you inspect a production host because killing one `nginx` worker does not remove `/usr/bin/nginx`, changing a unit file does not affect a running process until systemd reloads its view, and editing a script on disk does not rewrite the memory of a process that already executed it.
-
-Every process has a PID and almost every process has a parent PID. The parent-child relationship is not decoration; it controls job management, exit status collection, orphan adoption, and often the logging path that explains how the process was launched. If you can read that family tree, you can tell whether a command came from an interactive shell, a systemd service, a cron-like scheduler, a container runtime shim, or a debugging session that someone forgot to clean up.
+A program is like a recipe, and a process is like a cook who follows it. Several cooks can use the same recipe with their own ingredients and their own mistakes. The comparison has a limit: a cook can read a changed recipe halfway through, but a program that is already loaded into memory usually does not notice that its file was replaced. That is why a package update does not change a service until the service is restarted.
 
 ### PIDs and PPIDs
 
-Every process exposes identity and ownership metadata, and these two fields are the minimum clues you need before deciding who started it or who should stop it.
-- **PID** (Process ID) - Unique identifier
-- **PPID** (Parent PID) - Who created this process
+Every process has two numbers that you need before you act on it:
+
+- **PID** (process ID): its own number
+- **PPID** (parent PID): the number of the process that created it, or of the process that adopted it
 
 ```bash
-# See your current shell's PID
-echo $$
-# Output: 1234
+# Your shell's PID and its parent's PID
+echo "$$ $PPID"
 
-# See parent PID
-echo $PPID
-# Output: 1000
-
-# Detailed view
-ps -p $$ -o pid,ppid,cmd
+# The same facts from the kernel
+ps -p $$ -o pid,ppid,stat,cmd
 ```
-
-The `$$` and `$PPID` variables are a useful first lab because they make the shell's own process identity visible. From there, `ps -p $$ -o pid,ppid,cmd` ties the shell variable back to kernel-backed process metadata. That tiny chain is the same chain you use on a host when you ask whether a worker process belongs to a service, whether it was started manually, or whether a process survived after the terminal that launched it disappeared.
 
 ### The Process Tree
 
-All processes form a tree rooted at PID 1, and that tree turns a flat process list into a launch history you can reason about during incidents.
+All processes form a tree with PID 1 at the root. The tree tells you how a process was launched.
 
 ```bash
-# View process tree
-pstree -p
-
-# Output example:
-systemd(1)─┬─sshd(800)───sshd(1200)───bash(1234)───pstree(5678)
-           ├─containerd(500)─┬─containerd-shim(600)───nginx(601)
-           │                 └─containerd-shim(700)───python(701)
-           └─kubelet(400)
+pstree -p | head -n 20
 ```
 
-Read a process tree from left to right as a story of responsibility. In the example, `bash` did not come directly from systemd; it came from `sshd`, which means an interactive login session created it. Process lineage identifies which supervisor or daemon spawned a worker, which determines how lifecycle events propagate through the hierarchy. The same binary name can represent completely different operational ownership depending on where it sits in the process tree.
+Your output differs. This shortened example shows a server with an SSH login and one container:
 
-**Pause and predict:** You run `pstree` on a production host and notice an application worker is a direct child of `containerd-shim` rather than `systemd`. What does that tell you about which control plane manages its restarts, where its standard output logs are captured, and why running `systemctl restart` against that binary name will fail to affect it?
+```text
+systemd(1)-+-sshd(800)---sshd(1200)---sshd(1201)---bash(1234)---pstree(5678)
+           |-containerd-shim(600)---nginx(601)
+           |-containerd(500)
+           `-kubelet(400)
+```
+
+Read it from left to right. `bash` came from `sshd`, so a person logged in over the network. `nginx` came from `containerd-shim`, so a container runtime started it. The parent is the process that is responsible for a program, and often the one that restarts it.
+
+**Pause and predict:** `ps` shows a process `backup.sh` with PPID 1. A colleague says: "Its parent is systemd, so it is a systemd service." The command `ps -o unit= -p PID` prints `session-12.scope`. Is the colleague right? Where did the process come from?
 
 <details><summary>Check your prediction</summary>
 
-Because the process is supervised by `containerd-shim`, the container runtime (such as containerd or CRI-O directed by Kubernetes) acts as the operational control plane rather than the host's systemd init system. Restarts, health probes, and resource bounds are managed by the container orchestrator, not a host unit file. Application logs are written to container stdout/stderr streams collected by the runtime logging driver (viewable via `kubectl logs` or `/var/log/pods/`) rather than host-level systemd journal files. Running `systemctl restart` against the application name will report unit not found or affect only a dormant host package, leaving the containerized workload untouched.
+No. PID 1 is the parent of its own services, but also of every process whose parent has ended. The unit name tells the two apart: a service would show a name that ends in `.service`, while `session-12.scope` belongs to a login. Someone logged in, started the script in the background, and left. The shell ended, and PID 1 adopted the script. So nobody restarts it after a crash, and it will not be there after a reboot.
 </details>
 
 ### Special PIDs
 
 | PID | Name | Purpose |
 |-----|------|---------|
-| 0 | Swapper/Idle | Kernel scheduler |
-| 1 | Init/systemd | Parent of all user processes |
-| 2 | kthreadd | Parent of kernel threads |
+| 0 | Idle task | Runs on a CPU that has nothing to do; it is not shown by `ps` |
+| 1 | init, usually systemd | First user-space process; adopts processes whose parent has ended |
+| 2 | kthreadd | Parent of the kernel threads |
 
-PID 1 deserves special attention because it is the first user-space process and the ancestor that adopts orphaned user processes. On most modern distributions PID 1 is systemd, so systemd is both the boot-time service manager and the final parent that reaps abandoned children. Inside a container, however, the application may become PID 1 inside its PID namespace, which is why signal handling and child reaping suddenly become application concerns rather than something a full host init system handles for you.
+PID 1 has two duties that no other process has: it starts the rest of user space, and it collects the exit status of processes that lost their parent. (A process can also register as a ["subreaper"](https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html) and adopt the orphans below it. `containerd-shim` and the user instance of systemd do that.)
 
-The container case is a common source of surprise for developers who test locally with a shell and deploy with a minimal image. A shell often forwards signals and waits on children in ways the application never implemented. A container entrypoint that runs the application directly as PID 1 must handle `SIGTERM`, reap children, and exit with meaningful status, or the platform will eventually use force instead of cooperation.
+In a container, your application is often PID 1 of its own PID namespace. Then both duties belong to your application, and the kernel treats its signals in a special way. The section on container shutdown returns to this.
 
 ## Process Lifecycle: fork, exec, wait, and exit
 
-Linux process creation is usually described as `fork()` followed by `exec()`, and that sequence explains a surprising amount of day-to-day behavior. `fork()` creates a new process that initially looks like the parent, while `exec()` replaces that child's program image with a new executable. A shell launching `ls` does not turn itself into `ls`; it creates a child, lets the child become `ls`, and then waits for the child to finish so it can show another prompt.
+Linux starts a program in two steps. `fork()` creates a child that is a copy of the parent. `exec()` replaces the program in that child with a new one. When you type `ls`, the shell does not turn into `ls`. It creates a child, the child becomes `ls`, and the shell waits for the child to end.
 
-This split gives Unix-like systems enormous flexibility. The parent can change the child's environment, working directory, file descriptors, user identity, or process group between fork and exec, which is how redirection, pipelines, privilege dropping, and daemon startup patterns work. The cost is that process launch is not a single magic event; failures can happen before exec, during exec, or after the new program starts, and each point leaves different evidence.
+The gap between the steps is useful. Before `exec`, the child can change its directory, its open files, or its user. That is how redirection and pipes work, and it is how a service manager starts a program as another user.
 
 ### Birth: fork() and exec()
-
-New processes are created in two related steps, and separating those steps helps you locate whether a launch failure happened before the target program started or after it began running.
 
 ```mermaid
 flowchart LR
@@ -165,20 +164,28 @@ flowchart LR
 1. **fork()** - Creates a copy of the parent process
 2. **exec()** - Replaces the process image with a new program
 
+You can watch both steps with `strace`, which you met in Module 1.1:
+
 ```bash
-# You can see this in action
+sudo apt-get update && sudo apt-get install -y strace
 strace -f -e trace=process bash -c 'ls | cat' 2>&1 | grep -E 'clone|fork|exec'
 ```
 
-The `strace` command makes the boundary visible without requiring you to write C code. If fork succeeds but exec fails, you usually have a path, permission, interpreter, mount, or architecture problem. In containers, a missing interpreter on the shebang line can look like "file not found" even when the script file is present, because the kernel is really telling you that the interpreter named by the script could not be executed.
+Bash creates two children, one for each side of the pipe. The calls are named `clone`, because the C library implements `fork()` with that system call. After that, each child calls `execve` with its own program.
 
-After a child exits, the parent must call a wait-family system call to collect the exit status. Until that happens, the child becomes a zombie: dead as an executing program, but still present as a small process table entry so the parent can learn how it ended. A few short-lived zombies are normal on a busy system; a growing pile of zombies means a parent process is not doing its job.
+The two steps also separate two kinds of failure. If `exec` fails, the program never started: the path is wrong, the file is not executable, or the interpreter in the first line of a script does not exist. The last case is confusing, because the shell reports a missing file although the script is there:
 
-This parent responsibility is why supervisors matter. systemd, shells, runtimes, and application master processes all need to notice children that exit and decide whether that exit was expected. A web server master may intentionally replace workers; a job runner may mark a task failed; a shell may return an exit code to the terminal; and PID 1 may adopt abandoned children. The same exit event can be normal or critical depending on the parent that interprets it.
+```bash
+SCRIPT=$(mktemp)
+printf '#!/no/such/interpreter\necho hello\n' > "$SCRIPT"
+chmod +x "$SCRIPT"
+"$SCRIPT" || echo "exit status: $?"
+rm "$SCRIPT"
+```
+
+The status is 127, the same as for a command that does not exist.
 
 ### Process States
-
-Processes cycle through observable states, and each state narrows the next useful command instead of leaving you to guess from a process name alone.
 
 ```mermaid
 stateDiagram-v2
@@ -190,29 +197,29 @@ stateDiagram-v2
     Sleeping --> Ready : I/O complete / wake up
     Running --> Zombie : exit()
     Zombie --> Terminated : parent wait()
-    Running --> Terminated : killed
+    Running --> Zombie : killed by a signal
     Terminated --> [*]
 ```
-
-The state diagram is a map for choosing the next diagnostic step. A running process may be consuming CPU, a sleeping process may simply be waiting for a socket or timer, and a process in uninterruptible disk sleep is usually waiting inside the kernel for I/O that may not return. You do not debug those states with the same command sequence, and you definitely do not assume `kill -9` is a universal escape hatch.
 
 ### State Codes in ps/top
 
 | State | Meaning | Description |
 |-------|---------|-------------|
-| R | Running | Currently executing or ready to run |
-| S | Sleeping | Waiting for an event (interruptible) |
-| D | Disk sleep | Waiting for I/O (uninterruptible) |
-| Z | Zombie | Terminated but not reaped by parent |
-| T | Stopped | Stopped by signal (Ctrl+Z) |
-| t | Tracing | Being debugged |
+| R | Running | On a CPU, or ready to run |
+| S | Sleeping | Waits for an event; a signal can wake it |
+| D | Uninterruptible sleep | Waits inside the kernel, usually for storage |
+| I | Idle | A kernel thread without work |
+| T | Stopped | Stopped by a signal, for example Ctrl+Z |
+| t | Tracing | Stopped by a debugger |
+| Z | Zombie | Has ended, but its parent has not collected the exit status |
+
+`ps` adds more characters after the first one, for example `s` for a session leader or `<` for high priority. This command counts the states on your machine:
 
 ```bash
-# See process states
-ps aux | awk '{print $8}' | sort | uniq -c | sort -rn
+ps -eo stat= | cut -c1 | sort | uniq -c | sort -rn
 ```
 
-State letters are not an exam trick; they are a triage shortcut. If a host has many `R` processes and high load, you may have CPU contention or runaway work. If it has many `D` processes, storage, NFS, block devices, or kernel drivers become more likely suspects. If it has many `Z` processes, the parent process needs inspection because the dead children themselves cannot be fixed by killing them again.
+Most processes sleep, and many kernel threads are idle. That is normal. The letter tells you where to look next. Many `R` processes compete for CPU. A process that stays in `D` points to a disk, a network filesystem, or a driver. A growing number of `Z` entries points to their parent.
 
 ### Death: exit() and wait()
 
@@ -222,57 +229,71 @@ flowchart LR
     Z -- "parent calls wait()" --> T[Terminated<br/>entry removed]
 ```
 
-The exit code is the child's last message to the parent, and systemd, shells, CI runners, and Kubernetes all build policy on top of that small integer. A service configured with `Restart=on-failure` cares whether the main process exits cleanly or with an error. A shell script with `set -e` may stop on a nonzero child exit. A container runtime reports the application exit status back to the orchestrator, which may turn it into a CrashLoopBackOff or a completed job depending on workload type.
+When a process ends, the kernel frees its memory and closes its files. It keeps one small entry with the exit status until the parent collects it with [`wait()`](https://man7.org/linux/man-pages/man2/wait.2.html). In between, the process is a zombie. A zombie uses no CPU and no memory of its own, but it holds a place in the process table. If a parent never collects its children, the table can fill, and then nothing new can start.
 
-Before running the next command in a real incident, ask yourself which lifecycle boundary you are testing. Are you proving that the process was created, that the target executable was found, that the new program stayed alive, that the parent waited, or that the supervisor interpreted the exit correctly? That question keeps you from collecting random command output and helps you build a timeline from evidence.
+You cannot kill a zombie, because it is already dead. Repair or end the parent. When the parent ends, PID 1 adopts the zombies and collects them at once.
+
+The exit status is the child's last message, and much depends on it. A shell stores it in `$?`. systemd uses it to decide on a restart. Kubernetes shows it as the exit code of a container. A program that was ended by a signal is reported by the shell as 128 plus the signal number:
+
+```bash
+bash -c 'exit 3'; echo "status: $?"
+bash -c 'kill -TERM $$'; echo "status: $?"
+```
+
+The first line ends in 3. The second ends in 143, which is 128 + 15 for SIGTERM. If you see 137 in a container status, the process was ended by signal 9, SIGKILL: either the time to stop ran out, or the kernel ended it because of its memory limit.
 
 ## Signals, Job Control, and Container Shutdown
 
-Signals are software interrupts used for inter-process communication. They are intentionally small messages, not rich APIs: a signal usually says "stop," "continue," "reload," "interrupt," or "a child changed state." The receiving process may handle many signals, ignore some, or be unable to catch a few special ones, which is why the same `kill` command can cause graceful cleanup in one application and abrupt data loss in another.
-
-Shell job control is built on the same model. When you press Ctrl+C, the terminal sends `SIGINT` to the foreground process group; when you press Ctrl+Z, it sends `SIGTSTP` to stop that group; when you use `bg` or `fg`, the shell manipulates stopped jobs and process groups. `nohup` changes hangup behavior so a process can survive terminal logout, but it does not magically turn the process into a managed service with restart policy, dependencies, or structured logs.
-
-That distinction is worth practicing before you need it. A background job launched from your shell still belongs to your login session unless you deliberately detach it or hand it to a supervisor. If the terminal closes, a hangup can still matter; if the process crashes, nobody may restart it; and if logs go to a redirected file, central service logs may not contain the failure. systemd exists partly to replace that fragile collection of shell habits with an explicit service contract.
+A signal is a small message to a process: stop, continue, end. The process can install a handler for most signals, or ignore them. That is why the same `kill` command leads to a clean shutdown in one program and to an abrupt end in another.
 
 ### Common Signals
 
 | Signal | Number | Default Action | Purpose |
 |--------|--------|----------------|---------|
-| SIGHUP | 1 | Terminate | Hangup (reload config) |
+| SIGHUP | 1 | Terminate | The terminal is gone; many daemons reload their configuration instead |
 | SIGINT | 2 | Terminate | Interrupt (Ctrl+C) |
 | SIGQUIT | 3 | Core dump | Quit with dump |
 | SIGKILL | 9 | Terminate | Force kill (cannot be caught) |
-| SIGTERM | 15 | Terminate | Graceful shutdown |
-| SIGSTOP | 19 | Stop | Pause process (cannot be caught) |
-| SIGCONT | 18 | Continue | Resume stopped process |
-| SIGCHLD | 17 | Ignore | Child status changed |
+| SIGTERM | 15 | Terminate | Request to shut down |
+| SIGCHLD | 17 | Ignore | A child has changed its state |
+| SIGCONT | 18 | Continue | Resume a stopped process |
+| SIGSTOP | 19 | Stop | Pause a process (cannot be caught) |
+
+The numbers are those of x86 and ARM machines; [other architectures differ](https://man7.org/linux/man-pages/man7/signal.7.html), so use the names in scripts.
 
 ### Sending Signals
 
+`kill` sends SIGTERM unless you name another signal. Try it on a process of your own:
+
 ```bash
-# Send SIGTERM (default)
-kill 1234
-
-# Send SIGKILL
-kill -9 1234
-kill -KILL 1234
-
-# Send SIGHUP (often reloads config)
-kill -HUP 1234
-
-# Send signal to process group
-kill -TERM -1234  # Note the minus
-
-# Kill by name
-pkill nginx
-killall nginx
+sleep 300 &
+TARGET=$!
+sleep 0.2
+kill -STOP "$TARGET"; sleep 0.2; ps -p "$TARGET" -o pid,stat,cmd
+kill -CONT "$TARGET"; sleep 0.2; ps -p "$TARGET" -o pid,stat,cmd
+kill "$TARGET"
+wait "$TARGET"; echo "status: $?"
 ```
 
-The minus sign before a process ID in `kill -TERM -1234` is easy to miss, but it changes the target from one process to a process group. That distinction matters for pipelines, shells, and daemons that spawn workers. If you terminate only the parent, workers may keep running; if you terminate the group, you can stop related processes together, assuming they are in the group you intend.
+The state goes from `T` to `S`, and the final status is 143.
 
-`SIGTERM` should be your default because it gives the process a chance to close listeners, finish in-flight requests, flush buffers, remove locks, and write final logs. `SIGKILL` is necessary when a process refuses or cannot handle graceful shutdown, but it is a kernel-enforced stop with no cleanup path. If you reach for `SIGKILL` first, you trade a fast-looking command for higher risk of partial writes, abandoned temporary state, and missing diagnostic evidence.
+A program often consists of several processes. An interactive shell puts each job into a process group of its own, and the number of the group is the PID of its first process. A minus sign before the number sends the signal to the whole group:
 
-### The SIGTERM vs SIGKILL Debate
+```bash
+bash -c 'sleep 301 & sleep 302 & wait' &
+GROUP=$!
+sleep 0.5
+pgrep -a -g "$GROUP"
+kill -TERM -- "-$GROUP"
+sleep 0.5
+pgrep -a -g "$GROUP" || echo "the whole group is gone"
+```
+
+If you signal only the parent `bash`, both `sleep` processes stay and get a new parent. `pkill NAME` and `killall NAME` choose by name instead, and they hit every process with that name that you may signal. On a server that is rarely what you want.
+
+A job that you start in a shell belongs to your session. `nohup` and `disown` can keep it alive after you log out, but nobody restarts it after a crash or a reboot, and its logs are wherever you sent them. systemd replaces these habits with a written contract.
+
+### SIGTERM First, SIGKILL Last
 
 ```mermaid
 flowchart TD
@@ -289,24 +310,22 @@ flowchart TD
         direction TB
         P2[Kernel terminates immediately]
         P2 --> B1[No cleanup]
-        P2 --> B2[No flushing]
-        P2 --> B3[Resources leaked]
-        P2 --> B4[Potentially corrupt]
+        P2 --> B2[No flushing by the program]
+        P2 --> B3[Temp files and locks stay]
+        P2 --> B4[Data may be incomplete]
     end
 ```
 
-Best practice is to send `SIGTERM`, wait long enough for the application and workload to shut down cleanly, inspect state if it does not exit, and use `SIGKILL` only when the operational risk of waiting is worse than the risk of abrupt termination. A database that ignores `SIGTERM` may still be flushing write-ahead log buffers or rolling back active transactions, whereas a stateless worker may be safe to terminate sooner. Understanding what the process is waiting on prevents destructive operational interventions that cause data inconsistency.
+Send SIGTERM, give the program time, and look at its state before you use force. A database that is still running after 10 seconds may be writing its data to disk. SIGKILL ends it without that work, and the next start takes longer or needs a repair. The kernel does free memory, sockets, and file descriptors after SIGKILL. What it cannot do is finish the program's own work.
 
-**Pause and predict:** You send `SIGTERM` to a misbehaving database process, but it remains running after 10 seconds. Which process execution state reported by `ps` indicates that the process is blocked in the kernel on storage or hardware I/O rather than looping in user space, and what kernel logs and stack traces should you inspect before attempting escalation?
+**Pause and predict:** You sent SIGTERM and then SIGKILL to a backup process, and it is still there. `ps` shows its state as `D`. Why does SIGKILL not work, and what do you look at?
 
 <details><summary>Check your prediction</summary>
 
-State `D` (Uninterruptible Sleep) indicates that the process is suspended inside a kernel system call—typically waiting on disk I/O, NFS locks, or hardware response—and cannot process any asynchronous signal, including `SIGKILL`. Escalating to `kill -9` will not terminate the process and may leave an unkillable process accumulating in the process table. Before changing tactics, inspect `dmesg -T` or `journalctl -k` for storage controller resets, disk errors, or filesystem hangs, and inspect `/proc/<PID>/stack` or `/proc/<PID>/wchan` to identify the exact kernel function where the thread is blocked.
+In state `D`, the process waits inside a system call, usually for storage, and the kernel does not deliver the signal until that wait ends. SIGKILL is already pending. It takes effect as soon as the disk or the network filesystem answers. So the target of the investigation is the storage: read `sudo dmesg` for disk and filesystem errors, and `cat /proc/PID/wchan` for the kernel function in which the process waits. Some waits, for example on NFS, are built so that a fatal signal can end them. If this one does not end, only the return of the storage or a reboot helps.
 </details>
 
 ### Signals in Kubernetes
-
-When Kubernetes terminates a pod, it maps the high-level deletion request onto ordinary Linux signal behavior inside the container namespace.
 
 ```mermaid
 flowchart TD
@@ -314,29 +333,44 @@ flowchart TD
     B -- "(terminationGracePeriodSeconds, default 30s)" --> C["3. SIGKILL sent if still running"]
 ```
 
-This is why your containerized applications must handle SIGTERM. Kubernetes asks for graceful shutdown first, and after the grace period it stops asking. If the process running as PID 1 ignores the signal, fails to forward it to children, or never reaps child processes, the cluster symptom may look like slow pod deletion, stuck rollouts, connection resets, or repeated forceful termination rather than a neat application error.
+When a Pod is deleted, the runtime sends [SIGTERM to the main process of each container](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), unless the image or the Pod names another stop signal, and waits for the grace period. Whatever still runs then gets SIGKILL. Two rules often turn this into a forced stop:
 
-In Kubernetes 1.35+ operations, the alias convention can make the lifecycle clearer without changing the underlying tool: `alias k=kubectl`, then commands such as `k delete pod web-0` or `k logs web-0` still use the Kubernetes API through `kubectl`. The Linux concept is unchanged inside the container. The kubelet and runtime are arranging namespaces and cgroups, but PID 1 inside the container still receives signals, exits, and leaves status for the runtime to report.
+- **PID 1 has no default actions.** For PID 1 of a PID namespace, the kernel [discards signals that the process has no handler for](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). `sleep` ends on SIGTERM on your machine. As PID 1 of a container it does not.
+- **A shell does not pass signals on.** If PID 1 is `sh -c "my-app; cleanup"`, the shell receives the SIGTERM and the application never sees it. Start the application directly, or with `exec my-app` as the last command.
+
+If Docker runs on your machine, you can measure the first rule. `docker stop` uses the same two steps with a shorter grace period, here 5 seconds:
+
+```bash
+docker run -d --name kubedojo-no-handler alpine sleep 300
+docker run -d --init --name kubedojo-with-init alpine sleep 300
+time docker stop -t 5 kubedojo-no-handler
+time docker stop -t 5 kubedojo-with-init
+docker inspect -f '{{.Name}} exit code {{.State.ExitCode}}' kubedojo-no-handler kubedojo-with-init
+```
+
+The first container uses the whole 5 seconds and ends with code 137, SIGKILL. `--init` puts a tiny init process at PID 1. It passes the signal on to `sleep`, which is now an ordinary process, and the container stops at once with code 143. Remove the two containers; the image `alpine` stays:
+
+```bash
+docker rm -f kubedojo-no-handler kubedojo-with-init
+```
+
+If every Pod of an application takes 30 seconds to stop, look at its PID 1 first. A longer grace period does not help a process that never receives the message.
 
 ## systemd: The Modern Init
 
-systemd is the init system and service manager for most Linux distributions. As PID 1 on a full host, it starts services, tracks processes with cgroups, captures logs through journald, coordinates dependencies, and provides a consistent control plane through `systemctl`. The practical advantage is that a service can be described declaratively instead of being hidden inside a fragile shell script that depends on timing and convention.
+systemd is PID 1 on most distributions. It starts services in the right order, watches their processes, applies restart rules, and collects their logs. You describe a service in a file, and systemd enforces the description.
 
-The important mental shift is that systemd does not merely launch a process and forget it. It owns a unit, tracks the processes in that unit's cgroup, records the main PID when it can identify it, applies restart policy, starts dependencies, enforces resource and security controls, and exposes state through commands that are designed for operations. When you edit a unit file, you are editing the contract systemd will enforce, not just documenting how a process might start.
-
-A service contract should answer questions that a tired operator will ask at 03:00. What user runs this process? Which directory is it allowed to write? Which service must be ready first? Should failure restart it or leave it stopped for inspection? Where are the logs? If those answers live only in a wiki page or in someone's shell history, the host cannot enforce them. A unit file makes those decisions executable.
+A description is better than a start script or a wiki page because it answers questions that you will have during an incident. Which user runs this? Where may it write? What must be ready before it? What happens after a crash? Where are the logs?
 
 ### Why systemd?
 
 | Old Init (SysV) | systemd |
 |-----------------|---------|
-| Sequential boot | Parallel boot |
+| Services start one after another | Services start in parallel where the dependencies allow it |
 | Shell scripts | Declarative units |
-| Manual dependencies | Automatic dependencies |
-| PID files | Cgroups tracking |
-| No socket activation | Socket activation |
-
-Parallel boot is useful, but dependency correctness is the bigger operational win. A database service can express that it needs a filesystem mount and network target, a web service can state that it wants a cache but requires a database, and a socket unit can activate a service only when traffic arrives. That model reduces arbitrary sleeps, which are one of the most common reasons boot workflows pass in testing and fail on slower or busier machines.
+| Order given by numbers in file names | Dependencies between units |
+| PID files | Control groups (cgroups) |
+| Each daemon opens its own sockets | systemd can open a socket and start the service on demand |
 
 ### systemd Concepts
 
@@ -367,40 +401,46 @@ flowchart LR
     S --> Journal
 ```
 
-Units are systemd's vocabulary for managed things. A `.service` unit describes a daemon or task, a `.socket` unit can listen before the service is started, a `.target` groups other units into boot states, a `.timer` replaces many cron-style schedules, and a `.mount` represents filesystem state. You will mostly write service units at this stage, but knowing the broader vocabulary prevents you from forcing every problem into a long-running daemon.
+A **unit** is anything that systemd manages. A **target** is a unit that groups others; `multi-user.target` is the normal state of a server.
 
-Cgroups are the reason systemd can track a service more reliably than old PID-file approaches. A traditional daemon might fork, write a stale PID file, or spawn children that outlive the parent. With cgroups, systemd can see the process group that belongs to the unit, apply resource controls, and clean up related processes. This is also the conceptual bridge to containers, because container runtimes use cgroups to isolate and account for workloads.
+A **cgroup** holds all processes of one service. Old init scripts wrote a PID into a file and lost track when a daemon created children. A process cannot leave its cgroup by forking, so systemd always knows what belongs to a service and can stop all of it. `systemctl stop` sends SIGTERM to [every process in the cgroup](https://man7.org/linux/man-pages/man5/systemd.kill.5.html), not only to the main one. That is a difference from a container runtime, and it is why a shell wrapper that delays the stop of a container does no harm in a unit. Containers use cgroups for their limits.
 
-journald completes the feedback loop by attaching logs to units and boot sessions. Instead of searching every possible log file first, you can ask for the logs of the unit that failed and then expand outward if needed. The journal is not a replacement for application observability, but it is usually the fastest way to learn whether systemd could execute the binary, apply the configured user, satisfy dependencies, and observe the process exit status.
+The **journal** stores the output of every service together with the name of its unit. That makes it the fastest way to see why a start failed.
 
-### Essential systemctl Commands
+### Look at a Running Service
+
+`systemd-journald` runs on every systemd machine, so it is a safe example. These commands change nothing:
 
 ```bash
-# Service management
-systemctl start nginx          # Start service
-systemctl stop nginx           # Stop service
-systemctl restart nginx        # Restart service
-systemctl reload nginx         # Reload config (if supported)
-systemctl status nginx         # Show status
-
-# Enable/disable at boot
-systemctl enable nginx         # Start on boot
-systemctl disable nginx        # Don't start on boot
-systemctl is-enabled nginx     # Check if enabled
-
-# View all services
-systemctl list-units --type=service
-systemctl list-units --type=service --state=running
-
-# Failed services
-systemctl --failed
-
-# System targets
-systemctl get-default          # Current default target
-systemctl list-units --type=target
+systemctl status systemd-journald --no-pager
+systemctl cat systemd-journald --no-pager | head -n 20
+systemctl list-units --type=service --state=running --no-pager
+systemctl --failed --no-pager
+systemctl get-default
 ```
 
-The difference between `start` and `enable` is one of the most useful systemd distinctions. `start` changes the current runtime state, while `enable` creates the boot-time relationship that pulls the service into a target later. A service can be started but not enabled, enabled but currently stopped, disabled but manually running, or failed and waiting for you to inspect the journal. Treat those as separate questions during diagnosis.
+`status` answers most first questions: the state, since when, the main PID, all processes in the cgroup, and the last log lines.
+
+For the logs of a unit, use `journalctl`. Only root and members of the groups `adm` and `systemd-journal` [see the messages of the system](https://man7.org/linux/man-pages/man1/journalctl.1.html), so use `sudo`:
+
+```bash
+sudo journalctl -u systemd-journald -n 5 --no-pager
+```
+
+Two properties of these commands matter in scripts. `systemctl is-active A B` returns 0 if **one** of the units is active, so ask for each unit separately. `journalctl -u NAME` returns 0 even if no such unit exists, and prints `-- No entries --`. An empty result can therefore mean a wrong unit name.
+
+### Change the State of a Service
+
+| Question | Command | Effect |
+|---|---|---|
+| Should it run now? | `sudo systemctl start UNIT`, `stop UNIT` | Changes the current state only |
+| Should it run after a boot? | `sudo systemctl enable UNIT`, `disable UNIT` | Creates or removes a link in a target; does not start or stop it |
+| Both at once | `sudo systemctl enable --now UNIT` | Enables and starts |
+| Use a changed configuration | `sudo systemctl reload UNIT` or `restart UNIT` | `reload` keeps the process, if the service supports it |
+| Use a changed unit file | `sudo systemctl daemon-reload`, then `restart UNIT` | systemd reads the unit files again |
+| What is the state? | `systemctl is-active UNIT`, `systemctl is-enabled UNIT` | One word that is easy to use in scripts |
+
+`start` and `enable` are independent. A service can run now and be absent after the next boot, or be enabled and stopped. Ask both questions.
 
 ### Anatomy of a Unit File
 
@@ -409,19 +449,20 @@ The difference between `start` and `enable` is one of the most useful systemd di
 [Unit]
 Description=My Application
 Documentation=https://example.com/docs
-After=network.target           # Start after network
-Wants=redis.service            # Soft dependency
-Requires=postgresql.service    # Hard dependency
+# Order: start after these units
+After=network-online.target postgresql.service redis.service
+# Must be there: if PostgreSQL cannot start, do not start this service
+Requires=postgresql.service
+# Nice to have: start them too, but go on without them
+Wants=network-online.target redis.service
 
 [Service]
-Type=simple                    # forking, oneshot, notify, idle
+Type=exec
 ExecStart=/usr/bin/myapp
 ExecReload=/bin/kill -HUP $MAINPID
-ExecStop=/bin/kill -TERM $MAINPID
-Restart=always                 # on-failure, on-abnormal, on-abort
+Restart=on-failure
 RestartSec=5
 User=myapp
-Group=myapp
 WorkingDirectory=/opt/myapp
 
 # Security hardening
@@ -429,78 +470,129 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+# With ProtectSystem=strict, writable places must be named. This one is /var/lib/myapp
+StateDirectory=myapp
 
 [Install]
-WantedBy=multi-user.target     # Enable for this target
+WantedBy=multi-user.target
 ```
 
-A unit file has three common sections for this kind of service. `[Unit]` explains ordering and dependency relationships, `[Service]` explains how to run and supervise the workload, and `[Install]` explains how enabling should connect the unit to a target. Ordering and dependency are related but not identical: `After=` controls sequence, while `Requires=` and `Wants=` control whether another unit is pulled in and how failure propagates.
+The file has three parts. `[Unit]` describes the relations to other units, `[Service]` says how to run the program, and `[Install]` says what `enable` does. Four details cause most mistakes:
 
-The security options are not decoration. Running as a dedicated user reduces blast radius, `NoNewPrivileges=true` prevents privilege escalation through exec, `ProtectSystem=strict` makes most of the filesystem read-only to the service, `ProtectHome=true` hides home directories, and `PrivateTmp=true` gives the service a private temporary directory. These settings are not free because applications sometimes need write paths or shared temp files, but they make the service contract explicit and reviewable.
+- **Order and need are two different things.** `After=` only says "not before". `Requires=` and `Wants=` only say "start it too". Without `After=`, both units [start at the same time](https://man7.org/linux/man-pages/man5/systemd.unit.5.html). You usually want both lines.
+- **Comments need their own line.** In `Restart=always  # keep it running`, the text after `#` is part of the value. systemd cannot parse it, writes a warning to the journal, and ignores the line. The service then runs without your restart rule. `systemd-analyze verify FILE` finds such errors.
+- **`network.target` does not mean "the network works".** A service that needs a configured address at startup wants [`network-online.target`](https://man7.org/linux/man-pages/man7/systemd.special.7.html). It is more robust if the program tries again by itself.
+- **`ProtectSystem=strict` makes the filesystem read-only for the service.** Name the exceptions with `StateDirectory=` or `ReadWritePaths=`. A service that suddenly cannot write its data after hardening usually lacks this line.
 
 ### Service Types
 
-| Type | Description | Use When |
+[`Type=`](https://man7.org/linux/man-pages/man5/systemd.service.5.html) tells systemd when the service counts as started. Units that are ordered after it wait for that moment.
+
+| Type | The unit counts as started when | Use When |
 |------|-------------|----------|
-| simple | Process started is the main process | Most applications |
-| forking | Process forks and parent exits | Traditional daemons |
-| oneshot | Process expected to exit | Scripts, setup tasks |
-| notify | Like simple, sends notification | systemd-aware apps |
-| idle | Like simple, waits for jobs | Low priority |
+| simple (default) | systemd has created the process, before the program is executed | You do not need start errors reported by `systemctl start` |
+| exec | the program was executed | Most long-running programs; a wrong path or user is reported at once |
+| notify | the program reports that it is ready | The program supports it, and others depend on it |
+| forking | the first process has ended and left a daemon | Traditional daemons |
+| oneshot | the program has finished | Scripts and setup tasks; add `RemainAfterExit=yes` if the unit should stay `active` afterwards |
+| idle | like simple, but it waits until other jobs are done | Only to keep console output tidy |
 
-Choosing the wrong `Type=` is a classic reason for confusing service state and race conditions during boot. The service type defines how systemd determines that a process has transitioned from initial execution into an active, operational state. If systemd marks a unit active prematurely, dependent services that rely on its sockets, network interfaces, or data stores will launch and immediately crash with connection failures. Designing unit contracts requires matching the process's runtime lifecycle to systemd's notification and readiness expectations.
-
-**Pause and predict:** You are writing a systemd unit for a database migration script that must execute to completion during system startup before the web application backend starts. If the migration script exits with status 0, dependent services may proceed; if it fails, startup must halt. Which service `Type` and state retention directive must you configure, and how should the application unit specify ordering and dependency?
+**Pause and predict:** `api.service` has `Type=exec`. The program needs 20 seconds after its start before it answers requests. `proxy.service` has `After=api.service` and sends its first request at once. What happens at boot, and what can you change?
 
 <details><summary>Check your prediction</summary>
 
-The migration unit should use `Type=oneshot` paired with `RemainAfterExit=yes`. `Type=oneshot` instructs systemd to wait for the `ExecStart` process to exit with code 0 before considering the unit `active` and starting downstream units. `RemainAfterExit=yes` ensures systemd considers the unit successfully active even after the script process terminates, preventing restart thrashing. The dependent application service must declare `After=db-migrate.service` (to guarantee execution order) and `Requires=db-migrate.service` (to ensure the migration runs and fails the application startup if the migration fails).
+The first requests of the proxy fail. With `Type=exec`, the API counts as started as soon as its program was executed, so `After=` waits only for that moment and not for the 20 seconds. If the API can report that it is ready, use `Type=notify`: then "started" means "ready". If it cannot, let the proxy repeat its request. Do that in any case, because the API can also restart later, when no boot order helps.
 </details>
+
+### Restart Rules
+
+[`Restart=`](https://man7.org/linux/man-pages/man5/systemd.service.5.html) decides what happens when the program ends. The default is `no`.
+
+| How the program ended | `on-failure` | `always` |
+|---|---|---|
+| With an error status, or by a signal such as SIGKILL or SIGSEGV | Restart | Restart |
+| With status 0, or by SIGTERM, SIGINT, SIGHUP, or SIGPIPE | Stays down | Restart |
+| Because of `systemctl stop` | Stays down | Stays down |
+
+The manual recommends `on-failure` for long-running services. `always` fits a program that must never end, not even without an error. Neither of them repairs anything: a service that fails at every start only fails more often.
 
 ### Try This: Create a Service
 
 ```bash
-# Create a simple service
-sudo tee /etc/systemd/system/hello.service << 'EOF'
+sudo tee /etc/systemd/system/kubedojo-hello.service << 'EOF'
 [Unit]
 Description=Hello World Service
-After=network.target
 
 [Service]
-Type=simple
+Type=exec
 ExecStart=/bin/bash -c 'while true; do echo "Hello at $(date)"; sleep 10; done'
 Restart=always
+DynamicUser=yes
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# Reload systemd
+systemd-analyze verify /etc/systemd/system/kubedojo-hello.service
 sudo systemctl daemon-reload
+sudo systemctl start kubedojo-hello
+systemctl status kubedojo-hello --no-pager
+```
 
-# Start and check
-sudo systemctl start hello
-sudo systemctl status hello
+`DynamicUser=yes` gives the service a temporary user of its own, so it does not run as root. Now test the restart rule. Kill the processes of the service and compare the PID:
 
-# View logs
-journalctl -u hello -f
+```bash
+systemctl show kubedojo-hello -p MainPID,NRestarts
+sudo systemctl kill --signal=SIGKILL kubedojo-hello
+sleep 1
+systemctl show kubedojo-hello -p MainPID,NRestarts
+sudo journalctl -u kubedojo-hello -n 6 --no-pager
+```
 
-# Cleanup
-sudo systemctl stop hello
-sudo systemctl disable hello
-sudo rm /etc/systemd/system/hello.service
+The PID is new, `NRestarts` is 1, and the journal says why. With `sudo journalctl -u kubedojo-hello -f` you could follow the log live; end that with Ctrl+C.
+
+### Worked Example: Read a Failed Start
+
+Now break the service on purpose, to see what a failed start looks like. A **drop-in** is a small file that changes single lines of a unit and leaves the unit itself alone; `sudo systemctl edit NAME` creates one in an editor. This one gives the service a program that does not exist. `ExecStart=` is a list, so the empty line clears it first:
+
+```bash
+sudo mkdir -p /etc/systemd/system/kubedojo-hello.service.d
+printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/helo\n' |
+  sudo tee /etc/systemd/system/kubedojo-hello.service.d/typo.conf
+sudo systemctl daemon-reload
+sudo systemctl restart kubedojo-hello
+sleep 3
+sudo journalctl -u kubedojo-hello -n 40 --no-pager -o cat | grep -E 'helo|status=|repeated'
+systemctl show kubedojo-hello -p ActiveState,ExecMainStatus,NRestarts
+```
+
+Read the evidence in this order:
+
+1. **How did the process end?** The status is `203/EXEC`. [Statuses from 200 up](https://man7.org/linux/man-pages/man5/systemd.exec.5.html#PROCESS_EXIT_CODES) come from systemd itself: it could not prepare or execute the program. A lower status, such as `1/FAILURE`, comes from the program. So this one number tells you whether to read the unit file or the log of the application.
+2. **What does the first message say?** `Unable to locate executable '/usr/local/bin/helo': No such file or directory`. It names the cause.
+3. **What does the last message say?** `Start request repeated too quickly`. systemd tried to restart the service, failed each time, and gave up. This line describes a consequence. Many people see only this one, because it is at the end.
+
+Take the fault away. `reset-failed` clears the counter of the failed starts, which would otherwise still block the service for some seconds:
+
+```bash
+sudo rm /etc/systemd/system/kubedojo-hello.service.d/typo.conf
+sudo systemctl daemon-reload
+sudo systemctl reset-failed kubedojo-hello
+sudo systemctl start kubedojo-hello
+systemctl is-active kubedojo-hello
+```
+
+Finally, remove the service. If you are interrupted, run the block again: `rm -rf` does not mind if something is already gone.
+
+```bash
+sudo systemctl stop kubedojo-hello
+sudo rm -rf /etc/systemd/system/kubedojo-hello.service /etc/systemd/system/kubedojo-hello.service.d
 sudo systemctl daemon-reload
 ```
 
-This tiny service is intentionally simple because it demonstrates the full control loop. You create a unit, reload systemd's manager configuration, start the unit, inspect status, read logs from the journal, stop it, disable it, remove the file, and reload again. Forgetting `daemon-reload` is like changing a recipe after the kitchen has already started cooking from the old card; systemd will keep using the version it has loaded until you tell it to reread unit files.
-
 ## Bootloader and Rescue Workflows
 
-GRUB2 (GRand Unified Bootloader) is the first software that runs when a Linux system boots. It loads the kernel and initial ramdisk into memory, then the kernel starts user space and systemd becomes PID 1. Most process work happens after boot, but a broken kernel parameter, missing root filesystem, failed password recovery, or incorrect default target can prevent you from ever reaching a normal login prompt.
-
-You do not need to become a bootloader specialist to be effective, but you should know the handoff chain. Firmware starts the bootloader, the bootloader loads the kernel and initrd, the kernel mounts enough of the system to start user space, and systemd brings the machine toward a target. When a host cannot boot normally, your rescue choices are about changing that chain temporarily and then making the smallest permanent fix.
-
-The safest recovery mindset is to separate temporary boot changes from permanent configuration changes. Editing a GRUB menu entry for one boot is a controlled experiment; editing `/etc/default/grub` and regenerating configuration changes future boots. Similarly, entering `rescue.target` gives you a chance to repair a unit, filesystem, credential, or kernel parameter without pretending the host is healthy. Recovery is still engineering work, so preserve notes about exactly which parameter you changed and why.
+Everything so far assumed a running machine. If a machine does not finish its boot, you have no login and no `systemctl`. What you have is the bootloader, and with it you can change how the next boot runs.
 
 ### How the Boot Process Works
 
@@ -511,195 +603,204 @@ flowchart LR
     C --> D[systemd PID 1]
 ```
 
-### GRUB2 Configuration
+The firmware starts GRUB2. GRUB2 loads the kernel and the initial RAM disk, and hands the kernel a line of parameters. The kernel starts the first process, and systemd brings the machine to its default target. Module 1.1 describes these stages in detail.
 
-```bash
-# The main config file is generated — NEVER edit it directly
-# /boot/grub/grub.cfg (Debian/Ubuntu)
-# /boot/grub2/grub.cfg (RHEL/Rocky)
+Keep two kinds of change apart. A change in the GRUB menu applies to **one boot** and is gone afterwards. A change in the configuration applies to **every later boot**. Use the first kind to get in and to test, and the second kind only for the final repair.
 
-# Instead, edit the defaults file:
-sudo vi /etc/default/grub
-```
+### Permanent Parameters
 
-Key settings in `/etc/default/grub` define boot-menu timing, default entry selection, and kernel command-line parameters for future generated configurations.
+The file that GRUB reads is generated. Do not edit it, because the next kernel update writes it again. Edit the source and generate it:
+
+| Step | Ubuntu, Debian | RHEL 9 and relatives |
+|---|---|---|
+| Generated, do not edit | `/boot/grub/grub.cfg` | `/boot/grub2/grub.cfg` and the entries in `/boot/loader/entries` |
+| Change the parameters | Edit `/etc/default/grub` or a file in `/etc/default/grub.d/`, then run `sudo update-grub` | [`sudo grubby --update-kernel=ALL --args="NAME=VALUE"`](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_monitoring_and_updating_the_kernel/configuring-kernel-command-line-parameters_managing-monitoring-and-updating-the-kernel) |
+| Prove it after a reboot | `cat /proc/cmdline` | `cat /proc/cmdline` |
+
+The most important settings in `/etc/default/grub` are these:
 
 ```text
-# excerpt from /etc/default/grub
-GRUB_TIMEOUT=5                          # Seconds to wait at boot menu
-GRUB_DEFAULT=0                          # Boot first entry by default
-GRUB_CMDLINE_LINUX_DEFAULT="quiet"      # Kernel params for default entry
-GRUB_CMDLINE_LINUX=""                   # Kernel params for ALL entries
-GRUB_DISABLE_RECOVERY="false"           # Show recovery mode entries
+# Entry to boot by default; 0 is the first one
+GRUB_DEFAULT=0
+# Seconds to wait at the menu
+GRUB_TIMEOUT=5
+# Parameters for the normal entries
+GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+# Parameters for all entries, recovery included
+GRUB_CMDLINE_LINUX=""
 ```
 
-The generated GRUB configuration is not the place for routine edits because package updates and regeneration commands can overwrite it. The safer workflow is to edit defaults, regenerate the configuration, and keep a rollback path in mind. That discipline mirrors systemd work: edit the source of truth, ask the manager or generator to reload, then verify the runtime behavior rather than assuming a file edit changed the active system.
-
-### Regenerating GRUB Config
+On Ubuntu, files in `/etc/default/grub.d/` are read after `/etc/default/grub` and win. Cloud images use this. If your change has no effect, look there. On your practice machine:
 
 ```bash
-# After editing /etc/default/grub, regenerate the config:
-sudo update-grub                        # Debian/Ubuntu
-sudo grub2-mkconfig -o /boot/grub2/grub.cfg   # RHEL/Rocky
-
-# Install GRUB to a disk (e.g., after replacing boot disk)
-sudo grub-install /dev/sda              # Debian/Ubuntu (BIOS)
-sudo grub2-install /dev/sda             # RHEL/Rocky (BIOS)
+grep -v '^#' /etc/default/grub | grep .
+grep -hv '^#' /etc/default/grub.d/*.cfg | grep .
+sudo update-grub
+sudo grep -m 1 -E '^[[:space:]]+linux' /boot/grub/grub.cfg
 ```
 
-GRUB commands differ across distribution families, so the safest production habit is to confirm the host family before copying a command from memory. The concept is stable even when the command names differ: update the generated bootloader configuration after changing defaults, and install the bootloader to the correct disk only when you are repairing or replacing boot media. Installing to the wrong disk can turn a recoverable boot issue into a longer outage.
+The last line shows the parameters that the next boot will use. `grub-install` is another command: it writes the bootloader itself to a disk. You need it after you replaced a boot disk, not after a change of parameters, and with the wrong disk name it does damage.
 
-### Editing Kernel Parameters at Boot
+### Editing Kernel Parameters for One Boot
 
-Sometimes you need to change kernel parameters at boot time - for example, to boot into single-user mode or troubleshoot a broken system:
+1. Open the console of the machine: a screen, or the serial or graphical console of the virtual machine. SSH does not work at this stage.
+2. Reboot. Hold **Shift** (BIOS) or press **Esc** (UEFI) until the GRUB menu appears.
+3. Select the entry and press **e**.
+4. Go to the line that starts with `linux` and add your parameter at its end.
+5. Press **Ctrl+X** or **F10** to boot.
 
-1. Reboot the system and hold **Shift** (BIOS) or press **Esc** (UEFI) to show the GRUB menu
-2. Select the kernel entry and press **e** to edit
-3. Find the line starting with `linux` and append parameters at the end:
-   - `single` or `1` - Boot into single-user/rescue mode
-   - `systemd.unit=rescue.target` - systemd rescue mode
-   - `systemd.unit=emergency.target` - Emergency shell (minimal)
-   - `rd.break` - Break into initramfs before root is mounted (for password reset)
-4. Press **Ctrl+X** or **F10** to boot with the modified parameters
+Which parameter you add depends on how much of the system still works:
 
-Temporary boot edits are powerful because they let you change the next boot without committing to a permanent configuration. `systemd.unit=rescue.target` gives you a controlled rescue environment with more of the system available, while `emergency.target` is smaller and useful when normal dependencies are broken. `rd.break` interrupts the boot inside the initramfs, before the real root filesystem is fully mounted, which is why it is useful for root password recovery on some distributions.
+| Parameter | What you get | Root filesystem | Use it when |
+|---|---|---|---|
+| `systemd.unit=rescue.target` or `single` | systemd, all local mounts, a few base services, and a root shell | Mounted read-write | A service or a setting breaks the normal boot |
+| `systemd.unit=emergency.target` | systemd and a root shell, no other mounts or services | Mounted; possibly read-only | A mount or a base service is broken |
+| `init=/bin/bash` | Only a shell, as PID 1 in place of systemd | Mounted read-only | You cannot get past systemd's password prompt, or systemd itself is broken |
+| `rd.break` | A shell in an `initramfs` built by **dracut** | At `/sysroot`, read-only | RHEL, Fedora, Ubuntu 26.04: you must act before the real system starts |
+| `break=bottom` | A shell in an `initramfs` built by **initramfs-tools** | At `/root`, read-only | The same on Debian and Ubuntu 24.04 |
 
-### Rescue Mode and Password Recovery
+The last two names do not work everywhere, and nothing tells you. In a test with virtual machines, Ubuntu 24.04 ignored `rd.break` and booted normally, and Ubuntu 26.04 ignored `break=bottom`. The `initramfs` program of the machine has to know the word.
 
-```bash
-# RHEL/Rocky-specific flow: If you've lost the root password:
-# 1. Boot with rd.break (edit GRUB line as above)
-# 2. At the initramfs prompt:
+Rescue and emergency mode ask for the root password if root has one. On Ubuntu the root account is locked by default. There, both modes only ask you to press Enter, and open a root shell without a password. This also shows what the console is worth: whoever can edit the boot parameters controls the machine, unless GRUB has a password and the disk is encrypted.
+
+### Repair a Wrong Line in /etc/fstab
+
+A typical reason for an unplanned emergency mode is a line in `/etc/fstab` that names a disk that does not exist. systemd waits for the disk, gives up after 90 seconds, and starts `emergency.target` by itself, because a local filesystem is required unless its line contains `nofail`:
+
+```text
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Press Enter for maintenance
+(or press Control-D to continue):
+```
+
+At the shell, find the mount, correct its line, check the file, and reboot. Do not rely on `systemctl --failed` here. In the test it printed nothing: the mount never ran, because it waited for a disk, and so systemd counts it as a failed dependency and not as a failed unit. The journal has the sentence that you need:
+
+```text
+journalctl -b --no-pager | grep -E 'Timed out|Dependency failed'
+mount -o remount,rw /
+nano /etc/fstab
+findmnt --verify
+systemctl reboot
+```
+
+`findmnt --verify` checks every line of `/etc/fstab` without mounting anything. Use it also **before** a reboot, whenever you have changed that file.
+
+### Reset a Lost Root Password
+
+The flow for RHEL 9 and its relatives uses `rd.break`, as [Red Hat describes it](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings):
+
+```text
 mount -o remount,rw /sysroot
 chroot /sysroot
 passwd root
-touch /.autorelabel    # Required on SELinux systems
+touch /.autorelabel
 exit
-reboot
+exit
 ```
 
-The SELinux relabel step is not optional on systems that enforce SELinux labels. Changing the root password from an initramfs context can leave labels inconsistent, and `touch /.autorelabel` asks the system to relabel on the next boot. The operation may take time, but skipping it can leave you with a password that changed and a system that still fails in confusing ways because security context metadata no longer matches expectations.
+`chroot` makes the real system the root directory, so that `passwd` changes the right file. The file `/.autorelabel` asks SELinux to write its labels again at the next boot. Without it, the changed password file can have a wrong label, and then the login still fails. The first `exit` leaves the `chroot`, and the second one continues the boot. This flow was tested on Ubuntu 26.04, which uses dracut but not SELinux, so without the `touch` line. It was not run on RHEL.
 
-On Debian-family hosts (including Ubuntu Server 24.04), password recovery usually follows the GRUB `systemd.unit=rescue.target` workflow when the filesystem layout and boot process are in a recoverable state; use that path when recovery mode is available and you do not need initramfs-level editing.
-
-Exam tip: the LFCS may ask you to change default kernel parameters or recover a system with a lost root password, but the production value is broader. Any time a host fails before normal services start, the boot chain gives you a structured way to ask where control stopped: firmware, bootloader, kernel, initrd, systemd target, or a specific unit dependency.
+On Ubuntu, rescue mode is enough: boot with `systemd.unit=rescue.target`, press Enter, and run `passwd NAME` for the account.
 
 ## Viewing and Diagnosing Processes
 
-While basic process inspection commands were introduced during lifecycle exploration, this section synthesizes the advanced triage toolset for incident investigation. `ps`, `top`, and `htop` answer different versions of the same question. `ps` gives you a point-in-time snapshot that is excellent for scripts, sorting, and exact formatting. `top` gives you a live view of changing CPU, memory, load, and process state. `htop` adds a friendlier interactive interface, tree view, filters, and signal sending, which makes it useful during exploratory diagnosis on a host you can access directly.
+`ps`, `top`, and `htop` read the same data from `/proc` and answer different questions. `ps` takes one snapshot, which you can sort, filter, and save. `top` shows how things change. `htop` adds a tree, search, and filters for interactive work.
 
-The trap is to treat these tools as dashboards instead of evidence collectors. A high CPU process, a high RSS process, a process in `D` state, and a growing process count all lead to different hypotheses. Your job is to connect the tool output back to the lifecycle and ownership model: what started the process, what state is it in, what resources does it hold, what supervisor will restart it, and what logs record its last transition?
+The tools show symptoms. To get to a cause, connect what you see with the rest of this module: which state is the process in, who is its parent, which unit owns it, and what does the log of that unit say?
 
 ### ps Command
 
 ```bash
-# Standard snapshot
-ps aux
+# The processes with the most memory, with their parents and states
+ps -eo pid,ppid,user,%cpu,%mem,rss,stat,cmd --sort=-%mem | head
 
-# Custom format
-ps -eo pid,ppid,user,%cpu,%mem,stat,cmd --sort=-%mem | head
+# The end of the process tree; the kernel threads come first
+ps axf | tail -n 30
 
-# Process tree
-ps auxf
+# By exact name, with the command line
+pgrep -a -x systemd-journal
 
-# For specific user
-ps -u nginx
-
-# Find specific process
-ps aux | grep nginx
-pgrep -a nginx
+# The unit that a process belongs to
+ps -o pid,unit,cmd -p "$(pgrep -x systemd-journal)"
 ```
 
-Custom `ps` formats are worth learning because they reduce noise during incidents. `pid`, `ppid`, `stat`, and `cmd` explain identity and state; `%cpu`, `%mem`, `rss`, and elapsed time explain resource symptoms; and sorting lets you turn a crowded host into a ranked investigation. `pgrep -a` is often cleaner than `ps aux | grep name` because it avoids matching the grep command itself and shows full command lines for matching processes.
+The last command is the shortest way from a PID to its owner. `ps aux | grep NAME` works too, but it also finds the `grep` itself.
 
 ### Understanding ps Output
 
-```
-USER   PID  %CPU %MEM    VSZ   RSS TTY   STAT START   TIME COMMAND
-root     1   0.0  0.1 171584 13324 ?     Ss   Dec01   0:15 /sbin/init
-nginx  100   0.5  2.0 500000 40000 ?     S    Dec01   1:30 nginx: worker
+These two lines are an illustration with invented values:
+
+```text
+USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root         1  0.0  0.6  22404 13324 ?        Ss   Dec01   0:15 /sbin/init
+www-data   100  0.5  2.0 500000 40000 ?        S    Dec01  98:30 nginx: worker process
 ```
 
 | Column | Meaning |
 |--------|---------|
-| VSZ | Virtual memory size (includes shared libs) |
-| RSS | Resident Set Size (actual memory used) |
-| TTY | Terminal (? = daemon) |
-| STAT | Process state |
-| TIME | CPU time consumed |
+| %CPU | CPU time divided by the time the process has existed, so an average over its life |
+| VSZ | Address space in KiB, including parts that are not in memory |
+| RSS | Memory that is in RAM now, in KiB; shared pages count for every process that uses them |
+| TTY | Terminal; `?` means none, as for a service |
+| STAT | Process state and flags |
+| TIME | CPU time used so far |
 
-VSZ and RSS are often misunderstood. VSZ includes virtual address space that may not be physically resident, including shared libraries and mapped regions, while RSS is closer to the memory currently resident in RAM for that process. Even RSS needs context because shared pages can be counted in multiple processes. For practical triage, look for changes over time, compare similar workers, and confirm whether cgroups or service resource limits explain the observed behavior.
+A large VSZ alone is not a problem. Do not add up the RSS of many processes either, because shared pages would be counted several times. For the memory of a whole service, ask its cgroup: `systemctl status` prints a `Memory:` line for the unit.
 
 ### top and htop
 
+`top` runs until you press `q`. For a script or a ticket, let it print one screen and end:
+
 ```bash
-# Basic top
-top
-
-# Sort by memory
-top -o %MEM
-
-# For specific user
-top -u nginx
-
-# Interactive htop (recommended)
-htop
+top -b -n 1 -o %MEM | head -n 15
 ```
 
-### Inside htop
+`htop` is a separate package on some systems. Start it with `htop` and leave it with `q`.
 
-```
+```text
   1  [||||||||                    32.0%]   Tasks: 143, 412 thr; 2 running
   2  [||                           4.0%]   Load average: 0.52 0.58 0.59
   Mem[|||||||||||||||      1.21G/7.77G]   Uptime: 15 days, 02:14:37
   Swp[                         0K/0K]
 
     PID USER      PRI  NI  VIRT   RES   SHR S CPU% MEM%   TIME+  Command
-   1234 nginx      20   0  500M   40M  8192 S  0.5  2.0  1:30.00 nginx: worker
+   1234 www-data   20   0  500M   40M  8192 S  0.5  2.0  1:30.00 nginx: worker process
 ```
 
-Key htop shortcuts:
-- `F5` - Tree view
-- `F6` - Sort by column
-- `F9` - Send signal (kill)
-- `k` - Kill process
-- `u` - Filter by user
-- `/` - Search
+Useful keys are `F5` for the tree, `F6` for the sort column, `/` to search, `u` to filter by user, and `F9` to send a signal.
 
-The htop screen compresses several diagnostic threads into one view. Load average tells you how much runnable or uninterruptible work exists relative to CPU capacity, task and thread counts hint at fan-out or leaks, memory and swap show pressure, and each process line gives you state plus resource use. If a host has low CPU but high load, look for `D` state tasks; if memory is rising while process count is stable, inspect RSS growth and open files; if process count is rising, inspect parent PIDs and service restart loops.
+The **load average** counts processes that [run, want to run, or wait in state `D`](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html). High load with idle CPUs therefore points to storage and not to computing. Compare the number with the number of CPUs that `nproc` prints.
 
-For service-backed processes, pair process tools with `systemctl status` and `journalctl`. `ps` may show you a command line, but systemd status shows the unit state, main PID, recent logs, cgroup membership, exit status, and restart count. The journal gives the surrounding timeline: configuration reloads, permission errors, failed exec paths, dependency failures, and the final messages emitted before the process exited.
-
-For container-backed processes, pair host process tools with runtime or Kubernetes views. A host `ps` command may show runtime shims, pause processes, or containerized workloads depending on namespace visibility, while `k describe pod` and `k logs` explain what the kubelet and controller observed. The two views are not competitors. The Linux view tells you what the kernel is doing, and the Kubernetes view tells you what the orchestration layer believes should happen next.
+For a container, combine two views. The host shows what the kernel does with the process. `kubectl describe pod` and `kubectl logs` show what the platform wants to do with it.
 
 ## Patterns & Anti-Patterns
 
-Process and service work becomes much easier when you use repeatable patterns instead of one-off commands. The best patterns keep ownership clear, preserve evidence, and make restart behavior explicit. The worst anti-patterns optimize for making a symptom disappear quickly while increasing the chance that the same failure returns under worse conditions.
-
-| Pattern | When to Use | Why It Works | Scaling Consideration |
-|---------|-------------|--------------|-----------------------|
-| Inspect the parent chain before acting | A process is unexpected, duplicated, or hard to stop | The PPID and tree reveal whether the owner is a shell, systemd, a runtime shim, or another supervisor | Automate snapshots with `ps -eo pid,ppid,stat,cmd` during incident capture |
-| Prefer graceful signal escalation | Stopping databases, workers, web servers, and queues | `SIGTERM` preserves cleanup paths before `SIGKILL` is considered | Tune grace periods to workload behavior, not to impatience |
-| Put long-running workloads under systemd | A process must survive logout, boot, and transient failure | Units provide dependencies, restart policy, logs, identity, and resource controls | Use templates and hardening defaults for fleets |
-| Use cgroup-aware service limits | A service can consume too much CPU, memory, or process count | systemd resource controls constrain the unit instead of relying on manual cleanup | Align host limits with container and application limits |
+| Pattern | When to Use | Why It Works | Its Cost |
+|---------|-------------|--------------|----------|
+| Find the owner before you act | A process is unexpected or hard to stop | The parent and the unit tell you who will restart it | One more minute during an incident |
+| Ask first, then use force | Databases, queues, web servers | SIGTERM lets the program finish its own work | You need a time limit that fits the program |
+| Put long-running programs under systemd | A program must survive logout, crash, and reboot | Order, restart rule, user, and logs are written down | You have to maintain a unit file |
+| Set a limit for each service, with [`MemoryMax=` and `TasksMax=`](https://man7.org/linux/man-pages/man5/systemd.resource-control.5.html) | One service can take all memory or processes | The cgroup limits the unit and spares the rest of the host | A limit that is too low ends a healthy service |
 
 | Anti-Pattern | Why Teams Fall Into It | Better Alternative |
 |--------------|------------------------|--------------------|
-| Starting production daemons with `nohup` | It is quick during debugging and seems to survive logout | Promote the command into a systemd unit with logs and restart policy |
-| Killing by process name during incidents | The name is visible while ownership is not | Confirm PID, PPID, cgroup, and unit before sending signals |
-| Treating zombies as CPU leaks | Zombie rows look alarming in process lists | Fix or restart the parent that failed to call `wait()` |
-| Adding sleeps to boot scripts | Races are hard to model under time pressure | Express dependencies and readiness with systemd ordering and service types |
+| Starting production daemons with `nohup` | It is quick and survives the logout | Write a unit with a restart rule |
+| Killing by name | The name is visible, the owner is not | Check PID, parent, and unit first |
+| `Restart=always` without looking at the log | The service looks alive most of the time | Read `NRestarts` and the journal, then fix the cause |
+| `sleep 30` in a start script | The race disappears on the author's machine | Use `After=` and a `Type=` that reports the real end of the start |
 
-A good process-management pattern also makes handoff easier. When another engineer joins the incident, "I sent SIGTERM to PID 1234 after confirming it belonged to `web.service`, saw it enter stop-sigterm, collected `journalctl -u web -n 80`, and then systemd restarted it because of `Restart=on-failure`" is a useful timeline. "I killed nginx and it came back" is a symptom with most of the evidence removed.
+The last one deserves a second look. A `sleep` makes every boot slower, and on a day when the disk is slow, 30 seconds are too short. A dependency waits exactly as long as needed.
 
 ## Decision Framework
 
-Use the following framework when a process or service behaves badly. Start by deciding whether the problem is an individual process symptom, a service-manager symptom, or a boot-time symptom. Then choose the tool that can observe the layer that owns the state, because lower-level commands can show that a process exists while higher-level commands explain why it exists and what will happen next.
+First decide which layer owns the symptom: the boot, a service, or a single process. Then use the tool that sees that layer.
 
 ```mermaid
 flowchart TD
     A[Symptom observed] --> B{Can the host boot normally?}
-    B -- No --> C[Use GRUB2 parameters, rescue.target, emergency.target, or rd.break]
+    B -- No --> C[Change the kernel parameters for one boot and get a shell at the stage that still works]
     B -- Yes --> D{Is the workload managed by systemd?}
     D -- Yes --> E[Inspect systemctl status, journalctl, dependencies, and unit file]
     D -- No --> F[Inspect ps, pstree, top, htop, PPID, process groups, and signals]
@@ -711,365 +812,657 @@ flowchart TD
 
 | Situation | First Question | Primary Tool | Safer Action |
 |-----------|----------------|--------------|--------------|
-| Process is consuming CPU | Is it expected work or a runaway loop? | `top`, `ps -eo`, application logs | Capture stack/log evidence before terminating |
-| Process is in `D` state | What I/O path is blocked? | `ps`, storage logs, kernel logs | Fix storage or reboot if recovery is impossible |
-| Service starts manually but not after reboot | Is it enabled for a target? | `systemctl is-enabled`, unit `[Install]` | Enable the unit and verify target relationship |
-| Pod takes 30 seconds to stop | Does PID 1 handle `SIGTERM`? | `k logs`, app signal handler, pod spec | Add signal handling or an init process, then retest |
-| Host cannot reach multi-user boot | Which boot stage failed? | GRUB edit, rescue target, journal after boot | Boot temporarily, repair config, regenerate if needed |
+| A process uses much CPU | Is this expected work? | `top`, then the log of the unit | Save a snapshot before you stop it |
+| A process stays in `D` | Which storage does it wait for? | `ps`, `sudo dmesg` | Repair the storage; plan a reboot if it does not return |
+| A service runs, but not after a reboot | Is it enabled? | `systemctl is-enabled` | `enable`, and check the `[Install]` section |
+| A service restarts again and again | How does it end? | `systemctl show -p NRestarts,ExecMainStatus`, `journalctl -u` | Stop it, fix the cause, start it |
+| A Pod needs 30 seconds to stop | Does PID 1 handle SIGTERM? | Image entry point, application log | Add a handler or an init process |
+| The host does not finish booting | Which stage was the last to work? | Console messages | Change one boot, repair, then reboot normally |
 
-This framework deliberately avoids a universal "restart first" rule. Restarts are valid when you understand ownership and blast radius, but they are a poor substitute for diagnosis when the failure may be caused by storage, dependency order, missing permissions, signal handling, or a bootloader setting. The more critical the system, the more important it is to collect state before you change it.
+A restart is a valid action when you know the owner and the effect. It is a poor diagnosis, because it removes the state that you wanted to examine.
 
 ## Did You Know?
 
-- **Process ID 1 is special** - It is the init system on a full Linux host, usually systemd, and it is the ancestor that adopts orphaned user processes. If PID 1 exits on a normal host, the kernel has no user-space init to return to and the machine cannot continue normally.
-- **Linux can have over 4 million PIDs** - The maximum PID is controlled by `/proc/sys/kernel/pid_max`, and common values include 32768 and 4194304 depending on system age and architecture. PID exhaustion prevents new processes from starting even when CPU and memory are available.
-- **Fork bombs are simple but devastating** - The classic `:(){ :|:& };:` recursively creates processes until limits stop it or the host becomes unusable. Per-user process limits, cgroup limits, and careful shell access policies exist partly to reduce that risk.
-- **Zombie processes do not consume CPU or normal memory** - They are process table entries waiting for a parent to collect exit status. The danger is not CPU burn; the danger is PID-table pressure and evidence that the parent process is broken.
+- **systemd stops trying after a while.** A unit that is started more than five times within ten seconds is refused with `start-limit-hit`. A service with `Restart=always` and a slow crash never reaches [this limit](https://man7.org/linux/man-pages/man5/systemd.unit.5.html) and can restart forever.
+- **PIDs are used again.** The kernel counts up to `/proc/sys/kernel/pid_max` and then starts from the beginning. A PID that you wrote down an hour ago can belong to another process now, so check the name before you send a signal. `systemctl kill` avoids the problem, because it signals a unit and not a number.
+- **Some processes cannot be stopped, on purpose.** Kernel threads, the names in square brackets in `ps`, ignore signals from users. They are part of the kernel and have no program file.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Using `kill -9` first | It appears decisive and hides the waiting period that graceful shutdown requires | Send `SIGTERM`, inspect state and logs, then use `SIGKILL` only when evidence justifies it |
-| Ignoring zombies because CPU looks normal | Zombies do not burn CPU, so dashboards may look healthy | Find the parent with `ps -o pid,ppid,stat,cmd`, then fix or restart the parent process |
-| Not handling SIGTERM in containers | Local testing often runs under a shell that masks PID 1 behavior | Add signal handlers, forward signals to children, or use a minimal init process |
-| Running services as root by default | It avoids permission work during setup but increases blast radius | Create dedicated users and use `User=`, `Group=`, and systemd hardening options |
-| Forgetting `daemon-reload` after unit edits | The file changed on disk but systemd is still using its loaded manager state | Run `sudo systemctl daemon-reload`, then restart or reload the affected unit |
-| Confusing `start` with `enable` | Runtime state and boot-time target relationships look similar at first | Use `start` for now, `enable` for boot, and `is-enabled` to verify persistence |
-| Treating `D` state as a normal kill problem | `SIGKILL` sounds absolute, but the process is blocked inside the kernel | Investigate storage, network filesystems, or drivers, and plan a controlled reboot if needed |
+| Using `kill -9` first | It looks decisive | Send SIGTERM, check the state and the log, then decide |
+| Sending SIGKILL to zombies | They look like stuck processes | Find the parent with `ps -o ppid`, and repair or restart it |
+| Writing a comment behind a value in a unit file | Most other files allow it | Put the comment on its own line, and run `systemd-analyze verify` |
+| Forgetting `daemon-reload` | The file changed, but systemd still uses the old version | Run `sudo systemctl daemon-reload`, then restart the unit |
+| Confusing `start` with `enable` | Both seem to "switch it on" | `start` is for now, `enable` is for the next boot, `enable --now` is for both |
+| Using `Requires=` without `After=` | The names suggest an order | Add `After=`; without it, both units start together |
+| Running a service as root | It avoids permission errors | Use `User=` or `DynamicUser=yes`, and name the directories it may write |
+| Starting an application through a shell in a container | The shell form is shorter to write | Start the program directly, or with `exec`, so that it receives SIGTERM |
 
 ## Quiz
 
 <details>
-<summary>Your team sees high PID usage, normal CPU, and hundreds of <code>Z</code> state entries. What do you diagnose first?</summary>
+<summary>A server has free memory and idle CPUs, but nobody can start a new process: <code>fork: Resource temporarily unavailable</code>. <code>ps</code> shows 30,000 entries, nearly all in state <code>Z</code> and with the same parent, the main process of <code>importer.service</code>. The person on call restarts that service, and all is well. Three days later it happens again. Evaluate the restart, and say what else you would change.</summary>
 
-The first suspect is a parent process that is failing to reap terminated children with `wait()`. The zombies themselves are not consuming CPU, so killing them is not the fix; they are already dead from an execution perspective. Use `ps -eo pid,ppid,stat,cmd` or `pstree -p` to identify the parent, then inspect or restart that parent under the correct supervisor. This tests whether you can connect process state to parent-child lifecycle rather than chasing a misleading resource graph.
+The restart was the right first step. The zombies are dead already, and only their parent can remove them. When the parent ended, PID 1 adopted them, collected their exit statuses, and the places in the process table were free again. But the restart removed the symptom and not the cause: the importer starts children and does not call `wait()`, so the table fills again. The lasting repair is in its code. Until then, `TasksMax=` for the unit limits the damage: the importer reaches its own limit and fails alone, while the rest of the server keeps working. A timer that restarts the service every night would also hide the fault, and nobody would repair it.
 </details>
 
 <details>
-<summary>A database ignores <code>SIGTERM</code> for 10 seconds during maintenance. What evidence should you collect before escalating?</summary>
+<summary>A machine with 8 CPUs has a load average of 41 and answers slowly. <code>top</code> shows 94% idle. The team wants to order a machine with 32 CPUs. Which evidence do you collect first, and what do you expect to find?</summary>
 
-Check the process state, recent logs, open I/O symptoms, and whether the process belongs to a systemd unit or a container runtime. If the state is `D`, `SIGKILL` may not remove it because the process is blocked in an uninterruptible kernel path, so storage or filesystem evidence matters more than stronger signals. If it is sleeping or running normally, graceful shutdown may simply need more time or may be stuck in application cleanup. The reasoning matters because escalation can trade a controlled stop for data loss.
+The load average counts processes in state `D` as well as those that want a CPU. With idle CPUs, the 41 cannot be processes that compute, so look for those that wait: `ps -eo state,pid,wchan:30,unit,cmd | grep '^D'`. Expect about 40 of them, probably from one unit or with the same wait function, which leads you to a disk or a network filesystem. `sudo dmesg` can confirm it with storage errors. More CPUs would only be idle as well. If you find no process in `D`, the theory is wrong; the load average may then describe a peak that is already over.
 </details>
 
 <details>
-<summary>A new <code>web-app.service</code> starts manually but is absent after reboot. Which systemd concept explains the failure?</summary>
+<summary>During maintenance you stop a database with SIGTERM. After 10 seconds it still runs. In one case <code>ps</code> shows state <code>S</code> and the log says "checkpoint starting". In another case it shows state <code>D</code> and the log is silent. How do you proceed in each case?</summary>
 
-The service was probably started but not enabled. `systemctl start web-app` changes the current runtime state, while `systemctl enable web-app` creates the target relationship that starts it during boot. Inspect `systemctl is-enabled web-app` and the unit's `[Install]` section, especially `WantedBy=multi-user.target`. This distinguishes immediate process management from persistent boot configuration.
+In the first case the database is doing its shutdown work. Wait, and follow the log; SIGKILL would throw that work away and make the next start slower. In the second case the process waits inside the kernel for storage. SIGKILL would not take effect before that wait ends, so look at the storage: the kernel log, the disk, or the network filesystem. The same symptom, "it does not stop", needs two different actions, and the state plus the log tells you which one.
 </details>
 
 <details>
-<summary>A container in Kubernetes 1.35+ always takes the full grace period to stop after <code>k delete pod</code>. What Linux behavior is likely missing?</summary>
+<summary>You installed <code>web-app.service</code> and started it with <code>systemctl start</code>. It ran for three weeks. After last night's reboot it is gone, and <code>systemctl status web-app</code> says <code>inactive (dead)</code> without any error. What is wrong, and how do you prove it?</summary>
 
-The process running as PID 1 inside the container is likely not handling `SIGTERM` or not forwarding it to child processes. Kubernetes asks the workload to stop gracefully first, waits for the grace period, and then uses a forceful stop if the process is still alive. The fix is to implement signal handling, ensure children are reaped, or use a lightweight init process when the application launches child processes. This connects pod termination behavior to ordinary Linux signal and PID namespace mechanics.
+Nobody enabled the service. `start` changes only the current state, so nothing pulls the unit in at boot, and a unit that was never started leaves no error. `systemctl is-enabled web-app` prints `disabled`, which proves it. `sudo systemctl enable --now web-app` repairs both. If `enable` complains that the unit has no installation config, the `[Install]` section with `WantedBy=multi-user.target` is missing.
 </details>
 
 <details>
-<summary>A service unit uses <code>Type=simple</code> for a boot-time schema initialization script, and dependent services fail randomly. What would you change?</summary>
+<summary>An image starts its program with <code>CMD ["sh", "-c", "/app/server; echo stopped"]</code>. Each Pod takes 30 seconds to stop, although the developers show that the server handles SIGTERM correctly. Where is the signal lost? Name two repairs.</summary>
 
-A script that must finish before other units proceed should normally use `Type=oneshot`, with dependent services ordered after it and requiring or wanting it according to failure policy. `Type=simple` marks the unit as started when the process launches, not when the initialization work has completed. That can let dependents race ahead and fail against a half-prepared database. The fix is to model the work as a completion-based unit and express dependencies in systemd rather than adding sleeps.
+PID 1 in the container is the shell, not the server. The runtime sends SIGTERM to PID 1. The shell has no handler, so the kernel discards the signal, and a shell does not pass signals on to its children in any case. After the grace period, SIGKILL ends everything. One repair is to start the server directly as PID 1, `CMD ["/app/server"]`, or with `exec` in the shell command. The other is an init process as PID 1 that forwards signals. A longer grace period only makes the wait longer.
 </details>
 
 <details>
-<summary>During boot recovery, the host cannot reach normal multi-user mode. How do you evaluate whether to use <code>rescue.target</code>, <code>emergency.target</code>, or <code>rd.break</code>?</summary>
+<summary>A unit file contains the line <code>Restart=on-failure    # come back after a crash</code>. The service crashed yesterday and did not come back. The unit file looks right to three people. What happened, and which command would have found it before the crash?</summary>
 
-Choose based on how early the boot chain appears to fail and how much of the system you need. `rescue.target` gives a more complete single-user environment, while `emergency.target` is smaller and useful when normal dependencies are broken. `rd.break` stops in the initramfs before the real root is fully mounted, which is appropriate for some password recovery and early root filesystem repairs. The reasoning is to interrupt the boot at the layer where the failure can still be corrected safely.
+systemd has no comments behind a value. It read the whole rest of the line as the value of `Restart=`, could not parse it, and ignored the line, so the default `no` applied. `systemd-analyze verify` on the file reports `Failed to parse`, and the same warning is in the journal from the moment of the last `daemon-reload`. `systemctl show -p Restart UNIT` prints the value that is really in use, which is the better thing to check than the text of the file.
 </details>
 
 <details>
-<summary>A process tree shows <code>nginx</code> below <code>containerd-shim</code>, but an engineer tries <code>systemctl restart nginx</code>. Why is that the wrong owner?</summary>
+<summary><code>web.service</code> needs a database and is faster with a cache. Its unit says <code>Requires=db.service cache.service</code> and <code>After=db.service cache.service</code>. An operator stops the cache for an update, and the website goes down with it, although it could run without a cache. Explain this, and correct the unit.</summary>
 
-The process tree indicates that the container runtime, not a host-level `nginx.service`, launched and owns that process. A host `systemctl restart nginx` would affect a systemd unit with that name if one exists, but it would not necessarily restart the containerized workload. You should inspect the container, pod, runtime, or Kubernetes controller that owns the workload, then use `k logs`, `k describe`, or the relevant deployment operation. This answer tests whether you can use parentage to find the real control plane.
+`Requires=` does more than start another unit. If a required unit is stopped, systemd stops the units that require it, so stopping the cache stopped the website. The cache is not a need but a wish, and `Wants=` expresses that: systemd starts the cache too, and the website keeps running without it. The correct lines are `Requires=db.service`, `Wants=cache.service`, and `After=db.service cache.service`. The order stays for both, because the website should find the cache if it is there.
+</details>
+
+<details>
+<summary>On a Kubernetes node, <code>pstree</code> shows <code>nginx</code> below <code>containerd-shim</code>. An engineer runs <code>systemctl restart nginx</code>, gets no error, and the problem stays. What did the command restart, and how do you find the real owner?</summary>
+
+It restarted a different nginx: a package on the host that has a unit with that name. The process with the problem belongs to a container. Its parent shows that, and so does `ps -o pid,unit,cmd -p PID`, which prints the systemd unit that contains the process. Find the Pod with `kubectl get pods -A -o wide` for that node, and act on the Pod or its Deployment. The missing error message is the trap here: the command worked, but on the wrong target.
+</details>
+
+<details>
+<summary>An engineer adds a kernel parameter to the <code>linux</code> line in <code>/boot/grub/grub.cfg</code> on an Ubuntu server and reboots. <code>cat /proc/cmdline</code> shows the parameter. Two weeks later a kernel update is installed, and after the next reboot the parameter is gone. Evaluate what the first check proved, and describe the workflow that lasts.</summary>
+
+The first check proved that the kernel received the parameter in that boot, and nothing about later boots. `grub.cfg` is generated, and the kernel update generated it again from `/etc/default/grub`, which never contained the parameter. The lasting workflow is to test the parameter for one boot in the GRUB menu, then to write it into `/etc/default/grub` or a file in `/etc/default/grub.d/`, to run `sudo update-grub`, and to compare the `linux` line in `grub.cfg` before the reboot. After the reboot, `/proc/cmdline` is the right check again, and this time the next update keeps the change.
 </details>
 
 ## Hands-On Exercise
 
-### Process Management Deep Dive
+A colleague leaves the company and hands you a practice server. Some programs run and nobody knows why, some services do not start, and the notes are thin. In six tasks you find out who owns what, repair it, and prove the repair.
 
-**Objective**: Master process viewing, signal handling, systemd management, and boot-recovery reasoning on a Linux system where you can safely run commands.
+Try each task before you open a hint. For every repair, write down the evidence that led you to it.
 
-**Environment**: Any Linux system with systemd. Use a VM, WSL distribution with systemd enabled, or a disposable lab machine rather than a production host.
-
-**Environment honesty**: Privileged unit-file writes (`sudo tee`, `sudo systemctl`) and this hands-on lab were written for the Ubuntu Killercoda scenario `linux-1.2-processes-systemd`, or a disposable Linux host where systemd is PID 1 and you have `sudo`. A Kubernetes cluster is not required; the `k` alias in the outcomes is a later-transfer convention, not a lab dependency. WSL counts only when systemd is actually enabled; a macOS checkout cannot run these units. Do not create `hello.service` or `broken-web.service` on a production host or on a shared workstation you do not own. The GRUB2, `update-grub`, `grub-install`, and rescue-target commands in the bootloader section are recovery reference, not this lab: they change boot media and must not be run on Killercoda or any host you cannot rebuild.
-
-This lab starts with observation before modification because that is the habit you need in real operations. You will first identify your own shell and process tree, then send reversible signals to a harmless background process, create a short-lived zombie for learning, inspect service state through systemd, and finally repair an intentionally broken unit. Keep notes on which command answers identity, state, ownership, logs, and persistence.
-
-#### Part 1: Process Exploration
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo`, where `ps -p 1 -o comm=` prints `systemd`. Do not use a shared or production machine: the exercise creates six services in `/etc/systemd/system`. If your virtualization offers snapshots, take one now: going back to it is the complete reset.
 
 ```bash
-# 1. Find your shell's process info
-echo "PID: $$, PPID: $PPID"
-ps -p $$ -o pid,ppid,user,stat,cmd
-
-# 2. View full process tree
-pstree -p | head -30
-
-# 3. Find all processes by state
-ps aux | awk 'NR>1 {states[$8]++} END {for(s in states) print s, states[s]}'
-
-# 4. Find processes consuming most memory
-ps aux --sort=-%mem | head -10
+sudo apt-get update && sudo apt-get install -y python3 psmisc curl
+LAB=/srv/kubedojo-lab-1.2
+UNITS="lab-web.service lab-red.service lab-green.service lab-blue.service lab-app.service lab-migrate.service"
+if ls -d "$LAB" 2> /dev/null || systemctl list-unit-files --no-legend $UNITS | grep .; then
+  echo "STOP: the lines above are already on this machine"
+else
+  sudo install -d -m 755 -o "$(id -un)" "$LAB" && cd "$LAB" && echo "ready: $LAB"
+fi
 ```
 
-<details>
-<summary>Solution notes for Part 1</summary>
+The last line must say `ready`. After `STOP`, do not go on:
 
-Your shell should appear with a PID, a PPID, a user, a state, and a command. In the tree view, follow the parent chain upward until you reach systemd, a terminal, WSL infrastructure, or an SSH session depending on your environment. The state summary may show mostly sleeping processes on an idle machine, which is normal. The memory sort should help you distinguish RSS from command identity.
+- If you see `/srv/kubedojo-lab-1.2`, an earlier run of this exercise is still there. Run the clean-up at the end of the page, and then this block again.
+- If you see only units, they belong to somebody else. Use another machine.
+
+If you open a new terminal later, run the two lines that set `LAB` and `UNITS` again, and then `cd "$LAB"`. A new terminal also forgets the other variables of a task, so start that task from its beginning.
+
+### Task 1: Who Started This?
+
+**Goal:** Follow the parents of your shell up to PID 1, and write down what each one is. Then find the process that holds the most memory. Which unit owns it, and who would start it again after a crash?
+
+<details>
+<summary>Hint</summary>
+
+`ps -o ppid= -p PID` prints one parent. Repeat it with the result, or let `pstree -s -p PID` print the whole line of ancestors at once. For the second question, `ps` has a column `unit` and the option `--sort`.
 </details>
 
-#### Part 2: Signals in Action
+<details>
+<summary>Solution</summary>
 
 ```bash
-# 1. Start a background process
-sleep 300 &
-PID=$!
-echo "Started sleep with PID: $PID"
-
-# 2. Check its state
-ps -p $PID -o pid,stat,cmd
-
-# 3. Stop it (SIGSTOP)
-kill -STOP $PID
-ps -p $PID -o pid,stat,cmd  # Should show T
-
-# 4. Continue it (SIGCONT)
-kill -CONT $PID
-ps -p $PID -o pid,stat,cmd  # Should show S
-
-# 5. Terminate gracefully
-kill -TERM $PID
-
-# 6. Verify it's gone
-ps -p $PID 2>/dev/null || echo "Process terminated"
+pstree -s -p $$
+ps -eo pid,ppid,rss,unit,comm --sort=-rss | head -n 4
 ```
 
-<details>
-<summary>Solution notes for Part 2</summary>
+Your line starts with `systemd(1)` and ends with your shell. In between stands whatever gave you the terminal, for example `sshd`, `login`, or a terminal program.
 
-The stopped process should show a `T` state after `SIGSTOP`, then return to a sleeping state after `SIGCONT` because `sleep` is waiting on a timer. `SIGTERM` should remove it cleanly because `sleep` has no complex cleanup path. The exercise proves that signals change process state before they change files or services.
+The second command names the unit of the largest processes. A name that ends in `.service` belongs to a service, and `systemctl show -p Restart NAME` tells you whether systemd starts it again. A name that ends in `.scope` belongs to a login or a container, and systemd does not restart it.
 </details>
 
-#### Part 3: Create a Zombie (Educational!)
+**Check:** walk up by hand. The loop must end with `1`.
 
 ```bash
-# Create a script that creates a zombie
-cat > /tmp/zombie_creator.sh << 'EOF'
-#!/bin/bash
-# Child process
-(
-    echo "Child PID: $$"
-    exit 0
-) &
+p=$$; while [ "$p" -gt 1 ]; do p=$(ps -o ppid= -p "$p" | tr -d ' '); echo "$p"; done
+```
 
-# Parent sleeps without waiting
-echo "Parent PID: $$"
-echo "Check for zombie with: ps aux | grep defunct"
-sleep 60
+If it ends with an error instead, a process in the chain ended while you were looking. Run it again.
+
+### Task 2: Five Processes That Nobody Can Kill
+
+Three batch workers run on the server. Its monitoring also counts five processes named `true`. That program does nothing and ends at once, so nobody expects to see it. Your colleague has already sent SIGKILL to all five, and the count did not change.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the fault</summary>
+
+```bash
+pkill -f "^/usr/bin/python3 $LAB/worker-" || true
+cat > worker <<'EOF'
+#!/usr/bin/python3
+import os
+import subprocess
+import time
+
+children = []
+for _ in range(5):
+    children.append(subprocess.Popen(["true"]))
+    if os.environ["COLLECT"] == "yes":
+        children[-1].wait()
+time.sleep(7200)
 EOF
-
-chmod +x /tmp/zombie_creator.sh
-
-# Run it
-/tmp/zombie_creator.sh &
-
-# Check for zombie (in another terminal)
-ps aux | grep defunct
-
-# Cleanup
-pkill -f zombie_creator
-rm /tmp/zombie_creator.sh
+chmod 755 worker
+set -- $(shuf -e yes yes no)
+for w in worker-a worker-b worker-c; do
+  cp worker $w
+  ( COLLECT=$1 "$LAB/$w" > /dev/null 2>&1 & )
+  shift
+done
+sleep 2
 ```
-
-<details>
-<summary>Solution notes for Part 3</summary>
-
-The child exits quickly, while the parent keeps sleeping without collecting the child's exit status. During that window, you may see a defunct process. The important observation is that the parent is the process to investigate, because the zombie is only waiting for reaping.
 </details>
 
-#### Part 4: systemd Service Management
+See the symptom. The first number must be 5 and the second 3:
 
 ```bash
-# 1. List running services
-systemctl list-units --type=service --state=running | head -20
-
-# 2. Check a specific service
-systemctl status sshd || systemctl status ssh
-
-# 3. View service logs
-journalctl -u sshd -n 20 || journalctl -u ssh -n 20
-
-# 4. Find failed services
-systemctl --failed
-
-# 5. View service dependencies
-systemctl list-dependencies sshd || systemctl list-dependencies ssh
+pgrep -c -x true
+pgrep -c -f "^/usr/bin/python3 $LAB/worker-"
 ```
 
-<details>
-<summary>Solution notes for Part 4</summary>
+**Goal:** Explain why SIGKILL does not remove the five entries, and prove it with one column of `ps`. Name the program that has to be repaired. Then get rid of the entries while the two healthy workers keep running.
 
-Some distributions name the SSH unit `sshd`, while others use `ssh`, which is why the command tries both. Focus on the unit state, main PID, recent log lines, and dependencies. If your lab system has no SSH service, repeat the pattern with another running service.
+<details>
+<summary>Hint 1: what to look at</summary>
+
+Ask in which state the five processes are, and who is responsible for them. `ps -eo pid,ppid,stat,comm` has both answers in one line.
 </details>
 
-#### Part 5: Diagnose a Broken Service
+<details>
+<summary>Hint 2: what to do with it</summary>
+
+The section "Death: exit() and wait()" says who can remove such an entry, and what happens to it when that process ends.
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-# 1. Create an intentionally broken service
-sudo tee /etc/systemd/system/broken-web.service << 'EOF'
+ps -eo pid,ppid,stat,comm | awk '$4 == "true"'
+LEAKY=$(ps -eo ppid,stat,comm | awk '$2 ~ /^Z/ && $3 == "true" { print $1; exit }')
+ps -o pid,cmd -p "$LEAKY"
+
+kill "$LEAKY"
+sleep 1
+```
+
+The state is `Z`: the five programs ended long ago. A signal has nothing to end, because no program is left. What remains is the exit status that their parent has not collected, and all five have the same parent. When you end it, PID 1 (or a subreaper) adopts the entries and collects them at once.
+
+On a real service you would restart that worker and report the bug: its code starts children and never calls `wait()`.
+</details>
+
+**Check:** the first number must be 0 and the second 2.
+
+```bash
+ps -eo comm | awk '$1 == "true"' | wc -l
+pgrep -c -f "^/usr/bin/python3 $LAB/worker-"
+```
+
+If entries are left, you have not ended their parent yet. If fewer than two workers run, you ended a healthy one; the setup starts all three again. When both numbers are right, stop the other workers:
+
+```bash
+pkill -f "^/usr/bin/python3 $LAB/worker-"
+```
+
+### Task 3: Turn a Command into a Service
+
+Your colleague ran this command by hand after every reboot:
+
+```text
+python3 -m http.server 18081 --bind 127.0.0.1 --directory /srv/kubedojo-lab-1.2/site
+```
+
+**Goal:** Create the page `site/index.html` with the text `it works`, and write a unit `lab-web.service` for the command. The service must
+
+- run without root rights,
+- start at every boot,
+- come back after a crash,
+- and stay down when an administrator ends it with SIGTERM.
+
+Predict before you test: which values of `Restart=` satisfy the last two points?
+
+<details>
+<summary>Hint</summary>
+
+Start from the `kubedojo-hello` service. `ExecStart=` needs an absolute path to the program. The table in "Restart Rules" answers the prediction. "It runs now" and "it starts at boot" are two different questions.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+mkdir -p site
+echo "it works" > site/index.html
+
+sudo tee /etc/systemd/system/lab-web.service <<EOF
 [Unit]
-Description=Broken Web Service
-After=network.target
+Description=Lab web server
 
 [Service]
-Type=simple
-ExecStart=/usr/bin/python3 -m http.server 80
-User=nobody
+Type=exec
+ExecStart=/usr/bin/python3 -m http.server 18081 --bind 127.0.0.1 --directory $LAB/site
 Restart=on-failure
+RestartSec=1
+DynamicUser=yes
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# 2. Reload and try to start
+systemd-analyze verify /etc/systemd/system/lab-web.service
 sudo systemctl daemon-reload
-sudo systemctl start broken-web
-
-# 3. Diagnose the failure!
-# Check the status - what does the active state say?
-systemctl status broken-web
-
-# Check the logs - what specific error prevented it from running?
-journalctl -u broken-web -n 10 --no-pager
-
-# 4. Fix the service
-# Use journal evidence to diagnose why the service failed, then apply the fix:
-sudo vi /etc/systemd/system/broken-web.service
-
-# 5. Apply the fix and verify
-sudo systemctl daemon-reload
-sudo systemctl start broken-web
-systemctl status broken-web
-
-# 6. Cleanup
-sudo systemctl stop broken-web
-sudo systemctl disable broken-web
-sudo rm /etc/systemd/system/broken-web.service
-sudo systemctl daemon-reload
+sudo systemctl enable --now lab-web
 ```
+
+The shell replaces `$LAB` by the real path before the file is written, because `EOF` is not quoted. A unit file does not know the variables of your shell.
+
+`on-failure` satisfies both points: SIGKILL counts as a failure, and SIGTERM counts as a clean end. With `always`, the service would come back after SIGTERM as well. With `no`, it would not come back at all.
+</details>
+
+**Check:** all five lines must say `ok`.
+
+```bash
+sudo systemctl start lab-web
+curl -s --retry 5 --retry-connrefused http://127.0.0.1:18081/ | grep -q "it works" && echo "ok: it answers"
+[ "$(systemctl is-enabled lab-web)" = enabled ] && echo "ok: it starts at boot"
+OLD=$(systemctl show -P MainPID lab-web)
+WHO=$(ps -o user= -p "$OLD")
+[ -n "$WHO" ] && [ "$WHO" != root ] && echo "ok: it runs as $WHO"
+sudo systemctl kill --signal=SIGKILL lab-web
+sleep 3
+NEW=$(systemctl show -P MainPID lab-web)
+[ "$NEW" -gt 0 ] && [ "$NEW" != "$OLD" ] && echo "ok: it came back after a crash"
+sudo systemctl kill --signal=SIGTERM lab-web
+sleep 3
+[ "$(systemctl is-active lab-web)" = inactive ] && echo "ok: it stays down after SIGTERM"
+```
+
+A missing line names the property to look at. Without `it answers`, read `sudo journalctl -u lab-web -n 20`; `Address already in use` means that another program has the port. If the lines about the crash or SIGTERM are missing, compare `systemctl show -p Restart lab-web` with your file. If the two differ, `daemon-reload` is missing.
+
+### Task 4: Three Services That Fail
+
+Three services are installed. None of them works, and the setup decides at random what is wrong with which one.
 
 <details>
-<summary>Solution notes for Part 5</summary>
-
-The service fails because TCP ports below 1024 are privileged ports on Linux, requiring root privileges or the `CAP_NET_BIND_SERVICE` capability. Because the unit specifies `User=nobody`, the process lacks authorization to bind port 80, resulting in `PermissionError: [Errno 13] Permission denied` visible in `journalctl -u broken-web`. The fix is to edit `/etc/systemd/system/broken-web.service` and change `ExecStart` to bind an unprivileged port such as `8080` (`ExecStart=/usr/bin/python3 -m http.server 8080`). After modifying the unit file, run `sudo systemctl daemon-reload` so systemd reloads configuration, then start the service with `sudo systemctl start broken-web` and verify with `systemctl status broken-web`.
-</details>
-
-#### Part 6: Diagnostic Triage Challenge (Frozen Incident Cards)
-
-The following four production incident cards present frozen failure scenarios that require root-cause classification and immediate operational triage. Each card evaluates your ability to locate the failure layer, identify the underlying kernel or systemd mechanism, and specify a precise one-line intervention without guessing. Review each card's symptoms, commit to your diagnostic plan, and compare your findings with the provided solution notes.
-
-##### Card A: Zombie Reaping and PID Exhaustion
-
-During an alert for elevated PID allocation on a worker node, `ps aux` reveals 350 `<defunct>` worker processes, all showing PPID 1842 (`api-worker-pool`). The `top` utility reports 0.0% CPU utilization and minimal memory consumption across all defunct entries. An on-call engineer proposes executing a bash loop to run `kill -9` against each individual zombie PID to reclaim the process table slots immediately.
-
-**Triage Task:** Classify the failure layer, explain why the proposed `kill -9` intervention will fail to remove the zombie processes, and specify the single one-line command to resolve the defunct processes at the parent level.
-
-##### Card B: Container PID 1 Signal Forwarding Failure
-
-A Go backend service executing as PID 1 inside a Kubernetes pod consistently takes exactly 30 seconds to terminate when stopped with `k delete pod backend-0`. Pod events record `Killing container backend with 30s grace period` followed immediately by forceful SIGKILL termination, while application logs reveal that in-flight database transactions are terminated abruptly without executing clean shutdown routines.
-
-**Triage Task:** Identify the failure layer, diagnose why the Go backend failed to terminate gracefully upon receiving SIGTERM, and prescribe the one-line configuration or application change required to ensure proper signal reception.
-
-##### Card C: systemd Unit Dependency Race Condition
-
-An engineering team provisions an application service `api.service` configured with `Type=simple` and `Wants=db-migrate.service`. Following a host reboot, `api.service` crashes repeatedly with connection refused errors, while journal logs confirm that `db-migrate.service` was still applying database schema migrations when `api.service` attempted to query tables.
-
-**Triage Task:** Identify the failure layer, diagnose why the service configuration allowed `api.service` to launch before migrations finished, and specify the necessary unit configuration directives in both unit files to eliminate the startup race condition.
-
-##### Card D: Early Boot Recovery on Corrupted Filesystem Mount
-
-A host fails to complete boot after a storage configuration update. The console halts before the root filesystem is mounted read-write, reporting that an invalid UUID in `/etc/fstab` prevented systemd from reaching `local-fs.target`. Standard multi-user target cannot be reached, and emergency maintenance access is required to edit `/etc/fstab` and correct the UUID.
-
-**Triage Task:** Identify the failure layer, evaluate whether `rescue.target`, `emergency.target`, or the kernel parameter `rd.break` is required to access the system before pivot-root failure, and specify the command sequence to remount the root filesystem read-write and launch an editor.
-
-<details><summary>Diagnostic Solutions</summary>
-
-**Card A Solution (Zombie Reaping / PID Table Pressure):**
-- **Failure Layer:** Application / Process Lifecycle Layer (user-space parent reaping defect).
-- **Diagnosis:** Zombie processes are already dead (`TASK_DEAD`); they hold no executable memory or file descriptors, and their only footprint is an entry in the kernel's process table preserving their exit code. Because zombies cannot execute user-space code or receive signals, `kill -9` has zero effect. The parent process (PID 1842) failed to handle `SIGCHLD` and did not invoke `wait()` or `waitpid()` to read the children's exit status.
-- **One-line Next Action:** Execute `kill -TERM 1842` (or `kill -HUP 1842` if supported) to terminate or restart the parent, causing orphaned zombies to be adopted by PID 1 (`systemd`), which immediately reaps them from the process table.
-
-**Card B Solution (Container PID 1 Signal Forwarding):**
-- **Failure Layer:** Container PID Namespace / Signal Handling Layer.
-- **Diagnosis:** Linux treats PID 1 in a PID namespace specially: the kernel does not install default signal handlers for `SIGTERM` or `SIGINT` on PID 1. If the Go application does not explicitly register a signal channel with `signal.Notify()`, incoming `SIGTERM` signals sent by the container runtime are silently ignored by the kernel. The runtime waits for `terminationGracePeriodSeconds` (default 30s) before issuing an uncatchable `SIGKILL`.
-- **One-line Next Action:** Add a minimal init process wrapper such as `tini` by configuring `ENTRYPOINT ["/usr/bin/tini", "--", "/app/backend"]` in the container image, or register an explicit `SIGTERM` signal channel in the Go application's entrypoint.
-
-**Card C Solution (systemd Startup Race Condition):**
-- **Failure Layer:** Service Manager / Dependency Graph Layer (`systemd`).
-- **Diagnosis:** `Type=simple` causes systemd to consider `api.service` active immediately after the process forks, without waiting for any readiness verification. Furthermore, `Wants=` creates a weak dependency that starts units in parallel without enforcing order unless `After=` is also declared. Because `After=db-migrate.service` was missing and `db-migrate` was not typed as a blocking task, `api.service` launched concurrently with the migration script.
-- **One-line Next Action:** Set `Type=oneshot` with `RemainAfterExit=yes` in `db-migrate.service`, and add `After=db-migrate.service` and `Requires=db-migrate.service` under the `[Unit]` section of `api.service`.
-
-**Card D Solution (Boot Recovery Evaluation on Corrupted Mount):**
-- **Failure Layer:** Bootloader & Early Userspace / Initramfs Layer.
-- **Diagnosis:** Because the corrupted `/etc/fstab` prevents the root filesystem from being mounted read-write during early boot, neither `rescue.target` nor `emergency.target` can load properly because they reside on the broken root filesystem itself. The boot sequence must be halted inside the initial ramdisk (initramfs) before systemd attempts to pivot to the root filesystem.
-- **One-line Next Action:** In the GRUB2 menu, edit the kernel boot line to append `rd.break`, boot with `Ctrl+X`, and at the initramfs emergency prompt run: `mount -o remount,rw /sysroot && chroot /sysroot vi /etc/fstab`.
-</details>
-
-### Cleanup/reset
-
-Reset on the same Killercoda Ubuntu session or disposable Linux host where you created objects. This run's leftover objects are the `hello.service` unit from Try This, the `broken-web.service` unit from Part 5, `/tmp/zombie_creator.sh` plus the parent PID that script printed, and the `sleep 300` PID from Part 2 if it was not terminated. Part 1 and Part 4 are inspect-only (`ps`, `pstree`, `systemctl status` and `journalctl` against existing units) and do not persist new units. Inspect first, and do not stop or delete anything whose unit name, PID, or path you did not create during this run.
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-systemctl status hello.service broken-web.service --no-pager 2>/dev/null || true
-ls /etc/systemd/system/hello.service /etc/systemd/system/broken-web.service 2>/dev/null || true
-ls /tmp/zombie_creator.sh 2>/dev/null || true
-ps -o pid,ppid,stat,comm,args -p "$PID" 2>/dev/null || true
-```
+cat > report.py <<'EOF'
+import socket
+import sys
+import time
 
-If those unit files exist from this lab, stop and disable only those two names, remove only those two files, then reload. If the printed sleep or zombie-creator PID still matches this run, stop only that PID. If `/tmp/zombie_creator.sh` remains, remove only that file.
+server = socket.create_server(("127.0.0.1", int(sys.argv[1])))
+print("ready", flush=True)
+time.sleep(7200)
+EOF
+set -- $(shuf -e 1 2 3)
+number=18082
+for s in lab-red lab-green lab-blue; do
+  user=www-data dir=/tmp port=$number
+  case $1 in
+    1) user=labreports ;;
+    2) dir=$LAB/data ;;
+    3) port=82 ;;
+  esac
+  sudo tee /etc/systemd/system/$s.service > /dev/null <<EOF
+[Unit]
+Description=$s
 
-```bash
-sudo systemctl stop hello.service broken-web.service 2>/dev/null || true
-sudo systemctl disable hello.service broken-web.service 2>/dev/null || true
-sudo rm -f /etc/systemd/system/hello.service /etc/systemd/system/broken-web.service
+[Service]
+Type=exec
+User=$user
+WorkingDirectory=$dir
+ExecStart=/usr/bin/python3 $LAB/report.py $port
+EOF
+  number=$((number + 1))
+  shift
+done
 sudo systemctl daemon-reload
-kill "$PID" 2>/dev/null || true
-rm -f /tmp/zombie_creator.sh
+for s in lab-red lab-green lab-blue; do sudo systemctl start $s 2> /dev/null || true; done
+sleep 1
+```
+</details>
+
+See the symptom. It must say `failed` three times:
+
+```bash
+for s in lab-red lab-green lab-blue; do echo "$s: $(systemctl is-active $s)"; done
 ```
 
-Forbidden on shared or production hosts: `systemctl stop ssh`, `systemctl stop sshd`, `killall sleep`, `killall python`, `pkill -9`, `rm -rf /tmp`, `systemctl isolate rescue.target`, `grub-install`, or any glob that can match units you did not create. A missing unit in `systemctl status` does not prove the file is gone if `/etc/systemd/system/` still holds it; inspect that exact path. Journal entries for these units age out with the journal and are not a cleanup target.
+**Goal:** For each service, write down three things before you open its unit file: the exit status, whether systemd or the program reported the fault, and the sentence in the journal that names the cause. Then repair each service with the smallest change, and get all three to `active`. None may run as root.
 
-- [ ] `systemctl status hello.service` and `systemctl status broken-web.service` report the units absent, or you investigated why they remained.
-- [ ] `ls /etc/systemd/system/hello.service /etc/systemd/system/broken-web.service` reports both files absent.
-- [ ] `/tmp/zombie_creator.sh` is gone, and `ps` does not show this run's sleep or zombie-creator PIDs.
-- [ ] You did not use broad destructive cleanup, and you did not run GRUB or rescue-target commands as part of reset.
+<details>
+<summary>Hint 1: where the evidence is</summary>
+
+Use the order of the section "Read a Failed Start": first how the process ended, then the first message about it. `systemctl show -P ExecMainStatus NAME` prints the number, and `sudo journalctl -u NAME` has the sentence.
+</details>
+
+<details>
+<summary>Hint 2: how to change a unit</summary>
+
+A drop-in changes one line: `sudo systemctl edit NAME`, or a file in `/etc/systemd/system/NAME.service.d/` and then `sudo systemctl daemon-reload`. To replace `ExecStart=`, clear it first with an empty `ExecStart=`. Not every repair needs a change of the unit.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+for s in lab-red lab-green lab-blue; do
+  echo "== $s: $(systemctl show -P ExecMainStatus $s)"
+  sudo journalctl -u $s -n 12 --no-pager -o cat | grep -Ei 'failed|error|denied' | sort -u
+done
+```
+
+Your order differs, but you find these three:
+
+| Exit status | Message | Who reports it | Repair |
+|---|---|---|---|
+| `217/USER` | `Failed to determine user credentials` | systemd, before it executes the program | Name a user that exists, or create this one |
+| `200/CHDIR` | `Changing to the requested working directory failed` | systemd, before it executes the program | Create the directory, or correct the path |
+| `1/FAILURE` | `PermissionError: [Errno 13] Permission denied` | The program, when it opens its port | Use a port of 1024 or higher |
+
+In the first two cases the program never ran, so its own log would be empty. In the third case the unit is correct in systemd's eyes, and only the output of the program tells you what is wrong. These commands apply the repair that the evidence asks for:
+
+```bash
+for s in lab-red lab-green lab-blue; do
+  dropin=/etc/systemd/system/$s.service.d
+  case $(systemctl show -P ExecMainStatus $s) in
+    217) sudo mkdir -p $dropin
+         printf '[Service]\nUser=www-data\n' | sudo tee $dropin/fix.conf ;;
+    200) mkdir -p "$LAB/data" ;;
+    1)   sudo mkdir -p $dropin
+         printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 %s/report.py 18085\n' "$LAB" | sudo tee $dropin/fix.conf ;;
+  esac
+done
+sudo systemctl daemon-reload
+for s in lab-red lab-green lab-blue; do sudo systemctl restart $s; done
+```
+</details>
+
+**Check:** each line must say `active`, and none may name `root`.
+
+```bash
+sleep 2
+for s in lab-red lab-green lab-blue; do
+  echo "$s: $(systemctl is-active $s) as $(ps -o user= -p "$(systemctl show -P MainPID $s)" 2>/dev/null)"
+done
+```
+
+If one says `failed`, ask for its exit status again. The old number means that your change did not arrive: `systemctl cat NAME` shows the unit with all drop-ins, and `daemon-reload` makes systemd read it. A new number is a new fault with its own message.
+
+### Task 5: It Works on the Second Try
+
+`lab-app` needs a table in a database, and `lab-migrate` creates the tables. After every boot `lab-app` is dead. When somebody starts it again by hand, it works. The developers call it "a random failure".
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the fault</summary>
+
+```bash
+mkdir -p "$LAB/db"
+rm -f "$LAB/db/orders"
+sudo tee /etc/systemd/system/lab-migrate.service > /dev/null <<EOF
+[Unit]
+Description=Lab database migration
+
+[Service]
+User=$(id -un)
+ExecStart=/bin/bash -c 'echo "creating tables"; sleep 3; touch $LAB/db/orders; echo "tables are ready"'
+EOF
+sudo tee /etc/systemd/system/lab-app.service > /dev/null <<EOF
+[Unit]
+Description=Lab application
+Wants=lab-migrate.service
+
+[Service]
+User=$(id -un)
+ExecStart=/bin/bash -c 'test -e $LAB/db/orders || { echo "error: no table orders"; exit 1; }; echo serving; exec sleep 7200'
+EOF
+sudo systemctl daemon-reload
+```
+</details>
+
+See the symptom. The first start stands for the boot:
+
+```bash
+sudo systemctl start lab-app; sleep 5
+echo "first start:  $(systemctl is-active lab-app)"
+sudo systemctl start lab-app; sleep 1
+echo "second start: $(systemctl is-active lab-app)"
+```
+
+You see `failed` and then `active`.
+
+**Goal:** Show with timestamps from the journal that the failure is not random. Then change the two units so that
+
+- the first start works,
+- `lab-app` is never started when `lab-migrate` fails,
+- and a restart of `lab-app` does not run `lab-migrate` again.
+
+Do not change the commands in `ExecStart=`, and do not add a `sleep` anywhere.
+
+<details>
+<summary>Hint 1: evidence</summary>
+
+Read both logs as one: `sudo journalctl -u lab-migrate -u lab-app -o short-precise`. Mark the line where the application gives up and the line where its table exists.
+</details>
+
+<details>
+<summary>Hint 2: repair</summary>
+
+Answer three questions with the sections "Anatomy of a Unit File" and "Service Types". At which moment does `lab-migrate` count as started? Does `lab-app` wait for that moment? What does `lab-app` do if the moment never comes?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+sudo journalctl -u lab-migrate -u lab-app -o short-precise --no-pager | grep -E 'Started|creating|error|ready|serving'
+
+sudo mkdir -p /etc/systemd/system/lab-migrate.service.d /etc/systemd/system/lab-app.service.d
+sudo tee /etc/systemd/system/lab-migrate.service.d/order.conf <<'EOF'
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EOF
+sudo tee /etc/systemd/system/lab-app.service.d/order.conf <<'EOF'
+[Unit]
+Requires=lab-migrate.service
+After=lab-migrate.service
+EOF
+sudo systemctl daemon-reload
+```
+
+The application gives up about three seconds before `tables are ready`. `Wants=` started both units at the same time. On the second start the table from the first run was already there, and that is the whole secret of the "random" success.
+
+Four lines repair it. `Type=oneshot` makes "started" mean "finished". `After=` makes the application wait for that. `Requires=` together with `After=` stops the start if the migration fails. `RemainAfterExit=yes` keeps the migration `active` after its script has ended; without it, every restart of the application would run the migration again.
+</details>
+
+**Check:** start from an empty database. The start must take about three seconds, and the application must be `active`. After the restart, the migration must have run only once.
+
+```bash
+FAIL=/etc/systemd/system/lab-migrate.service.d/zz-fail.conf
+sudo rm -f $FAIL
+sudo systemctl daemon-reload
+sudo systemctl stop lab-app lab-migrate
+rm -f "$LAB/db/orders"
+SINCE=$(date +%s)
+time sudo systemctl start lab-app
+echo "after a clean start: $(systemctl is-active lab-app)"
+sudo systemctl restart lab-app
+echo "migrations: $(sudo journalctl -u lab-migrate --since "@$SINCE" -o cat | grep -c 'creating tables')"
+```
+
+Now make the migration fail. The table still exists, so the application could run, but it must not be started:
+
+```bash
+sudo systemctl stop lab-app lab-migrate
+sudo mkdir -p "$(dirname $FAIL)"
+printf '[Service]\nExecStart=\nExecStart=/bin/false\n' | sudo tee $FAIL > /dev/null
+sudo systemctl daemon-reload
+sudo systemctl start lab-app || echo "refused, as it should be"
+echo "after a failed migration: $(systemctl is-active lab-app)"
+sudo rm $FAIL
+sudo systemctl daemon-reload
+```
+
+The last answer must be `inactive`. If the first start takes no time, the migration still counts as started too early: look at its `Type=`. If the application runs after the failed migration, `Requires=` or `After=` is missing: `systemctl show -p Requires,After lab-app` shows what systemd uses.
+
+### Task 6: Four Machines That You Cannot Log In To
+
+You cannot run this task on a machine that you still need, so it uses reports. The four situations are invented. The console messages of A and C are the ones that such machines print.
+
+```text
+A  Ubuntu 24.04, console:
+     [ TIME ] Timed out waiting for device dev-disk-by\x2duuid-0badc0de...
+     [DEPEND] Dependency failed for data.mount - /data.
+     [DEPEND] Dependency failed for local-fs.target - Local File Systems.
+     You are in emergency mode. [...]
+     Press Enter for maintenance
+
+B  RHEL 9, report from its users:
+     The website on this machine works. Nobody knows the root password,
+     and no account may use sudo. SELinux is enforcing.
+
+C  Ubuntu 24.04, console:
+     ALERT!  UUID=5d1c2f0a-... does not exist.  Dropping to a shell!
+     (initramfs) cat /proc/cmdline
+     BOOT_IMAGE=/vmlinuz-6.8.0-155-generic root=UUID=07e26f15-... ro quiet root=UUID=5d1c2f0a-...
+     (initramfs) blkid
+     /dev/vda1: LABEL="cloudimg-rootfs" UUID="07e26f15-..." TYPE="ext4"
+
+D  Ubuntu 26.04, report from a colleague:
+     The login prompt appears. About 20 seconds later the machine restarts,
+     and this repeats without end. It began after yesterday's maintenance.
+     The colleague wants to boot with rd.break.
+```
+
+**Goal:** For each machine, write down the last stage that worked, the change for one boot (or "none"), the permanent repair, and what you would check before you change anything. For D, also judge the colleague's idea.
+
+<details>
+<summary>Hint 1</summary>
+
+Ask how much of the system still works, and switch off no more than necessary. The table in "Editing Kernel Parameters for One Boot" is sorted in that way.
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+One machine already gives you a shell on the real system. On another one, the kernel received two different answers to the same question.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+| Machine | Last stage that worked | For one boot | Check first | Permanent repair |
+|---|---|---|---|---|
+| A | systemd runs; one mount failed | None: press Enter | Compare `/etc/fstab` with `lsblk -f`. Has the disk another UUID, or is it gone? | Correct or remove the line, or add `nofail` if the machine may run without the disk; then `findmnt --verify` |
+| B | Everything | `rd.break` | That you are allowed to do this, and that the console works | Remount `/sysroot`, `chroot`, `passwd root`, `touch /.autorelabel` |
+| C | The `initramfs`; it looks for the wrong disk | Press **e** in the GRUB menu and delete the second `root=` | `blkid` shows that the first UUID exists and the second does not. The last `root=` wins | Find the parameter with `grep -r root= /etc/default/grub /etc/default/grub.d`, remove it, run `sudo update-grub`, and look at the `linux` line in `/boot/grub/grub.cfg` |
+| D | Everything, up to the login prompt | `systemd.unit=rescue.target` | `journalctl -b -1 -n 30` shows what ran just before the restart, and `ls -lt /etc/systemd/system` shows what is new there | `systemctl disable` the unit that you found, and then repair it |
+
+Other ways can be right too, for example `systemd.unit=emergency.target` for D. The proof is the same for all four: a normal boot without a change in the GRUB menu, after which `systemctl is-active "$(systemctl get-default)"` prints `active`.
+
+`rd.break` on D would give you a shell, because Ubuntu 26.04 uses dracut. But it stops far too early: you would sit in a small `initramfs`, without the journal of the last boot and without a `systemctl` that manages the real system. In rescue mode both are there, and the unit that restarts the machine is not running.
+</details>
+
+**Check:** compare your answers with the table. An answer is complete if it names evidence from the report, and if your change for one boot switches off no more than it has to. If you chose `init=/bin/bash` or `rd.break` for A or D, read the column "What you get" in the table of parameters again.
+
+### Transfer
+
+Take a program that you start by hand or with a cron job, on your own machine or at work. Write down what should happen when it crashes, when it ends without an error, when a program that it needs is missing, and when the machine boots. Then write a unit that says the same, and a test for each of the four statements. How would you test the same four statements if the program ran in a container? Who would restart it there, and who would receive the SIGTERM?
+
+### Clean Up
+
+These commands remove the six services and the lab directory. The setup made sure that none of these names existed before, so as long as the directory exists, they belong to this exercise. The directory goes last. If something interrupts you, run the block again, in a new terminal too:
+
+```bash
+LAB=/srv/kubedojo-lab-1.2
+UNITS="lab-web.service lab-red.service lab-green.service lab-blue.service lab-app.service lab-migrate.service"
+if [ -d "$LAB" ]; then
+  pkill -f "^/usr/bin/python3 $LAB/worker-"
+  for u in $UNITS; do
+    sudo systemctl disable --now --no-warn $u 2> /dev/null
+    sudo systemctl reset-failed $u 2> /dev/null
+    sudo rm -rf /etc/systemd/system/$u.d /etc/systemd/system/$u
+  done
+  sudo systemctl daemon-reload
+  cd / && sudo rm -rf "$LAB" && echo "removed"
+else
+  echo "nothing to clean up"
+fi
+```
+
+**Check:** the command must print `nothing left`. Otherwise it prints what is still there.
+
+```bash
+{ ls -d "$LAB" 2> /dev/null; systemctl list-units --all --no-legend $UNITS; systemctl list-unit-files --no-legend $UNITS; } | grep . || echo "nothing left"
+```
+
+The packages `python3`, `psmisc`, and `curl` stay, if they were not installed before, and so do the entries in the journal. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
-- [ ] Found your shell's PID and PPID, then traced its parent chain.
-- [ ] Identified process states across the system and explained at least one non-running state.
-- [ ] Successfully sent STOP, CONT, and TERM signals to a harmless process.
-- [ ] Created and observed a zombie process, then identified the parent process responsible for cleanup.
-- [ ] Used `systemctl status`, `journalctl`, and dependency inspection to explore services.
-- [ ] Diagnosed and fixed a broken systemd service using evidence rather than guessing.
-- [ ] Evaluated production incident triage cards for zombie reaping, container signal propagation, unit dependency ordering, and early bootloader recovery.
-- [ ] Ran Cleanup/reset against only this run's lab units and PIDs and verified they are gone, or investigated a refused cleanup without deleting unrelated resources.
-- [ ] Explained how the same signal behavior applies to Kubernetes 1.35+ pod termination with the `k` alias.
+- [ ] Followed the parents of your shell to PID 1, and named the unit that owns the largest process
+- [ ] Proved with the state column why SIGKILL had no effect, and removed the five entries without stopping the two healthy workers
+- [ ] Wrote a unit that runs without root rights, starts at boot, returns after a crash, and stays down after SIGTERM
+- [ ] Named the exit status, the reporter, and the cause for three broken services, and got all three to `active`
+- [ ] Showed with timestamps why `lab-app` failed on its first start, and proved that it does not start after a failed migration
+- [ ] Chose the smallest change for one boot for each of four machines, and explained it with the last stage that worked
+- [ ] Removed all units and files of the exercise
 
 ## Sources
 
-- [systemd Documentation](https://www.freedesktop.org/software/systemd/man/)
-- [The Definitive Guide to Linux System Calls](https://blog.packagecloud.io/the-definitive-guide-to-linux-system-calls/)
-- [Signals in Linux](https://man7.org/linux/man-pages/man7/signal.7.html)
-- [Understanding Zombie Processes](https://grahamdumpleton.me/posts/2015/12/issues-with-running-as-pid-1-in-docker/)
-- [systemd.service manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
-- [systemd.exec manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
-- [systemd.kill manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html)
-- [systemctl manual](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)
-- [journalctl manual](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)
-- [Linux proc_pid_stat(5) manual page](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)
-- [Kubernetes Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
-- [Kubernetes container lifecycle hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
-- [GNU GRUB manual](https://www.gnu.org/software/grub/manual/grub/grub.html)
+- [`signal(7)`](https://man7.org/linux/man-pages/man7/signal.7.html) and [`kill(2)`](https://man7.org/linux/man-pages/man2/kill.2.html)
+- [`wait(2)`: zombies and adoption](https://man7.org/linux/man-pages/man2/wait.2.html)
+- [`PR_SET_CHILD_SUBREAPER(2const)`](https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html)
+- [`pid_namespaces(7)`: signals to PID 1](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
+- [`proc_pid_stat(5)`: process states](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)
+- [`proc_sys_kernel(5)`: `pid_max`](https://man7.org/linux/man-pages/man5/proc_sys_kernel.5.html)
+- [`ps(1)`](https://man7.org/linux/man-pages/man1/ps.1.html)
+- [`systemd.unit(5)`](https://man7.org/linux/man-pages/man5/systemd.unit.5.html), [`systemd.service(5)`](https://man7.org/linux/man-pages/man5/systemd.service.5.html), and [`systemd.syntax(7)`](https://man7.org/linux/man-pages/man7/systemd.syntax.7.html)
+- [`systemd.exec(5)`: users, sandboxing, exit statuses](https://man7.org/linux/man-pages/man5/systemd.exec.5.html)
+- [`systemd.special(7)`: rescue, emergency, and network targets](https://man7.org/linux/man-pages/man7/systemd.special.7.html)
+- [`systemctl(1)`](https://man7.org/linux/man-pages/man1/systemctl.1.html) and [`journalctl(1)`](https://man7.org/linux/man-pages/man1/journalctl.1.html)
+- [`kernel-command-line(7)`](https://man7.org/linux/man-pages/man7/kernel-command-line.7.html) and [`dracut.cmdline(7)`: `rd.break`](https://man7.org/linux/man-pages/man7/dracut.cmdline.7.html)
+- [Ubuntu: `initramfs-tools(7)`: `break=`](https://manpages.ubuntu.com/manpages/noble/en/man7/initramfs-tools.7.html)
+- [Ubuntu: `update-grub(8)`](https://manpages.ubuntu.com/manpages/noble/en/man8/update-grub.8.html)
+- [Red Hat: Configuring kernel command-line parameters](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_monitoring_and_updating_the_kernel/configuring-kernel-command-line-parameters_managing-monitoring-and-updating-the-kernel)
+- [Red Hat: Resetting the root password](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings)
+- [Kubernetes: Pod lifecycle and termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)
 
 ## Next Module
 
