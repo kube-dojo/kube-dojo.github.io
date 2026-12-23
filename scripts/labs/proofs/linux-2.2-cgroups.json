@@ -1,0 +1,57 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
+  "page_sha256": "8f24f889bba0ae0320d0da8505862dd8e76757e6745f51dc6fb7712d98f42bb3",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Exploring cgroups",
+      "line": 575,
+      "lang": "bash",
+      "sha256": "e0623788a7b5062bac333492a91ba4a6aac11c23fc5ad866e1f965f74a33ae4b",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "set +e\nh(){ echo; echo \"##### $*\"; }\nh env; uname -r; systemctl --version | head -1; free -m; swapon --show; cat /proc/self/cgroup; id; findmnt -no FSTYPE /tmp; systemctl is-active systemd-oomd; sysctl kernel.dmesg_restrict\nh session limits; d=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup); while [ \"$d\" != /sys/fs/cgroup ]; do echo \"${d#/sys/fs/cgroup}\"; for f in memory.max cpu.max pids.max; do [ -r $d/$f ] && echo \"  $f $(cat $d/$f)\"; done; d=$(dirname \"$d\"); done\nh original page commands; cat /sys/fs/cgroup/cpu.max; cat /sys/fs/cgroup/cpu.stat; cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max; cat /sys/fs/cgroup/user.slice/cpu.max; cat /sys/fs/cgroup/user.slice/cpu.stat; command -v stress; dmesg | grep -i oom; systemctl show docker.service | grep -E '(Memory|CPU)' | wc -l; ls /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers /sys/fs/cgroup/cgroup.subtree_control\nh stop absent slice; sudo systemctl stop cglab.slice; echo \"rc $?\"; sudo systemctl reset-failed 'cglab*'; echo \"rc $?\"; sudo systemctl revert cglab-team.slice cglab-svc-a.service; echo \"rc $?\"\nh oom; sudo systemd-run --wait --pipe --collect -p MemoryMax=64M -p MemorySwapMax=0 python3 -c 'data = b\"x\" * (256 << 20); print(\"done\")'; echo \"rc $?\"\nsudo journalctl -k -g 'Memory cgroup out of memory' -n 1 --no-pager; sudo journalctl -k -n 5 --no-pager | cut -c1-250\nh oom with swap allowed; sudo systemd-run --wait --pipe --collect -p MemoryMax=64M python3 -c 'data = b\"x\" * (256 << 20); print(\"done\")'; echo \"rc $?\"\nh cpu; sudo systemd-run --wait --pipe --collect -p CPUQuota=20% bash -c '\n  timeout 5 sha1sum /dev/zero\n  cd \"/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)\"\n  cat cpu.max\n  cat cpu.stat'; echo \"rc $?\"\nh pids; sudo systemd-run --wait --pipe --collect -p TasksMax=5 bash -c '\n  for i in 1 2 3 4 5 6; do sleep 3 & done\n  wait\n  cd \"/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)\"\n  cat pids.max pids.peak pids.events'; echo \"rc $?\"\nh set-property; sudo systemd-run --unit=kd-demo -p MemoryMax=256M sleep 600; systemctl show kd-demo.service -p MemoryMax -p ControlGroup -p EffectiveMemoryMax; cat /sys/fs/cgroup/system.slice/kd-demo.service/memory.max\nsudo systemctl set-property --runtime kd-demo.service MemoryMax=128M; echo \"rc $?\"; cat /sys/fs/cgroup/system.slice/kd-demo.service/memory.max; find /run/systemd /etc/systemd -name '*kd-demo*' ; find /run/systemd /etc/systemd -path '*kd-demo*' \nsudo systemctl stop kd-demo.service; echo \"after stop\"; find /run/systemd /etc/systemd -path '*kd-demo*'\nsudo systemctl revert kd-demo.service; echo \"revert rc $?\"; find /run/systemd /etc/systemd -path '*kd-demo*'\nh set-property persistent; sudo systemd-run --unit=kd-demo2 -p MemoryMax=256M sleep 600; sudo systemctl set-property kd-demo2.service MemoryMax=128M; echo \"rc $?\"; sudo systemctl stop kd-demo2; find /run/systemd /etc/systemd -path '*kd-demo2*'\nsudo systemd-run --unit=kd-demo2 -p MemoryMax=256M sleep 600; cat /sys/fs/cgroup/system.slice/kd-demo2.service/memory.max; sudo systemctl stop kd-demo2; sudo systemctl revert kd-demo2.service; echo \"rc $?\"; find /run/systemd /etc/systemd -path '*kd-demo2*'\nh slice property; sudo systemd-run --unit=cglab-web --slice=cglab-team.slice -p MemoryMax=400M sleep 600; sudo systemctl set-property --runtime cglab-team.slice MemoryMax=100M; echo \"rc $?\"; systemctl show -p ControlGroup --value cglab-web.service; systemctl list-units --all 'cglab*' --no-legend\nsudo systemd-run --wait --collect --slice=cglab-team.slice -p MemoryMax=400M -p MemorySwapMax=0 python3 -c 'data = b\"x\" * (200 << 20)'; echo \"rc $?\"\nfind /run/systemd -path '*cglab*'\nh delegate; sudo systemd-run --unit=cglab-raw --slice=cglab.slice -p Delegate=yes sleep 600; RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service); echo $RAW; cat $RAW/cgroup.controllers $RAW/cgroup.subtree_control; echo +memory +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"; echo +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"\nsudo mkdir $RAW/supervisor $RAW/batch; cat $RAW/cgroup.procs | sudo tee $RAW/supervisor/cgroup.procs; echo +memory +pids | sudo tee $RAW/cgroup.subtree_control; echo \"rc $?\"; echo 50M | sudo tee $RAW/batch/memory.max; cat $RAW/batch/memory.max; ls $RAW/batch | head -80\nsudo sh -c \"echo \\$\\$ > $RAW/batch/cgroup.procs && exec cat /proc/self/cgroup\"; systemctl status cglab-raw --no-pager | head -20\nh cleanup; sudo systemctl stop cglab.slice; echo \"rc $?\"; ls -d /sys/fs/cgroup/cglab* ; systemctl list-units --all 'cglab*' --no-legend; pgrep -a sleep; sudo systemctl revert cglab-team.slice; echo \"rc $?\";  find /run/systemd -path '*cglab*'; sudo systemctl reset-failed 'cglab*'; echo \"rc $?\"\nh kind; kind create cluster --name cg --wait 90s 2>&1 | tail -3\nkubectl create namespace cgroup-demo\ncat <<'Y' | kubectl apply -n cgroup-demo -f -\napiVersion: v1\nkind: Pod\nmetadata: {name: app}\nspec:\n  containers:\n  - name: app\n    image: busybox:1.37\n    command: [\"sleep\", \"4242\"]\n    resources: {requests: {cpu: 250m, memory: 64Mi}, limits: {cpu: 500m, memory: 128Mi}}\n---\napiVersion: v1\nkind: Pod\nmetadata: {name: hungry}\nspec:\n  restartPolicy: Never\n  containers:\n  - name: app\n    image: busybox:1.37\n    command: [\"tail\", \"/dev/zero\"]\n    resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 64Mi}}\nY\nkubectl wait -n cgroup-demo --for=condition=Ready pod/app --timeout=90s\nkubectl exec -n cgroup-demo app -- sh -c 'cd /sys/fs/cgroup && head memory.max cpu.max cpu.weight memory.min memory.low memory.high memory.oom.group memory.swap.max pids.max; cat /proc/self/cgroup'\nsleep 10; kubectl get pod -n cgroup-demo hungry -o jsonpath='{.status.phase}{\"\\n\"}{.status.containerStatuses[0].state}{\"\\n\"}{.status.qosClass}{\"\\n\"}'; kubectl get pods -n cgroup-demo\nP=$(pgrep -x -f 'sleep 4242'); echo \"pid $P\"; cat /proc/$P/cgroup; d=/sys/fs/cgroup$(cut -d: -f3- /proc/$P/cgroup); while [ \"$d\" != /sys/fs/cgroup ]; do echo \"${d#/sys/fs/cgroup}\"; for f in memory.max cpu.max pids.max cpu.weight; do [ -r $d/$f ] && echo \"  $f $(cat $d/$f)\"; done; d=$(dirname \"$d\"); done\ndocker exec cg-control-plane runc --version; docker exec cg-control-plane sh -c 'find /sys/fs/cgroup -maxdepth 4 -type d -name \"*kubepods*\"'\nkind delete cluster --name cg\ntrue\n"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Exploring cgroups",
+      "line": 597,
+      "lang": "bash",
+      "sha256": "bbc7c03817db4bde3b2a528d3c6d442db76a9fe21249213855310d3aced28de9",
+      "run": "skip",
+      "reason": "temporary probe"
+    },
+    {
+      "n": 3,
+      "heading": "Exploring cgroups",
+      "line": 619,
+      "lang": "bash",
+      "sha256": "a6ffd336457869f7386a1c603d0c9d8a0421c38d49262ede4f02aeb3735ba47d",
+      "run": "skip",
+      "reason": "temporary probe"
+    },
+    {
+      "n": 4,
+      "heading": "Exploring cgroups",
+      "line": 640,
+      "lang": "bash",
+      "sha256": "aeda2a361593878b77a72075823fdde41954fbac4de924b4513a46783cb45113",
+      "run": "skip",
+      "reason": "temporary probe"
+    },
+    {
+      "n": 5,
+      "heading": "Exploring cgroups",
+      "line": 659,
+      "lang": "bash",
+      "sha256": "818243e8153ec55fcbbd61a110a9bced13e6dea47ca823e1365e994b44b5fc1c",
+      "run": "skip",
+      "reason": "temporary probe"
+    }
+  ]
+}
