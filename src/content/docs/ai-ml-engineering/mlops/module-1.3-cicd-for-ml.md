@@ -923,7 +923,7 @@ class MLPipeline:
         """Train the model."""
         return await (
             dag.container()
-            .from_("pytorch/pytorch:2.0.1-cuda11.8-cudnn8-runtime")
+            .from_("pytorch/pytorch:2.13.0-cuda12.6-cudnn9-runtime")
             .with_directory("/app", source)
             .with_directory("/data", data)
             .with_workdir("/app")
@@ -1221,7 +1221,7 @@ model_v3.pt  # No idea. The S3 bucket was updated since training.
 ```
 
 **The solution:**
-```python
+```bash
 # DVC (Data Version Control) tracks data alongside code
 dvc add data/training.csv
 git add data/training.csv.dvc

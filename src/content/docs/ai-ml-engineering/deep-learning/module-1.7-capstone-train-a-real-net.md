@@ -139,7 +139,7 @@ torch.backends.cudnn.benchmark = False
 
 `cudnn.deterministic = True` forces cuDNN to use deterministic algorithms, which can be slower because it disables some optimized kernels that are non-deterministic by design. `cudnn.benchmark = False` prevents cuDNN from auto-tuning convolution algorithms based on input shape, which would introduce run-to-run variability even with fixed seeds. In production training where speed matters more than bit-for-bit reproducibility, you would set `benchmark = True` after validating correctness, but during development and especially during ablation studies, deterministic mode is non-negotiable.
 
-Beyond the code, pin your environment. A `requirements.txt` or a `conda env export` file that records exact package versions — PyTorch 2.12, torchvision 0.25 (or whatever `torchvision.__version__` reports alongside PyTorch 2.12), CUDA toolkit version — is the difference between "it ran six months ago" and "it runs today." The NeurIPS reproducibility checklist asks for this explicitly because environment drift is one of the top-three causes of irreproducible results.
+Beyond the code, pin your environment. A `requirements.txt` or a `conda env export` file that records exact package versions — PyTorch 2.12, torchvision 0.27 (the release that requires PyTorch 2.12), CUDA toolkit version — is the difference between "it ran six months ago" and "it runs today." The NeurIPS reproducibility checklist asks for this explicitly because environment drift is one of the top-three causes of irreproducible results.
 
 ---
 
@@ -687,7 +687,7 @@ Here is a concrete runbook for our CIFAR-10 CNN:
 # Last updated: 2026-06-06
 
 **Environment**
-- Python 3.12, PyTorch 2.12, torchvision 0.25, CUDA 12.4
+- Python 3.12, PyTorch 2.12, torchvision 0.27, CUDA 12.6
 - GPU: NVIDIA RTX 3060 (12 GB VRAM)
 - Full environment: requirements.txt at repo root
 
@@ -745,7 +745,7 @@ model.load_state_dict(torch.load('cifar10_cnn_weights.pt', map_location='cpu'))
 model.eval()
 ```
 
-If you are deploying to production behind an API, wrap this in a lightweight inference class that handles preprocessing (the exact same `T.Compose` pipeline used during validation), batching, and postprocessing (softmax → top-K class indices). Production serving, containerization, and Kubernetes deployment are outside the scope of this arc, but the trained `state_dict` and the normalization constants are the portable artifacts you would package in a `pytorch/pytorch:2.12.0-cuda12.4-cudnn9-runtime` image. Module 1.9 (Self-Supervised Learning) and the Advanced Electives track extend this foundation to production systems.
+If you are deploying to production behind an API, wrap this in a lightweight inference class that handles preprocessing (the exact same `T.Compose` pipeline used during validation), batching, and postprocessing (softmax → top-K class indices). Production serving, containerization, and Kubernetes deployment are outside the scope of this arc, but the trained `state_dict` and the normalization constants are the portable artifacts you would package in a `pytorch/pytorch:2.12.1-cuda12.6-cudnn9-runtime` image. Module 1.9 (Self-Supervised Learning) and the Advanced Electives track extend this foundation to production systems.
 
 ### 7.3 The test set: one evaluation, one number
 

@@ -19,7 +19,7 @@
  * @type {Entries}
  */
 export const previewEntries = {
-  components: {},
+  components: { PageTitle: './src/design-preview/PageTitle.astro' },
   customCss: {},
   alias: [],
   routes: [
@@ -27,6 +27,27 @@ export const previewEntries = {
     { pattern: '/study-data/labs/[...track].json', entrypoint: new URL('./lab-triples-endpoint.ts', import.meta.url) },
     { pattern: '/study-data/daily/[...track].json', entrypoint: new URL('./daily-manifest-endpoint.ts', import.meta.url) },
   ],
+};
+
+/**
+ * The live file behind each counterpart, and the SHA-256 of the version it was last checked against.
+ * When a live file changes, tests/design-preview-flag.test.ts fails until the change is carried into
+ * the counterpart, or judged unnecessary there, and the hash here is refreshed (docs/design/design.md §3).
+ * @type {Record<string, { live: string, sha256: string }>}
+ */
+export const counterparts = {
+  'src/design-preview/LabProgress.ts': {
+    live: 'src/components/LabProgress.ts',
+    sha256: 'b83e783ca4157f2ef66e95f62316df5c82544ca734cc16b7d680feef02e61d35',
+  },
+  'src/design-preview/LabProgressBar.astro': {
+    live: 'src/components/LabProgressBar.astro',
+    sha256: '5139ac1e1a6a1a504d3830dbae29210fcce775f39f51dbda784afdcc789b9f82',
+  },
+  'src/design-preview/PageTitle.astro': {
+    live: 'src/components/PageTitle.astro',
+    sha256: '04472e693ad9e00bdd35b9667da1363077ce6e6180adf1d61a4c8e5750d4805f',
+  },
 };
 
 /**
