@@ -39,3 +39,15 @@ for (const page of ['status', 'uk/status']) {
   if (landed.length) assert(rows.length > 0, `${page}: ${landed.length} content changes landed, none is listed`);
   console.log(`${page}: generated ${generated}, ${rows.length} recent changes listed`);
 }
+
+// Defect class: a Starlight update renames a route field, and the breadcrumb above the title disappears
+// from every page without an error. The second page is in a folder that has no page of its own.
+for (const [page, links] of [
+  ['k8s/cka/part2-workloads-scheduling/module-2.1-pods', ['/k8s/', '/k8s/cka/', '/k8s/cka/part2-workloads-scheduling/']],
+  ['platform/toolkits/cicd-delivery/gitops-deployments', ['/platform/', '/platform/toolkits/']],
+  ['uk/k8s/cka/part2-workloads-scheduling', ['/uk/k8s/', '/uk/k8s/cka/']],
+]) {
+  const main = readFileSync(`${root}dist/${page}/index.html`, 'utf8').split('<main')[1];
+  const breadcrumb = main.match(/<nav class="kd-bc"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  assert.deepEqual([...breadcrumb.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href), links, `${page}: wrong breadcrumb links`);
+}

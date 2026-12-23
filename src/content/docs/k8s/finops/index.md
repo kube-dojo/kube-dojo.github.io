@@ -4,7 +4,9 @@ sidebar:
   order: 0
   label: "FinOps"
 ---
-> **Multiple-choice exam** | 60 minutes | 50 questions | $325 USD | 75% passing score
+> **Multiple-choice exam** | 60 minutes | 50 questions | $325 USD exam only | Valid for 24 months
+
+**Pass mark:** the FinOps Foundation states two. The [exam-only page](https://learn.finops.org/finops-certified-practitioner-certification-exam) says 80%, and the [exam that comes with the self-paced course](https://learn.finops.org/finops-certified-practitioner-certification-exam-self-paced-1) says 75%. Aim for 80%, and check the page of the option you buy. Both options give you three attempts within 12 months, and nobody proctors the exam. Checked on 2026-12-23.
 
 ## Overview
 
@@ -16,16 +18,18 @@ The FinOps Certified Practitioner (FOCP) validates your understanding of cloud f
 
 ---
 
-## Exam Domains
+## What the Exam Covers
 
-| Domain | Weight | Module |
-|--------|--------|--------|
-| FinOps Lifecycle | 30% | [Module 1](module-1.1-finops-fundamentals/) |
-| FinOps Capabilities | 28% | [Module 2](module-1.2-finops-practice/) |
-| FinOps Principles | 12% | [Module 1](module-1.1-finops-fundamentals/) |
-| Teams & Motivation | 12% | [Module 1](module-1.1-finops-fundamentals/) |
-| Terminology & Cloud Bill | 10% | [Module 2](module-1.2-finops-practice/) |
-| Challenge of Cloud | 8% | [Module 1](module-1.1-finops-fundamentals/) |
+We found no domain weights for this exam on the FinOps Foundation's site. Other sites list percentages without an official source, so do not plan your study time around them. The [official course](https://learn.finops.org/path/finops-certified-practitioner-self-paced) has these six parts:
+
+| Official course part | Where to study |
+|----------------------|----------------|
+| FinOps Today | [Module 1](module-1.1-finops-fundamentals/) |
+| Principles and Personas | [Module 1](module-1.1-finops-fundamentals/) |
+| The Framework in Motion | [Module 1](module-1.1-finops-fundamentals/) |
+| Capabilities in Action | [Module 2](module-1.2-finops-practice/) |
+| Scopes and Technology Categories | [FinOps Scopes](https://www.finops.org/framework/scopes/) on the official site; our modules cover public cloud and Kubernetes |
+| Adopting FinOps | [Module 1](module-1.1-finops-fundamentals/) |
 
 ---
 
@@ -40,8 +44,7 @@ Module 1: FinOps Fundamentals (conceptual)
 ├── The 6 FinOps Principles
 ├── FinOps Lifecycle: Inform → Optimize → Operate
 ├── Team structure and organizational models
-└── Covers: Principles (12%), Lifecycle (30%),
-    Teams (12%), Challenge of Cloud (8%)
+└── Covers: principles, personas, lifecycle, adoption
 
 Module 2: FinOps in Practice (applied)
 ├── Cost allocation: tags, labels, showback, chargeback
@@ -49,7 +52,7 @@ Module 2: FinOps in Practice (applied)
 ├── Workload optimization and right-sizing
 ├── Cloud billing anatomy
 ├── Kubernetes-specific FinOps
-└── Covers: Capabilities (28%), Terminology (10%)
+└── Covers: capabilities, billing terms
 
 Bonus: Hands-On with OpenCost (toolkit)
 └── OpenCost installation, cost dashboards, right-sizing
@@ -82,8 +85,8 @@ The FOCP is conceptual, but KubeDojo's Platform Engineering track covers the **h
 ## Exam Tips
 
 - **This is a business exam, not a technical exam.** You won't write code or configure anything. Focus on understanding *concepts*, *processes*, and *organizational dynamics*.
-- **Memorize the 6 FinOps Principles.** They appear directly in exam questions and are the foundation for everything else.
-- **Know the lifecycle phases cold.** 30% of the exam tests Inform, Optimize, and Operate. Understand what activities happen in each phase.
+- **Know the [6 FinOps Principles](https://www.finops.org/framework/principles/).** They are the foundation for everything else.
+- **Know the [lifecycle phases](https://www.finops.org/framework/phases/).** Understand what activities happen in Inform, Optimize, and Operate.
 - **Understand motivations by persona.** The exam tests whether you know what engineers vs. finance vs. executives care about — these are different.
 - **Read questions carefully.** Multiple-choice exams test nuance. "Best" answer vs. "correct" answer matters.
 - **Budget your time.** 50 questions in 60 minutes = ~72 seconds per question. Flag and move on if stuck.
@@ -129,8 +132,11 @@ FINOPS + CLOUD NATIVE PATH
 
 FinOps Foundation:
 ├── FOCP (FinOps Certified Practitioner) ← YOU ARE HERE
-├── FOCSE (FinOps Certified Service Engineer)
-└── FOCPE (FinOps Certified Platform Engineer)
+├── FinOps Certified Engineer
+├── FinOps Certified FOCUS Analyst
+├── FinOps Certified: AI Value
+├── FinOps Certified: Technology Value
+└── FinOps Certified Professional (needs the three above it)
 
 CNCF (complementary):
 ├── KCNA (Cloud Native Associate) — K8s fundamentals
