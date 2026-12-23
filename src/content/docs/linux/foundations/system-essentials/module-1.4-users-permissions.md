@@ -1073,7 +1073,9 @@ A team wants to listen on port 80 in a Pod that does not run as root. Read the m
 ```bash
 if [ ! -e /srv/kd-lab.created ]; then
   echo "STOP: run the setup of the exercise first."
-elif kind get clusters 2>/dev/null | grep -qx kd-perms; then
+elif ! clusters=$(kind get clusters); then
+  echo "STOP: kind cannot list its clusters. Check that kind is installed and Docker runs. Nothing was changed."
+elif grep -qx kd-perms <<< "$clusters"; then
   echo "STOP: a cluster kd-perms exists already, and this task does not touch it."
 else
   sudo touch /srv/kd-lab/cluster.created

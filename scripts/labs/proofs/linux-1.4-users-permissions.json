@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "8307f1221f27a7667207d50298ae45923ac243b89e4e955b3a5987b48a22847a",
+  "page_sha256": "ca6c7333a223b2932151ff00bd8ba8446ef797ace4dbd958e79d01c48aaa053b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -332,7 +332,7 @@
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
       "line": 1074,
       "lang": "bash",
-      "sha256": "a06ec3e9e95b92b8a6b144020923a609c5ad74a26c325b18a98e5e88035d85d6",
+      "sha256": "85086d29d6893dd24f7bb22a9ee5476d890c435d88820391b29a0f679d16bc15",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -346,7 +346,7 @@
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1085,
+      "line": 1087,
       "lang": "bash",
       "sha256": "3f1d2bdfb65da174a067c62152b252d0c15662908e69826acc3b413d3fb6983b",
       "statements": 1,
@@ -363,7 +363,7 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1146,
+      "line": 1148,
       "lang": "bash",
       "sha256": "a758dc6b479c425401b0d24eebcef77c3e4dec9668a468fa8fae27d3e14853be",
       "statements": 1,
@@ -375,7 +375,7 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1184,
+      "line": 1186,
       "lang": "bash",
       "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
       "statements": 2,
@@ -391,20 +391,21 @@
     {
       "n": 28,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1193,
+      "line": 1195,
       "lang": "bash",
       "sha256": "81b27bf8e868568c120b6c0e0184504e9e37302208a38c623f5954b8ef58c3c8",
       "statements": 1,
       "run": "required",
       "verify": [
         "! kind get clusters | grep -x kd-perms && ! test -e /srv/kd-lab/cluster.created",
+        "for rc in 1 127; do ( kind() { return $rc; }; . \"$__lp_out/b24s1.sh\" ) | grep \"^STOP: kind cannot list\" || exit 1; done; ! test -e /srv/kd-lab/cluster.created",
         "calls=$__lp_out/kind.calls; : > \"$calls\"; kind() { echo \"kind $*\" >> \"$calls\"; if [ \"$1\" = get ]; then echo kd-perms; fi; }; kubectl() { echo \"kubectl $*\" >> \"$calls\"; }; for b in 24 25 26 28; do . \"$__lp_out/b${b}s1.sh\"; done; cat \"$calls\"; grep -q '^kind get' \"$calls\" && ! grep -q 'create\\|delete\\|kubectl' \"$calls\""
       ]
     },
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1205,
+      "line": 1207,
       "lang": "bash",
       "sha256": "d4f6d55d336a1889325b560d6866837a0878549ffceba8e2caceb57cd92513c6",
       "statements": 2,
