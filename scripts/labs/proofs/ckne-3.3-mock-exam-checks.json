@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md",
-  "page_sha256": "94f224658a91a664f8853d0070b370062abe0e9ceb13c8893f2bf34562ad2290",
+  "page_sha256": "ed487d2c5dd197ed0bf8bb65064459ffa5b7ce10930077308962d4705bd21a2f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [

@@ -1,7 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import { execFileSync } from 'node:child_process';
-import { isStatusPage, summarizeFlags } from '../scripts/public-status';
+import { existsSync, readFileSync } from 'node:fs';
+import { findDailyPackByModulePath } from '../data/daily/packs';
+import { DAILY_DOJO_TRACKS, isAccepted, isStatusPage, summarizeFlags, summarizeUpgrade, usesDailyDojo, type PageReview } from '../scripts/public-status';
 
 type Locale = 'en' | 'uk';
 type StatusEntry = {
@@ -12,6 +14,9 @@ type StatusEntry = {
   sectionKey: string;
   revisionPending: boolean;
   qaPending: boolean;
+  accepted: boolean;
+  hasPack: boolean;
+  usesDojo: boolean;
   queuedAt: string | null;
 };
 
@@ -22,24 +27,30 @@ type RecentEntry = {
 };
 
 const { locale = 'en' } = Astro.props as { locale?: Locale };
+const dojoTracks = Object.values(DAILY_DOJO_TRACKS).map((track) => track[locale]).join(', ');
 
 const text = {
   en: {
     eyebrow: 'KubeDojo status',
-    title: 'Content maintenance snapshot',
+    title: 'Content upgrade progress',
     intro:
-      'These counts cover English pages in the nine curriculum areas, including modules, book chapters and reference pages, excluding section index pages. Ukrainian translations are outside this snapshot, including when you view it in Ukrainian.',
-    explainerTitle: 'What these flags tell you',
+      'We are upgrading the English lessons one by one. This page counts every page in the nine curriculum areas as a lesson, including book chapters, quizzes and reference pages, but not section index pages. Ukrainian translations are not counted.',
+    explainerTitle: 'What counts as upgraded',
     explainer:
-      'Rework and review counts report page flags recorded in this build. An unflagged page has neither flag; that does not establish that its claims, explanations or exercises have passed review. Acceptance is unknown here because this page does not read evidence tied to each revision. A page can have both flags and appear in both category counts.',
-    complete: 'English pages in this snapshot',
-    completeLabel: 'Neither flag',
-    reworkLabel: 'Rework flagged',
-    reviewLabel: 'Review flagged',
-    sectionsTitle: 'Section summary',
+      `A lesson is upgraded only when its present text has been reviewed and accepted and, in tracks that use Daily Dojo, it also has a Daily Dojo practice pack. These tracks use Daily Dojo: ${dojoTracks}. If the text changes after acceptance, the lesson stops counting until it is accepted again.`,
+    upgradedOf: (total: number) => `of ${total} lessons upgraded`,
+    acceptedLabel: 'Accepted at their present text',
+    packLabel: 'With a Daily Dojo pack',
+    totalLabel: 'Lessons in total',
+    sectionsTitle: 'Progress by section',
     sectionCol: 'Section',
-    doneCol: 'Neither flag / total',
-    progressCol: 'Either flag / total',
+    totalCol: 'Lessons',
+    acceptedCol: 'Accepted',
+    packCol: 'Daily Dojo',
+    upgradedCol: 'Upgraded',
+    noDojo: 'A dash means that the track does not use Daily Dojo.',
+    flagNote: (rework: number, review: number) =>
+      `Pages flagged for rework: ${rework}. Pages flagged for review: ${review}. A flag means that the page still needs work. A page without one is not necessarily upgraded.`,
     recentTitle: 'Recent source changes',
     currentTitle: 'Pages flagged for rework',
     noRecent: 'No recent source changes were available while generating this page.',
@@ -52,18 +63,23 @@ const text = {
     eyebrow: 'Статус KubeDojo',
     title: 'Стан оновлення матеріалів',
     intro:
-      'Підрахунок охоплює англомовні сторінки дев’яти напрямів програми: модулі, розділи книги й довідкові матеріали, крім сторінок зі змістом розділів. Українські переклади не входять до цього знімка, навіть коли ви переглядаєте його українською.',
-    explainerTitle: 'Що означають позначки',
+      'Ми поступово оновлюємо англомовні уроки. Уроком тут вважаємо кожну сторінку дев’яти напрямів програми, зокрема розділи книги, тести й довідкові матеріали, але не сторінки зі змістом розділів. Українські переклади не враховано.',
+    explainerTitle: 'Який урок вважаємо оновленим',
     explainer:
-      'Кількості відображають позначки переробки та перевірки, записані на сторінках цієї збірки. Відсутність обох позначок не підтверджує перевірку тверджень, пояснень або вправ. Результат перевірки тут невідомий: ця сторінка не використовує докази, прив’язані до конкретної редакції. Сторінка з обома позначками враховується в обох категоріях.',
-    complete: 'англомовних сторінок у цьому знімку',
-    completeLabel: 'Без позначок',
-    reworkLabel: 'Позначено для переробки',
-    reviewLabel: 'Позначено для перевірки',
-    sectionsTitle: 'Підсумок за розділами',
+      `Урок вважаємо оновленим, лише коли його теперішній текст перевірено й прийнято, а в напрямах із Daily Dojo для нього створено ще й набір вправ. Напрями з Daily Dojo: ${dojoTracks}. Якщо після цього текст змінюється, урок не враховуємо, доки його не приймуть знову.`,
+    upgradedOf: (total: number) => `із ${total} уроків оновлено`,
+    acceptedLabel: 'Прийнято в теперішній редакції',
+    packLabel: 'Мають набір вправ Daily Dojo',
+    totalLabel: 'Усього уроків',
+    sectionsTitle: 'Поступ за розділами',
     sectionCol: 'Розділ',
-    doneCol: 'Без позначок / усього',
-    progressCol: 'Хоча б одна позначка / усього',
+    totalCol: 'Уроки',
+    acceptedCol: 'Прийнято',
+    packCol: 'Daily Dojo',
+    upgradedCol: 'Оновлено',
+    noDojo: 'Риска означає, що в цьому напрямі немає Daily Dojo.',
+    flagNote: (rework: number, review: number) =>
+      `Позначено для переробки: ${rework}. Позначено для перевірки: ${review}. Позначка означає, що сторінка ще потребує роботи. Сторінка без позначки не обов’язково оновлена.`,
     recentTitle: 'Нещодавні зміни вихідних матеріалів',
     currentTitle: 'Сторінки, позначені для переробки',
     noRecent: 'Під час створення цієї сторінки не було доступних нещодавніх змін вихідних матеріалів.',
@@ -76,12 +92,17 @@ const text = {
 
 const generatedAt = new Date().toISOString();
 
+const reviews: PageReview[] = JSON.parse(readFileSync('docs/content-upgrade/page-reviews.json', 'utf8')).pages;
+
 const docs = await getCollection('docs');
 const moduleDocs: StatusEntry[] = docs
   .filter((entry) => isStatusPage(entry.filePath))
   .map((entry) => {
     const data = entry.data as typeof entry.data & { slug?: string };
-    const sourceId = entry.filePath!.replace(/^src\/content\/docs\//, '').replace(/\.[^.]+$/, '');
+    const sourcePath = entry.filePath!.replace(/^src\/content\/docs\//, '');
+    const sourceId = sourcePath.replace(/\.[^.]+$/, '');
+    const seedPath = `docs/citation-seeds/${sourceId.replaceAll('/', '-')}.json`;
+    const seed = existsSync(seedPath) ? readFileSync(seedPath) : null;
     return {
       id: sourceId,
       title: cleanTitle(entry.data.title ?? titleFromId(entry.id)),
@@ -90,6 +111,9 @@ const moduleDocs: StatusEntry[] = docs
       sectionKey: sectionKey(sourceId),
       revisionPending: entry.data.revision_pending === true,
       qaPending: entry.data.qa_pending === true,
+      accepted: isAccepted(reviews, sourcePath, readFileSync(entry.filePath!), seed),
+      hasPack: findDailyPackByModulePath(sourceId) !== undefined,
+      usesDojo: usesDailyDojo(sourceId),
       queuedAt: null,
     };
   })
@@ -100,27 +124,11 @@ for (const entry of moduleDocs) {
   entry.queuedAt = queueDates.get(entry.id) ?? null;
 }
 
-const { total, rework: reworkCount, review: reviewCount, unflagged: completeCount } = summarizeFlags(moduleDocs);
-
-const sectionMap = moduleDocs.reduce((acc, entry) => {
-  const row = acc.get(entry.sectionKey) ?? {
-    key: entry.sectionKey,
-    label: entry.section,
-    total: 0,
-    complete: 0,
-  };
-  row.total += 1;
-  if (!entry.revisionPending && !entry.qaPending) row.complete += 1;
-  acc.set(entry.sectionKey, row);
-  return acc;
-}, new Map<string, { key: string; label: string; total: number; complete: number }>());
-
-const sections = Array.from(sectionMap.values())
-  .sort((a, b) => a.label.localeCompare(b.label))
-  .map((row) => ({
-    ...row,
-    flagged: row.total - row.complete,
-  }));
+const flags = summarizeFlags(moduleDocs);
+const overall = summarizeUpgrade(moduleDocs);
+const sections = Array.from(Map.groupBy(moduleDocs, (entry) => entry.sectionKey).values())
+  .map((lessons) => ({ label: lessons[0].section, usesDojo: lessons[0].usesDojo, ...summarizeUpgrade(lessons) }))
+  .sort((a, b) => a.label.localeCompare(b.label));
 
 const recent = loadRecentChanges(moduleDocs).slice(0, 8);
 const current = moduleDocs
@@ -183,7 +191,8 @@ function sectionLabel(id: string): string {
   return key
     .split('/')
     .map((part) => part.replace(/-/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase()))
-    .join(' / ');
+    .join(' / ')
+    .replace(/^Prerequisites\b/, DAILY_DOJO_TRACKS.prerequisites.en);
 }
 
 function contentPathForId(id: string): string {
@@ -275,24 +284,55 @@ function isShallowGitRepo(): boolean {
 
   <div class="kd-status-overview" aria-label={text.title}>
     <div class="kd-status-main-stat">
-      <span>{total}</span>
-      <strong>{text.complete}</strong>
+      <span>{overall.upgraded}</span>
+      <strong>{text.upgradedOf(overall.total)}</strong>
     </div>
     <div class="kd-status-stats">
       <div>
-        <strong>{completeCount}</strong>
-        <span>{text.completeLabel}</span>
+        <strong>{overall.total}</strong>
+        <span>{text.totalLabel}</span>
       </div>
       <div>
-        <strong>{reworkCount}</strong>
-        <span>{text.reworkLabel}</span>
+        <strong>{overall.accepted}</strong>
+        <span>{text.acceptedLabel}</span>
       </div>
       <div>
-        <strong>{reviewCount}</strong>
-        <span>{text.reviewLabel}</span>
+        <strong>{overall.packs}</strong>
+        <span>{text.packLabel}</span>
       </div>
     </div>
   </div>
+
+  <section class="kd-status-sections">
+    <h2>{text.sectionsTitle}</h2>
+    <p class="kd-status-muted">{text.noDojo}</p>
+    <div class="kd-status-table-wrap">
+      <table class="kd-status-table">
+        <thead>
+          <tr>
+            <th>{text.sectionCol}</th>
+            <th>{text.upgradedCol}</th>
+            <th>{text.totalCol}</th>
+            <th>{text.acceptedCol}</th>
+            <th>{text.packCol}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            sections.map((section) => (
+              <tr>
+                <td>{section.label}</td>
+                <td>{section.upgraded}</td>
+                <td>{section.total}</td>
+                <td>{section.accepted}</td>
+                <td>{section.usesDojo ? section.packs : '—'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <div class="kd-status-grid">
     <section data-kd-recent>
@@ -315,6 +355,7 @@ function isShallowGitRepo(): boolean {
 
     <section>
       <h2>{text.currentTitle}</h2>
+      <p class="kd-status-muted">{text.flagNote(flags.rework, flags.review)}</p>
       {
         current.length > 0 ? (
           <>
@@ -335,36 +376,6 @@ function isShallowGitRepo(): boolean {
     </section>
   </div>
 
-  <section>
-    <h2>{text.sectionsTitle}</h2>
-    <div class="kd-status-table-wrap">
-      <table class="kd-status-table">
-        <thead>
-          <tr>
-            <th>{text.sectionCol}</th>
-            <th>{text.doneCol}</th>
-            <th>{text.progressCol}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            sections.map((section) => (
-              <tr>
-                <td>{section.label}</td>
-                <td>
-                  {section.complete}/{section.total}
-                </td>
-                <td>
-                  {section.flagged}/{section.total}
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
   <p class="kd-status-footnote">{text.updated}</p>
 </section>
 
@@ -375,7 +386,7 @@ function isShallowGitRepo(): boolean {
   }
 
   .kd-status-eyebrow {
-    color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0;
@@ -419,7 +430,8 @@ function isShallowGitRepo(): boolean {
     color: var(--sl-color-gray-3);
   }
 
-  .kd-status-overview {
+  .kd-status-overview,
+  .kd-status-sections {
     margin-bottom: 1.5rem;
   }
 
@@ -431,7 +443,7 @@ function isShallowGitRepo(): boolean {
   }
 
   .kd-status-main-stat span {
-    color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
     font-family: var(--sl-font-mono);
     font-size: clamp(2.5rem, 7vw, 5rem);
     font-weight: 800;
@@ -557,6 +569,21 @@ function isShallowGitRepo(): boolean {
     .kd-status-list li {
       grid-template-columns: 1fr;
       gap: 0.2rem;
+    }
+
+    /* Keeps all five columns in view on a phone. */
+    .kd-status-table-wrap {
+      padding: 0.5rem;
+    }
+
+    .kd-status-table th,
+    .kd-status-table td {
+      font-size: 0.75rem;
+      padding: 0.5rem 0.25rem;
+    }
+
+    .kd-status-table th {
+      font-size: 0.62rem;
     }
   }
 </style>

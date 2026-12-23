@@ -218,6 +218,8 @@ IPsec is the other in-kernel option (`encryption.type=ipsec`). It leaves same-no
 
 ## Managing TLS on the Gateway
 
+[CKS 1.3: Ingress Security](/k8s/cks/part1-cluster-setup/module-1.3-ingress-security/) secures the edge with a certificate you create by hand: HTTPS listeners, redirects, client certificates and security headers. This section lets cert-manager issue the certificates, and the lab breaks the name and the CA check behind the gateway on purpose.
+
 ### Where the certificate comes from
 
 A listener with `protocol: HTTPS` needs a Secret of type `kubernetes.io/tls` in `certificateRefs`. cert-manager can fill it in two ways:
@@ -418,7 +420,7 @@ The policy selects the Pod for egress, so everything it does not allow is droppe
 </details>
 
 <details>
-<summary>2. Three clients call the same API Pod. The first times out, the second gets <code>403</code> with the body <code>RBAC: access denied</code>, the third gets <code>401</code>. Which layer refused each one, and what did each client already pass?</summary>
+<summary>2. Three clients call the same API Pod. The first times out, the second gets <code>403</code> with the body <code>RBAC: access denied</code>, the third gets <code>401</code> with a message about the JWT. Which layer refused each one, and what did each client already pass?</summary>
 
 The first was stopped by the network plugin: a `NetworkPolicy` or a layer 3 or 4 rule dropped its packets, so it never reached the Pod. The second passed the network rules and reached the API's sidecar, which refused the request because of an `AuthorizationPolicy`. If mTLS is `STRICT`, it also proved an identity. The third reached the sidecar too, where `RequestAuthentication` did not accept its token, or missed one that a rule with `presence: REQUIRED` demands. Its identity as a workload is not the problem. Fix the policy that selects the Pods for the first, the authorization rule for the second, and the token or the issuer's keys for the third. A timeout can also be a routing fault, so check that a policy selects one of the Pods before you change anything.
 
@@ -1605,4 +1607,4 @@ All sources were checked on 2026-12-22. Lab observations come from hosted runs o
 
 ## Next Module
 
-Module 3.2 (not yet published) turns to observability: the metrics, traces and flow logs that show what these policies do to real traffic. Until it is published, the [CKNE track overview](/k8s/ckne/) maps those competencies to existing lessons.
+[Module 3.2: Network Observability: Metrics, End-to-End Tracing & Traffic Auditing](/k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing/) turns to observability: the metrics, traces and flow logs that show what these policies do to real traffic.
