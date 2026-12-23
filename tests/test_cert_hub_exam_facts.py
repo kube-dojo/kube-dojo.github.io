@@ -106,9 +106,12 @@ def _weights(text: str) -> dict[str, int]:
 
 @pytest.mark.parametrize("hub", sorted(OFFICIAL))
 def test_hub_states_the_official_domains_and_weights(hub: str) -> None:
-    expected = OFFICIAL[hub].weights
+    text, expected = _hub(hub), OFFICIAL[hub].weights
     assert sum(expected.values()) == 100
-    assert _weights(_hub(hub)) == expected
+    assert _weights(text) == expected
+    headings = re.findall(r"(?m)^## Domain \d+: (.+) \((\d+)%\)$", text)
+    if headings:
+        assert {name: int(weight) for name, weight in headings} == expected
 
 
 @pytest.mark.parametrize("hub", sorted(OFFICIAL))
@@ -129,4 +132,6 @@ def test_hub_never_states_another_pass_mark_validity_or_question_count(
 def test_cks_hub_asks_for_a_passed_cka_not_an_active_one() -> None:
     text = _hub("cks")
     assert "You must have passed the CKA before you attempt it." in text
-    assert "| **Prerequisite** | CKA passed before you attempt the CKS |" in text
+    rows = re.findall(r"\| \*\*Prerequisite\*\* \| (.+?) \|", text)
+    assert rows == ["CKA passed before you attempt the CKS"]
+    assert not re.search(r"(?i)\bactive\W+CKA\b", text)
