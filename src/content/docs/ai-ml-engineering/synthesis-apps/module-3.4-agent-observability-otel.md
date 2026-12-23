@@ -279,7 +279,7 @@ slowness or an incorrect automation.
 ```text
 root: agent.run (trace-id: a1b2c3, 4.3s total)
  |
- +-- llm.call (model: gpt-4o, 1.2s, 340 in / 85 out tokens)
+ +-- llm.call (model: large-model, 1.2s, 340 in / 85 out tokens)
  |     intent classification + tool selection
  |
  +-- tool.retrieval (qdrant.search, 0.3s)
@@ -290,7 +290,7 @@ root: agent.run (trace-id: a1b2c3, 4.3s total)
  |     project: OPS, type: Task
  |     result: OPS-2931
  |
- +-- llm.call (model: gpt-4o, 0.9s, 890 in / 160 out tokens)
+ +-- llm.call (model: large-model, 0.9s, 890 in / 160 out tokens)
        synthesis: "Created ticket OPS-2931. The runbook..."
 ```
 
@@ -378,17 +378,16 @@ batch job that queries the trace backend nightly. Putting the derived cost on
 the span itself makes it queryable without joining to an external price table at
 query time.
 
-> **Landscape snapshot — model list prices as of 2026-06.** These are
-> illustrative per-million-token list prices and change frequently; verify each
-> provider's current pricing page before relying on specifics. The teaching point
-> is the derivation pattern, not these exact numbers.
+> The model names and prices in this module are invented, so that the arithmetic
+> stays valid when a vendor retires a model or changes a price. In your own table,
+> use the exact model IDs that your spans carry and the prices from your
+> provider's current pricing page.
 
 ```python
 PRICE_PER_M_TOKEN = {
-    "gpt-4o":          {"input": 2.50, "output": 10.00},
-    "gpt-4o-mini":     {"input": 0.15, "output":  0.60},
-    "claude-sonnet-4": {"input": 3.00, "output": 15.00},
-    "llama-3.1-70b":   {"input": 0.59, "output":  0.79},
+    "large-model":       {"input": 2.50, "output": 10.00},
+    "small-model":       {"input": 0.15, "output":  0.60},
+    "self-hosted-model": {"input": 0.59, "output":  0.79},
 }
 
 def span_cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
@@ -400,10 +399,10 @@ def span_cost(model: str, input_tokens: int, output_tokens: int) -> float | None
     return round(input_cost + output_cost, 6)
 ```
 
-The price table above uses illustrative per-million-token prices that reflect
-the general magnitude of mid-2026 LLM API pricing. The exact numbers change
-frequently enough that hard-coding them in instrumentation code is fragile; a
-better pattern stores the price table in a ConfigMap or a remote configuration
+Real prices and model names change frequently enough that hard-coding them in
+instrumentation code is fragile. The function returns `None` for a model that is
+not in the table, so count those spans: a renamed model otherwise disappears from
+the cost report. A better pattern stores the price table in a ConfigMap or a remote configuration
 source that the Collector or a batch processor can reload without redeploying
 the agent. The teaching point is not the specific prices — it is the pattern of
 deriving cost from token-count span attributes, which are stable even as prices
@@ -973,8 +972,8 @@ postmortem summary and the new ticket key.
 root: agent.run (trace-id: xyz, 5.1s total)
  |  attributes: tenant_id, feature, agent_version
  |
- +-- llm.plan (model: gpt-4o, 0.8s, 210 in / 95 out tokens)
- |     attributes: gen_ai.provider.name=openai, gen_ai.request.model=gpt-4o,
+ +-- llm.plan (model: large-model, 0.8s, 210 in / 95 out tokens)
+ |     attributes: gen_ai.provider.name=example, gen_ai.request.model=large-model,
  |                 gen_ai.usage.input_tokens=210, gen_ai.usage.output_tokens=95
  |     purpose: decide which tools to call
  |
@@ -982,8 +981,8 @@ root: agent.run (trace-id: xyz, 5.1s total)
  |     attributes: tool.name=incident_db, tool.query="payment service postmortem",
  |                 tool.result_count=3, tool.status=ok
  |
- +-- llm.evaluate_action_items (model: gpt-4o, 1.4s, 1420 in / 210 out tokens)
- |     attributes: gen_ai.provider.name=openai, gen_ai.request.model=gpt-4o,
+ +-- llm.evaluate_action_items (model: large-model, 1.4s, 1420 in / 210 out tokens)
+ |     attributes: gen_ai.provider.name=example, gen_ai.request.model=large-model,
  |                 gen_ai.usage.input_tokens=1420, gen_ai.usage.output_tokens=210
  |     purpose: evaluate which postmortems have unaddressed items
  |
@@ -991,8 +990,8 @@ root: agent.run (trace-id: xyz, 5.1s total)
  |     attributes: tool.name=jira, tool.project=OPS, tool.result=OPS-3172,
  |                 tool.status=ok
  |
- +-- llm.synthesize (model: gpt-4o, 0.9s, 1680 in / 130 out tokens)
-       attributes: gen_ai.provider.name=openai, gen_ai.request.model=gpt-4o,
+ +-- llm.synthesize (model: large-model, 0.9s, 1680 in / 130 out tokens)
+       attributes: gen_ai.provider.name=example, gen_ai.request.model=large-model,
                    gen_ai.usage.input_tokens=1680, gen_ai.usage.output_tokens=130
        purpose: produce user-facing answer
 ```
@@ -1033,8 +1032,8 @@ full-capture traces per day, which is manageable for most tracing backends.
 Using the span tree from Task 1 and the illustrative price table from the cost
 attribution section, calculate the per-request cost for the agent run described.
 Show your work: identify the input and output token counts from each LLM span,
-apply the price for the model, and sum the costs. Assume the model is `gpt-4o`
-with input price \$2.50 per million tokens and output price \$10.00 per million
+apply the price for the model, and sum the costs. Assume the model is
+`large-model` with input price \$2.50 per million tokens and output price \$10.00 per million
 tokens.
 
 <details>
