@@ -17,47 +17,40 @@ revision_pending: false
 >
 > **Time to Complete**: 120–150 minutes (long-form read + hands-on exercise)
 >
-> This medium-depth lesson focuses on inspecting real namespace boundaries instead of memorizing container vocabulary.
->
-> A running Kubernetes cluster is **not** required. The Killercoda lab `linux-2.1-namespaces` is an Ubuntu host scenario with no cluster provided. Every privileged hands-on create — `unshare`, `ip netns`, and the mount-lab tmpfs — completes on that Ubuntu lab or on a disposable Linux host where you have `sudo`. Do not run those steps on a production node or on a shared workstation you do not own. The Kubernetes YAML examples and the Docker `nsenter` worked example are optional runtime illustrations: on the host-only path, read them as worked examples instead of requiring `kubectl` or a running `web-app` container.
+> **Prerequisites**: See [Prerequisites](#prerequisites) below
 
 ## Prerequisites
 
-Before starting this module, you should be comfortable reading Linux process output, using `sudo` for administrative commands, and interpreting basic network terms such as interface, address, route, and port.
+You should be able to read `ps` output, use `sudo`, and explain the words interface, address, route, and port. Read these two modules first:
 
-Required preparation includes [Module 1.1: Kernel & Architecture](/linux/foundations/system-essentials/module-1.1-kernel-architecture/) because namespaces are implemented by the kernel, not by Docker, Kubernetes, or a shell trick.
+- [Module 1.1: Kernel & Architecture](/linux/foundations/system-essentials/module-1.1-kernel-architecture/), because the kernel implements namespaces. Docker and Kubernetes only ask for them.
+- [Module 1.2: Processes & systemd](/linux/foundations/system-essentials/module-1.2-processes-systemd/), because every namespace belongs to processes.
 
-Required preparation also includes [Module 1.2: Processes & systemd](/linux/foundations/system-essentials/module-1.2-processes-systemd/) because PID namespaces only make sense when you already know that Linux organizes running programs as processes.
-
-A helpful but not mandatory prerequisite is basic networking vocabulary, especially loopback, virtual interfaces, routing tables, and the difference between binding a port inside a network stack and publishing a port on a host.
+Use a Linux machine that you may break and rebuild, such as a virtual machine, with `sudo` rights. The commands were run on Ubuntu 24.04 LTS with util-linux 2.39 and iproute2 6.1. Do not use a production node or a shared machine. You do not need a Kubernetes cluster: the YAML examples are for reading, and you can apply them if you have one. Docker is needed for one optional worked example.
 
 ## Learning Outcomes
 
-After completing the module and lab, you should be able to use namespace evidence to diagnose container behavior, explain Kubernetes pod sharing choices, and choose safer debugging approaches under pressure.
+After this module, you will be able to:
 
-- **Debug** container isolation problems by comparing namespace identities in `/proc/<pid>/ns` and choosing which namespace boundary is relevant to the symptom.
-- **Create** isolated PID, mount, UTS, IPC, and network environments with `unshare`, `ip netns`, and `nsenter`, then verify the effect with Linux inspection commands.
-- **Compare** host, container, and Kubernetes pod namespace layouts so you can explain why some resources are shared while others remain private.
-- **Evaluate** when namespace sharing options such as `hostNetwork`, `hostPID`, shared process namespaces, or user namespaces improve an operation and when they weaken isolation.
-- **Design** a practical troubleshooting workflow for a minimal container image by entering selected namespaces from the host without changing the running workload.
+- **Debug** container isolation problems by comparing namespace identities in `/proc/<pid>/ns` and choosing the boundary that can explain the symptom.
+- **Create** isolated PID, mount, UTS, IPC, network, and user environments with `unshare` and `ip netns`, and verify each one from inside and outside.
+- **Compare** host, container, and Kubernetes Pod namespace layouts, and explain which resources are shared and which stay private.
+- **Evaluate** when `hostNetwork`, `hostPID`, a shared process namespace, or a user namespace helps an operation, and when it weakens isolation.
+- **Design** a troubleshooting workflow for a minimal container image that enters only the namespaces you need and does not change the workload.
 
 ## Why This Module Matters
 
-A platform engineer is called into an incident after a routine rollout turns messy. The application container is healthy according to Kubernetes, but it cannot connect to its database. The image is intentionally minimal, so it has no `ip`, no `ping`, no package manager, and no shell that feels useful. The team can see a process, a pod, a node, and a service, but nobody can tell which network view the failing process actually has.
+**Hypothetical scenario:** After a routine rollout, an application container is `Running`, but it cannot connect to its database. The image is minimal: no `ip`, no `ping`, no shell. An engineer tests the connection on the node, and it works there. A second engineer reads the application log and finds only timeouts. Both results are true, and neither explains the fault. The node and the container do not use the same network stack, so a test on the node says little about the container.
 
-Another engineer tries to help by running the same command on the node, but it succeeds there. That result is misleading because the node and the container are not using the same network namespace. A third engineer checks the application logs and sees only connection timeouts, which proves the symptom but not the boundary. The real question is not "does the node have networking?" but "what does this process see as its network stack?"
+The useful question is not "does the node have networking?" but "what does this process see as its network?" Namespaces make that question precise. A container is an ordinary Linux process with its own namespace memberships, cgroups, capabilities, and root filesystem. Kubernetes builds a Pod by deciding which of those views its containers share.
 
-Namespaces are the kernel mechanism that makes this question precise. Containers are ordinary Linux processes with carefully selected namespace memberships, cgroups, capabilities, and filesystem setup. Kubernetes builds pods by deciding which of those views are shared between containers and which are separate. If you can inspect namespace boundaries directly, container behavior stops feeling magical and starts becoming debuggable.
-
-The senior-level skill is not memorizing the eight namespace names. The useful skill is mapping a symptom to the namespace that can explain it, entering that namespace without damaging the workload, and knowing which isolation guarantees still hold after a runtime or Kubernetes option changes the default layout. This module teaches that workflow from first principles.
+You do not need to memorize the namespace types. You need to map a symptom to the boundary that can explain it, look through that boundary without disturbing the workload, and know which protection is lost when somebody removes it.
 
 ## What Namespaces Change
 
-A namespace gives a process a particular view of a global kernel-managed resource. The resource still belongs to the same running kernel, but the process sees a scoped version of it. That scoped view might include a different hostname, a different process tree, a different mount table, a different network stack, or a different user ID mapping.
+A [namespace](https://man7.org/linux/man-pages/man7/namespaces.7.html) wraps a global resource of the kernel, so that the processes inside it appear to have their own instance of that resource. The instance can be a hostname, a process tree, a list of mounts, a network stack, or a mapping of user IDs.
 
-This distinction matters because a namespace is not a virtual machine. A virtual machine runs a separate guest kernel with its own hardware abstraction. A containerized process usually shares the host kernel while receiving isolated views of selected resources. That is why containers can start quickly, consume fewer resources than virtual machines, and still leak risk when the wrong boundary is assumed.
-
-The easiest mental model is "same kernel, different windows." Two processes can sit on the same host and still look through different windows at process IDs, routes, mounted filesystems, or hostnames. Debugging begins by asking which window the process is looking through, then comparing that window to the host or to another process.
+A namespace is not a virtual machine. A virtual machine boots a kernel of its own. A containerized process uses the kernel of the host and receives a separate view of selected resources. Think of one kernel with several windows: two processes on the same host can look through different windows at process IDs, routes, mounts, or hostnames. Debugging starts with the question of which window a process looks through.
 
 ```mermaid
 flowchart TD
@@ -82,107 +75,77 @@ flowchart TD
     end
 ```
 
-A namespace boundary answers a very practical question: "would two processes see the same thing if they ran the same inspection command?" If two processes share a network namespace, `ip addr` and `ip route` describe the same network stack for both. If two processes use different mount namespaces, the path `/etc/passwd` can refer to different files even when the path string is identical.
+So a boundary answers a practical question: would two processes see the same thing if they ran the same command? If they share a network namespace, `ip addr` describes the same interfaces for both. If they are in different mount namespaces, the path `/etc/passwd` can lead to two different files.
 
-> **Pause and predict:** A container can resolve DNS but cannot connect to `127.0.0.1:5432`, while the database listens on `127.0.0.1:5432` on the node. Before reading further, decide which namespace boundary most likely explains the failure and why the loopback address is a clue.
+> **Pause and predict:** An application in a container resolves DNS names, but its connection to `127.0.0.1:5432` is refused. A database listens on `127.0.0.1:5432` on the node. Which boundary explains this, and why is the address a clue?
 
 <details>
 <summary>Check your prediction</summary>
 
-Loopback is a strong clue because `127.0.0.1` always means "this network namespace," not "this physical machine." If the database listens on node loopback and the application runs inside a different network namespace, the application is connecting to itself, not to the node service. The fix might involve a service address, a host gateway, or `hostNetwork`, but the diagnosis starts by recognizing the namespace boundary.
+The network namespace. `127.0.0.1` means "this network namespace", not "this physical machine". The container has a loopback interface of its own, and nothing listens there on port 5432, so its own kernel view refuses the connection. The application needs an address that leads out of its namespace, such as a Service or the address of the database host, and the database must listen on an address that others can reach.
 </details>
 
-The kernel exposes namespace membership through [symbolic links under `/proc/<pid>/ns`](https://en.wikipedia.org/wiki/Linux_namespaces). Each link points to a namespace object with a stable identity while it exists. Two processes are in the same namespace of a given type when the corresponding links point to the same object. That check is more reliable than guessing from container names or Kubernetes labels.
+The kernel shows the memberships of a process as [symbolic links in `/proc/<pid>/ns`](https://man7.org/linux/man-pages/man7/namespaces.7.html). The target of a link contains the type and an inode number, for example `net:[4026531833]`. If the links of two processes have the same target, both are in the same namespace of that type. The numbers differ between machines, so compare them and do not memorize them.
 
-```bash
-ls -l /proc/$$/ns
-```
+| Namespace | What it isolates | Symptom it can explain | How to look at it |
+|-----------|------------------|------------------------|-------------------|
+| Mount (`mnt`) | The list of mounts, and so the visible file tree | A file exists in one container but not in another | `findmnt`, `ls` |
+| UTS (`uts`) | Hostname and NIS domain name | Logs show another name than the node's | `hostname` |
+| IPC (`ipc`) | System V IPC objects and POSIX message queues | Two processes cannot find a common semaphore or segment | `ipcs` |
+| PID (`pid`) | Process ID numbers and process visibility | The application is PID 1 and ignores a termination signal | `ps`, `NSpid` in `/proc/<pid>/status` |
+| Network (`net`) | Interfaces, addresses, routes, firewall rules, port numbers | A port answers in one container but not from the node | `ip addr`, `ip route`, `ss` |
+| User (`user`) | User IDs, group IDs, and capabilities | Root in a container may not read a root-owned file | `id`, `/proc/<pid>/uid_map` |
+| Cgroup (`cgroup`) | The visible root of the cgroup tree | A process sees a shortened cgroup path | `/proc/<pid>/cgroup` |
+| Time (`time`) | Offsets of the monotonic and boot-time clocks | A process sees another uptime than the host | `/proc/<pid>/timens_offsets` |
 
-A typical output includes entries such as `mnt`, `uts`, `ipc`, `pid`, `net`, `user`, `cgroup`, and sometimes `time`, depending on the kernel and tool versions. The exact numeric identifiers vary across systems, so treat them as identities to compare, not values to memorize.
-
-The namespace types you will meet most often in container troubleshooting are summarized below. The table is a map for diagnosis: start with the symptom, then choose the namespace type that controls the resource involved.
-
-| Namespace | Resource view it isolates | Practical symptom it can explain | Common inspection command |
-|-----------|---------------------------|-----------------------------------|---------------------------|
-| Mount (`mnt`) | Mount points and visible filesystem tree | A file exists in one container but not another | `findmnt`, `mount`, `ls` |
-| UTS (`uts`) | Hostname and NIS domain name | A process reports a container hostname instead of the node name | `hostname` |
-| IPC (`ipc`) | System V IPC and POSIX message queues | Shared memory or semaphores are visible unexpectedly | `ipcs` |
-| PID (`pid`) | Process ID tree and process visibility | A container sees its app as PID 1 and cannot see node processes | `ps`, `/proc` |
-| Network (`net`) | Interfaces, addresses, routes, firewall view, and port space | A port works in one container but not from the node | `ip addr`, `ip route`, `ss` |
-| User (`user`) | UID and GID mappings plus capability ownership | Root inside a container is not root on the host | `id`, `/proc/<pid>/uid_map` |
-| Cgroup (`cgroup`) | Cgroup root path visibility | A process sees a scoped resource-control hierarchy | `/proc/self/cgroup` |
-| Time (`time`) | Selected monotonic and boot-time clock offsets | A containerized process sees adjusted monotonic time | `/proc/self/timens_offsets` |
-
-Namespaces are only one part of container isolation. Capabilities control which privileged operations a process can perform. Seccomp filters system calls. Linux Security Modules such as AppArmor or SELinux enforce policy. Cgroups limit and account for resource usage. You should think of namespaces as "what the process can see," not as a complete answer to "what the process can do."
+Namespaces decide what a process can see. Other mechanisms decide what it can do and consume: capabilities, seccomp, security modules such as AppArmor and SELinux, and cgroups. A process with a private view can still be dangerous.
 
 ## Inspecting Namespace Membership
 
-The fastest safe inspection technique is comparing namespace links for two processes. You do not need to enter the namespace, restart the container, or install tools in the image. You only need the host PID of the target process and permission to inspect `/proc`.
-
-Start with your current shell because it gives you a baseline. The shell variable `$$` expands to the current shell process ID. When you list `/proc/$$/ns`, Linux shows namespace links for that process. The link target includes the namespace type and an identifier, which can be compared against another process.
+You can compare two processes without entering a namespace and without tools in the container image. You need the host PID of the target and permission to read its `/proc` entry. Start with your own shell. `$$` is its process ID:
 
 ```bash
 ls -l /proc/$$/ns
 ```
 
-Now compare your shell to PID 1 on the host. On a normal node, PID 1 is the system init process, often `systemd`. A regular shell usually shares many namespaces with PID 1 unless it is already running inside a container, a user namespace, or a special service sandbox.
-
-```bash
-sudo ls -l /proc/1/ns
-ls -l /proc/$$/ns
-```
-
-The command `lsns` provides a summarized view of namespace objects known to the system. It is useful when you want to see which process owns a namespace or when several containers are running and you need a broad map before focusing on one target.
-
-```bash
-lsns
-lsns -t net
-lsns -t pid
-```
-
-A strong troubleshooting habit is to record the target process first, then inspect only the relevant namespace type. For a network symptom, compare `net`. For a process visibility symptom, compare `pid`. For a file visibility symptom, compare `mnt`. This keeps the investigation narrow enough to avoid chasing unrelated isolation mechanisms.
-
-```bash
-target_pid=1
-readlink /proc/$$/ns/net
-sudo readlink /proc/${target_pid}/ns/net
-```
-
-If the link targets differ, the two processes do not share that network namespace. If they match, a network difference is probably not caused by namespace separation between those two processes, and you should move to routes, firewall rules, DNS, or service configuration.
-
-> **Pause and predict:** Your teammate says, "The container cannot be isolated because I can see its process from the host with `ps`." Decide whether that statement proves the container lacks a PID namespace. What would you compare in `/proc/<pid>/ns` to make the claim precise?
-
-<details>
-<summary>Check your prediction</summary>
-
-Seeing a container process from the host does not prove the container lacks a PID namespace. The host PID namespace is the parent view and can usually see descendant processes. The more important question is what the process sees from inside its own PID namespace. Compare `/proc/<host-pid>/ns/pid` with `/proc/1/ns/pid`, then enter the target PID namespace or inspect from inside the container if you need to verify the internal process view.
-</details>
-
-The following small diagnostic pattern is safe on a lab machine because it only reads namespace identities. It compares the current shell with a target PID and prints the namespace types that differ. Use it as a reading exercise before copying it into your own notes.
-
-This loop and the Part 1 baseline inspect seven namespace types. They intentionally omit `time`; the separate [time-namespace inspection](#cgroup-and-time-namespaces-less-visible-still-relevant) below is optional. The baseline is not an inventory of every namespace available on your system.
+Now compare your shell with PID 1 of the machine, which is usually `systemd`:
 
 ```bash
 target_pid=1
 
-for ns in cgroup ipc mnt net pid user uts; do
-  mine=$(readlink "/proc/$$/ns/${ns}")
-  target=$(sudo readlink "/proc/${target_pid}/ns/${ns}")
+for ns in cgroup ipc mnt net pid time user uts; do
+  mine=$(readlink "/proc/$$/ns/$ns")
+  target=$(sudo readlink "/proc/$target_pid/ns/$ns")
   if [ "$mine" = "$target" ]; then
-    printf "%-8s shared    %s\n" "$ns" "$mine"
+    printf '%-7s shared     %s\n' "$ns" "$mine"
   else
-    printf "%-8s different mine=%s target=%s\n" "$ns" "$mine" "$target"
+    printf '%-7s different  mine=%s target=%s\n' "$ns" "$mine" "$target"
   fi
 done
 ```
 
-This pattern also teaches the senior workflow: compare first, enter second. Entering a namespace is powerful, but it changes your perspective and can lead to accidental commands in the wrong context. A read-only comparison gives you a map before you step through any boundary.
+On an ordinary machine every line says `shared`, because a process starts in the namespaces of its parent. In a container, or in a service with a sandbox, some lines differ. `sudo` matters: a normal user may not read these links for a process of another user.
+
+`lsns` gives the overview. It lists the namespaces that exist, how many processes are in each one, and the lowest PID among them. [Without `sudo` the list may be incomplete](https://man7.org/linux/man-pages/man8/lsns.8.html):
+
+```bash
+sudo lsns
+sudo lsns -t net
+```
+
+This gives you a routine: compare first, enter second. If the links of the relevant type match, the namespace does not cause the difference, and you look at routes, permissions, or configuration instead. If they differ, you know which window to look through.
+
+> **Pause and predict:** A colleague says: "This container is not isolated. I can see its process with `ps` on the host." Is that proof? What would you compare?
+
+<details>
+<summary>Check your prediction</summary>
+
+It is no proof. PID namespaces are nested, and a process is [visible in its own PID namespace and in every ancestor](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) up to the first one. The host therefore sees container processes in any case. Compare `/proc/<host-pid>/ns/pid` with `/proc/1/ns/pid`. If the targets differ, the container has a PID namespace of its own, and from inside it cannot see the processes of the host.
+</details>
 
 ## PID Namespaces: Process Trees and PID 1
 
-A PID namespace isolates process ID numbers and process visibility. [The host can usually see processes in child PID namespaces, but a process inside a child namespace sees only processes in its own namespace and descendants.](https://en.wikipedia.org/wiki/Linux_namespaces) That asymmetric visibility is the source of many container debugging misunderstandings.
-
-Without a PID namespace, every process participates in the same host process tree. A process listing from a regular shell can show system services, runtime processes, and application processes together. The process IDs are unique within that shared view.
+Without a PID namespace of its own, a process belongs to the tree of the host:
 
 ```mermaid
 flowchart LR
@@ -192,7 +155,7 @@ flowchart LR
     app --> worker["PID 851: worker child"]
 ```
 
-With a PID namespace, the same application can have one PID from the host perspective and a different PID inside the namespace. The first process inside the namespace becomes PID 1 in that namespace, even though the host sees it as an ordinary process with a different number. Both views are correct because they are views from different namespaces.
+In a new PID namespace, [the first process gets PID 1](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). The host sees the same process under another number. Both numbers are correct, each in its own view:
 
 ```mermaid
 flowchart LR
@@ -206,32 +169,32 @@ flowchart LR
     end
 ```
 
-PID 1 has special responsibilities. It receives orphaned child processes, must reap zombies, and has special default signal behavior. A program that works well as a normal process can behave poorly as PID 1 if it does not forward signals or reap children. [That is why production containers often use a tiny init process such as `tini` or `dumb-init`.](https://docs.docker.com/reference/cli/docker/container/run)
-
-The worked example below creates a new PID namespace and mounts a matching `/proc` view. The `--fork` flag matters because `unshare --pid` creates a new PID namespace for child processes, not for the already-running `unshare` process itself. The `--mount-proc` flag makes `ps` and `/proc` reflect the new PID namespace instead of the host process view.
+[`unshare`](https://man7.org/linux/man-pages/man1/unshare.1.html) starts a program in new namespaces. Run it twice and compare:
 
 ```bash
-sudo unshare --pid --fork --mount-proc bash
+sudo unshare --pid --fork ps -ef | tail -n 3
+sudo unshare --pid --fork --mount-proc ps -ef
 ```
 
-Inside the new shell, run these commands. You should see a small process list and a low PID for the shell because this namespace has its own process numbering. The output will vary, but the pattern should be clear.
+The first command prints processes of the host, although `ps` runs in a new PID namespace. The second prints one process: `ps` itself, with PID 1. `ps` does not ask the kernel for "my processes"; it reads files in `/proc`, and a `/proc` mount shows the PID namespace for which it was mounted. `--mount-proc` mounts a fresh one. `--fork` is needed because the new namespace applies to the children of `unshare` and not to `unshare` itself.
 
-```bash
-ps -ef
-echo "namespace shell PID is $$"
-ls /proc | head
-exit
-```
+Remember this example when a tool surprises you. A tool has namespaces of its own, and the files it reads belong to a view as well. If the two do not match, the output is correct and still misleading.
 
-If you omit `--mount-proc`, many learners get confused because `ps` may still read the old `/proc` mount and appear to show host processes. That does not mean the PID namespace failed. It means your filesystem view still points tools at a `/proc` mount that does not match your new PID view. This is the first place where PID and mount namespaces interact.
+### Why PID 1 Is Special
 
-A senior debugger watches for this kind of cross-namespace mismatch. Tools are just processes reading files and making system calls. If the tool's mount namespace points at one `/proc` view while the process runs in another PID namespace, the output can mislead you. Good debugging means checking both the tool's namespace and the data source it reads.
+PID 1 has three duties and one privilege in its namespace:
+
+- It becomes the parent of orphaned processes and has to collect their exit status. If it does not, they stay as zombies.
+- When it ends, [the kernel kills every other process in the namespace](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html).
+- It receives only signals for which it has installed a handler. This holds for signals from its own namespace and from outside. The exceptions are `SIGKILL` and `SIGSTOP` from an ancestor namespace.
+
+The last point causes a common fault. An ordinary program without a handler dies on `SIGTERM`. The same program as PID 1 ignores it. When Kubernetes stops a Pod, the runtime [sends TERM to process 1 of each container](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), waits for the grace period, which is 30 seconds by default, and then uses `SIGKILL`. A program without a handler wastes the whole period and never closes its connections. The repair is a handler in the program, or a small init process that forwards signals and collects zombies, such as [`tini`, which `docker run --init` adds](https://docs.docker.com/reference/cli/docker/container/run/#init).
 
 ## Network Namespaces: Interfaces, Routes, and Port Space
 
-A network namespace isolates the network stack. [Each network namespace has its own interfaces, addresses, loopback device, routing tables, neighbor table, firewall view, and listening port space.](https://en.wikipedia.org/wiki/Linux_namespaces) Two processes can both listen on TCP port `80` when they are in different network namespaces because each namespace has its own port table.
+A [network namespace](https://man7.org/linux/man-pages/man7/network_namespaces.7.html) has its own interfaces, addresses, routing tables, firewall rules, and port numbers. Two processes can both listen on TCP port 80 if they are in different network namespaces.
 
-A newly created network namespace is intentionally lonely. It normally contains only a loopback interface, and that loopback interface may be down until you bring it up. There is no default route, no `eth0`, and no automatic path to the internet. Container runtimes add connectivity by creating virtual Ethernet pairs, moving one end into the container namespace, and connecting the host end to a bridge, overlay, or other network backend.
+A new network namespace is nearly empty: a loopback interface that is down, no other interface, and no route. Container runtimes add the connection. Typically they create a pair of virtual Ethernet interfaces, move one end into the container, and connect the other end to a bridge or a route on the host:
 
 ```mermaid
 flowchart TD
@@ -254,29 +217,29 @@ flowchart TD
     HostVethB --- EthB
 ```
 
-Create a named network namespace with `ip netns`. Named namespaces are convenient for learning because the `ip` tool stores bind mounts under `/var/run/netns`, making the namespace easy to list, enter, and delete. This is not exactly how every container runtime manages namespaces, but it teaches the same kernel mechanism. [Part 3 of the hands-on exercise](#part-3-create-a-network-namespace) combines these observations with ownership checks and cleanup traps.
+You build such a connection yourself in [Module 3.3](/linux/foundations/networking/module-3.3-network-namespaces/). Here you only need the empty namespace. `unshare --net` makes one that disappears with its process:
 
-In the exercise's test run, the fresh namespace showed only a loopback interface, initially down. Bringing `lo` up configured loopback addresses; the exercise did not add an interface connecting this namespace to another network. Loopback is local delivery, not an external connection.
+```bash
+sudo unshare --net sh -c 'ip -brief address; ip link set lo up; ip -brief address; ip route'
+```
 
-The route table deserves one precise distinction. Linux keeps several routing tables: per [ip-route(8)](https://man7.org/linux/man-pages/man8/ip-route.8.html), normal routes go into the `main` table (ID 254), while routes for local and broadcast addresses live in the `local` table (ID 255), which the kernel maintains automatically. `ip route show` displays table `main` by default. When you bring `lo` up, the kernel places the loopback routes in the `local` table, so the IPv4 `main` table stays empty. An empty `main` table is therefore not the same as "no routes at all": the namespace can still deliver to its own loopback addresses, it just has no route toward anything beyond itself.
+The first output shows `lo` as `DOWN` and without an address. After the second command it has `127.0.0.1`. The last command prints nothing. By default `ip route` shows only the [`main` table](https://man7.org/linux/man-pages/man8/ip-route.8.html). The kernel keeps the routes for local addresses in another table, `local`. An empty `main` table means "no way out of here", not "no routes at all".
 
-Deleting the name is also more subtle than it looks. Per [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html), `ip netns delete` unmounts and removes the named entry under `/var/run/netns`, but the namespace itself is freed only when its last user goes away. A running process or an open file descriptor can keep the namespace alive after its name is gone, so a missing entry in `ip netns list` does not by itself prove the namespace ceased to exist.
+`ip netns add` creates a namespace with a name that stays until you delete it. The name is a mount below `/run/netns`. [`ip netns delete` removes the name](https://man7.org/linux/man-pages/man8/ip-netns.8.html), and the namespace itself is freed when its last user is gone. In the exercise you will see what that difference means.
 
-> **Pause and predict:** Two containers in the same pod can both reach an application on `localhost`, but two containers in different pods cannot use `localhost` to reach each other. Decide which namespace sharing decision explains the difference before reading the Kubernetes section.
+> **Pause and predict:** Two web servers both want to listen on `0.0.0.0:8080`. When does this work: in two containers of one Pod, or in two Pods on one node?
 
 <details>
 <summary>Check your prediction</summary>
 
-The answer is network namespace sharing. Containers in the same Kubernetes pod share one network namespace by default, so `localhost` refers to the same network stack for those containers. Containers in different pods have different network namespaces, so each pod has its own loopback device and port space. They must communicate through pod IPs, Services, or another network path.
+In two Pods. Each Pod has its own network namespace and its own port numbers. The containers of one Pod share a network namespace, so the second `bind` fails with `Address already in use`. The same sharing is what lets them reach each other on `localhost`.
 </details>
 
-The network namespace is also why host-level checks can be false reassurance. A successful `curl` from the node proves the node namespace has connectivity. It does not prove the target container namespace has the same route, DNS configuration, firewall behavior, or source address. When the symptom is network-specific, run the network inspection from the target namespace.
+This is why a test from the node can mislead you. A successful `curl` on the node shows that the node has a route, a source address, and firewall rules that fit. The container may have others. Run network tests from the namespace that has the fault.
 
-## Mount Namespaces: Filesystem Views Without Separate Kernels
+## Mount Namespaces: Different Files Behind the Same Path
 
-A mount namespace isolates the set of mount points a process sees. It does not magically copy every file, and it does not require a separate disk. Instead, it lets the kernel present a different mounted filesystem tree to different processes. Container runtimes combine mount namespaces with image layers, writable container layers, bind mounts, and special filesystems such as `/proc`.
-
-The key debugging question is whether two processes see the same mount table. If they do not, the same path can mean different things. The path `/etc/hosts` inside a container may be a runtime-generated file. The path `/var/log/app.log` inside one container may not exist in a sidecar unless a shared volume is mounted into both containers.
+A [mount namespace](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html) isolates the list of mounts. It copies no files and needs no extra disk. A new one starts with a copy of the list of its creator, and later changes stay on their own side. Runtimes use this to give each container a root filesystem from its image, and to add volumes, `/proc`, and generated files such as `/etc/resolv.conf`.
 
 ```mermaid
 flowchart LR
@@ -292,49 +255,47 @@ flowchart LR
     end
 ```
 
-The [mount exercise in Part 4](#part-4-create-a-mount-namespace) makes this distinction observable: a child mounts a tmpfs at a newly created directory, writes a file through that mount, and exits. The parent then checks its own mount table and filesystem view. Predict what remains: the directory, the mount, or the file? A directory in the underlying filesystem is different from a mount attached to that path in one namespace.
+Watch a mount that exists for one process only:
 
-Mount namespaces interact heavily with security. Accidentally bind-mounting sensitive host paths into a container can defeat filesystem isolation even when the container has its own mount namespace. The namespace controls the view; the mounts placed into that view determine what data is exposed. A private view containing `/var/run/docker.sock` is still dangerous because the socket grants control over the container runtime.
+```bash
+sudo unshare --mount sh -c 'mount -t tmpfs tmpfs /mnt; findmnt /mnt'
+findmnt /mnt || echo "the host has no mount on /mnt"
+```
 
-Mount propagation is the senior-level wrinkle. [Some mounts can propagate between namespaces when configured as shared, slave, or private.](https://kubernetes.io/docs/concepts/storage/volumes/) Kubernetes volume behavior and privileged storage agents sometimes depend on propagation settings. When a mount appears or disappears unexpectedly, inspect `findmnt -o TARGET,PROPAGATION` instead of assuming mount namespaces are absolute walls.
+Two limits matter in practice.
+
+**A private list of mounts does not protect what you mount into it.** If a runtime mounts `/var/run/docker.sock` into a container, the socket is there, and [whoever can use it controls the Docker daemon](https://docs.docker.com/engine/security/#docker-daemon-attack-surface), which runs as root by default.
+
+**Mounts can propagate between namespaces.** `systemd` marks all mounts of the host as [`shared`](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html), so a new mount can appear in other namespaces of the same peer group. `unshare` switches its new namespace to `private`, which is why the example above does not leak. Storage agents on Kubernetes nodes need propagation on purpose and set [`mountPropagation`](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation). When a mount appears or is missing unexpectedly, look at the setting:
 
 ```bash
 findmnt -o TARGET,PROPAGATION /
-findmnt -o TARGET,PROPAGATION /tmp
 ```
 
-## UTS and IPC Namespaces: Small Boundaries With Big Effects
+## UTS and IPC Namespaces: Small Boundaries
 
-The UTS namespace isolates the hostname and domain name visible to a process. It is simple compared with network or mount namespaces, but it matters because many applications report host identity in logs, metrics, prompts, and cluster membership. A container can have a hostname that matches its pod name without changing the node hostname.
-
-Try a UTS namespace by changing the hostname inside an isolated shell. The hostname change should not affect the host after you exit. This is a safe example because it demonstrates the namespace boundary without altering networking or filesystems.
+A [UTS namespace](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html) isolates the hostname. That is little, but many programs write the hostname into logs and metrics or use it as their identity in a cluster:
 
 ```bash
-sudo unshare --uts bash
-hostname namespace-lab
-hostname
-exit
-hostname
+sudo unshare --uts sh -c 'hostname box-1; echo "inside:  $(hostname)"'
+echo "outside: $(hostname)"
 ```
 
-IPC namespaces isolate inter-process communication objects such as System V shared memory, semaphores, message queues, and POSIX message queues. Most web workloads do not expose IPC details directly, but databases, legacy applications, and high-performance local systems sometimes rely on shared memory. Isolation prevents unrelated containers from reading or interfering with each other's IPC objects.
+Write such experiments as one command, as above. If you paste several lines, of which the first one opens a new shell, a current Bash does not give the rest to that shell. It runs the rest in your old shell after you leave the new one. A `hostname` line in such a block then renames the host if you are root.
+
+An [IPC namespace](https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html) isolates System V shared memory, semaphores, and message queues, and also POSIX message queues. These objects have no path in the filesystem, so a mount namespace cannot separate them:
 
 ```bash
-ipcs
-sudo unshare --ipc bash
-ipcs
-exit
+sudo unshare --ipc sh -c 'ipcmk -M 4096; echo "inside:"; ipcs -m'
+echo "outside:"
+ipcs -m
 ```
 
-In ordinary Linux pods, [Kubernetes 1.35 documents same-pod network sharing and communication through OS-level IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking). Containers share the pod's IPC namespace; this is not an optional per-container runtime choice. [`hostIPC: true` instead shares the host's IPC namespace](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline), removing that pod boundary. Same-pod IPC can help tightly coupled sidecars, but it also exposes IPC objects to other containers in that pod; it does not promise unrestricted IPC between separate pods.
-
-A useful decision rule is to treat UTS and IPC as "small surface, sharp edge" namespaces. UTS rarely causes deep incidents by itself, but wrong host identity can confuse observability and clustering. IPC is invisible until an application depends on it, and then it can become either a required coupling mechanism or an unexpected security risk.
+The segment appears only inside, and it disappears with the namespace. POSIX shared memory, which you create with `shm_open`, is different. It [lives in a tmpfs that is normally mounted on `/dev/shm`](https://man7.org/linux/man-pages/man7/shm_overview.7.html), so the mounts decide who shares it. If two containers must exchange shared memory, find out first which of the two kinds the program uses.
 
 ## User Namespaces: Root Inside Is Not Always Root Outside
 
-A user namespace isolates user and group ID mappings. Inside the namespace, [a process may believe it is UID `0`, but the kernel maps that identity to a different unprivileged UID outside the namespace](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). This is the core idea behind rootless containers and an important mitigation when a process is compromised inside a container.
-
-Without a user namespace, UID `0` inside a container is also UID `0` from the host kernel's perspective, although capabilities and other controls may still limit what it can do. With a user namespace, UID `0` inside can map to a high unprivileged host UID. Permission checks against host files then use the mapped outside identity.
+A [user namespace](https://man7.org/linux/man-pages/man7/user_namespaces.7.html) maps user and group IDs. A process can have UID 0 inside and an ordinary UID outside, and its capabilities then count only for resources that belong to its namespace. If such a process breaks out of its container, it is a normal user on the host.
 
 ```mermaid
 flowchart LR
@@ -348,20 +309,13 @@ flowchart LR
     end
 ```
 
-You can inspect mapping files through `/proc`. The current process mapping may be simple on a normal host shell. In a rootless container or user namespace, these files show how inside IDs map to outside IDs. The columns represent inside ID start, outside ID start, and length.
+The mapping is a small table in `/proc`:
 
 ```bash
 cat /proc/self/uid_map
-cat /proc/self/gid_map
 ```
 
-A typical subordinate ID configuration grants a user a range of host IDs that can be used for mappings. The exact values are system-specific. The important idea is that a runtime can map many container IDs to a controlled host range instead of granting real host root.
-
-```bash
-grep "^$(id -un):" /etc/subuid /etc/subgid 2>/dev/null || true
-```
-
-The mapping below shows the concept without requiring your system to use the same numbers. UID `0` inside maps to an unprivileged host UID. UID `1` inside maps to the next host UID in the range. Application users inside the container also map into the same outside range.
+On the host it prints `0 0 4294967295`: starting at ID 0 inside, starting at ID 0 outside, for all IDs. In other words, nothing is translated. A container with the mapping `0 100000 65536` translates like this:
 
 ```mermaid
 flowchart LR
@@ -372,77 +326,100 @@ flowchart LR
     end
 ```
 
-User namespaces improve the blast-radius story, but they do not make every container safe. A process still shares the host kernel, can still consume resources unless cgroups limit it, and can still access any host path deliberately mounted with compatible permissions. Security comes from layered controls, not from one namespace type.
+An ID that has no mapping appears inside as [65534, usually shown as `nobody`](https://man7.org/linux/man-pages/man7/user_namespaces.7.html). If a container shows files that belong to `nobody` for no clear reason, suspect the mapping.
 
-The operational trade-off is compatibility. Some workloads, volume permissions, device access patterns, and older tooling assume that container UID values match host UID values. Rootless designs may require explicit ownership planning for persistent volumes and build caches. The senior decision is not "always use user namespaces" but "use them where the permission model and operational tooling can support them."
+User namespaces are not free of cost. The Docker daemon with [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/) checks access to a bind mount with the mapped ID, so you must plan who owns such directories. Creating user namespaces without privileges also opens kernel code to every local user. Ubuntu therefore [restricts it with AppArmor since 24.04](https://documentation.ubuntu.com/release-notes/24.04/), and `unshare --user --map-root-user` without `sudo` can fail there with `Operation not permitted`. That is a policy, not a broken kernel.
+
+> **Snapshot — as of 2026-12. Verify before you rely on it.** In Kubernetes, a Pod asks for a user namespace with `hostUsers: false`. The feature is [on by default since 1.33 and stable since 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). It needs a runtime that supports it, such as containerd 2.0, and in practice Linux 6.3 or later. It cannot be combined with `hostNetwork`, `hostPID`, or `hostIPC`. Kubernetes mounts volumes with an ID mapping, so files in a volume keep the owners that the container sees, and the ownership problem of `userns-remap` does not arise there.
 
 ## Cgroup and Time Namespaces: Less Visible, Still Relevant
 
-The cgroup namespace isolates the view of cgroup paths. It does not create resource limits by itself; cgroups do that. The namespace controls what a process sees as the root of its cgroup hierarchy. This matters when software reads `/proc/self/cgroup` or cgroup filesystem paths and assumes it understands its place on the host.
+A [cgroup namespace](https://man7.org/linux/man-pages/man7/cgroup_namespaces.7.html) hides the part of the cgroup path above the container, so the container does not learn how the host is organized. It sets no limits; cgroups do that, and [Module 2.2](/linux/foundations/container-primitives/module-2.2-cgroups/) covers them. Compare the two views:
 
 ```bash
 cat /proc/self/cgroup
-readlink /proc/$$/ns/cgroup
+sudo unshare --cgroup cat /proc/self/cgroup
 ```
 
-In containers, cgroup namespaces reduce information leakage about the host's full cgroup layout. They also make the process's environment look more self-contained. When debugging CPU or memory limits, remember that the cgroup namespace affects visibility while the cgroup controllers enforce limits and accounting. The next module covers cgroups in depth.
+The second command prints `0::/`: the process sees its own cgroup as the root.
 
-[The time namespace can offset certain clocks, especially monotonic and boot-time clocks, for processes inside the namespace.](https://en.wikipedia.org/wiki/Linux_namespaces) It is less common in day-to-day Kubernetes debugging than network, PID, or mount namespaces. It matters for checkpoint and restore workflows, tests that need controlled time views, and specialized runtime behavior.
+A [time namespace](https://man7.org/linux/man-pages/man7/time_namespaces.7.html) shifts the monotonic clock and the boot-time clock, but not the time of day. It serves the migration of running containers. You rarely meet it in daily work, but it explains a container whose uptime differs from the host's:
 
 ```bash
-readlink /proc/$$/ns/time 2>/dev/null || true
-cat /proc/self/timens_offsets 2>/dev/null || true
+uptime -p
+sudo unshare --time --fork --boottime 864000 uptime -p
 ```
 
-The senior takeaway is to avoid overfitting your mental model to the most famous namespaces. Network, PID, and mount boundaries explain many incidents, but cgroup, user, IPC, UTS, and time namespaces can still appear in edge cases. When a symptom involves identity, clocks, resource visibility, shared memory, or hostnames, inspect the corresponding namespace before assuming the runtime is broken.
+The second line shows ten days more, although nothing was rebooted.
 
-## Worked Example: Debug a Minimal Container Without Installing Tools
+## Worked Example: Look Inside a Container That Has No Tools
 
-This worked example demonstrates the core practitioner workflow: find the target process, compare namespace membership, enter only the namespace you need, and run host tools from that perspective. The example uses Docker commands where available, but the Linux concept is the same for containerd, CRI-O, and Kubernetes after you identify the target PID.
+A container named `ns-demo` has a network problem. Its image contains one program and nothing else: no shell, no `ip`, no `ss`. A new image would take time and would replace the process that you want to observe. Instead, you use the tools of the host inside the namespaces of the container.
 
-Imagine a container named `web-app` cannot connect to a dependency. The image has no `ip`, no `ss`, and no `tcpdump`. Rebuilding the image during an incident would be slow and would change the thing you are trying to observe. Entering the network namespace lets you keep the workload unchanged while borrowing host tools.
-
-First, find the host PID of the container's main process. Docker exposes it through `docker inspect`. In Kubernetes environments, you might obtain a container ID through `crictl ps` and inspect it with `crictl inspect`, but the goal is the same: get the host PID that anchors the namespaces.
+With Docker you can follow along. The image `pause` is as minimal as an image can be:
 
 ```bash
-PID=$(docker inspect --format '{{.State.Pid}}' web-app)
-echo "Container host PID: ${PID}"
-sudo readlink "/proc/${PID}/ns/net"
+docker run -d --name ns-demo registry.k8s.io/pause:3.10
+docker exec ns-demo sh || echo "no shell in this image"
+```
+
+**Step 1: find the host PID.** It leads to all namespaces of the container:
+
+```bash
+PID=$(docker inspect --format '{{.State.Pid}}' ns-demo)
+echo "host PID: $PID"
+```
+
+On a Kubernetes node, `sudo crictl ps` prints the container ID, and `sudo crictl inspect --output go-template --template '{{.info.pid}}' <container-id>` prints the PID.
+
+**Step 2: compare.** Does the container have a network namespace of its own?
+
+```bash
 readlink /proc/$$/ns/net
+sudo readlink "/proc/$PID/ns/net"
 ```
 
-If the network namespace differs from your shell, use `nsenter` to run a host binary inside that namespace. The `-t` option selects the target process, and `-n` means enter its network namespace. This command does not use the container filesystem unless you ask for the mount namespace too, so it can run the host's `ip` binary against the container's network stack.
+**Step 3: enter only what you need.** [`nsenter`](https://man7.org/linux/man-pages/man1/nsenter.1.html) runs a program in the namespaces of another process. `-t` names the process, and `-n` selects its network namespace. The mount namespace stays that of the host, and so the host's `ip` and `ss` are available:
 
 ```bash
-sudo nsenter -t "${PID}" -n ip addr
-sudo nsenter -t "${PID}" -n ip route
-sudo nsenter -t "${PID}" -n ss -lntp
+sudo nsenter -t "$PID" -n ip -brief address
+sudo nsenter -t "$PID" -n ip route
+sudo nsenter -t "$PID" -n ss -lntp
 ```
 
-If you need packet capture and the host has `tcpdump`, run it the same way. This observes the target network namespace without installing anything in the image. Choose a narrow filter so the capture answers a specific question instead of producing noise.
+**Step 4: read other views without entering.** For mounts and processes, entering is often the wrong way. With `nsenter -m` you also exchange the programs, and this container has none. With `nsenter -p`, `ps` still reads the `/proc` of the host and lists the processes of the host. These two commands use files on the host side instead:
 
 ```bash
-sudo nsenter -t "${PID}" -n tcpdump -i any -nn 'tcp port 5432'
+sudo findmnt --task "$PID" -o TARGET,FSTYPE | head -n 5
+sudo grep NSpid "/proc/$PID/status"
 ```
 
-Now reason about the result. If the route table has no default route, the problem is namespace-local network configuration. If DNS fails but raw IP connectivity works, the next boundary may be resolver configuration in the mount namespace, such as `/etc/resolv.conf`. If the container listens on `127.0.0.1`, the service is local to the pod or container network namespace unless a proxy or port mapping exposes it elsewhere.
+`NSpid` shows the [number of the process in each nested PID namespace](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html): first the host PID, last the PID that the process has inside.
 
-This example also shows why `nsenter` is safer when used selectively. Entering every namespace with `--all` can put you into the target filesystem, PID view, UTS name, IPC view, and user mapping at once. That can be useful, but it also increases confusion and risk. Enter the smallest set of namespaces that explains the symptom.
+**Step 5: conclude.** Suppose `ip route` prints no `default` line. Then the container has no way out, and the fault lies in how the runtime or the CNI plugin set up this network. If the route exists and a name does not resolve, look at `/etc/resolv.conf`. That file belongs to the mount view, and you can read it from outside with `sudo cat "/proc/$PID/root/etc/resolv.conf"`. If the server listens only on `127.0.0.1`, nobody outside this network namespace can reach it.
 
-| Symptom | Namespace to inspect first | Useful host-side command | What a mismatch suggests |
-|---------|----------------------------|---------------------------|--------------------------|
-| Container cannot reach dependency | Network | `nsenter -t "$PID" -n ip route` | Different route, interface, or firewall view |
-| Sidecar cannot read app file | Mount | `nsenter -t "$PID" -m findmnt` | Missing shared volume or wrong mount path |
-| App ignores termination | PID | `nsenter -t "$PID" -p ps -ef` | App is PID 1 and lacks init behavior |
-| Hostname in logs is surprising | UTS | `nsenter -t "$PID" -u hostname` | Container hostname differs from node |
-| Shared memory appears missing | IPC | `nsenter -t "$PID" -i ipcs` | Processes do not share IPC namespace |
-| Root cannot read host-mounted file | User | `cat /proc/"$PID"/uid_map` | Container root maps to unprivileged host UID |
+Remove the container when you are done:
 
-After the incident, translate the observation into a durable fix. Do not leave a workload depending on a manual namespace entry. A missing route belongs in the CNI or pod network configuration. A missing file belongs in a Kubernetes volume mount. A PID 1 signal problem belongs in the image entrypoint or pod spec. Namespace debugging should shorten the path to the real configuration change.
+```bash
+docker rm -f ns-demo
+```
+
+In a cluster where you have no access to the node, [`kubectl debug -it <pod> --image=busybox --target=<container>`](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) does something similar: it adds a temporary container with tools to the Pod. It shares the network of the Pod, and with `--target` also the process namespace of that container if the runtime supports it.
+
+| Symptom | First boundary | Command on the host | What it can show |
+|---------|----------------|---------------------|------------------|
+| Container cannot reach a dependency | Network | `sudo nsenter -t "$PID" -n ip route` | A missing route, address, or interface |
+| Sidecar does not find a file | Mount | `sudo findmnt --task "$PID"` | A missing volume or another mount path |
+| Application ignores termination | PID | `sudo grep -E 'NSpid\|SigCgt' "/proc/$PID/status"` | The process is PID 1; the mask of caught signals |
+| Unexpected hostname in logs | UTS | `sudo nsenter -t "$PID" -u hostname` | The name that the process sees |
+| Shared memory segment is missing | IPC | `sudo nsenter -t "$PID" -i ipcs -m` | System V segments of this namespace |
+| Root may not read a mounted file | User | `cat "/proc/$PID/uid_map"` | The host ID behind the container's UID 0 |
+
+What you learn this way belongs in a lasting repair: a CNI setting, a volume in the manifest, a signal handler in the program. A change that you make through `nsenter` is lost when the container is replaced.
 
 ## Kubernetes Pod Namespace Layout
 
-Kubernetes uses namespaces to make a pod feel like one deployable unit while still running one or more containers. In ordinary Linux pods, [containers in the same pod share a network namespace](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking). This is why they have the same pod IP and can communicate through `localhost`. It is also why two containers in the same pod cannot both bind the same TCP port on the same address. They see the same configured pod hostname; that observable behavior does not require us to assume a shared UTS namespace in every runtime.
+A Pod is a group of containers that share some namespaces and keep others private. [All containers of a Pod share the network namespace](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), with one IP address and one set of ports. They can also communicate through System V semaphores and POSIX shared memory, and they see the same hostname. Each container keeps its own root filesystem, and by default its own process tree.
 
 ```mermaid
 flowchart TD
@@ -467,9 +444,7 @@ flowchart TD
     end
 ```
 
-The mount namespace story is different. Containers in a pod usually have separate root filesystems because each container comes from its own image. [A shared volume gives both containers an explicit common file location.](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/) Merely being in the same pod does not make an application's log path appear in the sidecar's filesystem. With process namespace sharing enabled, however, [another container's filesystem can be accessed through `/proc/<pid>/root`, subject to filesystem permissions](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/#understanding-process-namespace-sharing). Separate root filesystems therefore do not guarantee that files are inaccessible across containers. The logging example below uses a shared volume mounted at agreed paths.
-
-The pod-sharing explanation here is checked against Kubernetes 1.35 documentation. Linux namespace inspection commands still run as host commands.
+**Files** are shared only through a volume. This Pod mounts one [`emptyDir`](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/) in both containers, at two different paths:
 
 ```yaml
 apiVersion: v1
@@ -495,9 +470,9 @@ spec:
     emptyDir: {}
 ```
 
-In this BusyBox example, `-F` keeps retrying if `app.log` does not exist yet. An initial `can't open` message can therefore precede the log output when the writer creates the file. Retrying does not order the containers or establish application health: check that the sidecar actually prints the writer's lines. The shared volume supplies the common file location; the reader still needs to handle a file that has not appeared yet.
+The volume gives both containers a common place, but no common start. The sidecar may start before the file exists. `tail -F` keeps trying, so a first message `can't open` is harmless if log lines follow.
 
-Ordinary Linux pods have separate container PID namespaces by default, as distinguished from the lower-level CRI default in the [Kubernetes v1.35.0 namespace API comments](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/cri-api/pkg/apis/runtime/v1/api.proto). Setting [`spec.shareProcessNamespace: true` shares the process namespace inside the pod](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/). Containers can then see each other's processes, which can help sidecars send signals or collect diagnostics when permissions allow. It also weakens process isolation inside the pod, so it should be an explicit design decision rather than a default assumption.
+**Processes** are shared only on request, with [`shareProcessNamespace: true`](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/):
 
 ```yaml
 apiVersion: v1
@@ -512,529 +487,601 @@ spec:
     command: ["sh", "-c", "sleep 3600"]
   - name: inspector
     image: busybox:1.36
-    command: ["sh", "-c", "ps -ef; sleep 3600"]
+    command: ["sh", "-c", "sleep 5; ps -ef; sleep 3600"]
 ```
 
-Host namespace options are stronger exceptions. [`hostNetwork: true` places the pod in the node's network namespace. `hostPID: true` gives the pod visibility into node processes. `hostIPC: true` shares host IPC.](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline) These options are legitimate for some system agents, but they are dangerous defaults for application workloads because they remove important boundaries.
+The log of `inspector` then lists the process of `app` as well. The price is less isolation inside the Pod. Containers can read each other's files through `/proc/<pid>/root` and each other's environment variables as far as file permissions allow. The application is also no longer PID 1, which some programs require.
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: host-namespace-debug
-spec:
-  hostNetwork: true
-  hostPID: true
-  hostIPC: true
-  containers:
-  - name: debug
-    image: busybox:1.36
-    command: ["sh", "-c", "sleep 3600"]
-    securityContext:
-      privileged: true
-```
+**Host namespaces** remove a boundary to the node. `hostNetwork`, `hostPID`, and `hostIPC` place the Pod in the namespace of the node. The [Baseline and Restricted levels of the Pod Security Standards forbid all three](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline). They are justified for a few node agents. A network plugin configures the interfaces of the node, so it needs `hostNetwork`. An application that "works only with `hostNetwork`" has a network fault that nobody has explained yet.
 
-A careful reviewer asks what problem each host namespace option solves. Node network agents may need `hostNetwork` because they configure or observe node-level networking. Process inspectors may need `hostPID` during controlled debugging. General application pods usually do not need either. If the reason is "it made the error go away," the team has hidden the boundary rather than understood it.
-
-> **Pause and predict:** A sidecar needs to scrape an admin endpoint from the main container. The team proposes `hostNetwork: true` because `localhost` worked during a node test. Evaluate that proposal and choose a safer pod-level design.
+> **Pause and predict:** A sidecar should read metrics from the main container. The team wants `hostNetwork: true`, because a test with `localhost` worked on the node. What do you recommend?
 
 <details>
 <summary>Check your prediction</summary>
 
-The safer design is usually to keep the shared pod network namespace and have the sidecar call `localhost:<admin-port>` inside the pod. `hostNetwork` is unnecessary for container-to-container communication within one pod because they already share the pod network namespace. Enabling host networking would expose the pod to node port conflicts and reduce isolation without solving a real namespace problem.
+Leave the Pod as it is and let the sidecar call `localhost:<metrics-port>`. The two containers already share a network namespace, so nothing is missing. `hostNetwork` would add risks without a gain: the port could collide with other programs on the node, and the Pod could reach services that listen only on the loopback interface of the node.
 </details>
 
 ## Patterns & Anti-Patterns
 
-The strongest namespace pattern is targeted inspection before intervention. Start with the symptom, identify the resource view involved, compare namespace links, and only then enter a namespace or change a pod specification. This works because namespace identity is objective evidence: two processes either share the same `net`, `mnt`, `pid`, `ipc`, `uts`, or `user` object, or they do not. The pattern scales well from a laptop lab to a production node because it avoids image changes and keeps the first diagnostic step read-only.
+### Pattern: Compare Before You Enter
 
-A second reliable pattern is deliberate pod-level sharing. Kubernetes already shares the network namespace inside a pod, so sidecars that need to scrape `localhost` endpoints can usually stay inside normal pod networking. File sharing, process sharing, and host namespace access should be added explicitly when the workload needs them, with the pod spec documenting the reason. That approach keeps the pod understandable: shared network for tight cooperation, shared volumes for files, optional process sharing for diagnostics, and host namespaces only for trusted node agents.
+Read the links in `/proc/<pid>/ns` first. The comparison changes nothing, works without tools in the image, and either names the boundary or excludes it. Only then run one tool in one namespace. In an incident with many people, the two link targets are also evidence that others can check.
 
-The third pattern is layered isolation. Namespaces answer what a process can see, while cgroups, capabilities, seccomp, and Linux Security Modules answer different parts of what the process can consume or do. A production design should not treat any one mechanism as the whole security story. User namespaces can reduce the meaning of container root, but a sensitive host bind mount or an excessive capability set can still turn a private view into a dangerous one.
+### Pattern: Share the Smallest Thing That Solves the Problem
 
-The common anti-pattern is using host namespace options as a shortcut when the team has not found the real boundary. `hostNetwork: true` can make a connection test pass by moving the pod into the node network namespace, but it also imports node port conflicts and exposes a wider surface. Mounting host paths to "just get the file" can bypass the mount namespace design that kept application data scoped. Entering every namespace with `nsenter --all` can be useful for a controlled debug shell, but it is a poor first move because it hides which boundary explained the symptom.
+For files, share a volume. For a local connection inside a Pod, use the `localhost` that the containers already share. For process diagnostics, share the process namespace of one Pod, not `hostPID`. Write the reason next to the field in the manifest, so that a later reviewer can remove it when the reason is gone.
 
-Another anti-pattern is assuming that same-pod means same-everything. Ordinary Linux pod containers share the pod IP, loopback, and IPC namespace, but have separate PID namespaces by default and normally keep separate root filesystems. Use a shared volume for the logging sidecar's agreed file path. Enable `shareProcessNamespace: true` only when shared process visibility is needed, remembering that it also permits filesystem access through `/proc/<pid>/root` subject to permissions.
+### Pattern: Combine Several Controls
 
-The last anti-pattern is trusting tool output without checking the namespace behind the tool. `ps`, `ip`, `ss`, `findmnt`, and `hostname` all report the world visible to the process that runs them. If you run the command from the host, you get the host view. If you run the host binary through `nsenter -t "$PID" -n`, you get the target network view while still using host tooling. The difference is not cosmetic; it decides whether the evidence belongs to the failing workload.
+A private view is one layer. Drop capabilities, run as non-root, and use a user namespace where the runtime and the volumes support it. Each layer covers a case that the others miss: a user namespace protects the host from a container root, but not from a sensitive directory that somebody mounted into the container.
+
+### Anti-Pattern: Host Namespaces as a Repair
+
+`hostNetwork: true` can make a failing connection succeed, because the Pod now uses the routes and the source address of the node. The original fault stays in place, and the next Pod meets it again. New faults join it, such as port conflicts on the node.
+
+### Anti-Pattern: `nsenter --all` as the First Step
+
+With all namespaces you also take over the root filesystem of the container, so your tools are gone, and you no longer see which boundary explained the symptom. Every command now works on the container's files. Enter one namespace at a time.
+
+### Anti-Pattern: Trusting a Tool Without Asking Where It Runs
+
+`ps`, `ip`, `ss`, `findmnt`, and `hostname` report the view of the process that runs them, or of the files that it reads. Write down with each result where it was taken: on the host, in the network namespace of container X, or through `kubectl exec`.
 
 ## Decision Framework
 
-Namespace debugging becomes faster when you classify the symptom first. A file problem is rarely solved by staring at routes. A port conflict is rarely explained by UID mapping. The table below is intentionally practical: it connects the observed failure to the first boundary worth checking.
+Work through these questions in order.
 
-| Observed failure | First namespace hypothesis | Verification step | Likely configuration fix |
-|------------------|----------------------------|-------------------|--------------------------|
-| App can reach `localhost` in one container but not another pod | Network namespace differs across pods | Compare pod IPs and run `ip addr` in each pod | Use a Service, pod IP, or sidecar pattern |
-| Sidecar cannot see app log file | Mount namespaces are separate | Inspect volume mounts and `findmnt` in each container | Mount the same volume into both containers |
-| Container exits slowly during rollout | PID 1 is not handling signals | Check process tree inside PID namespace | Add an init process or signal handling |
-| Container root cannot modify a host-mounted path | User namespace remaps UID | Inspect `uid_map` and host file ownership | Align ownership, permissions, or runtime mapping |
-| Debug command works on node but fails in container | Command ran in wrong namespace | Run inspection through `nsenter` or `kubectl exec` | Fix namespace-local route, DNS, or mount |
-| Host port reports already in use with `hostNetwork` | Pod uses host network port space | Check `ss -lntp` on the node | Use pod networking or choose a free host port |
-| Process monitor misses app children | PID namespace hides process tree | Compare PID namespaces and `shareProcessNamespace` | Enable process sharing only when justified |
+1. **Which process has the symptom?** Find its host PID. A Pod name is not enough, because a Pod has several processes.
+2. **Which resource does the symptom concern?** A path, a port, a process, a name, an identity, or shared memory. The table in section "What Namespaces Change" leads to the type.
+3. **Do the links differ?** If the failing process and the working one share the namespace of that type, the cause is elsewhere. If they differ, look at the resource from both sides.
+4. **What is the smallest lasting change?** Correct the configuration that created the view. Remove a boundary only if the workload needs the resource on the other side.
 
-A disciplined sequence prevents accidental changes. First, identify the target process or pod. Second, choose the namespace type based on the symptom. Third, compare namespace identities. Fourth, enter only the required namespace if you need live inspection. Fifth, map the observation back to a runtime, image, Kubernetes, or node configuration change.
+For the last question, compare the options for a Pod:
 
-This sequence is slower than guessing for the first five minutes and faster for the rest of the incident. It also produces evidence that another engineer can review. "The app has no default route inside its network namespace" is more actionable than "networking seems broken." "The sidecar has a different mount namespace and no shared volume at `/logs`" is more actionable than "the file disappeared."
+| The workload needs | Prefer | Avoid | Because |
+|--------------------|--------|-------|---------|
+| Files of another container | A shared volume | `shareProcessNamespace` and `/proc/<pid>/root` | The volume shares one directory, not the whole filesystem |
+| A port of another container in the Pod | `localhost` | `hostNetwork` | The network namespace is already shared |
+| Signals to, or a view of, another container's process | `shareProcessNamespace: true` | `hostPID` | The view ends at the Pod |
+| Interfaces or routes of the node | `hostNetwork` in a trusted agent | The same in an application | The task concerns the node itself |
+| All processes of the node | `hostPID` in a trusted agent | `privileged` "to be safe" | A visible process is not a reason for all capabilities |
+| Root inside for old software | `hostUsers: false` | Root without a user namespace | Root inside is then an ordinary user on the node |
 
 ## Did You Know?
 
-- **Namespaces existed before modern container platforms.** [The mount namespace appeared years before Docker popularized containers](https://en.wikipedia.org/wiki/Linux_namespaces), and later namespace types filled in process, network, user, cgroup, and time isolation needs.
-
-- **A Kubernetes pod is not a tiny virtual machine.** It is a coordinated set of containers where Kubernetes and the runtime decide which namespace views are shared and which remain per-container.
-
-- **`nsenter` can combine perspectives deliberately.** You can use the target process's network namespace while keeping the host filesystem and host debugging binaries, which is valuable for minimal or distroless images.
-
-- **User namespaces change permission meaning.** UID `0` inside a namespace can map to an unprivileged UID outside, so "root in the container" and "root on the host" are not always the same identity.
+- **Mount namespaces are the oldest type.** They [appeared in Linux 2.4.19](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html), and their flag is called `CLONE_NEWNS`, short for "new namespace", without a hint that it concerns mounts. The later types have specific names, such as `CLONE_NEWNET`.
+- **A network namespace also separates some sockets without a port.** Abstract UNIX sockets, whose names exist only in the kernel, [belong to the network namespace](https://man7.org/linux/man-pages/man7/network_namespaces.7.html). UNIX sockets with a path belong to the filesystem, so a mounted socket file crosses the network boundary.
+- **A namespace can outlive all its processes.** An open file descriptor or a bind mount of its link [keeps it alive](https://man7.org/linux/man-pages/man7/namespaces.7.html). This is how `ip netns add` works.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
-|---------|----------------------|-----------------|
-| Treating namespaces as complete security isolation | Namespaces isolate views, but the kernel is still shared and other controls still matter | Combine namespaces with cgroups, capabilities, seccomp, and LSM policy |
-| Running host commands and assuming they reflect the container | The host shell may use different network, mount, PID, or user namespaces | Run inspections through `kubectl exec`, `crictl`, or `nsenter` against the target process |
-| Forgetting that PID 1 behaves differently | Applications may ignore signals, fail to reap children, or delay shutdown | Use a minimal init process or implement correct signal and child handling |
-| Assuming pod containers share files automatically | Same-pod containers share networking but usually have separate mount namespaces | Use Kubernetes volumes such as `emptyDir` for intentional file sharing |
-| Enabling `hostNetwork` to fix unknown network failures | It removes network isolation and introduces node-level port conflicts | Diagnose routes, DNS, and Services before choosing host networking |
-| Confusing container root with host root | User namespace mappings and capabilities change what UID `0` can actually do | Inspect `uid_map`, capabilities, and mounted host paths before judging privilege |
-| Entering every namespace at once during debugging | A full namespace entry can hide which boundary mattered and increases accidental change risk | Enter the smallest namespace set needed for the symptom |
-| Leaving lab network namespaces or mounts behind | Persistent named namespaces and mounts can pollute later tests | Clean up only names and paths created by your run; investigate failed cleanup instead of deleting unrelated resources |
+|---------|----------------|---------------|
+| Testing on the node and reporting the result for the container | Both run on the same machine | Run the test with `nsenter` or `kubectl exec`, and note where it ran |
+| Using `nsenter -p` with `ps` to see the container's processes | The option sounds right, but `ps` reads the `/proc` of the host | Read `NSpid` on the host, or enter with `-p -m` if the image has a `ps` |
+| Forgetting `--fork` or `--mount-proc` with `unshare --pid` | The name suggests that one option is enough | Use all three, and check that the first process has PID 1 |
+| Expecting shared files in one Pod | The containers share an IP address, so it seems that they share everything | Mount the same volume in both containers |
+| Reading `lsns` without `sudo` | It prints a list and no warning | Use `sudo lsns` before you conclude that a namespace does not exist |
+| Assuming that container root is harmless, or that it is host root | Both can be true | Read `uid_map`, then the capabilities and the mounts |
+| Believing that a namespace is gone because its name is gone | `ip netns list` shows names only | Look for remaining processes with `sudo lsns -t net` |
 
 ## Quiz
 
-### Question 1
-
-Your team deploys a web container that normally shuts down cleanly on a developer laptop. In Kubernetes, rolling updates wait for the grace period and then kill the container. Inside the container, `ps` shows the application process as PID 1. What namespace-related behavior should you investigate, and what change would you recommend?
-
 <details>
-<summary>Show answer</summary>
+<summary>During every rolling update, the old Pods of a service take exactly 30 seconds to disappear. The program is written in a language whose standard behavior is to end on <code>SIGTERM</code>, and on a developer's laptop it stops at once. What do you check, and what do you change?</summary>
 
-The process is running as PID 1 inside its PID namespace, so it has init-like responsibilities and special signal behavior. The investigation should check whether the application handles `SIGTERM` and reaps child processes correctly when it is PID 1. A practical fix is to add a minimal init such as `tini` or `dumb-init`, or to update the application entrypoint so it handles termination and children correctly. This recommendation aligns the Kubernetes shutdown path with Linux PID namespace behavior instead of simply increasing the grace period.
-
+The time matches the default grace period, so the runtime probably ends with `SIGKILL`. Check two things on the node: does `NSpid` in `/proc/<pid>/status` end in 1, and does the program catch `SIGTERM`? On the laptop, the program is an ordinary process, and the default action of the signal ends it. As PID 1 of its namespace it receives only signals for which it has a handler. The best change is a handler that closes connections and exits. If you cannot change the program, start it through a small init such as `tini`. A shorter grace period would hide the delay and cut off open requests earlier.
 </details>
 
-### Question 2
-
-A database listens on `127.0.0.1:5432` on a node. A container on that node tries to connect to `127.0.0.1:5432` and gets connection refused. A teammate says the node firewall must be blocking loopback traffic. What namespace concept should you apply before changing firewall rules?
-
 <details>
-<summary>Show answer</summary>
+<summary>To list the processes of a container, a colleague runs <code>sudo nsenter -t "$PID" -p ps -ef</code> on the node. The output shows <code>systemd</code>, the kubelet, and hundreds of others. The colleague reports that the container runs with <code>hostPID</code>. Is the conclusion right?</summary>
 
-Apply the network namespace concept. `127.0.0.1` refers to loopback inside the caller's current network namespace, not to the physical node in every context. If the container is in its own network namespace, it is connecting to its own loopback interface, not the node's loopback listener. You should inspect the container's network namespace with `nsenter -t <pid> -n` or a container exec command, then choose a real reachable address, Service, host gateway pattern, or deliberate `hostNetwork` design if justified.
-
+Not from this evidence. `nsenter -p` changed the PID namespace of `ps`, but not its mount namespace. `ps` reads `/proc`, and the host's `/proc` shows the processes of the host. Compare the links instead: if `/proc/$PID/ns/pid` and `/proc/1/ns/pid` have different targets, the container has its own PID namespace. `NSpid` then has at least two numbers. To see the list from inside, add `-m`, which works only if the image contains `ps`.
 </details>
 
-### Question 3
-
-An application container writes `/var/log/app/current.log`. A sidecar in the same pod tails `/var/log/app/current.log` but reports that the file does not exist. Both containers share the same pod IP. Which assumption is wrong, and how would you fix the pod design?
-
 <details>
-<summary>Show answer</summary>
+<summary>An application writes <code>/var/log/app/current.log</code>. A sidecar in the same Pod runs <code>tail -F</code> on the same path and reports that the file does not exist. A developer suggests <code>shareProcessNamespace: true</code>, because the sidecar could then read <code>/proc/&lt;pid&gt;/root/var/log/app/current.log</code>. What do you answer?</summary>
 
-The wrong assumption is that same-pod containers automatically share their filesystem view. They share the pod network namespace, but they usually have separate mount namespaces and separate image filesystems. The fix is to define a Kubernetes volume, such as `emptyDir`, mount it into the application at the path where logs are written, and mount the same volume into the sidecar at the path it tails. That makes file sharing explicit instead of relying on network namespace sharing.
-
+The suggestion can work, but it shares far more than the task needs. The containers have separate root filesystems, so the same path leads to two places. Mount one `emptyDir` in both containers, at the directory of the log. That shares one directory, and the manifest shows the intention. The path through `/proc` needs the right permissions and a process ID that changes with every restart. It also opens the whole filesystem and the environment variables of the application to the sidecar.
 </details>
 
-### Question 4
-
-A minimal production image has no `ip`, `ss`, `tcpdump`, package manager, or useful shell. The service cannot connect to an upstream endpoint, and rebuilding the image would take too long. How can you inspect the container's routes and sockets without modifying the image?
-
 <details>
-<summary>Show answer</summary>
+<summary>A service in a minimal image cannot reach an upstream address. On the node, <code>curl</code> to the same address works. You have <code>sudo</code> on the node and may not restart the container. Which commands do you run, in which order, and why not <code>nsenter --all</code>?</summary>
 
-Find the host PID of the container's main process, then use `nsenter` to enter only its network namespace while running host-installed tools. For example, `sudo nsenter -t "$PID" -n ip route` and `sudo nsenter -t "$PID" -n ss -lntp` use the host binaries against the target network namespace. This preserves the running workload and avoids installing packages in the image. If the route table or socket state differs from the host, you have evidence that the issue is namespace-local.
-
+Find the host PID through the runtime, and compare `/proc/$PID/ns/net` with your own link. If they differ, the test on the node says nothing about the container. Then run `sudo nsenter -t "$PID" -n ip -brief address`, the same with `ip route`, and with `curl` to the address. Now address, route, and connection come from the view that has the fault, while the programs come from the node. `--all` would also switch to the mount namespace of the container, where none of these programs exist.
 </details>
 
-### Question 5
-
-A security review finds that a compromised process is UID `0` inside a container. However, when it tries to read a host-mounted file owned by real host root, the kernel denies access. What should the reviewer inspect before concluding the denial is accidental?
-
 <details>
-<summary>Show answer</summary>
+<summary>A Docker host runs its daemon with <code>userns-remap</code>. A container process with UID 0 may not read a file on a bind mount, although the file belongs to root on the host and has mode 600. A colleague wants to make the file world-readable. What happened, and which repairs are better?</summary>
 
-The reviewer should inspect the container process's user namespace mapping, especially `/proc/<pid>/uid_map` and `/proc/<pid>/gid_map`. With user namespaces, UID `0` inside the container can map to an unprivileged host UID outside the container. Host filesystem permission checks use the mapped outside identity, so access to files owned by host root can be denied even though the process appears as root inside. The reviewer should also check capabilities and mount configuration before making a complete security judgment.
-
+UID 0 of the container is another UID on the host, and `/proc/<pid>/uid_map` shows which one. The kernel checks that host ID against the owner of the file. It is not root, so the access is refused, as intended. World-readable would open the file to every user on the host. Better: give the file, or a copy of it, to the mapped ID if this container should read it, or pass the content in another way. If the container has no business with the file, the refusal is the right result. In Kubernetes with `hostUsers: false` you would not see this for a volume, because volumes are mounted with an ID mapping.
 </details>
 
-### Question 6
-
-A node-level monitoring agent needs to see host processes and network interfaces. An engineer suggests running it as a normal pod and mounting `/proc` from the host. Another engineer suggests enabling both `hostPID` and `hostNetwork`. How would you evaluate these options?
-
 <details>
-<summary>Show answer</summary>
+<summary>A monitoring agent has to report the CPU use of every process on a node and the counters of the node's network interfaces. One engineer proposes <code>privileged: true</code>, another <code>hostPID</code> and <code>hostNetwork</code>. How do you decide?</summary>
 
-The requirement maps to PID and network namespace visibility, so `hostPID` and possibly `hostNetwork` may be justified for a node-level agent. Mounting host `/proc` alone can create a misleading or partial view if the process namespace and `/proc` mount do not match the tool's expectations. However, host namespace sharing weakens isolation and should be limited to trusted system agents with appropriate security controls. The evaluation should state the exact observations the agent needs, enable only the required host namespaces, and document the security trade-off.
-
+Start from the two observations. All processes of the node are visible in the PID namespace of the node, so `hostPID` serves the first one. The interfaces of the node belong to its network namespace, so `hostNetwork` serves the second one. `privileged` is a different control: it grants capabilities and device access, and neither observation needs that as such. Give the agent the two host namespaces, keep it unprivileged as long as a test does not show a missing capability, and run it in a namespace of the cluster whose policy allows this exception. If the interface counters turn out to be dispensable, remove `hostNetwork` again.
 </details>
 
-### Question 7
-
-You run `unshare --pid bash` expecting the shell to become PID 1, but the process view does not look isolated. A teammate says PID namespaces are disabled on the machine. What should you check about the command before accepting that conclusion?
-
 <details>
-<summary>Show answer</summary>
+<summary>A team set <code>hostNetwork: true</code> under time pressure to repair a connection to a database. A week later a second Pod of the service cannot run on the same node, because port 8080 is in use. What is the lesson, and what is the plan?</summary>
 
-Check whether the command used `--fork` and whether `/proc` was remounted for the new PID namespace. With `unshare --pid`, the new PID namespace applies to child processes, so `--fork` is needed for the shell to start inside it as the first process. Tools such as `ps` also read `/proc`, so `--mount-proc` is often needed to make the process listing match the new PID namespace. A better test is `sudo unshare --pid --fork --mount-proc bash`, followed by `ps -ef` and `echo $$`.
-
+The Pod uses the port numbers of the node, so two copies on one node collide. That is the direct consequence of the shared namespace, not a new fault. Changing the port would only move the collision. The plan is to go back to a normal Pod network in a test environment and reproduce the original fault there. Then examine it from the network namespace of the Pod: address, route, name resolution, and the source address that the database sees. A database that accepts only the addresses of the nodes is a likely candidate, because `hostNetwork` changes exactly that. The repair then belongs in the access rules of the database or in the network policy.
 </details>
 
-### Question 8
-
-A team enables `hostNetwork: true` on an application pod because it fixes a connection problem during a deadline. The next deployment fails because another pod on the same node already uses the required port. What namespace lesson should guide the rollback and permanent fix?
-
 <details>
-<summary>Show answer</summary>
+<summary>Two programs exchange data through System V shared memory. They run in two Pods on the same node, and one of them reports that the segment does not exist. A proposal says <code>hostIPC: true</code> for both. What does the error tell you, and is there a better layout?</summary>
 
-`hostNetwork: true` moved the pod into the node's network namespace, so the pod now shares the node's port space instead of getting an isolated pod network namespace. The port conflict is an expected consequence of removing network isolation. The rollback should restore normal pod networking if the application does not truly need host networking. The permanent fix should diagnose the original connection problem inside the pod network namespace, then correct DNS, routing, NetworkPolicy, Service configuration, or application target addresses.
-
+System V segments belong to an IPC namespace, and each Pod has its own. So the segment exists, but only in the view of the other Pod. `hostIPC` would put both Pods into the IPC namespace of the node. Then every other process there with suitable permissions could reach the data as well, and the Baseline policy forbids it. Programs that need common memory are closely coupled and must run on the same machine in any case. Put them as two containers into one Pod, where they share an IPC namespace by default.
 </details>
 
 ## Hands-On Exercise
 
-### Objective
+You take over a machine on which somebody has built containers by hand. In seven tasks you read namespace boundaries, build them yourself, and find out why three services are unhealthy. At the end you decide how much three Pods may share.
 
-Create and inspect several namespace types, then use the observations to explain a realistic container troubleshooting workflow. Run the privileged creates on the Killercoda `linux-2.1-namespaces` Ubuntu lab or on a disposable Linux host where you have `sudo`. Do not run them on a production node, on a shared workstation you do not own, or on macOS without a Linux VM: `unshare` and `ip netns` need a Linux kernel. A Kubernetes cluster is not required for any hands-on part.
+Try each task before you open the hint. Note for every statement the command that proves it, and on which side of the boundary you ran it.
 
-### Part 1: Build a Namespace Baseline
-
-Begin by inspecting your current shell. The goal is not to memorize identifiers, but to learn how namespace identities are represented and compared. Save the output mentally or in a scratch note so later differences are easy to recognize.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. Do not use a shared or production machine. A container is not enough, because the exercise creates namespaces. Work in one Bash session, because later tasks reuse files and functions.
 
 ```bash
-ls -l /proc/$$/ns
-readlink /proc/$$/ns/net
-readlink /proc/$$/ns/pid
-readlink /proc/$$/ns/mnt
-lsns | head
+sudo apt-get update && sudo apt-get install -y util-linux iproute2 procps python3
+LAB=$(mktemp -d /tmp/ns-lab.XXXXXX)
+chmod 755 "$LAB"
+cd "$LAB"
+cat > idle.py <<'EOF'
+import signal
+import sys
+
+if "handler" in sys.argv:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+while True:
+    signal.pause()
+EOF
+lab_pid() { pgrep -f "^python3 $LAB/$1"; }
+echo "Lab directory: $LAB"
 ```
 
-Now compare your shell with PID 1. Some namespace links may match, and some may differ depending on whether your shell is already inside a container, terminal sandbox, or service environment. Treat the comparison itself as the skill.
+`idle.py` is a program that does nothing until it gets a signal. All long-running processes of this exercise start as `python3 $LAB/...`. So `lab_pid` can find them by name, and the clean-up can find exactly the processes of this run.
+
+If you open a new terminal, set `LAB` to the printed path, change into it, and define `lab_pid` again. If `cd "$LAB"` fails, for example after a reboot, run the whole setup again.
+
+### Task 1: Which Boundaries Does This Process Have?
+
+The setup starts a process with some namespaces of its own. Chance decides which ones.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the answer</summary>
 
 ```bash
-sudo ls -l /proc/1/ns
-for ns in mnt uts ipc pid net user cgroup; do
-  printf "%s\n" "namespace: ${ns}"
-  printf "  shell: "
-  readlink "/proc/$$/ns/${ns}"
-  printf "  pid1 : "
-  sudo readlink "/proc/1/ns/${ns}"
-done
+shuf -n 3 -e cgroup ipc mnt net uts | sort > .mystery
+sudo -b unshare $(sed 's/^mnt$/mount/; s/^/--/' .mystery) python3 "$LAB/idle.py" mystery > /dev/null 2>&1
+sleep 1
 ```
+</details>
 
-#### Success Criteria for Part 1
+**Goal:** Write a function `ns_diff` that takes a host PID and prints the types, one per line in alphabetical order, in which that process differs from your shell. Cover all eight types. Then use it on the process `idle.py mystery`.
 
-- [ ] You can identify where Linux exposes namespace membership for a process.
-- [ ] You can compare two processes and decide whether a namespace type is shared.
-- [ ] You can explain why matching network namespace links matter more than matching process names during network debugging.
+<details>
+<summary>Hint</summary>
 
-### Part 2: Create a PID Namespace
+The loop in "Inspecting Namespace Membership" compares two processes. You only need the lines that differ. `lab_pid "idle.py mystery"` prints the host PID. The process belongs to root, so `readlink` needs `sudo`.
+</details>
 
-Create a PID namespace with a matching `/proc` view. The flags are part of the lesson: `--pid` creates the namespace for children, `--fork` starts the child inside it, and `--mount-proc` gives process tools a matching `/proc`.
-
-```bash
-sudo unshare --pid --fork --mount-proc bash
-```
-
-Inside the namespace, inspect the process tree. You should see a small process view. The shell should have a low PID because it is at the root of this namespace's process tree.
+<details>
+<summary>Solution</summary>
 
 ```bash
-ps -ef
-echo "inside PID namespace, shell PID is $$"
-ls /proc | head
-exit
-```
-
-#### Success Criteria for Part 2
-
-- [ ] You created a PID namespace using `--pid --fork --mount-proc`.
-- [ ] You verified that the process view inside the namespace is smaller than the host view.
-- [ ] You can explain why PID 1 behavior matters for container shutdown.
-
-### Part 3: Create a Network Namespace
-
-Use a **root shell on a disposable Linux lab machine** with `iproute2`, `mktemp`, and `rmdir` available. The block below was exercised as root (UID 0) with iproute2-6.1.0 on kernel 7.0.14-orbstack. It does not test your machine's `sudo` policy, and its observations are not proof of identical behavior on other kernels, distributions, or `iproute2` versions.
-
-Before running it, predict what will change when loopback comes up. Which output would show a local address, and which would show a route beyond the namespace? Compare your prediction with the address and route-table observations below. This exercise inspects configuration; it does not send a ping or test external connectivity.
-
-Paste the complete block into the root shell. `bash` is explicit because the script uses Bash syntax, and the quoted `<<'LAB'` delimiter matters: without the quotes, your interactive shell would expand variables such as `$lab_dir` before the script ever runs. Do not paste the inner commands directly into your session, because `set -eu` and the exit trap are meant for a lab shell that exits when the block ends.
-
-```bash
-bash <<'LAB'
-set -eu
-for tool in ip mktemp rmdir; do
-    command -v "$tool" >/dev/null || { printf 'Missing tool: %s\n' "$tool" >&2; exit 1; }
-done
-lab_dir=''
-lab_name=''
-created=0
-cleanup() {
-    status=$?
-    trap - EXIT
-    trap '' INT TERM
-    if [ "$created" -eq 1 ]; then
-        if ! ip netns delete "$lab_name"; then
-            printf 'Namespace cleanup failed: %s\n' "$lab_name" >&2
-            if [ "$status" -eq 0 ]; then status=1; fi
-        fi
-    fi
-    if [ -n "$lab_dir" ] && ! rmdir -- "$lab_dir"; then
-        printf 'Directory cleanup refused: %s\n' "$lab_dir" >&2
-        if [ "$status" -eq 0 ]; then status=1; fi
-    fi
-    exit "$status"
+ns_diff() {
+  local ns
+  for ns in cgroup ipc mnt net pid time user uts; do
+    [ "$(readlink "/proc/$$/ns/$ns")" = "$(sudo readlink "/proc/$1/ns/$ns")" ] || echo "$ns"
+  done
 }
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-lab_dir=$(mktemp -d /tmp/kd-netns.XXXXXX)
-lab_name=${lab_dir##*/}
-printf 'Reserved directory: %s\nNamespace name: %s\n' "$lab_dir" "$lab_name"
-ip netns add "$lab_name"
-created=1
-ip -n "$lab_name" -brief address show
-ip -n "$lab_name" link set lo up
-ip -n "$lab_name" -brief address show lo
-routes=$(ip -n "$lab_name" -4 route show table main)
-if [ -n "$routes" ]; then
-    printf 'FAIL: unexpected IPv4 main routes:\n%s\n' "$routes" >&2
-    exit 1
-fi
-printf 'PASS: loopback is configured; the IPv4 main route table is empty\n'
-LAB
+
+ns_diff "$(lab_pid "idle.py mystery")"
 ```
 
-The name comes from a temporary directory on purpose. `mktemp -d` creates a fresh, uniquely named directory, and its basename is only a *candidate* string for the namespace name. The name is actually reserved by `ip netns add`, which per [ip-netns(8)](https://man7.org/linux/man-pages/man8/ip-netns.8.html) creates the namespace only if the name is available in `/var/run/netns` and fails on a collision. The `created=1` flag is set only *after* `ip netns add` succeeds, so if the add fails because the name is already taken, cleanup will not delete a namespace that this run did not create.
+You see three types. The process still shares the other five with you, and among them is the PID namespace, so it has an ordinary place in the process tree of the host. A process does not have to be "in a container" or "not in a container". Each type is a separate decision.
+</details>
 
-Cleanup is deliberately narrow. The exit trap deletes only the one named namespace this run successfully created and removes only the one empty directory this run created, with every variable quoted. `rmdir` refuses a non-empty directory, so a stray file left by something else produces a reported refusal instead of a recursive deletion. Remember also what deletion proves: as the theory section noted, removing the name does not by itself prove the namespace ceased to exist, because other users can keep it alive.
-
-The route check is precise about what it asserts. The script inspects the IPv4 `main` table explicitly with `ip -4 route show table main`. Per [ip-route(8)](https://man7.org/linux/man-pages/man8/ip-route.8.html), `main` (ID 254) holds normal routes while loopback's local and broadcast routes live in the kernel-maintained `local` table (ID 255). An empty IPv4 `main` table alongside a configured loopback is the expected, healthy state — not a claim that the namespace has no routes at all.
-
-After the block exits, run `ip netns list` and check that the printed namespace name is absent. The `PASS` line describes the route observation before cleanup; a later cleanup error still requires investigation. Do not treat that line alone as completion.
-
-This exercise starts no background processes and moves no physical devices into the namespace. SIGKILL cannot run the trap, so a killed shell may leave resources for inspection. Interruption during creation or before `created=1` can also leave an entry that the trap does not remove. Cleanup attempts are not a guarantee against every interruption; use the printed name to investigate, and do not delete another run's namespace. Running through `sudo` and arbitrary terminal-interruption behavior were not tested.
-
-#### Success Criteria for Part 3
-
-- [ ] You created a named network namespace and confirmed its printed name was absent after cleanup.
-- [ ] You observed a configured loopback and an empty IPv4 `main` route table; you can explain why neither adds an external connection.
-- [ ] You can explain why the `created` flag is set only after `ip netns add` succeeds.
-- [ ] You can explain why `localhost` changes meaning across network namespaces.
-
-### Part 4: Create a Mount Namespace
-
-Use a **root Bash session on a disposable Linux lab machine** with util-linux and GNU coreutils installed. The block below was exercised as root in a kind node with util-linux 2.38.1; it does not test your machine's `sudo` policy. Here, “parent” means that Linux shell's mount namespace, not the Mac hosting a Linux VM.
-
-Before running it, predict why removing an empty directory should succeed even though the child wrote a file at that path. The block creates its own directory with `mktemp -d`, rather than adopting a fixed name. Cleanup uses `rmdir`, which refuses to remove a non-empty directory; see the installed `mktemp --help` and `rmdir --help`.
-
-Paste the complete block. `bash` is explicit because the script uses Bash syntax. `set -eu` stops on failed commands or unset variables inside this lab shell. The exit trap attempts to remove only the directory created by this run.
+**Check:** your list must match the list of the setup.
 
 ```bash
-bash <<'LAB'
-set -eu
-for tool in unshare mount findmnt mktemp rmdir readlink; do
-    command -v "$tool" >/dev/null
+ns_diff "$(lab_pid "idle.py mystery")" | diff - .mystery && echo "all boundaries found"
+```
+
+If `diff` prints lines with `<` for all eight types, the PID was empty or `sudo` failed. Run `lab_pid "idle.py mystery"` alone; it must print one number.
+
+### Task 2: A Program That Will Not Stop
+
+**Goal:** Start `idle.py` as PID 1 of a new PID namespace. Prove with one line from the host that it has two process IDs. Predict what `SIGTERM` does to it, and test it. Then start it so that `SIGTERM` works. The program already has an option for that.
+
+<details>
+<summary>Hint</summary>
+
+`sudo -b unshare --pid ...` starts it in the background; "PID Namespaces" explains the two other options that you need. `NSpid` in `/proc/<pid>/status` has both numbers. Send the signal from the host to the host PID. Look into `idle.py` for the option.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+sudo -b unshare --pid --fork --mount-proc python3 "$LAB/idle.py" stubborn > /dev/null 2>&1
+sleep 1
+pid=$(lab_pid "idle.py stubborn")
+grep NSpid "/proc/$pid/status"
+sudo kill -TERM "$pid"
+sleep 1
+lab_pid "idle.py stubborn" > /dev/null && echo "still running after SIGTERM"
+```
+
+The program has no handler for `SIGTERM`. In your shell the default action would end it. As PID 1 of its namespace it does not even receive the signal. Now with a handler:
+
+```bash
+sudo -b unshare --pid --fork --mount-proc python3 "$LAB/idle.py" polite handler > /dev/null 2>&1
+sleep 1
+sudo kill -TERM "$(lab_pid "idle.py polite")"
+sleep 1
+lab_pid "idle.py polite" > /dev/null || echo "stopped by SIGTERM"
+```
+
+`SIGKILL` from the host ends the first program without asking it. That is what a container runtime does when the grace period is over:
+
+```bash
+sudo kill -KILL "$(lab_pid "idle.py stubborn")"
+sleep 1
+```
+</details>
+
+**Check:** neither program may be left.
+
+```bash
+lab_pid "idle.py (stubborn|polite)" || echo "both programs are gone"
+```
+
+If a number appears, that program still runs. Compare its command line with the solution: `ps -o args= -p <number>`.
+
+### Task 3: The Name Is Gone. Is the Namespace?
+
+**Goal:** Create a named network namespace. Show its loopback interface before and after you switch it on, and show that it has no route in the `main` table. Start `idle.py` in it, and then delete the name. Predict first: does the namespace still exist? Prove your answer, and then make the namespace really disappear.
+
+<details>
+<summary>Hint</summary>
+
+Use the name of your lab directory for the namespace, so that you cannot meet somebody else's: `NS=${LAB##*/}`. `ip -n "$NS" ...` runs an `ip` command in it. A process keeps its namespace alive. `sudo lsns -t net` lists namespaces by their processes and does not depend on names.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+NS=${LAB##*/}
+sudo ip netns add "$NS"
+sudo ip -n "$NS" -brief address
+sudo ip -n "$NS" link set lo up
+sudo ip -n "$NS" -brief address
+sudo ip -n "$NS" -4 route show table main
+sudo ip -n "$NS" -4 route show table local
+```
+
+`lo` changes from `DOWN` to `UNKNOWN`, which is normal for loopback, and gets `127.0.0.1/8`. The `main` table stays empty. The `local` table has the loopback routes that the kernel added. Now delete the name while a process uses the namespace:
+
+```bash
+sudo -b ip netns exec "$NS" python3 "$LAB/idle.py" holder > /dev/null 2>&1
+sleep 1
+net_id=$(sudo readlink "/proc/$(lab_pid "idle.py holder")/ns/net" | tr -dc 0-9)
+sudo ip netns delete "$NS"
+ip netns list | grep -w "$NS" || echo "the name is gone"
+sudo lsns -t net -o NS,PID,COMMAND | grep "$net_id"
+```
+
+The last line shows the namespace, held by your process. `ip netns delete` removed only the name. On a real machine, this is how interfaces and addresses stay in use although `ip netns list` is empty. End the process, and the kernel frees the namespace:
+
+```bash
+sudo kill "$(lab_pid "idle.py holder")"
+sleep 1
+```
+</details>
+
+**Check:** the identity of the namespace must no longer appear.
+
+```bash
+[ -n "$net_id" ] && ! sudo lsns -n -t net -o NS | grep -w "$net_id" && echo "the namespace is gone"
+```
+
+If a number appears, `sudo lsns -t net` shows which process still holds it. If nothing appears, `net_id` is empty: you deleted the namespace before you read its identity, so repeat the task.
+
+### Task 4: One Path, Two Contents
+
+**Goal:** Create a directory `inbox` with a file `host.txt`. Start `idle.py` in a new mount namespace in which a tmpfs covers `inbox` and contains `box.txt`. Show both contents from the host, without `nsenter`. Predict first: what does `ls inbox` print in your shell, and what happened to `host.txt`?
+
+<details>
+<summary>Hint</summary>
+
+One command line can mount, write the file, and then become the program: `sh -c 'mount ... && ... && exec python3 ...'`. `/proc/<pid>/root` is the root directory as that process sees it.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+mkdir inbox
+echo "written on the host" > inbox/host.txt
+sudo -b unshare --mount sh -c "mount -t tmpfs tmpfs '$LAB/inbox' && echo 'written in the box' > '$LAB/inbox/box.txt' && exec python3 '$LAB/idle.py' tenant" > /dev/null 2>&1
+sleep 1
+pid=$(lab_pid "idle.py tenant")
+ls inbox
+sudo ls "/proc/$pid/root$LAB/inbox"
+sudo findmnt --task "$pid" "$LAB/inbox"
+```
+
+Your shell sees `host.txt`, and the process sees `box.txt`. The mount covers `host.txt` in one namespace and deletes nothing. The same thing happens when a Kubernetes volume is mounted over a directory that has files in the image: they are hidden, not lost.
+
+The way through `/proc/<pid>/root` also shows a risk. Whoever may use it reads the files of a container without entering it. In a Pod with a shared process namespace, the neighbors can try the same.
+</details>
+
+**Check:** each side must see exactly one file, and not the same one.
+
+```bash
+[ "$(ls inbox)" = "host.txt" ] && [ "$(sudo ls "/proc/$(lab_pid "idle.py tenant")/root$LAB/inbox")" = "box.txt" ] && echo "two views of one path"
+```
+
+If your shell sees `box.txt`, the mount or the file was made outside the new namespace: check that both commands are inside the quotes of `sh -c`. `sudo umount "$LAB/inbox"` removes a wrong mount.
+
+### Task 5: Root Without Power
+
+**Goal:** Start `idle.py` in a new user namespace. Map UID and GID 0 inside to 100000 outside, for 65536 IDs. Enter it as UID 0. Create a file there, and look at its owner from both sides. Then try to read `/etc/shadow` as this root. Predict both results first.
+
+<details>
+<summary>Hint</summary>
+
+`sudo unshare --user` starts the program without a mapping. Root on the host can write one line, `0 100000 65536`, to `uid_map` and to `gid_map` of the process, once each. `nsenter` has the options `-U` for the user namespace and `-S 0 -G 0` for the IDs inside. The user inside needs a directory where it may write.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+sudo -b unshare --user python3 "$LAB/idle.py" mapped > /dev/null 2>&1
+sleep 1
+pid=$(lab_pid "idle.py mapped")
+echo "0 100000 65536" | sudo tee "/proc/$pid/uid_map" "/proc/$pid/gid_map"
+mkdir -m 777 drop
+sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u; touch drop/from-box; ls -ln drop'
+ls -ln drop
+sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow || echo "refused"
+```
+
+Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. `/etc/shadow` belongs to host root, which has no number inside. The mapped root may not read it, although the same user is allowed to do anything within its own namespace.
+</details>
+
+**Check:** the kernel must report the mapped owner on the host side.
+
+```bash
+[ "$(stat -c %u:%g drop/from-box)" = "100000:100000" ] && echo "root inside, ordinary user outside"
+```
+
+If the file belongs to 65534, the mapping was missing when you created it. `tee: ... Operation not permitted` means that the mapping was already written: it can be set only once, so end the process and start again.
+
+### Task 6: Three Unhealthy Services
+
+Three copies of the same service run in three boxes, `box-a`, `box-b`, and `box-c`. Each box has its own mount, UTS, IPC, network, and PID namespace. The service writes its state to a file, and the file says only `unhealthy`. The setup gives each box a different fault.
+
+This is what the service needs, according to its manual:
+
+- It listens on port 7000 and calls itself on `127.0.0.1:7000`.
+- It runs only under a hostname that is listed in its file `members`.
+- It reads its records from `data/records`.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
+
+```bash
+cat > service.py <<'EOF'
+import pathlib
+import socket
+import sys
+import time
+
+box = pathlib.Path(sys.argv[1])
+server = socket.create_server(("", 7000))
+
+
+def work():
+    with socket.create_connection(("127.0.0.1", 7000), timeout=1):
+        server.accept()[0].close()
+    if socket.gethostname() not in (box / "members").read_text().split():
+        raise RuntimeError
+    if not (box / "data/records").read_text():
+        raise RuntimeError
+
+
+while True:
+    try:
+        work()
+        state = "healthy"
+    except (OSError, RuntimeError):
+        state = "unhealthy"
+    (box / "state").write_text(state + "\n")
+    time.sleep(0.5)
+EOF
+cat > start-box.sh <<'EOF'
+box=$1
+fault=$2
+name=${box##*/}
+[ "$fault" = 1 ] || ip link set lo up
+if [ "$fault" = 2 ]; then hostname localhost; else hostname "$name"; fi
+[ "$fault" != 3 ] || mount -t tmpfs tmpfs "$box/data"
+exec python3 "${box%/*}/service.py" "$box"
+EOF
+set -- $(shuf -e 1 2 3)
+for b in box-a box-b box-c; do
+  mkdir -p $b/data
+  echo "box-a box-b box-c" > $b/members
+  echo "42 records" > $b/data/records
+  sudo -b unshare --mount --uts --ipc --net --pid --fork --mount-proc sh "$LAB/start-box.sh" "$LAB/$b" "$1" > /dev/null 2>&1
+  shift
 done
-lab_dir=$(mktemp -d /tmp/kd-mnt-lab.XXXXXX)
-printf 'Owned directory: %s\n' "$lab_dir"
-cleanup() {
-    status=$?
-    trap - EXIT
-    if ! rmdir -- "$lab_dir"; then
-        printf 'Cleanup refused; inspect this exact directory: %s\n' "$lab_dir" >&2
-        exit 1
-    fi
-    exit "$status"
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-printf 'Parent namespace: '; readlink /proc/self/ns/mnt
-unshare --mount --propagation private bash -eu -s -- "$lab_dir" <<'CHILD'
-lab_dir=$1
-printf 'Child namespace: '; readlink /proc/self/ns/mnt
-mount -t tmpfs -o size=1m tmpfs "$lab_dir"
-printf 'namespace mount data\n' > "$lab_dir/data.txt"
-findmnt --mountpoint "$lab_dir" -o TARGET,FSTYPE,PROPAGATION
-cat "$lab_dir/data.txt"
-CHILD
-parent_mounts=$(findmnt --kernel --noheadings --raw --output TARGET)
-while IFS= read -r target; do
-    if [ "$target" = "$lab_dir" ]; then
-        printf 'FAIL: unexpected parent mount\n' >&2
-        exit 1
-    fi
-done <<< "$parent_mounts"
-test ! -e "$lab_dir/data.txt"
-printf 'PASS: parent has neither the mount nor its file\n'
-LAB
+sleep 3
 ```
+</details>
 
-Compare the two namespace identifiers and the child's `tmpfs`/`private` output. The final message checks the parent's view after the child exits; it is not a simultaneous observation from two shells. The directory survives until the exit trap removes it, while the file was written into the child's tmpfs. [Private propagation prevents mount events from propagating to other namespaces](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html); [unshare has selected it by default since util-linux 2.27](https://man7.org/linux/man-pages/man1/unshare.1.html). The flag makes that choice explicit.
-
-Why read the whole parent mount table? [`findmnt` returns 1 for errors as well as no match](https://man7.org/linux/man-pages/man8/findmnt.8.html). Treating every nonzero result as proof of absence could hide a broken check. Here the table read must succeed before the script searches its output.
-
-If setup fails, the exit trap still attempts cleanup and preserves the failure status unless cleanup itself fails. If cleanup refuses, inspect the exact printed path; do not replace `rmdir` with recursive deletion. Do not start background processes or persist this namespace: its lifetime can extend beyond the script if another process or reference holds it. SIGKILL cannot run the shell's trap, so an abrupt termination may leave the owned directory for manual inspection. The checks above do not certify arbitrary interruption or privilege configurations.
-
-#### Success Criteria for Part 4
-
-- [ ] You created a mount namespace and mounted a tmpfs inside it.
-- [ ] You observed that mount visibility depends on the mount namespace.
-- [ ] The owned directory was removed, or cleanup reported a failure that you investigated without deleting unrelated data.
-- [ ] You can explain why same-pod containers need shared volumes for shared files.
-
-### Part 5: Create UTS and IPC Namespaces
-
-Create a UTS namespace and change the hostname inside it. The host hostname should remain unchanged after you exit.
+See the symptom. All three must be `unhealthy` before you start:
 
 ```bash
-sudo unshare --uts bash
-hostname kd-namespace-lab
-hostname
-exit
-hostname
+grep . box-?/state
 ```
 
-Create an IPC namespace and compare IPC object visibility. Many lab systems have few IPC objects, so the important observation is that `ipcs` runs against a scoped IPC view.
+**Goal:** For each box, name the boundary behind which the fault lies, and show the evidence. Then make all three healthy without a restart. Change only what your evidence names. Do not read `start-box.sh`; on a real host you would not have it. Finally, say where the lasting repair would belong if these were containers.
+
+<details>
+<summary>Hint 1: how to begin</summary>
+
+`ns_diff` does not help here: all boxes differ from the host in the same types, as containers do. The manual names three needs, and each one concerns another namespace. Get the host PID of a box with `lab_pid "service.py $LAB/box-a"`, and check the three needs from the view of that process.
+</details>
+
+<details>
+<summary>Hint 2: which tools</summary>
+
+For the network and the hostname, enter one namespace with `nsenter` and use a tool of the host. For the files, compare `ls` on the host with `/proc/<pid>/root`, or list the mounts with `findmnt --task`. All boxes should look alike, so a difference between them is a lead.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+Look at every box from its own view:
 
 ```bash
-ipcs
-sudo unshare --ipc bash
-ipcs
-exit
+for b in box-a box-b box-c; do
+  pid=$(lab_pid "service.py $LAB/$b")
+  echo "== $b, host PID $pid"
+  sudo nsenter -t "$pid" -n ip -brief address show lo
+  sudo nsenter -t "$pid" -u hostname
+  sudo ls -l "/proc/$pid/root$LAB/$b/data"
+done
 ```
 
-#### Success Criteria for Part 5
+Your order differs, but you find these three:
 
-- [ ] You changed a hostname inside a UTS namespace without changing the host hostname.
-- [ ] You ran `ipcs` inside an IPC namespace.
-- [ ] You can describe when UTS and IPC namespaces matter in Kubernetes troubleshooting.
+| Evidence | Boundary | Repair now | Lasting repair |
+|---|---|---|---|
+| `lo` is `DOWN`, so the call to `127.0.0.1` has no way | Network | Switch `lo` on in this namespace | Whatever creates the namespace: the runtime or its network plugin |
+| `hostname` prints `localhost`, which is not in `members` | UTS | Set the name in this namespace | The hostname setting of the container or Pod |
+| `data` is empty, but the host has `records` there | Mount | Remove the mount that covers the directory | The volume definition: wrong volume or wrong mount path |
 
-### Part 6: Practice a Targeted Debugging Decision
-
-Choose one of the scenarios below and write a three-step debugging plan in your own notes. You do not need to run Kubernetes for this part. The goal is to align symptom, namespace, and inspection method.
-
-Scenario A: A pod sidecar cannot read a file written by the app container, but both containers share the same pod IP.
-
-Scenario B: A container can connect to a dependency by pod IP but not through `localhost`, even though a node-level test to `localhost` succeeds.
-
-Scenario C: An application runs as root inside a container but cannot write to a host-mounted directory owned by root.
-
-Scenario D: A minimal image has no network tools, but you need to inspect its route table during an incident.
-
-#### Success Criteria for Part 6
-
-- [ ] Your plan names the first namespace type you would inspect.
-- [ ] Your plan includes one concrete Linux command or Kubernetes inspection step.
-- [ ] Your plan separates observation from configuration change.
-- [ ] Your plan explains why the chosen namespace boundary fits the symptom.
-
-### Part 7: Diagnostic Triage Challenge (Frozen Incident Cards)
-
-Parts 1–6 stay as the evidence-collection and planning recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
-
-**Card A: DNS OK, loopback miss.** A container resolves the database hostname but cannot connect to `127.0.0.1:5432`. On the node, PostgreSQL listens on `127.0.0.1:5432`.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: network namespace — `127.0.0.1` is this netns, not the physical node. Next action: connect via Service/pod IP or host gateway; compare `/proc/<pid>/ns/net` before enabling `hostNetwork`.
-</details>
-
-**Card B: Host `ps` visibility.** A teammate claims the container is not isolated because `ps` on the node lists the container process.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: misunderstanding host vs container PID views — host visibility does not prove a missing PID namespace. Next action: compare `/proc/<host-pid>/ns/pid` with `/proc/1/ns/pid` (and the in-namespace process tree) before changing the pod spec.
-</details>
-
-**Card C: Same-pod localhost.** Two containers in one pod both reach an admin port on `localhost`; two containers in different pods cannot.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: pod-shared network namespace vs per-pod netns. Next action: keep sidecar scrape on `localhost` inside the pod; use Service/pod IPs across pods — do not treat cross-pod `localhost` as a bug.
-</details>
-
-**Card D: Sidecar scrape via hostNetwork.** A team proposes `hostNetwork: true` so a sidecar can scrape the main container after a node-level `localhost` test succeeded.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: unnecessary host namespace shortcut. Next action: use the shared pod network namespace (`localhost:<admin-port>` in-pod); reserve `hostNetwork` for trusted node agents, not sidecar coupling.
-</details>
-
-**Card E (optional): Named netns gone, process remains.** `ip netns delete lab-ns` succeeds and `ip netns list` no longer shows the name, but a stuck process still holds the namespace.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: namespace lifetime vs name entry — delete removes the `/var/run/netns` name, not necessarily the last user. Next action: find holders (`lsns`/`fuser`/open FDs) and stop them before assuming the namespace is gone.
-</details>
-
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer.
-
-### Final Exercise Success Criteria
-
-- [ ] You inspected namespace membership through `/proc/<pid>/ns`.
-- [ ] You created PID, network, mount, UTS, and IPC namespaces in a lab.
-- [ ] You cleaned up the named network namespace after use, or confirmed the lab script's exit trap removed it.
-- [ ] You ran Cleanup/reset against only prefixed lab objects from this run and verified they are gone, or you investigated a refused cleanup without deleting unrelated resources.
-- [ ] You explained at least one interaction between two namespace types.
-- [ ] You designed a targeted debugging plan for a realistic container symptom.
-- [ ] You classified each frozen namespace-boundary card before opening the reveal.
-
-### Cleanup/reset
-
-Reset on the same Killercoda Ubuntu session or disposable Linux host where you created objects. The exercise uses prefixed names so teardown can stay narrow: network namespaces and directories from `/tmp/kd-netns.*`, mount-lab directories from `/tmp/kd-mnt-lab.*`, and the UTS hostname `kd-namespace-lab` only inside the unshare shell. PID, UTS, and IPC `unshare` shells should disappear when you `exit`; named network namespaces and mktemp directories can remain if a trap did not run, for example after SIGKILL. Inspect first, and do not delete anything whose name you did not print during this run.
+`findmnt --task` proves the third case, because it shows a tmpfs on `data` that the other two boxes do not have. The files on the host are complete, so restoring them from a backup would not have helped. These commands apply each repair to the box whose evidence asks for it:
 
 ```bash
-ip netns list
-ls -d /tmp/kd-netns.* /tmp/kd-mnt-lab.* 2>/dev/null || true
+for b in box-a box-b box-c; do
+  pid=$(lab_pid "service.py $LAB/$b")
+  if sudo nsenter -t "$pid" -n ip -brief address show lo | grep -q DOWN; then
+    sudo nsenter -t "$pid" -n ip link set lo up
+  elif [ "$(sudo nsenter -t "$pid" -u hostname)" != "$b" ]; then
+    sudo nsenter -t "$pid" -u hostname "$b"
+  elif sudo findmnt --task "$pid" "$LAB/$b/data" > /dev/null; then
+    sudo nsenter -t "$pid" -m umount "$LAB/$b/data"
+  fi
+done
+sleep 3
+```
+
+All three services listen on port 7000 of the same machine and do not disturb each other. That is the network namespace at work.
+</details>
+
+**Check:** you must see `healthy` three times, and the name of your machine must be unchanged.
+
+```bash
+grep -x healthy box-?/state
 hostname
 ```
 
-If `ip netns list` shows a name that matches a `kd-netns.` prefix this run printed, delete only that name. If a matching empty directory remains, remove only that directory with `rmdir`. Quote every path. `rmdir` refuses a non-empty directory, which is the intended stop: inspect the printed path instead of switching to recursive deletion.
+If a box is still `unhealthy`, check its three needs again, because your change may have reached the host instead of the box. `hostname` shows whether that happened with the name.
 
-```bash
-# Replace REPLACE_NETNS_SUFFIX and REPLACE_MNT_SUFFIX with the exact suffixes this run printed.
-ip netns delete kd-netns.REPLACE_NETNS_SUFFIX
-rmdir -- /tmp/kd-netns.REPLACE_NETNS_SUFFIX
-rmdir -- /tmp/kd-mnt-lab.REPLACE_MNT_SUFFIX
+### Task 7: How Much May These Pods Share?
+
+Three teams send you Pod specifications for review. The requests are invented for this exercise:
+
+```text
+A  A log shipper runs as a sidecar. It reads the files of the application
+   and sends SIGHUP to the application after a rotation.
+   Request: hostPID: true, and a hostPath volume for the log directory.
+
+B  An old billing program insists on running as root. It keeps its data
+   in a persistent volume and talks to its database over TCP.
+   Request: hostNetwork: true, because "root needs the real network".
+
+C  An agent on every node adds routes for a VPN to the node.
+   Request: hostNetwork: true, hostPID: true, hostIPC: true.
 ```
 
-Forbidden on shared or production hosts: `ip -all netns delete`, deleting every network namespace, `rm -rf /tmp`, `umount -a`, `killall bash`, or any glob that can match objects you did not create. A missing name in `ip netns list` does not prove the namespace is gone if another process still holds it; investigate leftover `unshare` or `ip netns exec` shells and `exit` them instead of killing unrelated processes.
+**Goal:** For each request, decide which fields you accept, which you refuse, and what you propose instead. Give one reason for each decision, and one check that would prove you wrong. Write your answer down before you open the solution.
 
-If `hostname` still shows `kd-namespace-lab` after the UTS unshare shell exited, you changed the host UTS namespace rather than an isolated one. Restore only if you know the previous hostname; do not invent a replacement.
+<details>
+<summary>Hint</summary>
 
-- [ ] `ip netns list` shows no `kd-netns.` name from this run, or you investigated why the name remained.
-- [ ] No `/tmp/kd-netns.*` or `/tmp/kd-mnt-lab.*` directory from this run remains, or `rmdir` refused and you inspected that exact path.
-- [ ] Host `hostname` is not `kd-namespace-lab`.
-- [ ] You did not use broad destructive cleanup.
+For each request, list the resources that the task touches: files, processes, network, identity. Then use the table in "Decision Framework". A field that no resource on your list needs has to go.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+**A: refuse both, and propose sharing inside the Pod.** The task touches the files and one process of the neighbor container. An `emptyDir` in both containers serves the files. `shareProcessNamespace: true` serves the signal, and the view ends at the Pod. The sidecar also needs permission to send the signal: the same UID or the capability `CAP_KILL`. The cost is that the containers can now see each other's processes, and the application is no longer PID 1. Proof against the decision: the application refuses to start without PID 1. Then look for a way to rotate without a signal.
+
+**B: refuse `hostNetwork`, and propose `hostUsers: false`.** A TCP connection to a database works from a normal Pod network. Being root has nothing to do with the network namespace. With a user namespace the program is root inside and an ordinary user on the node. Proof against the decision: the node is too old, or the filesystem of the persistent volume does not support ID-mapped mounts, as with NFS. In that case root without a user namespace needs other limits, such as few capabilities.
+
+**C: accept `hostNetwork`, and refuse the other two.** The task changes the routes of the node, and those belong to the network namespace of the node. Nothing in the task concerns processes or IPC. The agent also needs the capability `CAP_NET_ADMIN`, because seeing the routes does not include the right to change them. Proof against the decision: the documentation of the agent names a task that needs the processes of the node.
+</details>
+
+**Check:** compare your reasons with the solution, not only your verdicts. For each accepted field you should be able to complete the sentence: "Without this field, the program cannot see ...".
+
+### Clean Up
+
+This ends the processes of this run, and removes the name of the network namespace and the directory. You can repeat it after an interruption; it finds what is left. In a new terminal, set `LAB` to the printed path first:
+
+```bash
+cd ~
+case "$LAB" in
+  /tmp/ns-lab.??????)
+    for pid in $(pgrep -f "^python3 $LAB/"); do sudo kill -KILL "$pid"; done
+    sleep 1
+    if [ -e "/run/netns/${LAB##*/}" ]; then sudo ip netns delete "${LAB##*/}"; fi
+    sudo rm -rf --one-file-system -- "$LAB"
+    ;;
+  *) echo "LAB is not set to a lab directory; nothing was removed" ;;
+esac
+```
+
+**Check:** no process and no directory of this run may be left.
+
+```bash
+pgrep -af "^python3 $LAB/" || [ -e "$LAB" ] || echo "clean"
+```
+
+The mounts of the boxes need no separate step: they disappear with the last process of their mount namespace. The installed packages stay. For a complete reset, delete the virtual machine.
+
+### Success Criteria
+
+- [ ] Listed the boundaries of an unknown process, and your list matched the record
+- [ ] Showed the two process IDs of one program, and explained why it ignored `SIGTERM` as PID 1
+- [ ] Proved that a network namespace can outlive its name, and found the process that held it
+- [ ] Showed two contents of one path, and named what happened to the covered file
+- [ ] Created a file as root inside a user namespace, and explained its owner on the host
+- [ ] Named the boundary and the evidence for all three services, and repaired them without a restart
+- [ ] Decided three Pod requests with one reason and one possible counterproof each
 
 ## Sources
 
-- [Linux namespaces overview, man7.org](https://man7.org/linux/man-pages/man7/namespaces.7.html)
-- [Linux pid_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
-- [Linux network_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
-- [Linux mount_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
-- [util-linux unshare: namespace lifetime and explicit propagation](https://man7.org/linux/man-pages/man1/unshare.1.html)
-- [util-linux findmnt: mount-table queries and exit status](https://man7.org/linux/man-pages/man8/findmnt.8.html)
-- [iproute2 ip-netns: named namespace creation, deletion, and name lifetime](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
-- [iproute2 ip-route: main and local routing tables](https://man7.org/linux/man-pages/man8/ip-route.8.html)
-- [Linux user_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/user_namespaces.7.html)
-- [Linux ipc_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html)
-- [Linux uts_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html)
-- [Linux time_namespaces documentation, man7.org](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)
-- [Kubernetes pod share process namespace task](https://kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)
-- [Kubernetes pod host namespaces reference](https://kubernetes.io/docs/concepts/security/pod-security-standards/#host-namespaces)
-- [en.wikipedia.org: Linux namespaces](https://en.wikipedia.org/wiki/Linux_namespaces) — This is a specific kernel interface claim and the allowlisted Linux namespaces article directly describes `/proc/pid/ns/*` symlinks and namespace identity comparison.
-- [kubernetes.io: pods](https://kubernetes.io/docs/concepts/workloads/pods/) — The Kubernetes Pods concept page directly states that pod containers share the network namespace, IP address, ports, and `localhost`.
-- [kubernetes.io: communicate containers same pod shared volume](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/) — Kubernetes documentation directly teaches shared-volume communication as the mechanism for file sharing between containers in one pod.
-- [docs.docker.com: run](https://docs.docker.com/reference/cli/docker/container/run) — Docker's CLI reference directly documents PID 1 special treatment and the purpose of `--init` for signal forwarding and zombie reaping.
-- [kubernetes.io: user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/) — The Kubernetes user namespaces page directly states that root in the container can run as a different non-root user on the host and explains the mitigation value.
-- [kubernetes.io: volumes](https://kubernetes.io/docs/concepts/storage/volumes/) — The Kubernetes volumes documentation directly covers mount propagation behavior and the `mountPropagation` field.
-- [kubernetes.io: pod security standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) — The Pod Security Standards page explicitly lists host namespace sharing as disallowed in Baseline and Restricted policies.
+- [`namespaces(7)`](https://man7.org/linux/man-pages/man7/namespaces.7.html), with the pages for each type: [PID](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html), [network](https://man7.org/linux/man-pages/man7/network_namespaces.7.html), [mount](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html), [UTS](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html), [IPC](https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html), [user](https://man7.org/linux/man-pages/man7/user_namespaces.7.html), [cgroup](https://man7.org/linux/man-pages/man7/cgroup_namespaces.7.html), and [time](https://man7.org/linux/man-pages/man7/time_namespaces.7.html)
+- [`unshare(1)`](https://man7.org/linux/man-pages/man1/unshare.1.html), [`nsenter(1)`](https://man7.org/linux/man-pages/man1/nsenter.1.html), [`lsns(8)`](https://man7.org/linux/man-pages/man8/lsns.8.html), and [`findmnt(8)`](https://man7.org/linux/man-pages/man8/findmnt.8.html)
+- [`ip-netns(8)`](https://man7.org/linux/man-pages/man8/ip-netns.8.html) and [`ip-route(8)`](https://man7.org/linux/man-pages/man8/ip-route.8.html)
+- [`/proc/pid/status`: the field `NSpid`](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html) and [`/proc/pid/root`](https://man7.org/linux/man-pages/man5/proc_pid_root.5.html)
+- [`shm_overview(7)`: POSIX shared memory](https://man7.org/linux/man-pages/man7/shm_overview.7.html)
+- [Ubuntu 24.04 release notes: unprivileged user namespaces](https://documentation.ubuntu.com/release-notes/24.04/)
+- Docker: [`--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), and [the daemon socket](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
+- Kubernetes 1.35: [Pod networking and IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), [shared process namespace](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/), and [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline)
+- Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [Pod termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
 
 ## Next Module
 
-Continue to [Module 2.2: Control Groups (cgroups)](/linux/foundations/container-primitives/module-2.2-cgroups/) to learn how Linux limits, accounts for, and reports resource usage for the same containerized processes that namespaces isolate.
+Continue to [Module 2.2: Control Groups (cgroups)](/linux/foundations/container-primitives/module-2.2-cgroups/) to learn how Linux limits, accounts for, and reports the resources of the same processes whose views you separated here.
