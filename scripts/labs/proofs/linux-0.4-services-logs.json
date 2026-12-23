@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "6c6e1698dbf9104e2dd8d39e94b10748bb710190b8546f1264d109263aac3180",
+  "page_sha256": "70b05addcb05685bd8d9fb86b8d1e63a42bbca17364b68c25ef57894295711a0",
   "section": "## Hands-On Practice",
-  "timeout_seconds": 420,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
@@ -69,7 +69,7 @@
       "heading": "Task 2: Configure a Service",
       "line": 670,
       "lang": "bash",
-      "sha256": "fce80cd4e91dfa501c385a6d9d5adb069cb8b203d9e8af153422faaa6e3a4d47",
+      "sha256": "122d4c83cf4bcfefe0eb18b45d0de143f594eea167e837bedd39866aa20550b7",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -103,7 +103,7 @@
       "heading": "Task 3: Kill It, Then Stop It",
       "line": 698,
       "lang": "bash",
-      "sha256": "5e3d9a1b032def265b9a7fb0f81eb64fffd1d997c381cb0bca11df45dcf26d5e",
+      "sha256": "0c0e7813dd4abe203824b5198e0f9249ee60aad1fb7cb6a35e29a818aa4b56bb",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -119,7 +119,7 @@
       "heading": "Task 3: Kill It, Then Stop It",
       "line": 708,
       "lang": "bash",
-      "sha256": "fb18a6ed3993c9da5fddc995089ceaed9d6941bfec607ea760a414fc66266a28",
+      "sha256": "a52146d932a62530201395507e187b46f8e0b28ce454e342b6780acafd4c7276",
       "statements": 4,
       "run": "required",
       "expect_failures": [
@@ -179,7 +179,7 @@
       "heading": "Task 4: Diagnose an Unknown Fault",
       "line": 787,
       "lang": "bash",
-      "sha256": "79203a7f59c8d06114ae43a395bcc705733f76931a78f4247e2e906703470ca9",
+      "sha256": "db7d3aa0daf0c00245afc81d23a50390f88020ffbb78217e1eb27ae367cdf537",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -195,7 +195,7 @@
     {
       "n": 12,
       "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
-      "line": 821,
+      "line": 823,
       "lang": "bash",
       "sha256": "56308c7cef398178242f5b7e7b2f2381c26060c8e06a39a944f73fb40fab0506",
       "statements": 4,
@@ -208,7 +208,7 @@
     {
       "n": 13,
       "heading": "Task 6: Will the Evidence Survive a Reboot?",
-      "line": 840,
+      "line": 842,
       "lang": "bash",
       "sha256": "4c3692ab6f24244201b85e2d930dfc95eaf1e2452c2819a857b14b63ee66db60",
       "statements": 4,
@@ -222,7 +222,7 @@
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 867,
+      "line": 869,
       "lang": "bash",
       "sha256": "e8630d4bdc7b33a1266b30043376f4c2ecb0770ac8afe3a45b11f5899c8ee206",
       "statements": 1,
@@ -234,6 +234,18 @@
         "test -z \"$(ss -Hltn 'sport = :8088')\"",
         "test \"$(systemctl show -p LoadState --value dojo-web.service)\" = not-found",
         "test \"$(systemctl show -p LoadState --value dojo-other.service)\" = not-found"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "CI probe",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "8d5fd860f33740695a429a8e6cb5bb813c2fb150b0e9c35b37ddc05730969902",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PROBE FAILS=0"
       ]
     }
   ]

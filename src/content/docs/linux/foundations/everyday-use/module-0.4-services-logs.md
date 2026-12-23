@@ -609,7 +609,7 @@ fi
 
 The loop asks systemd itself, because a unit can come from a directory that the file check does not list, such as `/run/systemd/system`. Only the answer `not-found` means that the name is free.
 
-If it prints `STOP`, do not go on: the next tasks stop and break `dojo-web.service`, whoever owns it. If the names are left over from an earlier run of this exercise, run the [Clean Up](#clean-up) block and start Task 2 again. Otherwise they belong to something else: use another machine. The empty file `.kubedojo-0.4` marks the directory as yours, and Clean Up deletes nothing without it.
+If it prints `STOP`, do not go on. If the names are left over from an earlier run of this exercise, run the [Clean Up](#clean-up) block and start Task 2 again. Otherwise they belong to something else: use another machine. The empty file `.kubedojo-0.4` marks the directory and the service as yours. Every later command that changes the service first checks for it, often with `test -e` in front, and Clean Up deletes nothing without it.
 
 Now draft, in your home directory or on paper, a unit file `dojo-web.service` that runs this command:
 
@@ -669,7 +669,7 @@ Install the unit from the solution, so that the next tasks match, and check it:
 ```bash
 systemd-analyze verify /etc/systemd/system/dojo-web.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl enable --now dojo-web.service
 sleep 1
 systemctl is-active dojo-web.service
 systemctl is-enabled dojo-web.service
@@ -696,7 +696,7 @@ Predict before you run this: what does `is-active` print after the `SIGKILL`, an
 
 ```bash
 systemctl show -p MainPID -p NRestarts dojo-web.service
-sudo systemctl kill --kill-whom=main --signal=KILL dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl kill --kill-whom=main --signal=KILL dojo-web.service
 sleep 3
 systemctl is-active dojo-web.service
 systemctl show -p MainPID -p NRestarts dojo-web.service
@@ -705,10 +705,10 @@ systemctl show -p MainPID -p NRestarts dojo-web.service
 `systemctl kill` only sends the signal, here to the main process; it does not tell systemd to stop the service. Now stop it properly:
 
 ```bash
-sudo systemctl stop dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl stop dojo-web.service
 sleep 3
 systemctl is-active dojo-web.service
-sudo systemctl start dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl start dojo-web.service
 ```
 
 <details>
@@ -784,7 +784,9 @@ In every case the unit is `failed` after three starts, because `StartLimitBurst=
 Apply only the repair that your evidence supports. Then clear the start limit, start once, and check the service itself, not only the state:
 
 ```bash
-if [ -e /srv/dojo-web/index.html.old ]; then
+if [ ! -e /srv/dojo-web/.kubedojo-0.4 ]; then
+  echo 'STOP: Task 2 did not create this service, nothing was changed'
+elif [ -e /srv/dojo-web/index.html.old ]; then
   sudo mv /srv/dojo-web/index.html.old /srv/dojo-web/index.html
 elif [ "$(systemctl show -p Description --value dojo-other.service)" = 'KubeDojo second web server' ]; then
   sudo systemctl stop dojo-other.service
@@ -794,8 +796,8 @@ elif [ -e /etc/systemd/system/dojo-web.service.d/override.conf ]; then
   sudo systemctl daemon-reload
 fi
 
-sudo systemctl reset-failed dojo-web.service
-sudo systemctl start dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl reset-failed dojo-web.service
+test -e /srv/dojo-web/.kubedojo-0.4 && sudo systemctl start dojo-web.service
 sleep 1
 systemctl is-active dojo-web.service
 curl -sS http://127.0.0.1:8088/
@@ -879,6 +881,98 @@ if [ -e /srv/dojo-web/.kubedojo-0.4 ]; then
 else
   echo 'Nothing removed: /srv/dojo-web is missing or was not created by this exercise'
 fi
+```
+
+### CI probe
+
+```bash
+cat >/tmp/p.sh <<'PROBE_EOF'
+P=$GITHUB_WORKSPACE/src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md
+export SYSTEMD_PAGER=cat; D=$(mktemp -d); FAILS=0
+cat >$D/x.py <<'E'
+import re,sys
+t=open(sys.argv[1]).read().split("### CI probe")[0]
+h=[x for x in re.findall(r'(?ms)^```bash\n(.*?)^```\n',t) if all(k in x for k in sys.argv[2:])]
+if len(h)!=1: sys.exit(f"{len(h)} blocks for {sys.argv[2:]}")
+print(h[0],end="")
+E
+blk(){ python3 -I $D/x.py "$P" "$@"; }
+run(){ echo "=== RUN: $*"; blk "$@" >$D/b.sh || { FAILS=$((FAILS+1)); return; }; bash $D/b.sh </dev/null >$D/out 2>&1; local rc=$?; cut -c1-200 $D/out | head -25; echo "--- rc=$rc"; }
+res(){ if [ "$1" = 0 ]; then echo "CHECK ok: $2"; else echo "CHECK FAIL: $2"; FAILS=$((FAILS+1)); fi; }
+stopped(){ grep -q '^STOP' $D/out; res $? "$1 says STOP"; }
+alive(){ systemctl is-active --quiet "$1"; res $? "$1 still active: $2"; }
+clean(){ [ -z "$(find /srv/dojo-web /etc/systemd/system/dojo-* /run/systemd/transient/dojo-* -maxdepth 0 2>/dev/null; ss -Hltn 'sport = :8088')" ]; res $? "no residue: $1"; }
+T2='mkdir /srv/dojo-web'; SOL='KubeDojo practice web service'; EN='enable --now dojo-web.service'; F='shuf -n 1'; CL='Nothing removed'
+foreign(){
+  sudo mkdir -p /opt/theirs
+  printf '[Unit]\nDescription=Theirs\n[Service]\nExecStart=/bin/sleep 600\n' | sudo tee /opt/theirs/$1.service >/dev/null
+  sudo systemctl link --runtime /opt/theirs/$1.service; sudo systemctl start $1.service
+}
+gone(){ sudo systemctl stop $1.service; sudo rm -f /run/systemd/system/$1.service; sudo systemctl daemon-reload; }
+
+for u in dojo-other dojo-web; do
+  echo "##### F1: $u.service linked at runtime, no port, no file in /etc"
+  foreign $u
+  old=$(find /srv/dojo-web /etc/systemd/system/dojo-{web,other}.service{,.d} /run/systemd/transient/dojo-other.service -maxdepth 0 2>/dev/null; ss -Hltn 'sport = :8088')
+  [ -z "$old" ]; res $? "control: the round 2 guard saw nothing"
+  run "$T2"; stopped "Task 2"; [ ! -e /srv/dojo-web ]; res $? "nothing created"
+  run "$SOL"; stopped "solution"; [ ! -e /etc/systemd/system/dojo-web.service ]; res $? "no unit file written"
+  run "$F"; stopped "fault block"
+  run "$CL"; alive $u.service "every guarded block and Clean Up ran"
+  gone $u
+done
+cat >$D/all.py <<'E'
+import re,sys
+t=open(sys.argv[1]).read().split("### CI probe")[0].split("## Hands-On Practice")[1]
+b=re.findall(r'(?ms)^```bash\n(.*?)^```\n',t)
+for i,x in enumerate(b,1): open(f"{sys.argv[2]}/ex{i:02d}.sh","w").write(x)
+print(len(b))
+E
+state(){ systemctl show -p ActiveState -p SubState -p Result -p MainPID -p NRestarts -p FragmentPath -p DropInPaths -p UnitFileState $1.service; ls -la /etc/systemd/system/$1.service.d 2>&1; }
+echo "exercise blocks: $(python3 -I $D/all.py "$P" $D)"
+for how in running stopped failed; do for u in dojo-web dojo-other; do
+  echo "##### F1: whole exercise pasted, STOP ignored, $u.service there before ($how)"
+  foreign $u; [ $how = stopped ] && sudo systemctl stop $u.service
+  [ $how = failed ] && { sudo systemctl kill --signal=ABRT $u.service; sleep 1; }
+  if [ $u = dojo-web ]; then sudo mkdir /etc/systemd/system/$u.service.d; printf '[Unit]\nDocumentation=man:true\n' | sudo tee /etc/systemd/system/$u.service.d/override.conf >/dev/null; sudo systemctl daemon-reload; fi
+  state $u >$D/before; for x in $D/ex*.sh; do bash $x </dev/null >$D/out 2>&1; done; state $u >$D/after
+  grep -E 'ActiveState|Result' $D/before | xargs; diff $D/before $D/after; res $? "$u.service ($how) unchanged by all blocks"
+  [ ! -e /srv/dojo-web ]; res $? "nothing created"
+  [ $u = dojo-web ] && sudo rm -r /etc/systemd/system/$u.service.d
+  gone $u; sudo systemctl reset-failed $u.service 2>/dev/null
+done; done
+echo "##### F1: other load states"
+sudo systemctl mask --runtime dojo-other.service; run "$T2"; stopped "masked unit"; sudo systemctl unmask --runtime dojo-other.service
+sudo systemd-run --quiet --unit=dojo-other /bin/false; sleep 1; run "$T2"; stopped "failed transient unit"; sudo systemctl reset-failed dojo-other.service
+[ ! -e /srv/dojo-web ]; res $? "nothing created"
+echo "##### F1: a unit that appears after Task 2, later tasks skipped"
+run "$T2"; foreign dojo-other
+run "$CL"; alive dojo-other.service "Clean Up without Task 4"; clean "marker only"
+gone dojo-other
+
+install_lab(){ run "$T2"; run "$SOL"; run "$EN"; }
+fault(){
+  blk "$F" | sed "s/\$(shuf -n 1 -e 1 2 3)/$1/" >$D/f.sh
+  grep -q "case $1 in" $D/f.sh; res $? "fault $1 selected"
+  bash $D/f.sh; systemctl is-failed --quiet dojo-web.service; res $? "fault $1 took effect"
+}
+for f in 1 2 3; do
+  echo "##### fault $f: repaired, then left unrepaired"; install_lab >$D/i 2>&1; fault $f
+  if [ $f = 2 ]; then systemctl show -p Description -p ActiveState dojo-other.service; fi
+  run 'index.html.old /srv/dojo-web/index.html'; [ "$(curl -sS http://127.0.0.1:8088/)" = 'hello from dojo-web' ]; res $? "fault $f repaired"
+  sudo systemctl reset-failed; fault $f; run "$CL"; clean "Clean Up with fault $f unrepaired"
+  for u in dojo-web dojo-other; do [ "$(systemctl show -p LoadState --value $u.service)" = not-found ]; res $? "$u.service not-found"; done
+done
+echo "##### F7: a successful run, then at once a failed run"
+install_lab >$D/i 2>&1; run service-log-probe; grep -qx probe-ok $D/out; res $? "success shows probe-ok"
+sudo systemctl stop dojo-web.service; run service-log-probe
+grep -qx inactive $D/out; res $? "failed run shows inactive"
+if grep -q 'probe-ok$' $D/out; then res 1 "failed run shows no probe-ok"; else res 0 "failed run shows no probe-ok"; fi
+sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service | grep -qx probe-ok; res $? "control: without --since the old probe-ok still shows"
+run "$CL"; clean "end"
+echo "##### PROBE FAILS=$FAILS"
+PROBE_EOF
+bash /tmp/p.sh
 ```
 
 ### Success Criteria
