@@ -694,7 +694,7 @@ You see three types. The process still shares the other five with you, and among
 ns_diff "$(lab_pid "idle.py mystery")" | diff - .mystery && echo "all boundaries found"
 ```
 
-If `diff` prints lines with `<` for all eight types, the PID was empty or `sudo` failed. Run `lab_pid "idle.py mystery"` alone; it must print one number.
+If `diff` prints five lines with `<`, your function listed all eight types: the PID was empty or `sudo` failed. Run `lab_pid "idle.py mystery"` alone; it must print one number.
 
 ### Task 2: A Program That Will Not Stop
 
@@ -1082,8 +1082,8 @@ If the word does not appear, run the clean-up again and read its messages. `Devi
 - [`shm_overview(7)`: POSIX shared memory](https://man7.org/linux/man-pages/man7/shm_overview.7.html)
 - [Ubuntu 24.04 release notes: unprivileged user namespaces](https://documentation.ubuntu.com/release-notes/24.04/)
 - Docker: [`--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), and [the daemon socket](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
-- Kubernetes 1.35: [Pod networking and IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), [shared process namespace](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/), and [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline)
-- Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [Pod termination](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
+- Kubernetes 1.35: [Pod networking and IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), [Pod termination](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [shared process namespace](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/), and [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline)
+- Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
 
 ## Next Module
 

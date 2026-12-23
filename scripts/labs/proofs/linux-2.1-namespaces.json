@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "382fed8b46d8167e328aa3f3c9ae47aa94fc115936d592dbf9a31d54d7425583",
+  "page_sha256": "98c4faab48251bceeb3d0386afd16a25ea0c0dcca2da52a7daf0b027e36aad32",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -18,7 +18,7 @@
       ],
       "verify": [
         "test \"$PWD\" = \"$LAB\"",
-        "command -v unshare nsenter lsns ip pgrep python3"
+        "for c in unshare nsenter lsns ip pgrep python3; do command -v \"$c\" || exit 1; done"
       ]
     },
     {
@@ -214,7 +214,7 @@
         "refused"
       ],
       "verify": [
-        "grep -E '^ *0 +100000 +65536$' /proc/$pid/uid_map /proc/$pid/gid_map",
+        "for f in uid_map gid_map; do grep -E '^ *0 +100000 +65536$' /proc/$pid/$f || exit 1; done",
         "sudo nsenter -t $pid -U -S 0 -G 0 id -u | grep -x 0"
       ]
     },
