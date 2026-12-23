@@ -43,6 +43,7 @@ of proof:
   - Cloud Native 101 1.3, What Is Kubernetes? (`proofs/cn101-1.3-what-is-kubernetes.json`)
   - Cloud Native 101 1.4, The Cloud Native Ecosystem (`proofs/cn101-1.4-cloud-native-ecosystem.json`)
   - Linux Everyday Use 0.1, The CLI Power User (`proofs/linux-0.1-cli-power-user.json`, [PR #4867 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4867/checks))
+  - Linux Everyday Use 0.2, Environment & Permissions (`proofs/linux-0.2-environment-permissions.json`)
   - Linux Everyday Use 0.3, Process & Resource Survival Guide (`proofs/linux-0.3-processes-resources.json`, [PR #4862 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4862/checks))
   - Linux Everyday Use 0.5, Everyday Networking Tools (`proofs/linux-0.5-networking-tools.json`, [PR #4901 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4901/checks))
   - On-Premises 8.2, Hybrid Cloud Connectivity (`proofs/onprem-8.2-hybrid-connectivity.json`, [PR #4855 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4855/checks))
