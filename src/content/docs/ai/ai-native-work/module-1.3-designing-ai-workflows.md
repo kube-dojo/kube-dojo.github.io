@@ -45,13 +45,16 @@ In an AI-native context, workflows can be linear, branching, or looped. A simple
 ```yaml
 # Example: A self-correcting workflow for infrastructure-as-code generation
 workflow:
+  models:  # the only place that names a model; checked 2026-12-23
+    drafter: gpt-6-luna
+    judge: gpt-6.2-sol
   nodes:
     - id: generate-manifest
       action: llm_call
-      params: { model: "gpt-4o-mini", template: "k8s-deployment" }
+      params: { model: drafter, template: "k8s-deployment" }
     - id: semantic-audit
       action: llm_judge
-      params: { model: "o1-preview", rubric: "sec-policies.md" }
+      params: { model: judge, rubric: "sec-policies.md" }
       on_fail: { target: generate-manifest, feedback: true, retry: 3 }
   edges:
     - from: generate-manifest
@@ -59,7 +62,7 @@ workflow:
       condition: success
 ```
 
-This example shows deterministic scaffolding around probabilistic generation. The generation step can vary because the model is producing a draft, but the workflow around it is explicit: generate a Kubernetes manifest, audit the result against a security policy rubric, and retry with feedback only when the audit fails. The point is not to pretend that the model is deterministic. The point is to make the surrounding control plane deterministic enough that failures are visible and bounded.
+This example shows deterministic scaffolding around probabilistic generation. The generation step can vary because the model is producing a draft, but the workflow around it is explicit: generate a Kubernetes manifest, audit the result against a security policy rubric, and retry with feedback only when the audit fails. The nodes refer to roles, so replacing a retired model means changing one line and running the checks again. The point is not to pretend that the model is deterministic. The point is to make the surrounding control plane deterministic enough that failures are visible and bounded.
 
 Think of the model as a talented but distractible collaborator sitting inside a process you own. You would not ask that collaborator to approve production access, publish a compliance statement, and change a cluster without checks. You would ask for a draft, compare the draft with evidence, run tools that catch mechanical mistakes, and decide who can approve the final action. Workflow design is the act of putting those boundaries in writing before the first impressive demo convinces people to skip them.
 

@@ -177,25 +177,25 @@ claude mcp add --transport stdio local-search -- node ./tools/local-search-mcp.j
 
 Equivalent in other harnesses: Codex, Cursor, VS Code integrations, Gemini-oriented tools, and other MCP-capable clients may expose different setup commands, but the durable pattern is still client plus server plus least-privilege tool access; compare current tool names in Module 1.1.
 
-Project-level MCP configuration is useful when a repository depends on a repeatable connector set. Keep secrets out of the file, prefer read-only scopes when possible, and document who owns the server. A server that can query production billing data is not just a convenience; it is a new data path that needs review.
+Project-level MCP configuration is useful when a repository depends on a repeatable connector set. Keep secrets out of the file, prefer read-only scopes when possible, and document who owns the server. A server that can query production billing data is not just a convenience; it is a new data path that needs review. In Claude Code, this file is `.mcp.json` in the project root. The database server in the example, [DBHub](https://github.com/bytebase/dbhub), needs Node.js 22.5 or newer. It can also write, so the read-only property must come from the rights of `readonly_user` in the database, not from the name of the entry.
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "engineering-docs": {
-      "transport": "http",
+      "type": "http",
       "url": "https://docs.example.com/mcp"
     },
     "local-repo-search": {
-      "transport": "stdio",
       "command": "node",
       "args": ["./tools/local-repo-search-mcp.js"]
     },
     "read-only-postgres": {
-      "transport": "stdio",
       "command": "npx",
       "args": [
-        "@modelcontextprotocol/server-postgres",
+        "-y",
+        "@bytebase/dbhub@2.4.0",
+        "--dsn",
         "postgresql://readonly_user@localhost/app"
       ]
     }
