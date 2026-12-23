@@ -1748,7 +1748,7 @@ svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example'
 
 Two lines come back, one for `web` and one for `catalog`; together they count 100, with `catalog` somewhere near 10. A third line without a name would count requests that brought no name back. `/shop` still returns `shop`. The sample shows that the split works; the exact ratio is in the route, `web=9 catalog=1`: a weight is a share of the sum of all weights in the rule, not a percentage.
 
-The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. `ResolvedRefs` would report a missing one.
+The route needs no new consent. The listener already accepts `net-lab`, and the grant in `shop` permits any `HTTPRoute` in `net-lab` to use `catalog`, not only the `/shop` rule. `Accepted` would report a missing consent of the listener, and `ResolvedRefs` a missing grant.
 
 If the proxy chooses for each request on its own, 100 requests will rarely give exactly 10. A count from about 4 to 16 is then ordinary; 0 or 50 is not. **Lesson advice.** To apply the method on another cluster, ask the same three questions: who must consent, which condition reports it, and which measurement proves the result.
 
