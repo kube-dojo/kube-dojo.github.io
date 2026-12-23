@@ -65,7 +65,9 @@ mkdir ~/perm-practice && touch ~/perm-practice/.made-by-lesson && cd ~/perm-prac
 
 The hidden marker file records that this lesson made the directory. The clean-up deletes the directory only if the marker is there.
 
-If `mkdir` reports `File exists`, stop. If the directory is left over from an earlier run of this lesson, [clean up](#clean-up-the-practice-files) first and then repeat the command. If it holds your own files, rename it or use another machine.
+If `mkdir` reports `File exists`, stop. If the directory holds your own files, rename it or use another machine. If it is left over from an earlier run of this lesson, start over.
+
+**To start over**, also after you stopped in the middle of an example: [clean up](#clean-up-the-practice-files), open a new terminal, and begin again with the command above. Many examples show their result only once, because they change files or variables.
 
 ## 1. The Environment Is a Contract Between Parent and Child
 
@@ -170,10 +172,12 @@ flowchart TD
     F -- "NO" --> G{"/sbin/kubectl<br/>an executable file?"}
     G -- "NO" --> H{"/home/alice/bin/kubectl<br/>an executable file?"}
     H -- "YES" --> I["RUN IT!"]
-    H -- "NO" --> J["kubectl: command not found"]
+    H -- "NO" --> J{"Was there a file named kubectl<br/>without execute permission?"}
+    J -- "NO" --> K["kubectl: command not found"]
+    J -- "YES" --> L["Permission denied,<br/>with the path of that file"]
 ```
 
-A file with the right name but without execute permission is not a match, and the search goes on. Only if nothing better turns up does Bash name that file, with its full path, and report `Permission denied`.
+A file with the right name but without execute permission is not a match, and the search goes on. Bash comes back to it only if nothing better turns up. The two messages at the end therefore need different repairs: the first is about the lookup, the second about the file's mode.
 
 A word that contains a slash is a path, not a name. The shell then skips the search and hands that file to the kernel. This is why `deploy.sh` and `./deploy.sh` can fail in different ways for the same file: the first fails in the search, the second at the permission check.
 
@@ -456,7 +460,7 @@ ls -d /home/bob
 # ls: cannot access '/home/bob': No such file or directory
 ```
 
-The message from `ls` must be the only output. Any other line means that the account, the group or the directory already exists and belongs to someone. In that case do not run the commands with `bob` and `developers`. Read along, or use another machine.
+The message from `ls` must be the only output. Any other line means that the account, the group or the directory already exists and belongs to someone. In that case do not run the commands with `bob` and `developers`. Read along, or use another machine. If you created them yourself in an earlier run of this lesson, [clean up](#clean-up-the-practice-files) and start over.
 
 ```bash
 sudo useradd --create-home bob && touch .made-bob
@@ -548,14 +552,27 @@ echo "one line" | sudo tee -a root-notes.txt
 
 ### Clean Up the Practice Files
 
-Do this when you are done with the examples, even if you left out the account commands. Each line removes something only if its marker file shows that you created it in this lesson. A warning that Bob's mail spool was not found is harmless:
+Do this when you are done with the examples, even if you left out the account commands. The commands remove something only if its marker file shows that you created it in this lesson. A warning that Bob's mail spool was not found is harmless:
 
 ```bash
 cd ~
-if [ -e ~/perm-practice/.made-bob ]; then sudo userdel --remove bob; fi
-if [ -e ~/perm-practice/.made-developers ]; then sudo groupdel developers; fi
-if [ -e ~/perm-practice/.made-by-lesson ]; then rm -rf ~/perm-practice; fi
+if [ -e ~/perm-practice/.made-bob ]; then
+  sudo userdel --remove bob && rm ~/perm-practice/.made-bob
+fi
+if [ -e ~/perm-practice/.made-developers ]; then
+  sudo groupdel developers && rm ~/perm-practice/.made-developers
+fi
+if [ -e ~/perm-practice/.made-bob ] || [ -e ~/perm-practice/.made-developers ]; then
+  echo "Not finished: solve the error above, then run this block again."
+elif [ -e ~/perm-practice/.made-by-lesson ]; then
+  chmod 700 ~/perm-practice/box 2> /dev/null
+  rm -rf ~/perm-practice
+fi
 ```
+
+A marker disappears only after its account or group is really gone. If you cancel the `sudo` prompt, for example, the directory and the marker stay, and you can run the block again. If the error says that `bob` or `developers` does not exist any more, delete that marker file yourself and repeat the block. The `chmod` helps if you stopped in the middle of the `box` example, because `rm` cannot empty a directory without `x`.
+
+If the directory is still there although the block printed nothing, it has no marker. Look at what it contains, and delete it yourself only if you need nothing in it. The directory `~/bin` stays: it is a good place for your own scripts.
 
 ## Which Layer Failed?
 
@@ -643,15 +660,16 @@ Your shell opens `/etc/hosts` for `>>` before `sudo` starts, and your shell has 
 
 You set up a small project on a new server. Along the way things fail. For each failure, collect the evidence first, name the layer, and then make the smallest repair. Open the hint if you are stuck, and the solution only after your own attempt. The check after each task works on **your** result.
 
-Work as an ordinary user in a disposable VM, in WSL, or in a lab environment. Only Task 5 uses `sudo`. Task 2 adds a marked block to your `~/.bashrc`, and the cleanup removes it again.
+Work as an ordinary user in a disposable VM, in WSL, or in a lab environment. Only Task 5 uses `sudo`. Task 2 adds one marked line to your `~/.bashrc`, and the cleanup removes it again.
 
 ### Task 1: Decide What a Child Process Receives
 
-**Goal:** predict which processes see a variable, then test your prediction. Before you run this, write down what each `echo` will print.
+**Goal:** predict which processes see a variable, then test your prediction. Before you run this, write down what each `echo` will print. `unset` only makes sure that you start without an older value.
 
 ```bash
 echo "$PATH" | tr ':' '\n'
 
+unset PROJECT_NAME
 PROJECT_NAME="kubedojo-lab"
 echo "at the prompt: $PROJECT_NAME"
 bash -c 'echo "in a child: [$PROJECT_NAME]"'
@@ -685,28 +703,19 @@ printenv PROJECT_NAME
 
 ### Task 2: Make a Shortcut Permanent
 
-**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Put these two marker lines around your change in `~/.bashrc`, so that the cleanup can remove it:
-
-```text
-# >>> kubedojo lab >>>
-# <<< kubedojo lab <<<
-```
+**Goal:** every **new** interactive shell knows the alias `k` for `kubectl`. Add one line to `~/.bashrc`, and end it with the comment `# kubedojo lab`. The comment changes nothing for Bash. It lets the cleanup find this line and leave all others alone.
 
 Then find out whether the shell you are typing in knows `k` too. If it does not, change that without opening a new terminal.
 
 <details><summary>Hint</summary>
 
-You can use an editor, or append several lines at once with `cat >> file << 'EOF'`. Use `>>`: a single `>` would replace your whole `~/.bashrc`. A running shell does not read the file again by itself.
+You can use an editor, or append the line with `echo "..." >> file`. Use `>>`: a single `>` would replace your whole `~/.bashrc`. A running shell does not read the file again by itself.
 </details>
 
 <details><summary>Solution for Task 2</summary>
 
 ```bash
-cat >> ~/.bashrc << 'EOF'
-# >>> kubedojo lab >>>
-alias k='kubectl'
-# <<< kubedojo lab <<<
-EOF
+echo "alias k='kubectl'  # kubedojo lab" >> ~/.bashrc
 ```
 
 Your current shell read the file before the change. Unless you already defined `k` in this terminal, `type k` reports that it is not found. Load the file by hand:
@@ -725,7 +734,7 @@ type k
 bash -ic 'type k'
 ```
 
-If it does not, check that you use Bash (`echo "$SHELL"`) and that the block is really in the file (`tail -n 3 ~/.bashrc`).
+If it does not, check that you use Bash (`echo "$SHELL"`) and that the alias is in the file, on a line of its own (`tail -n 3 ~/.bashrc`). If your file did not end with a line break, `>>` has attached the alias to your last line. Separate the two in an editor.
 
 ### Task 3: One Script, Two Failures
 
@@ -734,14 +743,14 @@ If it does not, check that you use Bash (`echo "$SHELL"`) and that the block is 
 This task needs a fresh start: a new project directory, no other command named `deploy.sh`, and the exported variable from Task 1. Set up the first and check the other two:
 
 ```bash
-mkdir ~/lab-project && mkdir ~/lab-project/{scripts,config,secrets,bin} && touch ~/lab-project/.made-by-lesson
+mkdir ~/lab-project && touch ~/lab-project/.made-by-lesson && mkdir ~/lab-project/{scripts,config,secrets,bin}
 command -v deploy.sh || echo "the name is free"
 printenv PROJECT_NAME
 ```
 
 Go on only if the output is exactly `the name is free` and `kubedojo-lab`. Otherwise:
 
-- **`File exists`, or a path to `deploy.sh`, from an earlier attempt:** run the [Cleanup](#cleanup), open a new terminal, type `export PROJECT_NAME="kubedojo-lab"`, and start this task again. Do the same whenever you want to repeat it.
+- **`File exists`, or a path to `deploy.sh`, from an earlier attempt:** run only the **first** block of the [Cleanup](#cleanup), which removes the project and keeps your alias from Task 2. Open a new terminal, type `export PROJECT_NAME="kubedojo-lab"`, and start this task again. Do the same whenever you want to repeat it.
 - **The directory or the command is your own:** stop here and use another machine. The next step would overwrite your file or run your script.
 - **No `kubedojo-lab`:** type `export PROJECT_NAME="kubedojo-lab"`.
 
@@ -805,7 +814,7 @@ cd ~/lab-project
 echo "DB_PASSWORD=example-password" > secrets/db.env
 ```
 
-A colleague proposes mode `600` for both, "because 600 means private". Predict what happens to `cat secrets/db.env` if you follow that advice. Then test it, collect the evidence, and set the right modes.
+A colleague proposes mode `600` for both, "because 600 means private". Predict what happens to `cat secrets/db.env` if you follow that advice. Then test it, collect the evidence, and set the right modes. To repeat this task, start again from Task 3.
 
 <details><summary>Hint</summary>
 
@@ -851,7 +860,7 @@ sudo chmod 644 ~/lab-project/config/app.conf
 echo "debug=true" >> ~/lab-project/config/app.conf
 ```
 
-The third command fails. Collect evidence about the file, the directory, and yourself. State which of the three classes applies to you. Then repair it so that the application works **without** `sudo`, and no other account gains any right.
+The third command fails. Collect evidence about the file, the directory, and yourself. State which of the three classes applies to you. Then repair it so that the application works **without** `sudo`, and no other account gains any right. To repeat this task, delete the file first with `rm -f ~/lab-project/config/app.conf`.
 
 <details><summary>Hint</summary>
 
@@ -950,19 +959,27 @@ The group database lists Alice as a member, but the groups of her running shell,
 
 ### Cleanup
 
+The first block removes the project from Tasks 3 to 5, but only if you created it in Task 3. You also need it to repeat Task 3:
+
 ```bash
 cd ~
-if [ -e ~/lab-project/.made-by-lesson ]; then chmod 700 ~/lab-project/secrets; rm -rf ~/lab-project; fi
-if grep -q '^# <<< kubedojo lab <<<$' ~/.bashrc; then
-  sed -i '/^# >>> kubedojo lab >>>$/,/^# <<< kubedojo lab <<<$/d' ~/.bashrc
+if [ -e ~/lab-project/.made-by-lesson ]; then
+  chmod 700 ~/lab-project/secrets 2> /dev/null
+  rm -rf ~/lab-project
 fi
 ```
 
-The first `if` deletes the project only if you created it in Task 3. Its `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot empty a directory without `x`. If the directory is still there afterwards, it has no marker: look at what it contains, and delete it yourself only if you need nothing in it.
+The `chmod` helps if you stopped in the middle of Task 4, because `rm` cannot empty a directory without `x`. If the directory is still there afterwards, it has no marker. Look at what it contains, and delete it yourself only if you need nothing in it.
 
-The `sed` command deletes the lines from the first marker to the second. Without the second marker it would delete everything down to the end of the file, so the `if` checks for that marker first. If yours is missing, remove the lines in an editor.
+The second block removes the alias from Task 2. Run it when you have finished the whole exercise:
 
-Then open a new terminal, which starts without the changed `PATH` and the exported variables.
+```bash
+sed -i --follow-symlinks '/^alias k=.*# kubedojo lab$/d' ~/.bashrc
+```
+
+`sed` deletes only lines that begin with `alias k=` and end with the comment. It is safe to run it twice. `--follow-symlinks` matters if your `~/.bashrc` is a link to a file kept elsewhere: without it, `sed` would replace the link with a copy.
+
+Then open a new terminal, which starts without the alias, the changed `PATH` and the exported variables.
 
 ## Sources
 
