@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "a68d8f71cf06ea3879216d89b6017e7246dca3b0a7210fff9d3ad522af4eabbc",
+  "page_sha256": "edadb68163a17deb30e28e5c7fd1e43e7b659819bc85165480247335dda787dd",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
@@ -30,7 +30,7 @@
       "heading": "Task 1: The Service That Still Cannot Read",
       "line": 615,
       "lang": "bash",
-      "sha256": "9d634b46525b46a99f48dcb03bb0512f654ea72420e82edc51ceabf619a3eabb",
+      "sha256": "ba18dbba87853b60b297e51de8c210faeff19f0905f73f3dd9d93cb8d224af24",
       "statements": 8,
       "run": "required",
       "verify": [
@@ -95,8 +95,8 @@
       "heading": "Task 2: Three Files, One Message",
       "line": 690,
       "lang": "bash",
-      "sha256": "6d6829e2ae2fcd9cb2bb11c06b6c260cad1a762090c090b48404145355dde119",
-      "statements": 2,
+      "sha256": "c23cf70010db1add6a7ae37e9f301026d7ed8783b9ec72e301e2795806c4df32",
+      "statements": 3,
       "run": "required",
       "verify": [
         "for c in a b c; do f=/srv/kd-lab/cases/$c/data/file.txt; if ! sudo -u kdamy test -x \"${f%/*}\"; then echo path; elif sudo getfacl -p \"$f\" 2>/dev/null | grep -q '^user:kdamy:r--.*#effective:---'; then echo mask; elif sudo getfacl -p \"$f\" | grep -q '^user::---'; then echo owner; fi; done | sort | tr '\\n' ' ' | grep -x 'mask owner path '"
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Task 2: Three Files, One Message",
-      "line": 708,
+      "line": 709,
       "lang": "bash",
       "sha256": "9c20ede5e67b034322e443321964ddd829d66e838f81d18a004193c50f40c3af",
       "statements": 1,
@@ -117,7 +117,7 @@
     {
       "n": 9,
       "heading": "Task 2: Three Files, One Message",
-      "line": 729,
+      "line": 730,
       "lang": "bash",
       "sha256": "4339076c60b5701a89cce3359d4aaa0032836e8b831cf86c89328d3223206830",
       "statements": 1,
@@ -131,7 +131,7 @@
     {
       "n": 10,
       "heading": "Task 2: Three Files, One Message",
-      "line": 748,
+      "line": 749,
       "lang": "bash",
       "sha256": "6ea78783456d4b6eb1cc3335ada3a11d8fac44fcf1ce430456d8a28ee645acd9",
       "statements": 1,
@@ -140,7 +140,7 @@
     {
       "n": 11,
       "heading": "Task 2: Three Files, One Message",
-      "line": 765,
+      "line": 766,
       "lang": "bash",
       "sha256": "6e55bb592c58ebcdfb1280efce1da656d80144e644ac929f1599864c799fc1cb",
       "statements": 1,
@@ -154,7 +154,7 @@
     {
       "n": 12,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 800,
+      "line": 801,
       "lang": "bash",
       "sha256": "70c82ff7f0f43341e2ece3ecc25a9c16b66545ef813bf22a5cf2b4a4f4153502",
       "statements": 3,
@@ -168,7 +168,7 @@
     {
       "n": 13,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 819,
+      "line": 820,
       "lang": "bash",
       "sha256": "5913b62461612d54623d6dda713258efc6b8d9955a060d5f9ca1e176e1359d7d",
       "statements": 2,
@@ -183,19 +183,22 @@
     {
       "n": 14,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 849,
+      "line": 850,
       "lang": "bash",
-      "sha256": "0310281499b911fc7ee724296192c0b8f441e53d4292fc705197fe958922e2bf",
+      "sha256": "e0bc9da6675a79ec632af174511f37188b3838690149191c89d44e739b038a43",
       "statements": 3,
       "run": "required",
+      "expect_output": [
+        "Permission denied"
+      ],
       "verify": [
-        "! sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 2>&1 | grep -v 'Permission denied'"
+        "out=$(sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 2>&1); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && [ $rc -ne 124 ] && grep -q 'Permission denied' <<< \"$out\""
       ]
     },
     {
       "n": 15,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 870,
+      "line": 871,
       "lang": "bash",
       "sha256": "176ee34d5a37581427b6cfb46adc4d14fd9b6ece3180a1b11b7646b191af7940",
       "statements": 4,
@@ -211,22 +214,23 @@
     {
       "n": 16,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 882,
+      "line": 883,
       "lang": "bash",
-      "sha256": "a0e75e85c1c46b288fec8da57b9913e34d17e25923f2d4e2bff88ec6dae21c41",
-      "statements": 5,
+      "sha256": "d426179e9465ab0602b4ce8239fb6430302175c22ffe6c923caac88159f601e1",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "kdsvc: yes",
         "kdeve: no",
         "runs as root: no",
-        "without new rights: no"
+        "without new rights: no",
+        "capabilities: cap_net_bind_service=ep\n"
       ]
     },
     {
       "n": 17,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 899,
+      "line": 901,
       "lang": "text",
       "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
       "run": "skip",
@@ -235,9 +239,9 @@
     {
       "n": 18,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 916,
+      "line": 918,
       "lang": "bash",
-      "sha256": "1cbd397baf7219733d18b06111890c133625e107358a63c82e7baeafb1aceadd",
+      "sha256": "bb1bbae2fc899e7305cbb19713bf2f8f9e72022937758e43034cca0878adc415",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -253,10 +257,10 @@
     {
       "n": 19,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 931,
+      "line": 935,
       "lang": "bash",
-      "sha256": "8c6af316718613760a299bcda335e0f3de9d0feeaa06e106bcb2ca8441fca593",
-      "statements": 4,
+      "sha256": "3cca6ec7a0fa692417fb0886a3c0f0a0b4954ab025feaf07eb4917c1959f4a94",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "allowed  /usr/bin/systemctl restart kd-report.service",
@@ -264,16 +268,20 @@
         "refused  /usr/bin/systemctl disable kd-report.service",
         "refused  /usr/bin/systemctl edit kd-report.service",
         "refused  /usr/bin/systemctl restart ssh.service",
-        "refused  /usr/bin/id"
+        "refused  /usr/bin/id",
+        "(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service"
+      ],
+      "verify": [
+        "test \"$(sudo -l -U kdben | grep -c '^ *(')\" = 1"
       ]
     },
     {
       "n": 20,
       "heading": "Task 6: Test a Login Lock",
-      "line": 951,
+      "line": 956,
       "lang": "bash",
-      "sha256": "cee2d2667f4f521acf224efca261c77ad00bc6af94b3ab48036154c49b85eb2c",
-      "statements": 6,
+      "sha256": "113d87bac4e5ed8ddf5806fa2df287a9021c1b3753b20993eb4aca340a57112e",
+      "statements": 3,
       "run": "required",
       "verify": [
         "declare -F try unlock",
@@ -283,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 6: Test a Login Lock",
-      "line": 991,
+      "line": 1000,
       "lang": "bash",
       "sha256": "b220677cffae8a327978a23b765875a98d225e0e5ba7271218de7761ee99fb18",
       "statements": 6,
@@ -297,16 +305,16 @@
     {
       "n": 22,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1002,
+      "line": 1011,
       "lang": "bash",
-      "sha256": "5265b37ffc480b1a9e084a7e603cf88f317d4bad2742ce1cb3532cf570b22297",
+      "sha256": "d64706e3c2ede3ebfef84f3869845fae43696854bb870452935d4ac612b13c43",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1020,
+      "line": 1029,
       "lang": "bash",
       "sha256": "91e1a290568b4fe1f8fe08bf46ea17bbb0cd84fd27e1dbee29297dd4361a42bd",
       "statements": 7,
@@ -321,7 +329,7 @@
     {
       "n": 24,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1039,
+      "line": 1048,
       "lang": "bash",
       "sha256": "129830cac3dfb7b08aee9ec81d34e57d57e671ba38881ac01247887d3a6a3d4c",
       "statements": 4,
@@ -338,7 +346,7 @@
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1097,
+      "line": 1106,
       "lang": "bash",
       "sha256": "0349f1b0cb469e2dace6878c6bb8c3f438bb4aa05c80d6ba32364870fed3aec1",
       "statements": 2,
@@ -350,7 +358,7 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1131,
+      "line": 1140,
       "lang": "bash",
       "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
       "statements": 2,
@@ -366,7 +374,7 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1140,
+      "line": 1149,
       "lang": "bash",
       "sha256": "e1ae844137aa5e2b9b4bf2a2dedc36935df816fc04b8f8abf6500a4b08b33ac5",
       "statements": 1,
@@ -378,7 +386,7 @@
     {
       "n": 28,
       "heading": "Clean Up",
-      "line": 1148,
+      "line": 1157,
       "lang": "bash",
       "sha256": "6093378dd8fe91fa1e315cd1ff575844f68a05aa7fdfcc2de3ef84d8e74b6410",
       "statements": 2,
@@ -389,7 +397,8 @@
       "verify": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
-        ". \"$__lp_out/b28s2.sh\" | grep \"nothing to clean\""
+        ". \"$__lp_out/b28s2.sh\" | grep \"nothing to clean\"",
+        "exec 2>&1\npage=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md\"\nw=$(mktemp -d)\nawk -v w=\"$w\" '/^## /{ex=($0==\"## Hands-On Exercise\")} /^```bash$/{n++; f=sprintf(\"%s/%s%02d.sh\",w,ex?\"ex\":\"le\",n); on=1; next} /^```$/{on=0} on{print > f}' \"$page\"\nh() { echo; echo \"##### $*\"; }\nsetup=$(grep -l '^kd_in_use()' \"$w\"/ex*.sh); clean=$(grep -l '^kd_leftovers()' \"$w\"/ex*.sh)\nh \"every task block without the setup\"\nfor f in \"$w\"/ex*.sh; do\n  if [ \"$f\" = \"$setup\" ] || [ \"$f\" = \"$clean\" ] || grep -q 'kd-perms' \"$f\"; then continue; fi\n  echo \"== ${f##*/}\"; timeout 20 bash \"$f\" < /dev/null 2>&1 | tail -n 2 | cut -c1-150\ndone\necho \"-- left behind:\"; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam; systemctl list-units --all --plain --no-legend kd-report.service; getent passwd kdamy kdben kdsvc kdeve\necho \"-- clean-up, then setup:\"; bash \"$clean\"; bash \"$setup\" | tail -n 1\nh \"too wide answers\"\ncap=$(grep -l '^can_listen()' \"$w\"/ex*.sh); may=$(grep -l '^may()' \"$w\"/ex*.sh)\nsudo usermod -aG kdreports kdsvc; sudo mkdir -m 755 /srv/kd-lab/bin; sudo install -m 750 -g kdreports /bin/nc.openbsd /srv/kd-lab/bin/listen\nsudo setcap all=ep /srv/kd-lab/bin/listen; bash \"$cap\"\nsudo setcap cap_net_bind_service,cap_sys_admin=ep /srv/kd-lab/bin/listen; bash \"$cap\"\nsudo setcap -r /srv/kd-lab/bin/listen; sudo chmod 4750 /srv/kd-lab/bin/listen; bash \"$cap\"\nprintf 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service, /usr/bin/apt-get\\n' > \"$w/two\"; sudo install -m 440 \"$w/two\" /etc/sudoers.d/kd-lab; bash \"$may\" | tail -n 2\nbash \"$clean\"; bash \"$clean\"\nh end\ntrue\n"
       ]
     }
   ]

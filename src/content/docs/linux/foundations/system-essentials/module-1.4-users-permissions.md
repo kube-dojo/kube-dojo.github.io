@@ -612,7 +612,7 @@ The service `kd-report` runs as `kdsvc` and must read `/srv/kd-lab/report/plan.t
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-sudo install -d -m 755 /srv/kd-lab/report
+sudo mkdir -m 755 /srv/kd-lab/report
 sudo tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF'
 #!/bin/bash
 while true; do
@@ -628,7 +628,7 @@ sudo chmod 755 /srv/kd-lab/report/run.sh
 echo "the plan" | sudo tee /srv/kd-lab/report/plan.txt > /dev/null
 sudo chown root:kdreports /srv/kd-lab/report/plan.txt
 sudo chmod 640 /srv/kd-lab/report/plan.txt
-sudo systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
+[ -e /srv/kd-lab.created ] && sudo systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
 sudo usermod -aG kdreports kdsvc
 ```
 </details>
@@ -687,10 +687,11 @@ The account `kdamy` must be able to read three files. Each attempt ends with the
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
+sudo mkdir -m 755 /srv/kd-lab/cases
 set -- $(shuf -e 1 2 3)
 for c in a b c; do
   dir=/srv/kd-lab/cases/$c/data
-  sudo install -d -m 755 "/srv/kd-lab/cases/$c" "$dir"
+  sudo mkdir -m 755 "/srv/kd-lab/cases/$c" "$dir"
   echo "content of $c" | sudo tee "$dir/file.txt" > /dev/null
   case $1 in
     1) sudo chmod 644 "$dir/file.txt"; sudo chmod 750 "$dir" ;;
@@ -846,7 +847,7 @@ Read a `FAIL` line as a question. If a member cannot change the file of the othe
 `kdsvc` needs a small network listener on port 81. Somebody suggests `sudo`. You start with a copy of `nc`, a program that has no special right:
 
 ```bash
-sudo install -d -m 755 /srv/kd-lab/bin
+sudo mkdir -m 755 /srv/kd-lab/bin
 sudo install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen
 sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true
 ```
@@ -876,7 +877,7 @@ sudo getcap /srv/kd-lab/bin/listen
 For a real service, `AmbientCapabilities=` in its unit is usually better: the file stays an ordinary file, and an update that replaces it cannot lose the right.
 </details>
 
-**Check:** you need `kdsvc: yes`, `kdeve: no`, `runs as root: no`, and `without new rights: no`.
+**Check:** you need `kdsvc: yes`, `kdeve: no`, `runs as root: no`, `without new rights: no`, and exactly one capability, `cap_net_bind_service=ep`.
 
 ```bash
 can_listen() {
@@ -887,9 +888,10 @@ echo "kdsvc: $(can_listen kdsvc)"
 echo "kdeve: $(can_listen kdeve)"
 echo "runs as root: $(sudo test -u /srv/kd-lab/bin/listen && echo yes || echo no)"
 echo "without new rights: $(can_listen kdsvc setpriv --no-new-privs)"
+echo "capabilities: $(sudo getcap /srv/kd-lab/bin/listen | cut -d" " -f2-)"
 ```
 
-The function counts it as a success if the program still listens after two seconds. The last line starts the program as many hardened services do, with `no_new_privs`. The file capability then has no effect. If you see `yes` for `kdeve`, check who may start the file. If you see `no` for `kdsvc`, repeat your steps one by one and run `getcap` after each of them.
+The function counts it as a success if the program still listens after two seconds. The fourth line starts the program as many hardened services do, with `no_new_privs`. The file capability then has no effect. If you see `yes` for `kdeve`, check who may start the file. If you see `no` for `kdsvc`, repeat your steps one by one and run `getcap` after each of them. If the last line shows `=ep` without a name, or a second name, the program has more rights than it needs.
 
 ### Task 5: Judge a sudo Rule
 
@@ -915,7 +917,9 @@ The rule also allows `stop` and `disable`, so `kdben` can switch the service off
 ```bash
 draft=$(mktemp)
 echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service' > "$draft"
-if sudo visudo -cf "$draft"; then
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+elif sudo visudo -cf "$draft"; then
   sudo install -m 440 -o root -g root "$draft" /etc/sudoers.d/kd-lab
 fi
 rm -- "$draft"
@@ -925,7 +929,7 @@ sudo -l -U kdben
 The draft is checked before it reaches the directory that `sudo` reads.
 </details>
 
-**Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`.
+**Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`, and the last command must show exactly one rule.
 
 ```bash
 may() { if sudo -u kdben sudo -n -l "$@" > /dev/null 2>&1; then echo "allowed  $*"; else echo "refused  $*"; fi; }
@@ -934,6 +938,7 @@ for c in restart cat disable edit enable kill mask reload revert start stop; do
 done
 may /usr/bin/systemctl restart ssh.service
 may /usr/bin/id
+sudo -l -U kdben | grep '^ *('
 ```
 
 If `restart` is refused, compare the path and every argument with your rule. If the file has a dot in its name, `sudo` does not read it.
@@ -948,7 +953,11 @@ You test a copy of this stack under a name of its own, `kd-pam`. No login progra
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
+if [ ! -e /srv/kd-lab.created ]; then
+  echo "STOP: run the setup of the exercise first."
+else
+  sudo mkdir -p -m 755 /srv/kd-lab/faillock
+  sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
 auth       required        pam_env.so
 auth       sufficient      pam_unix.so
 auth       requisite       pam_faillock.so   preauth silent deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
@@ -957,9 +966,9 @@ auth       required        pam_deny.so
 account    required        pam_faillock.so   dir=/srv/kd-lab/faillock
 account    required        pam_unix.so
 EOF
-sudo install -d -m 755 /srv/kd-lab/faillock
-kd_password=$(head -c 18 /dev/urandom | base64)
-echo "kdeve:$kd_password" | sudo chpasswd
+  kd_password=$(head -c 18 /dev/urandom | base64)
+  echo "kdeve:$kd_password" | sudo chpasswd
+fi
 try() {
   if printf '%s\n' "$1" | sudo pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1
   then echo accepted; else echo refused; fi
@@ -999,7 +1008,7 @@ echo "right after 3 wrong:   $(try "$kd_password")"
 The last answer should be `refused`, and it is `accepted`. The failures are recorded, but nobody asks for them in time. With the right password, `pam_unix` succeeds, and `sufficient` ends the stack in the second line. The `preauth` line, which would refuse a locked account, comes after it. So the attacker can go on until one password is right. The check for the lock must stand **before** the check of the password:
 
 ```bash
-sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
+[ -e /srv/kd-lab.created ] && sudo tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
 auth       required        pam_env.so
 auth       requisite       pam_faillock.so   preauth silent deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
 auth       sufficient      pam_unix.so
@@ -1080,7 +1089,7 @@ kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data
 - The last line decides whether the Pod can use port 80. With containerd 2.0 or later it is `0`, so every process in the Pod may use every port. The line `add:` can go.
 </details>
 
-**Goal:** The Pod must also work on a node whose runtime keeps the usual limit of 1024. Change the manifest so that the application can listen on port 80, still as user `10001`, without any capability and without root. Write down the lines that you change before you open the solution.
+**Goal:** The Pod must also work on a node whose runtime keeps the usual limit of 1024. Change the manifest so that the application listens on port 80 and answers `hello`, still as user `10001`, without any capability and without root. Write down the lines that you change before you open the solution.
 
 <details>
 <summary>Hint</summary>
