@@ -4141,10 +4141,12 @@ _UK_BOARD_PAGE_JS = r"""
       const current = totals.current || 0;
       const stale = totals.stale || 0;
       const missing = totals.missing || 0;
+      const unknown = totals.unknown || 0;
+      const period = data.visitors_period;
       const currentPct = totals.current_pct || 0;
       const reviewed = totals.reviewed || 0;
       const reviewedPct = totals.reviewed_pct || 0;
-      const toGo = stale + missing;
+      const toGo = total - current;
       badge.textContent = `${current} / ${total} current · ${reviewed} / ${total} calque-reviewed`;
       badge.style.background = currentPct >= 60 ? 'var(--green-muted)' : 'var(--amber-muted)';
       badge.style.color = currentPct >= 60 ? 'var(--green)' : 'var(--amber)';
@@ -4158,6 +4160,8 @@ _UK_BOARD_PAGE_JS = r"""
           <li class="uk-page-item">
             ${ukChip(page.status)}
             <span class="uk-page-path">${esc(page.rel)}</span>
+            <span class="uk-page-words">${esc(page.reason)}</span>
+            <span class="uk-page-words">${page.visitors == null ? '' : `${esc(page.visitors)} visitors`}</span>
             <span class="uk-page-words">${page.uk_words || 0}/${page.en_words || 0} (${Number(page.ratio || 0).toFixed(2)})</span>
             ${ukCalqueReview(page)}
           </li>`).join('');
@@ -4186,9 +4190,10 @@ _UK_BOARD_PAGE_JS = r"""
           <h2 class="uk-headline"><span>${currentPct}%</span> current — goal 100%</h2>
           <div class="cc-legend">${legend}</div>
           <div class="uk-subcounts">${total} pages · ${toGo} to go · calque-reviewed: ${reviewed} / ${total} (${reviewedPct}%)</div>
-          <div class="uk-note">Currency measured by word-ratio (UK &lt; 60% of current EN = stale), not file existence.</div>
+          <div class="uk-note">Stale: since the translation, the English page changed inside a code block, in a percentage or version, or by more than 15 words of text. Dates, links and formatting do not count. A page can be current and still incomplete; its line then says so.</div>
+          <div class="uk-note">${period ? `Most-read pages come first where visitors were counted (${esc(period.from)} to ${esc(period.to)}).` : 'No visitor numbers: pages are in path order.'}${unknown ? ` ${unknown} pages could not be compared.` : ''}</div>
           <div class="uk-note">Calque review tracks human-reviewed calque fixes via frontmatter stamp; stale when page body changes after review.</div>
-          <div class="uk-note">Nothing is excluded — every page will be translated. The AI tracks (ai / ai-ml-engineering / ai-history) and parts of platform / on-premises are translated LAST, after their English stabilizes, to avoid immediate re-staleness.</div>
+          <div class="uk-note">Decided 2026-12-24 (#2291): only Fundamentals (prerequisites) is translated now, most-read pages first. All other tracks stay parked.</div>
           <div class="uk-table-wrap">
             <table class="uk-table">
               <thead>
@@ -4260,7 +4265,7 @@ def render_uk_board_page_html() -> str:
   <div class=\"page-head\">
     <div>
       <h1 class=\"page-title\">Ukrainian Translation</h1>
-      <div class=\"page-sub\">UK translation currency by word-ratio and calque-review coverage against current English sources.</div>
+      <div class=\"page-sub\">For every English page: is the Ukrainian page missing, stale or current, and was its wording reviewed.</div>
     </div>
     <div class=\"page-actions\">
       <span class=\"status-pill\" id=\"conn-status\"><span class=\"dot\"></span> Connected</span>
@@ -5101,7 +5106,11 @@ def _v_uk_board(repo_root: Path) -> tuple:
             except OSError:
                 continue
             sig.update(f"{rel}:{stat.st_mtime_ns}:{stat.st_size}\n".encode())
-    return ("uk_board", sig.hexdigest())
+    from translation_v2 import READER_NUMBERS
+
+    numbers = repo_root / READER_NUMBERS
+    stat = numbers.stat() if numbers.is_file() else None
+    return ("uk_board", sig.hexdigest(), (stat.st_mtime_ns, stat.st_size) if stat else None)
 
 
 def _v_docs_frontmatter(repo_root: Path) -> tuple:
@@ -5146,7 +5155,7 @@ CACHE_POLICY: dict[str, tuple[float, Callable[[Path], tuple] | None]] = {
     "/api/pipeline/v2/status": (5.0, _v_v2_db),
     "/api/translation/v2/status": (5.0, _v_translation_db),
     "/api/labs/status": (10.0, None),
-    "/api/uk/board": (30.0, _v_uk_board),
+    "/api/uk/board": (600.0, _v_uk_board),
     "/api/tracks/readiness": (5.0, _v_docs_frontmatter),
     "/api/citations/status": (30.0, None),
     "/api/ztt/status": (30.0, None),

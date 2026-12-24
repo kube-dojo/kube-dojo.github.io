@@ -51,6 +51,8 @@ The companion [track program](track-program.md), [book program](book-program.md)
 
 User priority (2026-10-24): finish English readiness before starting Ukrainian review, revision or translation. This replaces the earlier Wave B/D translation timing; Ukrainian stays inventoried and deferred, and does not block English readiness. The full bilingual program's completion requirements remain below.
 
+Decision (2026-12-24, #2291): the Ukrainian pages of Fundamentals come next, most-read first; all other parts stay deferred. [Which pages are missing, outdated or current](uk-fundamentals-2026-12-24.md) says how that is measured and which ten come first.
+
 **Wave A — foundations of the program:** inventory, standards/evidence contract, source and lab audit formats, and the known route defects. Start concrete verified fixes while inventory proceeds; do not turn governance into an indefinite prerequisite for useful work.
 
 **Wave B — entry and continuity:** prerequisites and Linux, introductory AI, certification objective mapping, book contract reconciliation. Independently verify chapter sources and cloud setup requirements in parallel. First batches calibrate the workflow; all remaining English pages stay in the required queue.
