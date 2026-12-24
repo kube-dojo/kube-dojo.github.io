@@ -22,7 +22,7 @@ lab:
 > - **Required**: a Linux host with `sudo` — the Killercoda lab `linux-3.3-network-namespaces` is an Ubuntu host scenario with no cluster provided.
 > - **Optional (Kubernetes cluster path)**: `kubectl` access to a running cluster helps with one evidence block and one optional success criterion, both gated behind an explicit fork below.
 
-A running Kubernetes cluster is **not** required for this module. Every hands-on exercise — including all host Success Criteria — completes on the Killercoda Ubuntu host or any local Linux VM without `kubectl`.
+A running Kubernetes cluster is **not** required for this module. The whole exercise completes on a disposable Ubuntu VM without `kubectl`.
 
 ---
 
@@ -38,7 +38,15 @@ After completing this module, you will be able to:
 
 ## Why This Module Matters
 
-The hands-on sections assume an Ubuntu 24.04 Linux VM with `iproute2`, `ping`, `bridge-utils`, `iptables` or nftables compatibility packages, `tcpdump`, and `sudo` access. The commands use documentation-backed primitives from `network_namespaces(7)`, `ip-netns(8)`, `veth(4)`, and `ip-link(8)`, so they map directly to what container runtimes automate rather than to a vendor-specific wrapper. If your VM is remote, keep a separate management session open before changing forwarding or firewall state. You do not need a running Kubernetes cluster to complete this module, but you should read Kubernetes 1.35+ networking documentation alongside the labs so you can translate `kd-blue` into `pod sandbox` vocabulary.
+The hands-on sections assume an Ubuntu 24.04 Linux VM with `sudo` access. A plain container is not enough, because the lab creates namespaces and changes a kernel setting. Install the tools first:
+
+```bash
+sudo apt-get update && sudo apt-get install -y ethtool iproute2 iptables iputils-ping tcpdump
+```
+
+The names tell you where a block belongs. Blocks with `kd-red` build what they need. Blocks with `kd-blue`, `kd-green`, or `kd-br0` use the network of the [exercise](#hands-on-exercise): run its Steps 1 to 4 now and keep that network while you read. Blocks with `cni0` are for a Kubernetes node.
+
+ The commands use documentation-backed primitives from `network_namespaces(7)`, `ip-netns(8)`, `veth(4)`, and `ip-link(8)`, so they map directly to what container runtimes automate rather than to a vendor-specific wrapper. If your VM is remote, keep a separate management session open before changing forwarding or firewall state. You do not need a running Kubernetes cluster to complete this module, but you should read Kubernetes 1.35+ networking documentation alongside the labs so you can translate `kd-blue` into `pod sandbox` vocabulary.
 
 Kubernetes networking problems often look like application problems at first contact. A request times out, a readiness probe flips, or a pod can reach its sidecar but cannot reach a database. The YAML may look fine, DNS may resolve, and the Service may have endpoints, yet the packet still has to cross ordinary Linux machinery on the node. It must leave the pod network namespace, traverse a virtual Ethernet peer, enter a bridge or routing path, pass forwarding policy, and return through a path that the kernel can match to the original flow.
 
@@ -50,9 +58,9 @@ This module also prepares you for the next lesson on iptables and netfilter. Nam
 
 ### Incident vignette: the probe passes, the client fails
 
-Imagine a platform engineer debugging a payment API on Kubernetes 1.35+. The Pod is Ready, the readiness probe succeeds against `127.0.0.1:8080`, and `kubectl logs` shows the server started. A different microservice in another Pod reports connection timeouts to the payment Pod IP `10.244.18.44`. The engineer checks the node and sees plenty of free ports on the host, because the host namespace is not the pod namespace. Inside the payment Pod network namespace, `ss -lntup` shows the process listening on `0.0.0.0:8080`, which explains why the localhost probe passes. A route check with `ip route get 10.244.18.44` from the client pod shows a plausible path through the cluster CNI, but `ip -br link` on the payment pod reveals `eth0` is `DOWN` for administrative reasons after a partial CNI rollback.
+**Hypothetical scenario:** A platform engineer debugs a payment API on Kubernetes 1.35+. The Pod is Ready, its `exec` readiness probe runs a command in the container that succeeds against `127.0.0.1:8080`, and `kubectl logs` shows the server started. A different microservice in another Pod reports connection timeouts to the payment Pod IP `10.244.18.44`. The engineer checks the node and sees plenty of free ports on the host, because the host namespace is not the pod namespace. Inside the payment Pod network namespace, `ss -lntup` shows the process listening on `0.0.0.0:8080`, which explains why the localhost probe passes. A route check with `ip route get 10.244.18.44` from the client pod shows a plausible path through the cluster CNI, but `ip -br link` on the payment pod reveals `eth0` is `DOWN` for administrative reasons after a partial CNI rollback.
 
-That story is fictional as written, but the pattern is common: different observers test different namespaces. The readiness probe never left the pod network stack through `eth0`, while the client failure is about cross-pod L3 connectivity. The fix is not to increase probe timeouts. The fix is to bring up the pod interface, confirm the veth peer on the host is bridge-attached, and verify counters move. This module teaches you to ask which namespace each piece of evidence belongs to before you change higher-level objects.
+Different observers test different namespaces. The `exec` probe never left the pod network stack through `eth0`. An `httpGet` probe would have failed here, because the kubelet sends it [to the pod IP by default](https://kubernetes.io/docs/concepts/workloads/pods/probes/). Meanwhile, the client failure is about cross-pod L3 connectivity. The fix is not to increase probe timeouts. The fix is to bring up the pod interface, confirm the veth peer on the host is bridge-attached, and verify counters move. This module teaches you to ask which namespace each piece of evidence belongs to before you change higher-level objects.
 
 ## Core: A Network Namespace Is a Full Stack
 
@@ -62,7 +70,7 @@ The default host namespace is simply the namespace where normal system services 
 
 That distinction matters most when a failure report says "the node has a route" or "the interface is up." Which namespace owns the route, and which namespace owns the interface? A pod process does not use the host's route table unless it is running in the host network namespace. A host shell does not see the pod's renamed `eth0` directly after the pod end of the veth pair is moved into the pod namespace. Correct troubleshooting starts by locating the relevant process, then inspecting the network namespace that process actually uses.
 
-Named namespaces are convenient for learning because `ip netns` gives them stable names. Production containers often use anonymous namespaces tied to process lifetime, and tooling reaches them through paths such as `/proc/<pid>/ns/net`. The same rules apply in both cases. A namespace can be entered, inspected, connected, and removed, but no packet can cross the isolation boundary unless a device, route, socket, or kernel facility creates a path.
+Named namespaces are convenient for learning because `ip netns` gives them stable names. Production runtimes differ: containerd's Kubernetes sandboxes get generated names such as `cni-4d77544e-...`, while other tools leave the namespace unnamed. The path `/proc/<pid>/ns/net` reaches both kinds. The same rules apply in both cases. A namespace can be entered, inspected, connected, and removed, but no packet can cross the isolation boundary unless a device, route, socket, or kernel facility creates a path.
 
 ```mermaid
 flowchart TB
@@ -136,13 +144,13 @@ The `ip-netns(8)` interface gives administrators a readable workflow for named n
 
 Start every namespace inspection with link state, address state, and routes in that order. Link state answers whether the kernel would attempt to transmit on the interface. Address state answers whether the namespace has a usable source address on that link. Route state answers where the namespace will send a destination. If you skip directly to `ping`, you receive one failure message that could represent many causes, and you still have to walk backward through those layers.
 
-Loopback deserves special attention because it is easy to forget. A new namespace has a loopback device, but it is administratively down. That means a local service test against `127.0.0.1` can fail even before you have made any external network design mistakes. Container runtimes bring loopback up during setup because applications expect it. In a manual lab, you must do that yourself, and seeing that step makes the runtime's work less mysterious.
+Loopback deserves special attention because it is easy to forget. A new namespace has a loopback device, but it is administratively down. Until it is up, a new namespace cannot reach `127.0.0.1`, and not even its own `eth0` address, because the kernel delivers local traffic over loopback. Container runtimes bring loopback up during setup because applications expect it. In a manual lab, you must do that yourself, and seeing that step makes the runtime's work less mysterious.
 
 Namespace lifetime can also surprise people. A named namespace remains available while the bind mount under `/var/run/netns` exists, even if no user shell is currently inside it. A namespace tied only to a process disappears when the final process using it exits. Devices follow their own lifetime rules: a physical NIC can belong to only one network namespace at a time and returns to the initial namespace when freed, while veth devices inside a freed namespace are destroyed with it. That difference is important when cleanup leaves some interfaces visible and others gone.
 
 ### Worked example: create, inspect, delete
 
-Run this sequence on Ubuntu 24.04. Read the output as a state report rather than as proof of connectivity.
+Run this sequence on Ubuntu 24.04. Read the output as a state report rather than as proof of connectivity. The first listing shows `lo` with `state DOWN`. After the `up`, the state is `UNKNOWN`, which is normal for loopback: look for the flag `UP` between the angle brackets. The route table prints nothing.
 
 ```bash
 sudo ip netns add kd-red
@@ -155,7 +163,7 @@ sudo ip netns delete kd-red
 
 A namespace with only loopback up can reach itself but nothing outside itself. A namespace with an Ethernet interface up but no IP address can exchange Ethernet frames but cannot originate ordinary IPv4 traffic. A namespace with an address but no matching route may answer traffic on the same subnet while failing every off-subnet destination. Each observation narrows the search.
 
-For production pods, the named namespace may not exist as `ip netns list` output. You can still identify the network namespace through the workload process. Container runtimes and CRI tools expose the sandbox process in different ways, but the kernel path is always visible once you have the process ID: `/proc/<pid>/ns/net`. Tools such as `nsenter --net=/proc/<pid>/ns/net` can enter that namespace, and CNI runtimes pass namespace paths to plugins so the plugin knows where to place the container-side interface.
+For production pods, the name in `ip netns list` does not tell you which pod it belongs to, and some runtimes register no name at all. You can always identify the network namespace through the workload process. Container runtimes and CRI tools expose the sandbox process in different ways, but the kernel path is always visible once you have the process ID: `/proc/<pid>/ns/net`. Tools such as `nsenter --net=/proc/<pid>/ns/net` can enter that namespace, and CNI runtimes pass namespace paths to plugins so the plugin knows where to place the container-side interface.
 
 | Command | What it proves | What it does not prove |
 |---|---|---|
@@ -164,12 +172,17 @@ For production pods, the named namespace may not exist as `ip netns list` output
 | `ip netns exec NS ip route get DST` | Kernel forwarding plan for `DST` | That the remote host replied |
 | `ls -l /proc/PID/ns/net` | Which namespace object a process uses | Plugin configuration correctness |
 
-**Pause and predict:** You see `kd-red` in `ip netns list`, but `ip netns exec kd-red ip link` fails with "Cannot open network namespace". What are two different root causes that fit that symptom?
+**Pause and predict:** You see `kd-red` in `ip netns list`, but `ip netns exec kd-red ip link` fails with `setting the network namespace "kd-red" failed`. What are two different root causes that fit that symptom?
 
 <details>
 <summary>Check your prediction</summary>
 
-One cause is a stale bind mount or permission problem under `/var/run/netns`. Another is that the namespace name you typed is not the object you think it is because an earlier partial cleanup left the filesystem handle out of sync with kernel state. The fix is not to reboot immediately; inspect `/var/run/netns`, confirm whether processes still hold the namespace open, and remove the handle only after you understand what created it.
+The end of the message separates them:
+
+- `Operation not permitted`: you ran the command without `sudo`. Listing names needs no rights, entering a namespace does.
+- `Invalid argument`: the name is stale. The file under `/run/netns` still exists, but the namespace is no longer mounted on it, for example because the mount was removed and the file was not. `ip netns list` only lists file names, so it still shows the entry. `sudo ip netns delete kd-red` removes it.
+
+`Cannot open network namespace "kd-red": No such file or directory` is a third case: the name does not exist at all.
 </details>
 
 ## Core: Veth Pairs as the Namespace Boundary Cable
@@ -180,7 +193,7 @@ The pair itself does not assign IP addresses, create default routes, provide DNS
 
 Names can be misleading during veth debugging. You might create `veth-red` and `veth-host`, then move `veth-red` into the namespace and rename it `eth0`. The host no longer shows `veth-red` by that name because that end is now owned by a different namespace. Container runtimes often generate host-side names that look random, such as `vetha1b2c3d4`. During troubleshooting, use peer relationships, interface indexes, MAC addresses, bridge membership, and packet counters rather than trusting that names will be friendly.
 
-Deleting either end of a veth pair deletes the pair. Moving one end does not delete it; it only changes namespace ownership. Bringing one end up does not automatically bring the other end up. A complete direct-link setup needs both ends up, compatible addresses on the same subnet, and routes that match the intended traffic.
+Deleting either end of a veth pair deletes the pair. Moving one end does not delete it; it only changes namespace ownership. Bringing one end up does not automatically bring the other end up, and [while either end is down, the link state of the pair is down](https://man7.org/linux/man-pages/man4/veth.4.html). A complete direct-link setup needs both ends up, compatible addresses on the same subnet, and routes that match the intended traffic.
 
 ### Worked example: direct host-to-namespace link
 
@@ -204,16 +217,23 @@ sudo ip netns exec kd-red ping -c 3 10.244.10.1
 ping -c 3 10.244.10.2
 ```
 
-The namespace can reach the host-side veth address because both ends are on the same subnet and both links are up. Nothing in that setup says the namespace can reach the internet or another namespace. A default route and a forwarding path would still be required for off-subnet destinations.
+Both pings end with `3 packets transmitted, 3 received, 0% packet loss`. The namespace can reach the host-side veth address because both ends are on the same subnet and both links are up. Nothing in that setup says the namespace can reach the internet or another namespace. A default route and a forwarding path would still be required for off-subnet destinations.
 
-Troubleshooting a direct veth link should be mechanical. In the namespace, check `ip -br link`, `ip -br addr`, `ip route`, and `ip neigh`. On the host, check the host-side veth link, address, and packet counters with `ip -s link show dev kd-red-host`. If transmitted packets increase on the namespace side but received packets do not increase on the host side, you likely have the wrong interface or a down peer. If counters move but ARP remains incomplete, inspect addresses and subnet masks.
+Troubleshooting a direct veth link should be mechanical. In the namespace, check `ip -br link`, `ip -br addr`, `ip route`, and `ip neigh`. On the host, check the host-side veth link, address, and packet counters with `ip -s link show dev kd-red-host`. If transmitted packets increase on the namespace side but received packets do not increase on the host side, you likely have the wrong interface or a down peer. If counters move but ARP remains incomplete, inspect addresses and subnet masks. When you have finished, remove the example:
+
+```bash
+sudo ip netns del kd-red
+sudo ip link del kd-red-host 2>/dev/null || true
+```
+
+Deleting the namespace destroys the veth end inside it, and with it the host end. The kernel does this a moment later, so the second command only makes sure.
 
 | Symptom | First check | Likely cause |
 |---|---|---|
 | `ping` says "Network is unreachable" | `ip route get DST` inside namespace | Missing route or wrong source selection |
-| `ping` says "Destination Host Unreachable" | `ip neigh` inside namespace | ARP failure, down peer, or wrong subnet |
-| Host cannot ping namespace IP | `ip -s link` on both veth ends | Namespace interface down or peer not moved |
-| Interface exists, zero counters | `ip -br link` both sides | One veth end not administratively up |
+| `ping` says "Destination Host Unreachable" after about three seconds | `ip neigh` inside namespace | Nobody answers ARP: missing host, or a port outside the bridge |
+| `ping` prints nothing until its summary | `ip -br link` on both sides | Peer end down (`NO-CARRIER`), or packets lost further along |
+| Interface exists, zero counters | `ip -br link` both sides | One veth end not up, or peer never moved |
 
 ### Comparing direct veth and bridge designs
 
@@ -259,18 +279,30 @@ flowchart LR
     BR --> ROUTE
 ```
 
-The bridge also creates new debugging evidence. `bridge link` shows which interfaces are enslaved to the bridge. `bridge fdb show br kd-br0` shows forwarding database entries learned from frames. `ip addr show kd-br0` confirms the gateway address. If two namespaces on the same bridge cannot ping each other, inspect bridge membership and FDB learning before investigating the upstream route. Their traffic should not need to leave the bridge subnet.
+The bridge also creates new debugging evidence. `ip -br link show master kd-br0` shows which interfaces are ports of this bridge. `bridge fdb show br kd-br0` shows its forwarding database: entries marked `permanent` belong to the devices themselves, and the others were learned from frames. `ip addr show kd-br0` confirms the gateway address. If two namespaces on the same bridge cannot ping each other, inspect bridge membership and FDB learning before investigating the upstream route. Their traffic should not need to leave the bridge subnet.
 
 Bridge timing can cause brief confusion. A Linux bridge may learn MAC addresses only after traffic flows. In most container bridge topologies, spanning tree is disabled and ports forward quickly. Even then, the first ping may trigger ARP or neighbor discovery, so watch both `ip neigh` and counters. The useful question is whether each object learns the next object's address at the moment traffic tries to cross it.
 
-### MTU is a bridge property, not a namespace slogan
+### MTU belongs to every device on the path
 
-An MTU mismatch across a bridge path is a classic silent failure mode. If the bridge and veth ports agree on 1500 bytes but an upstream tunnel or overlay interface uses a lower effective MTU, large TCP transfers may fail while small ICMP echo requests succeed. When you build lab bridges, set MTU explicitly on the bridge and enslaved ports if your environment uses overlays:
+An MTU mismatch is a classic silent failure: small packets pass, large ones disappear. A router can answer an oversized packet with "fragmentation needed". A veth pair or a bridge forwards frames, not routed packets, so it [drops a frame that is too long for the next device](https://github.com/torvalds/linux/blob/master/net/core/dev.c) and sends no such answer. Lowering the MTU on the host side only, and leaving the pod's `eth0` at 1500, therefore *creates* the fault. Change both ends of each cable:
 
 ```bash
-sudo ip link set kd-br0 mtu 1450
-sudo ip link set veth-blue-host mtu 1450
+set_mtu() {
+  local side
+  for side in blue green; do
+    sudo ip netns exec "kd-$side" ip link set eth0 mtu "$1"
+    sudo ip link set "veth-$side-host" mtu "$1"
+  done
+}
+set_mtu 1450
+ip -o link show kd-br0 | grep -o 'mtu [0-9]*'
+sudo ip netns exec kd-blue ping -c 1 -M do -s 1422 10.244.50.3
+sudo ip netns exec kd-blue ping -c 1 -W 1 -M do -s 1423 10.244.50.3
+set_mtu 1500
 ```
+
+The bridge follows its ports by itself, as long as nobody has set its MTU by hand, and prints `mtu 1450`. The first ping fits: 1422 bytes of data, 8 bytes of ICMP header, and 20 bytes of IPv4 header are 1450. The second one fails with `ping: local error: message too long, mtu=1450`. That is the good failure: the sender knows the limit, and TCP then uses smaller segments.
 
 In Kubernetes 1.35+ clusters, CNI plugins and node configuration often coordinate pod interface MTU with the node uplink. During incidents, compare `ip link show` MTU values on the pod interface, host veth, bridge, and node egress interface before you blame DNS or application timeouts.
 
@@ -282,23 +314,24 @@ Neighbor discovery is the Layer 2 lookup that makes the route usable. For IPv4, 
 
 Host forwarding is separate from namespace routing. A namespace can have a default route to the bridge, and the host can receive the packet, but the host still needs forwarding enabled to route between interfaces. On Linux, IPv4 forwarding is controlled by `net.ipv4.ip_forward`, documented in the kernel IP sysctl guide. Kubernetes node setup normally handles this through distribution packages, kubelet, or plugin configuration, but manual labs make the dependency visible.
 
-NAT is another separate question, and conntrack views are namespace-local in important ways. Connection tracking state that `iptables -t nat -L` shows in the host namespace is not the same object set you would see inside a network namespace unless you enter that namespace or use namespace-aware tooling. A pod may have no SNAT rule in its namespace while the host POSTROUTING chain masquerades egress from `10.244.0.0/16`. Symmetrically, a policy you add only inside a lab namespace will not fix host-level return-path drops.
+NAT is another separate question, and conntrack views are namespace-local in important ways. Each namespace has its own NAT rules, which `iptables -t nat -S` prints, and its own table of tracked connections, which `conntrack -L` prints. In the host namespace you see the host's; to see those of a pod, enter its namespace. A pod may have no SNAT rule in its namespace while the host POSTROUTING chain masquerades egress from `10.244.0.0/16`. Symmetrically, a policy you add only inside a lab namespace will not fix host-level return-path drops.
 
 Troubleshooting improves when you avoid mixing these layers. Ask first whether the namespace can reach its gateway. If not, inspect links, addresses, bridge membership, and neighbor state. Ask next whether the host forwards the packet. If not, inspect forwarding sysctls and firewall policy. Ask last whether replies can return. If not, inspect routes on the far side or the NAT policy on the host. This sequence keeps a single timeout from turning into a broad search across every networking component.
 
-Route lookup commands are especially useful because they force the kernel to tell you the decision it would make for a specific destination. Inside a namespace, `ip route get 10.244.20.1` answers the gateway case, while `ip route get 1.1.1.1` answers the off-subnet case. The output includes the chosen device, selected source address, and sometimes the cached path. If that output contradicts your diagram, fix the route model before collecting packet captures.
+Route lookup commands are especially useful because they force the kernel to tell you the decision it would make for a specific destination. Inside a namespace, `ip route get 10.244.20.1` answers the gateway case, while `ip route get 1.1.1.1` answers the off-subnet case. The output includes the chosen device and the selected source address. The word `cache` below it does not mean that the answer came from a cache. If that output contradicts your diagram, fix the route model before collecting packet captures.
 
 Neighbor table output gives you the next lower layer of evidence. A correct route to a directly connected next hop still needs a resolved link-layer destination. In an IPv4 lab, an incomplete neighbor entry for the bridge gateway means the namespace tried to resolve the gateway MAC but did not receive an ARP answer. That points to bridge membership, link state, subnet mismatch, or filtering of ARP frames. It does not point to DNS or a Kubernetes Service, because the packet has not reached those layers.
 
-On Ubuntu 24.04, `ip netns identify` can be run from a process context to learn which named namespace a shell would use, which helps when you have a long-running `ip netns exec` session and need to confirm you are not accidentally back in the host namespace. Production pods rarely use named handles, but the command reinforces that namespace membership is a per-process attribute, not a property of the terminal window title.
+`ip netns identify` tells you under which name the current namespace is registered. That helps when you have a long-running `ip netns exec` session and need to confirm you are not accidentally back in the host namespace, where the command prints an empty line. Namespace membership is an attribute of a process, not of a terminal window. The number in `net:[...]` identifies the namespace itself, with or without a name:
 
 ```bash
-# From inside an ip netns exec shell, learn the namespace name
-ip netns identify
-
-# From the host, read the network-namespace inode a PID is in (e.g. net:[...]); use 'ip netns identify <pid>' to map it to a named handle.
+sudo ip netns exec kd-blue ip netns identify
+sudo ip netns exec kd-blue readlink /proc/self/ns/net
+stat -L -c %i /run/netns/kd-blue
 readlink /proc/self/ns/net
 ```
+
+The first command prints `kd-blue`. The next two show the same number, and the last one, your shell on the host, a different one.
 
 ## Core: CNI and Kubernetes 1.35+ Map to the Same Objects
 
@@ -329,7 +362,7 @@ The sequence diagram is not a promise that every plugin uses a Linux bridge. Som
 
 > **Host-only vs cluster fork:** The commands below inspect a live Kubernetes node and need `kubectl` plus `crictl`/`jq` on the node. Pick your path before running anything:
 >
-> - **Killercoda lab / local Linux host:** The linked lab `linux-3.3-network-namespaces` is an Ubuntu host scenario without a cluster. Complete the bridge/veth exercise there and read this block as a worked example — nothing here is required for the host path.
+> - **Killercoda lab / local Linux host:** The linked lab `linux-3.3-network-namespaces` is an Ubuntu host scenario without a cluster. Complete the exercise below in a VM of your own and read this block as a worked example — nothing here is required for the host path.
 > - **Optional cluster path:** If you have a local [`kind`](https://kind.sigs.k8s.io/) cluster or an existing cluster with node access, run the commands below live on it.
 > - **Skip-as-read:** Without a cluster, read the commands as illustrative; pod names, sandbox PIDs, and namespace paths will differ on any real cluster.
 
@@ -340,18 +373,18 @@ On a node running Kubernetes 1.35+, useful evidence commands include:
 kubectl get pod -o wide
 
 # Sandbox process and namespace path (requires crictl + jq on the node)
-sudo crictl pods --name my-pod -q | head -1 | xargs -I{} sudo crictl inspect {} | jq '.info.pid'
+sudo crictl pods --name my-pod -q | head -1 | xargs -I{} sudo crictl inspectp {} | jq '.info.pid'
 
 # Enter the pod network namespace when you know the sandbox PID
 sudo nsenter --net=/proc/<sandbox-pid>/ns/net ip -br addr
 sudo nsenter --net=/proc/<sandbox-pid>/ns/net ip route
 ```
 
-Replace `<sandbox-pid>` with the sandbox process ID from your runtime. The exact CRI tooling varies, but the namespace path format is stable. Install `kubectl`, `crictl`, and `jq` on production nodes; they are illustrated here, not required for the Ubuntu 24.04 lab blocks in this module.
+Use `inspectp` for a sandbox: `crictl inspect` expects a container ID and answers `NotFound`. Replace `<sandbox-pid>` with the sandbox process ID from your runtime. The exact CRI tooling varies, but the namespace path format is stable. Install `kubectl`, `crictl`, and `jq` on production nodes; they are illustrated here, not required for the Ubuntu 24.04 lab blocks in this module.
 
 ### CHECK operations and partial failure
 
-The CNI specification also defines `CHECK`, which asks a plugin to verify that networking for a sandbox still matches configuration. Not every cluster enables CHECK in production, but the idea is instructive: Kubernetes can ask "is the datapath still correct?" instead of only "please add networking." When CHECK fails, you may see a healthy Pod object with a sandbox that never received a working interface. Your manual equivalent is to run the namespace inspection table from this module: links, addresses, routes, neighbors, and host bridge membership.
+The CNI specification also defines `CHECK`, which asks a plugin to verify that networking for a sandbox still matches configuration. The [interface between kubelet and runtime](https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto) has no call for it, so it depends on the runtime whether anybody asks. Do not expect a pod to report that its datapath broke after a successful `ADD`. Your manual equivalent is to run the namespace inspection table from this module: links, addresses, routes, neighbors, and host bridge membership.
 
 Partial failures are common during upgrades. A plugin might recreate the host-side veth while the namespace still holds an old `eth0` name from a previous attempt, or vice versa. When that happens, do not assume the API name `eth0` inside the pod is wrong; verify with `ip -br link` inside the netns. If the interface exists under another name, your routing commands may still reference `eth0` and fail even though some device is up.
 
@@ -365,24 +398,32 @@ Kubernetes also changes how you think about port conflicts. Containers within th
 
 When a pod or lab namespace cannot reach a destination, trace the packet as a set of ownership transitions. First, the process sends through the namespace socket table. Second, the namespace route table chooses an output device and next hop. Third, the namespace resolves the neighbor and transmits through its veth end. Fourth, the host-side peer receives the frame. Fifth, the bridge or host route path forwards it. Sixth, firewall and NAT policy may accept, drop, or rewrite it. Finally, the return packet must find a valid reverse path.
 
-Each transition has a command that answers one narrow question. `ss -lntup` inside the namespace answers whether a service is listening in the namespace's port space. `ip route get DEST` inside the namespace answers which interface and source address the kernel would choose. `ip neigh` answers whether the next hop resolved. `ip -s link` on both veth ends answers whether packets and errors are moving. `bridge link` and `bridge fdb` answer whether a bridge sees the host-side port and learned MAC addresses.
+Each transition has a command that answers one narrow question. `ss -lntup` inside the namespace answers whether a service is listening in the namespace's port space. `ip route get DEST` inside the namespace answers which interface and source address the kernel would choose. `ip neigh` answers whether the next hop resolved. `ip -s link` on both veth ends answers whether packets and errors are moving. `ip link show master BRIDGE` and `bridge fdb` answer whether a bridge sees the host-side port and learned MAC addresses.
 
 For routed or egress traffic, move to host-level evidence only after the namespace evidence says the packet left. `sysctl net.ipv4.ip_forward` answers whether IPv4 forwarding is enabled. Firewall counters answer whether policy sees and handles the packet. NAT counters answer whether source rewriting is occurring. A packet capture on the bridge, veth, or external interface can prove which step is last visible, but captures are most useful after you have predicted what each interface should see.
 
 ### Finding the other end of a dangling veth
 
-CNI plugin failures sometimes leave a host-side `veth*` interface without an obvious pod owner. The host end still exists, but the peer may be inside a pod namespace or already deleted. Use peer index information:
+CNI plugin failures sometimes leave a host-side `veth*` interface without an obvious pod owner. A veth end cannot outlive its peer, because deleting one deletes both. So the other end still exists, in some namespace that something keeps alive. Find it, with the lab's own port as the example:
 
-```text
-# Show peer ifindex and interface name on the host (replace with the real veth name)
-ip -d link show <host-veth-name>
-
-# Example output fragment: peer_ifindex 42
-# Then locate interface with ifindex 42 in another namespace
-sudo ip netns exec kd-green ip link | grep '^42:'
+```bash
+HOST_VETH=veth-blue-host
+ip link show dev "$HOST_VETH"
+sudo ethtool -S "$HOST_VETH" | grep peer_ifindex
+PEER=$(cat "/sys/class/net/$HOST_VETH/iflink")
+sudo ip netns exec kd-blue ip -o link | grep "^$PEER:"
 ```
 
-If `peer_ifindex` points to an interface that only exists inside a pod namespace, enter that namespace with `nsenter` or identify the owning PID through `/proc/*/ns/net` and runtime metadata. If the peer is gone, deleting the orphaned host veth is usually safe once you confirm no sandbox still references it.
+```text
+29: veth-blue-host@if28: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master kd-br0 state UP mode DEFAULT group default qlen 1000
+    link/ether 82:18:45:9e:f4:38 brd ff:ff:ff:ff:ff:ff link-netns kd-blue
+     peer_ifindex: 28
+28: eth0@if29: <BROADCAST,MULTICAST,UP,LOWER_UP> ...
+```
+
+Your numbers differ. `@if28` says that the peer is interface number 28 in another namespace, and `link-netns` names that namespace. `ip link` does not print the word `peer_ifindex`; that is [a statistic of the driver, which `ethtool -S` shows](https://man7.org/linux/man-pages/man4/veth.4.html). Interface numbers are counted per namespace, so the same number can exist in several of them. Trust the namespace first and the number second.
+
+If you see `link-netnsid 3` instead of a name, the namespace has no name. `sudo lsns -t net -o NS,NETNSID,NPROCS,PID,COMMAND` lists the namespaces that have processes, with this number. Enter the right one with `sudo nsenter --net=/proc/<pid>/ns/net ip link`. Delete the host end only when you know who owns the peer: deleting it cuts that namespace off.
 
 This prediction-first habit is the difference between debugging and browsing output. Before running a command, say what result would confirm your model and what result would reject it. If the namespace route says traffic should leave `eth0`, counters on `eth0` should increase. If the host-side veth is attached to `kd-br0`, bridge FDB entries should appear after traffic. If the bridge is the namespace default gateway, ARP for the gateway should resolve to the bridge MAC. If the far network has no route back, NAT or route propagation must explain return traffic.
 
@@ -400,43 +441,35 @@ Finally, separate persistent desired state from observed Linux state. Kubernetes
 
 Production nodes rarely give you a tidy `ip netns list` that matches pod names. Your job is to correlate three independent inventories: API objects, runtime sandboxes, and kernel objects. Start from the symptom IP or pod name, then walk downward until one layer contradicts the layer above.
 
-**Orphaned handles under `/var/run/netns`.** Named namespaces created with `ip netns add` appear as bind mounts:
+**Orphaned handles under `/run/netns`.** Named namespaces are bind mounts in this directory (`/var/run` is a link to `/run`):
 
 ```bash
-ls -l /var/run/netns/
-sudo ip netns list
+ls -l /run/netns/
+ip netns list
 ```
 
-If `ip netns list` shows `cni-abc123` but no pod or sandbox owns that name, inspect whether any process still holds the namespace open before deleting it:
+If `ip netns list` shows a name that no pod or sandbox seems to own, ask whether a process still uses the namespace before you delete the name. With the lab's namespace:
 
 ```bash
-sudo ls -l /proc/*/ns/net 2>/dev/null | head
-# Compare inode numbers with the netns file:
-readlink /var/run/netns/cni-abc123
+sudo ip netns pids kd-blue
+stat -L -c %i /run/netns/kd-blue
+sudo lsns -t net
 ```
 
-A stale bind mount after a crashed plugin can make later `ip netns exec` commands fail with confusing errors even though Kubernetes already recreated the pod elsewhere. Deleting the handle without confirming sandbox ownership is how you destroy a live network stack.
+The first command prints nothing here, because no process runs in `kd-blue`; only the name keeps it alive. The number from `stat` is the one in the column `NS` of `lsns` and in `readlink /proc/<pid>/ns/net`. `readlink` on the file in `/run/netns` prints nothing, because that file is a mount and not a link.
+
+[`ip netns delete` removes the name, and the namespace lives on until its last user is gone](https://man7.org/linux/man-pages/man8/ip-netns.8.html). Running containers therefore keep their network, but a tool that needs the name does not. When the name of a containerd sandbox was deleted before its pod was stopped, the pod kept its address, and afterwards the masquerade rule of the bridge plugin stayed behind on the host.
 
 **Bridge state when the CNI plugin mis-attached a port.** When pod-to-pod traffic on the same node fails but routes look fine, read the bridge as a switch, not as a route:
 
 ```bash
 ip -br link show master cni0
-bridge link show master cni0
-bridge fdb show br cni0
+bridge fdb show br cni0 | grep -v permanent
 ```
 
-If the host veth is `UP` but missing from `bridge link`, frames never enter the L2 domain. If FDB entries never learn the peer MAC after you generate traffic, the frame is not arriving on the bridge port you think it is—often because the veth is enslaved to `docker0` or a secondary bridge from an older plugin generation.
+Do not use `bridge link show master cni0`: on Ubuntu 24.04 it ignores the name and lists the ports of *all* bridges, so a port on the wrong bridge looks right. The [manual page](https://man7.org/linux/man-pages/man8/bridge.8.html) sends you to `ip link show master` as well. If the host veth is `UP` but missing from the list, frames never enter the L2 domain. If FDB entries never learn the peer MAC after you generate traffic, the frame is not arriving on the bridge port you think it is—often because the veth is enslaved to `docker0` or a secondary bridge from an older plugin generation.
 
-**Correlating a host veth name to a pod without kubectl.** On the lab host you can still practice the peer-ifindex hunt with only `iproute2`:
-
-```bash
-HOST_VETH=veth0a1b2c3   # replace with the dangling name you see on the node
-ip -d link show "$HOST_VETH" | grep -E 'peer_ifindex|link/ether'
-```
-
-Take the `peer_ifindex` value and search inside each named namespace you can reach, or walk `/proc/<pid>/ns/net` for sandbox PIDs your runtime lists. The goal is not to memorize veth naming schemes; it is to prove whether a host port still has a live peer inside a sandbox namespace.
-
-**When API, runtime, and kernel disagree.** A pod can show `Running` while the sandbox namespace has only `lo` up. Treat that as a failed or partial CNI `ADD`, not as an application bug. Your notebook line should read: "API IP present, sandbox eth0 missing, host veth orphaned on cni0 port 7" rather than "network flapping." That sentence is enough for a teammate to search plugin logs and kubelet sandbox events without re-running your entire inspection chain.
+**When API, runtime, and kernel disagree.** A pod can show `Running` while the sandbox namespace has only `lo` up. Treat that as a failed or partial CNI `ADD`, not as an application bug. Your notebook line should read: "API IP present, sandbox eth0 missing, host veth on cni0 without a known owner" rather than "network flapping." That sentence is enough for a teammate to search plugin logs and kubelet sandbox events without re-running your entire inspection chain.
 
 ## Core: Failure Patterns You Should Recognize Early
 
@@ -444,7 +477,7 @@ The most common beginner failure is an interface that exists but is down. The na
 
 The second common failure is a missing default route. Same-subnet pings work, which creates false confidence, but off-subnet traffic fails. That is expected if the namespace has no route to destinations beyond its local prefix. Add a default route through the bridge or host-side gateway, then confirm with `ip route get`. If `ip route get` still chooses no path or the wrong path, investigate route priority, conflicting static routes, or policy routing rules that only exist on the host.
 
-The third common failure is bridge membership. The host-side veth exists and is up, but it is not enslaved to the expected bridge. The namespace can transmit into its veth peer, yet no other namespace on the bridge sees frames from it. `bridge link` and `ip link show master kd-br0` are direct checks for this condition. If the interface is attached to the wrong bridge, packet captures on the intended bridge will be quiet because the frames never arrived there.
+The third common failure is bridge membership. The host-side veth exists and is up, but it is not enslaved to the expected bridge. The namespace can transmit into its veth peer, yet no other namespace on the bridge sees frames from it. `ip link show master kd-br0` is the direct check for this condition. If the interface is attached to the wrong bridge, packet captures on the intended bridge will be quiet because the frames never arrived there.
 
 The fourth common failure is forwarding or filtering on the host. The namespace reaches its gateway, and maybe same-node peers work, but traffic beyond the host fails. At that point, inspect IP forwarding and firewall rules in the host namespace. The next module covers netfilter in depth, but this module's boundary is simple: a bridge can connect local namespace ports, while a routed path through the host needs forwarding policy that permits the flow.
 
@@ -454,49 +487,53 @@ The sixth common failure is incomplete CNI cleanup after a crashed plugin. You m
 
 ### Walkthrough: bridge gateway on the wrong device
 
-**Pause and predict:** Each namespace can ping its own host-side veth IP, but not the other namespace. The `/24` was assigned to each host-side veth. Where must that gateway address live?
+**Pause and predict:** Two namespaces hang on one bridge. Somebody gave the gateway address `10.244.50.1/24` to both host-side veth ends, and none to `kd-br0`. Which of these work: blue to green, blue to the gateway?
 
 <details>
 <summary>Check your prediction</summary>
 
-Only on the bridge (`kd-br0`). Host-side veth ends should not hold the gateway IP. Move the subnet address to the bridge and leave each namespace with a route via that bridge IP.
+Blue reaches green, because the bridge forwards their frames by MAC address and needs no IP address for it. Neither of them gets an answer from the gateway. Once a veth end is a bridge port, frames that arrive on it belong to the bridge, but the host's route for `10.244.50.0/24` now points to the port. The host's ARP question for the answer goes out through the port, the ARP reply comes back on the bridge, and the entry for the port stays unresolved.
 </details>
 
-Symptom: each namespace can ping its own host-side veth IP, but not the other namespace. The `/24` is on the host-side veth ends. Inspection sequence:
+Inspection sequence:
 
 ```bash
-ip -br addr show master kd-br0
-ip -br addr show veth-blue-host veth-green-host
-sudo ip netns exec kd-blue ip route get 10.244.50.3
+ip -br -4 addr
+ip route show 10.244.50.0/24
+ip neigh show
+sudo ip netns exec kd-blue ip route get 1.1.1.1
 ```
 
-Pass condition: the `/24` gateway address appears only on `kd-br0`, host veth ends have no gateway IP, and `ip route get` inside each namespace selects `eth0` with next hop `10.244.50.1`. Fix by moving the subnet address to the bridge and leaving each namespace with a host route via that bridge IP.
+Pass condition: the `/24` gateway address appears only on `kd-br0`, the host has exactly one route for the subnet, also on `kd-br0`, and `kd-blue` answers `via 10.244.50.1 dev eth0`. With the fault, the address and a route appear on each port, and `ip neigh` lists the namespaces as `FAILED` or `INCOMPLETE` on a port. Move the address to the bridge.
 
-### Walkthrough: ARP succeeds to gateway but bridge FDB stays empty
+### Walkthrough: gateway answers, neighbor does not
 
-Symptom: namespace can ping `10.244.50.1` (the bridge) but not `10.244.50.3` on the same segment. `ip neigh show dev eth0` lists the gateway as `REACHABLE`, yet `bridge fdb show br kd-br0` never learns the peer MAC after you ping the remote pod IP.
+Symptom: a namespace can ping `10.244.50.1` (the bridge) but not `10.244.50.3` on the same segment. `ip neigh show dev eth0` lists the gateway with a MAC address, and `10.244.50.3` as `INCOMPLETE` or `FAILED`.
 
 ```bash
-sudo ip netns exec kd-blue ping -c 1 10.244.50.3
-bridge fdb show br kd-br0
-bridge link show master kd-br0
+sudo ip netns exec kd-blue ping -c 1 -W 1 10.244.50.3
+bridge fdb show br kd-br0 | grep -v permanent
+ip -br link show master kd-br0
 ```
 
-If FDB is empty while `bridge link` omits `veth-green-host`, the green port never joined the bridge domain—traffic hairpinned to the host stack or black-holed at the veth peer. Re-enslave the host-side veth with `ip link set veth-green-host master kd-br0` and repeat the ping while watching FDB populate.
+A healthy bridge shows two learned addresses, one on each port, and lists both ports. If you see only blue's address and the last command omits `veth-green-host`, the green port never joined the bridge domain, and blue's ARP question never reached it. Without the `grep`, the forwarding database is never empty: the ports' own addresses are always there, so do not take them for learned ones. Re-enslave the host-side veth with `sudo ip link set veth-green-host master kd-br0` and repeat the ping.
 
 ### Walkthrough: forwarding enabled but return traffic black-holes
 
-Symptom: from inside a namespace, `ip route get 1.1.1.1` looks correct and the first ping emits, but no reply arrives; on the host, `tcpdump -ni eth0 icmp` shows echo requests without replies. Namespace counters on `eth0` increase TX without RX growth on return.
+Symptom: from inside a namespace, `ip route get 1.1.1.1` looks correct and the first ping emits, but no reply arrives; on the host, `sudo tcpdump -ni <uplink> icmp` shows echo requests without replies. Look at their source address: if it is still `10.244.50.2`, nobody has translated it. Namespace counters on `eth0` increase TX without RX growth on return.
 
-Check host forwarding and whether upstream routing knows the pod source:
+Check host forwarding, the NAT rule, and the host's route for the reply. The reply only passes through the host, so name the device on which it arrives. Without `iif`, the kernel checks whether the host itself may send from this address, and answers `Network is unreachable`:
 
 ```bash
 sysctl net.ipv4.ip_forward
 sudo iptables -t nat -S POSTROUTING | grep 10.244.50.0/24
-ip route get 10.244.50.2 from 1.1.1.1
+UPLINK=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \K\S+')
+ip route get 10.244.50.2 from 1.1.1.1 iif "$UPLINK"
 ```
 
-If forwarding is `0`, enable it only after you understand cluster design. If forwarding is `1` but upstream has no route to `10.244.50.0/24`, you need cluster routing or scoped MASQUERADE on the host egress interface—not a DNS change inside the pod.
+After Step 6 of the exercise, the last answer contains `dev kd-br0`. While forwarding is `0`, it is `No route to host`.
+
+If forwarding is `0`, enable it only after you understand cluster design. If forwarding is `1` but upstream has no route to `10.244.50.0/24`, you need cluster routing or scoped MASQUERADE on the host egress interface—not a DNS change inside the pod. A third suspect is the host's `FORWARD` chain: Docker and `ufw` set its policy to `DROP`, which `sudo iptables -S FORWARD` shows.
 
 ### IPv6 and dual-stack notes
 
@@ -516,12 +553,12 @@ Use this table during a live incident to keep namespace work bounded. If any row
 
 | Step | Command (namespace-first) | Pass condition |
 |---|---|---|
-| 1 | `ip -br link` inside pod netns | `lo` and `eth0` are `UP` |
+| 1 | `ip -br link` inside pod netns | `eth0` is `UP`; `lo` is `UNKNOWN` with the flag `UP` |
 | 2 | `ip -br addr` inside pod netns | Expected pod IP is present on `eth0` |
 | 3 | `ip route get <dst>` inside pod netns | Chooses `eth0` and plausible gateway for off-subnet |
-| 4 | `ip neigh` inside pod netns | Gateway neighbor is `REACHABLE` or `STALE`, not `FAILED` |
+| 4 | `ip neigh` inside pod netns | Gateway neighbor has a MAC address (`REACHABLE`, `STALE`, `DELAY`), not `FAILED` or `INCOMPLETE` |
 | 5 | `ip -s link` on pod `eth0` and host veth peer | TX/RX counters increase during test traffic |
-| 6 | `bridge link` / `bridge fdb` on host | Host veth is enslaved and learns peer MAC after ping |
+| 6 | `ip -br link show master <bridge>` / `bridge fdb` on host | Host veth is enslaved and learns peer MAC after ping |
 | 7 | `sysctl net.ipv4.ip_forward` on host | `1` when routed egress is required |
 | 8 | Host `iptables -t nat -S POSTROUTING` (read-only) | Expected SNAT/MASQUERADE for pod CIDR if design uses NAT |
 
@@ -530,7 +567,7 @@ Use this table during a live incident to keep namespace work bounded. If any row
 <details>
 <summary>Check your prediction</summary>
 
-No. Loopback only affects traffic destined to addresses on `lo` inside that namespace. Cross-node pod IP traffic leaves through `eth0` and the host datapath. The next investigation belongs to routes, tunnel devices, or policy on the node and intermediate path, not loopback inside a pod whose local stack already forwards correctly to its gateway.
+No. Loopback carries only traffic that stays inside the namespace: to `127.0.0.1`, and to the pod's own addresses. Cross-node pod IP traffic leaves through `eth0` and the host datapath. The next investigation belongs to routes, tunnel devices, or policy on the node and intermediate path, not loopback inside a pod whose local stack already forwards correctly to its gateway.
 </details>
 
 ### Mapping lab objects to Kubernetes node objects
@@ -541,7 +578,7 @@ That mapping is intentionally imperfect. A Calico VXLAN setup may not use a Linu
 
 ### Practice scenario: annotate a node diagram
 
-Draw a box for the host namespace and two boxes for pod namespaces. Label `lo`, `eth0`, host veth peers, `kd-br0` or `cni0`, the node default route interface, and the direction of a ping from `10.244.50.2` to `10.244.50.3`. Mark where ARP should occur and where forwarding should not be required for that east-west case. Then mark where forwarding and NAT would engage for a ping from `10.244.50.2` to `1.1.1.1`. If you cannot place those marks confidently, rerun the bridge lab and update the diagram while watching `bridge fdb` and `ip neigh` after each ping.
+Draw a box for the host namespace and two boxes for pod namespaces. Label `lo`, `eth0`, host veth peers, `kd-br0` or `cni0`, the node default route interface, and the direction of a ping from `10.244.50.2` to `10.244.50.3`. Mark where ARP should occur and where routing by the host should not be required for that east-west case. Then mark where forwarding and NAT would engage for a ping from `10.244.50.2` to `1.1.1.1`. If you cannot place those marks confidently, rerun the bridge lab and update the diagram while watching `bridge fdb` and `ip neigh` after each ping.
 
 ## Core: End-to-End Troubleshooting Narrative
 
@@ -549,7 +586,7 @@ Walk through this narrative once on paper, then again on a VM. A developer repor
 
 You start inside the source pod network namespace. `ip -br link` shows `eth0` is `UP`. `ip -br addr` shows `10.244.12.19/24`. `ip route get 10.244.12.33` selects `eth0` with source `10.244.12.19`, which tells you the kernel intends to send on the pod interface rather than loopback. `ip neigh show dev eth0` lists the gateway or peer MAC as `REACHABLE`. If neighbor state is incomplete, you fix L2 before you touch RBAC or image tags.
 
-Next you inspect the host datapath. `ip -d link show` for the host veth peer reports `master cni0` and a valid `peer_ifindex`. `bridge link show master cni0` includes the veth port. You ping from the source pod again and run `bridge fdb show br cni0` to confirm the bridge learned the destination MAC toward the correct port. If FDB entries never appear, the frame is not entering the bridge domain, which usually means the host-side veth is not enslaved or is attached to a different bridge than you think.
+Next you inspect the host datapath. `ip link show` for the host veth peer reports `master cni0`, and `ip -br link show master cni0` includes the veth port. You ping from the source pod again and run `bridge fdb show br cni0` to confirm the bridge learned the destination MAC toward the correct port. If FDB entries never appear, the frame is not entering the bridge domain, which usually means the host-side veth is not enslaved or is attached to a different bridge than you think.
 
 Only after east-west pod IP traffic works would you investigate Services, NetworkPolicy, or DNS. If the symptom were internet egress instead of same-node pod IP, you would add the forwarding and NAT checks from the operator checklist. That ordering is the core professional habit this module reinforces: namespace first, host datapath second, cluster abstractions third.
 
@@ -570,12 +607,12 @@ When you communicate findings to application teams, translate namespace evidence
 |---|---|---|
 | Namespace leak after killing only the container PID | `ip netns list` or `/var/run/netns` entries remain; stray routes or veth names reappear in later labs | Ensure the sandbox process exited, delete named handles with `ip netns delete`, and confirm `/var/run/netns` is clean before reusing names |
 | Veth pair created on the host but never moved into the target netns | Host shows both ends or wrong topology; pod namespace has no `eth0` | Create with `ip link add ... type veth peer name ...`, then `ip link set CONTAINER_END netns TARGET` before configuring addresses |
-| MTU mismatch across bridge and uplink | Small pings work, large transfers hang or reset, especially through overlays | Align MTU on bridge, veth ports, and node egress; compare with CNI/plugin MTU settings on Kubernetes 1.35+ nodes |
+| MTU mismatch across bridge and uplink | Small pings work, large transfers hang or reset, especially through overlays | Align MTU on both veth ends, the bridge, and node egress; compare with CNI/plugin MTU settings on Kubernetes 1.35+ nodes |
 | Missing default route inside the netns | Same-subnet pod-to-pod works; off-subnet or internet targets fail with "Network is unreachable" | Add `default via <bridge-gw>` on the namespace `eth0`, verify with `ip route get <remote>` |
 | Forgotten `lo` up in a new netns | Probes to `127.0.0.1` fail even though external interfaces look fine | Run `ip link set lo up` during setup, matching what runtimes do for sandboxes |
 | Conntrack/NAT view mismatch (host vs netns) | You add SNAT on the host but inspect conntrack inside the pod and see no entry | Run conntrack and NAT listing in the namespace where the rule is installed; map host POSTROUTING to pod egress separately |
 | Forgotten `net.ipv4.ip_forward` on the node | Namespace reaches bridge gateway, but routed egress dies silently | Check `sysctl net.ipv4.ip_forward`; enable temporarily for labs and document restoration |
-| Treating a NIC like a veth: moving an interface already enslaved elsewhere | `RTNETLINK answers: Device or resource busy` or intermittent connectivity | Remember only one netns owns a physical device; use veth pairs to cross namespace boundaries |
+| Treating a NIC like a veth: moving one device into two namespaces | The second `ip link set eth1 netns ...` fails with `Cannot find device "eth1"` | Remember only one netns owns a device; use a veth pair for each namespace |
 
 ## Quiz
 
@@ -586,14 +623,14 @@ When you practice, write three bullets before opening each answer: the namespace
 <details>
 <summary>Your CNI plugin failed mid-pod-setup; the host has a dangling <code>vethc1a2b3</code> half. How do you find which namespace holds the peer, if any?</summary>
 
-On the host, run `ip -d link show vethc1a2b3` and read `peer_ifindex`. Search for that ifindex inside candidate namespaces with `ip netns exec ... ip link` or `nsenter --net=/proc/<pid>/ns/net ip link`. If no peer exists, the sandbox may already be gone and the host veth is orphaned; confirm with runtime metadata before deleting the host interface.
+On the host, run `ip link show vethc1a2b3`. The number after `@if` is the peer's interface number, and `link-netns` names its namespace. If only `link-netnsid` appears, find the namespace through its processes with `sudo lsns -t net`, and look inside with `nsenter --net=/proc/<pid>/ns/net ip link`. A peer always exists, because deleting one end deletes both. So the open question is who keeps the namespace alive; ask the runtime before you delete the host interface.
 
 </details>
 
 <details>
 <summary>After a node drain, <code>ip netns list</code> still shows <code>cni-legacy-test</code>, but no pod uses that name. What is your next step before deleting it?</summary>
 
-Check whether any process still holds the namespace open (`ls /proc/*/ns/net` or `ip netns identify` from a known process), inspect attached veth and routes, and confirm the orchestrator is not recreating it. Only then remove the bind mount handle with `ip netns delete cni-legacy-test` so you do not destroy a namespace a running sandbox still uses.
+Run `sudo ip netns pids cni-legacy-test`, inspect the attached veth and routes, and ask the runtime whether a sandbox uses the path. Only then remove the name with `sudo ip netns delete cni-legacy-test`. If a sandbox still uses it, its processes keep their network, but the plugin can no longer open the name for its `DEL`, and rules and addresses may stay behind.
 
 </details>
 
@@ -605,16 +642,16 @@ Inside the pod netns, run `ip route get 10.244.5.10` and verify the chosen devic
 </details>
 
 <details>
-<summary>You built a bridge lab and assigned <code>10.244.30.1/24</code> to each host-side veth instead of to <code>kd-br0</code>. Pods on the same bridge can ping the host veth IPs but not each other. What design rule did the lab violate?</summary>
+<summary>You built a bridge lab and assigned <code>10.244.30.1/24</code> to each host-side veth instead of to <code>kd-br0</code>. Pods on the same bridge can ping each other, but neither reaches <code>10.244.30.1</code>. What design rule did the lab violate?</summary>
 
-The gateway for the shared L2 domain should live on the bridge device. Host-side veth ends should be bridge ports without separate gateway IPs. Move the `/24` address to `kd-br0` and give each namespace only its own address plus a default route via the bridge IP.
+The gateway for the shared L2 domain should live on the bridge device. Host-side veth ends should be bridge ports without separate gateway IPs. The pods reach each other because the bridge forwards frames without any IP address. Move the `/24` address to `kd-br0` and give each namespace only its own address plus a default route via the bridge IP.
 
 </details>
 
 <details>
 <summary>A sidecar in the same pod cannot connect to <code>127.0.0.1:8080</code> served by another container, but cluster traffic works. Which namespace fact explains this?</summary>
 
-Containers in one pod share a network namespace and should share `localhost`. If `127.0.0.1` fails, loopback is probably down or the server bound only to a specific address. Enter the pod netns, run `ip link show lo`, and inspect `ss -lntup` to see which local address the server selected.
+Containers in one pod share a network namespace and should share `localhost`. If `127.0.0.1` is refused, the server probably bound only to the pod address. If it times out, loopback is probably down. Enter the pod netns, run `ip link show lo`, and inspect `ss -lntup` to see which local address the server selected.
 
 </details>
 
@@ -626,158 +663,71 @@ Inside the namespace, verify `ip route get 1.1.1.1`, default route presence, `et
 </details>
 
 <details>
-<summary>After copying a physical NIC into a pod netns for a hardware test, a second pod move fails with "device busy." What principle blocks the operation?</summary>
+<summary>You moved the physical NIC <code>eth1</code> into a pod netns for a hardware test. The same command for a second pod fails with <code>Cannot find device "eth1"</code>. What principle explains this?</summary>
 
-A physical network device can belong to only one network namespace at a time. Use a veth pair to connect additional pods, or move the NIC back to the host namespace before reassigning it.
+A physical network device can belong to only one network namespace at a time, so it is no longer in the host namespace, where you look for it. Use a veth pair to connect additional pods, or move the NIC back to the host namespace before reassigning it.
 
 </details>
 
 <details>
-<summary>Large image pulls from a pod stall mid-download while <code>ping -s 1400</code> works. MTU on <code>eth0</code>, the veth, and <code>cni0</code> are 1500, but the node uplink uses a 1400-byte overlay. What is the most likely fix class?</summary>
+<summary>Large image pulls from a pod stall mid-download while <code>ping -s 1300</code> works. MTU on <code>eth0</code>, the veth, and <code>cni0</code> are 1500, but the node uplink uses a 1400-byte overlay. What is the most likely fix class?</summary>
 
-Reduce MTU consistently on the pod interface, veth, bridge, or overlay path so TCP does not send segments that black-hole on the tunnel. Treat this as an MTU mismatch problem, not an application registry problem.
+Reduce MTU consistently on the pod interface, veth, bridge, or overlay path so TCP does not send segments that black-hole on the tunnel. The ping proves little, because its packet has only 1328 bytes; `ping -M do -s 1373` would be 1401 bytes, one more than the overlay carries. Treat this as an MTU mismatch problem, not an application registry problem.
 
 </details>
 
 ## Hands-On Exercise
 
-Run this lab in a disposable Ubuntu 24.04 VM. It uses realistic pod CIDR addresses in `10.244.0.0/16`, modifies host forwarding and a single scoped NAT rule, and requires cleanup at the end. Read the numbered walkthrough first so you know which namespace owns each object before you paste the script.
+You build two pod-like namespaces on one bridge, give them a way out, and then find four faults. Work in one terminal, in a disposable Ubuntu 24.04 VM.
 
-**Warning:** This exercise changes `net.ipv4.ip_forward` and adds one `iptables` NAT rule in the `nat` table `POSTROUTING` chain. It does not flush tables. Record original values and restore them during cleanup.
+**Warning:** The exercise changes `net.ipv4.ip_forward`, and adds two rules to the `FORWARD` chain and one to the `POSTROUTING` chain. Each rule carries the comment `kd-netns-lab`. The [clean-up](#step-8-clean-up) removes exactly these objects. If a step fails, or if you lose the terminal, run the clean-up and start again.
 
-### Step-by-step narrative
+### Step 1: Reserve the names
 
-**Step 1 — Reset the lab footprint.** In your disposable VM, reserve the script's namespace, bridge and veth names for this exercise. Delete previous `kd-blue`, `kd-green`, `kd-br0`, `veth-blue-host` and `veth-green-host` objects so names and addresses do not collide. A failed move can leave both veth ends in the host namespace; deleting the named namespace will not remove that host-owned pair. This mirrors production hygiene after a failed CNI `ADD`: you want a known-empty starting point before you rebuild topology.
-
-**Step 2 — Create the bridge gateway.** Add `kd-br0`, assign `10.244.50.1/24`, and bring it up. This address is the default gateway for both namespaces, similar to how a node-local bridge carries the first hop for a pod subnet on many CNIs.
-
-**Step 3 — Build the first pod-like namespace.** Create `kd-blue`, add a veth pair, move `veth-blue-eth` into the namespace, rename it `eth0`, enslave `veth-blue-host` to `kd-br0`, bring up `lo` and `eth0`, assign `10.244.50.2/24`, and install a default route via `10.244.50.1`. At this point, `kd-blue` should reach the gateway only.
-
-**Step 4 — Build the second namespace symmetrically.** Repeat the same pattern for `kd-green` with address `10.244.50.3/24`. Before you ping, run `bridge link show master kd-br0` and confirm both host-side veth ends list `master kd-br0`.
-
-**Step 5 — Prove east-west connectivity.** Ping from blue to green and green to blue. If this fails, do not enable NAT yet. Fix bridge membership, interface `UP` state, and ARP to the gateway first.
-
-**Step 6 — Capture where the traffic actually flows.** Run `tcpdump` inside `kd-blue` on `eth0` while pinging `10.244.50.3`. You should see request and reply ICMP echo traffic on the pod interface, which confirms the namespace stack transmitted and received on the expected device.
-
-**Step 7 — Add controlled egress.** Record `net.ipv4.ip_forward`, enable forwarding, and append a single MASQUERADE rule scoped to `10.244.50.0/24` on the host default interface. Verify planning with `ip route get 1.1.1.1` inside `kd-blue` before you interpret ping success or failure.
-
-**Step 8 — Restore the host.** The lab script registers `trap cleanup EXIT` to attempt restoration of sysctl and removal of NAT, namespaces, veth pairs and the bridge even when setup or a ping fails under `set -euo pipefail`. After the script exits, use `ip link show` for `kd-br0` and all four veth names from the script, and `ip netns list` for both lab namespaces, to verify absence. Investigate unexpected command errors separately; a trap running is not evidence that every cleanup operation succeeded.
-
-### Verification commands between steps
-
-After Step 3, check that namespace ownership and route behavior are correct before you continue. Run `ip netns exec kd-blue ip -br link` to confirm the namespace interface list, `ip netns exec kd-blue ip route get 10.244.50.1` to verify the gateway path, and `ip netns exec kd-blue ping -c 2 10.244.50.1` to prove namespace-to-gateway connectivity is working.
+The lab remembers the old forwarding setting in a directory. The block stops if another lab or another person already uses one of the names:
 
 ```bash
-sudo ip netns exec kd-blue ip -br link
-sudo ip netns exec kd-blue ip route get 10.244.50.1
-sudo ip netns exec kd-blue ping -c 2 10.244.50.1
-```
-
-Before Step 5 is considered complete, validate neighbor state and bridge learning so that you have L2 evidence in addition to the basic route checks. Run `ip netns exec kd-blue ip neigh show dev eth0` and `ip netns exec kd-green ip neigh show dev eth0`, then confirm `bridge fdb show br kd-br0` reflects the expected port learning.
-
-```bash
-sudo ip netns exec kd-blue ip neigh show dev eth0
-sudo ip netns exec kd-green ip neigh show dev eth0
-bridge fdb show br kd-br0
-```
-
-After Step 7, compare what the namespace planned with what host policy actually allowed before you draw conclusions from external ping output. Confirm namespace forwarding intent with `sysctl net.ipv4.ip_forward`, inspect the host NAT scope with `sudo iptables -t nat -S POSTROUTING | grep 10.244.50.0/24`, and rerun `ip netns exec kd-blue ip route get 1.1.1.1` so you can confirm the namespace still chooses the expected egress route.
-
-```bash
-sysctl net.ipv4.ip_forward
-sudo iptables -t nat -S POSTROUTING | grep 10.244.50.0/24
-sudo ip netns exec kd-blue ip route get 1.1.1.1
-```
-
-### Diagnostic Triage Challenge (Frozen Incident Cards)
-
-The lab steps stay as the build recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
-
-**Card A: Same port, two namespaces.** Namespace A has a listener on port 80. Namespace B's `ss -tlnp` shows nothing on 80.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: separate network namespaces, not a missing process. Next action: confirm the listener's `/proc/PID/ns/net` before changing the bind address.
-</details>
-
-**Card B: Name listed, exec fails.** `ip netns list` shows `kd-red`. `ip netns exec kd-red ip link` says "Cannot open network namespace".
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: the `/var/run/netns` handle, not the kernel stack you have not opened yet. Next action: inspect that directory and which processes still hold the namespace; do not reboot first.
-</details>
-
-**Card C: ClusterIP works, remote pod IP does not.** Source-pod namespace checks are clean, including `lo`. Cross-node pod IP fails.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: host datapath after `eth0` (route, tunnel, or policy), not pod loopback. Next action: `ip route get` for the remote pod IP on the node.
-</details>
-
-**Card D: Peer namespace is silent.** Each namespace pings its own host-side veth IP. Neither reaches the other. The `/24` sits on the host veth ends, not on `kd-br0`.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: gateway address on the wrong device. Next action: move `10.244.50.1/24` onto the bridge and leave the host veth ends without that address.
-</details>
-
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer.
-
-### Success criteria
-
-- [ ] Create named network namespaces `kd-blue` and `kd-green` *(Host-only)*
-- [ ] Create a veth pair for each namespace and move the container-side end into the correct netns *(Host-only)*
-- [ ] Attach host-side veth ends to bridge `kd-br0` with gateway `10.244.50.1/24` *(Host-only)*
-- [ ] Assign `10.244.50.2/24` to `kd-blue` and `10.244.50.3/24` to `kd-green` *(Host-only)*
-- [ ] Prove bidirectional pings between namespaces through the bridge *(Host-only)*
-- [ ] Enable forwarding and add scoped MASQUERADE for `10.244.50.0/24` toward the host default interface *(Host-only)*
-- [ ] Capture ICMP inside `kd-blue` with `tcpdump` while pinging `10.244.50.3` *(Host-only)*
-- [ ] Restore sysctl and remove the NAT rule, then delete namespaces, veth, and bridge *(Host-only)*
-- [ ] *(Cluster path — optional)* On a live cluster, correlate `kubectl get pod -o wide` IPs and nodes with the namespace, veth, and bridge objects from the evidence block above; host-only learners read that block as a worked example instead.
-
-### Lab script
-
-```bash
-set -euo pipefail
-
-OUT_IF=$(ip route show default | awk '/default/ {print $5; exit}')
-ORIG_FWD=$(sysctl -n net.ipv4.ip_forward)
-
-cleanup() {
-  sudo iptables -t nat -D POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -j MASQUERADE 2>/dev/null || true
-  sudo sysctl -w net.ipv4.ip_forward="$ORIG_FWD" >/dev/null 2>&1 || true
-  sudo ip netns del kd-blue 2>/dev/null || true
-  sudo ip netns del kd-green 2>/dev/null || true
-  sudo ip link del veth-blue-host 2>/dev/null || true
-  sudo ip link del veth-green-host 2>/dev/null || true
-  sudo ip link del kd-br0 2>/dev/null || true
-}
-
-trap cleanup EXIT
-
-# --- reset from any previous attempt ---
-sudo ip netns del kd-blue 2>/dev/null || true
-sudo ip netns del kd-green 2>/dev/null || true
-sudo ip link del veth-blue-host 2>/dev/null || true
-sudo ip link del veth-green-host 2>/dev/null || true
-sudo ip link del kd-br0 2>/dev/null || true
-
-if [ -z "$OUT_IF" ]; then
-  echo "No default route on host; NAT step will not work." >&2
-  exit 1
+sudo apt-get update && sudo apt-get install -y ethtool iproute2 iptables iputils-ping tcpdump
+LAB=/var/tmp/kd-netns-lab
+in_use=$(ls -d "$LAB" /run/netns/kd-{blue,green} /sys/class/net/{kd-br0,veth-{blue,green}-{host,eth}} 2>/dev/null || true)
+if [ -n "$in_use" ]; then
+  echo "STOP, already in use:" $in_use
+else
+  mkdir "$LAB" && sysctl -n net.ipv4.ip_forward > "$LAB/ip_forward" && echo "Ready: $LAB"
 fi
+```
 
-# --- bridge and namespaces ---
-sudo ip link add kd-br0 type bridge
+If `STOP` names `/var/tmp/kd-netns-lab`, an earlier run of this lab is still there: run the clean-up. If it names only other objects, they are not yours. Use another machine.
+
+### Step 2: Create the bridge gateway
+
+The bridge holds the gateway address of both namespaces, as `cni0` does on many nodes. Docker and `ufw` drop forwarded packets by default, and on some hosts that includes frames that only cross a bridge. The two rules let the lab's packets through:
+
+```bash
+sudo ip link add kd-br0 address 02:00:0a:f4:32:01 type bridge
 sudo ip addr add 10.244.50.1/24 dev kd-br0
 sudo ip link set kd-br0 up
+sudo iptables -I FORWARD -i kd-br0 -m comment --comment kd-netns-lab -j ACCEPT
+sudo iptables -I FORWARD -o kd-br0 -m comment --comment kd-netns-lab -j ACCEPT
+```
 
+The fixed MAC address matters. Without one, a bridge [takes the lowest address of its ports](https://github.com/torvalds/linux/blob/master/net/bridge/br_stp_if.c), so it can change whenever a port joins or leaves. The namespaces would then send frames for the gateway to the old address until their neighbor entry is checked again. The [CNI bridge plugin sets a fixed address](https://github.com/containernetworking/plugins/blob/main/plugins/main/bridge/bridge.go) for the same reason.
+
+### Step 3: Connect the first namespace
+
+Create the namespace and the veth pair, but do not move the end yet. This is the state after a CNI plugin that failed half-way:
+
+```bash
 sudo ip netns add kd-blue
 sudo ip link add veth-blue-host type veth peer name veth-blue-eth
+ip -br link | grep veth-blue
+sudo ip netns exec kd-blue ip -br link
+sudo ip netns exec kd-blue ping -c 1 10.244.50.1
+```
+
+The host shows both ends and looks busy. The namespace has only `lo`, and `ping` says `Network is unreachable`. Now finish the work:
+
+```bash
 sudo ip link set veth-blue-eth netns kd-blue
 sudo ip link set veth-blue-host master kd-br0
 sudo ip link set veth-blue-host up
@@ -786,7 +736,38 @@ sudo ip netns exec kd-blue ip link set lo up
 sudo ip netns exec kd-blue ip addr add 10.244.50.2/24 dev eth0
 sudo ip netns exec kd-blue ip link set eth0 up
 sudo ip netns exec kd-blue ip route add default via 10.244.50.1
+```
 
+Check the result:
+
+```bash
+sudo ip netns exec kd-blue ip -br link
+sudo ip netns exec kd-blue ip route get 10.244.50.1
+sudo ip netns exec kd-blue ip route get 1.1.1.1
+sudo ip netns exec kd-blue ping -c 2 10.244.50.1
+```
+
+```text
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+eth0@if9         UP             16:42:fe:43:b2:7c <BROADCAST,MULTICAST,UP,LOWER_UP>
+10.244.50.1 dev eth0 src 10.244.50.2 uid 0
+    cache
+1.1.1.1 via 10.244.50.1 dev eth0 src 10.244.50.2 uid 0
+    cache
+...
+2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+```
+
+The gateway is on the link, so its answer has no `via`. The other address has one.
+
+### Step 4: Connect the second namespace
+
+Do the same for `kd-green` with the address `10.244.50.3/24`. Try it before you open the solution.
+
+<details>
+<summary>Solution</summary>
+
+```bash
 sudo ip netns add kd-green
 sudo ip link add veth-green-host type veth peer name veth-green-eth
 sudo ip link set veth-green-eth netns kd-green
@@ -797,43 +778,164 @@ sudo ip netns exec kd-green ip link set lo up
 sudo ip netns exec kd-green ip addr add 10.244.50.3/24 dev eth0
 sudo ip netns exec kd-green ip link set eth0 up
 sudo ip netns exec kd-green ip route add default via 10.244.50.1
+```
+</details>
 
-# --- prove L2/L3 between namespaces ---
-bridge link show master kd-br0
+Prove the connection in both directions, and look at the evidence below it:
+
+```bash
 sudo ip netns exec kd-blue ping -c 3 10.244.50.3
 sudo ip netns exec kd-green ping -c 3 10.244.50.2
-
-# --- capture in-namespace while pinging peer ---
-sudo ip netns exec kd-blue tcpdump -ni eth0 icmp -c 6 &
-TCPDUMP_PID=$!
-sleep 1
-sudo ip netns exec kd-blue ping -c 3 10.244.50.3
-wait "$TCPDUMP_PID" || true
-
-# --- egress via host forwarding + scoped NAT ---
-sudo sysctl -w net.ipv4.ip_forward=1
-sudo iptables -t nat -A POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -j MASQUERADE
-sudo ip netns exec kd-blue ip route get 1.1.1.1
-sudo ip netns exec kd-blue ping -c 3 1.1.1.1 || echo "External ping may be blocked by your lab network; route get is still required evidence."
-
-# cleanup runs via trap on EXIT (including ping failures under set -e)
+ip -br link show master kd-br0
+bridge fdb show br kd-br0 | grep -v permanent
+sudo ip netns exec kd-blue ip neigh show dev eth0
 ```
 
-If namespace-to-namespace ping fails, inspect bridge membership with `bridge link`, neighbor tables with `sudo ip netns exec kd-blue ip neigh`, and counters with `ip -s link` on both veth ends before touching NAT or DNS.
+```text
+...
+veth-blue-host@if8 UP             42:35:12:73:97:db <BROADCAST,MULTICAST,UP,LOWER_UP>
+veth-green-host@if10 UP             82:a0:8d:88:7e:38 <BROADCAST,MULTICAST,UP,LOWER_UP>
+16:42:fe:43:b2:7c dev veth-blue-host master kd-br0
+8a:f2:d9:d0:0a:4d dev veth-green-host master kd-br0
+10.244.50.3 lladdr 8a:f2:d9:d0:0a:4d REACHABLE
+10.244.50.1 lladdr 02:00:0a:f4:32:01 REACHABLE
+```
 
-### Learner reflection
+Both pings lose nothing. The bridge has learned one address on each port: they are the addresses of the two `eth0` devices, and blue's neighbor table shows the same one for `10.244.50.3`.
 
-After cleanup, write four sentences in your own notes: which object owned the gateway IP, why both veth ends had to be up, what `tcpdump` proved that `ping` alone could not, and which host sysctl and NAT rule you changed. If you cannot answer without rereading the script, rerun Steps 5 and 6 and watch `ip -s link` counters while you ping. The goal is to explain a Kubernetes node incident in namespace vocabulary, not to memorize `ip` syntax.
+### Step 5: Capture where the traffic flows
 
-### Optional stretch goal: simulate a failed CNI move
+The capture runs in the background while you ping, and stops after six packets:
 
-Repeat the lab, but intentionally skip `ip link set veth-blue-eth netns kd-blue` on the first attempt. Observe that the host now shows both ends, while `kd-blue` has only `lo`. Try to ping from the namespace and note the failure mode. Then perform the move and rename steps and watch the symptom disappear. This single mistake is common enough that recognizing it quickly saves minutes during node debugging, because host `ip link` output can look "busy" and healthy even when the sandbox never received its `eth0`.
+```bash
+LAB=/var/tmp/kd-netns-lab
+sudo -v
+sudo ip netns exec kd-blue timeout 15 tcpdump -lni eth0 -c 6 icmp > "$LAB/icmp.txt" 2>&1 &
+sleep 2
+sudo ip netns exec kd-blue ping -c 3 10.244.50.3
+wait
+grep 'ICMP echo' "$LAB/icmp.txt"
+```
 
-Document the before-and-after output of `ip link` on the host and inside `kd-blue`. The contrast is the evidence you want in a postmortem: the orchestrator reported a created sandbox, but the namespace did not contain the peer interface because the move step never ran or failed silently. Operators who have performed this stretch goal once tend to check namespace contents before they restart kubelet or reinstall a CNI chart.
+You see three requests from `10.244.50.2` and three replies from `10.244.50.3`. They prove which device carried the packets in both directions; `ping` alone does not tell you that.
 
-### Command hygiene on shared lab hosts
+### Step 6: Add a way out
 
-Use the `kd-` prefix consistently so you do not delete another learner's objects. Avoid broad cleanup such as `iptables -F` or deleting unknown `veth*` devices on shared machines. Target your bridge name, your namespace names, and the single NAT rule you added. If you must remove an orphaned host veth, confirm with `ip -d link` that the peer is missing and that no sandbox PID still references the interface before deletion.
+The namespace has a default route, but the host does not route yet, and no router outside knows `10.244.50.0/24`. Enable forwarding, and hide the namespace behind the host's own address:
+
+```bash
+OUT_IF=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \K\S+')
+echo "Uplink: $OUT_IF"
+sudo sysctl -w net.ipv4.ip_forward=1
+sudo iptables -t nat -A POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -m comment --comment kd-netns-lab -j MASQUERADE
+sudo ip netns exec kd-blue ping -c 3 -W 1 1.1.1.1 || echo "No answer from outside"
+sudo iptables -t nat -L POSTROUTING -nv | grep kd-netns-lab
+```
+
+Many networks block `ping` to the internet, so an answer is good news, but silence proves nothing. The last line is the evidence. Its first number counts new connections that the rule translated, and it is not `0`: blue's packet crossed the bridge, was routed, and left with the host's address.
+
+### Step 7: Find four faults
+
+This block writes a check and a script that breaks one thing at a time. Do not read the script; it contains the solutions.
+
+```bash
+LAB=/var/tmp/kd-netns-lab
+cat > "$LAB/check" <<'EOF'
+#!/usr/bin/env bash
+host=$(ip -4 route get 1.1.1.1 | grep -oP 'src \K\S+')
+probe() {
+  local label=$1 from=$2; shift 2
+  if ip netns exec "kd-$from" ping -q -c 2 -i 0.3 -W 1 "$@" > /dev/null 2>&1; then echo "$label ok"; else echo "$label FAILED"; fi
+}
+probe "blue  -> gateway            " blue 10.244.50.1
+probe "blue  -> green              " blue 10.244.50.3
+probe "blue  -> green, full size   " blue -M do -s 1472 10.244.50.3
+probe "blue  -> host's own address " blue "$host"
+probe "green -> host's own address " green "$host"
+EOF
+cat > "$LAB/break-next" <<'EOF'
+#!/usr/bin/env bash
+cd "$(dirname "$0")" || exit 1
+[ -e order ] || shuf -e a b c d > order
+fault=$(head -n 1 order)
+[ -n "$fault" ] || { echo "No fault left."; exit 0; }
+sed -i 1d order
+case $fault in
+  a) ip netns exec kd-green ip link set eth0 down ;;
+  b) ip link set veth-green-host nomaster ;;
+  c) ip netns exec kd-blue ip route del default ;;
+  d) ip link set veth-green-host mtu 1400 ;;
+esac
+echo "Something broke. $(wc -l < order) more to come."
+EOF
+sudo bash "$LAB/check"
+```
+
+All five lines end with `ok`. Now break something, and check again:
+
+```bash
+sudo bash "$LAB/break-next"
+sudo bash "$LAB/check"
+```
+
+For each fault, write down two things before you repair it: which namespace or device holds the broken object, and which command proves it. Then repair it, and run the check until all five lines are `ok`. Repeat the block above until no fault is left. Two of the four faults look the same from `kd-blue`.
+
+<details>
+<summary>Hint</summary>
+
+Use the operator checklist above. Compare what the host shows for each veth end with what the namespace shows for its `eth0`: state, bridge, routes, and `mtu`.
+</details>
+
+<details>
+<summary>Solutions, in the order of the script and not of your run</summary>
+
+| Evidence | Fault | Repair |
+|---|---|---|
+| All probes to or from green fail. `veth-green-host` is still a port of the bridge, but shows `NO-CARRIER`. In `kd-green`, `eth0` is `DOWN`. | The pod's interface is down | `sudo ip netns exec kd-green ip link set eth0 up` **and** `sudo ip netns exec kd-green ip route add default via 10.244.50.1` |
+| All probes to or from green fail. `veth-green-host` is `UP`, but `ip -br link show master kd-br0` does not list it. | The port has left the bridge | `sudo ip link set veth-green-host master kd-br0` |
+| Only `blue -> host's own address` fails, and that `ping` says `Network is unreachable`. | Blue has no default route | `sudo ip netns exec kd-blue ip route add default via 10.244.50.1` |
+| Only the full-size probe fails. `veth-green-host` has `mtu 1400`, and `eth0` in both namespaces has 1500. | One device on the path is too small | `sudo ip link set veth-green-host mtu 1500` |
+
+The first repair needs two commands, because the kernel removes the routes of an interface that goes down. The route to the own subnet comes back with the interface, the default route does not. Without the second command, the last probe still fails.
+</details>
+
+### Step 8: Clean up
+
+This block works in a new terminal too, and you can run it twice. Without the lab's directory it removes nothing:
+
+```bash
+LAB=/var/tmp/kd-netns-lab
+if [ -s "$LAB/ip_forward" ]; then
+  for table in filter nat; do
+    sudo iptables -t "$table" -S | grep -- '--comment kd-netns-lab ' | sed 's/^-A/-D/' |
+      while read -r rule; do sudo iptables -t "$table" $rule < /dev/null; done
+  done
+  for ns in kd-blue kd-green; do
+    if [ -e "/run/netns/$ns" ]; then sudo ip netns delete "$ns"; fi
+  done
+  for dev in veth-blue-host veth-green-host kd-br0; do
+    sudo ip link delete "$dev" 2>/dev/null || true
+  done
+  sudo sysctl -w net.ipv4.ip_forward="$(cat "$LAB/ip_forward")"
+  sudo rm -rf /var/tmp/kd-netns-lab
+fi
+ip -br link | grep -E 'kd-br0|veth-(blue|green)' || echo "no lab devices"
+ip netns list | grep -E 'kd-(blue|green)' || echo "no lab namespaces"
+sudo iptables-save | grep kd-netns-lab || echo "no lab rules"
+```
+
+The last three lines say `no lab devices`, `no lab namespaces`, and `no lab rules`. The installed packages stay. Never use `iptables -F` for a clean-up: it also deletes the rules of everybody else.
+
+### Success criteria
+
+- [ ] Both namespaces reach each other and the gateway through `kd-br0`.
+- [ ] The capture in `kd-blue` shows requests and replies.
+- [ ] The packet counter of the `MASQUERADE` rule is not `0`.
+- [ ] For each of the four faults, I named the broken object and the command that proves it before I opened the solutions.
+- [ ] The clean-up reports that no device, namespace, or rule of the lab is left.
+- [ ] *(Optional, needs a cluster)* I matched a pod IP from `kubectl get pod -o wide` with its namespace, veth end, and bridge or other datapath object on the node.
+
+After the clean-up, write four sentences in your own notes: which object owned the gateway IP, why both veth ends had to be up, what `tcpdump` proved that `ping` alone could not, and which host setting and rules you changed.
 
 ## Next Module
 
@@ -843,17 +945,20 @@ Continue to [Module 3.4: iptables & netfilter](../module-3.4-iptables-netfilter/
 
 The citations below are primary references for behavior described in this module. Prefer them over third-party summaries when a command flag or sysctl meaning is in dispute.
 
-- network_namespaces(7), Linux man-pages: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
-- ip-netns(8), Linux man-pages: https://man7.org/linux/man-pages/man8/ip-netns.8.html
-- veth(4), Linux man-pages: https://man7.org/linux/man-pages/man4/veth.4.html
-- ip-link(8), Linux man-pages: https://man7.org/linux/man-pages/man8/ip-link.8.html
-- IP sysctl, Linux kernel documentation: https://docs.kernel.org/networking/ip-sysctl.html
-- Ethernet bridging, Linux kernel documentation: https://docs.kernel.org/networking/bridge.html
-- Namespaces in operation, part 7: Network namespaces, LWN.net: https://lwn.net/Articles/580893/
-- Container Network Interface (CNI) Specification: https://github.com/containernetworking/cni/blob/main/SPEC.md
-- Kubernetes cluster networking: https://kubernetes.io/docs/concepts/cluster-administration/networking/
-- Kubernetes Services, Load Balancing, and Networking: https://kubernetes.io/docs/concepts/services-networking/
-- Linux namespaces overview, kernel documentation: https://docs.kernel.org/admin-guide/namespaces/index.html
+- [network_namespaces(7), Linux man-pages](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
+- [ip-netns(8), Linux man-pages](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
+- [veth(4), Linux man-pages](https://man7.org/linux/man-pages/man4/veth.4.html)
+- [ip-link(8), Linux man-pages](https://man7.org/linux/man-pages/man8/ip-link.8.html)
+- [IP sysctl, Linux kernel documentation](https://docs.kernel.org/networking/ip-sysctl.html)
+- [Ethernet bridging, Linux kernel documentation](https://docs.kernel.org/networking/bridge.html)
+- [Namespaces in operation, part 7: Network namespaces, LWN.net](https://lwn.net/Articles/580893/)
+- [Container Network Interface (CNI) Specification](https://github.com/containernetworking/cni/blob/main/SPEC.md)
+- [Kubernetes cluster networking](https://kubernetes.io/docs/concepts/cluster-administration/networking/)
+- [Kubernetes Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/)
+- [bridge(8), iproute2](https://man7.org/linux/man-pages/man8/bridge.8.html)
+- [Kubernetes liveness, readiness, and startup probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+- [Container Runtime Interface, API definition](https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto)
+- [Frame length check when a device forwards to another one, Linux source](https://github.com/torvalds/linux/blob/master/net/core/dev.c)
 
 When you extend this module with your own notes, link each command you use habitually to one of the man pages above. That discipline keeps your runbooks aligned with the kernel and iproute2 behavior you will see on Ubuntu 24.04 nodes running Kubernetes 1.35+.
 
