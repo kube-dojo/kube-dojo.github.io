@@ -175,9 +175,11 @@ def _changed_substance(old: str, new: str) -> tuple[int, int]:
 
 
 def _git_bytes(repo_root: Path, *args: str, stdin: str = "") -> bytes:
+    """Output of one git call; empty when it fails or takes a minute, so that states become unknown."""
     try:
-        result = subprocess.run(["git", *args], cwd=repo_root, input=stdin.encode(), capture_output=True, check=False)
-    except OSError:
+        result = subprocess.run(["git", *args], cwd=repo_root, input=stdin.encode(), capture_output=True,
+                                check=False, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
         return b""
     return result.stdout if result.returncode == 0 else b""
 

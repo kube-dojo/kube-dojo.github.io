@@ -103,6 +103,18 @@ def test_without_git_history_the_state_is_unknown(tmp_path: Path) -> None:
     assert (board["totals"]["unknown"], board["totals"]["current"]) == (1, 0)
 
 
+def test_a_hanging_git_gives_unknown_instead_of_an_error(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Defect class: a stuck git call hangs or breaks the board."""
+    base = _write(repo, {"page.md": PAGE})
+    _write(repo, {"uk/page.md": _uk(base)})
+
+    def hang(command, **options):
+        raise subprocess.TimeoutExpired(command, options["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", hang)
+    assert translation_states(repo, ["page.md"])["page.md"]["status"] == "unknown"
+
+
 def test_board_flags_a_full_length_outdated_page_and_puts_the_most_read_first(repo: Path) -> None:
     """Defect class: equal length hides an outdated page (all 51 Fundamentals pages, #2291), or the order ignores readers."""
     rels = ["prerequisites/index.md", "prerequisites/basics/index.md", "prerequisites/basics/module-1.1-pods.md"]
