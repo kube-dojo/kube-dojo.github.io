@@ -129,6 +129,8 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     en_links, uk_links = LINK_RE.findall(en_prose), LINK_RE.findall(uk_prose)
     problems += counts_differ("link", [link_target(x) for x in en_links], [link_target(x) for x in uk_links])
     for link in uk_links:
+        if link.startswith("/") and not link.startswith("/uk/") and resolve_page(link, page, uk_root):
+            problems.append(f"link {link}: leads to the English page, although a Ukrainian one exists")
         if "#" not in link or "://" in link:
             continue
         target = resolve_page(link, page, uk_root)
