@@ -35,6 +35,7 @@ kubectl get svc
 | Field | Use |
 | --- | --- |
 | `port` | Clients |
+| `get \\| grep -A5` | Filter |
 
 <details>
 <summary>Answer</summary>
@@ -68,6 +69,7 @@ kubectl get svc
 | Поле | Призначення |
 | --- | --- |
 | `port` | Клієнти |
+| `get \\| grep -A5` | Фільтр |
 
 <details>
 <summary>Відповідь</summary>
@@ -115,6 +117,9 @@ def test_faithful_page_has_no_differences(tmp_path):
         ("example.org/guide", "example.org/other", "link missing"),
         ("(#підготовка)", "(#setup)", "no such heading"),
         ("Це 8080.", "Це 8000.", "code or number missing"),
+        ("Це 8080.", "Це `8080`.", "code or number missing"),
+        ("grep -A5", "head -A5", "code or number missing"),
+        ("(#підготовка)", "(/uk/basics/module-9/#x)", "no such page"),
         ("порт 80 і", "порт і", "code or number missing"),
         ("| `port` | Клієнти |", "| Клієнти | `port` |", "code or number missing"),
         ("| --- | --- |", "| --- | |", "tables"),
@@ -144,3 +149,18 @@ def test_swapped_values_in_one_sentence_are_named(tmp_path, capsys, monkeypatch)
     monkeypatch.setattr("sys.argv", ["check_uk_page.py", str(page)])
     assert check_uk_page.main() == 0
     assert "NOTE other order" in capsys.readouterr().out
+
+
+def test_anchor_of_an_untranslated_page_is_the_english_one(tmp_path):
+    """Without a translation the site shows the English page, so a translated anchor is dead there."""
+    english = ENGLISH.replace("(#setup)", "(/basics/module-2/#setup)")
+    docs = tmp_path / "docs"
+    page = docs / "uk/basics/module-1.md"
+    page.parent.mkdir(parents=True)
+    (docs / "basics").mkdir()
+    (docs / "basics/module-1.md").write_text(english, encoding="utf-8")
+    (docs / "basics/module-2.md").write_text(ENGLISH, encoding="utf-8")
+    page.write_text(UKRAINIAN.replace("(#підготовка)", "(/uk/basics/module-2/#setup)"), encoding="utf-8")
+    assert check_uk_page.compare(page, docs) == []
+    page.write_text(UKRAINIAN.replace("(#підготовка)", "(/uk/basics/module-2/#підготовка)"), encoding="utf-8")
+    assert ["no such heading in basics/module-2.md" in x for x in check_uk_page.compare(page, docs)] == [True]

@@ -24,7 +24,11 @@ INLINE_CODE_RE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)|<code>(.*?)</code>")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6}) +(.+?)\s*$", re.MULTILINE)
 FACT_RE = re.compile(INLINE_CODE_RE.pattern + r"|\d+(?:[.,:]\d+)*")
+CELL_RE = re.compile(r"(?<!\\)\|")
 DELIMITER_RE = re.compile(r"^[> ]*\|(?: *:?-+:? *\|)+ *$")
+# Built from src/pages, so there is no Markdown page to look into.
+ASTRO_PAGES_RE = re.compile(r"/(?:uk/)?daily/")
+FILE_SUFFIXES = (".svg", ".png", ".pdf", ".yaml", ".json", ".txt")
 UK_ONLY_KEYS = ("en_commit", "en_file", "calque_review")
 TRANSLATED_KEYS = ("title", "description")
 
@@ -71,7 +75,7 @@ def without_label(sidebar: str) -> list[str]:
 
 
 def resolve_page(link: str, page: Path, uk_root: Path) -> Path | None:
-    """The Ukrainian source file behind an internal link, or None if there is none."""
+    """The source file a reader of the Ukrainian page gets from an internal link, or None."""
     path = link.split("#")[0]
     if not path:
         return page
@@ -81,9 +85,12 @@ def resolve_page(link: str, page: Path, uk_root: Path) -> Path | None:
         # A lesson is served as a directory, so ../ leaves the lesson itself; a hub is its directory.
         start = page.parent if page.stem == "index" else page.with_suffix("")
         base = (start / path).resolve()
-    for candidate in (base.with_name(base.name + ".md"), base / "index.md"):
-        if candidate.is_file():
-            return candidate
+    # Starlight shows the English page under /uk/ as long as nobody translated it.
+    english = uk_root.parent / base.relative_to(uk_root) if base.is_relative_to(uk_root) else base
+    for folder in (base, english):
+        for candidate in (folder.with_name(folder.name + ".md"), folder / "index.md"):
+            if candidate.is_file():
+                return candidate
     return None
 
 
@@ -135,13 +142,16 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     en_links, uk_links = LINK_RE.findall(en_prose), LINK_RE.findall(uk_prose)
     problems += counts_differ("link", [link_target(x) for x in en_links], [link_target(x) for x in uk_links])
     for link in uk_links:
-        if link.startswith("/") and not link.startswith("/uk/") and resolve_page(link, page, uk_root):
-            problems.append(f"link {link}: leads to the English page, although a Ukrainian one exists")
-        if "#" not in link or "://" in link:
+        if ":" in link or ASTRO_PAGES_RE.match(link) or Path(link.split("#")[0]).suffix in FILE_SUFFIXES:
             continue
         target = resolve_page(link, page, uk_root)
-        if target and link.split("#", 1)[1] not in anchors(target.read_text(encoding="utf-8")):
-            problems.append(f"link {link}: no such heading in the Ukrainian page")
+        if target is None:
+            problems.append(f"link {link}: no such page")
+            continue
+        if link.startswith("/") and not link.startswith("/uk/") and target.is_relative_to(uk_root):
+            problems.append(f"link {link}: leads to the English page, although a Ukrainian one exists")
+        if "#" in link and link.split("#", 1)[1] not in anchors(target.read_text(encoding="utf-8")):
+            problems.append(f"link {link}: no such heading in {target.relative_to(docs_root)}")
 
     for name, pattern in (
         ("collapsible answers", r"^<details>"),
@@ -157,7 +167,8 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     def table_shape(text: str) -> list[object]:
         rows = [line for line in text.splitlines() if line.lstrip("> ").startswith("|")]
         # The line of dashes makes it a table, so it must be the English one.
-        return [re.sub(r"-+", "-", row).replace(" ", "") if DELIMITER_RE.search(row) else row.count("|") for row in rows]
+        return [re.sub(r"-+", "-", row).replace(" ", "") if DELIMITER_RE.search(row)
+                else len(CELL_RE.findall(row)) for row in rows]
 
     if table_shape(en_prose) != table_shape(uk_prose):
         problems.append("tables have other rows or columns than the English ones")
@@ -167,7 +178,7 @@ def compare(page: Path, docs_root: Path) -> list[str]:
 def facts(text: str) -> list[str]:
     """Inline code and numbers of a piece of text, in their order."""
     text = LINK_RE.sub("]", text)
-    return [m.group(0).replace(",", ".") if m.group(0)[0] not in "`<" else m.group(1) or m.group(2)
+    return [f"`{m.group(1) or m.group(2)}`" if m.group(0)[0] in "`<" else m.group(0).replace(",", ".")
             for m in FACT_RE.finditer(text)]
 
 
@@ -181,7 +192,7 @@ def compare_facts(en_text: str, uk_text: str) -> list[str]:
     problems = []
     for en_line, uk_line in zip(en_lines, uk_lines):
         cells = en_line.lstrip("> ").startswith("|")
-        en_parts, uk_parts = (en_line.split("|"), uk_line.split("|")) if cells else ([en_line], [uk_line])
+        en_parts, uk_parts = (CELL_RE.split(en_line), CELL_RE.split(uk_line)) if cells else ([en_line], [uk_line])
         for en_part, uk_part in zip(en_parts, uk_parts):
             english, ukrainian = facts(en_part), facts(uk_part)
             place = f"in «{uk_part.strip()[:50]}»"
