@@ -36,6 +36,7 @@ kubectl get svc
 | --- | --- |
 | `port` | Clients |
 | `get \\| grep -A5` | Filter |
+| `outbound|80` | Name |
 
 <details>
 <summary>Answer</summary>
@@ -70,6 +71,7 @@ kubectl get svc
 | --- | --- |
 | `port` | Клієнти |
 | `get \\| grep -A5` | Фільтр |
+| `outbound|80` | Назва |
 
 <details>
 <summary>Відповідь</summary>
@@ -119,6 +121,8 @@ def test_faithful_page_has_no_differences(tmp_path):
         ("Це 8080.", "Це 8000.", "code or number missing"),
         ("Це 8080.", "Це `8080`.", "code or number missing"),
         ("grep -A5", "head -A5", "code or number missing"),
+        ("outbound|80", "inbound|80", "code or number missing"),
+        ("(#підготовка)", "(#завдання-1:-підготовка)", "no such heading"),
         ("(#підготовка)", "(/uk/basics/module-9/#x)", "no such page"),
         ("порт 80 і", "порт і", "code or number missing"),
         ("| `port` | Клієнти |", "| Клієнти | `port` |", "code or number missing"),

@@ -142,7 +142,7 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     en_links, uk_links = LINK_RE.findall(en_prose), LINK_RE.findall(uk_prose)
     problems += counts_differ("link", [link_target(x) for x in en_links], [link_target(x) for x in uk_links])
     for link in uk_links:
-        if ":" in link or ASTRO_PAGES_RE.match(link) or Path(link.split("#")[0]).suffix in FILE_SUFFIXES:
+        if ":" in link.split("#")[0] or ASTRO_PAGES_RE.match(link) or Path(link.split("#")[0]).suffix in FILE_SUFFIXES:
             continue
         target = resolve_page(link, page, uk_root)
         if target is None:
@@ -175,6 +175,12 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     return problems + compare_facts(en_text, uk_text)
 
 
+def cells(row: str) -> list[str]:
+    """The cells of a table row; a pipe inside inline code does not end a cell here."""
+    masked = INLINE_CODE_RE.sub(lambda m: m.group(0).replace("|", "\0"), row)
+    return [cell.replace("\0", "|") for cell in CELL_RE.split(masked)]
+
+
 def facts(text: str) -> list[str]:
     """Inline code and numbers of a piece of text, in their order."""
     text = LINK_RE.sub("]", text)
@@ -191,8 +197,8 @@ def compare_facts(en_text: str, uk_text: str) -> list[str]:
             "code or number", facts(en_text), facts(uk_text))
     problems = []
     for en_line, uk_line in zip(en_lines, uk_lines):
-        cells = en_line.lstrip("> ").startswith("|")
-        en_parts, uk_parts = (CELL_RE.split(en_line), CELL_RE.split(uk_line)) if cells else ([en_line], [uk_line])
+        in_table = en_line.lstrip("> ").startswith("|")
+        en_parts, uk_parts = (cells(en_line), cells(uk_line)) if in_table else ([en_line], [uk_line])
         for en_part, uk_part in zip(en_parts, uk_parts):
             english, ukrainian = facts(en_part), facts(uk_part)
             place = f"in «{uk_part.strip()[:50]}»"

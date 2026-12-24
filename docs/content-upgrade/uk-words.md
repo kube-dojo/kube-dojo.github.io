@@ -50,6 +50,7 @@ cloud dictionary (#4963) are marked •. No Russian sources, no СУМ-11.
 | Next Module | Наступний модуль |
 | Hypothetical scenario | Гіпотетичний сценарій |
 | Lesson advice | Порада |
+| Transfer, Transfer check | Перевірка на новому прикладі |
 | Pause and predict | Зупиніться й передбачте |
 | Fundamentals | Основи |
 | Zero to Terminal | Від нуля до термінала |
@@ -112,6 +113,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | port | порт (порту) | |
 | port mapping | зіставлення портів | мапінг |
 | probe, readiness probe | проба, проба готовності | |
+| production (environment) | промислове середовище; staging — проміжне середовище | робоче середовище |
 | prompt (in a terminal) | запрошення | промпт |
 | pull an image | завантажити образ | спулити |
 | quota | квота | |
