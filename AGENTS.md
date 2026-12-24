@@ -30,12 +30,10 @@ a bounded fix and a clear return to content; do not pursue an ideal environment.
 
 - Start at the repository root with `git status --short --branch`.
 - **Worktree criteria (binding):** do all packet/implementation/docs/script
-  edits in `.worktrees/<short-name>` on a new `codex/<short-name>` branch from
-  up-to-date `origin/main` (labs: `kubedojo-labs/.worktrees/`). Keep the
+  edits in the assigned dispatch worktree `.worktrees/dispatch/<agent>/<task>/`
+  (labs: the same path in `kubedojo-labs`). Keep the
   **primary** checkout on `main`; never `checkout`/`switch` a feature branch
   there; never commit packet WIP on primary `main`; never push to `main`.
-  Create with
-  `git fetch origin && git worktree add -b codex/<name> .worktrees/<name> origin/main`.
   Preserve unrelated pre-existing primary dirty files. Closeout (remove the
   worktree, delete branches) follows the installed `full-send` skill; KubeDojo
   completion criteria are in
@@ -91,7 +89,8 @@ according to the task rather than expanding every task into the full pipeline.
 ## Tools and validation
 
 Use `.venv/bin/python` explicitly for Python commands and subprocesses. Do not
-use `sys.executable`, `python3`, or an unqualified `python`. This project runs
+use `python3` or an unqualified `python`. Tests that spawn Python use
+`sys.executable`; other code does not. This project runs
 locally: derive paths from the repository or `Path(__file__)`, use `127.0.0.1`
 for local services, and do not introduce container paths such as `/app/src`.
 
@@ -129,7 +128,7 @@ defaults in prompts.
 - [ ] `.venv/bin/ruff check` clean on every Python file you changed
 - [ ] `.venv/bin/python scripts/test_pipeline.py` — 0 new failures (2 pre-existing `check_failures` tests + 1 `TestStatusFourStage` order flake are acceptable until their dedicated cleanup lands)
 - [ ] Build: markdown-only content changes rely on the required CI job "Astro build (render + schema)" (no local full-site build); for code, config, schema or Astro-layer changes, `npm run build` passes locally (one build at a time, not on a loaded machine)
-- [ ] No `sys.executable` anywhere — always `.venv/bin/python` explicitly
+- [ ] No `sys.executable` outside tests — always `.venv/bin/python` explicitly
 - [ ] No `@pytest.mark.skip` with empty `pass` bodies, no double-skip decorators
 - [ ] Assertions not weakened (no `is True` → `isinstance(..., bool)`)
 - [ ] Every changed file is directly related to the task
@@ -156,32 +155,14 @@ Skip `.venv/bin/python scripts/test_pipeline.py` for this category. That test su
 
 ## Delegation and routing
 
-One accountable lead owns scope, integration, validation, and final disposition.
-Use deterministic tools first. Delegate disjoint bounded work only when it adds
-useful speed or independent evidence; do small sequential tasks locally.
-Workers must preserve others' edits and return changed paths, validation, risks,
-and blockers. Do not give routine workers secrets, `.envrc`, GitHub actions,
-review routing, merge decisions, or a second orchestration role.
+The rules core of the installed lu-machinery release decides roles, models,
+routes, review and merging. Read it at
+`http://127.0.0.1:8765/api/rules?scope=core&format=markdown` or, offline, in
+`agents_extensions/shared/rules/core.md` of the installed release. On these
+topics this file adds only:
 
-Use the live installed catalog and provider health/quota signals. Use GPT-6.1
-Terra by default for coding, implementation, writing, computer use and QA
-testing; use GPT-6.1 Sol for accountable driving, integration, hard problems
-and review, and GPT-6 Luna for exploration and scouting. Choose reasoning
-effort proportionate to the packet. Do not invoke
-Astra or Fable unless the user explicitly authorizes that model for the task.
-This cost constraint overrides conflicting skill and dispatch defaults.
-Prefer installed named profiles only when their resolved model meets this
-policy; otherwise use an explicit allowed model with the appropriate role
-boundary. If a route is unavailable, report it rather than silently
-substituting. Verify exact identifiers against the live catalog. Headless
-dispatch routes come from the installed `lu_machinery.dispatch` and its catalog;
-verify the resolved route separately from desktop profiles before using it. Same-family review still
-does not satisfy the independent cross-family merge gate.
-
-Probe CodexBar before substantive fan-out; report only aggregate usage and
-timestamps. Unknown telemetry stays unknown. Keep packets bounded as usage
-rises and honor the user's quota policy. Gemini calls remain sequential because
-the user also runs workloads elsewhere.
+- Do not give routine workers secrets or `.envrc`.
+- Gemini calls remain sequential because the user also runs workloads elsewhere.
 
 ## PRs and independent review
 
@@ -190,17 +171,8 @@ ceiling. If an issue's budget cannot fit, prepare a split plan instead of a
 mega-PR. Include its issue reference in the commit title and PR body; report
 summary, verification, and diff size. Do not include generated artifacts.
 
-Before merging or closing an issue, obtain an adversarial review from a
-*different model family* and post it as a PR/issue comment when posting is
-authorized. Codex reviewing Codex is not that review, and passing tests do not
-replace it. Route the required cross-family review before merge; keep the lead
-accountable. Resolve material findings before proceeding. Use a comment rather
-than `gh pr review --approve` when author and reviewer share a GitHub identity.
-
-For bridge-delegated issues, deliver the implementation and verified PR, then
-return the PR URL and design choice through the authorized bridge. The organizer
-owns merge after independent review. Report the specific blocker if dispatch,
-validation, or PR creation fails.
+Independent review and landing follow the rules core and the installed
+`review-loop` and `full-send` skills.
 
 Final reports include changed files, verification and its limits, remaining work,
 and final `git status --short --branch` for worktree and primary checkout.
