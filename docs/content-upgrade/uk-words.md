@@ -49,7 +49,7 @@ cloud dictionary (#4963) are marked •. No Russian sources, no СУМ-11.
 | Sources | Джерела |
 | Next Module | Наступний модуль |
 | Hypothetical scenario | Гіпотетичний сценарій |
-| Lesson advice | Порада уроку |
+| Lesson advice | Порада |
 | Pause and predict | Зупиніться й передбачте |
 | Fundamentals | Основи |
 | Zero to Terminal | Від нуля до термінала |
@@ -96,6 +96,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | layer (of an image) | шар (шару) | |
 | listener | процес, що слухає порт | слухач |
 | load | навантаження | |
+| look (seem) | здаватися, мати вигляд | виглядати |
 | load balancer • | балансувальник навантаження | |
 | logs / logging • | журнал, журнали / логування | логи |
 | manifest | маніфест (маніфесту) | |
@@ -115,13 +116,14 @@ The form in brackets is the genitive, given where people often get it wrong.
 | pull an image | завантажити образ | спулити |
 | quota | квота | |
 | ready / readiness | готовий / готовність | |
+| include, cover | містити, охоплювати | включати |
 | registry | реєстр | |
 | replica | репліка | |
 | request | запит (запиту) | |
 | resolve (a name) | визначити адресу за іменем | резолвити |
 | rollback • | відкочування | відкат |
 | rollout | поступове оновлення | ролаут |
-| route, routing | маршрут, маршрутизація | роутинг |
+| route, routing | маршрут, маршрутизація; to route — спрямовувати | роутинг, маршрутизувати |
 | scale | масштабувати | |
 | scheduler | планувальник | |
 | script | скрипт (скрипту) | |
@@ -131,6 +133,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | service • | сервіс (сервісу) | |
 | service mesh • | сервісна сітка | сервісна мережа |
 | shell | оболонка | шел |
+| switch on / off, enable / disable | вмикати / вимикати | включати / виключати |
 | tag (of an image) | тег (тегу) | |
 | terminal | термінал (термінала) | терміналу |
 | tracing • | трасування | трейсинг |

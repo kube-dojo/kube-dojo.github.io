@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent / "check_uk_page.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "quality" / "check_uk_page.py"
 spec = importlib.util.spec_from_file_location("check_uk_page", SCRIPT)
 check_uk_page = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_uk_page)
