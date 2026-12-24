@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, UTC
 from pathlib import Path
@@ -117,6 +118,130 @@ def _get_uk_synced_commit(uk_content: str) -> str:
     """Extract en_commit from UK file frontmatter."""
     match = re.search(r"^en_commit:\s*(.+)$", uk_content, re.MULTILINE)
     return match.group(1).strip().strip("'\"") if match else ""
+
+
+# ---------------------------------------------------------------------------
+# Translation state: did the English page change in substance since?
+# ---------------------------------------------------------------------------
+
+# About one sentence. Typos, renamed labels and dates stay below it.
+PROSE_WORD_LIMIT = 15
+
+_DIAGRAM_COLOUR_RE = re.compile(r"(?:style|classDef|linkStyle)\s")
+_CODE_COMMENT_RE = re.compile(r"(?:^|(?<=\s))#.*$")
+_MARKUP_RE = re.compile(r"</?[a-zA-Z][^>]*>|(?<=\])\([^)\s]*\)|https?://\S+")
+# Percentages and versions are facts; dates, reading times and plain counts are not compared.
+_FIGURE_RE = re.compile(r"\d+(?:\.\d+)*%|(?<![\w.-])v?\d+\.\d+(?:\.\d+)*(?![\w.-]*\d)(?!\s*(?:h|hours?|min|minutes?)\b)")
+_WORD_RE = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
+
+
+def _body_lines(text: str) -> Counter:
+    """Count the body lines as (inside a code block, line)."""
+    text = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.DOTALL)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.DOTALL)
+    lines, fence = Counter(), ""
+    for line in map(str.strip, text.splitlines()):
+        if not fence and line.startswith(("```", "~~~")):
+            fence = line[: len(line) - len(line.lstrip(line[0]))]
+        elif fence and line.startswith(fence) and not line.strip(fence[0]):
+            fence = ""
+        else:
+            lines[bool(fence), line] += 1
+    return lines
+
+
+def _words(lines: Counter) -> tuple[Counter, Counter]:
+    """Prose words, and code tokens plus figures, that a reader sees: no markup, link targets or diagram colours."""
+    prose, code = Counter(), Counter()
+    for (in_code, line), count in lines.items():
+        if in_code:
+            if _DIAGRAM_COLOUR_RE.match(line):
+                continue
+            tokens = [token for token in _CODE_COMMENT_RE.sub("", line).split() if re.search(r"\w", token)]
+            code.update(tokens * count)
+            line = " ".join(_CODE_COMMENT_RE.findall(line))
+        line = _MARKUP_RE.sub(" ", line)
+        prose.update(_WORD_RE.findall(line.lower()) * count)
+        code.update(_FIGURE_RE.findall(line) * count)
+    return prose, code
+
+
+def _changed_substance(old: str, new: str) -> tuple[int, int]:
+    """Prose words, and code tokens plus figures, added or removed. Moved text and equal lines count nothing."""
+    old_lines, new_lines = _body_lines(old), _body_lines(new)
+    old_parts, new_parts = _words(old_lines - new_lines), _words(new_lines - old_lines)
+    words, code = (((a - b) + (b - a)).total() for a, b in zip(old_parts, new_parts, strict=True))
+    return words, code
+
+
+def _git_bytes(repo_root: Path, *args: str, stdin: str = "") -> bytes:
+    try:
+        result = subprocess.run(["git", *args], cwd=repo_root, input=stdin.encode(), capture_output=True, check=False)
+    except OSError:
+        return b""
+    return result.stdout if result.returncode == 0 else b""
+
+
+def _english_versions(repo_root: Path, commits: dict[str, str]) -> dict[str, str]:
+    """Read each English page as it was at its commit, in one git call; absent versions are left out."""
+    rels = list(commits)
+    out = _git_bytes(repo_root, "cat-file", "--batch",
+                     stdin="".join(f"{commits[rel]}:src/content/docs/{rel}\n" for rel in rels))
+    versions, position = {}, 0
+    for rel in rels:
+        end = out.find(b"\n", position)
+        if end < 0:
+            break
+        header, position = out[position:end].split(), end + 1
+        if len(header) == 3 and header[1] == b"blob":
+            size = int(header[2])
+            versions[rel] = out[position:position + size].decode("utf-8", errors="replace")
+            position += size + 1
+    return versions
+
+
+def _first_published(repo_root: Path) -> dict[str, str]:
+    """The commit that added each Ukrainian page, by its English path."""
+    prefix, commit, added = "src/content/docs/uk/", "", {}
+    log = _git_bytes(repo_root, "log", "--format=commit %H", "--diff-filter=A", "--name-only", "--", prefix)
+    for line in log.decode("utf-8", errors="replace").splitlines():
+        if line.startswith("commit "):
+            commit = line.removeprefix("commit ")
+        elif line.startswith(prefix):
+            added.setdefault(line.removeprefix(prefix), commit)
+    return added
+
+
+def translation_states(repo_root: Path, rels: list[str]) -> dict[str, dict]:
+    """State of the Ukrainian page for each English page: missing, stale, current or unknown.
+
+    Stale means that, since the English version the translation was made from, anything inside a
+    code block, a percentage or a version changed, or more than PROSE_WORD_LIMIT words of prose
+    were added or removed. That version is the page's `en_commit`; without a usable one, the English
+    page on the day the Ukrainian page was added. If git has neither, the state is unknown, never current.
+    """
+    docs = repo_root / "src" / "content" / "docs"
+    states: dict[str, dict] = {}
+    recorded = {}
+    for rel in rels:
+        uk_path = docs / "uk" / rel
+        if not uk_path.is_file():
+            states[rel] = {"status": "missing", "changed_words": None, "changed_code": None}
+            continue
+        commit = _get_uk_synced_commit(uk_path.read_text(encoding="utf-8"))
+        recorded[rel] = commit if re.fullmatch(r"[0-9a-f]{7,40}", commit) else ""
+    versions = _english_versions(repo_root, {rel: commit for rel, commit in recorded.items() if commit})
+    if rest := [rel for rel in recorded if rel not in versions]:
+        added = _first_published(repo_root)
+        versions |= _english_versions(repo_root, {rel: added[rel] for rel in rest if rel in added})
+    for rel in recorded:
+        if rel not in versions:
+            states[rel] = {"status": "unknown", "changed_words": None, "changed_code": None}
+            continue
+        words, code = _changed_substance(versions[rel], (docs / rel).read_text(encoding="utf-8"))
+        states[rel] = {"status": "stale" if code or words > PROSE_WORD_LIMIT else "current",
+                       "changed_words": words, "changed_code": code}
+    return states
 
 
 # ---------------------------------------------------------------------------

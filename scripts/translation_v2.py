@@ -20,6 +20,7 @@ from checks import ukrainian
 from quality.calque_review_stamp import read_status as read_calque_review_status
 from uk_sync import fix_module as uk_fix_module
 from uk_sync import translate_new_module as uk_translate_new_module
+from uk_sync import translation_states
 
 GEMINI_WRITER_MODEL = "gemini-3.1-pro-high"
 DEFAULT_BUDGETS_PATH = None
@@ -36,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS_ROOT = REPO_ROOT / "src" / "content" / "docs"
 UK_ROOT = DOCS_ROOT / "uk"
 DEFAULT_DB_PATH = REPO_ROOT / ".pipeline" / "translation_v2.db"
+READER_NUMBERS = Path("docs/content-upgrade/uk-reader-numbers.json")
 TRANSLATE_MODEL = GEMINI_WRITER_MODEL
 TRANSLATE_ESTIMATED_USD = 0.0350
 VERIFY_MODEL = "deterministic-ukrainian-checks"
@@ -226,10 +228,11 @@ def _classify_page_status(
     en_path: Path,
     uk_path: Path,
     rel: str,
-) -> tuple[str, int, int, float]:
+    state: dict[str, Any],
+) -> tuple[str, str, int, int, float]:
     en_words = _word_count(en_path)
     if not uk_path.is_file():
-        return "missing", en_words, 0, 0.0
+        return "missing", "", en_words, 0, 0.0
 
     uk_words = _word_count(uk_path)
     if en_words == 0:
@@ -241,9 +244,34 @@ def _classify_page_status(
     tracked_en_file = str(frontmatter.get("en_file", ""))
     metadata_stale = not _en_file_matches(tracked_en_file, rel)
 
+    status = state["status"]
+    reasons = []
+    if status == "unknown":
+        reasons.append("no earlier English version to compare with")
+    if status == "stale":
+        reasons.append(f"English changed since: {state['changed_words']} words of text, {state['changed_code']} in code or figures")
+    if ratio < 0.60:
+        reasons.append("shorter than 60% of the English page")
+    if metadata_stale:
+        reasons.append("made from another English page")
     if ratio < 0.60 or metadata_stale:
-        return "stale", en_words, uk_words, round(ratio, 2)
-    return "current", en_words, uk_words, round(ratio, 2)
+        status = "stale"
+    return status, "; ".join(reasons), en_words, uk_words, round(ratio, 2)
+
+
+def _reader_numbers(repo_root: Path) -> dict[str, Any]:
+    """Visitors per English route, copied by hand from the site counter; empty when absent or unusable."""
+    try:
+        data = json.loads((repo_root / READER_NUMBERS).read_text(encoding="utf-8"))
+        visitors = {str(route).strip("/"): int(count) for route, count in data["visitors"].items()}
+        return {"from": str(data["from"]), "to": str(data["to"]), "visitors": visitors}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def _route_for_rel(rel: str) -> str:
+    route = Path(rel).with_suffix("")
+    return (route.parent if route.name == "index" else route).as_posix()
 
 
 def _is_calque_reviewed(review: dict[str, Any] | None) -> bool:
@@ -255,8 +283,9 @@ def _is_calque_reviewed(review: dict[str, Any] | None) -> bool:
 def build_translation_board(repo_root: Path) -> dict[str, Any]:
     """Per-page UK translation currency board keyed by EN docs-relative paths.
 
-    Currency is measured by word-ratio (UK < 60% of current EN = stale), not
-    file existence. See issue #1911.
+    A page is stale when its English page changed in substance since the
+    translation (`uk_sync.translation_states`) or the UK page has less than 60%
+    of the English words. Within a track the most-read pages come first (#2291).
     """
     docs_root = repo_root / "src" / "content" / "docs"
     track_pages: dict[str, list[dict[str, Any]]] = {}
@@ -265,20 +294,26 @@ def build_translation_board(repo_root: Path) -> dict[str, Any]:
         "current": 0,
         "stale": 0,
         "missing": 0,
+        "unknown": 0,
         "current_pct": 0,
         "reviewed": 0,
         "reviewed_pct": 0,
     }
 
-    for en_path in _iter_en_pages(repo_root):
-        rel = en_path.relative_to(docs_root).as_posix()
+    en_pages = {path.relative_to(docs_root).as_posix(): path for path in _iter_en_pages(repo_root)}
+    states = translation_states(repo_root, list(en_pages))
+    readers = _reader_numbers(repo_root)
+    visitors = readers.get("visitors", {})
+    for rel, en_path in en_pages.items():
         uk_path = docs_root / "uk" / rel
-        status, en_words, uk_words, ratio = _classify_page_status(repo_root, en_path, uk_path, rel)
+        status, reason, en_words, uk_words, ratio = _classify_page_status(repo_root, en_path, uk_path, rel, states[rel])
         review = read_calque_review_status(uk_path) if uk_path.exists() else None
         track = _track_for_rel(rel)
         page = {
             "rel": rel,
             "status": status,
+            "reason": reason,
+            "visitors": visitors.get(_route_for_rel(rel)),
             "en_words": en_words,
             "uk_words": uk_words,
             "ratio": ratio,
@@ -292,11 +327,12 @@ def build_translation_board(repo_root: Path) -> dict[str, Any]:
 
     tracks: list[dict[str, Any]] = []
     for track in sorted(track_pages, key=_track_sort_key):
-        pages = sorted(track_pages[track], key=lambda p: p["rel"])
+        pages = sorted(track_pages[track], key=lambda p: (-(p["visitors"] or 0), p["rel"]))
         track_total = len(pages)
         current = sum(1 for p in pages if p["status"] == "current")
         stale = sum(1 for p in pages if p["status"] == "stale")
         missing = sum(1 for p in pages if p["status"] == "missing")
+        unknown = sum(1 for p in pages if p["status"] == "unknown")
         reviewed = sum(1 for p in pages if _is_calque_reviewed(p.get("calque_review")))
         tracks.append(
             {
@@ -305,6 +341,7 @@ def build_translation_board(repo_root: Path) -> dict[str, Any]:
                 "current": current,
                 "stale": stale,
                 "missing": missing,
+                "unknown": unknown,
                 "current_pct": round(100 * current / track_total) if track_total else 0,
                 "reviewed": reviewed,
                 "reviewed_pct": round(100 * reviewed / track_total) if track_total else 0,
@@ -318,6 +355,7 @@ def build_translation_board(repo_root: Path) -> dict[str, Any]:
 
     return {
         "generated_at": int(time.time()),
+        "visitors_period": {key: readers[key] for key in ("from", "to")} if readers else None,
         "totals": totals,
         "tracks": tracks,
     }
