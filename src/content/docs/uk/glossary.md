@@ -50,7 +50,7 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 | high availability | висока доступність |
 | load balancer | балансувальник навантаження |
 | rollback | відкочування |
-| rollout | поступове оновлення |
+| rollout | оновлення |
 | scaling | масштабування |
 | autoscaling | автомасштабування |
 | scheduling | планування |

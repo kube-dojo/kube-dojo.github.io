@@ -21,7 +21,7 @@ slug: basics/module-1
 sidebar:
   order: 2
 ---
-> **Time**: 70 minutes. Read [Setup](#setup) and [the guide](https://example.org/guide).
+> **Time**: 70 minutes. Read [Setup](#setup) and [the guide](https://example.org/guide#start).
 
 ## Setup
 
@@ -54,7 +54,7 @@ sidebar:
 en_commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 en_file: "src/content/docs/basics/module-1.md"
 ---
-> **Час**: 70 хвилин. Прочитайте [Підготовку](#підготовка) і [посібник](https://example.org/guide).
+> **Час**: 70 хвилин. Прочитайте [Підготовку](#підготовка) і [посібник](https://example.org/guide#start).
 
 ## Підготовка
 
@@ -94,7 +94,7 @@ def test_absolute_link_must_stay_in_the_ukrainian_site(tmp_path):
     for path, link in (("basics/module-1.md", "/basics/module-1/"), ("uk/basics/module-1.md", "/basics/module-1/")):
         (docs / path).parent.mkdir(parents=True)
         text = UKRAINIAN if path.startswith("uk/") else ENGLISH
-        (docs / path).write_text(text.replace("https://example.org/guide", link), encoding="utf-8")
+        (docs / path).write_text(text.replace("https://example.org/guide#start", link), encoding="utf-8")
     page = docs / "uk/basics/module-1.md"
     assert any("leads to the English page" in problem for problem in check_uk_page.compare(page, docs))
     page.write_text(page.read_text(encoding="utf-8").replace("(/basics", "(/uk/basics"), encoding="utf-8")
@@ -111,15 +111,21 @@ def test_faithful_page_has_no_differences(tmp_path):
     [
         ("# List the Services", "# Перелік сервісів", "code block 1"),
         ("## Підготовка", "### Підготовка", "heading levels"),
-        ("`targetPort`", "`port`", "inline code missing"),
-        ("https://example.org/guide", "https://example.org/", "link missing"),
+        ("`targetPort`", "`port`", "code or number missing"),
+        ("example.org/guide", "example.org/other", "link missing"),
         ("(#підготовка)", "(#setup)", "no such heading"),
-        ("Це 8080.", "Це 8000.", "number missing"),
+        ("Це 8080.", "Це 8000.", "code or number missing"),
+        ("порт 80 і", "порт і", "code or number missing"),
+        ("| `port` | Клієнти |", "| Клієнти | `port` |", "code or number missing"),
+        ("| --- | --- |", "| --- | |", "tables"),
+        ("guide#start", "guide", "link missing"),
+        ("(#підготовка)", "(./)", "link missing"),
         ("| `port` | Клієнти |\n", "", "tables"),
         ("</details>\n", "", "closed answers"),
         ("- [ ] Готово\n", "", "task boxes"),
         ("slug: uk/basics", "slug: basics", "slug"),
-        ("  order: 2", "  order: 3", "sidebar order"),
+        ("  order: 2", "  order: 3", "sidebar"),
+        ("  order: 2", "  order: 2\n  hidden: true", "sidebar"),
         ('en_commit: "aaaa', 'en_commit: "', "en_commit"),
     ],
 )
@@ -128,3 +134,13 @@ def test_damaged_page_is_reported(tmp_path, old, new, expected):
     assert old in UKRAINIAN
     found = problems(tmp_path, UKRAINIAN.replace(old, new))
     assert any(expected in problem for problem in found), found
+
+
+def test_swapped_values_in_one_sentence_are_named(tmp_path, capsys, monkeypatch):
+    """A port swapped with another keeps every count equal; the reader must still be pointed to it."""
+    found = problems(tmp_path, UKRAINIAN.replace("порт 80 і `targetPort`", "`targetPort` і порт 80"))
+    assert len(found) == 1 and found[0].startswith("NOTE other order")
+    page = tmp_path / "docs/uk/basics/module-1.md"
+    monkeypatch.setattr("sys.argv", ["check_uk_page.py", str(page)])
+    assert check_uk_page.main() == 0
+    assert "NOTE other order" in capsys.readouterr().out

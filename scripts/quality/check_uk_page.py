@@ -8,6 +8,8 @@ Reports what a translation must not change: frontmatter, heading levels, code
 blocks (byte for byte), inline code, links, collapsible answers, table shape,
 task boxes and numbers. It says nothing about the language.
 Exit 0: no differences. Exit 1: differences, or a page that cannot be read.
+A NOTE names a paragraph where code or numbers stand in another order. Ukrainian
+word order often explains it, but a swapped port looks the same, so read it.
 """
 from __future__ import annotations
 
@@ -21,7 +23,8 @@ FENCE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[^\n]*\n.*?^\1\2[ \t]*$", re.MULTI
 INLINE_CODE_RE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)|<code>(.*?)</code>")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6}) +(.+?)\s*$", re.MULTILINE)
-NUMBER_RE = re.compile(r"\d+(?:[.,:]\d+)*")
+FACT_RE = re.compile(INLINE_CODE_RE.pattern + r"|\d+(?:[.,:]\d+)*")
+DELIMITER_RE = re.compile(r"^[> ]*\|(?: *:?-+:? *\|)+ *$")
 UK_ONLY_KEYS = ("en_commit", "en_file", "calque_review")
 TRANSLATED_KEYS = ("title", "description")
 
@@ -56,8 +59,15 @@ def anchors(text: str) -> set[str]:
 
 
 def link_target(link: str) -> str:
-    path = link.split("#")[0]
-    return path[3:] if path.startswith("/uk/") else path
+    """What must stay equal: an outside link whole, of a page of this site all but the anchor text."""
+    if "://" in link:
+        return link
+    path, mark, _ = link.partition("#")
+    return (path[3:] if path.startswith("/uk/") else path) + mark
+
+
+def without_label(sidebar: str) -> list[str]:
+    return [line.strip() for line in sidebar.splitlines() if not line.strip().startswith("label:")]
 
 
 def resolve_page(link: str, page: Path, uk_root: Path) -> Path | None:
@@ -98,8 +108,8 @@ def compare(page: Path, docs_root: Path) -> list[str]:
         if key not in uk_keys:
             problems.append(f"frontmatter: {key} is missing")
         elif key == "sidebar":
-            if re.findall(r"order: *\S+", value) != re.findall(r"order: *\S+", uk_keys[key]):
-                problems.append("frontmatter: sidebar order differs")
+            if without_label(value) != without_label(uk_keys[key]):
+                problems.append("frontmatter: sidebar differs in more than its label")
         elif key not in TRANSLATED_KEYS and uk_keys[key] != expected:
             problems.append(f"frontmatter: {key} differs from the English page")
     for key in uk_keys.keys() - en_keys.keys() - set(UK_ONLY_KEYS):
@@ -121,10 +131,6 @@ def compare(page: Path, docs_root: Path) -> list[str]:
     if en_levels != uk_levels:
         problems.append(f"heading levels differ: {uk_levels}, English has {en_levels}")
 
-    def inline(text: str) -> list[str]:
-        return [first or second for first, second in INLINE_CODE_RE.findall(text)]
-
-    problems += counts_differ("inline code", inline(en_text), inline(uk_text))
     en_prose, uk_prose = INLINE_CODE_RE.sub("", en_text), INLINE_CODE_RE.sub("", uk_text)
     en_links, uk_links = LINK_RE.findall(en_prose), LINK_RE.findall(uk_prose)
     problems += counts_differ("link", [link_target(x) for x in en_links], [link_target(x) for x in uk_links])
@@ -148,16 +154,40 @@ def compare(page: Path, docs_root: Path) -> list[str]:
         if en_count != uk_count:
             problems.append(f"{name}: {uk_count}, English has {en_count}")
 
-    def table_shape(text: str) -> list[int]:
-        return [line.count("|") for line in text.splitlines() if line.lstrip("> ").startswith("|")]
+    def table_shape(text: str) -> list[object]:
+        rows = [line for line in text.splitlines() if line.lstrip("> ").startswith("|")]
+        # The line of dashes makes it a table, so it must be the English one.
+        return [re.sub(r"-+", "-", row).replace(" ", "") if DELIMITER_RE.search(row) else row.count("|") for row in rows]
 
     if table_shape(en_prose) != table_shape(uk_prose):
         problems.append("tables have other rows or columns than the English ones")
+    return problems + compare_facts(en_text, uk_text)
 
-    def numbers(text: str) -> list[str]:
-        return [n.replace(",", ".") for n in NUMBER_RE.findall(LINK_RE.sub("]", text))]
 
-    problems += counts_differ("number", numbers(en_prose), numbers(uk_prose))
+def facts(text: str) -> list[str]:
+    """Inline code and numbers of a piece of text, in their order."""
+    text = LINK_RE.sub("]", text)
+    return [m.group(0).replace(",", ".") if m.group(0)[0] not in "`<" else m.group(1) or m.group(2)
+            for m in FACT_RE.finditer(text)]
+
+
+def compare_facts(en_text: str, uk_text: str) -> list[str]:
+    """Code and numbers, paragraph by paragraph and table cell by table cell."""
+    en_lines = [line for line in en_text.splitlines() if line.strip()]
+    uk_lines = [line for line in uk_text.splitlines() if line.strip()]
+    if len(en_lines) != len(uk_lines):
+        return [f"lines of text: {len(uk_lines)}, English has {len(en_lines)}"] + counts_differ(
+            "code or number", facts(en_text), facts(uk_text))
+    problems = []
+    for en_line, uk_line in zip(en_lines, uk_lines):
+        cells = en_line.lstrip("> ").startswith("|")
+        en_parts, uk_parts = (en_line.split("|"), uk_line.split("|")) if cells else ([en_line], [uk_line])
+        for en_part, uk_part in zip(en_parts, uk_parts):
+            english, ukrainian = facts(en_part), facts(uk_part)
+            place = f"in «{uk_part.strip()[:50]}»"
+            problems += [f"{found} {place}" for found in counts_differ("code or number", english, ukrainian)]
+            if english != ukrainian and sorted(english) == sorted(ukrainian):
+                problems.append(f"NOTE other order of code or numbers {place}: {ukrainian}, English has {english}")
     return problems
 
 
@@ -176,8 +206,9 @@ def main() -> int:
                 problems = compare(page, docs_root)
             except OSError as exc:
                 problems = [f"cannot be compared: {exc}"]
-        failed = failed or bool(problems)
-        print(f"{page.name}: {'OK' if not problems else f'{len(problems)} differences'}")
+        differences = sum(not problem.startswith("NOTE ") for problem in problems)
+        failed = failed or bool(differences)
+        print(f"{page.name}: {f'{differences} differences' if differences else 'OK'}")
         for problem in problems:
             print(f"  {problem}")
     return 1 if failed else 0

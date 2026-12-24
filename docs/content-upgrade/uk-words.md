@@ -122,7 +122,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | request | запит (запиту) | |
 | resolve (a name) | визначити адресу за іменем | резолвити |
 | rollback • | відкочування | відкат |
-| rollout | поступове оновлення | ролаут |
+| rollout | оновлення; rolling update — поступове оновлення | ролаут |
 | route, routing | маршрут, маршрутизація; to route — спрямовувати | роутинг, маршрутизувати |
 | scale | масштабувати | |
 | scheduler | планувальник | |
