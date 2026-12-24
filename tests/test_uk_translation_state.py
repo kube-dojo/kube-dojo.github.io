@@ -1,4 +1,5 @@
 """The Ukrainian board must tell a real English change from a typo, and never guess "current"."""
+import importlib.util
 import json
 import subprocess
 import sys
@@ -21,18 +22,27 @@ The exam gives this part 22% of the points.
 image: nginx:1.27  # the web server
 ```
 
+1. ```yaml
+   key: LOG_LEVEL
+   ```
+
+> ```bash
+> docker info || exit 1
+> ```
+""" + "Set `spec` as [shown](../spec/).\n" * 10 + """
 ```mermaid
 flowchart TD
     style A fill:#eee
 ```
-""" + "Set `spec` as [shown](../spec/).\n" * 10
+"""
 SENTENCE = ("A Pod that fails its readiness probe stays in the cluster but gets no traffic, "
             "so check the endpoints before you restart it.\n")
 
 
 def _git(repo: Path, *args: str) -> str:
     identity = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
-    return subprocess.run(["git", *identity, *args], cwd=repo, check=True, text=True, capture_output=True).stdout.strip()
+    return subprocess.run(["git", *identity, *args], cwd=repo, check=True, text=True, capture_output=True,
+                          timeout=60).stdout.strip()
 
 
 def _write(repo: Path, files: dict[str, str]) -> str:
@@ -66,6 +76,8 @@ def test_only_a_change_in_substance_makes_a_translation_stale(repo: Path) -> Non
         "colour": (("fill:#eee", "fill:#eee,color:#111"), "current"),
         "frontmatter": (("title: Pods", "title: Pods\nrevision_pending: false"), "current"),
         "image": (("nginx:1.27", "nginx:1.29"), "stale"),
+        "operator in a quote": (("|| exit", "&& exit"), "stale"),
+        "key in a list": (("LOG_LEVEL", "LOG_FORMAT"), "stale"),
         "weight": (("22%", "28%"), "stale"),
         "paragraph": (("The exam", SENTENCE + "The exam"), "stale"),
     }
@@ -134,6 +146,38 @@ def test_board_flags_a_full_length_outdated_page_and_puts_the_most_read_first(re
     assert pages() == [(rels[2], 9), (rels[0], 5), (rels[1], None)]
     numbers.write_text("{broken", encoding="utf-8")
     assert pages() == [(rel, None) for rel in sorted(rels)]
+
+
+def test_a_short_page_with_unchanged_english_is_current_but_named_incomplete(repo: Path) -> None:
+    """Defect class: a partial translation is reported as an English change, or its gap is hidden."""
+    base = _write(repo, {"page.md": PAGE})
+    _write(repo, {"uk/page.md": f"---\ntitle: Поди\nen_commit: {base}\n---\nКоротко.\n"})
+
+    track, = translation_v2.build_translation_board(repo)["tracks"]
+
+    assert (track["current"], track["stale"]) == (1, 0)
+    assert track["pages"][0]["reason"].startswith("incomplete")
+
+
+def test_new_reader_numbers_reach_an_open_board(repo: Path) -> None:
+    """Defect class: the cached board keeps the old order after the visitor numbers were renewed."""
+    path = Path(__file__).resolve().parent.parent / "scripts" / "local_api.py"
+    spec = importlib.util.spec_from_file_location("local_api_uk_board", path)
+    local_api = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = local_api
+    spec.loader.exec_module(local_api)
+    _write(repo, {"page.md": PAGE})
+    numbers = repo / translation_v2.READER_NUMBERS
+    numbers.parent.mkdir(parents=True)
+
+    def visitors() -> int | None:
+        _, body, _, _ = local_api.serve_request(repo, "/api/uk/board")
+        return json.loads(body)["tracks"][0]["pages"][0]["visitors"]
+
+    assert visitors() is None
+    for count in (7, 1234):
+        numbers.write_text(json.dumps({"from": "a", "to": "b", "visitors": {"/page": count}}), encoding="utf-8")
+        assert visitors() == count
 
 
 def test_committed_reader_numbers_name_real_pages() -> None:

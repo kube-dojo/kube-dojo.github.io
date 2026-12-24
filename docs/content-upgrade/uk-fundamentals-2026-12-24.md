@@ -10,7 +10,7 @@ shows each English page as missing, stale (outdated) or current, with the reason
 
 | All English pages | Current | Outdated | Missing |
 |---:|---:|---:|---:|
-| 1,107 | 202 | 360 | 545 |
+| 1,107 | 211 | 351 | 545 |
 
 ## When a page counts as outdated
 
@@ -20,11 +20,14 @@ Ukrainian page was added is used. The page is outdated when one of these is true
 
 - something inside a code block changed (comments and diagram colours do not count),
 - a percentage or a version in the text changed,
-- more than 15 words of text were added or removed, about one sentence,
-- the Ukrainian page has less than 60% of the English words, or names another English page as its source.
+- more than 15 words of text were added or removed, about one sentence.
+
+A Ukrainian page with less than 60% of the English words is named incomplete in its reason. Nine
+pages are current and incomplete: their English did not change, but the Ukrainian page is much shorter.
 
 Typos, dates, reading times, link targets, formatting and moved text do not count. If Git cannot
-show the earlier English version, the state is unknown, never current.
+show the earlier English version, or the page names another English page as its source, the state is
+unknown, never current.
 
 Limits: a change of up to 15 words that turns the meaning around, for example a new "not", still
 counts as current. A new chapter number in a label can make a page outdated without need. The rule
@@ -58,16 +61,16 @@ the same count can swap. The English of all ten is accepted.
 
 | # | Page | Visitors | English words | Added or removed in English since the translation |
 |---:|---|---:|---:|---|
-| 1 | `index` | 99 | 807 | 447 words, 16 in code or figures |
-| 2 | `zero-to-terminal/module-0.1-what-is-a-computer` | 32 | 7,698 | 3266 words, 256 in code or figures |
-| 3 | `kubernetes-basics/module-1.5-services` | 29 | 5,712 | 4795 words, 987 in code or figures |
-| 4 | `kubernetes-basics/module-1.7-namespaces-labels` | 29 | 4,843 | 4960 words, 1029 in code or figures |
-| 5 | `kubernetes-basics/module-1.8-yaml-kubernetes` | 27 | 4,106 | 5378 words, 839 in code or figures |
-| 6 | `kubernetes-basics/module-1.1-first-cluster` | 25 | 4,016 | 5939 words, 803 in code or figures |
-| 7 | `zero-to-terminal/index` | 24 | 918 | 542 words, 21 in code or figures |
-| 8 | `cloud-native-101/module-1.3-what-is-kubernetes` | 23 | 3,063 | 5546 words, 509 in code or figures |
-| 9 | `cloud-native-101/module-1.1-what-are-containers` | 20 | 2,531 | 5527 words, 576 in code or figures |
-| 10 | `zero-to-terminal/module-0.2-what-is-a-terminal` | 19 | 5,036 | 4430 words, 135 in code or figures |
+| 1 | `index` | 99 | 807 | 447 words, 21 in code or figures |
+| 2 | `zero-to-terminal/module-0.1-what-is-a-computer` | 32 | 7,698 | 3266 words, 278 in code or figures |
+| 3 | `kubernetes-basics/module-1.5-services` | 29 | 5,712 | 4795 words, 1101 in code or figures |
+| 4 | `kubernetes-basics/module-1.7-namespaces-labels` | 29 | 4,843 | 4960 words, 1252 in code or figures |
+| 5 | `kubernetes-basics/module-1.8-yaml-kubernetes` | 27 | 4,106 | 5378 words, 993 in code or figures |
+| 6 | `kubernetes-basics/module-1.1-first-cluster` | 25 | 4,016 | 5939 words, 952 in code or figures |
+| 7 | `zero-to-terminal/index` | 24 | 918 | 542 words, 29 in code or figures |
+| 8 | `cloud-native-101/module-1.3-what-is-kubernetes` | 23 | 3,063 | 5546 words, 562 in code or figures |
+| 9 | `cloud-native-101/module-1.1-what-are-containers` | 20 | 2,531 | 5527 words, 625 in code or figures |
+| 10 | `zero-to-terminal/module-0.2-what-is-a-terminal` | 19 | 5,036 | 4430 words, 148 in code or figures |
 
 ## All Fundamentals pages
 

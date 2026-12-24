@@ -4190,7 +4190,7 @@ _UK_BOARD_PAGE_JS = r"""
           <h2 class="uk-headline"><span>${currentPct}%</span> current — goal 100%</h2>
           <div class="cc-legend">${legend}</div>
           <div class="uk-subcounts">${total} pages · ${toGo} to go · calque-reviewed: ${reviewed} / ${total} (${reviewedPct}%)</div>
-          <div class="uk-note">Stale: since the translation, the English page changed inside a code block, in a percentage or version, or by more than 15 words of text (dates, links and formatting do not count), or the Ukrainian page has less than 60% of the English words.</div>
+          <div class="uk-note">Stale: since the translation, the English page changed inside a code block, in a percentage or version, or by more than 15 words of text. Dates, links and formatting do not count. A page can be current and still incomplete; its line then says so.</div>
           <div class="uk-note">${period ? `Most-read pages come first where visitors were counted (${esc(period.from)} to ${esc(period.to)}).` : 'No visitor numbers: pages are in path order.'}${unknown ? ` ${unknown} pages could not be compared.` : ''}</div>
           <div class="uk-note">Calque review tracks human-reviewed calque fixes via frontmatter stamp; stale when page body changes after review.</div>
           <div class="uk-note">Decided 2026-12-24 (#2291): only Fundamentals (prerequisites) is translated now, most-read pages first. All other tracks stay parked.</div>
@@ -5106,7 +5106,11 @@ def _v_uk_board(repo_root: Path) -> tuple:
             except OSError:
                 continue
             sig.update(f"{rel}:{stat.st_mtime_ns}:{stat.st_size}\n".encode())
-    return ("uk_board", sig.hexdigest())
+    from translation_v2 import READER_NUMBERS
+
+    numbers = repo_root / READER_NUMBERS
+    stat = numbers.stat() if numbers.is_file() else None
+    return ("uk_board", sig.hexdigest(), (stat.st_mtime_ns, stat.st_size) if stat else None)
 
 
 def _v_docs_frontmatter(repo_root: Path) -> tuple:

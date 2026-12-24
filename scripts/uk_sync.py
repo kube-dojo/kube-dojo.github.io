@@ -127,6 +127,9 @@ def _get_uk_synced_commit(uk_content: str) -> str:
 # About one sentence. Typos, renamed labels and dates stay below it.
 PROSE_WORD_LIMIT = 15
 
+# A code block may start inside a quote or on a list line.
+_FENCE_RE = re.compile(r"((?:>\s*|[-*+]\s+|\d+[.)]\s+)*)(`{3,}(?!.*`)|~{3,})")
+_DRAWING_RE = re.compile(r"[\u2190-\u21ff\u2500-\u25ff]+")
 _DIAGRAM_COLOUR_RE = re.compile(r"(?:style|classDef|linkStyle)\s")
 _CODE_COMMENT_RE = re.compile(r"(?:^|(?<=\s))#.*$")
 _MARKUP_RE = re.compile(r"</?[a-zA-Z][^>]*>|(?<=\])\([^)\s]*\)|https?://\S+")
@@ -139,12 +142,17 @@ def _body_lines(text: str) -> Counter:
     """Count the body lines as (inside a code block, line)."""
     text = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.DOTALL)
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.DOTALL)
-    lines, fence = Counter(), ""
+    lines, fence, quoted = Counter(), "", False
     for line in map(str.strip, text.splitlines()):
-        if not fence and line.startswith(("```", "~~~")):
-            fence = line[: len(line) - len(line.lstrip(line[0]))]
-        elif fence and line.startswith(fence) and not line.strip(fence[0]):
+        if fence and quoted:
+            if line.startswith(">"):
+                line = line.lstrip("> ")
+            else:
+                fence = ""  # the quote ended, and its code block with it
+        if fence and line.startswith(fence) and not line.strip(fence[0]):
             fence = ""
+        elif not fence and (start := _FENCE_RE.match(line)):
+            fence, quoted = start[2], ">" in start[1]
         else:
             lines[bool(fence), line] += 1
     return lines
@@ -157,7 +165,7 @@ def _words(lines: Counter) -> tuple[Counter, Counter]:
         if in_code:
             if _DIAGRAM_COLOUR_RE.match(line):
                 continue
-            tokens = [token for token in _CODE_COMMENT_RE.sub("", line).split() if re.search(r"\w", token)]
+            tokens = [token for token in _CODE_COMMENT_RE.sub("", line).split() if not _DRAWING_RE.fullmatch(token)]
             code.update(tokens * count)
             line = " ".join(_CODE_COMMENT_RE.findall(line))
         line = _MARKUP_RE.sub(" ", line)
@@ -197,6 +205,8 @@ def _english_versions(repo_root: Path, commits: dict[str, str]) -> dict[str, str
         header, position = out[position:end].split(), end + 1
         if len(header) == 3 and header[1] == b"blob":
             size = int(header[2])
+            if len(out) <= position + size:
+                break
             versions[rel] = out[position:position + size].decode("utf-8", errors="replace")
             position += size + 1
     return versions

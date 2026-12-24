@@ -251,11 +251,10 @@ def _classify_page_status(
     if status == "stale":
         reasons.append(f"English changed since: {state['changed_words']} words of text, {state['changed_code']} in code or figures")
     if ratio < 0.60:
-        reasons.append("shorter than 60% of the English page")
+        reasons.append("incomplete: less than 60% of the English words")
     if metadata_stale:
-        reasons.append("made from another English page")
-    if ratio < 0.60 or metadata_stale:
-        status = "stale"
+        status = "unknown"
+        reasons = ["made from another English page"]
     return status, "; ".join(reasons), en_words, uk_words, round(ratio, 2)
 
 
@@ -284,8 +283,9 @@ def build_translation_board(repo_root: Path) -> dict[str, Any]:
     """Per-page UK translation currency board keyed by EN docs-relative paths.
 
     A page is stale when its English page changed in substance since the
-    translation (`uk_sync.translation_states`) or the UK page has less than 60%
-    of the English words. Within a track the most-read pages come first (#2291).
+    translation (`uk_sync.translation_states`). A UK page with less than 60% of
+    the English words is named incomplete in its reason, whatever its status.
+    Within a track the most-read pages come first (#2291).
     """
     docs_root = repo_root / "src" / "content" / "docs"
     track_pages: dict[str, list[dict[str, Any]]] = {}
