@@ -492,7 +492,7 @@ The sixth common failure is incomplete CNI cleanup after a crashed plugin. You m
 <details>
 <summary>Check your prediction</summary>
 
-Blue reaches green, because the bridge forwards their frames by MAC address and needs no IP address for it. Neither of them gets an answer from the gateway. Once a veth end is a bridge port, frames that arrive on it belong to the bridge, but the host's route for `10.244.50.0/24` now points to the port. The host's ARP question for the answer goes out through the port, the ARP reply comes back on the bridge, and the entry for the port stays unresolved.
+Blue reaches green, because the bridge forwards their frames by MAC address and needs no IP address for it. Neither of them gets an answer from the gateway. Once a veth end is a bridge port, frames that arrive on it belong to the bridge, but the host's routes for `10.244.50.0/24` now point to the ports. If [`rp_filter`](https://docs.kernel.org/networking/ip-sysctl.html) is on, the host drops blue's ARP question, because the bridge itself has no address. If it is off, the host answers that question, but looks for blue through the port, while blue's ARP reply comes back on the bridge.
 </details>
 
 Inspection sequence:
@@ -504,7 +504,7 @@ ip neigh show
 sudo ip netns exec kd-blue ip route get 1.1.1.1
 ```
 
-Pass condition: the `/24` gateway address appears only on `kd-br0`, the host has exactly one route for the subnet, also on `kd-br0`, and `kd-blue` answers `via 10.244.50.1 dev eth0`. With the fault, the address and a route appear on each port, and `ip neigh` lists the namespaces as `FAILED` or `INCOMPLETE` on a port. Move the address to the bridge.
+Pass condition: the `/24` gateway address appears only on `kd-br0`, the host has exactly one route for the subnet, also on `kd-br0`, and `kd-blue` answers `via 10.244.50.1 dev eth0`. With the fault, the address and a route appear on each port, and blue never gets a `ping` answer. With `rp_filter` on, `ip neigh` in `kd-blue` shows the gateway as `INCOMPLETE` or `FAILED`. With it off, the host shows blue that way on a port. Move the address to the bridge.
 
 ### Walkthrough: gateway answers, neighbor does not
 
