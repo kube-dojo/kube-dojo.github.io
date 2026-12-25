@@ -59,7 +59,7 @@ The interesting question is whether the unevenness tracks policy pressure or mer
 ## MLA as a case study: DeepSeek-V2 and low-rank KV joint compression
 
 DeepSeek-V2 introduced MLA in the same broad family as attention engineering, but with a specific target: reduce inference-memory burden while preserving quality.
-The paper frames MLA as an architectural response to inference-time KV overhead, and describes it as a low-rank decomposition over keys and values, with a shared latent vector carrying the compressed memory signal through each layer.
+The paper frames MLA as an architectural response to inference-time KV overhead, and describes it as low-rank joint compression of keys and values, with a compressed latent vector cached for each token at each layer.
 That is the key shape.
 Rather than caching full key and value tensors at each token step in the traditional form, MLA compresses and reuses them into a lower-dimensional representation.
 
@@ -133,7 +133,7 @@ This is where the memory benefit is located.
 The conceptual error to avoid is saying this is a complete removal of head-specific structure.
 It is not.
 MLA keeps the head-level specialization, but moves the expensive common part out of per-head repetition.
-The operational inference is conditional: reduced cache may improve serving headroom where memory is the choke point; other bottlenecks require their own measurements. This is a deployment consideration, not the paper's stated framing.
+The operational inference is conditional: reduced cache may improve serving headroom where memory is the choke point; other bottlenecks require their own measurements. The paper draws the same link: §2.1.1 calls the cache a limit on batch size and sequence length, and §3.2.3 credits V2's smaller cache with a much larger batch size.
 
 ### Why this changes serving geometry
 
@@ -177,7 +177,7 @@ The next step is to inspect compatibility requirements and test an implementatio
 ## Open implementation half: what became materially shared
 
 DeepSeek's open publication path matters because it changes how a mechanism exits the paper.
-The [pinned FlashMLA README](https://github.com/deepseek-ai/FlashMLA/blob/0f11e178da1f67becb087a324b400854931ec3e3/README.md) describes the repository's attention kernels, available for inspection and possible integration. Public availability does not establish actual adoption by other teams.
+The [pinned FlashMLA README](https://github.com/deepseek-ai/FlashMLA/blob/0f11e178da1f67becb087a324b400854931ec3e3/README.md), as of October 15, 2026, describes the repository's attention kernels, available for inspection and possible integration. Public availability does not establish actual adoption by other teams.
 
 At runtime, the value is where memory geometry and kernel layout meet.
 The inspected README distinguishes prefill and decode kernels and documents hardware/software requirements. Its 2026.09.30 notice reports removal of Hopper and earlier-model support and changes to KV-cache formats. It names V3/V3.2/V4.0, not V2; neither that list nor its historical-commit link establishes V2 compatibility here.
@@ -185,7 +185,7 @@ The inspected README distinguishes prefill and decode kernels and documents hard
 Claims about tiling, shared memory or warp-level reductions need inspection of the relevant pinned implementation or technical report. The README alone does not establish those details or a measured throughput outcome for this chapter's model.
 
 The concrete next layer is framework integration.
-The [pinned vLLM guide](https://github.com/vllm-project/vllm/blob/f3871c3cbf8a608f7ee833ec4c2c5277f77bee41/docs/design/attention_backends.md), MLA Backends, documents separate prefill and decode selection. The [pinned SGLang guide](https://github.com/sgl-project/sglang/blob/74c08f3dc5d98dddf052ba03122fc084a31a0269/docs/docs/advanced_features/attention_backend.mdx) explicitly makes support dependent on model, platform and backend, including page-size constraints. These are configuration paths where supported, not unrestricted portability guarantees.
+As of October 23, 2026, the [pinned vLLM guide](https://github.com/vllm-project/vllm/blob/f3871c3cbf8a608f7ee833ec4c2c5277f77bee41/docs/design/attention_backends.md), MLA Backends, documents separate prefill and decode selection, and the [pinned SGLang guide](https://github.com/sgl-project/sglang/blob/74c08f3dc5d98dddf052ba03122fc084a31a0269/docs/docs/advanced_features/attention_backend.mdx) explicitly makes support dependent on model, platform and backend, including page-size constraints. These are configuration paths where supported, not unrestricted portability guarantees.
 
 An operator would still need to validate model support, precision, hardware, traffic conditions and recovery behavior. The inspected guides describe selection-time priority and fallback order, not failure recovery during serving, an observability setup or successful production switching.
 
@@ -213,7 +213,7 @@ The case therefore has two layers of implementation documentation, not adoption 
 2) documented backend-selection paths in serving frameworks.
 
 What we should not overstate is that this automatically implies broad parity.
-Diffusion in infrastructure is still uneven because each stack pays migration cost in compilers, scheduling assumptions, and deployment observability.
+Diffusion in infrastructure can be uneven when each stack pays migration cost in compilers, scheduling assumptions, and deployment observability.
 In that sense, open-source diffusion appears as a widening of the candidate set, not a collapse of friction.
 
 ## Honest framing: causation versus correlation
@@ -248,7 +248,7 @@ Chapter 71's uneven-adaptation frame suggests asking how tooling and integration
 Reducing KV cache does not by itself guarantee a speedup when another resource dominates. It may also affect memory traffic; a bandwidth-bound workload is not automatically excluded from benefiting.
 If a stack is already dominated by scheduler contention, quantization overhead, network latency, or I/O bottlenecks, a cache reduction alone does not produce proportional gains.
 A second counter-example is quality sensitivity.
-MLA is an optimization design with explicit quality-preservation assumptions.
+MLA is an optimization design whose quality the authors report from their own comparison with MHA (Appendix D.2).
 It is not a free option for every precision target, training stage, or evaluation regime.
 
 There are also policy-level limits.
@@ -352,7 +352,6 @@ If we ignore such examples, the export-control argument risks ending as a purely
 If we overstate them, we get mythology.
 So this chapter's restraint is the historical method itself.
 
-The middle of the 2020s generated many narrative overreaches about who replaced what where they replaced it.
 The safe method is: describe the pressure, map the mechanism, then test diffusion.
 MLA supplies a documented mechanism and implementation leads; measuring diffusion remains further work.
 It is not a universal answer to every AI infrastructure constraint.
