@@ -39,7 +39,7 @@ It sets hard ceilings on batch size, sequence length, and cost per useful token.
 A cache that scales badly turns good hardware into a capped pipeline.
 
 Chapter 71 already described why hardware bottlenecks are not distributed evenly.
-Countries and firms at the top of the value chain do not share the same depth of access to HBM, packaging, memory interconnect, and local integration capacity.
+It describes a supply chain that no single country held as a whole.
 That asymmetry matters for long-context systems because memory pressure compounds with every extra layer:
 chip supply, memory supplier choice, package-level bandwidth, and operating discipline.
 
@@ -278,7 +278,7 @@ identify bottleneck geometry, test architecture-level substitution, and then tes
 The evidence supports that sequence and does not support a more sweeping deterministic narrative.
 
 A useful way to keep this chapter honest is to treat this as a structured claim set with explicit boundaries.
-The chapter's first claim is empirical and narrow: MLA compresses KV state through a low-rank decomposition and the paper reports strong cache gains.
+The chapter's first claim is empirical and narrow: MLA shrinks KV state through low-rank joint compression and the paper reports strong cache gains.
 The second claim concerns implementation: public kernels and backend documentation offer paths whose compatibility must be checked. The proposed historical link to constrained teams' adoption remains a research question, not a measured outcome. The temptation is to collapse the documented mechanism and the historical hypothesis into a single political causation sentence.
 The stronger argument avoids that collapse.
 

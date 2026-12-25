@@ -46,15 +46,16 @@ S1 §3.2.3 distinguishes FP8 model parameters from average six-bit KV-cache quan
 
 ## Published statements, checked 2026-12-25
 
-For issue #4102, every published statement that names a date, a number, a product, a version or the present was compared with S1–S5, each opened again on 2026-12-25. S1 pages are PDF pages of v5. The full table, one line per statement, is in the pull request. This check gives no independent corroboration, so the Yellow and Red claims above keep their status.
+For issue #4102, every published statement of fact that names a date, a number, a product, a version, a source or the present was compared with S1–S5, each opened again on 2026-12-25, or with the earlier chapter that it cites. The outside sources of Chapters 71 and 72 were not opened. S1 pages are PDF pages of v5. The full table, one line per statement, is in the pull request. This check gives no independent corroboration, so the Yellow and Red claims above keep their status.
 
 | Statement on the page before | Source | Result |
 |---|---|---|
-| The paper describes MLA as a "low-rank decomposition", with a shared latent vector carried through each layer. | S1 §2.1.2 (p. 7): "low-rank joint compression"; the latent is cached per token at each layer | Corrected |
+| The paper describes MLA as a "low-rank decomposition", with a shared latent vector carried through each layer (two places). | S1 §2.1.2 (p. 7): "low-rank joint compression"; the latent is cached per token at each layer | Corrected |
 | The link between a smaller cache and serving headroom is "not the paper's stated framing". | S1 §2.1.1 (p. 7): the cache "limits the maximum batch size and sequence length"; §3.2.3 (p. 16): V2 "can serve a much larger batch size" | Corrected; the paper says it |
 | FlashMLA, vLLM and SGLang documentation, in the present tense without a date. | S3 commit of 2026-10-15; S4 and S5 commits of 2026-10-23 | Dated |
 | Diffusion "is still uneven". | None; C9 is Red | Corrected to a condition |
 | MLA has "explicit quality-preservation assumptions". | S1 Appendix D.2 (p. 31) and Table 9 (p. 32): the authors compare MLA with MHA on four benchmarks | Corrected |
+| Countries and firms "do not share the same depth of access" to HBM, packaging, interconnect and integration. | Chapter 71 says only "No single country held the whole stack." | Corrected to what Chapter 71 says |
 | "The middle of the 2020s generated many narrative overreaches". | None | Removed |
 
 Upstream has moved since the pinned commits. On 2026-12-25 the FlashMLA README also has a 2026-11-26 notice about Ascend kernels and keeps the 2026-09-30 notice; the vLLM guide still separates MLA prefill and decode backends; the SGLang guide still lists MLA page-size constraints, without the Cutlass MLA entry of the pinned version. The page describes the pinned versions.
