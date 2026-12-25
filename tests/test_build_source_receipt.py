@@ -104,12 +104,13 @@ def activity_role_refusal(model, activity, catalog):
 
 
 def settle(run, **changes):
-    """Record one run as the stand-in dispatcher settled it."""
+    """Record one run as the stand-in dispatcher settled it; a change to None leaves that field out."""
     store = Path(os.environ["FAKE_DISPATCHED"])
     settled = {key: run[key] for key in ("task_id", "run_nonce", "parent_task_id", "status", "model")}
     settled["result_sha256"] = builder.digest(run["result"].encode()).removeprefix("sha256:")
     runs = json.loads(store.read_text())
-    store.write_text(json.dumps({**runs, f"{run['task_id']} {run['run_nonce']}": {**settled, **changes}}))
+    record = {key: value for key, value in {**settled, **changes}.items() if value is not None}
+    store.write_text(json.dumps({**runs, f"{run['task_id']} {run['run_nonce']}": record}))
 
 
 @pytest.fixture(autouse=True)
@@ -1770,6 +1771,7 @@ def test_mixed_round_passes_from_builder_to_acceptance_with_each_batch_naming_it
     ("model_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in model"),
     ("reply_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in result_sha256"),
     ("parent_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in parent_task_id"),
+    ("record_without_parent", "provenance_refused", "batch 2 differs from the dispatcher's record in parent_task_id"),
     ("executed_other_model", "provenance_refused", "batch 2 ran 'gemini-verifier', not the dispatched model"),
     ("unattested_model", "provenance_refused", "could not attest the executed model"),
     ("unrecorded_run", "provenance_refused", "no settled record"),
@@ -1802,6 +1804,8 @@ def test_mixed_round_batch_without_a_proven_independent_origin_is_refused(mixed_
         run["result"] += " "
     elif defect == "parent_differs_from_record":
         settle(run, parent_task_id="another-turn")
+    elif defect == "record_without_parent":  # a full record leaves the parent out when the run had none
+        settle(run, schema_version=2, parent_task_id=None)
     elif defect == "executed_other_model":
         settle(run, resolved_model="gemini-verifier", resolved_model_known=True)
     elif defect == "unattested_model":
@@ -1813,6 +1817,14 @@ def test_mixed_round_batch_without_a_proven_independent_origin_is_refused(mixed_
     with pytest.raises(builder.BatchRefusal, match=detail) as refused:
         builder.merge_batches(packet_path, PARENT, attempts)
     assert refused.value.code == code
+
+
+def test_mixed_round_accepts_a_relayed_record_that_names_no_parent(mixed_round):
+    """Defect class: a placed worker's honest batch refused because the relay's short record leaves the parent out."""
+    _, _, packet_path = mixed_round
+    attempts = _round(packet_path)
+    settle(attempts[1]["dispatch"], parent_task_id=None)
+    assert builder.merge_batches(packet_path, PARENT, attempts)["run"]["format"] == acceptance.MIXED_ROUND
 
 
 def test_mixed_round_accepts_a_model_the_provider_attests_under_its_runtime_name(mixed_round):
@@ -1916,7 +1928,7 @@ def test_mixed_round_keeps_negative_judgments_and_census_omissions_blocking(mixe
     assert refused.value.code == code
 
 
-def _next_round(root, seed_path, merged, page, texts, *, author="openai", name="mixed-prior.json"):
+def _next_round(root, seed_path, merged, page, texts, *, author="openai", name="mixed-prior.json", reverify=()):
     """Commit ``merged`` as the prior set, fix the page and return the new seed, packet and prior set."""
     prior = root / builder.REVIEW_DIR / name
     _commit(root, {str(prior.relative_to(root)): json.dumps(merged), PAGE: page})
@@ -1924,7 +1936,7 @@ def _next_round(root, seed_path, merged, page, texts, *, author="openai", name="
     proposals["author"].update(identity=f"{author}-author", family=author)
     new_seed, packet_path = root / f"seed-{name}", root / f"packet-{name}"
     builder.write_json(new_seed, builder.seed(root, PAGE, proposals, parent_seed=seed_path))
-    builder.write_json(packet_path, builder.packet(root, new_seed, seed_path, prior))
+    builder.write_json(packet_path, builder.packet(root, new_seed, seed_path, prior, list(reverify)))
     return new_seed, packet_path, prior
 
 
@@ -1945,6 +1957,29 @@ def test_fix_round_after_a_mixed_round_carries_each_claims_actual_judge(mixed_ro
     _, by_judge, _ = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, author="anthropic", name="by-judge.json")
     reasons, carried = _reasons(by_judge)
     assert reasons == dict.fromkeys(list(MIXED_CLAIMS)[2:4], "prior_not_independent") and len(carried) == 3
+
+
+@pytest.mark.parametrize(("defect", "reason"), [
+    ("carried_judge_of_aliased_author_family", "reviewer_not_independent"), ("no_batches", "run_batches_invalid"),
+])
+def test_edited_mixed_fix_round_receipt_is_refused(mixed_round, defect, reason):
+    """Defect class: a carried judge of the author's family hidden by a family alias, or a round without its census batch."""
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path))
+    page = MIXED_PAGE.replace("Closing note.", "Closing note, revised.")
+    new_seed, new_packet, prior = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, reverify=("A001", "A002", "A003"))
+    verdicts = builder.merge_batches(new_packet, PARENT, _round(new_packet, ("google", "anthropic")))
+    receipt = builder.receipt(root, new_seed, new_packet, verdicts, None, seed_path, prior)
+    bound = {"page_bytes": page.encode(), "seed_bytes": new_seed.read_bytes()}
+    assert acceptance.bind_source_acceptance(receipt, **bound)["accepted"]
+    lineage = receipt["lineage"]
+    if defect == "no_batches":
+        lineage["carried"] += [{**lineage["carried"][0], "claim_id": row["claim_id"]} for row in lineage["reverified"]]
+        lineage["reverified"], receipt["run"]["batches"] = [], []
+    else:
+        receipt["author"]["family"] = "codex"
+        lineage["carried"][0]["judged_by"].update(identity="gpt-verifier", family="openai")
+    assert acceptance.bind_source_acceptance(receipt, **bound)["reasons"] == [reason]
 
 
 def test_prior_census_without_proven_independence_is_taken_again(mixed_round):

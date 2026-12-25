@@ -114,7 +114,8 @@ def check_mixed_round(record: dict, author: Any) -> None:
     needs its own task, nonce and model, and a family that is that model's and not the author's.
     """
     run = record["run"]
-    require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list),
+    require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list)
+                  and bool(run["batches"]),
                   "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
     judged: dict[str, dict] = {}
     seen: set[str] = set()
@@ -727,7 +728,7 @@ def evaluate_source_acceptance(
         return _reject("schema_invalid")
     if has_guidance or mixed:
         try:
-            verifier_f = family(verifier_f)
+            author_f, verifier_f = family(author_f), family(verifier_f)
         except ValueError:
             return _reject("reviewer_not_independent")
     if author_f in UNKNOWN_FAMILIES or verifier_f in UNKNOWN_FAMILIES or author_f == verifier_f:

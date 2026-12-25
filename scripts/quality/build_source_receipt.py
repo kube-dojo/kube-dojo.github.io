@@ -1531,7 +1531,9 @@ def _prove_verifier(record: dict, label: str, result: bytes, claimed: str) -> No
     model = trusted.get("model")
     expected = {**{key: record.get(key) for key in ("task_id", "run_nonce", "status", "model")},
                 "result_sha256": hashlib.sha256(result).hexdigest()}
-    if "parent_task_id" in trusted:  # a relayed record leaves it out
+    # A relay serves only the caller's own children and can leave the parent out. A full record leaves it out only
+    # when the run had no parent.
+    if "parent_task_id" in trusted or "schema_version" in trusted:
         expected["parent_task_id"] = record.get("parent_task_id")
     differs = sorted(key for key, value in expected.items() if trusted.get(key) != value)
     require_proven(not differs, f"{label} differs from the dispatcher's record in {', '.join(differs)}")
