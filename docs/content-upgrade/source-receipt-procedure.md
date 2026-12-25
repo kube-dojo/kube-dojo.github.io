@@ -72,7 +72,7 @@ text. Off-allowlist domains require a grant request; do not widen the allowlist.
 Git snapshots hash exact blob bytes. Seeds use the existing `claims[].claim_id`
 and schema-version-2 shape, with extra binding and candidate-source fields.
 
-Commit only the canonical seed. Each external source retains its retrieval URI,
+Commit the canonical seed and the decision file described below. Each external source retains its retrieval URI,
 final URL, retrieval date, content type, raw-byte snapshot digest, capture method
 and extracted `text`. HTML with a `<main>` region keeps that entire region's
 text, excluding site navigation. Other inputs keep the full extracted text.
@@ -147,11 +147,75 @@ writing. New captures record both; non-200 or truncated captures are refused.
 .venv/bin/python -m scripts.quality.build_source_receipt seed \
   --page src/content/docs/prerequisites/kubernetes-basics/index.md \
   --claims claims.json --captures-dir evidence/kb-captures \
+  --output evidence/draft-seed.json
+.venv/bin/python -m scripts.quality.build_source_receipt coverage \
+  --seed evidence/draft-seed.json
+```
+
+### Decide every uncovered line
+
+The builder now supplies the line and candidate checks, so the coordinator
+no longer needs to send these rules to each worker. Run `coverage` on the
+draft and again on the final seed. It verifies the committed lesson's digest
+and claim spans and prints JSON without writing files, fetching sources or
+starting a verifier. Line numbers start at 1.
+
+- `fenced` counts non-blank lines inside backtick and tilde fences, including
+  comments, output and exercise solutions. It lists every uncovered line.
+- `page` includes those lines and all other non-blank lines, including
+  frontmatter fields and headings. It excludes frontmatter delimiters, fence
+  markers and table separator rows outside code. Each line counts once even
+  when several inclusive claim spans cover it.
+- `seeded_not_candidate` lists the claim, retained capture URI, matching
+  source line numbers and waiver status. For each match, add the capture
+  to that claim's candidates or record a reason as described below.
+
+For each number in the draft's `page.uncovered`, add a claim and name its
+ID, or explain why the line makes no assertion. For example, if line 7
+states a fact and line 8 is a heading, the review file would contain
+
+```json
+{
+  "page_digest": "sha256:<copy the report's page_digest hex digits>",
+  "decisions": [
+    {"line": 7, "claim_id": "C001"},
+    {"line": 8, "reason": "Heading that introduces the exercise"}
+  ]
+}
+```
+
+Commit the JSON directly under `docs/content-upgrade/reviews/` with the
+review records. Use a new filename for each revision. Pass that file to
+`seed` with the updated proposals. When every line was covered initially,
+omit `--dispositions`. The seed records `line_dispositions` with the filename
+and digest, or null when no file was supplied.
+
+```sh
+.venv/bin/python -m scripts.quality.build_source_receipt seed \
+  --page src/content/docs/prerequisites/kubernetes-basics/index.md \
+  --claims claims.json --captures-dir evidence/kb-captures \
+  --dispositions docs/content-upgrade/reviews/kb-lines.json \
   --output docs/citation-seeds/prerequisites-kubernetes-basics-index.json
+.venv/bin/python -m scripts.quality.build_source_receipt coverage \
+  --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json
 .venv/bin/python -m scripts.quality.build_source_receipt packet \
   --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json \
   --output docs/content-upgrade/reviews/kb-packet.json
 ```
+
+The final report's `covered_before` excludes lines recorded as newly claimed.
+`covered_after` counts all lines in claim spans. The `claimed` and
+`non_assertive` counts come from the decisions. Lines with reasons remain
+in `uncovered`. An empty `undisposed` means every remaining gap has a reason.
+The builder checks the committed bytes, page digest, unique line numbers
+and actual claim spans. A missing decision stops `packet` with
+`undisposed_lines`. The independent census still checks for material
+omissions, including assertions the author classified as non-assertive.
+
+Seeds predating this step lack the `line_dispositions` key. For an accepted
+lesson, use `coverage` alone. It marks the report `legacy` and leaves the
+existing seed and receipt valid. New packets require decisions. For a fix
+round, repeat the step on the revised page and keep `--parent-seed`.
 
 ### Observations from a hosted lab
 
@@ -241,6 +305,20 @@ expires, use a fresh eligible run of the committed inputs.
 
 ### Candidate coverage check
 
+For every claim, including carried claims, the builder compares the retained
+HTTPS capture lines with the claim's text lines, sentences separated by
+punctuation and a space, and guidance premises. For a paraphrased clause,
+include its exact upstream line in the proposal's `stating_lines` array.
+The builder skips structural lines such as braces, empty mapping keys,
+shell control words and here-document terminators when deriving clauses.
+Explicit entries are compared as supplied and stay out of verifier batches.
+The comparison preserves case, punctuation and whitespace and requires a
+whole line. A match flags a candidate for review. The verifier decides support.
+Add the capture alongside the existing candidates or record a
+`coverage_waivers` entry with `kind` set to `capture`, `literal` set to the
+exact retrieval URI, the `claim_id` and a reason. An unresolved match
+stops the packet with `candidate_coverage_gap`.
+
 Before any verifier batch is spent, `packet` checks both the links in each
 claim's page span and the code literals the claim states. A cited link must
 identify one of that claim's candidate sources. A code literal must occur in
@@ -313,11 +391,11 @@ the claim.
 verifier batches never see them. Each waiver needs a claim ID, the literal or
 target as the refusal names it, and a reason. A waiver that names no current
 gap, an unknown claim, or a repeated entry is refused. Omit `coverage_waivers` when
-nothing is waived. In a fix round (section 3) only claims bound for a new
-batch are refused; a carried claim keeps its prior verdict. Run `packet` right
-after `seed`, before committing the seed: the seed need not be committed for
-`packet`, only the page. `receipt` rebuilds the packet without this check, so
-a packet built before the check stays receivable.
+nothing is waived. In a fix round (section 3) the literal and link checks
+apply only to claims bound for a new batch. Run `packet` after the final
+`seed`. The page and any decision file must already be committed. `receipt`
+rechecks the line decisions and retained captures for new seeds. Earlier
+packets remain receivable under their original checks.
 
 Outputs must be new files. Keep earlier attempts and negative verdicts. After a
 page or seed change, prepare a new packet and obtain a new recorded verdict;
@@ -502,6 +580,7 @@ stays in its own attempt file.
 | Class | Codes | Next step |
 | --- | --- | --- |
 | Seed (at `packet`) | `candidate_coverage_gap` | add the cited source, a candidate containing the literal, or a waiver, then reseed (section 1) |
+| Seed (at `packet`) | `undisposed_lines` | run `coverage`, decide each missing line, commit the review file and reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
 | Origin | `provenance_refused` | the attempt differs from the dispatcher's record or the catalog, or `LU_PYTHON` cannot answer: correct the attempt file, or rerun the batch with a model that may review |
@@ -758,7 +837,7 @@ test "sha256:$(sha256sum < "$prior_seed" | cut -d' ' -f1)" = \
 git rm -q "$seed"   # outputs must be new files
 .venv/bin/python -m scripts.quality.build_source_receipt seed \
   --page "$page" --claims claims.json --captures-dir "$captures" \
-  --parent-seed "$prior_seed" --output "$seed"
+  --parent-seed "$prior_seed" --dispositions "$dispositions" --output "$seed"
 
 # 2. Diff: the packet records what is carried and what is re-verified.
 .venv/bin/python -m scripts.quality.build_source_receipt packet \
