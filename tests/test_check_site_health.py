@@ -1226,7 +1226,13 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         "- [listref]: /listref/\n"
         "1. First item\n\n"
         "    See https://example.org/list-continuation\n"
+        "[^3]: Footnote note\n\n"
+        "    See [fn-cont](/footnote-continuation/)\n"
         "Pass <namespace name (don't omit)> and https://example.org/after-placeholder\n"
+        "text <!-- [midline-comment](/midline/)\n"
+        r"\<!-- [escaped-comment](/escaped/)" + "\n\n"
+        "[after-escaped](/after-escaped/)\n"
+        "https://example.org/?a=1&amp; and https://example.org/?a=1&;\n"
     ))
     assert csh.extract_links(variants) == [
         (6, "/docs/next_(1)/"),
@@ -1238,8 +1244,27 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         (13, "https://example.org/in-table"),
         (14, "/listref/"),
         (17, "https://example.org/list-continuation"),
-        (18, "https://example.org/after-placeholder"),
+        (20, "/footnote-continuation/"),
+        (21, "https://example.org/after-placeholder"),
+        (22, "/midline/"),
+        (23, "/escaped/"),
+        (25, "/after-escaped/"),
+        (26, "https://example.org/?a=1&"),
+        (26, "https://example.org/?a=1&amp;"),
     ]
+
+    # MDX files disable CommonMark indented code blocks: 4-space indented JSX/Markdown after a blank line stays live.
+    mdx_docs = {
+        "page.mdx": _page(body=(
+            "<CardGrid>\n<Card>\n\n"
+            '    <LinkCard href="/gone-mdx/" />\n\n'
+            "    [mdx-link](/gone-mdx2/)\n"
+            "</Card>\n</CardGrid>\n"
+        )),
+    }
+    mdx_problems, mdx_checked = csh.find_broken_links(_model(mdx_docs), mdx_docs)
+    assert mdx_checked == 2
+    assert len(mdx_problems) == 2
 
 
 @pytest.mark.parametrize(
@@ -1253,12 +1278,34 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         pytest.param("<pre>" * 20000, [], id="unclosed-pre-tags"),
         pytest.param("<code " * 20000, [], id="unterminated-code-open-tags"),
         pytest.param("<a " * 20000, [], id="unterminated-html-tags"),
+        pytest.param("text <!-- " * 20000, [], id="unclosed-midline-comments"),
         pytest.param("[a[b]" * 20000 + "[x](y)", [(5, "y")], id="nested-bracket-run"),
+        pytest.param(
+            "https://a.example/" + "&" * 20000 + ";" * 20000,
+            [(5, "https://a.example/" + "&" * 20000)],
+            id="bare-url-trailing-semicolons-after-ampersands",
+        ),
+        pytest.param(
+            "https://a.example/" + "a" * 20000 + ";" * 20000,
+            [(5, "https://a.example/" + "a" * 20000)],
+            id="bare-url-trailing-semicolons-after-word",
+        ),
+        pytest.param(
+            "https://a.example/" + ")" * 40000,
+            [(5, "https://a.example/")],
+            id="bare-url-trailing-parens",
+        ),
+        pytest.param(
+            "https://a.example/" + "]" * 40000,
+            [(5, "https://a.example/")],
+            id="bare-url-trailing-brackets",
+        ),
     ],
 )
 def test_extract_links_stays_linear_on_unbalanced_destinations_and_unclosed_html_tags(body, expected):
     """Defect class (#3967 F1): quadratic extraction on untrusted docs input with repeated
-    unbalanced inline-link destinations, unclosed title delimiters, or unclosed <code>/<pre>/HTML tags."""
+    unbalanced inline-link destinations, unclosed title delimiters, unclosed <code>/<pre>/HTML/comment
+    tags, or bare URLs with long trailing punctuation runs."""
     doc = _page(body=body)
     start = time.perf_counter()
     result = csh.extract_links(doc)

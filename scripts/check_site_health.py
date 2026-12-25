@@ -419,6 +419,7 @@ _CODE_CLOSE_RE = re.compile(r"</code\s*>", re.IGNORECASE)
 _PRE_CLOSE_RE = re.compile(r"</pre\s*>", re.IGNORECASE)
 _HTML_TAG_START_RE = re.compile(r"<[A-Za-z][A-Za-z0-9:._-]*(?=[\s/>])")
 _LIST_ITEM_START_RE = re.compile(r"^[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)")
+_FOOTNOTE_DEF_START_RE = re.compile(r"^[ ]{0,3}\[\^[^\]\n]+\]:")
 _REF_DEF_HEAD_RE = re.compile(
     r"^[ ]{0,3}(?:(?:>[ ]?)+|(?:[-+*]|\d{1,9}[.)])[ \t]+)?\[(?!\^)(?=[^\[\]\n]*\S)(?:[^\[\]\\]++|\\.)++\]:[ \t]*(?:\n[ \t]*)?",
     re.MULTILINE,
@@ -440,7 +441,10 @@ _ANGLE_AUTOLINK_RE = re.compile(
 )
 _BARE_URL_SCHEMES = frozenset({"http", "https", "ftp", "ws", "wss"})
 _BARE_URL_TAIL_RE = re.compile(r"""[^\s<>"'`|]+""")
-_TRAILING_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;$")
+_BARE_URL_TRAILING_PUNCT = frozenset("?!.,:*_~\"'")
+_ENTITY_BODY_CHARS = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#"
+)
 _HTML_NON_LINK_HINT_RE = re.compile(r"<!--|<code\b|<pre\b", re.IGNORECASE)
 _HREF_HINT_RE = re.compile(r"href\s*=", re.IGNORECASE)
 _UNSAFE_HOST_CHARS = frozenset("%&;@?#/\\ \t\r\n")
@@ -572,25 +576,37 @@ def _read_link_destination(text: str, pos: int) -> tuple[str, int, int] | None:
 
 def _strip_bare_url_trailing(raw: str) -> str:
     """Trim sentence punctuation and unmatched closing brackets from a bare URL (GFM §6.9)."""
-    while raw:
-        last = raw[-1]
-        if last in "?!.,:*_~\"'":
-            raw = raw[:-1]
+    end = len(raw)
+    open_parens = raw.count("(")
+    close_parens = raw.count(")")
+    open_brackets = raw.count("[")
+    close_brackets = raw.count("]")
+    while end > 0:
+        last = raw[end - 1]
+        if last in _BARE_URL_TRAILING_PUNCT:
+            end -= 1
         elif last == ")":
-            if raw.count(")") > raw.count("("):
-                raw = raw[:-1]
+            if close_parens > open_parens:
+                close_parens -= 1
+                end -= 1
             else:
                 break
         elif last == "]":
-            if raw.count("]") > raw.count("["):
-                raw = raw[:-1]
+            if close_brackets > open_brackets:
+                close_brackets -= 1
+                end -= 1
             else:
                 break
-        elif last == ";" and _TRAILING_ENTITY_RE.search(raw) is None:
-            raw = raw[:-1]
+        elif last == ";":
+            k = end - 2
+            while k >= 0 and raw[k] in _ENTITY_BODY_CHARS:
+                k -= 1
+            if 0 <= k < end - 2 and raw[k] == "&":
+                break
+            end -= 1
         else:
             break
-    return raw
+    return raw[:end]
 
 
 def _indented_code_lines(lines: list[str], fenced: list[bool]) -> list[bool]:
@@ -598,7 +614,7 @@ def _indented_code_lines(lines: list[str], fenced: list[bool]) -> list[bool]:
     flags: list[bool] = []
     prev_blank = True
     in_code = False
-    in_list = False
+    in_container = False
     for line, is_fenced in zip(lines, fenced, strict=True):
         if is_fenced:
             in_code = False
@@ -610,7 +626,7 @@ def _indented_code_lines(lines: list[str], fenced: list[bool]) -> list[bool]:
             flags.append(False)
             continue
         if line.startswith(("    ", "\t")):
-            if in_code or (prev_blank and not in_list):
+            if in_code or (prev_blank and not in_container):
                 in_code = True
                 flags.append(True)
             else:
@@ -618,13 +634,25 @@ def _indented_code_lines(lines: list[str], fenced: list[bool]) -> list[bool]:
                 flags.append(False)
         else:
             in_code = False
-            if _LIST_ITEM_START_RE.match(line):
-                in_list = True
+            if _LIST_ITEM_START_RE.match(line) or _FOOTNOTE_DEF_START_RE.match(line):
+                in_container = True
             elif not line.startswith((" ", "\t")):
-                in_list = False
+                in_container = False
             flags.append(False)
         prev_blank = False
     return flags
+
+
+def _at_block_indent(text: str, start: int) -> bool:
+    """True when ``start`` follows a line start (or index 0) by at most three spaces."""
+    i = start
+    spaces = 0
+    while i > 0 and text[i - 1] == " ":
+        spaces += 1
+        if spaces > 3:
+            return False
+        i -= 1
+    return i == 0 or text[i - 1] == "\n"
 
 
 def _mask_html_non_links(text: str) -> str:
@@ -633,14 +661,28 @@ def _mask_html_non_links(text: str) -> str:
     pos = 0
     n = len(text)
     no_gt = False
+    no_comment_close = False
     no_close = {"code": False, "pre": False}
     while (match := _HTML_NON_LINK_OPEN_RE.search(text, pos)) is not None:
+        if _escaped(text, match.start()):
+            pos = match.end()
+            continue
         tag = match.group(1)
         if tag is None:
+            if no_comment_close:
+                if _at_block_indent(text, match.start()):
+                    spans.append((match.start(), n))
+                    break
+                pos = match.end()
+                continue
             close = text.find("-->", match.end())
             if close == -1:
-                spans.append((match.start(), n))
-                break
+                no_comment_close = True
+                if _at_block_indent(text, match.start()):
+                    spans.append((match.start(), n))
+                    break
+                pos = match.end()
+                continue
             end = close + 3
             spans.append((match.start(), end))
             pos = end
@@ -727,15 +769,16 @@ def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
     return "".join(parts)
 
 
-def extract_links(content: str) -> list[tuple[int, str]]:
+def extract_links(content: str, *, allow_indented_code: bool = True) -> list[tuple[int, str]]:
     """Return (line, href) for every link a reader can click in a docs file.
 
     Covers Markdown inline links (with angle-bracketed or balanced-parentheses
     destinations; not images, which Astro resolves file-relative at build time),
     link reference definitions, angle-bracket autolinks, bare URLs, HTML/JSX
     ``href`` attributes (with matched single or double quotes) and frontmatter
-    ``link:`` values (hero actions, prev/next). Fenced code, indented code,
-    inline code, HTML comments and raw ``<code>``/``<pre>`` spans are skipped.
+    ``link:`` values (hero actions, prev/next). Fenced code, indented code
+    (when ``allow_indented_code`` is true; disabled for MDX), inline code, HTML
+    comments and raw ``<code>``/``<pre>`` spans are skipped.
     """
     links: list[tuple[int, str]] = []
     lines = content.split("\n")
@@ -752,7 +795,7 @@ def extract_links(content: str) -> list[tuple[int, str]]:
     # Blank fenced code, indented code, inline code, HTML comments and <code>/<pre> while keeping line numbers.
     body = lines[start:]
     fenced = fenced_lines(body)
-    indented = _indented_code_lines(body, fenced)
+    indented = _indented_code_lines(body, fenced) if allow_indented_code else [False] * len(body)
     prose = [""] * start + [
         "" if (is_fenced or is_indented) else (
             INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), line) if "`" in line else line
@@ -1041,7 +1084,11 @@ def find_broken_links(
     origin_host = safe_href_host(origin)
     for rel in sorted(model.page_routes):
         routes = model.page_routes[rel]
-        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        doc_links = (
+            links_by_doc[rel]
+            if links_by_doc is not None
+            else extract_links(docs[rel], allow_indented_code=not rel.endswith(".mdx"))
+        )
         for line_no, href in doc_links:
             if NOT_FOUND_PAGE in routes and _is_relative_href(href):
                 checked += 1
@@ -1408,7 +1455,11 @@ def find_md_links(
     for rel in sorted(docs):
         if rel.startswith("uk/"):
             continue
-        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        doc_links = (
+            links_by_doc[rel]
+            if links_by_doc is not None
+            else extract_links(docs[rel], allow_indented_code=not rel.endswith(".mdx"))
+        )
         for line_no, href in doc_links:
             if origin is not None:
                 path = resolve_internal_href(href, "/", origin)
@@ -1696,7 +1747,11 @@ def find_userinfo_links(
     """
     problems: list[str] = []
     for rel in sorted(docs):
-        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        doc_links = (
+            links_by_doc[rel]
+            if links_by_doc is not None
+            else extract_links(docs[rel], allow_indented_code=not rel.endswith(".mdx"))
+        )
         lines = sorted({line_no for line_no, href in doc_links if has_userinfo(href)})
         problems.extend(f"{DOCS_PREFIX}{rel}:{line_no}" for line_no in lines)
     return problems
@@ -3410,7 +3465,10 @@ def main(argv: list[str] | None = None):
         error(f"Site route model unavailable, link checks did not run: {exc}")
 
     all_docs = docs if docs is not None else read_docs()
-    links_by_doc = {rel: extract_links(text) for rel, text in all_docs.items()}
+    links_by_doc = {
+        rel: extract_links(text, allow_indented_code=not rel.endswith(".mdx"))
+        for rel, text in all_docs.items()
+    }
     check_frontmatter()
     check_slugs()
     if model is not None:
