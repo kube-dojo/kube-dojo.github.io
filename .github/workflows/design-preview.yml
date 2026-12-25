@@ -110,6 +110,9 @@ jobs:
 
   # Two flag-off builds, each in its own fresh checkout with full history and its own
   # node_modules, so they share no Astro cache. The build steps are those of deploy.yml.
+  # For a pull request a third build, in a copy of the commit's checkout, has the flag on.
+  # scripts/ci/side_by_side.sh runs the builds, and then the checks, at the same time; its
+  # step fails when any of them fails.
   compare:
     name: Compare the flag-off builds
     needs: [pull-request, landed]
@@ -169,19 +172,23 @@ jobs:
           node-version: '22.23.4'
           package-manager-cache: false
 
-      - name: Build the base (flag unset)
-        working-directory: base
-        run: |
-          npm ci
-          npm rebuild esbuild sharp --ignore-scripts=false
-          env -u KUBEDOJO_DESIGN_PREVIEW npm run build
+      - name: Copy the commit for the build with the flag on
+        if: github.event_name == 'pull_request'
+        run: cp -a commit preview
 
-      - name: Build the commit (flag unset)
-        working-directory: commit
+      - name: Build the base and the commit (flag unset), and the preview (flag on)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          npm ci
-          npm rebuild esbuild sharp --ignore-scripts=false
-          env -u KUBEDOJO_DESIGN_PREVIEW npm run build
+          install='npm ci && npm rebuild esbuild sharp --ignore-scripts=false'
+          builds=(
+            "Build the base (flag unset)" "cd base && $install && env -u KUBEDOJO_DESIGN_PREVIEW npm run build"
+            "Build the commit (flag unset)" "cd commit && $install && env -u KUBEDOJO_DESIGN_PREVIEW npm run build"
+          )
+          if [ "$EVENT_NAME" = pull_request ]; then
+            builds+=("Build the commit with the flag on" "cd preview && $install && KUBEDOJO_DESIGN_PREVIEW=1 npm run build")
+          fi
+          bash commit/scripts/ci/side_by_side.sh "${builds[@]}"
 
       - name: Compare the two flag-off builds
         run: |
@@ -190,51 +197,26 @@ jobs:
           { echo "Compared the flag-off builds of \`$base\` and \`$commit\`."; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
           node commit/scripts/quality/design-preview-compare.mjs same base/dist commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Build the commit with the flag on
-        if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: |
-          mv dist ../flag-off
-          rm -rf .astro node_modules/.astro node_modules/.vite
-          KUBEDOJO_DESIGN_PREVIEW=1 npm run build
-
-      - name: Check that no page disappeared
-        if: github.event_name == 'pull_request'
-        run: |
-          node commit/scripts/quality/design-preview-compare.mjs pages flag-off commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Measure what the preview adds to a page
-        if: github.event_name == 'pull_request'
-        run: |
-          node commit/scripts/quality/design-budget.mjs flag-off commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Set up Python
         if: github.event_name == 'pull_request'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version-file: commit/.python-version
 
-      - name: Check internal links in the preview
+      # Alone on the runner: a page may do no work while idle, and a busy runner delays page work.
+      - name: Measure what the preview adds to a page
         if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: python3 -I scripts/check_site_health.py --dist-only dist
+        run: |
+          node commit/scripts/quality/design-budget.mjs commit/dist preview/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Check recent changes on the preview's status pages
+      - name: Check the preview
         if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: node tests/public-status-e2e.mjs
-
-      - name: Daily Dojo browser check on the preview
-        if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: node tests/daily-e2e.mjs
-
-      - name: Timeline browser check on the preview
-        if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: node tests/timeline-render-e2e.mjs
-
-      - name: Look, switch and accessibility check on the preview
-        if: github.event_name == 'pull_request'
-        working-directory: commit
-        run: node tests/design-e2e.mjs
+        run: |
+          bash commit/scripts/ci/side_by_side.sh \
+            "Check that no page disappeared" \
+            'node commit/scripts/quality/design-preview-compare.mjs pages commit/dist preview/dist | tee -a "$GITHUB_STEP_SUMMARY"' \
+            "Check internal links in the preview" "cd preview && python3 -I scripts/check_site_health.py --dist-only dist" \
+            "Check recent changes on the preview's status pages" "cd preview && node tests/public-status-e2e.mjs" \
+            "Daily Dojo browser check on the preview" "cd preview && node tests/daily-e2e.mjs" \
+            "Timeline browser check on the preview" "cd preview && node tests/timeline-render-e2e.mjs" \
+            "Look, switch and accessibility check on the preview" "cd preview && node tests/design-e2e.mjs"
