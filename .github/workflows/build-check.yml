@@ -22,6 +22,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the run of the older head.
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   astro-build:
     name: Astro build (render + schema)
