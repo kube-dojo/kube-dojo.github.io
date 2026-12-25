@@ -135,7 +135,7 @@ LOCALES_BLOCK_RE = re.compile(r"^\s*locales:\s*\{(.*?)^\s*\},", re.MULTILINE | r
 LOCALE_KEY_RE = re.compile(r"^\s*(?:(['\"])([\w-]+)\1|([\w-]+))\s*:\s*\{", re.MULTILINE)
 REDIRECTS_BLOCK_RE = re.compile(r"^\s*redirects:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
 REDIRECT_PAIR_RE = re.compile(r"(['\"])(/[^'\"\n]*)\1\s*:\s*(['\"])(/[^'\"\n]*)\3\s*,?")
-SIDEBAR_LINK_RE = re.compile(r"\blink\s*:\s*(['\"])([^'\"\n]+)\1")
+SIDEBAR_LINK_RE = re.compile(r"""\blink\s*:\s*(?:"([^"\n]+)"|'([^'\n]+)')""")
 NOT_FOUND_PAGE = "/404.html"
 
 
@@ -149,6 +149,8 @@ class SiteConfig:
     locales: tuple[str, ...]
     redirects: dict[str, str]
     sidebar_links: tuple[str, ...] = ()
+    redirect_lines: Mapping[str, int] = field(default_factory=dict)
+    sidebar_link_lines: tuple[int, ...] = ()
 
 
 @dataclass
@@ -226,8 +228,15 @@ def parse_site_config(config_text: str) -> SiteConfig:
     if not site:
         raise RouteModelError(f"{CONFIG_PATH} has no `site:` URL; links cannot be resolved")
     origin = urlsplit(site.group(2))
-    if origin.scheme not in ("http", "https") or not origin.netloc:
-        raise RouteModelError(f"{CONFIG_PATH} `site:` is not an http(s) URL: {site.group(2)}")
+    normalized_origin = _url_origin(origin)
+    if (
+        normalized_origin is None
+        or origin.username is not None
+        or origin.password is not None
+    ):
+        line_no = config_text.count("\n", 0, site.start()) + 1
+        host = safe_href_host(site.group(2))
+        raise RouteModelError(f"{CONFIG_PATH}:{line_no} ({host}) `site:` is not an http(s) URL")
     trailing = TRAILING_SLASH_RE.search(config_text)
     if not trailing or trailing.group(2) != "always":
         found = trailing.group(2) if trailing else "unset"
@@ -248,26 +257,41 @@ def parse_site_config(config_text: str) -> SiteConfig:
         keys = (quoted or bare for _, quoted, bare in LOCALE_KEY_RE.findall(locales_block.group(1)))
         locales = tuple(key for key in keys if key != "root")
     redirects: dict[str, str] = {}
+    redirect_lines: dict[str, int] = {}
     if re.search(r"^\s*redirects:", config_text, re.MULTILINE):
         redirects_block = REDIRECTS_BLOCK_RE.search(config_text)
         if not redirects_block:
             raise RouteModelError(f"{CONFIG_PATH} `redirects:` block could not be read")
         body = redirects_block.group(1)
-        unread = [line.strip() for line in REDIRECT_PAIR_RE.sub("", body).splitlines()]
-        unread = [line for line in unread if line.strip(",")]
-        if unread:
-            raise RouteModelError(
-                f"{CONFIG_PATH} redirects must map a '/path/' string to a '/path/' string; "
-                f"cannot read: {unread[0]}"
-            )
-        for _, source, _, target in REDIRECT_PAIR_RE.findall(body):
-            redirects[_normalize_site_path(source)] = _normalize_site_path(target)
-    sidebar_links = tuple(link for _, link in SIDEBAR_LINK_RE.findall(config_text))
+        body_start_line = config_text.count("\n", 0, redirects_block.start(1)) + 1
+        stripped_body = REDIRECT_PAIR_RE.sub(
+            lambda m: "\n" * m.group(0).count("\n"), body
+        )
+        for offset, raw_line in enumerate(stripped_body.splitlines()):
+            if raw_line.strip().strip(","):
+                raise RouteModelError(
+                    f"{CONFIG_PATH}:{body_start_line + offset} redirects must map a "
+                    "'/path/' string to a '/path/' string; cannot read entry"
+                )
+        for match in REDIRECT_PAIR_RE.finditer(body):
+            source = _normalize_site_path(match.group(2))
+            target = _normalize_site_path(match.group(4))
+            redirects[source] = target
+            redirect_lines[source] = body_start_line + body.count("\n", 0, match.start())
+    sidebar_matches = list(SIDEBAR_LINK_RE.finditer(config_text))
+    sidebar_links = tuple(
+        m.group(1) if m.group(1) is not None else m.group(2) for m in sidebar_matches
+    )
+    sidebar_link_lines = tuple(
+        config_text.count("\n", 0, m.start()) + 1 for m in sidebar_matches
+    )
     return SiteConfig(
-        origin=f"{origin.scheme}://{origin.netloc}",
+        origin=normalized_origin,
         locales=locales,
         redirects=redirects,
         sidebar_links=sidebar_links,
+        redirect_lines=redirect_lines,
+        sidebar_link_lines=sidebar_link_lines,
     )
 
 
@@ -385,11 +409,79 @@ def load_route_model() -> tuple[RouteModel, dict[str, str]]:
 
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 INLINE_CODE_RE = re.compile(r"(`+)(?:.+?)\1")
-MARKDOWN_LINK_RE = re.compile(
-    r"(!?)\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^\s)]+)"
-)
+# Kept for external callers (scripts/quality/build_source_receipt.py imports HTML_HREF_RE
+# and reads group(1)). extract_links uses _HTML_HREF_RE below for matched-quote handling.
 HTML_HREF_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']")
 FRONTMATTER_LINK_RE = re.compile(r"^\s*(?:-\s*)?link:\s*['\"]?([^'\"\s#]+)")
+
+_MASK_HTML_NON_LINK_RE = re.compile(
+    r"<!--.*?(?:-->|\Z)|<code\b[^>]*>.*?</code\s*>|<pre\b[^>]*>.*?</pre\s*>",
+    re.DOTALL | re.IGNORECASE,
+)
+_REF_DEF_HEAD_RE = re.compile(
+    r"^[ ]{0,3}\[(?!\^)(?=[^\[\]\n]*\S)(?:[^\[\]\\]++|\\.)++\]:[ \t]*(?:\n[ \t]*)?",
+    re.MULTILINE,
+)
+_REF_DEF_TRAIL_RE = re.compile(
+    r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*(?:\n|\Z)"""
+)
+_MD_LINK_OPEN_RE = re.compile(
+    r"(!?)\[(?:[^\[\]\\]++|\\.|\[(?:[^\[\]\\]++|\\.)*+\])*+\]\("
+)
+_HTML_HREF_RE = re.compile(
+    r"""(?<![\w-])href\s*=\s*(?:"([^"\n]+)"|'([^'\n]+)')""",
+    re.IGNORECASE,
+)
+_ANGLE_AUTOLINK_RE = re.compile(
+    r"<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\x00-\x20<>]+)>"
+)
+_BARE_URL_SCHEMES = frozenset({"http", "https", "ftp", "ws", "wss"})
+_BARE_URL_TAIL_RE = re.compile(r"""[^\s<>"'`]+""")
+_TRAILING_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;$")
+_HTML_NON_LINK_HINT_RE = re.compile(r"<!--|<code\b|<pre\b", re.IGNORECASE)
+_HREF_HINT_RE = re.compile(r"href\s*=", re.IGNORECASE)
+
+
+def _url_origin(parsed) -> str | None:
+    """Normalized ``scheme://host[:port]`` origin without userinfo, matching browser URL.origin."""
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        return None
+    try:
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return None
+    if not host:
+        return None
+    default_port = 80 if scheme == "http" else 443
+    netloc = f"[{host}]" if ":" in host else host
+    if port is not None and port != default_port:
+        netloc = f"{netloc}:{port}"
+    return f"{scheme}://{netloc}"
+
+
+def safe_href_host(href: str, fallback_origin: str | None = None) -> str:
+    """Return only the host of ``href`` (or of ``fallback_origin`` for relative links).
+
+    Never returns userinfo, paths, queries, fragments or raw URL text, so public
+    logs cannot expose credentials or tokens carried in a link.
+    """
+    fallback = ""
+    if fallback_origin:
+        try:
+            fallback = urlsplit(fallback_origin).hostname or ""
+        except ValueError:
+            fallback = ""
+    raw = href.strip()
+    if raw:
+        try:
+            host = urlsplit(raw).hostname
+        except ValueError:
+            host = None
+        if host and not any(ch in host for ch in "@?#/\\ \t\r\n"):
+            return host
+    return fallback or "<unknown-host>"
 
 
 def fenced_lines(lines: list[str]) -> list[bool]:
@@ -419,12 +511,106 @@ def fenced_lines(lines: list[str]) -> list[bool]:
     return flags
 
 
+def _read_link_destination(text: str, pos: int) -> tuple[str, int, int] | None:
+    """Read a CommonMark link destination at ``pos``: ``<...>`` or balanced parentheses.
+
+    Returns ``(destination, destination_start, end_offset)`` or ``None``.
+    """
+    n = len(text)
+    if pos >= n:
+        return None
+    if text[pos] == "<":
+        dstart = pos + 1
+        p = dstart
+        while p < n and text[p] not in ">\n":
+            if text[p] == "\\" and p + 1 < n:
+                p += 2
+            elif text[p] == "<":
+                return None
+            else:
+                p += 1
+        if p < n and text[p] == ">" and p > dstart:
+            return text[dstart:p], dstart, p + 1
+        return None
+    dstart = pos
+    p = pos
+    depth = 0
+    while p < n:
+        ch = text[p]
+        if ord(ch) <= 0x20 or ord(ch) == 0x7F:
+            break
+        if ch == "\\" and p + 1 < n and text[p + 1] not in "\r\n":
+            p += 2
+        elif ch == "(":
+            depth += 1
+            p += 1
+        elif ch == ")":
+            if depth == 0:
+                break
+            depth -= 1
+            p += 1
+        else:
+            p += 1
+    if depth != 0 or p == dstart:
+        return None
+    return text[dstart:p], dstart, p
+
+
+def _strip_bare_url_trailing(raw: str) -> str:
+    """Trim sentence punctuation and unmatched closing brackets from a bare URL (GFM §6.9)."""
+    while raw:
+        last = raw[-1]
+        if last in "?!.,:*_~\"'":
+            raw = raw[:-1]
+        elif last == ")":
+            if raw.count(")") > raw.count("("):
+                raw = raw[:-1]
+            else:
+                break
+        elif last == "]":
+            if raw.count("]") > raw.count("["):
+                raw = raw[:-1]
+            else:
+                break
+        elif last == ";" and _TRAILING_ENTITY_RE.search(raw) is None:
+            raw = raw[:-1]
+        else:
+            break
+    return raw
+
+
+def _mask_newlines_kept(match: re.Match[str]) -> str:
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
+    """Replace ``spans`` in ``text`` with spaces while preserving every newline."""
+    if not spans:
+        return text
+    spans.sort()
+    parts: list[str] = []
+    cursor = 0
+    for begin, end in spans:
+        begin = max(begin, cursor)
+        if begin >= end:
+            continue
+        parts.append(text[cursor:begin])
+        chunk = text[begin:end]
+        parts.append(re.sub(r"[^\n]", " ", chunk) if "\n" in chunk else " " * len(chunk))
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
 def extract_links(content: str) -> list[tuple[int, str]]:
     """Return (line, href) for every link a reader can click in a docs file.
 
-    Covers markdown links (not images, which Astro resolves file-relative at
-    build time), HTML/JSX ``href`` attributes and frontmatter ``link:`` values
-    (hero actions, prev/next). Fenced code and inline code are skipped.
+    Covers Markdown inline links (with angle-bracketed or balanced-parentheses
+    destinations; not images, which Astro resolves file-relative at build time),
+    link reference definitions, angle-bracket autolinks, bare URLs, HTML/JSX
+    ``href`` attributes (with matched single or double quotes) and frontmatter
+    ``link:`` values (hero actions, prev/next). Fenced code, inline code, HTML
+    comments and raw ``<code>``/``<pre>`` spans are skipped.
     """
     links: list[tuple[int, str]] = []
     lines = content.split("\n")
@@ -438,26 +624,132 @@ def extract_links(content: str) -> list[tuple[int, str]]:
                         links.append((line_no + 1, match.group(1)))
                 start = index + 1
                 break
-    # Blank fenced code (keeping line numbers) so link text may wrap across lines.
+    # Blank fenced code, inline code, HTML comments and <code>/<pre> while keeping line numbers.
     body = lines[start:]
     prose = [""] * start + [
-        "" if fenced else INLINE_CODE_RE.sub("", line)
+        "" if fenced else (
+            INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), line) if "`" in line else line
+        )
         for line, fenced in zip(body, fenced_lines(body))
     ]
-    text = "\n".join(prose)
+    cur = "\n".join(prose)
+    if "<" in cur and _HTML_NON_LINK_HINT_RE.search(cur):
+        cur = _MASK_HTML_NON_LINK_RE.sub(_mask_newlines_kept, cur)
+
+    line_starts = [0]
+    pos = 0
+    while (nl := cur.find("\n", pos)) != -1:
+        line_starts.append(nl + 1)
+        pos = nl + 1
 
     def line_of(offset: int) -> int:
-        return text.count("\n", 0, offset) + 1
+        return bisect.bisect_right(line_starts, offset)
 
-    for match in MARKDOWN_LINK_RE.finditer(text):
-        if match.group(1) == "!":
-            continue
-        href = match.group(2)
-        if href.startswith("<") and href.endswith(">"):
-            href = href[1:-1]
-        links.append((line_of(match.start(2)), href))
-    for match in HTML_HREF_RE.finditer(text):
-        links.append((line_of(match.start(1)), match.group(1)))
+    # 1. Link reference definitions ([label]: destination "optional title"), excluding GFM footnotes.
+    if "]:" in cur:
+        spans: list[tuple[int, int]] = []
+        for match in _REF_DEF_HEAD_RE.finditer(cur):
+            parsed = _read_link_destination(cur, match.end())
+            if parsed is None:
+                continue
+            dest, dstart, dend = parsed
+            trail = _REF_DEF_TRAIL_RE.match(cur, dend)
+            if trail is None:
+                continue
+            links.append((line_of(dstart), dest))
+            spans.append((match.start(), trail.end()))
+        cur = _blank_spans(cur, spans)
+
+    # 2. Markdown inline links and images (supports balanced parentheses in destinations).
+    if "](" in cur:
+        spans = []
+        n = len(cur)
+        idx = 0
+        while (match := _MD_LINK_OPEN_RE.search(cur, idx)) is not None:
+            is_image = match.group(1) == "!"
+            if _escaped(cur, match.start()):
+                if is_image:
+                    is_image = False
+                else:
+                    idx = match.start() + 1
+                    continue
+            p = match.end()
+            while p < n and cur[p] in " \t":
+                p += 1
+            if p < n and cur[p] == "\n":
+                p += 1
+                while p < n and cur[p] in " \t":
+                    p += 1
+            parsed = _read_link_destination(cur, p)
+            end: int | None = None
+            if parsed is not None:
+                dest, dstart, dend = parsed
+                q = dend
+                while q < n and cur[q] in " \t\n":
+                    q += 1
+                if q > dend and q < n and cur[q] in "\"'(":
+                    opener = cur[q]
+                    closer = ")" if opener == "(" else opener
+                    q += 1
+                    while q < n and cur[q] != closer:
+                        if cur[q] == "\\" and q + 1 < n:
+                            q += 2
+                        else:
+                            q += 1
+                    if q < n and cur[q] == closer:
+                        q += 1
+                        while q < n and cur[q] in " \t\n":
+                            q += 1
+                if q < n and cur[q] == ")":
+                    end = q + 1
+            if end is not None and parsed is not None:
+                if not is_image:
+                    links.append((line_of(parsed[1]), parsed[0]))
+                spans.append((match.start(), end))
+                idx = end
+            else:
+                idx = match.start() + 1
+        cur = _blank_spans(cur, spans)
+
+    # 3. HTML/JSX href attributes (matched quotes, allowing the other quote kind inside).
+    if "=" in cur and _HREF_HINT_RE.search(cur):
+        spans = []
+        for match in _HTML_HREF_RE.finditer(cur):
+            dest = match.group(1) if match.group(1) is not None else match.group(2)
+            dstart = match.start(1) if match.group(1) is not None else match.start(2)
+            links.append((line_of(dstart), dest))
+            spans.append((match.start(), match.end()))
+        cur = _blank_spans(cur, spans)
+
+    # 4. CommonMark angle-bracket autolinks (<scheme:path>).
+    if "<" in cur and ":" in cur:
+        spans = []
+        for match in _ANGLE_AUTOLINK_RE.finditer(cur):
+            if _escaped(cur, match.start()):
+                continue
+            links.append((line_of(match.start(1)), match.group(1)))
+            spans.append((match.start(), match.end()))
+        cur = _blank_spans(cur, spans)
+
+    # 5. Bare URLs (GFM extended autolinks), anchored on "://" for linear-time scanning.
+    pos = 0
+    while (sep := cur.find("://", pos)) != -1:
+        s = sep
+        while s > 0 and cur[s - 1].isalpha():
+            s -= 1
+        scheme = cur[s:sep].lower()
+        if scheme in _BARE_URL_SCHEMES and (
+            s == 0 or not (cur[s - 1].isalnum() or cur[s - 1] in "_:/\\")
+        ):
+            tail = _BARE_URL_TAIL_RE.match(cur, sep + 3)
+            if tail is not None:
+                raw = _strip_bare_url_trailing(cur[s : tail.end()])
+                if len(raw) > sep - s + 3:
+                    links.append((line_of(s), raw))
+                pos = tail.end()
+                continue
+        pos = sep + 3
+
     links.sort()
     return links
 
@@ -471,11 +763,17 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
     href = href.strip()
     if not href or href.startswith("#") or "{{" in href:
         return None
-    scheme = urlsplit(href).scheme
+    try:
+        scheme = urlsplit(href).scheme.lower()
+    except ValueError:
+        return None
     if scheme and scheme not in ("http", "https"):
         return None
-    resolved = urlsplit(urljoin(origin + page_route, href))
-    if f"{resolved.scheme}://{resolved.netloc}" != origin:
+    try:
+        resolved = urlsplit(urljoin(origin + page_route, href))
+    except ValueError:
+        return None
+    if _url_origin(resolved) != _url_origin(urlsplit(origin)):
         return None
     path = unquote(resolved.path) or "/"
     # urljoin keeps dot segments it cannot apply (`/a/..`); normalize like a browser.
@@ -519,25 +817,41 @@ def has_userinfo(href: str) -> bool:
 def _is_relative_href(href: str) -> bool:
     """True for a path-relative href (``x/``, ``../x/``), whose target depends on the page URL."""
     href = href.strip()
-    return bool(href) and not href.startswith(("/", "#")) and not urlsplit(href).scheme and "{{" not in href
+    if not href or href.startswith(("/", "#")) or "{{" in href:
+        return False
+    try:
+        return not urlsplit(href).scheme
+    except ValueError:
+        return False
 
 
-def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[str], int]:
-    """Return one message per link that 404s on a route its page renders at, and the link count."""
+def find_broken_links(
+    model: RouteModel,
+    docs: Mapping[str, str],
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> tuple[list[str], int]:
+    """Return one message per link that 404s on a route its page renders at, and the link count.
+
+    Messages name only file, line and host (never the full address, query, fragment or userinfo),
+    because site-health logs are public.
+    """
     problems: list[str] = []
     checked = 0
     origin = model.config.origin
+    origin_host = safe_href_host(origin)
     for rel in sorted(model.page_routes):
         routes = model.page_routes[rel]
-        for line_no, href in extract_links(docs[rel]):
+        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        for line_no, href in doc_links:
             if NOT_FOUND_PAGE in routes and _is_relative_href(href):
                 checked += 1
+                host = safe_href_host(href, origin)
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:{line_no} {href} -> relative link on the 404 page, which "
+                    f"{DOCS_PREFIX}{rel}:{line_no} ({host}) -> relative link on the 404 page, which "
                     "GitHub Pages serves at every missing URL; use a root-absolute path"
                 )
                 continue
-            missing: dict[str, str] = {}  # resolved path -> first route it 404s on
+            missing_routes: list[str] = []
             internal = False
             for route in routes:
                 path = resolve_internal_href(href, route, origin)
@@ -545,29 +859,54 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
                     continue
                 internal = True
                 if not model.resolves(path):
-                    missing.setdefault(path, route)
+                    missing_routes.append(route)
             checked += internal
-            if missing:
-                where = "; ".join(f"{path} (on {route})" for path, route in missing.items())
-                problems.append(f"{DOCS_PREFIX}{rel}:{line_no} {href} -> {where}")
+            if missing_routes:
+                host = safe_href_host(href, origin)
+                where = ", ".join(missing_routes)
+                problems.append(f"{DOCS_PREFIX}{rel}:{line_no} ({host}) -> missing page (on {where})")
     for source, target in sorted(model.config.redirects.items()):
+        line_no = model.config.redirect_lines.get(source, 1)
         if target in model.config.redirects:
             problems.append(
-                f"{CONFIG_PATH} redirect {source} -> {target} chains through another redirect"
+                f"{CONFIG_PATH}:{line_no} ({origin_host}) -> redirect chains through another redirect"
             )
         elif not model.resolves(target):
-            problems.append(f"{CONFIG_PATH} redirect {source} -> {target} points to a missing page")
-    for link in model.config.sidebar_links:
-        hrefs = [link]
-        if not urlsplit(link).scheme:
+            problems.append(
+                f"{CONFIG_PATH}:{line_no} ({origin_host}) -> redirect points to a missing page"
+            )
+    for idx, link in enumerate(model.config.sidebar_links):
+        line_no = (
+            model.config.sidebar_link_lines[idx]
+            if idx < len(model.config.sidebar_link_lines)
+            else 1
+        )
+        try:
+            has_scheme = bool(urlsplit(link).scheme)
+        except ValueError:
+            has_scheme = False
+        if not has_scheme:
             # Starlight adds a leading slash, then the locale, whatever the link starts with.
             rooted = link if link.startswith("/") else f"/{link}"
-            hrefs = [rooted, *(f"/{locale}{rooted}" for locale in model.config.locales)]
-        paths = [path for href in hrefs if (path := resolve_internal_href(href, "/", origin)) is not None]
-        checked += bool(paths)
-        for path in paths:
-            if not model.resolves(path):
-                problems.append(f"{CONFIG_PATH} sidebar link {link} -> {path} points to a missing page")
+            labeled_hrefs = [
+                ("root", rooted),
+                *((locale, f"/{locale}{rooted}") for locale in model.config.locales),
+            ]
+        else:
+            labeled_hrefs = [("root", link)]
+        resolved_pairs = [
+            (label, path)
+            for label, href in labeled_hrefs
+            if (path := resolve_internal_href(href, "/", origin)) is not None
+        ]
+        checked += bool(resolved_pairs)
+        failed_locales = [label for label, path in resolved_pairs if not model.resolves(path)]
+        if failed_locales:
+            host = safe_href_host(link, origin)
+            locales_str = ", ".join(failed_locales)
+            problems.append(
+                f"{CONFIG_PATH}:{line_no} ({host}) -> sidebar link points to a missing page ({locales_str})"
+            )
     return problems, checked
 
 
@@ -673,7 +1012,8 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
             checked += 1
             path = unquote(target)
             if path not in files and path.rstrip("/") + "/index.html" not in files:
-                problems.append(f"{name[1:]}:{line_no} {href} -> {path}")
+                host = safe_href_host(href, origin)
+                problems.append(f"{name[1:]}:{line_no} ({host}) -> missing page")
     return problems, checked, len(pages)
 
 
@@ -836,10 +1176,14 @@ def check_slugs():
 
 # ── Check 3: Internal links resolve on the built site ────────────────────────
 
-def check_internal_links(model: RouteModel, docs: Mapping[str, str]) -> None:
+def check_internal_links(
+    model: RouteModel,
+    docs: Mapping[str, str],
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> None:
     """Every internal link must reach a page on every route its page renders at."""
     print("\n 3. Internal links resolve on the built site (all locales)...")
-    problems, checked = find_broken_links(model, docs)
+    problems, checked = find_broken_links(model, docs, links_by_doc=links_by_doc)
     _results.links_checked = checked
     for problem in problems:
         error(f"Broken internal link: {problem}")
@@ -854,29 +1198,57 @@ def check_internal_links(model: RouteModel, docs: Mapping[str, str]) -> None:
 
 # ── Check 4: No .md extension in internal links ──────────────────────────────
 
-def check_no_md_links():
-    """Internal links should use slug format, not .md extension."""
-    print("\n 4. No .md extension in internal links...")
-    found = 0
-
-    for md in sorted(_iter_markdown_files()):
-        rel = str(md.relative_to(DOCS_DIR))
+def find_md_links(
+    docs: Mapping[str, str],
+    origin: str | None = None,
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> list[str]:
+    """Return one ``file:line (host)`` message per internal link ending in ``.md``."""
+    problems: list[str] = []
+    for rel in sorted(docs):
         if rel.startswith("uk/"):
             continue
+        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        for line_no, href in doc_links:
+            if origin is not None:
+                path = resolve_internal_href(href, "/", origin)
+                if path is None:
+                    continue
+            else:
+                try:
+                    parsed = urlsplit(href.strip())
+                except ValueError:
+                    continue
+                if parsed.scheme:
+                    continue
+                path = unquote(parsed.path)
+            if path.lower().endswith(".md"):
+                host = safe_href_host(href, origin)
+                problems.append(f"{DOCS_PREFIX}{rel}:{line_no} ({host})")
+    return problems
 
-        content_clean = re.sub(r'```[^`]*```', '', md.read_text(errors="replace"), flags=re.DOTALL)
 
-        for match in re.finditer(r'\[([^\]]*)\]\(([^)]+\.md(?:#[^)]*)?)\)', content_clean):
-            link_path = match.group(2)
-            if link_path.startswith("http"):
-                continue
-            error(f"Internal .md link in {rel}: {link_path}")
-            found += 1
+def check_no_md_links(
+    docs: Mapping[str, str] | None = None,
+    origin: str | None = None,
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> None:
+    """Internal links should use slug format, not .md extension."""
+    print("\n 4. No .md extension in internal links...")
+    if docs is None:
+        docs = {
+            str(md.relative_to(DOCS_DIR)): md.read_text(errors="replace")
+            for md in sorted(_iter_markdown_files())
+        }
+    problems = find_md_links(docs, origin, links_by_doc=links_by_doc)
+    for problem in problems:
+        error(f"Internal .md link: {problem}")
+        print(f"    ✗ {problem}")
 
-    if found == 0:
+    if not problems:
         print("    All internal links use slug format")
     else:
-        print(f"    {found} links still use .md extension")
+        print(f"    {len(problems)} links still use .md extension")
 
 
 # ── Check 5: No README.md ────────────────────────────────────────────────────
@@ -1114,22 +1486,29 @@ def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
 
 # ── Check 15: Links carry no userinfo ────────────────────────────────────────
 
-def find_userinfo_links(docs: Mapping[str, str]) -> list[str]:
+def find_userinfo_links(
+    docs: Mapping[str, str],
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> list[str]:
     """One ``file:line`` per line where a link (as check 3 reads links) carries userinfo.
 
     Only the file and line are reported: the userinfo may hold a credential.
     """
     problems: list[str] = []
     for rel in sorted(docs):
-        lines = sorted({line_no for line_no, href in extract_links(docs[rel]) if has_userinfo(href)})
+        doc_links = links_by_doc[rel] if links_by_doc is not None else extract_links(docs[rel])
+        lines = sorted({line_no for line_no, href in doc_links if has_userinfo(href)})
         problems.extend(f"{DOCS_PREFIX}{rel}:{line_no}" for line_no in lines)
     return problems
 
 
-def check_link_userinfo(docs: Mapping[str, str]) -> None:
+def check_link_userinfo(
+    docs: Mapping[str, str],
+    links_by_doc: Mapping[str, list[tuple[int, str]]] | None = None,
+) -> None:
     """No link may put userinfo before a domain: links never need it, and spam and phishing use it."""
     print("\n15. Links carry no userinfo (user@ before the domain)...")
-    problems = find_userinfo_links(docs)
+    problems = find_userinfo_links(docs, links_by_doc=links_by_doc)
     for problem in problems:
         error(f"Link with userinfo: {problem}")
         print(f"    ✗ {problem}")
@@ -2830,11 +3209,17 @@ def main(argv: list[str] | None = None):
         model = docs = None
         error(f"Site route model unavailable, link checks did not run: {exc}")
 
+    all_docs = docs if docs is not None else read_docs()
+    links_by_doc = {rel: extract_links(text) for rel, text in all_docs.items()}
     check_frontmatter()
     check_slugs()
     if model is not None:
-        check_internal_links(model, docs)
-    check_no_md_links()
+        check_internal_links(model, docs, links_by_doc=links_by_doc)
+    check_no_md_links(
+        all_docs,
+        model.config.origin if model is not None else None,
+        links_by_doc=links_by_doc,
+    )
     check_no_readme()
     check_uk_placement()
     check_module_count()
@@ -2847,11 +3232,10 @@ def main(argv: list[str] | None = None):
     check_quiz_html_markdown()
     if model is not None:
         check_removed_routes(model, args.base_ref)
-        check_link_userinfo(docs)
-    lab_docs = docs if docs is not None else read_docs()
-    check_kind_cleanup_kubeconfig(lab_docs)
-    check_kind_cleanup_docker_daemon(lab_docs)
-    check_lab_refusal_and_recorded_daemon(lab_docs)
+        check_link_userinfo(docs, links_by_doc=links_by_doc)
+    check_kind_cleanup_kubeconfig(all_docs)
+    check_kind_cleanup_docker_daemon(all_docs)
+    check_lab_refusal_and_recorded_daemon(all_docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
