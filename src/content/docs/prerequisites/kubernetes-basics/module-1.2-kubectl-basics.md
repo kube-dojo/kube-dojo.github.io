@@ -215,12 +215,15 @@ Use kind v0.33.0. The setup pins the node image to Kubernetes v1.37.0. Kubernete
 
 ```bash
 lab_setup() {
-  umask 077
+  if [[ -n ${LAB_DIR:-} && ${LAB_CLEANED:-} != removed ]]; then
+    printf 'Finish cleanup for %s before running Setup again.\n' "$LAB_DIR" >&2
+    return 1
+  fi
   LAB_NODE=
   LAB_NAMESPACE_UID=
   LAB_CLEANED=no
   LAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $LAB_DOCKER_ID ]] || return 1
-  LAB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/kubectl-basics.XXXXXXXX") || return 1
+  LAB_DIR=$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/kubectl-basics.XXXXXXXX") || return 1
   local suffix=${LAB_DIR##*.} clusters
   LAB_CLUSTER=kubectl-basics-${suffix,,}
   LAB_KUBECONFIG=$LAB_DIR/config
@@ -232,9 +235,9 @@ lab_setup() {
     printf 'Cluster name is already in use. Stop here.\n' >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
+  (umask 077 && KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
     --kubeconfig "$LAB_KUBECONFIG" --wait 180s \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5) || return 1
   LAB_NODE=$(docker inspect --type container --format '{{.Id}}' "$LAB_CLUSTER-control-plane") || return 1
   [[ $LAB_NODE =~ ^[0-9a-f]{64}$ ]]
 }
@@ -467,7 +470,7 @@ Expect a line beginning with `Forwarding from 127.0.0.1:`, the exact lab marker 
 
 ### Cleanup
 
-Use the same terminal and Docker endpoint. The cleanup compares the current daemon and node with the IDs recorded at setup. It deletes the namespace only if its UID still matches. If it reports a mismatch or fails, keep the terminal and printed workspace for diagnosis.
+Use the same terminal and Docker endpoint. The cleanup compares the current daemon and node with the IDs recorded at setup. It deletes the namespace only if its UID still matches. If the final cluster listing fails after deletion, rerun this block to verify the daemon and check that the cluster is absent. For a mismatch or other failure, keep the terminal and printed workspace for diagnosis.
 
 ```bash
 lab_cleanup() {
@@ -476,21 +479,24 @@ lab_cleanup() {
     printf 'Use the same Docker daemon as Setup before retrying.\n' >&2
     return 1
   fi
-  if ! node=$(docker inspect --type container --format '{{.Id}}' "$LAB_CLUSTER-control-plane") ||
-    [[ -z $LAB_NODE || $node != "$LAB_NODE" ]]; then
-    printf 'The recorded lab node could not be verified. Stop cleanup.\n' >&2
-    return 1
-  fi
-  uid=$(labctl get namespace "$LAB_NAMESPACE" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
-  if [[ -n $uid ]]; then
-    [[ $uid = "${LAB_NAMESPACE_UID:?Namespace ownership is missing}" ]] || return 1
-    labctl delete namespace "$LAB_NAMESPACE" --wait=true --timeout=120s || return 1
+  if [[ $LAB_CLEANED != deleted ]]; then
+    if ! node=$(docker inspect --type container --format '{{.Id}}' "$LAB_CLUSTER-control-plane") ||
+      [[ -z $LAB_NODE || $node != "$LAB_NODE" ]]; then
+      printf 'The recorded lab node could not be verified. Stop cleanup.\n' >&2
+      return 1
+    fi
     uid=$(labctl get namespace "$LAB_NAMESPACE" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
-    [[ -z $uid ]] || return 1
+    if [[ -n $uid ]]; then
+      [[ $uid = "${LAB_NAMESPACE_UID:?Namespace ownership is missing}" ]] || return 1
+      labctl delete namespace "$LAB_NAMESPACE" --wait=true --timeout=120s || return 1
+      uid=$(labctl get namespace "$LAB_NAMESPACE" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
+      [[ -z $uid ]] || return 1
+    fi
+    printf 'Practice namespace absent.\n'
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" \
+      --kubeconfig "$LAB_KUBECONFIG" || return 1
+    LAB_CLEANED=deleted
   fi
-  printf 'Practice namespace absent.\n'
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" \
-    --kubeconfig "$LAB_KUBECONFIG" || return 1
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
   if grep -Fxq -- "$LAB_CLUSTER" <<<"$clusters"; then return 1; fi
   LAB_CLEANED=yes
@@ -508,7 +514,8 @@ lab_remove_workspace() {
   for file in "$LAB_KUBECONFIG" "$LAB_KUBECONFIG.lock" "$LAB_DIR/web-declared.yaml"; do
     if [[ -f $file ]]; then rm -- "$file" || return 1; fi
   done
-  rmdir -- "$LAB_DIR"
+  rmdir -- "$LAB_DIR" || return 1
+  LAB_CLEANED=removed
 }
 lab_remove_workspace
 ```
