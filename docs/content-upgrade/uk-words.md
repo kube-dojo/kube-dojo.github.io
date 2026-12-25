@@ -98,6 +98,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | listener | процес, що слухає порт | слухач |
 | load | навантаження | |
 | look (seem) | здаватися, мати вигляд | виглядати |
+| delivery (of software) | доставляння; continuous delivery — безперервне доставляння | доставка |
 | load balancer • | балансувальник навантаження | |
 | logs / logging • | журнал, журнали / логування | логи |
 | manifest | маніфест (маніфесту) | |
@@ -109,6 +110,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | operating system | операційна система | |
 | orchestration • | оркестрування контейнерів | оркестрація |
 | output (of a command) | вивід (виводу) | |
+| patch, patching | виправлення, встановлення виправлень | лише «оновлення безпеки» |
 | pod • | Pod (Pod'а) | под, Под |
 | port | порт (порту) | |
 | port mapping | зіставлення портів | мапінг |
@@ -121,7 +123,8 @@ The form in brackets is the genitive, given where people often get it wrong.
 | include, cover | містити, охоплювати | включати |
 | registry | реєстр | |
 | replica | репліка | |
-| request | запит (запиту) | |
+| request (a query; CPU and memory of a container) | запит (запиту) | |
+| request (three replicas, a state) | задати, указати | запитати |
 | resolve (a name) | визначити адресу за іменем | резолвити |
 | rollback • | відкочування | відкат |
 | rollout | оновлення; rolling update — поступове оновлення | ролаут |
@@ -138,12 +141,28 @@ The form in brackets is the genitive, given where people often get it wrong.
 | switch on / off, enable / disable | вмикати / вимикати | включати / виключати |
 | tag (of an image) | тег (тегу) | |
 | terminal | термінал (термінала) | терміналу |
+| throttle (CPU) | обмежувати процесорний час (throttle) | |
 | tracing • | трасування | трейсинг |
 | traffic | трафік (трафіку) | |
 | troubleshoot, diagnose | шукати причину збою, діагностувати | |
+| upload | файли, які надсилають клієнти | завантаження |
 | virtual machine | віртуальна машина | віртуалка |
 | volume | том (тому) | |
 | workload | робоче навантаження | ворклоад |
+
+## What the readers found most often
+
+1. **A possibility became a fact.** "Can, may, might, usually, only, likely" got lost: "an SSD can improve responsiveness"
+   is «SSD може прискорити відгук», not «прискорить». Compare the page with the English line by line for these words.
+2. **"Need not" is not "must not".** «Не обов'язково», not «не має» or «не можна».
+3. **Who does it?** Commands, examples and paths do nothing by themselves. Bash passes a path on, the program opens the
+   file; the team releases software, not the monolith.
+4. **«Його», «її», «їх»** must have one possible owner in the sentence; else repeat the noun: «контейнери цього Pod'а».
+5. **Two things under one word.** An image and its reference; an HTTP status that is printed and an exit code; the HTML
+   title and an HTTP header; a port and a protocol.
+6. **Short English phrases need their missing words.** "Runtime questions" is «що буде під час роботи застосунку», not
+   «питання часу виконання».
+7. **Where and where to:** «де вказати», «в записі»; «куди надіслати», «до запису».
 
 VESUM has no «под», «нода», «деплоймент», «рантайм», «лог», «порта», «файла» or «хоста». It also
 has no «мікросервіс», but there is no other word for it, and both this site and the Ukrainian
