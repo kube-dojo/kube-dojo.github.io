@@ -145,7 +145,7 @@ The form in brackets is the genitive, given where people often get it wrong.
 | tracing • | трасування | трейсинг |
 | traffic | трафік (трафіку) | |
 | troubleshoot, diagnose | шукати причину збою, діагностувати | |
-| upload | файли, які надсилають клієнти | завантаження |
+| upload (files; to upload) | файли, які надсилають клієнти; надсилати файл | завантаження |
 | virtual machine | віртуальна машина | віртуалка |
 | volume | том (тому) | |
 | workload | робоче навантаження | ворклоад |
