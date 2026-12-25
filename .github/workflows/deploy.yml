@@ -51,7 +51,7 @@ jobs:
       - name: Save the rendered lessons
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: node_modules/.astro
+          path: node_modules/.astro/data-store
           key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
 
       - name: Upload artifact
