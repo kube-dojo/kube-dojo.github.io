@@ -249,9 +249,11 @@ const nav = isUk
   .kd-header-standalone .kd-nav { flex-shrink: 1000000; }
   .kd-header-standalone .kd-logo { flex-wrap: wrap; overflow: hidden; height: 1.75rem; min-width: 1.75rem; }
   /* On a narrow lesson page Menu ran under Starlight's button for the page list (#4956). That list holds
-     the theme select too, so the bar leaves it out. */
+     the theme select too, so the bar leaves it out. A wide font still needs the bar's own side padding;
+     Starlight's header around it has padding already. */
   @media (max-width: 22.5rem) {
     :global([data-has-sidebar]) .kd-header-shell:not(.kd-header-standalone) .kd-theme { display: none; }
+    :global([data-has-sidebar]) .kd-header-shell:not(.kd-header-standalone) .kd-topbar { padding-inline: 0; }
   }
   /* A 320 px window with a scroll bar leaves the bar about 305 px. A wide font needs more than that and
      moved the page sideways (#4951), so the link and Menu give up side padding. No phone is this narrow. */
