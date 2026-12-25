@@ -1,15 +1,16 @@
 name: Lab proofs on kind
 
-# On-demand lab proofs on hosted runners. Four parallel shard jobs each install
+# On-demand lab proofs on hosted runners. Ten parallel shard jobs each install
 # the pinned kind and kubectl, then run:
 # - shard 1 only: the CKA Module 5.1 pilot (scripts/labs/cka-5.1-methodology.sh),
 #   which checks the module's stated results step by step;
 # - their share of the proofs under scripts/labs/proofs/ through the shared
 #   harness scripts/labs/lab_proof.py, which runs each required block statement
 #   by statement in one shell and fails on any failed statement. The list is
-#   the positive harness fixture (a control) followed by the proofs in name
-#   order; shard i of N takes entries i, i+N, i+2N, ... so every proof runs in
-#   exactly one shard.
+#   the positive harness fixture (a control) and the proofs.
+#   scripts/labs/shard_proofs.py shares it out by measured time, so that every
+#   proof runs in exactly one shard and the shards end at about the same time.
+#   More shards would not help: the longest proof alone takes over 10 minutes.
 # Each shard uploads its own lab-run-v1-<attempt>-<job id>-<manifest digest>
 # artifact, so every proof record binds the job that ran it. A control run
 # starts a single shard.
@@ -103,7 +104,7 @@ jobs:
       # Every shard reports its own proofs even when another shard fails.
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.select.outputs.shards || ((inputs.control || 'none') == 'none' && '[1, 2, 3, 4]' || '[1]')) }}
+        shard: ${{ fromJSON(needs.select.outputs.shards || ((inputs.control || 'none') == 'none' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]')) }}
     # 13 minutes for CKA 5.1, 40 for the harness proofs, the rest for setup:
     # 13 + 40 + 2 = 55.
     timeout-minutes: 55
@@ -132,6 +133,13 @@ jobs:
           # checkout so a receipt can bind it without a synthetic merge ref.
           ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          # The lab scripts, the pages they bind to and the version pins; the
+          # rest of the repository is most of the checkout time.
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs
+            docs/pins
 
       - name: Set up Python
         # The project's interpreter (.python-version), as in python-tests.yml,
@@ -146,9 +154,10 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/labs/cka-5.1-methodology.sh --check-only "$RUNNER_TEMP/lab-check"
-          for proof in scripts/labs/proofs/*.json scripts/labs/fixtures/*.json; do
-            python3 -I scripts/labs/lab_proof.py check "$proof"
-          done
+          # Four at a time. Every file is checked, also after a failure, and any
+          # failure makes xargs, and with it this step, fail.
+          printf '%s\0' scripts/labs/proofs/*.json scripts/labs/fixtures/*.json |
+            xargs -0 -n 1 -P 4 python3 -I scripts/labs/lab_proof.py check
 
       - name: Remove htop and tree before the lab proofs
         # The hosted image ships htop and tree. The ZTT 0.9 proof installs both
@@ -212,13 +221,13 @@ jobs:
         id: proofs
         # Also after a failed CKA 5.1 run, but never without the pinned tools.
         if: ${{ !cancelled() && steps.install.outcome == 'success' && env.CONTROL != 'task4-selector-typo' }}
-        # On main push 51167727339 the step took 17.8, 28.4, 9.0 and 25.2
-        # minutes in the four shards (the CKNE 3.3 mock alone 10.9), so 30 left
-        # a slow runner almost no room. 40 leaves room for runner variance and
-        # the next proofs.
+        # Each shard of a full run has about 10 minutes of proofs; the longest
+        # proof, the CKNE 3.3 mock, takes 11. 40 leaves room for runner variance
+        # and for proofs that have no measured time yet.
         timeout-minutes: 40
         env:
           PROOF_JOB_ID: ${{ steps.proof-context.outputs.job-id }}
+          WITH_PILOT: ${{ needs.select.outputs.pilot != 'false' && env.CONTROL == 'none' }}
         run: |
           set -euo pipefail
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
@@ -235,13 +244,11 @@ jobs:
               all=("scripts/labs/fixtures/${CONTROL#harness-}.json") ;;
             *) echo "::error::unknown control '$CONTROL'"; exit 2 ;;
           esac
-          [[ $SHARD =~ ^[1-9][0-9]*$ && $SHARDS =~ ^[1-9][0-9]*$ && $SHARD -le $SHARDS ]] || {
-            echo "::error::invalid shard '$SHARD' of '$SHARDS'"; exit 2; }
-          proofs=()
-          for i in "${!all[@]}"; do
-            if (( i % SHARDS == SHARD - 1 )); then proofs+=("${all[i]}"); fi
-          done
-          (( ${#proofs[@]} > 0 )) || { echo "::error::shard $SHARD of $SHARDS has no proofs"; exit 2; }
+          pilot=()
+          if [[ $WITH_PILOT == true ]]; then pilot=(--pilot); fi
+          # Fails for an invalid shard number and for a shard without proofs.
+          own=$(python3 -I scripts/labs/shard_proofs.py --shard "$SHARD" --shards "$SHARDS" "${pilot[@]}" "${all[@]}")
+          mapfile -t proofs <<< "$own"
           echo "Shard $SHARD of $SHARDS runs ${#proofs[@]} of ${#all[@]}: ${proofs[*]}"
           # The fixtures are controls, not labs: a job that runs only those
           # proves no lab, uploads no record and says so in the run record.

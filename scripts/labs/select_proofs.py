@@ -24,7 +24,7 @@ PILOT = {
     "scripts/labs/cka-5.1-methodology.sh",
     "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
 }
-MAX_SHARDS = 4
+MAX_SHARDS = 10
 
 
 class SelectAll(Exception):
@@ -78,7 +78,7 @@ def main() -> int:
     except SelectAll as why:
         lines = ["**Every lab proof and the CKA 5.1 pilot**", "", f"Reason: {why}."]
     else:
-        # One job per changed proof, up to the four jobs of a full run.
+        # One job per changed proof, up to the ten jobs of a full run.
         shards = list(range(1, min(MAX_SHARDS, max(1, len(proofs))) + 1))
         outputs = (
             f"proofs={json.dumps([CONTROL, *proofs])}\nshards={json.dumps(shards)}\npilot={json.dumps(pilot)}\n"

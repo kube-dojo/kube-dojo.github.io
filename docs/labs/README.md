@@ -4,11 +4,12 @@
 GitHub-hosted runner with the pinned kind `v0.33.0` and kubectl `v1.37.3`. It
 is not a required check. It runs when you start it from the Actions tab and
 when a pull request or a push to `main` changes the workflow or
-`scripts/labs/`. Four parallel jobs, **Lab proofs on kind (shard 1 of 4)**
-to **(shard 4 of 4)**, share the proofs. The list is the positive harness
-fixture followed by the proof files in name order, and shard *i* of *N* takes
-entries *i*, *i + N*, *i + 2N* and so on, so every proof runs in exactly one
-shard. The log of each shard names the proofs it ran. Each shard uploads its
+`scripts/labs/`. Ten parallel jobs, **Lab proofs on kind (shard 1 of 10)**
+to **(shard 10 of 10)**, share the positive harness fixture and the proof
+files. `scripts/labs/shard_proofs.py` shares them out by measured time, so
+every proof runs in exactly one shard and the shards end at about the same
+time. A new proof needs no entry there. The log of each shard names the
+proofs it ran. Each shard uploads its
 own `lab-run-v1-<attempt>-<job id>-<manifest digest>` artifact holding the
 records of the proofs it ran; a page's lab record is in the artifact of the
 shard that ran its proof. A run started with a control runs one shard. A pull
@@ -38,7 +39,7 @@ It compares the pull request's head with its merge base on `main`:
 
 | The pull request changed | The run executes |
 | --- | --- |
-| Proof files in `scripts/labs/proofs/` | Those proofs and the positive harness fixture, one job per proof, at most four |
+| Proof files in `scripts/labs/proofs/` | Those proofs and the positive harness fixture, one job per proof, at most ten |
 | The CKA 5.1 script or page | Also the CKA 5.1 pilot |
 | The workflow, the harness, a fixture or any other file in `scripts/labs/` | Every proof and the pilot |
 | Something the job could not determine | Every proof and the pilot |
