@@ -55,6 +55,7 @@ from scripts.quality.source_acceptance import (
     author_class,
     bind_page,
     bind_source_acceptance,
+    canonical_digest,
     check_mixed_round,
     family,
     guidance_bindings,
@@ -670,11 +671,22 @@ def _check_lab_proofs(root: Path, lab: dict) -> None:
 
 
 def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None,
-         parent_seed: Path | None = None, *, dispositions: Path | None = None) -> dict:
+         parent_seed: Path | None = None, *, dispositions: Path | None = None,
+         accepted_base_ref: str | None = None, allowed_lines: list[str] | tuple = ()) -> dict:
     raw, blob = committed_page(root, page)
+    require((accepted_base_ref is None) == (not allowed_lines),
+            "--accepted-base and --allowed-lines must be supplied together")
+    base = None
+    allowed_ranges = None
+    if accepted_base_ref is not None:
+        base = accepted_base(root, page, accepted_base_ref)
+        if parent_seed is not None:
+            require(parent_seed.read_bytes() == base["seed_raw"], "prior seed differs from the accepted base seed")
+        allowed_ranges = parse_allowed_lines(list(allowed_lines), len(base["page_raw"].decode("utf-8").splitlines()))
+        check_correction_diff(base["page_raw"], raw, allowed_ranges)
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
-    claims, sources = [], {}
+    claims, sources, captured_sources, kept_sources = [], {}, {}, {}
     lab_runs, lab_archives = {}, {}
     api = cache(lab_api)
     policy = any(author_class(proposal) == GUIDANCE_CLASS for proposal in proposals["claims"])
@@ -694,12 +706,17 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
             require_lab(scope in LAB_SCOPES and declared == FACTUAL_CLASS,
                         "scope_mismatch", "lab_run needs a factual stdout, stderr or state claim")
         refs = []
+        valid_candidates = ({"path"}, {"capture"}, {"lab_run"}, {"kept"}) if base is not None else ({"path"}, {"capture"}, {"lab_run"})
         for candidate in proposal["candidate_sources"]:
-            require(isinstance(candidate, dict) and set(candidate) in ({"path"}, {"capture"}, {"lab_run"}),
-                    "candidate must contain exactly path, capture or lab_run")
+            require(isinstance(candidate, dict) and set(candidate) in valid_candidates,
+                    "candidate must contain exactly path, capture or lab_run"
+                    + (" (or kept with --accepted-base)" if base is not None else ""))
             if "lab_run" in candidate:
                 require_lab(kind == "lab_run", "scope_mismatch", "lab_run candidate needs a lab_run claim")
                 source = _lab_candidate(candidate["lab_run"], scope, lab_runs, lab_archives, api)
+                key = source["retrieval_uri"]
+                require(key not in sources or sources[key] == source, "conflicting source snapshots")
+                sources[key] = source
             elif "path" in candidate:
                 require(kind in {"internal", "mixed"}, "source kind mismatch")
                 path = repo_path(candidate["path"])
@@ -710,6 +727,20 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
                 if policy:
                     # The acceptance guard replays archived page and seed bytes without Git objects.
                     source["text"] = source_raw.decode()
+                key = source["retrieval_uri"]
+                require(key not in sources or sources[key] == source, "conflicting source snapshots")
+                sources[key] = source
+            elif "kept" in candidate:
+                require(kind in {"external", "mixed"}, "source kind mismatch")
+                uri = candidate["kept"]
+                require(isinstance(uri, str) and uri.startswith("https://") and uri in base["seed"]["sources"],
+                        f"kept source {uri!r} is not an external source in the accepted base seed")
+                source = base["seed"]["sources"][uri]
+                validate_compact_source(source)
+                key = source["retrieval_uri"]
+                require(key == uri, "source reference mismatch")
+                require(key not in kept_sources or kept_sources[key] == source, "conflicting source snapshots")
+                kept_sources[key] = source
             else:
                 require(kind in {"external", "mixed"}, "source kind mismatch")
                 require(captures_dir is not None, "external sources require --captures-dir outside the committed seed")
@@ -723,9 +754,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
                     require(compact_source(read_json(retained)) == source, "conflicting retained capture")
                 else:
                     write_json(retained, captured)
-            key = source["retrieval_uri"]
-            require(key not in sources or sources[key] == source, "conflicting source snapshots")
-            sources[key] = source
+                key = source["retrieval_uri"]
+                require(key not in captured_sources or captured_sources[key] == source, "conflicting source snapshots")
+                captured_sources[key] = source
             refs.append(key)
         require(bool(refs) or (declared == GUIDANCE_CLASS and not proposal["premises"]), "claim has no candidate sources")
         if proposal["kind"] == "mixed":
@@ -741,7 +772,13 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         claims.append(claim)
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(ids) == len(set(ids)), "empty or duplicate claim ids")
-    sources = redact_sources(sources)
+    redacted_captured = redact_sources(captured_sources)
+    for key, source in kept_sources.items():
+        require(key not in redacted_captured or redacted_captured[key] == source, "conflicting source snapshots")
+        sources[key] = source
+    for key, source in redacted_captured.items():
+        require(key not in sources or sources[key] == source, "conflicting source snapshots")
+        sources[key] = source
     result = {
         "schema_version": 2, "module_path": page,
         "module_key": page.removeprefix("src/content/docs/").rsplit(".", 1)[0],
@@ -760,7 +797,12 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         verify_lab_runs(root, result, api)
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
-    if parent_seed is not None:
+    if base is not None:
+        result["parent"] = {"seed_digest": base["seed_digest"], "page_digest": base["page_digest"]}
+        if "guidance_policy" in base["seed"]:
+            result["parent_guidance_policy"] = base["seed"]["guidance_policy"]
+        result["correction"] = {"allowed_lines": allowed_ranges}
+    elif parent_seed is not None:
         parent_raw = parent_seed.read_bytes()
         parent = json.loads(parent_raw)
         require(isinstance(parent, dict) and parent.get("module_path") == page, "parent inventory belongs to another page")
@@ -857,16 +899,27 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
 
 def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
            prior_verdicts: Path | None = None, requested: list[str] | tuple = (), full_census: bool = False,
-           check_coverage: bool = True) -> dict:
+           check_coverage: bool = True, *, accepted_base_ref: str | None = None) -> dict:
     """Build the verifier packet; a seed with a parent inventory also gets its fix-round lineage.
 
     The candidate-coverage check refuses the packet before any verifier batch is spent; receipt
     rebuilds without it, so a packet built before the check stays receivable.
     """
     current, data, raw = _inventory(root, seed_path)
-    if "parent" not in data:
+    if "correction" in data:
+        require(accepted_base_ref is not None,
+                "correction seed requires --accepted-base so lineage binds to the accepted base receipt")
+        require("parent" in data, "correction seed must declare its parent inventory")
+        _attach_correction_lineage(
+            root, current, data, raw, accepted_base_ref,
+            prior_seed=prior_seed, prior_verdicts=prior_verdicts,
+            requested=requested, full_census=full_census,
+        )
+    elif "parent" not in data:
+        require(accepted_base_ref is None, "--accepted-base requires a correction seed")
         require(prior_seed is None and prior_verdicts is None and not requested and not full_census, "prior inputs require a seed created with --parent-seed")
     else:
+        require(accepted_base_ref is None, "--accepted-base requires a correction seed")
         require(prior_seed is not None and prior_verdicts is not None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
@@ -1348,16 +1401,321 @@ def _open_flips(record: dict, rows: dict) -> list[str]:
     )
 
 
-def committed_review(root: Path, path: Path) -> bytes:
+def parse_allowed_lines(specs: object, line_count: int) -> list[dict[str, int]]:
+    """Parse 1-based line numbers or inclusive ranges into sorted, non-overlapping spans."""
+    require(type(line_count) is int and line_count > 0, "accepted page is empty")
+    raw_ranges: list[tuple[int, int]] = []
+    if isinstance(specs, (list, tuple)) and specs and all(isinstance(item, dict) for item in specs):
+        for item in specs:
+            require(set(item) == {"line_start", "line_end"}
+                    and type(item["line_start"]) is int and type(item["line_end"]) is int,
+                    "allowed_lines entries must have integer line_start and line_end")
+            raw_ranges.append((item["line_start"], item["line_end"]))
+    elif isinstance(specs, (list, tuple)) and all(isinstance(item, str) for item in specs):
+        tokens = [part.strip() for item in specs for part in item.split(",") if part.strip()]
+        for token in tokens:
+            match = re.fullmatch(r"([1-9][0-9]*)(?:-([1-9][0-9]*))?", token)
+            require(match is not None, f"invalid --allowed-lines range {token!r}; use N or START-END")
+            start = int(match[1])
+            end = int(match[2]) if match[2] is not None else start
+            raw_ranges.append((start, end))
+    else:
+        raise ValueError("allowed_lines must be a non-empty list of 1-based line ranges")
+    require(bool(raw_ranges), "small correction requires at least one --allowed-lines range")
+    merged: list[list[int]] = []
+    for start, end in sorted(raw_ranges):
+        require(1 <= start <= end <= line_count,
+                f"allowed line range {start}-{end} is outside accepted page lines 1-{line_count}")
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return [{"line_start": start, "line_end": end} for start, end in merged]
+
+
+def _structure_lines(lines: list[str]) -> tuple[set[int], dict[int, tuple[int, str]]]:
+    """Return 1-based frontmatter line numbers and {line_number: (level, heading)} outside code fences."""
+    frontmatter: set[int] = set()
+    headings: dict[int, tuple[int, str]] = {}
+    fence = ""
+    front = bool(lines) and lines[0].strip() == "---"
+    for index, line in enumerate(lines, 1):
+        if front:
+            frontmatter.add(index)
+            if index > 1 and line.strip() == "---":
+                front = False
+        elif fence:
+            if re.fullmatch(rf"\s*{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
+                fence = ""
+        elif match := re.match(r"\s*(`{3,}|~{3,})", line):
+            fence = match.group(1)
+        elif match := re.match(r"(#{1,6})\s", line):
+            headings[index] = (len(match.group(1)), line.strip())
+    return frontmatter, headings
+
+
+def check_correction_diff(old_raw: bytes, new_raw: bytes, allowed_ranges: list[dict[str, int]]) -> None:
+    """Compare candidate against accepted page line by line; refuse any unallowed edit or heading/frontmatter change."""
+    if old_raw == new_raw:
+        raise BatchRefusal("correction_scope_exceeded",
+                           "page is unchanged from the accepted base; nothing to correct", retryable=False)
+    old_text = old_raw.decode("utf-8")
+    new_text = new_raw.decode("utf-8")
+    old_lines = old_text.splitlines(keepends=True)
+    new_lines = new_text.splitlines(keepends=True)
+    old_front, old_headings = _structure_lines(old_text.splitlines())
+    new_front, new_headings = _structure_lines(new_text.splitlines())
+    allowed = {n for span in allowed_ranges for n in range(span["line_start"], span["line_end"] + 1)}
+    for tag, i1, i2, j1, j2 in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        if tag in ("replace", "delete"):
+            for old_n in range(i1 + 1, i2 + 1):
+                if old_n in old_headings:
+                    raise BatchRefusal("correction_scope_exceeded",
+                                       f"line {old_n} changes a heading; small correction refused, use the full check",
+                                       retryable=False)
+                if old_n in old_front:
+                    raise BatchRefusal("correction_scope_exceeded",
+                                       f"line {old_n} changes frontmatter; small correction refused, use the full check",
+                                       retryable=False)
+                if old_n not in allowed:
+                    raise BatchRefusal("correction_scope_exceeded",
+                                       f"line {old_n} differs outside allowed lines; small correction refused, use the full check",
+                                       retryable=False)
+        else:
+            if not any(span["line_start"] <= i1 and i1 + 1 <= span["line_end"] for span in allowed_ranges):
+                line_ref = j1 + 1 if i1 == len(old_lines) else i1 + 1
+                raise BatchRefusal("correction_scope_exceeded",
+                                   f"line {line_ref} has an insertion outside allowed lines; small correction refused, use the full check",
+                                   retryable=False)
+        for new_n in range(j1 + 1, j2 + 1):
+            if new_n in new_headings:
+                raise BatchRefusal("correction_scope_exceeded",
+                                   f"line {new_n} adds or changes a heading; small correction refused, use the full check",
+                                   retryable=False)
+            if new_n in new_front:
+                raise BatchRefusal("correction_scope_exceeded",
+                                   f"line {new_n} adds or changes frontmatter; small correction refused, use the full check",
+                                   retryable=False)
+    old_seq = sorted(old_headings.items())
+    new_seq = sorted(new_headings.items())
+    if [h for _, h in old_seq] != [h for _, h in new_seq]:
+        bad_line = next((n for (_, oh), (n, nh) in zip(old_seq, new_seq) if oh != nh),
+                        old_seq[len(new_seq)][0] if len(old_seq) > len(new_seq) else new_seq[len(old_seq)][0])
+        raise BatchRefusal("correction_scope_exceeded",
+                           f"line {bad_line} alters the page heading structure; small correction refused, use the full check",
+                           retryable=False)
+
+
+def _ledger_row(ledger: object, relative: str) -> dict:
+    require(isinstance(ledger, dict), "live ledger must be a JSON object")
+    entries = ledger.get("pages")
+    rows = ([entries[relative]] if isinstance(entries, dict) and relative in entries
+            else [row for row in entries if isinstance(row, dict) and row.get("path") == relative]
+            if isinstance(entries, list) else [])
+    require(len(rows) == 1, "live ledger needs exactly one page row")
+    return rows[0]
+
+
+def accepted_base(root: Path, page: str, base_ref: str) -> dict:
+    """Read and verify the accepted page, canonical seed and receipt strictly from base_ref (never HEAD)."""
+    page = repo_path(page)
+    require(page.startswith(DOCS_PREFIX) and Path(page).suffix in {".md", ".mdx"}, "expected a curriculum page")
+    require(isinstance(base_ref, str) and bool(base_ref.strip()), "accepted base revision is required")
+    try:
+        base_commit = git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}").decode().strip()
+        head_commit = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"cannot resolve accepted base revision {base_ref!r}") from exc
+    require(base_commit != head_commit, "accepted base revision must not be HEAD")
+    relative = page.removeprefix(DOCS_PREFIX)
+    seed_rel = f"docs/citation-seeds/{Path(relative).with_suffix('').as_posix().replace('/', '-')}.json"
+    try:
+        page_blob = git(root, "rev-parse", f"{base_commit}:{page}").decode().strip()
+        page_raw = git(root, "cat-file", "blob", page_blob)
+        seed_raw = git(root, "cat-file", "blob", f"{base_commit}:{seed_rel}")
+        ledger_raw = git(root, "cat-file", "blob", f"{base_commit}:docs/content-upgrade/page-reviews.json")
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"accepted base {base_commit[:12]} is missing the page, canonical seed or ledger") from exc
+    base_seed = json.loads(seed_raw)
+    require(isinstance(base_seed, dict) and base_seed.get("module_path") == page,
+            "accepted base seed does not match page")
+    page_digest = digest(page_raw)
+    seed_digest = digest(seed_raw)
+    require("sha256:" + str(base_seed.get("page_sha256", "")) == page_digest
+            and base_seed.get("page_blob") == page_blob,
+            "accepted base seed does not match base page")
+    ledger = json.loads(ledger_raw)
+    row = _ledger_row(ledger, relative)
+    base_receipt = row.get("source_acceptance")
+    evaluation = bind_source_acceptance(base_receipt, page_bytes=page_raw, seed_bytes=seed_raw)
+    require(evaluation["accepted"],
+            f"base revision {base_commit[:12]} has no accepted source receipt for {page}: {', '.join(evaluation['reasons'])}")
+    _provenance(base_receipt, base_seed["claims"])
+    return {
+        "commit": base_commit,
+        "page_blob": page_blob,
+        "page_raw": page_raw,
+        "page_digest": page_digest,
+        "seed_raw": seed_raw,
+        "seed_digest": seed_digest,
+        "seed": base_seed,
+        "receipt": base_receipt,
+        "receipt_digest": canonical_digest(base_receipt),
+    }
+
+
+def _verdicts_match_base_receipt(verdicts: dict, base_receipt: dict) -> bool:
+    """Confirm a committed prior verdict set matches the accepted base receipt."""
+    if any(verdicts.get(k) != base_receipt.get(k)
+           for k in ("page_digest", "seed_digest", "claims", "run", "guidance_policy")):
+        return False
+    if is_mixed_round(base_receipt):
+        if not is_mixed_round(verdicts) or "verifier" in verdicts:
+            return False
+    elif verdicts.get("verifier") != base_receipt.get("verifier"):
+        return False
+    v_lin, b_lin = verdicts.get("lineage"), base_receipt.get("lineage")
+    if (v_lin is None) != (b_lin is None):
+        return False
+    return b_lin is None or (
+        {k: v for k, v in b_lin.items() if k != "guidance"}
+        == {k: v for k, v in v_lin.items() if k != "guidance"}
+    )
+
+
+def _receipt_as_verdicts(base_receipt: dict) -> tuple[bytes, dict]:
+    """Derive a prior-verdicts view directly from a verified accepted base receipt."""
+    verdicts = {
+        "schema": VERIFIER_SCHEMA,
+        "page_digest": base_receipt["page_digest"],
+        "seed_digest": base_receipt["seed_digest"],
+        "coverage_complete": True,
+        "omissions": [],
+        "run": base_receipt["run"],
+        "claims": base_receipt["claims"],
+        **({"verifier": base_receipt["verifier"]} if "verifier" in base_receipt else {}),
+        **({"guidance_policy": base_receipt["guidance_policy"]} if "guidance_policy" in base_receipt else {}),
+        **({"lineage": {k: v for k, v in base_receipt["lineage"].items() if k != "guidance"}}
+           if "lineage" in base_receipt else {}),
+    }
+    raw = json.dumps(base_receipt, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    return raw, verdicts
+
+
+def _judgment_uris(row: dict) -> set[str]:
+    uris: set[str] = set()
+    for block in (row.get("source"), *(row.get("additional_sources") or [])):
+        if isinstance(block, dict) and isinstance(block.get("retrieval_uri"), str):
+            uris.add(block["retrieval_uri"])
+    for premise in row.get("premises") or []:
+        if isinstance(premise, dict):
+            uris.update(_judgment_uris(premise))
+    return uris
+
+
+def correction_sources(
+    current: dict, base_seed: dict, judgments: list | None = None,
+) -> tuple[dict[str, dict], dict[str, dict]]:
+    """Partition current sources into kept (carried-only, unchanged from base) and reread.
+
+    Every source in the candidate seed must be cited by at least one current claim, and every
+    reference across all current claims (and judgments, when supplied) is counted.
+    """
+    lin = current["lineage"]
+    carried_ids = {proof["claim_id"] for proof in lin["carried"]}
+    reverified_ids = {entry["claim_id"] for entry in lin["reverified"]}
+    claims_by_id = {claim["claim_id"]: claim for claim in current["claims"]}
+    require(carried_ids.isdisjoint(reverified_ids) and (carried_ids | reverified_ids) == set(claims_by_id),
+            "lineage carried and reverified claims do not partition the current claims")
+    carried_refs: set[str] = set()
+    reverified_refs: set[str] = set()
+    for cid, claim in claims_by_id.items():
+        refs = set(claim["candidate_source_refs"])
+        if cid in carried_ids:
+            carried_refs.update(refs)
+        else:
+            reverified_refs.update(refs)
+    if judgments is not None:
+        for row in judgments:
+            if not isinstance(row, dict):
+                continue
+            cid = row.get("claim_id")
+            uris = _judgment_uris(row)
+            if cid in reverified_ids:
+                reverified_refs.update(uris)
+            elif cid in carried_ids:
+                carried_refs.update(uris)
+    all_referenced = carried_refs | reverified_refs
+    unused = sorted(set(current["sources"]) - all_referenced)
+    require(not unused, f"unused sources not cited by any current claim: {unused}")
+    base_sources = base_seed.get("sources", {})
+    kept: dict[str, dict] = {}
+    reread: dict[str, dict] = {}
+    for uri, source in current["sources"].items():
+        if uri in carried_refs and uri not in reverified_refs:
+            if uri.startswith("https://"):
+                require(base_sources.get(uri) == source,
+                        f"kept source {uri} differs from the accepted base seed")
+                kept[uri] = source
+            else:
+                prior_src = base_sources.get(uri)
+                if prior_src == source or (
+                    isinstance(prior_src, dict)
+                    and prior_src.get("snapshot_digest") == source.get("snapshot_digest")
+                    and prior_src.get("path") == source.get("path")
+                ):
+                    kept[uri] = source
+                else:
+                    reread[uri] = source
+        else:
+            reread[uri] = source
+    return kept, reread
+
+
+def _attach_correction_lineage(
+    root: Path, current: dict, data: dict, raw: bytes, accepted_base_ref: str, *,
+    prior_seed: Path | None = None, prior_verdicts: Path | None = None,
+    requested=(), full_census: bool = False, judgments: list | None = None,
+) -> tuple[dict, dict[str, dict], dict[str, dict]]:
+    """Verify correction diff and base receipt, rebuild lineage and partition kept/reread sources."""
+    base = accepted_base(root, data["module_path"], accepted_base_ref)
+    correction = data["correction"]
+    require(isinstance(correction, dict) and set(correction) == {"allowed_lines"},
+            "invalid correction record in seed")
+    allowed_ranges = parse_allowed_lines(
+        correction["allowed_lines"], len(base["page_raw"].decode("utf-8").splitlines()),
+    )
+    check_correction_diff(base["page_raw"], raw, allowed_ranges)
+    current["lineage"] = lineage(
+        root, data, raw, prior_seed, prior_verdicts, requested, full_census, base=base,
+    )
+    kept_sources, reread_sources = correction_sources(current, base["seed"], judgments)
+    current["lineage"]["correction"] = {
+        "allowed_lines": allowed_ranges,
+        "base_receipt_digest": base["receipt_digest"],
+        "kept_sources": sorted(kept_sources),
+        "reread_sources": sorted(reread_sources),
+    }
+    return base, kept_sources, reread_sources
+
+
+def committed_review(root: Path, path: Path, *, revision: str = "HEAD") -> bytes:
     path = path.resolve()
     require(path.parent == (root / REVIEW_DIR).resolve() and path.suffix == ".json", "review record must be a JSON file directly under docs/content-upgrade/reviews/")
-    raw = path.read_bytes()
     try:
-        committed = git(root, "cat-file", "blob", f"HEAD:{(REVIEW_DIR / path.name).as_posix()}")
+        committed = git(root, "cat-file", "blob", f"{revision}:{(REVIEW_DIR / path.name).as_posix()}")
     except subprocess.CalledProcessError:
         committed = None
-    require(committed == raw, "review record must be committed unchanged at HEAD")
-    return raw
+    if revision == "HEAD":
+        raw = path.read_bytes()
+        require(committed == raw, "review record must be committed unchanged at HEAD")
+        return raw
+    require(committed is not None, f"review record must be committed at {revision}")
+    if path.exists():
+        require(path.read_bytes() == committed, f"review record differs from {revision}")
+    return committed
 
 
 def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
@@ -1392,41 +1750,90 @@ def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
     return judged
 
 
-def census_families(root: Path, verdicts: dict) -> set[str]:
+def _review_blobs_at(root: Path, revision: str) -> dict[str, bytes]:
+    listing = git(root, "ls-tree", "-z", revision, "--", f"{REVIEW_DIR.as_posix()}/")
+    oids = []
+    for record in filter(None, listing.split(b"\0")):
+        meta, _, name = record.partition(b"\t")
+        _, kind, oid = meta.decode().split()
+        if kind == "blob" and name.decode().endswith(".json"):
+            oids.append(oid)
+    if not oids:
+        return {}
+    out = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        input="".join(f"{oid}\n" for oid in oids).encode(),
+        check=True, capture_output=True, timeout=60,
+    ).stdout
+    blobs, pos = {}, 0
+    for _ in oids:
+        nl = out.index(b"\n", pos)
+        size = int(out[pos:nl].decode().split()[2])
+        start = nl + 1
+        data = out[start:start + size]
+        blobs[digest(data)] = data
+        pos = start + size + 1
+    return blobs
+
+
+def census_families(root: Path, verdicts: dict, *, revision: str = "HEAD") -> set[str]:
     """The families whose omission census covers this set's page; an empty name stands for one no record proves.
 
     Batch 1's verifier takes the census. A changed-text census relies on the parent set's census for the rest of
     the page, so follow the recorded digests back to the last whole-page census.
     """
     families = set()
+    review_blobs: dict[str, bytes] | None = None
     while True:
         by = verdicts["run"]["batches"][0]["verifier"] if is_mixed_round(verdicts) else verdicts["verifier"]
         families.add(family(by["family"]))
         inherited = verdicts.get("lineage") or {}
         if inherited.get("census_scope", "page") == "page":
             return families
-        for path in (root / REVIEW_DIR).glob("*.json"):
-            raw = path.read_bytes()
-            if digest(raw) == inherited.get("prior_verdicts_digest"):
-                verdicts = json.loads(raw)
-                break
+        wanted = inherited.get("prior_verdicts_digest")
+        if revision == "HEAD":
+            for path in (root / REVIEW_DIR).glob("*.json"):
+                raw = path.read_bytes()
+                if digest(raw) == wanted:
+                    verdicts = json.loads(raw)
+                    break
+            else:
+                return families | {""}
         else:
-            return families | {""}
+            if review_blobs is None:
+                review_blobs = _review_blobs_at(root, revision)
+            if wanted in review_blobs:
+                loaded = json.loads(review_blobs[wanted])
+                if not isinstance(loaded, dict):
+                    return families | {""}
+                verdicts = loaded
+            else:
+                return families | {""}
 
 
-def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_verdicts: Path, requested, full_census: bool = False) -> dict:
+def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, prior_verdicts: Path | None,
+            requested, full_census: bool = False, *, base: dict | None = None) -> dict:
     """Select claims to re-verify and prove every carried verdict against the parent inventory."""
     parent = data["parent"]
     require(isinstance(parent, dict) and set(parent) == {"seed_digest", "page_digest"}, "invalid parent inventory record")
-    prior_raw = prior_seed.read_bytes()
-    require(digest(prior_raw) == parent["seed_digest"], "prior seed digest does not match the parent inventory digest")
-    prior = json.loads(prior_raw)
-    require(prior.get("module_path") == data["module_path"], "parent inventory belongs to another page")
-    try:
-        prior_page = git(root, "cat-file", "blob", prior["page_blob"])
-    except subprocess.CalledProcessError as exc:
-        raise ValueError("parent page object is missing from this repository; fetch the commit that holds it") from exc
-    require(digest(prior_page) == "sha256:" + prior["page_sha256"] == parent["page_digest"], "parent page digest mismatch")
+    if base is not None:
+        prior_raw = base["seed_raw"]
+        if prior_seed is not None:
+            require(prior_seed.read_bytes() == prior_raw, "prior seed differs from the accepted base seed")
+        require(digest(prior_raw) == parent["seed_digest"], "prior seed digest does not match the parent inventory digest")
+        prior = base["seed"]
+        prior_page = base["page_raw"]
+        require(digest(prior_page) == "sha256:" + prior["page_sha256"] == parent["page_digest"], "parent page digest mismatch")
+    else:
+        prior_raw = prior_seed.read_bytes()
+        require(digest(prior_raw) == parent["seed_digest"], "prior seed digest does not match the parent inventory digest")
+        prior = json.loads(prior_raw)
+        require(prior.get("module_path") == data["module_path"], "parent inventory belongs to another page")
+        try:
+            prior_page = git(root, "cat-file", "blob", prior["page_blob"])
+        except subprocess.CalledProcessError as exc:
+            raise ValueError("parent page object is missing from this repository; fetch the commit that holds it") from exc
+        require(digest(prior_page) == "sha256:" + prior["page_sha256"] == parent["page_digest"], "parent page digest mismatch")
     now, before = claim_bindings(data, page_raw), claim_bindings(prior, prior_page)
     requested = sorted(requested) if isinstance(requested, (list, tuple)) else None
     require(requested is not None and len(set(requested)) == len(requested) and all(cid in now for cid in requested), "re-verification request names an unknown or duplicate claim")
@@ -1449,8 +1856,20 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
         "prior_verdicts_digest": None, "census_scope": "page", "changed_ranges": ranges,
         "removed_claim_ids": removed, "requested": requested, "reverified": [], "carried": [], "prior_rows": {},
     }
-    verdicts_raw = committed_review(root, prior_verdicts)
-    verdicts = json.loads(verdicts_raw)
+    if base is not None:
+        if prior_verdicts is not None:
+            verdicts_raw = committed_review(root, prior_verdicts, revision=base["commit"])
+            verdicts = json.loads(verdicts_raw)
+            require(isinstance(verdicts, dict), "prior verdict set must be a JSON object")
+            require(_verdicts_match_base_receipt(verdicts, base["receipt"]),
+                    "prior verdict set does not match the accepted base receipt")
+        else:
+            verdicts_raw, verdicts = _receipt_as_verdicts(base["receipt"])
+        census_revision = base["commit"]
+    else:
+        verdicts_raw = committed_review(root, prior_verdicts)
+        verdicts = json.loads(verdicts_raw)
+        census_revision = "HEAD"
     require(verdicts.get("schema") == VERIFIER_SCHEMA and verdicts.get("seed_digest") == parent["seed_digest"]
             and verdicts.get("page_digest") == parent["page_digest"], "prior verdict set is not bound to the parent inventory")
     old_policy, new_policy = prior.get("guidance_policy"), data.get("guidance_policy")
@@ -1466,7 +1885,7 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
     else:
         require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
     author = family(data["author"]["family"])
-    censused = not census_families(root, verdicts) & {author, ""}
+    censused = not census_families(root, verdicts, revision=census_revision) & {author, ""}
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
     require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before), "prior verdict set does not cover the parent inventory")
     prior_adjudications = set()
@@ -1912,12 +2331,13 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
     return merged
 
 
-def check_lineage(current: dict, verdicts: dict) -> dict:
+def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: bool = False) -> dict:
     """Recheck every rebind proof and refuse unadjudicated flips at an unchanged claim digest."""
     lineage, recorded = current["lineage"], verdicts.get("lineage")
     require(isinstance(recorded, dict) and isinstance(recorded.get("adjudications"), list), "fix-round verdicts lack their lineage record")
     expected = {key: value for key, value in lineage.items() if key != "prior_rows"}
-    require({key: value for key, value in recorded.items() if key != "adjudications"} == expected,
+    ignored = {"adjudications", *(("guidance",) if allow_guidance_bindings else ())}
+    require({key: value for key, value in recorded.items() if key not in ignored} == expected,
             "carry proofs or re-verification set differ from the rebuilt lineage")
     rows = {row.get("claim_id"): row for row in verdicts["claims"] if isinstance(row, dict)}
     for proof in lineage["carried"]:
@@ -2008,12 +2428,17 @@ def verify_retained(sources: dict, captures_dir: Path | None) -> None:
 
 
 def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None,
-            prior_seed: Path | None = None, prior_verdicts: Path | None = None, *, editorial: dict | None = None) -> dict:
+            prior_seed: Path | None = None, prior_verdicts: Path | None = None, *, editorial: dict | None = None,
+            accepted_base_ref: str | None = None, requested: list[str] | tuple = ()) -> dict:
     packet_raw = packet_path.read_bytes()
     recorded_packet = json.loads(packet_raw)
     packet_lineage = recorded_packet.get("lineage", {}) if isinstance(recorded_packet, dict) else {}
-    current = packet(root, seed_path, prior_seed, prior_verdicts, packet_lineage.get("requested", []),
-                     packet_lineage.get("census_scope") == "page", check_coverage=False)
+    packet_requested = packet_lineage.get("requested", [])
+    require(isinstance(packet_requested, list), "packet lineage requested must be a list")
+    effective_requested = sorted(set(packet_requested) | set(requested)) if requested else packet_requested
+    current = packet(root, seed_path, prior_seed, prior_verdicts, effective_requested,
+                     packet_lineage.get("census_scope") == "page", check_coverage=False,
+                     accepted_base_ref=accepted_base_ref)
     require(recorded_packet == current, "verifier packet is stale")
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
     for field in ("page_digest", "seed_digest"):
@@ -2037,7 +2462,12 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     validate_judgments(current, judgments)
     bindings = guidance_bindings(current, judgments, editorial, page_digest=current["page_digest"],
                                  page_text=current["page_text"])
-    verify_retained(current["sources"], captures_dir)
+    if "correction" in current.get("lineage", {}):
+        base = accepted_base(root, current["page"], accepted_base_ref)
+        _, reread_sources = correction_sources(current, base["seed"], judgments)
+        verify_retained(reread_sources, captures_dir)
+    else:
+        verify_retained(current["sources"], captures_dir)
     result = {
         "schema": SCHEMA, "schema_version": 1, "disposition": "applicable",
         "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
@@ -2066,20 +2496,68 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     return result
 
 
-def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | None = None) -> dict:
+def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | None = None, *,
+          accepted_base_ref: str | None = None, prior_verdicts: Path | None = None,
+          requested: list[str] | tuple = ()) -> dict:
     """Overlay candidate in a temporary copy of live ledger bytes; never edit it.
 
     Redacted source text is accepted only after re-derivation from the retained raw captures.
+    For a small correction of an accepted lesson, rebuild the lineage independently from the
+    accepted base revision and verify only the sources of re-verified claims against captures_dir.
     """
     seed_raw = seed_path.read_bytes()
     current, data, raw = _inventory(root, seed_path)
     if "line_dispositions" in data:
         require_line_coverage(root, data, raw)
-    redacted = any("redactions" in source for source in current["sources"].values())
+    candidate_lineage = candidate.get("lineage")
+    is_correction = "correction" in data or (isinstance(candidate_lineage, dict) and "correction" in candidate_lineage)
+    correction_summary = None
+    if is_correction:
+        require(accepted_base_ref is not None,
+                "correction seed or receipt requires --accepted-base so check rebuilds the lineage itself")
+        require("correction" in data and "parent" in data, "correction receipt requires a correction seed")
+        require(isinstance(candidate_lineage, dict) and "correction" in candidate_lineage,
+                "correction seed requires a correction receipt lineage")
+        require(isinstance(candidate.get("claims"), list), "receipt claims must be a list")
+        recorded_requested = candidate_lineage.get("requested")
+        require(isinstance(recorded_requested, list) and all(isinstance(cid, str) for cid in recorded_requested),
+                "correction receipt lineage has invalid requested list")
+        effective_requested = sorted(set(recorded_requested) | set(requested))
+        full_census = candidate_lineage.get("census_scope") == "page"
+        _, kept_sources, reread_sources = _attach_correction_lineage(
+            root, current, data, raw, accepted_base_ref,
+            prior_verdicts=prior_verdicts, requested=effective_requested,
+            full_census=full_census, judgments=candidate["claims"],
+        )
+        check_lineage(current, candidate, allow_guidance_bindings=True)
+        run_block = candidate.get("run")
+        if not is_mixed_round(candidate) and isinstance(run_block, dict) and "batches" in run_block:
+            batches = run_block["batches"]
+            require(isinstance(batches, list) and bool(batches), "run.batches must be a non-empty list")
+            if any(isinstance(entry, dict) and "claim_ids" in entry for entry in batches):
+                require(all(isinstance(entry, dict) and isinstance(entry.get("claim_ids"), list) for entry in batches),
+                        "malformed run.batches entries")
+                plan = [sorted(claim["claim_id"] for claim in batch) for batch in _batch_plan(current)]
+                require([sorted(entry["claim_ids"]) for entry in batches] == plan,
+                        "batches differ from the rebuilt batch plan")
+        retained_scope = reread_sources
+        correction_summary = {
+            "reverified_claims": len(current["lineage"]["reverified"]),
+            "carried_claims": len(current["lineage"]["carried"]),
+            "reread_sources": len(reread_sources),
+            "kept_sources": len(kept_sources),
+            "reread_external_sources": sum(1 for uri in reread_sources if uri.startswith("https://")),
+            "kept_external_sources": sum(1 for uri in kept_sources if uri.startswith("https://")),
+        }
+    else:
+        require(accepted_base_ref is None and prior_verdicts is None and not requested,
+                "--accepted-base, --prior-verdicts and --reverify on check require a correction seed")
+        retained_scope = current["sources"]
+    redacted = any("redactions" in source for source in retained_scope.values())
     require(captures_dir is not None or not redacted,
             "seed has redacted source text; pass --captures-dir so check re-derives the redactions from the retained raw captures")
     if captures_dir is not None:
-        verify_retained(current["sources"], captures_dir)
+        verify_retained(retained_scope, captures_dir)
     validate_judgments(current, candidate["claims"])
     if "lab_runs" in data:
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
@@ -2093,10 +2571,8 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     relative = page.removeprefix("src/content/docs/")
     ledger_raw = (root / "docs/content-upgrade/page-reviews.json").read_bytes()
     ledger = json.loads(ledger_raw)
-    entries = ledger["pages"]
-    rows = [entries[relative]] if isinstance(entries, dict) and relative in entries else [row for row in entries if isinstance(row, dict) and row.get("path") == relative]
-    require(len(rows) == 1, "live ledger needs exactly one page row")
-    rows[0]["source_acceptance"] = candidate
+    row = _ledger_row(ledger, relative)
+    row["source_acceptance"] = candidate
     with tempfile.TemporaryDirectory(prefix="kubedojo-source-check-") as tmp:
         overlay = Path(tmp)
         (overlay / REVIEW_DIR.parent).mkdir(parents=True)
@@ -2110,6 +2586,8 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
         "performed against the retained captures, including redaction re-derivation" if captures_dir is not None
         else "not performed; requires retained capture files and receipt rebuild with --captures-dir"
     )
+    if correction_summary is not None:
+        result["correction"] = correction_summary
     if "lab_runs" in data and result["accepted"]:
         result["lab_run_verification"] = "verified against the GitHub workflow run, attempt, job and retained observation"
     return result
@@ -2131,6 +2609,9 @@ def main(argv: list[str] | None = None) -> int:
     make_seed.add_argument("--captures-dir", type=Path, help="Uncommitted verifier evidence directory for retained raw captures")
     make_seed.add_argument("--parent-seed", type=Path, help="Previous seed of this page; records the parent inventory for a fix round")
     make_seed.add_argument("--dispositions", type=Path, help="Committed line decisions under docs/content-upgrade/reviews/")
+    make_seed.add_argument("--accepted-base", help="Trusted base Git revision holding the accepted lesson, seed and receipt (small correction)")
+    make_seed.add_argument("--allowed-lines", action="append", default=[], metavar="SPEC",
+                           help="1-based line numbers or START-END ranges on the accepted page permitted to differ (repeatable, comma-separated)")
     coverage = commands.add_parser("coverage", help="Print line coverage and missing retained candidates without building a packet")
     coverage.add_argument("--seed", type=Path, required=True)
     for name in ("batch", "merge-batches"):
@@ -2149,11 +2630,12 @@ def main(argv: list[str] | None = None) -> int:
                                         "from its candidates, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--seed", type=Path, required=True)
+        sub.add_argument("--accepted-base", help="Trusted base Git revision holding the accepted lesson, seed and receipt (small correction)")
+        sub.add_argument("--prior-verdicts", type=Path, help="Committed complete verdict set of the parent inventory (fix round or small correction)")
+        sub.add_argument("--reverify", action="append", default=[], metavar="CLAIM_ID", help="Also re-verify this unchanged claim (repeatable); use when a change could affect it")
         if name in ("packet", "receipt"):
             sub.add_argument("--prior-seed", type=Path, help="Parent seed named by --seed's parent inventory (fix round)")
-            sub.add_argument("--prior-verdicts", type=Path, help="Committed complete verdict set of the parent inventory (fix round)")
         if name == "packet":
-            sub.add_argument("--reverify", action="append", default=[], metavar="CLAIM_ID", help="Also re-verify this unchanged claim (repeatable); use when a change could affect it")
             sub.add_argument("--full-census", action="store_true", help="Census the whole page for omissions; use when a change could affect text outside its context")
         if name == "receipt":
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence, required for external sources")
@@ -2181,16 +2663,20 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(read_coverage(root, args.seed)))
             return 0
         if args.command == "check":
-            result = check(root, args.seed, read_json(args.receipt), args.captures_dir)
+            result = check(root, args.seed, read_json(args.receipt), args.captures_dir,
+                           accepted_base_ref=args.accepted_base, prior_verdicts=args.prior_verdicts,
+                           requested=args.reverify)
             print(json.dumps(result))
             return 0 if result["accepted"] else 1
         if args.command == "capture":
             result = capture(args.url)
         elif args.command == "seed":
             result = seed(root, args.page, read_json(args.claims), args.captures_dir, args.parent_seed,
-                          dispositions=args.dispositions)
+                          dispositions=args.dispositions, accepted_base_ref=args.accepted_base,
+                          allowed_lines=args.allowed_lines)
         elif args.command == "packet":
-            result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify, args.full_census)
+            result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify, args.full_census,
+                            accepted_base_ref=args.accepted_base)
         elif args.command == "batch":
             result = batch_packet(args.packet, args.parent_task, args.batch, args.adjudicate)
         elif args.command == "merge-batches":
@@ -2209,7 +2695,8 @@ def main(argv: list[str] | None = None) -> int:
                 require_round(not is_mixed_round(verdicts), "mixed_verdicts",
                               "a mixed round needs its --attempt files, so that every batch's origin is proven again")
             editorial = read_json(args.editorial) if args.editorial else None
-            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts, editorial=editorial)
+            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts,
+                             editorial=editorial, accepted_base_ref=args.accepted_base, requested=args.reverify)
         write_json(args.output, result, scan_secrets=args.command == "seed")
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0

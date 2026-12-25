@@ -902,6 +902,31 @@ quoted (section 1); the receipt then refuses that carried verdict with
 `invalid_claim_evidence` naming the claim. Pass `--reverify` for each such
 claim when building the packet.
 
+### Small correction of an accepted lesson
+
+To fix a wrong command or narrow defect in an already accepted lesson without
+re-capturing every unchanged source, pass `--accepted-base <base-ref>` (never
+`HEAD`) and `--allowed-lines <ranges>` to `seed`, and `--accepted-base <base-ref>`
+to `packet`, `receipt` and `check`.
+
+1. **Line comparison:** `seed`, `packet`, `receipt` and `check` compare the
+   committed lesson line by line against `<base-ref>`. Any edit outside
+   `--allowed-lines` — including formatting edits — or any heading or
+   frontmatter change refuses with `correction_scope_exceeded` naming the line.
+2. **Base binding:** earlier verdicts come from `<base-ref>`'s accepted
+   `source_acceptance` receipt in `page-reviews.json`; an optional
+   `--prior-verdicts` file must be committed unchanged at `<base-ref>` and match
+   that receipt.
+3. **Kept sources and dependent claims:** in `claims.json`, carried-only
+   external sources may use `{"kept": "<uri>"}` verbatim from the base seed.
+   Every source in the seed must be cited by at least one current claim, and
+   every source cited by any re-verified claim — including dependent claims
+   named with `--reverify CLAIM_ID` — is read again from `--captures-dir`.
+4. **Independent check:** `check --accepted-base <base-ref>` rebuilds the
+   lineage, diff check and kept/re-read source split itself, verifies every
+   re-read source against `--captures-dir` and checks any `--reverify` claims.
+   New or wholly rewritten lessons omit `--accepted-base` and run the full check.
+
 ## 4. Lead records live deployed smoke, then adopts the evidence
 
 Fetch the deployed commit if it is not already local. After Pages succeeds:
