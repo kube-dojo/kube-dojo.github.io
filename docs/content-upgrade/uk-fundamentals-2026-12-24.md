@@ -2,6 +2,20 @@
 
 For #2291, step 1 of the decision of 2026-12-24. Nothing was translated for this list.
 
+**Result, 2026-12-25: all 51 pages are written again from the English of that day.** Gemini 4 Neon
+wrote them, one page per task; each page was compared with the English by `check_uk_page.py`, checked
+with the Ukrainian dictionaries and read whole by GPT-6.2 Sol. Pull requests #4968, #4969, #4970, #4972,
+#4976, #4977, #4978, #4979, #4980 and the two that close the list. The words are in
+[uk-words.md](uk-words.md), with the faults the reader found most often.
+
+| Route | Pages | Cost |
+|---|---:|---:|
+| Gemini API credit | 20 | 41.89 USD, 1.25 to 3.08 per page, about 2.09 on average |
+| AGY subscription | 31 | no API cost |
+| One run that stopped at the output limit | 0 | 1.43 USD |
+
+The rest of this page describes the state **before** that work.
+
 **Every one of the 51 Fundamentals pages has a Ukrainian page, and all 51 are outdated.**
 The old board called all of them current, because it only compared the length of the two pages.
 
