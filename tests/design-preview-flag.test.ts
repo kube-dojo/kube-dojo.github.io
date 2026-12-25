@@ -357,7 +357,7 @@ describe('design-preview.yml', () => {
       const checkout = join(scratch, 'checkout');
       rmSync(checkout, { recursive: true, force: true });
       git(scratch, 'clone', '-q', pathToFileURL(origin).href, 'checkout');
-      const result = step('compare', checkout, { BASE_SHA: baseSha, HEAD_SHA: headSha }, 'merge');
+      const result = step('build', checkout, { BASE_SHA: baseSha, HEAD_SHA: headSha }, 'merge');
       return { ...result, sha: git(checkout, 'rev-parse', 'HEAD'), parents: git(checkout, 'show', '-s', '--format=%P', 'HEAD') };
     };
 

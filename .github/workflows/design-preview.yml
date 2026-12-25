@@ -7,6 +7,9 @@ name: Design preview
 #                      before and after the PR, then the flag-on build is checked.
 #   push to main       every landed design commit: the same flag-off comparison again.
 #
+# Every build has a job of its own; three at once need more memory than one runner has. The
+# jobs hand the built sites to the comparison and the checks as artifacts kept for one day.
+#
 # The preview that the owner downloads comes from design-preview-artifact.yml, so code from
 # pull requests never shares a workflow with it.
 #
@@ -108,13 +111,11 @@ jobs:
           fi
           exit "$unknown"
 
-  # Two flag-off builds, each in its own fresh checkout with full history and its own
-  # node_modules, so they share no Astro cache. The build steps are those of deploy.yml.
-  # For a pull request a third build, in a copy of the commit's checkout, has the flag on.
-  # scripts/ci/side_by_side.sh runs the builds, and then the checks, at the same time; its
-  # step fails when any of them fails.
-  compare:
-    name: Compare the flag-off builds
+  # Each flag-off build is a fresh checkout with full history and its own node_modules on its
+  # own runner, so no Astro cache is shared. The build steps are those of deploy.yml. The
+  # preview is the same commit built with the flag on.
+  build:
+    name: Build the site
     needs: [pull-request, landed]
     if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
     runs-on: ubuntu-latest
@@ -122,30 +123,24 @@ jobs:
       fail-fast: false
       matrix:
         pair: ${{ fromJSON(needs.pull-request.outputs.pairs || needs.landed.outputs.pairs) }}
+        site: ${{ fromJSON(github.event_name == 'pull_request' && '["base", "commit", "preview"]' || '["base", "commit"]') }}
+    env:
+      SITE: ${{ matrix.site }}
     steps:
-      - name: Checkout the base
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: ${{ matrix.pair.base }}
-          path: base
-          persist-credentials: false
-          fetch-depth: 0
-
       # The head of a fork's pull request is on no branch here. The action then fetches it by its SHA.
-      - name: Checkout the commit
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ matrix.pair.commit }}
-          path: commit
+          ref: ${{ matrix.site == 'base' && matrix.pair.base || matrix.pair.commit }}
           persist-credentials: false
           fetch-depth: 0
 
       # The merge GitHub would make, on the base fixed above. The base's date and a fixed name
       # give the same SHA every time. Fails on a conflict, or when main already has the head.
-      - name: Merge the pull request into the base
-        if: github.event_name == 'pull_request'
+      - &merge
+        name: Merge the pull request into the base
+        if: github.event_name == 'pull_request' && env.SITE != 'base'
         id: merge
-        working-directory: commit
         env:
           BASE_SHA: ${{ matrix.pair.base }}
           HEAD_SHA: ${{ matrix.pair.commit }}
@@ -166,57 +161,114 @@ jobs:
             echo
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Node.js
+      - &node
+        name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: '22.23.4'
           package-manager-cache: false
 
-      - name: Copy the commit for the build with the flag on
-        if: github.event_name == 'pull_request'
-        run: cp -a commit preview
-
-      - name: Build the base and the commit (flag unset), and the preview (flag on)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+      - name: Build (the flag is on for the preview and unset for the others)
         run: |
-          install='npm ci && npm rebuild esbuild sharp --ignore-scripts=false'
-          builds=(
-            "Build the base (flag unset)" "cd base && $install && env -u KUBEDOJO_DESIGN_PREVIEW npm run build"
-            "Build the commit (flag unset)" "cd commit && $install && env -u KUBEDOJO_DESIGN_PREVIEW npm run build"
-          )
-          if [ "$EVENT_NAME" = pull_request ]; then
-            builds+=("Build the commit with the flag on" "cd preview && $install && KUBEDOJO_DESIGN_PREVIEW=1 npm run build")
-          fi
-          bash commit/scripts/ci/side_by_side.sh "${builds[@]}"
+          unset KUBEDOJO_DESIGN_PREVIEW
+          if [ "$SITE" = preview ]; then export KUBEDOJO_DESIGN_PREVIEW=1; fi
+          npm ci
+          npm rebuild esbuild sharp --ignore-scripts=false
+          npm run build
+          git rev-parse HEAD > built-commit
+          tar --zstd -cf "$RUNNER_TEMP/$SITE.tar.zst" dist built-commit
+
+      - name: Hand the built site to the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: built-${{ matrix.site }}-${{ matrix.pair.commit }}
+          path: ${{ runner.temp }}/${{ matrix.site }}.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  # A build that failed left no artifact, so the download fails and this job with it.
+  compare:
+    name: Compare the flag-off builds
+    needs: [pull-request, landed, build]
+    if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
+    runs-on: ubuntu-latest
+    strategy: &pairs
+      fail-fast: false
+      matrix:
+        pair: ${{ fromJSON(needs.pull-request.outputs.pairs || needs.landed.outputs.pairs) }}
+    steps:
+      - &checkout
+        name: Checkout the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ matrix.pair.commit }}
+          persist-credentials: false
+          fetch-depth: 0
+      - *merge
+      - *node
+
+      - &download
+        name: Download the built sites
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: built-*-${{ matrix.pair.commit }}
+          path: ${{ runner.temp }}/built
+          merge-multiple: true
 
       - name: Compare the two flag-off builds
         run: |
-          base=$(git -C base rev-parse HEAD)
-          commit=$(git -C commit rev-parse HEAD)
+          for site in base commit; do
+            mkdir "$RUNNER_TEMP/$site"
+            tar --zstd -xf "$RUNNER_TEMP/built/$site.tar.zst" -C "$RUNNER_TEMP/$site"
+          done
+          base=$(cat "$RUNNER_TEMP/base/built-commit")
+          commit=$(cat "$RUNNER_TEMP/commit/built-commit")
           { echo "Compared the flag-off builds of \`$base\` and \`$commit\`."; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
-          node commit/scripts/quality/design-preview-compare.mjs same base/dist commit/dist | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/quality/design-preview-compare.mjs same "$RUNNER_TEMP/base/dist" "$RUNNER_TEMP/commit/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Python
+      - name: Check that no page disappeared
         if: github.event_name == 'pull_request'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: commit/.python-version
+        run: |
+          mkdir "$RUNNER_TEMP/preview"
+          tar --zstd -xf "$RUNNER_TEMP/built/preview.tar.zst" -C "$RUNNER_TEMP/preview"
+          node scripts/quality/design-preview-compare.mjs pages "$RUNNER_TEMP/commit/dist" "$RUNNER_TEMP/preview/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Alone on the runner: a page may do no work while idle, and a busy runner delays page work.
+      # Not beside other browser checks: a page may do no work while idle, and a busy runner delays page work.
       - name: Measure what the preview adds to a page
         if: github.event_name == 'pull_request'
         run: |
-          node commit/scripts/quality/design-budget.mjs commit/dist preview/dist | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/quality/design-budget.mjs "$RUNNER_TEMP/commit/dist" "$RUNNER_TEMP/preview/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Check the preview
-        if: github.event_name == 'pull_request'
+  preview:
+    name: Check the preview
+    needs: [pull-request, landed, build]
+    if: ${{ !cancelled() && needs.pull-request.outputs.pairs != '' }}
+    runs-on: ubuntu-latest
+    strategy: *pairs
+    steps:
+      - *checkout
+      - *merge
+      - *node
+      - *download
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Unpack the preview and install the check tools
         run: |
-          bash commit/scripts/ci/side_by_side.sh \
-            "Check that no page disappeared" \
-            'node commit/scripts/quality/design-preview-compare.mjs pages commit/dist preview/dist | tee -a "$GITHUB_STEP_SUMMARY"' \
-            "Check internal links in the preview" "cd preview && python3 -I scripts/check_site_health.py --dist-only dist" \
-            "Check recent changes on the preview's status pages" "cd preview && node tests/public-status-e2e.mjs" \
-            "Daily Dojo browser check on the preview" "cd preview && node tests/daily-e2e.mjs" \
-            "Timeline browser check on the preview" "cd preview && node tests/timeline-render-e2e.mjs" \
-            "Look, switch and accessibility check on the preview" "cd preview && node tests/design-e2e.mjs"
+          tar --zstd -xf "$RUNNER_TEMP/built/preview.tar.zst"
+          [ "$(cat built-commit)" = "$(git rev-parse HEAD)" ]
+          npm ci
+
+      - name: Check links, status pages, Daily Dojo, timelines and the look
+        run: |
+          bash scripts/ci/side_by_side.sh \
+            "Check internal links in the preview" "python3 -I scripts/check_site_health.py --dist-only dist" \
+            "Check recent changes on the preview's status pages" "node tests/public-status-e2e.mjs" \
+            "Daily Dojo browser check on the preview" "node tests/daily-e2e.mjs" \
+            "Timeline browser check on the preview" "node tests/timeline-render-e2e.mjs" \
+            "Look, switch and accessibility check on the preview" "node tests/design-e2e.mjs"
