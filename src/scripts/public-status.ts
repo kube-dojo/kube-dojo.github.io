@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 /** Queue metadata only: no source, editorial, lab or translation acceptance. */
 export function isStatusPage(filePath: string | undefined): boolean {
@@ -28,13 +29,41 @@ export interface PageReview {
 }
 
 const REQUIRED_LAYERS = ['page_presence', 'structural_checks', 'technical_source', 'editorial_review', 'deployed_smoke'];
+const SPLIT_MODULES_PATH = 'src/data/split-modules.json';
 const sha256 = (bytes: Uint8Array) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+let cachedSplitModules: readonly unknown[] | null = null;
+
+/** Read src/data/split-modules.json and fail closed if the file or modules array is missing. */
+export function readSplitModules(registryPath: string | URL = SPLIT_MODULES_PATH): readonly unknown[] {
+  const parsed = JSON.parse(readFileSync(registryPath, 'utf8')) as { modules?: unknown };
+  if (!Array.isArray(parsed?.modules)) {
+    throw new Error('Split-module registry must provide a modules array');
+  }
+  return parsed.modules;
+}
+
+function defaultSplitModules(): readonly unknown[] {
+  cachedSplitModules ??= readSplitModules();
+  return cachedSplitModules;
+}
 
 /**
  * Accepted at its present content, by the rule of scripts/quality/content_coverage.py: the record must
  * match today's page and claim-seed bytes. The full receipt is checked in CI by acceptance_guard.py.
+ * Refuses non-empty split-module registries until split_rollup() is mirrored here (#4886 F1).
  */
-export function isAccepted(reviews: readonly PageReview[], path: string, page: Uint8Array, seed: Uint8Array | null): boolean {
+export function isAccepted(
+  reviews: readonly PageReview[],
+  path: string,
+  page: Uint8Array,
+  seed: Uint8Array | null,
+  splitModules: readonly unknown[] = defaultSplitModules(),
+): boolean {
+  if (splitModules.length > 0) {
+    throw new Error(
+      `Public status does not yet apply split_rollup() for ${splitModules.length} split module(s); update src/scripts/public-status.ts to match scripts/quality/content_coverage.py`,
+    );
+  }
   const rows = reviews.filter((row) => row.path === path);
   if (rows.length !== 1 || seed === null) return false;
   const [row] = rows;
