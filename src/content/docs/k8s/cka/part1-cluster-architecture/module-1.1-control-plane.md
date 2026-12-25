@@ -57,12 +57,12 @@ The following architecture diagram is the starting map. In a kubeadm cluster, th
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         CONTROL PLANE                                │
-│  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────────────┐ │
-│  │ API Server  │  │   etcd      │  │    Controller Manager        │ │
+│                         CONTROL PLANE                               │
+│ ┌──────────────┐  ┌─────────────┐  ┌──────────────────────────────┐ │
+│ │  API Server  │  │   etcd      │  │    Controller Manager        │ │
 │ │kube-apiserver│◄─┤  (storage)  │  │  ┌────────────────────────┐  │ │
-│  │             │  │             │  │  │ Deployment Controller  │  │ │
-│  └──────┬──────┘  └─────────────┘  │  │ ReplicaSet Controller  │  │ │
+│ │              │  │             │  │  │ Deployment Controller  │  │ │
+│ └───────┬──────┘  └─────────────┘  │  │ ReplicaSet Controller  │  │ │
 │         │                          │  │ Node Controller        │  │ │
 │         │ ┌─────────────────────┐  │  │ Job Controller         │  │ │
 │         │ │     Scheduler       │  │  │ ... (40+ controllers)  │  │ │
@@ -73,16 +73,16 @@ The following architecture diagram is the starting map. In a kubeadm cluster, th
           │ kubelet talks to API server
           ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                           WORKER NODES                               │
+│                           WORKER NODES                              │
 │  ┌─────────────────────────────────────────────────────────────────┐│
 │  │ Node 1                      Node 2                      Node 3  ││
-│  │ ┌─────────┐ ┌──────────┐   ┌─────────┐ ┌──────────┐            ││
-│  │ │ kubelet │ │kube-proxy│   │ kubelet │ │kube-proxy│   ...      ││
-│  │ └─────────┘ └──────────┘   └─────────┘ └──────────┘            ││
-│  │ ┌──────────────────────┐   ┌──────────────────────┐            ││
-│  │ │ Container Runtime    │   │ Container Runtime    │            ││
-│  │ │ (containerd)         │   │ (containerd)         │            ││
-│  │ └──────────────────────┘   └──────────────────────┘            ││
+│  │ ┌─────────┐ ┌──────────┐   ┌─────────┐ ┌──────────┐             ││
+│  │ │ kubelet │ │kube-proxy│   │ kubelet │ │kube-proxy│      ...    ││
+│  │ └─────────┘ └──────────┘   └─────────┘ └──────────┘             ││
+│  │ ┌──────────────────────┐   ┌──────────────────────┐             ││
+│  │ │ Container Runtime    │   │ Container Runtime    │             ││
+│  │ │ (containerd)         │   │ (containerd)         │             ││
+│  │ └──────────────────────┘   └──────────────────────┘             ││
 │  └─────────────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -1535,7 +1535,7 @@ cplab_cleanup() {
   rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" || { printf '%s\n' "$recorded" > "$CPLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
   unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after
-  unset -f cplab cplab_node cplab_wait_static_pod
+  unset -f cplab cplab_node cplab_wait_static_pod drill_wait_static_pod
 }
 if ! cplab_cleanup; then
   echo "cplab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
