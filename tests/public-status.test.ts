@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isAccepted, isStatusPage, summarizeFlags, summarizeUpgrade, usesDailyDojo, type PageReview } from '../src/scripts/public-status';
+import { isAccepted, isStatusPage, readSplitModules, summarizeFlags, summarizeUpgrade, usesDailyDojo, type PageReview } from '../src/scripts/public-status';
 
 describe('public status scope', () => {
   it('includes English modules, chapters and reference pages', () => {
@@ -89,6 +92,28 @@ describe('upgrade progress', () => {
     }
     for (const id of ['k8s/ckne/part0/module-0.1', 'k8s/capa/a', 'k8s/releases/v1.38', 'ai-history/ch-10-the-imitation-game', 'linux/a']) {
       expect(usesDailyDojo(id), id).toBe(false);
+    }
+  });
+
+  it('fails closed when split-modules.json registers a split module not yet rolled up (defect class: split overview counted as accepted while required child or packet fails)', () => {
+    // Fails immediately in CI as soon as src/data/split-modules.json gets its first entry without split_rollup() support.
+    expect(readSplitModules()).toEqual([]);
+    expect(isAccepted([review], path, page, seed)).toBe(true);
+    expect(() => isAccepted([review], path, page, seed, [{ id: 'k8s/cka/part3-services-networking/module-3.1-services' }]))
+      .toThrow(/split_rollup/);
+
+    const dir = mkdtempSync(join(tmpdir(), 'split-modules-'));
+    try {
+      const populated = join(dir, 'populated.json');
+      writeFileSync(populated, JSON.stringify({ schema: 'kubedojo.split_modules.v1', modules: [{ id: 'k8s/cka/m' }] }));
+      expect(() => isAccepted([review], path, page, seed, readSplitModules(populated))).toThrow(/split_rollup/);
+
+      const malformed = join(dir, 'malformed.json');
+      writeFileSync(malformed, JSON.stringify({ schema: 'kubedojo.split_modules.v1' }));
+      expect(() => readSplitModules(malformed)).toThrow(/modules array/);
+      expect(() => readSplitModules(join(dir, 'missing.json'))).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

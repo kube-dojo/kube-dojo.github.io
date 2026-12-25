@@ -7,11 +7,15 @@ own file in docs/changelog/.
 """
 
 import hashlib
+import json
 import os
 import re
 import shutil
 import subprocess
-from pathlib import Path
+from collections.abc import Mapping
+from pathlib import Path, PurePosixPath
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 LABS = "docs/labs/README.md"
@@ -68,10 +72,136 @@ def conflicts_of_two_lessons(repo: Path, write_lesson) -> list[str]:
     return conflicts
 
 
+def pull_request_number(env: Mapping[str, str]) -> tuple[int | None, str | None, str | None]:
+    """Return (number, unknown_reason, error) from the GitHub Actions environment.
+
+    Never guesses a pull request number when the event is not pull_request.
+    Fails closed when GITHUB_EVENT_NAME is pull_request but the payload lacks a valid number.
+    """
+    event_name = env.get("GITHUB_EVENT_NAME")
+    if event_name != "pull_request":
+        label = event_name or "unset"
+        return (
+            None,
+            f"pull request number unknown (GITHUB_EVENT_NAME={label}); PR-note name check did not guess",
+            None,
+        )
+    event_path = env.get("GITHUB_EVENT_PATH")
+    if not event_path:
+        return None, None, "GITHUB_EVENT_NAME=pull_request but GITHUB_EVENT_PATH is unset"
+    try:
+        payload = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, None, f"GITHUB_EVENT_NAME=pull_request but event payload is unreadable: {exc}"
+    pr = payload.get("pull_request") if isinstance(payload, dict) else None
+    number = pr.get("number") if isinstance(pr, dict) else None
+    if type(number) is not int or number <= 0:
+        return None, None, f"GITHUB_EVENT_NAME=pull_request but pull_request.number is invalid: {number!r}"
+    return number, None, None
+
+
+def added_notes(repo: Path, base: str = "HEAD^1", head: str = "HEAD") -> list[str]:
+    """Return changelog note paths under docs/changelog/ newly added between base and head."""
+    diff = git(repo, "diff", "--name-only", "--no-renames", "--diff-filter=A", base, head, "--", NOTES)
+    if diff.returncode != 0:
+        raise RuntimeError(f"cannot determine changelog notes added in {base}..{head}: {diff.stderr.strip()}")
+    notes: list[str] = []
+    for raw in sorted(line.strip() for line in diff.stdout.splitlines() if line.strip()):
+        rel = PurePosixPath(raw).relative_to(NOTES).as_posix()
+        if rel != "README.md":
+            notes.append(rel)
+    return notes
+
+
+def note_number_problems(
+    repo: Path,
+    env: Mapping[str, str],
+    base: str = "HEAD^1",
+    head: str = "HEAD",
+) -> tuple[list[str], str | None]:
+    """Check that every changelog note added by a pull request is named <pr-number>.md.
+
+    Returns (errors, unknown_reason). When the pull request number is not known,
+    returns ([], reason) without guessing.
+    """
+    number, unknown_reason, error = pull_request_number(env)
+    if error is not None:
+        return [error], None
+    if number is None:
+        return [], unknown_reason
+    try:
+        added = added_notes(repo, base=base, head=head)
+    except RuntimeError as exc:
+        return [str(exc)], None
+    expected = f"{number}.md"
+    errors = [
+        f"{NOTES}/{name}: added by pull request #{number}, so name the note {NOTES}/{expected} "
+        "(not another pull request's number)."
+        for name in added
+        if name != expected
+    ]
+    return errors, None
+
+
 def test_no_shared_list_is_edited_by_hand():
     """Fails when a pull request adds its entry to a shared list again."""
     found = problems(ROOT)
     assert not found, "\n".join(found)
+
+
+def test_new_changelog_note_matches_pull_request_number():
+    """Fails when a pull request adds a changelog note named after another pull request (#4926 F5)."""
+    errors, unknown_reason = note_number_problems(ROOT, os.environ)
+    if unknown_reason is not None:
+        pytest.skip(unknown_reason)
+    assert not errors, "\n".join(errors)
+
+
+def test_note_named_for_another_pull_request_is_refused(tmp_path):
+    """Fails when a PR adds a note named with another PR's number, or when unknown PR numbers are guessed (#4926 F5)."""
+    repo = tmp_path / "repo"
+    notes_dir = repo / NOTES
+    notes_dir.mkdir(parents=True)
+    (notes_dir / "README.md").write_text("# Notes\n", encoding="utf-8")
+    (notes_dir / "4944.md").write_text("Pre-existing note from an earlier PR.\n", encoding="utf-8")
+    assert git(repo, "init", "-q", "-b", "main").returncode == 0
+    assert git(repo, "add", "-A").returncode == 0
+    assert git(repo, "commit", "-q", "-m", "base").returncode == 0
+
+    event_file = tmp_path / "event.json"
+    event_file.write_text(json.dumps({"pull_request": {"number": 5002}}), encoding="utf-8")
+    pr_env = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(event_file)}
+
+    # Adding a note named with another PR's number must fail; pre-existing 4944.md is not flagged.
+    assert git(repo, "switch", "-q", "-c", "pr-5002", "main").returncode == 0
+    (notes_dir / "4999.md").write_text("Wrong PR number.\n", encoding="utf-8")
+    assert git(repo, "add", "-A").returncode == 0
+    assert git(repo, "commit", "-q", "-m", "add wrong note").returncode == 0
+    errors, unknown = note_number_problems(repo, pr_env)
+    assert unknown is None
+    assert len(errors) == 1 and "4999.md" in errors[0] and "5002.md" in errors[0]
+
+    # When the PR number is unknown (local run or merge_group), the check says so and does not guess.
+    for non_pr_env in ({}, {"GITHUB_EVENT_NAME": "merge_group"}):
+        errors, unknown = note_number_problems(repo, non_pr_env)
+        assert errors == []
+        assert unknown is not None and "unknown" in unknown
+
+    # When GITHUB_EVENT_NAME=pull_request is set with an invalid payload, fail closed instead of guessing.
+    bad_event = tmp_path / "bad.json"
+    bad_event.write_text('{"pull_request": {"number": "5002"}}', encoding="utf-8")
+    errors, unknown = note_number_problems(
+        repo, {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(bad_event)}
+    )
+    assert unknown is None and errors
+
+    # Naming the new note after the PR that brings it passes.
+    (notes_dir / "4999.md").unlink()
+    (notes_dir / "5002.md").write_text("Own PR number.\n", encoding="utf-8")
+    assert git(repo, "add", "-A").returncode == 0
+    assert git(repo, "commit", "-q", "--amend", "-m", "add own note").returncode == 0
+    errors, unknown = note_number_problems(repo, pr_env)
+    assert errors == [] and unknown is None
 
 
 def test_two_lesson_branches_merge_without_a_conflict(tmp_path):

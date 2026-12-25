@@ -939,8 +939,10 @@ crdlab_must_fail() {  # usage: crdlab_must_fail '<text the error must contain>' 
   printf 'Failed as expected: %s\n' "$out"
 }
 crdlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${CRDLAB_CREATED:-} || -n ${CRDLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${CRDLAB_CLUSTER:-unknown}'; run crdlab_cleanup first." >&2; false
+if [[ ${CRDLAB_CREATED:-} == true ]]; then
+  echo "This shell already records lab cluster '${CRDLAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2; false
+elif [[ -n ${CRDLAB_CREATED:-} || -n ${CRDLAB_DIR:-} ]]; then
+  echo "This shell records unfinished Setup state ('${CRDLAB_DIR:-unknown}'); follow 'If Setup fails' below." >&2; false
 elif [[ -z $crdlab_minor || $crdlab_minor -lt 36 || $crdlab_minor -gt 38 ]]; then
   echo "kubectl client minor '${crdlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
