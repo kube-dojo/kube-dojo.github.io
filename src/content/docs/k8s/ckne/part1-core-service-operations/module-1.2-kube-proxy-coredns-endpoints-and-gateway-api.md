@@ -1006,10 +1006,11 @@ svclab patch service web -p '{"spec":{"sessionAffinity":"ClientIP"}}'
 <summary>Check block</summary>
 
 ```bash
+svclab_n=$(svclab_lb web | wc -l)
 sleep 5
 svclab_seen=$(for svclab_try in $(seq 1 12); do svclab exec client -- curl -s --max-time 5 "http://$SVCLAB_SVC/hostname"; echo; done | sort | uniq -c); printf '%s\n' "$svclab_seen"
 svclab patch service web -p '{"spec":{"sessionAffinity":"None"}}'
-[[ $(awk '{print $1, substr($2, 1, 4)}' <<<"$svclab_seen") == '12 web-' ]] || { echo 'Not proved yet: the 12 answers did not all come from one web Pod.' >&2; false; }
+[[ $svclab_n -ge 2 && $(awk '{print $1, substr($2, 1, 4)}' <<<"$svclab_seen") == '12 web-' ]] || { echo "Not proved yet: web needs at least 2 backends (saw ${svclab_n:-0}) and all 12 answers must come from one web Pod." >&2; false; }
 ```
 
 </details>
@@ -1076,11 +1077,12 @@ for svclab_try in $(seq 1 15); do
   sleep 2
 done; echo "corp-dns answers app.corp.example: ${svclab_r:-nothing}"
 svclab_dns_wait() {  # usage: svclab_dns_wait <log text>: wait until every CoreDNS Pod logged it since the coredns ConfigMap last changed
-  local svclab_p svclab_all svclab_try svclab_pods svclab_since
+  local svclab_p svclab_all svclab_try svclab_pods svclab_since svclab_want
   svclab_since=$(svclab -n kube-system get configmap coredns --show-managed-fields -o jsonpath='{range .metadata.managedFields[*]}{.time}{"\n"}{end}' | sort | tail -n 1) && [[ -n $svclab_since ]] || return
+  svclab_want=$(svclab -n kube-system get deployment coredns -o jsonpath='{.spec.replicas}') && [[ $svclab_want =~ ^[1-9][0-9]*$ ]] || return
   for svclab_try in $(seq 1 60); do
     svclab_all=yes
-    svclab_pods=$(svclab -n kube-system get pods -l k8s-app=kube-dns -o name) && [[ -n $svclab_pods ]] || svclab_all=no
+    svclab_pods=$(svclab -n kube-system get pods -l k8s-app=kube-dns -o name) && [[ -n $svclab_pods && $(wc -l <<<"$svclab_pods") -eq $svclab_want ]] || svclab_all=no
     for svclab_p in $svclab_pods; do
       svclab -n kube-system logs "$svclab_p" --since-time="$svclab_since" | grep -q -F -- "$1" || svclab_all=no
     done
@@ -1140,7 +1142,11 @@ The `diff` shows the five new lines before the `kubernetes` plugin and the new `
 
 ```bash
 svclab_src=ok; svclab_dns_wait 'Reloading complete' || svclab_src=failed
-for svclab_ip in $(svclab -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do
+svclab_want=$(svclab -n kube-system get deployment coredns -o jsonpath='{.spec.replicas}') &&
+  svclab_p=$(svclab -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}') &&
+  [[ $svclab_want =~ ^[1-9][0-9]*$ && -n $svclab_p && $(wc -l <<<"$svclab_p") -eq $svclab_want && $(grep -E '^[0-9a-fA-F.:]+$' <<<"$svclab_p" | sort -u | wc -l) -eq $svclab_want ]] || { svclab_src=failed; svclab_p=''; }
+for svclab_ip in $svclab_p; do
+  svclab_a=''
   for svclab_try in $(seq 1 20); do
     svclab_r=$(svclab exec client -- dig +noall +comments +answer +time=2 +tries=1 @"$svclab_ip" db.lab.internal)
     svclab_a=$(awk '$4 == "A" {print $5}' <<<"$svclab_r")
@@ -1174,7 +1180,7 @@ The loop asks up to 20 times because a loaded configuration does not mean that e
 **Step 2.** A colleague now edits your Corefile and applies it without a check. Apply their change. It is encoded, so that you can diagnose it instead of reading it here:
 
 ```bash
-awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*(dns:\/\/)?corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
+awk -v edit="$(base64 -d <<<'ICAgIGhvc3R6')" '{ print } /^[[:space:]]*"?(dns:\/\/)?corp\.example/ { print edit }' "${SVCLAB_DIR:?run the Setup block first}/files/Corefile.new" > "$SVCLAB_DIR/files/Corefile.broken" &&
   { ! cmp -s "$SVCLAB_DIR/files/Corefile.new" "$SVCLAB_DIR/files/Corefile.broken" || { echo 'Corefile.new has no corp.example block; finish step 1 first.' >&2; false; }; } &&
   svclab -n kube-system create configmap coredns --from-file=Corefile="$SVCLAB_DIR/files/Corefile.broken" --dry-run=client -o yaml |
   svclab -n kube-system apply -f -
@@ -1268,12 +1274,17 @@ Each CoreDNS Pod reports `1 x Reloading complete` since the rollback, and only t
 **Check your work:**
 
 ```bash
-svclab_src=failed
-for svclab_ip in $(svclab -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}'); do
+svclab_src=ok
+svclab_want=$(svclab -n kube-system get deployment coredns -o jsonpath='{.spec.replicas}') &&
+  svclab_p=$(svclab -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}') &&
+  [[ $svclab_want =~ ^[1-9][0-9]*$ && -n $svclab_p && $(wc -l <<<"$svclab_p") -eq $svclab_want && $(grep -E '^[0-9a-fA-F.:]+$' <<<"$svclab_p" | sort -u | wc -l) -eq $svclab_want ]] || { svclab_src=failed; svclab_p=''; }
+for svclab_ip in $svclab_p; do
   svclab_r=$(svclab exec client -- dig +short @"$svclab_ip" web.net-lab.svc.cluster.local)
-  svclab_a=$(svclab exec client -- dig +short @"$svclab_ip" legacy.lab.internal) || svclab_a='no reply'
-  echo "CoreDNS $svclab_ip: web '$svclab_r', legacy.lab.internal '$svclab_a'"
-  [[ $svclab_r == "$SVCLAB_SVC" && -z $svclab_a ]] && svclab_src=ok || { svclab_src=failed; break; }
+  svclab_a=$(svclab exec client -- dig +noall +comments +answer @"$svclab_ip" legacy.lab.internal) || svclab_a=''
+  svclab_code=$(sed -n 's/.*status: \([A-Z]*\),.*/\1/p' <<<"$svclab_a")
+  svclab_n=$(awk '$4 == "A" {print $5}' <<<"$svclab_a")
+  echo "CoreDNS $svclab_ip: web '$svclab_r', legacy.lab.internal '$svclab_n' (${svclab_code:-no reply})"
+  [[ $svclab_r == "$SVCLAB_SVC" && ( $svclab_code == NXDOMAIN || $svclab_code == NOERROR ) && -z $svclab_n ]] || { svclab_src=failed; break; }
 done
 svclab delete pod corefile-check
 svclab delete configmap corefile-check
@@ -1714,7 +1725,7 @@ Before you change anything, answer three questions. Which consents does the new 
 <summary>One solution</summary>
 
 ```bash
-svclab_rule=$(svclab_weights | grep -nE '(^| )PathPrefix/ ' | cut -d: -f1) && [[ -n $svclab_rule ]] &&
+svclab_rule=$(svclab_weights | grep -nE '^=> |(^| )PathPrefix/ ' | cut -d: -f1) && [[ $svclab_rule =~ ^[1-9][0-9]*$ ]] &&
   svclab patch httproute app --type=json -p='[{"op":"replace","path":"/spec/rules/'"$((svclab_rule - 1))"'/backendRefs","value":[{"name":"web","port":80,"weight":9},{"name":"catalog","namespace":"shop","port":80,"weight":1}]}]'
 ```
 
@@ -1737,7 +1748,7 @@ svclab_split=$(svclab exec client -- sh -c 'for i in $(seq 1 100); do curl -s --
 svclab_weights
 svclab_r=$(svclab exec client -- curl -s --max-time 5 -H 'Host: app.lab.example' "http://$SVCLAB_GW/shop/header?key=X-Lab-Route"); echo "/shop still works: $svclab_r"
 [[ $(awk '$2 == "web" || $2 == "catalog" {n++; s += $1} END {print n + 0, s + 0}' <<<"$svclab_split") == '2 100' && $svclab_r == shop ]] &&
-  svclab_weights | awk '/(^| )PathPrefix\/ / {for (i = 1; i <= NF; i++) {split($i, a, "="); w[a[1]] = a[2]}} END {exit !(w["catalog"] > 0 && w["web"] == 9 * w["catalog"])}' ||
+  svclab_weights | awk '/^=> |(^| )PathPrefix\/ / {for (i = 1; i <= NF; i++) {split($i, a, "="); w[a[1]] = a[2]}} END {exit !(w["catalog"] > 0 && w["web"] == 9 * w["catalog"])}' ||
   { echo 'Not proved yet: the 100 answers did not come from both Services, the weights are not 9 to 1, or /shop no longer works.' >&2; false; }
 ```
 
