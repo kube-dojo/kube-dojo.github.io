@@ -6,7 +6,7 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 ## Правила / Rules
 
 1. **Команди і YAML** — завжди англійською: `kubectl`, `Pod`, `Deployment` (в коді)
-2. **Пояснювальний текст** — українською: Под, Деплоймент, кластер
+2. **Назви об'єктів Kubernetes** — теж англійською: Pod (Pod'а, Pod'и), Deployment, Service. Коли йдеться не про об'єкт, а про саме поняття, вживаємо українське слово: сервіс, простір імен, кластер
 3. **Інструменти** — завжди англійською: kubectl, kubeadm, helm, kustomize, argocd
 4. **Якщо невпевнені** — `<!-- VERIFY: термін -->`
 
@@ -14,11 +14,11 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 
 | English | Українською (в тексті) | В коді/YAML |
 |---------|----------------------|-------------|
-| Pod | Под | Pod |
-| Deployment | Деплоймент | Deployment |
-| Service | Сервіс | Service |
-| Node | Нода / Вузол | Node |
-| Namespace | Простір імен | Namespace |
+| Pod | Pod (Pod'а, Pod'и) | Pod |
+| Deployment | Deployment | Deployment |
+| Service | Service; поняття — сервіс | Service |
+| Node | Node; машина в кластері — вузол | Node |
+| Namespace | Namespace; поняття — простір імен | Namespace |
 | ConfigMap | ConfigMap | ConfigMap |
 | Secret | Secret | Secret |
 | StatefulSet | StatefulSet | StatefulSet |
@@ -26,14 +26,14 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 | ReplicaSet | ReplicaSet | ReplicaSet |
 | Job | Job | Job |
 | CronJob | CronJob | CronJob |
-| Ingress | Інгрес | Ingress |
-| PersistentVolume | Персистентний том | PersistentVolume |
-| PersistentVolumeClaim | PVC | PersistentVolumeClaim |
+| Ingress | Ingress | Ingress |
+| PersistentVolume | PersistentVolume | PersistentVolume |
+| PersistentVolumeClaim | PersistentVolumeClaim (PVC) | PersistentVolumeClaim |
 | StorageClass | StorageClass | StorageClass |
-| NetworkPolicy | Мережева політика | NetworkPolicy |
-| ServiceAccount | Сервісний акаунт | ServiceAccount |
+| NetworkPolicy | NetworkPolicy; поняття — мережева політика | NetworkPolicy |
+| ServiceAccount | ServiceAccount | ServiceAccount |
 | ClusterRole | ClusterRole | ClusterRole |
-| Role | Роль | Role |
+| Role | Role; поняття — роль | Role |
 | CustomResourceDefinition | CRD | CustomResourceDefinition |
 | HorizontalPodAutoscaler | HPA | HorizontalPodAutoscaler |
 | Gateway | Gateway | Gateway |
@@ -49,12 +49,12 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 | worker node | робочий вузол |
 | high availability | висока доступність |
 | load balancer | балансувальник навантаження |
-| rollback | відкат |
-| rollout | розгортання |
+| rollback | відкочування |
+| rollout | оновлення |
 | scaling | масштабування |
 | autoscaling | автомасштабування |
 | scheduling | планування |
-| orchestration | оркестрація |
+| orchestration | оркестрування |
 | declarative | декларативний |
 | imperative | імперативний |
 | reconciliation | узгодження |
@@ -65,7 +65,7 @@ title: "Глосарій KubeDojo / KubeDojo Glossary"
 | observability | спостережуваність |
 | monitoring | моніторинг |
 | logging | логування |
-| tracing | трейсинг |
+| tracing | трасування |
 | metrics | метрики |
 | alerting | оповіщення |
 | incident | інцидент |

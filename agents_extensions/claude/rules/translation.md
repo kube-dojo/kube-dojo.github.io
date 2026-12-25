@@ -20,18 +20,19 @@ paths:
 ## What to Translate
 - All prose, explanations, section headers, table headers
 - Quiz questions and answers
-- ASCII diagram labels
 
 ## What to Keep in English
-- All code blocks, YAML, bash commands
+- All code blocks byte for byte: YAML, commands, output and diagrams
 - Tool names: kubectl, Helm, ArgoCD, Terraform, etc.
 - Comments inside code blocks
 
-## Glossary (src/content/docs/glossary.md)
-- Pod = Под, Deployment = Деплоймент, Service = Сервіс
-- Namespace = Простір імен, cluster = кластер, container = контейнер
-- control plane = площина управління, worker node = робочий вузол
+## Words
+- `docs/content-upgrade/uk-words.md` is the word list and wins over older pages
+- Kubernetes object names stay in English (Pod, Deployment, Service); where the idea is meant and not
+  the object, the Ukrainian word may stand (сервіс, простір імен)
 
 ## Quality Checks
 - No Russicisms (ы, ё, ъ, э)
-- Links: use same relative paths as English (Starlight resolves locale automatically)
+- Links: use same relative paths as English (Starlight resolves locale automatically); an absolute link
+  to a page of this site starts with `/uk/`
+- `scripts/quality/check_uk_page.py <page>` compares the page with its English page and must print OK
