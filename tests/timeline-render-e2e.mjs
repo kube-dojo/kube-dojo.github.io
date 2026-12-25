@@ -49,6 +49,7 @@ const VIEWPORTS = [
   { width: 390, height: 844, mobile: true },
 ];
 const THEMES = ['light', 'dark'];
+const BROWSERS = 3;
 const TIMELINE_SOURCE = /^\s*timeline\b/i;
 
 const MIME_TYPES = {
@@ -567,14 +568,20 @@ async function checkDiagramButtons(cdp, sessionId, baseUrl) {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }, sessionId);
 }
 
-async function run() {
-  const pages = sourceTimelinePages();
-  const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
-  const componentFigures = pages.reduce((sum, page) => sum + page.components.length, 0);
-  assert(figures > 0, 'No Mermaid timelines found in src/content/docs');
+// No Gantt chart on module 1.1 (item 1 of the header).
+async function checkNoGantt(cdp, sessionId, baseUrl) {
+  await loadPage(cdp, sessionId, baseUrl, ganttPageRoute);
+  const gantt = await evaluate(cdp, sessionId, `({
+    heading: document.querySelector('h1')?.textContent ?? '',
+    kinds: [...document.querySelectorAll('.kd-mermaid-host')].map((host) => (host.dataset.mermaidSource || '').trim().split(/\\s/)[0]),
+  })`);
+  assert.match(gantt.heading, /^Module 1\.1: Kubernetes Origins and Orchestration Tradeoffs$/, `${ganttPageRoute} did not load`);
+  assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
+}
 
+// Starts a Chrome of its own, passes its page to `work`, and always stops it.
+async function withChrome(work) {
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'kubedojo-timeline-e2e-'));
-  const { server, baseUrl } = await startStaticServer();
   const chrome = spawn(findChromeBinary(), [
     '--headless=new',
     '--no-sandbox',
@@ -585,33 +592,14 @@ async function run() {
     `--user-data-dir=${userDataDir}`,
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
-
   let cdp;
-  const failures = [];
-  let minFont = Infinity;
-  let minContrast = Infinity;
   try {
     cdp = new CdpClient(await waitForDevToolsUrl(chrome));
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     await cdp.send('Page.enable', {}, sessionId);
     await cdp.send('Runtime.enable', {}, sessionId);
-    for (const page of pages) {
-      const result = await checkPage(cdp, sessionId, baseUrl, page);
-      failures.push(...result.failures);
-      for (const figure of result.results) {
-        if (figure.minFont !== null) minFont = Math.min(minFont, figure.minFont);
-        if (figure.minContrast !== null) minContrast = Math.min(minContrast, figure.minContrast);
-      }
-    }
-    await loadPage(cdp, sessionId, baseUrl, ganttPageRoute);
-    const gantt = await evaluate(cdp, sessionId, `({
-      heading: document.querySelector('h1')?.textContent ?? '',
-      kinds: [...document.querySelectorAll('.kd-mermaid-host')].map((host) => (host.dataset.mermaidSource || '').trim().split(/\\s/)[0]),
-    })`);
-    assert.match(gantt.heading, /^Module 1\.1: Kubernetes Origins and Orchestration Tradeoffs$/, `${ganttPageRoute} did not load`);
-    assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
-    await checkDiagramButtons(cdp, sessionId, baseUrl);
+    await work(cdp, sessionId);
   } finally {
     cdp?.ws.close();
     try {
@@ -619,13 +607,50 @@ async function run() {
     } catch {
       chrome.kill('SIGKILL');
     }
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(() => resolve()));
     rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
+}
 
+async function run() {
+  const pages = sourceTimelinePages();
+  const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
+  const componentFigures = pages.reduce((sum, page) => sum + page.components.length, 0);
+  assert(figures > 0, 'No Mermaid timelines found in src/content/docs');
+
+  const { server, baseUrl } = await startStaticServer();
+  const failures = [];
+  let checked = 0;
+  let minFont = Infinity;
+  let minContrast = Infinity;
+  const measure = (page) => async (cdp, sessionId) => {
+    const result = await checkPage(cdp, sessionId, baseUrl, page);
+    failures.push(...result.failures);
+    for (const figure of result.results) {
+      if (figure.minFont !== null) minFont = Math.min(minFont, figure.minFont);
+      if (figure.minContrast !== null) minContrast = Math.min(minContrast, figure.minContrast);
+    }
+    checked += 1;
+  };
+  // Each browser takes the next task when it is free. They are separate processes, because Chrome
+  // draws no frames in a background tab. The button check comes last: it leaves touch input changed.
+  const tasks = [
+    ...pages.map(measure),
+    (cdp, sessionId) => checkNoGantt(cdp, sessionId, baseUrl),
+    (cdp, sessionId) => checkDiagramButtons(cdp, sessionId, baseUrl),
+  ];
+  try {
+    const browsers = await Promise.allSettled(Array.from({ length: BROWSERS }, () => withChrome(async (cdp, sessionId) => {
+      for (let task = tasks.shift(); task; task = tasks.shift()) await task(cdp, sessionId);
+    })));
+    for (const browser of browsers) if (browser.status === 'rejected') throw browser.reason;
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(() => resolve()));
+  }
+
+  assert.equal(checked, pages.length, 'not every page with a timeline was checked');
   assert.deepEqual(failures.slice(0, 40), [], `${failures.length} timeline rendering failures`);
-  console.log(`Verified ${figures} Mermaid timelines and ${componentFigures} timeline components on ${pages.length} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
+  console.log(`Verified ${figures} Mermaid timelines and ${componentFigures} timeline components on ${checked} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
     + `${THEMES.join(' and ')}: smallest text ${minFont} px, lowest contrast ${minContrast}:1; module 1.1 has no Gantt chart. `
     + 'Copy and enlarge of a diagram work with mouse, keyboard and touch.');
 }

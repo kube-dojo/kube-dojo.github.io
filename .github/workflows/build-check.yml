@@ -22,6 +22,8 @@ on:
 permissions:
   contents: read
 
+# Steps in a `parallel` group run side by side on the job's runner. The job waits for all of
+# them and fails when one of them fails.
 jobs:
   astro-build:
     name: Astro build (render + schema)
@@ -37,6 +39,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node.js
+        id: node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: '22.23.4'
@@ -52,43 +55,67 @@ jobs:
       - name: Rebuild allow-listed native deps
         run: npm rebuild esbuild sharp --ignore-scripts=false
 
-      # New hard-coded Kubernetes minors in CKA/CKAD/CKS lesson prose fail here;
-      # lessons use {{exam-version cka}} instead. Existing occurrences are
-      # grandfathered one by one in scripts/quality/exam-version-literal-baseline.yaml.
-      - name: Check exam-version literals in CKA/CKAD/CKS prose
-        run: node scripts/quality/check-exam-version-literals.mjs
-
-      - name: Build site (fails on schema or render errors)
-        run: npm run build
-
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version-file: .python-version
 
-      # Fails when a built page (layout, component, sidebar or redirect included) links
-      # to a page that does not exist (#4770). Runs before the warm-rebuild proof
-      # rebuilds dist/.
-      - name: Check internal links in the built HTML
-        run: python3 -I scripts/check_site_health.py --dist-only dist
+      # Astro keeps every rendered lesson, with a digest of its file, in node_modules/.astro.
+      # deploy.yml saves that store after each complete build of main; here only the lessons
+      # that differ from it are validated and rendered again. The key holds everything else
+      # that decides how a lesson is rendered (tests/content-store-cache.test.ts), so a change
+      # of the config, the schema, a plugin or a dependency renders every lesson.
+      - name: Restore the rendered lessons of main
+        id: content-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+          restore-keys: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-
 
-      # Fails when the built status pages list no recent change although Git has some in
-      # the window, or do not state when they were generated (#4815).
-      - name: Check recent changes on the built status pages
-        run: node tests/public-status-e2e.mjs
+      - parallel:
+          # New hard-coded Kubernetes minors in CKA/CKAD/CKS lesson prose fail here;
+          # lessons use {{exam-version cka}} instead. Existing occurrences are
+          # grandfathered one by one in scripts/quality/exam-version-literal-baseline.yaml.
+          - name: Check exam-version literals in CKA/CKAD/CKS prose
+            run: node scripts/quality/check-exam-version-literals.mjs
 
-      # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
-      # requests, the answer flow and saved progress in two time zones, and no serious or
-      # critical axe-core violation at 360/1280 px in light and dark. Uses the runner's
-      # preinstalled google-chrome; runs before the warm-rebuild proof rebuilds dist/.
-      - name: Daily Dojo e2e (built pages and links, browser flow, analytics, axe)
-        run: node tests/daily-e2e.mjs
+          - name: Build site (fails on schema or render errors)
+            run: npm run build
 
-      # Timeline readability (#4142): every Mermaid timeline renders as a reflowing list whose
-      # text is at least 14 px with 4.5:1 contrast and no overflow at 1366/390 px in light and
-      # dark. Uses the runner's preinstalled google-chrome on the built dist/.
-      - name: Timeline readability browser check
-        run: node tests/timeline-render-e2e.mjs
+      # Only when nothing could be restored, so that the next push to this pull request can.
+      # GitHub shows a pull request's cache to that pull request alone, never to main.
+      - name: Save the rendered lessons
+        if: steps.content-store.outputs.cache-matched-key == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+
+      # All of these only read dist/, and run before the warm-rebuild proof rebuilds it.
+      - parallel:
+          # Fails when a built page (layout, component, sidebar or redirect included) links
+          # to a page that does not exist (#4770).
+          - name: Check internal links in the built HTML
+            run: python3 -I scripts/check_site_health.py --dist-only dist
+
+          # Fails when the built status pages list no recent change although Git has some in
+          # the window, or do not state when they were generated (#4815).
+          - name: Check recent changes on the built status pages
+            run: node tests/public-status-e2e.mjs
+
+          # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
+          # requests, the answer flow and saved progress in two time zones, and no serious or
+          # critical axe-core violation at 360/1280 px in light and dark. Uses the runner's
+          # preinstalled google-chrome.
+          - name: Daily Dojo e2e (built pages and links, browser flow, analytics, axe)
+            run: node tests/daily-e2e.mjs
+
+          # Timeline readability (#4142): every Mermaid timeline renders as a reflowing list whose
+          # text is at least 14 px with 4.5:1 contrast and no overflow at 1366/390 px in light and
+          # dark. Uses the runner's preinstalled google-chrome on the built dist/.
+          - name: Timeline readability browser check
+            run: node tests/timeline-render-e2e.mjs
 
       # Decisive test for the exam-version marker: two more full builds with a
       # fixture pin, changing only the pin between them, then the HTML (en, uk),
