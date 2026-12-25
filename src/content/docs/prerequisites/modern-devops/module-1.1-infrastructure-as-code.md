@@ -341,7 +341,7 @@ Create a ConfigMap named `app-settings` with `theme: dark`. Simulate an out-of-b
 
 **Hint.** The patch changes the API object. The file still supplies the declared value.
 
-**Next hint.** Read the key directly from the ConfigMap's data, then preview what applying the file would change.
+**Next hint.** Read the key's value directly from the ConfigMap's data, then preview what applying the file would change.
 
 <details><summary>Solution and verification</summary>
 

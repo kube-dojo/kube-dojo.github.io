@@ -235,7 +235,7 @@ pwd
 
 Continue only if `cd` succeeds and `pwd` shows the workspace you just created inside your home directory. Keep the walkthrough and exercise inside that workspace.
 
-`mkdir` stands for make directory. A directory is a folder, and creating one does not move you into it automatically. This is a common beginner assumption: after `mkdir my-first-folder`, your current directory is still wherever it was before. Use `ls` to verify that the folder exists, and use `cd my-first-folder` only when you intentionally want to enter it.
+`mkdir` stands for make directory. A directory is a folder, and creating one does not move you into it automatically. Beginners often assume it does, but after `mkdir my-first-folder`, your current directory is still wherever it was before. Use `ls` to verify that the folder exists, and use `cd my-first-folder` only when you intentionally want to enter it.
 
 ```bash
 mkdir my-first-folder

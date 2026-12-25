@@ -47,7 +47,7 @@ Read the two arrows from the client separately. DNS returns the Service address.
 
 A Service selector matches Pod labels. Kubernetes records the matching backends and their readiness in EndpointSlices. Ordinary Service routing uses ready endpoints. An endpoint can be present in a slice with readiness set to false. An HTTP readiness probe can keep a Pod out of normal traffic while it starts.
 
-**Pause and predict.** A single-stack Service selects a Deployment that grows from three Pods to ten. How many Service IP addresses does the client configuration need after the scale-out? Explain what actually changes.
+**Pause and predict.** A single-stack Service selects the Pods of a Deployment that grows from three Pods to ten. How many Service IP addresses does the client configuration need after the scale-out? Explain what actually changes.
 
 <details>
 <summary>Check the scale-out prediction</summary>

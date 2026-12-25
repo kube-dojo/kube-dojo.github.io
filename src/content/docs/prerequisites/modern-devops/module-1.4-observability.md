@@ -195,11 +195,11 @@ Log rotation has been stable since Kubernetes v1.21. `containerLogMaxSize` defau
 
 The OpenTelemetry logs data model names `SeverityText` (also called log level), `Body`, and `TraceId` (request trace id). If `SpanId` is present, `TraceId` SHOULD also be present. The model does not assign production on or off states to severity strings.
 
-**Pause and predict.** The pod is running and has never restarted. Which command reads the current container log, and which command asks for a previous instantiation?
+**Pause and predict.** The pod is running and has never restarted. Which command reads the current container log, and which command asks for the log of a previous instantiation?
 
 <details><summary>Which command reads which log</summary>
 
-`kubectl logs` reads the current container log. `kubectl logs --previous` asks for a previous instantiation of the container, if one exists.
+`kubectl logs` reads the current container log. `kubectl logs --previous` asks for the log of a previous instantiation of the container, if one exists.
 
 **Lesson advice.** For a container that has never restarted, read the current log and check the namespace events. An Event can add context about what happened in the cluster.
 
@@ -781,7 +781,7 @@ obs_cleanup() {
 obs_cleanup
 ```
 
-**Generalization.** The same three questions apply on a cluster you did not create in this exercise. Which check did you choose in advance? Which record still names the checkout? Which command reads the current log rather than a previous instantiation?
+**Generalization.** The same three questions apply on a cluster you did not create in this exercise. Which check did you choose in advance? Which record still names the checkout? Which command reads the current log rather than the log of a previous instantiation?
 
 **Reflection.** A later checkout fails, and the only series you charted is request rate. Which record do you read, and which new label would you refuse to add? Say why, using the label rule and the log fields from this lesson.
 

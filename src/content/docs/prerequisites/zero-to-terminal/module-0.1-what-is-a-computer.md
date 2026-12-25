@@ -27,7 +27,7 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: an app is down. One person suggests the server is out of memory, another says its disk is full, and a third suggests restarting it. Knowing the roles of memory, storage, processing, and the operating system helps you choose what to check before taking action.
+Hypothetical scenario: an app is down. One person suggests the server is out of memory, another says its disk is full, and a third suggests restarting the server. Knowing the roles of memory, storage, processing, and the operating system helps you choose what to check before taking action.
 
 The systems in this curriculum run on computers. In the laptop and server environments discussed here, instructions need a processor, active work needs memory, durable information needs storage, and an operating system coordinates access. Larger systems, such as Kubernetes clusters, are built from machines that still have finite CPU, memory, and storage.
 

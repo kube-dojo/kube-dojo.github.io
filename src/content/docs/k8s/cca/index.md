@@ -47,7 +47,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 |--------|-------|-----------|
 | [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | Cilium overview, eBPF foundations, architecture diagram, identity-based security | Direct |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | Agent, Operator, Hubble deep dive, IPAM modes (cluster-pool, kubernetes, multi-pool) | Direct |
-| [eBPF Foundations](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-2-enter-ebpf-programming-the-unprogrammable) | eBPF verifier, program types, maps | Direct |
+| [eBPF Foundations](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#2-ebpf-as-ciliums-datapath-foundation) | eBPF verifier, program types, maps | Direct |
 
 ---
 
@@ -64,7 +64,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 | Module | Topic | Relevance |
 |--------|-------|-----------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-5-network-policies-from-basic-to-wow) | Standard NetworkPolicy, CiliumNetworkPolicy, L7 rules, DNS-based egress, cluster-wide policies | Direct |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#4-identity-based-security-and-network-policy) | Standard NetworkPolicy, CiliumNetworkPolicy, L7 rules, DNS-based egress, cluster-wide policies | Direct |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | CiliumNetworkPolicy vs K8s NetworkPolicy comparison, policy enforcement modes, L7 HTTP-aware rules, entity-based policies | Direct |
 | [CKS Network Policies](../cks/) | Standard K8s NetworkPolicy (baseline knowledge) | Supporting |
 
@@ -83,7 +83,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 | Module | Topic | Relevance |
 |--------|-------|-----------|
 | [Service Mesh Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh/) | Service mesh patterns, sidecar vs sidecar-free, Gateway API | Direct |
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-8-transparent-encryption-with-wireguard) | WireGuard encryption, kube-proxy replacement | Partial |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#8-transparent-encryption) | WireGuard encryption, kube-proxy replacement | Partial |
 | [SPIFFE/SPIRE](../../platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) | Workload identity, mTLS concepts | Supporting |
 
 > Cilium-specific Gateway API configuration (HTTPRoute, GRPCRoute with Cilium as the Gateway controller) is now covered in [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/). For additional depth, see the [Cilium Gateway API docs](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/).
@@ -103,7 +103,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 | Module | Topic | Relevance |
 |--------|-------|-----------|
 | [Hubble Toolkit](../../platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) | Hubble architecture, CLI usage, flow filtering, UI, Prometheus metrics, troubleshooting scenarios | Direct |
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-6-hubble-seeing-the-invisible) | Hubble CLI commands, output anatomy, debugging scenarios, metrics configuration | Direct |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#5-hubble-observability) | Hubble CLI commands, output anatomy, debugging scenarios, metrics configuration | Direct |
 
 ---
 
@@ -119,7 +119,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 | Module | Topic | Relevance |
 |--------|-------|-----------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#installation-your-first-cilium-cluster) | Cilium CLI installation, install with Helm values, connectivity test | Direct |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#32-installation-baseline-for-labs-and-greenfield-clusters) | Cilium CLI installation, install with Helm values, connectivity test | Direct |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | Cilium CLI deep dive (install, status, connectivity test, config), Helm-based install | Direct |
 
 ---
@@ -154,7 +154,7 @@ The CCA (Cilium Certified Associate) validates foundational knowledge of Cilium,
 
 | Module | Topic | Relevance |
 |--------|-------|-----------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-2-enter-ebpf-programming-the-unprogrammable) | eBPF mental model, verifier, packet flow comparison, kernel programming | Direct |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#2-ebpf-as-ciliums-datapath-foundation) | eBPF mental model, verifier, packet flow comparison, kernel programming | Direct |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | eBPF in the context of Cilium architecture, dataplane | Supporting |
 
 ---

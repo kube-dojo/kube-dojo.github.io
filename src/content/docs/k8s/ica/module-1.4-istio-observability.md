@@ -617,7 +617,7 @@ A text access log line can look dense because it compresses many facts into one 
 | Response code | `200`, `404`, `503`, `403` | Separates success, route misses, backend failures, and policy denials |
 | Response flags | `-`, reset, timeout, upstream failure indicators | Shows whether Envoy generated or observed an abnormal condition |
 | Duration | Request time in milliseconds | Helps connect logs to latency symptoms |
-| Upstream cluster | `outbound|port||service` | Confirms the destination Envoy selected |
+| Upstream cluster | `outbound\|port\|\|service` | Confirms the destination Envoy selected |
 | Request ID | `x-request-id` value | Correlates logs with traces and application logs |
 | Authority and path | Host and route path | Helps debug Gateway and VirtualService matching |
 
