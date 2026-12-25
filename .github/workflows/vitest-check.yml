@@ -44,5 +44,10 @@ jobs:
       - name: Rebuild allow-listed native deps
         run: npm rebuild esbuild --ignore-scripts=false
 
+      # Fails on a new finding and on a stale row of the frozen list (#4882).
+      # tests/test_lint_ratchet.py keeps that list from growing.
+      - name: Lint (ESLint)
+        run: npm run lint
+
       - name: Run tests (vitest)
         run: npm test

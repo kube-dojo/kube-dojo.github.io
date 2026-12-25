@@ -12,7 +12,7 @@
     "agents:deploy": "bash agents_extensions/deploy.sh",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src/ tests/",
+    "lint": "eslint src/ tests/ --suppressions-location scripts/quality/eslint_baseline.json",
     "audit": "npm audit --omit=dev",
     "check": "npm run build && npm test && npm run lint && python3 scripts/check_site_health.py"
   },
