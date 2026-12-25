@@ -51,6 +51,18 @@
 - Do not treat the 2021 Papers with Code/arXiv integration as the cause of the 2017-2019 Transformer-era spread. It is a later maturation signal.
 - Do not turn Chapter 51 into Hugging Face. That belongs to Chapter 54.
 
+## Flagged Claims, Checked 2026-12-25
+
+The April 2026 count `red_claims: 5` had no claim IDs. The five claims are the Red-Line Warnings of `open-questions.md`. Sources were opened on 2026-12-25; page numbers are PDF pages. The full comparison is in the pull request for issue #4101.
+
+| Flagged claim | On the published page | Source | Result |
+|---|---|---|---|
+| A paywall or waiting-room anecdote. | Not on the page. | None needed | Nothing to correct |
+| Open source broke the corporate monopoly. | The page denied it, but the denial itself took a monopoly for granted. | No source here documents a monopoly | Two sentences removed |
+| All papers had code. | Two sentences came close to a universal expectation. | arXiv Annual Report 2021 (over 70,000 papers with a code link, among more than 2 million) | One sentence removed, one corrected |
+| arXiv is peer review. | Only to reject it. | arXiv About: "Material is not peer-reviewed by arXiv" | Rejection supported |
+| Undated star counts. | Not on the page; only repository creation dates. | GitHub API, `created_at` of the three repositories | Dates supported |
+
 ## Page/Section Anchor Worklist
 
 - arXiv About: Done for founding, scope, non-peer-review/moderation boundary, no-fee submission, and scale.

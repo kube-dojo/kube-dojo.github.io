@@ -2,11 +2,11 @@ status: accepted
 owner: Codex
 part: 8
 chapter: 50
-review_state: prose_dual_cross_family_accepted
-last_updated: 2026-04-29
+review_state: prose_dual_cross_family_accepted;flagged_claims_checked_2026-12-25
+last_updated: 2026-12-25
 green_claims: 15
 yellow_claims: 4
-red_claims: 5
+red_claims: 0
 prose_word_cap_recommendation: 5200
 prose_word_cap: 5200
 verdicts:
@@ -26,6 +26,15 @@ verdicts:
   resolved_word_cap: 5200
   resolution_rule: dual_cross_family_verdict_with_cap
 notes: |
+  Flagged claims checked on 2026-12-25 (#4101): two sentences on hardware use corrected,
+  the other claims supported. The list behind the count is ambiguous: its fifth
+  claim has two candidates, and both were checked.
+  The record is in sources.md, "Flagged Claims, Checked 2026-12-25". The count
+  red_claims is therefore 0; it was 5. The green and yellow counts date from
+  April 2026 and were not checked again. `status: accepted` records the April
+  2026 prose review of the book. It is not a page acceptance under
+  docs/content-upgrade/.
+
   Rebuilt the scrubbed/yellow contract from verified online PDFs extracted with
   curl + pdftotext. Core anchors now come from Vaswani et al. 2017, Bahdanau
   et al. 2014, and Sutskever et al. 2014.

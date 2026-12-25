@@ -19,6 +19,7 @@
 | Source | Use | Verification |
 |---|---|---|
 | Dan Jurafsky and James H. Martin, *Speech and Language Processing*, 3rd ed. draft. | Optional textbook framing for contextual embeddings and Transformer encoders. | Yellow until exact chapter/section anchor is extracted. |
+| Anna Rogers, Olga Kovaleva, Anna Rumshisky, "A Primer in BERTology: What We Know About How BERT Works," arXiv:2002.12327, 2020. URL: https://arxiv.org/pdf/2002.12327 | Independent evidence of adoption. | Green for one claim: the Conclusion (p. 12) says "In a little over a year, BERT has become a ubiquitous baseline in NLP experiments." |
 | GLUE, SQuAD, SWAG benchmark papers and leaderboards. | Optional independent benchmark context. | Yellow unless used directly; BERT paper and Google blog are enough for reported BERT results. |
 | Wikipedia pages on BERT, contextual embeddings, and masked language modeling. | Discovery aid only. | Yellow/Red for citation: do not use as final prose anchor. |
 
@@ -49,6 +50,20 @@
 - Do not claim WordPiece solved the out-of-vocabulary problem unless a source is added.
 - Do not make BERT a GPT chapter. GPT-style left-to-right modeling is context, not the center.
 - Do not claim BERT was the final dominant NLP paradigm. Later GPT-style generative models change the story in Chapter 53.
+
+## Flagged Claims, Checked 2026-12-25
+
+The April 2026 count `red_claims: 5` had no claim IDs. The five claims are the Red-Line Warnings of `open-questions.md` as they stood when the count was set (commit `e7c5e9e9e`). The WordPiece/OOV warning was added later; its passage was corrected in pull request #4993. The last two lines are not on the original list; they were found on 2026-12-25. Sources were opened on 2026-12-25; page numbers are PDF pages. The full comparison is in the pull request for issue #4101.
+
+| Flagged claim | On the published page | Source | Result |
+|---|---|---|---|
+| BERT reached true comprehension. | Only to reject it. | Devlin et al. 2018, abstract and Section 4 (pp. 1, 5): the results are benchmark scores | Rejection supported |
+| A graduate-student download scene. | Not on the page. | None needed | Nothing to correct |
+| Dollar costs. | Not on the page. | None needed | Nothing to correct |
+| Pre-training was cheap or open to everyone. | Only to reject it. | Devlin et al. 2018, Section 3.2 (p. 5), Appendix A.2 (p. 13) | Rejection supported |
+| BERT was the end of NLP history. | Only to reject it. | Rogers et al. 2020, Conclusion (p. 12): later studies propose "various improvements" | Rejection supported |
+| BERT changed the default in 2018. | The page said so; BERT appeared only that October. | Rogers et al. 2020, Conclusion (p. 12): a "ubiquitous baseline" after "a little over a year" | Corrected |
+| Masking hides the target from the model. | The architecture sketch said so. | Devlin et al. 2018, Section 3 (p. 3): bidirectional self-attention; Section 3.1 (p. 4): 10% of the selected tokens stay unchanged | Corrected |
 
 ## Page/Section Anchor Worklist
 
