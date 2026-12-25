@@ -515,7 +515,7 @@ The date and time come from the clock. The account comes from `whoami`, so it sh
 
 </details>
 
-6. Practice canceling unfinished input. Type a text-printing command, open a double quote for its text, and leave the quote open. Predict how you can tell the shell is waiting for more input.
+6. Practice canceling unfinished input. Start a text-printing command with a double quote and leave the quote open. Predict how you can tell the shell is waiting for more input.
 
 <details>
 <summary>Recognize and cancel the unfinished line</summary>

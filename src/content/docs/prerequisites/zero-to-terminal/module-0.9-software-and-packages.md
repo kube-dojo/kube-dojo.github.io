@@ -718,7 +718,7 @@ sudo apt remove tree
 apt list --installed tree
 ```
 
-If APT removed `tree` successfully, the installed list has no entry for it. On macOS, run `rm -r ~/kubedojo-tree-practice` (or your chosen name) and, if you installed `tree` only for this exercise, `brew uninstall tree`, then check that `brew list` no longer shows `tree`. Before running `apt purge`, `apt autoremove` or `brew autoremove`, explain what each would remove and read its list first.
+If APT removed `tree` successfully, the installed list has no entry for it. On macOS, run `rm -r ~/kubedojo-tree-practice` and `brew uninstall tree`, then check that `brew list` no longer shows `tree`. Before running `apt purge`, `apt autoremove` or `brew autoremove`, explain what each would remove and read its list first.
 
 ## Sources
 

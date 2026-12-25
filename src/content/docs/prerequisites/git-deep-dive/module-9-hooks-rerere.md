@@ -890,7 +890,7 @@ For a repository you will not reinitialize, `core.hooksPath` points Git at one h
 **Success Criteria:**
 
 - [ ] The setup prints `check: global config is the lab file` when the origin is the lab file, and `check: hooks executable` when both hook files are executable.
-- [ ] Check that the token commit and the commit with the 2097152-byte file abort, and that `git commit --no-verify` creates a commit. The wide file stays under 1048576 bytes, so the size check does not apply to it.
+- [ ] Check that the token commit and the 2097152-byte commit abort, and that `git commit --no-verify` creates a commit. The wide file stays under 1048576 bytes, so the size check does not apply to it.
 - [ ] The renamed hook and the non-executable hook did not reject the token.
 - [ ] `WIP: fixing stuff` was rejected and `docs: record an empty note` was committed.
 - [ ] An unstaged token did not abort a commit, `core.hooksPath=/dev/null` committed a staged token, the second hooks directory printed `central pre-commit ran`, and `post-commit` exiting 1 still left a commit.
