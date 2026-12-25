@@ -44,7 +44,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-qb", "main")
-    _commit(repo, FIXTURE, PILOT_SCRIPT, PILOT_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdef"))
+    _commit(repo, FIXTURE, PILOT_SCRIPT, PILOT_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdefghijk"))
     _git(repo, "checkout", "-qb", "pr")
     return repo
 
@@ -62,7 +62,7 @@ def _run(repo: Path, tmp_path: Path, head: str, base: str = "main") -> tuple[dic
 
 
 @pytest.mark.parametrize(
-    ("changed", "shards"), [("c", [1]), ("bd", [1, 2]), ("abcdef", [1, 2, 3, 4, 5, 6])]
+    ("changed", "shards"), [("c", [1]), ("bd", [1, 2]), ("abcdefghijk", list(range(1, 11)))]
 )
 def test_every_changed_proof_is_selected_with_the_control(repo, tmp_path, changed, shards):
     """Defect class: a changed proof is left out, so its lab looks green without a run."""

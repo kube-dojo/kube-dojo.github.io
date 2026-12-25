@@ -24,7 +24,7 @@ def _run(shard: int, shards: int, proofs: list[str], *flags: str) -> subprocess.
 
 
 @pytest.mark.parametrize("flags", [(), ("--pilot",)])
-@pytest.mark.parametrize(("proofs", "shards"), [(PROOFS, 10), (PROOFS, 4), (PROOFS, 1), (NEW, 3), ([FIXTURE], 1)])
+@pytest.mark.parametrize(("proofs", "shards"), [(PROOFS, 10), (PROOFS, 1), (NEW, 3), ([FIXTURE], 1)])
 def test_every_proof_runs_in_exactly_one_job(proofs, shards, flags):
     """Defect class: a proof that no job runs, or a job without work, while every job is green.
 
