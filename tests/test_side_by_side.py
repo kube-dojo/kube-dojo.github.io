@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -16,7 +17,8 @@ def _run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str
 
 def test_the_checks_run_at_the_same_time(tmp_path):
     """Defect class: the checks run one after another. Each of these two waits for the other's message."""
-    subprocess.run(["mkfifo", "a", "b"], cwd=tmp_path, check=True)
+    for name in "ab":
+        os.mkfifo(tmp_path / name)
     result = _run("one", "echo hi > a; read -r x < b", "two", "read -r x < a; echo hi > b", cwd=tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
 
