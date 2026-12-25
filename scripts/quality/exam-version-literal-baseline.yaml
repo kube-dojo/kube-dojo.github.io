@@ -570,11 +570,6 @@ files:
     - {literal: "1.35", context: "вністю самої ноди. Kubernetes 1.35 зберігає цю модель послідовно", kind: claim}
     - {literal: "1.35", context: "вчальному кластері Kubernetes 1.35+, бо команди створюють і вида", kind: claim}
 
-  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md":
-    - {literal: "1.35", context: "У Kubernetes 1.35 вам також варто знати про час", kind: claim}
-    - {literal: "1.21", context: "стабільного API у Kubernetes 1.21, замінивши старіший бета-шлях", kind: historical}
-    - {literal: "1.35", context: "ному Kubernetes, і Kubernetes 1.35 продовжує підтримувати для і", kind: claim}
-
   "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md":
     - {literal: "1.35", context: "ті зміни розміру в Kubernetes 1.35+.", kind: claim}
     - {literal: "1.35", context: "та зміна розміру в Kubernetes 1.35", kind: claim}
