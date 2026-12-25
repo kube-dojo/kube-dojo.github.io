@@ -414,20 +414,23 @@ INLINE_CODE_RE = re.compile(r"(`+)(?:.+?)\1")
 HTML_HREF_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']")
 FRONTMATTER_LINK_RE = re.compile(r"^\s*(?:-\s*)?link:\s*['\"]?([^'\"\s#]+)")
 
-_MASK_HTML_NON_LINK_RE = re.compile(
-    r"<!--.*?(?:-->|\Z)|<code\b[^>]*>.*?</code\s*>|<pre\b[^>]*>.*?</pre\s*>",
-    re.DOTALL | re.IGNORECASE,
-)
+_HTML_NON_LINK_OPEN_RE = re.compile(r"<!--|<(code|pre)(?=[\s/>]|$)", re.IGNORECASE)
+_CODE_CLOSE_RE = re.compile(r"</code\s*>", re.IGNORECASE)
+_PRE_CLOSE_RE = re.compile(r"</pre\s*>", re.IGNORECASE)
+_HTML_TAG_START_RE = re.compile(r"<[A-Za-z][A-Za-z0-9:._-]*(?=[\s/>])")
+_LIST_ITEM_START_RE = re.compile(r"^[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)")
 _REF_DEF_HEAD_RE = re.compile(
-    r"^[ ]{0,3}\[(?!\^)(?=[^\[\]\n]*\S)(?:[^\[\]\\]++|\\.)++\]:[ \t]*(?:\n[ \t]*)?",
+    r"^[ ]{0,3}(?:(?:>[ ]?)+|(?:[-+*]|\d{1,9}[.)])[ \t]+)?\[(?!\^)(?=[^\[\]\n]*\S)(?:[^\[\]\\]++|\\.)++\]:[ \t]*(?:\n[ \t]*)?",
     re.MULTILINE,
 )
 _REF_DEF_TRAIL_RE = re.compile(
     r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*(?:\n|\Z)"""
 )
-_MD_LINK_OPEN_RE = re.compile(
-    r"(!?)\[(?:[^\[\]\\]++|\\.|\[(?:[^\[\]\\]++|\\.)*+\])*+\]\("
-)
+_BRACKET_RE = re.compile(r"[\[\]]|\n[ \t]*\n")
+_WHITESPACE_CONTROL_RE = re.compile(r"[\x00-\x20\x7f]")
+_PAREN_OR_ESC_RE = re.compile(r"\\.|[()]")
+_DEST_SPECIAL_RE = re.compile(r"[\\()\x00-\x20\x7f]")
+_MAX_PAREN_DEPTH = 32
 _HTML_HREF_RE = re.compile(
     r"""(?<![\w-])href\s*=\s*(?:"([^"\n]+)"|'([^'\n]+)')""",
     re.IGNORECASE,
@@ -436,10 +439,11 @@ _ANGLE_AUTOLINK_RE = re.compile(
     r"<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\x00-\x20<>]+)>"
 )
 _BARE_URL_SCHEMES = frozenset({"http", "https", "ftp", "ws", "wss"})
-_BARE_URL_TAIL_RE = re.compile(r"""[^\s<>"'`]+""")
+_BARE_URL_TAIL_RE = re.compile(r"""[^\s<>"'`|]+""")
 _TRAILING_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;$")
 _HTML_NON_LINK_HINT_RE = re.compile(r"<!--|<code\b|<pre\b", re.IGNORECASE)
 _HREF_HINT_RE = re.compile(r"href\s*=", re.IGNORECASE)
+_UNSAFE_HOST_CHARS = frozenset("%&;@?#/\\ \t\r\n")
 
 
 def _url_origin(parsed) -> str | None:
@@ -473,13 +477,15 @@ def safe_href_host(href: str, fallback_origin: str | None = None) -> str:
             fallback = urlsplit(fallback_origin).hostname or ""
         except ValueError:
             fallback = ""
-    raw = href.strip()
+    raw = html.unescape(href.strip())
     if raw:
         try:
             host = urlsplit(raw).hostname
         except ValueError:
             host = None
-        if host and not any(ch in host for ch in "@?#/\\ \t\r\n"):
+        if host and not any(
+            ord(ch) <= 0x20 or ord(ch) == 0x7F or ch in _UNSAFE_HOST_CHARS for ch in host
+        ):
             return host
     return fallback or "<unknown-host>"
 
@@ -536,20 +542,28 @@ def _read_link_destination(text: str, pos: int) -> tuple[str, int, int] | None:
     p = pos
     depth = 0
     while p < n:
+        match = _DEST_SPECIAL_RE.search(text, p)
+        if match is None:
+            p = n
+            break
+        p = match.start()
         ch = text[p]
         if ord(ch) <= 0x20 or ord(ch) == 0x7F:
             break
-        if ch == "\\" and p + 1 < n and text[p + 1] not in "\r\n":
-            p += 2
+        if ch == "\\":
+            if p + 1 < n and text[p + 1] not in "\r\n":
+                p += 2
+            else:
+                p += 1
         elif ch == "(":
             depth += 1
+            if depth > _MAX_PAREN_DEPTH:
+                return None
             p += 1
-        elif ch == ")":
+        else:
             if depth == 0:
                 break
             depth -= 1
-            p += 1
-        else:
             p += 1
     if depth != 0 or p == dstart:
         return None
@@ -579,8 +593,119 @@ def _strip_bare_url_trailing(raw: str) -> str:
     return raw
 
 
-def _mask_newlines_kept(match: re.Match[str]) -> str:
-    return re.sub(r"[^\n]", " ", match.group(0))
+def _indented_code_lines(lines: list[str], fenced: list[bool]) -> list[bool]:
+    """Per line, whether it belongs to a 4-space/tab CommonMark indented code block."""
+    flags: list[bool] = []
+    prev_blank = True
+    in_code = False
+    in_list = False
+    for line, is_fenced in zip(lines, fenced, strict=True):
+        if is_fenced:
+            in_code = False
+            prev_blank = False
+            flags.append(False)
+            continue
+        if not line.strip():
+            prev_blank = True
+            flags.append(False)
+            continue
+        if line.startswith(("    ", "\t")):
+            if in_code or (prev_blank and not in_list):
+                in_code = True
+                flags.append(True)
+            else:
+                in_code = False
+                flags.append(False)
+        else:
+            in_code = False
+            if _LIST_ITEM_START_RE.match(line):
+                in_list = True
+            elif not line.startswith((" ", "\t")):
+                in_list = False
+            flags.append(False)
+        prev_blank = False
+    return flags
+
+
+def _mask_html_non_links(text: str) -> str:
+    """Blank HTML comments and ``<code>``/``<pre>`` elements in linear time, keeping newlines."""
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    n = len(text)
+    no_gt = False
+    no_close = {"code": False, "pre": False}
+    while (match := _HTML_NON_LINK_OPEN_RE.search(text, pos)) is not None:
+        tag = match.group(1)
+        if tag is None:
+            close = text.find("-->", match.end())
+            if close == -1:
+                spans.append((match.start(), n))
+                break
+            end = close + 3
+            spans.append((match.start(), end))
+            pos = end
+            continue
+        kind = tag.lower()
+        if no_gt or no_close[kind]:
+            pos = match.end()
+            continue
+        gt = text.find(">", match.end())
+        if gt == -1:
+            no_gt = True
+            pos = match.end()
+            continue
+        if text[gt - 1] == "/":
+            spans.append((match.start(), gt + 1))
+            pos = gt + 1
+            continue
+        closer_re = _CODE_CLOSE_RE if kind == "code" else _PRE_CLOSE_RE
+        close_match = closer_re.search(text, gt + 1)
+        if close_match is None:
+            no_close[kind] = True
+            pos = match.end()
+            continue
+        spans.append((match.start(), close_match.end()))
+        pos = close_match.end()
+    return _blank_spans(text, spans)
+
+
+def _mask_html_tags(text: str) -> str:
+    """Blank HTML/JSX start tags in linear time so non-href attributes are not read as bare URLs."""
+    if "<" not in text:
+        return text
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    n = len(text)
+    while (match := _HTML_TAG_START_RE.search(text, pos)) is not None:
+        p = match.end()
+        quote: str | None = None
+        last_non_ws = ""
+        while p < n:
+            ch = text[p]
+            if quote is not None:
+                if ch == quote:
+                    quote = None
+                elif ch == "\n" and p + 1 < n and text[p + 1] == "\n":
+                    pos = p + 1
+                    break
+            elif ch in "\"'" and last_non_ws == "=":
+                quote = ch
+            elif ch == ">":
+                spans.append((match.start(), p + 1))
+                pos = p + 1
+                break
+            elif ch == "<":
+                pos = p
+                break
+            elif ch == "\n" and p + 1 < n and text[p + 1] == "\n":
+                pos = p + 1
+                break
+            if ch not in " \t\r\n":
+                last_non_ws = ch
+            p += 1
+        else:
+            break
+    return _blank_spans(text, spans)
 
 
 def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
@@ -609,8 +734,8 @@ def extract_links(content: str) -> list[tuple[int, str]]:
     destinations; not images, which Astro resolves file-relative at build time),
     link reference definitions, angle-bracket autolinks, bare URLs, HTML/JSX
     ``href`` attributes (with matched single or double quotes) and frontmatter
-    ``link:`` values (hero actions, prev/next). Fenced code, inline code, HTML
-    comments and raw ``<code>``/``<pre>`` spans are skipped.
+    ``link:`` values (hero actions, prev/next). Fenced code, indented code,
+    inline code, HTML comments and raw ``<code>``/``<pre>`` spans are skipped.
     """
     links: list[tuple[int, str]] = []
     lines = content.split("\n")
@@ -624,17 +749,19 @@ def extract_links(content: str) -> list[tuple[int, str]]:
                         links.append((line_no + 1, match.group(1)))
                 start = index + 1
                 break
-    # Blank fenced code, inline code, HTML comments and <code>/<pre> while keeping line numbers.
+    # Blank fenced code, indented code, inline code, HTML comments and <code>/<pre> while keeping line numbers.
     body = lines[start:]
+    fenced = fenced_lines(body)
+    indented = _indented_code_lines(body, fenced)
     prose = [""] * start + [
-        "" if fenced else (
+        "" if (is_fenced or is_indented) else (
             INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), line) if "`" in line else line
         )
-        for line, fenced in zip(body, fenced_lines(body))
+        for line, is_fenced, is_indented in zip(body, fenced, indented, strict=True)
     ]
     cur = "\n".join(prose)
     if "<" in cur and _HTML_NON_LINK_HINT_RE.search(cur):
-        cur = _MASK_HTML_NON_LINK_RE.sub(_mask_newlines_kept, cur)
+        cur = _mask_html_non_links(cur)
 
     line_starts = [0]
     pos = 0
@@ -660,55 +787,124 @@ def extract_links(content: str) -> list[tuple[int, str]]:
             spans.append((match.start(), trail.end()))
         cur = _blank_spans(cur, spans)
 
-    # 2. Markdown inline links and images (supports balanced parentheses in destinations).
+    # 2. Markdown inline links and images (linear-time bracket stack + cached paren matching).
     if "](" in cur:
         spans = []
         n = len(cur)
+        opens: list[int] = []
+        run_start = run_end = -1
+        run_pairs: dict[int, int] = {}
+        run_last_unmatched = -1
+        no_title_close = {'"': False, "'": False, ")": False}
         idx = 0
-        while (match := _MD_LINK_OPEN_RE.search(cur, idx)) is not None:
-            is_image = match.group(1) == "!"
-            if _escaped(cur, match.start()):
-                if is_image:
-                    is_image = False
-                else:
-                    idx = match.start() + 1
-                    continue
-            p = match.end()
+        while (bmatch := _BRACKET_RE.search(cur, idx)) is not None:
+            pos_b = bmatch.start()
+            if cur[pos_b] == "\n":
+                opens.clear()
+                idx = bmatch.end()
+                continue
+            if _escaped(cur, pos_b):
+                idx = pos_b + 1
+                continue
+            if cur[pos_b] == "[":
+                opens.append(pos_b)
+                idx = pos_b + 1
+                continue
+            if not opens:
+                idx = pos_b + 1
+                continue
+            open_pos = opens.pop()
+            if pos_b + 1 >= n or cur[pos_b + 1] != "(":
+                idx = pos_b + 1
+                continue
+            lparen = pos_b + 1
+            is_image = (
+                open_pos > 0
+                and cur[open_pos - 1] == "!"
+                and not _escaped(cur, open_pos - 1)
+            )
+            link_start = open_pos - 1 if is_image else open_pos
+            p = lparen + 1
             while p < n and cur[p] in " \t":
                 p += 1
             if p < n and cur[p] == "\n":
                 p += 1
                 while p < n and cur[p] in " \t":
                     p += 1
-            parsed = _read_link_destination(cur, p)
+            if (
+                p == lparen + 1
+                and p < n
+                and cur[p] != "<"
+                and not (ord(cur[p]) <= 0x20 or ord(cur[p]) == 0x7F)
+            ):
+                if not (run_start <= lparen < run_end):
+                    ws_match = _WHITESPACE_CONTROL_RE.search(cur, lparen)
+                    run_start = lparen
+                    run_end = ws_match.start() if ws_match is not None else n
+                    run_pairs = {}
+                    pstack: list[int] = []
+                    for pm in _PAREN_OR_ESC_RE.finditer(cur, run_start, run_end):
+                        tok = pm.group(0)
+                        if tok == "(":
+                            pstack.append(pm.start())
+                        elif tok == ")" and pstack:
+                            run_pairs[pstack.pop()] = pm.start()
+                    run_last_unmatched = pstack[-1] if pstack else -1
+                if lparen in run_pairs:
+                    close_p = run_pairs[lparen]
+                    parsed = (cur[p:close_p], p, close_p) if close_p > p else None
+                elif lparen == run_last_unmatched and run_end > p:
+                    parsed = (cur[p:run_end], p, run_end)
+                else:
+                    parsed = None
+            else:
+                parsed = _read_link_destination(cur, p)
             end: int | None = None
             if parsed is not None:
                 dest, dstart, dend = parsed
                 q = dend
+                saw_nl = False
                 while q < n and cur[q] in " \t\n":
+                    if cur[q] == "\n":
+                        if saw_nl:
+                            break
+                        saw_nl = True
                     q += 1
                 if q > dend and q < n and cur[q] in "\"'(":
                     opener = cur[q]
                     closer = ")" if opener == "(" else opener
-                    q += 1
-                    while q < n and cur[q] != closer:
-                        if cur[q] == "\\" and q + 1 < n:
-                            q += 2
-                        else:
-                            q += 1
-                    if q < n and cur[q] == closer:
+                    if not no_title_close[closer]:
                         q += 1
-                        while q < n and cur[q] in " \t\n":
+                        while q < n and cur[q] != closer:
+                            if cur[q] == "\\" and q + 1 < n:
+                                q += 2
+                            elif (opener == "(" and cur[q] == "(") or (
+                                cur[q] == "\n" and q + 1 < n and cur[q + 1] == "\n"
+                            ):
+                                break
+                            else:
+                                q += 1
+                        if q >= n:
+                            no_title_close[closer] = True
+                        elif cur[q] == closer:
                             q += 1
+                            saw_nl = False
+                            while q < n and cur[q] in " \t\n":
+                                if cur[q] == "\n":
+                                    if saw_nl:
+                                        break
+                                    saw_nl = True
+                                q += 1
                 if q < n and cur[q] == ")":
                     end = q + 1
             if end is not None and parsed is not None:
                 if not is_image:
                     links.append((line_of(parsed[1]), parsed[0]))
-                spans.append((match.start(), end))
+                    opens.clear()
+                spans.append((link_start, end))
                 idx = end
             else:
-                idx = match.start() + 1
+                idx = pos_b + 1
         cur = _blank_spans(cur, spans)
 
     # 3. HTML/JSX href attributes (matched quotes, allowing the other quote kind inside).
@@ -730,6 +926,10 @@ def extract_links(content: str) -> list[tuple[int, str]]:
             links.append((line_of(match.start(1)), match.group(1)))
             spans.append((match.start(), match.end()))
         cur = _blank_spans(cur, spans)
+
+    # Blank remaining HTML/JSX tags so non-href attributes (<img src=...>, <Card url=...>)
+    # are not mistaken for bare URLs.
+    cur = _mask_html_tags(cur)
 
     # 5. Bare URLs (GFM extended autolinks), anchored on "://" for linear-time scanning.
     pos = 0

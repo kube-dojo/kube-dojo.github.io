@@ -15,6 +15,7 @@ a supplied cluster name it never checks against the run directory.
 import importlib.util
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -1201,6 +1202,10 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         "<!-- https://alice:pw@example.org/comment -->\n"
         "<code>https://alice:pw@example.org/code-tag</code>\n"
         "<pre>https://alice:pw@example.org/pre-tag</pre>\n"
+        '<img src="https://alice:pw@example.org/x.png">\n'
+        '<Card url="https://alice:pw@example.org/card/" />\n'
+        "para\n\n"
+        "    curl https://alice:pw@example.org/api?token=abc\n\n"
         "[^1]: Multiple secondary sources discuss this history.\n"
         r"\<mailto:escaped@example.org>" + "\n"
         """<a href="/mismatched'>bad</a>\n"""
@@ -1217,6 +1222,11 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         "![img](https://example.org/image_(1).png)\n"
         "[![linked-img](pic.png)](/docs/linked_(2)/)\n"
         "[^2]: Footnote with https://example.org/footnote-bare.\n"
+        "| col | https://example.org/in-table|\n"
+        "- [listref]: /listref/\n"
+        "1. First item\n\n"
+        "    See https://example.org/list-continuation\n"
+        "Pass <namespace name (don't omit)> and https://example.org/after-placeholder\n"
     ))
     assert csh.extract_links(variants) == [
         (6, "/docs/next_(1)/"),
@@ -1225,7 +1235,36 @@ def test_extract_links_edge_cases_and_code_block_exclusions():
         (9, "/docs/a_(b_(c))/"),
         (11, "/docs/linked_(2)/"),
         (12, "https://example.org/footnote-bare"),
+        (13, "https://example.org/in-table"),
+        (14, "/listref/"),
+        (17, "https://example.org/list-continuation"),
+        (18, "https://example.org/after-placeholder"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param("[a](" * 20000, [], id="unbalanced-inline-openers"),
+        pytest.param("[a](x" * 20000, [], id="unbalanced-inline-with-text"),
+        pytest.param("[a](x (" * 20000, [], id="unclosed-paren-titles"),
+        pytest.param("[a](x (" * 20000 + ")", [], id="unclosed-paren-titles-with-tail-close"),
+        pytest.param("<code>" * 20000, [], id="unclosed-code-tags"),
+        pytest.param("<pre>" * 20000, [], id="unclosed-pre-tags"),
+        pytest.param("<code " * 20000, [], id="unterminated-code-open-tags"),
+        pytest.param("<a " * 20000, [], id="unterminated-html-tags"),
+        pytest.param("[a[b]" * 20000 + "[x](y)", [(5, "y")], id="nested-bracket-run"),
+    ],
+)
+def test_extract_links_stays_linear_on_unbalanced_destinations_and_unclosed_html_tags(body, expected):
+    """Defect class (#3967 F1): quadratic extraction on untrusted docs input with repeated
+    unbalanced inline-link destinations, unclosed title delimiters, or unclosed <code>/<pre>/HTML tags."""
+    doc = _page(body=body)
+    start = time.perf_counter()
+    result = csh.extract_links(doc)
+    elapsed = time.perf_counter() - start
+    assert result == expected
+    assert elapsed < 2.0, f"extract_links took {elapsed:.2f}s (expected linear-time < 2.0s)"
 
 
 def test_no_check_prints_userinfo_query_or_fragment_from_an_address(tmp_path, monkeypatch, capsys):
@@ -1319,12 +1358,20 @@ def test_no_check_prints_userinfo_query_or_fragment_from_an_address(tmp_path, mo
     cfg_redir_err = str(exc_info.value)
     assert "astro.config.mjs:5" in cfg_redir_err
 
+    # Encoded and entity-escaped userinfo must never leak through safe_href_host either.
+    encoded_hosts = [
+        csh.safe_href_host(f"https://{user}&#64;example.org/{path_seg}?token={qtok}#{ftok}", config.origin),
+        csh.safe_href_host(f"https://{user}%40example.org/{path_seg}?token={qtok}#{ftok}", config.origin),
+    ]
+    assert encoded_hosts == ["example.org", "example.org"]
+
     all_output = "\n".join([
         *c3_errors, c3_out,
         *c4_errors, c4_out,
         *c15_errors, c15_out,
         *c20_errors, c20_out,
         cfg_site_err, cfg_redir_err,
+        *encoded_hosts,
     ])
     for leaked in forbidden:
         assert leaked not in all_output, f"secret fragment {leaked!r} leaked into output: {all_output}"
