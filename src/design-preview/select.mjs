@@ -49,11 +49,11 @@ export const counterparts = {
   },
   'src/design-preview/Header.astro': {
     live: 'src/components/Header.astro',
-    sha256: '824e7b0733fc260eb1b12c07e9d3cf7f24f175bd71fb11d53b4558f1fbdcde9f',
+    sha256: '6c8c6a9e42d7bdd1c9090e1e71a39046db6f375034984ec7d5ec003a2d790738',
   },
   'src/design-preview/Homepage.astro': {
     live: 'src/layouts/Homepage.astro',
-    sha256: '28c8287ca54e3ff5c2416c2664c683696735bf79c0e090b63709b304eb5f53d8',
+    sha256: 'd0be3f09ee7708d9007f5a127b994270bbee44af19509a80dd24ddb8ee624a02',
   },
   'src/design-preview/LabBanner.astro': {
     live: 'src/components/LabBanner.astro',
