@@ -870,8 +870,11 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
         require(prior_seed is not None and prior_verdicts is not None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
-    if "line_dispositions" in data or check_coverage:
+    if "line_dispositions" in data:
         current["line_coverage"] = require_line_coverage(root, data, raw)
+    elif check_coverage:
+        # Gate new packets on old seeds without changing their replay format.
+        require_line_coverage(root, data, raw)
     if check_coverage:
         verify_lab_runs(root, data)
         refuse_coverage_gaps(current)
@@ -1091,8 +1094,16 @@ def stating_lines(claim: dict) -> set[str]:
     lines = claim["claim_text"].splitlines()
     for premise in claim.get("premises", {}).values():
         lines.extend(premise.splitlines())
+    # A shared delimiter or empty mapping key does not state a clause. Filter only
+    # inferred lines, preserving the original bytes and explicit upstream quotes.
+    markers = {*SHELL_KEYWORDS, "fi", "done", "case", "in", "esac", "EOF"}
+    markers.update(match[2] for match in re.finditer(HEREDOC_START, claim["claim_text"]))
     clauses = {part for line in lines for part in re.split(r"(?<=[.!?;]) ", line)}
-    return {s for s in [*lines, *clauses, *extra] if s.strip()}
+    return set(extra) | {
+        s for s in [*lines, *clauses]
+        if s.strip() not in markers and any(ch.isalpha() for ch in s)
+        and not re.fullmatch(r"(?:-\s+)?[\w.-]+:", s.strip())
+    }
 
 
 def seeded_gaps(current: dict) -> list[dict]:
@@ -1550,7 +1561,8 @@ def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: li
     # Prior judgments and the author's coverage waivers never reach a verifier: its judgment stays blind to them.
     return {
         **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage")},
-        "packet_digest": packet_digest, "parent_task": parent_task, "claims": selected,
+        "packet_digest": packet_digest, "parent_task": parent_task,
+        "claims": [{key: value for key, value in claim.items() if key != "stating_lines"} for claim in selected],
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
     }
 

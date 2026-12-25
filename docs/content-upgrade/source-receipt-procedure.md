@@ -309,6 +309,9 @@ For every claim, including carried claims, the builder compares the retained
 HTTPS capture lines with the claim's text lines, sentences separated by
 punctuation and a space, and guidance premises. For a paraphrased clause,
 include its exact upstream line in the proposal's `stating_lines` array.
+The builder skips structural lines such as braces, empty mapping keys,
+shell control words and here-document terminators when deriving clauses.
+Explicit entries are compared as supplied and stay out of verifier batches.
 The comparison preserves case, punctuation and whitespace and requires a
 whole line. A match flags a candidate for review. The verifier decides support.
 Add the capture alongside the existing candidates or record a

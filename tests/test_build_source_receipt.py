@@ -2262,6 +2262,19 @@ def test_coverage_waiver_is_recorded_in_seed_and_packet_but_not_in_verifier_batc
             builder.seed(tmp_path / "malformed", PAGE, {**proposals, "coverage_waivers": malformed})
 
 
+def test_fully_covered_legacy_seed_packet_replays_at_receipt(bundle):
+    """Building a packet on an older seed must not add fields that vanish at receipt replay."""
+    root, seed_path, packet_path, verdicts, _ = bundle
+    legacy = builder.read_json(seed_path)
+    del legacy["line_dispositions"]
+    legacy["claims"][0]["line_start"] = 2
+    seed_path.write_text(json.dumps(legacy))
+    packet = builder.packet(root, seed_path)
+    packet_path.write_text(json.dumps(packet))
+    verdicts.update(seed_digest=packet["seed_digest"], packet_digest=builder.digest(packet_path.read_bytes()))
+    assert builder.receipt(root, seed_path, packet_path, verdicts)["claims"] == verdicts["claims"]
+
+
 def test_receipt_accepts_a_packet_built_before_the_coverage_check(tmp_path):
     """Defect class: the packet-time check invalidates an in-flight round whose packet predates it."""
     root = tmp_path / "round"

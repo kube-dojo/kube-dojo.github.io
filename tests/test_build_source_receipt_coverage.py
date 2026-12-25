@@ -110,13 +110,15 @@ def test_seeded_capture_with_exact_clause_requires_candidate_or_waiver(tmp_path,
         builder.write_json(path, builder.capture(url))
         return path
 
-    first = capture("first", "Pods run.\n")
-    second = capture("second", "A different fact.\nPods restart.\n")
+    # Shared structure is not an assertion, even when its bytes match across captures.
+    structure = "}\nspec:\nfi\nEOF\n"
+    first = capture("first", "Pods run.\n" + structure)
+    second = capture("second", "A different fact.\nPods restart.\n" + structure)
     decoy = capture("decoy", "pods restart.\nPods restart. Sometimes.\n Pods restart.\n")
-    page = "Pods run. Pods restart.\nA different fact.\nA third fact.\n"
+    page = "Pods run. Pods restart.\n" + structure + "A different fact.\nA third fact.\n"
     path, proposals = inventory(tmp_path, page, [
-        claim("A", 1, "Pods run. Pods restart.", first), claim("B", 2, "A different fact.", second),
-        claim("C", 3, "A third fact.", decoy),
+        {**claim("A", 1, "Pods run. Pods restart.\n" + structure.rstrip(), first), "line_end": 5},
+        claim("B", 6, "A different fact.", second), claim("C", 7, "A third fact.", decoy),
     ])
     url = builder.read_json(second)["retrieval_uri"]
     with pytest.raises(builder.BatchRefusal) as refusal:
@@ -136,6 +138,11 @@ def test_seeded_capture_with_exact_clause_requires_candidate_or_waiver(tmp_path,
         builder.read_json(first)["retrieval_uri"], url,
     ]
     proposals["claims"][0]["stating_lines"] = ["A different fact."]
+    path.write_text(json.dumps(builder.seed(tmp_path, PAGE, proposals, tmp_path / "captures")))
+    packet_path = tmp_path / "packet.json"
+    builder.write_json(packet_path, builder.packet(tmp_path, path))
+    batch = builder.batch_packet(packet_path, "parent", 1)
+    assert "stating_lines" not in batch["claims"][0]
     proposals["claims"][0]["candidate_sources"].pop()
     path.write_text(json.dumps(builder.seed(tmp_path, PAGE, proposals, tmp_path / "captures")))
     with pytest.raises(builder.BatchRefusal) as refusal:
