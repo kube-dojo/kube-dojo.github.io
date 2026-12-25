@@ -44,7 +44,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-qb", "main")
-    _commit(repo, FIXTURE, PILOT_SCRIPT, PILOT_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdef"))
+    _commit(repo, FIXTURE, PILOT_SCRIPT, PILOT_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdefghijk"))
     _git(repo, "checkout", "-qb", "pr")
     return repo
 
@@ -62,7 +62,7 @@ def _run(repo: Path, tmp_path: Path, head: str, base: str = "main") -> tuple[dic
 
 
 @pytest.mark.parametrize(
-    ("changed", "shards"), [("c", [1]), ("bd", [1, 2]), ("abcdef", [1, 2, 3, 4])]
+    ("changed", "shards"), [("c", [1]), ("bd", [1, 2]), ("abcdefghijk", list(range(1, 11)))]
 )
 def test_every_changed_proof_is_selected_with_the_control(repo, tmp_path, changed, shards):
     """Defect class: a changed proof is left out, so its lab looks green without a run."""
@@ -103,6 +103,7 @@ def test_the_pilot_runs_when_its_script_or_page_changed(repo, tmp_path, name):
 
 @pytest.mark.parametrize("name", [
     ".github/workflows/lab-pilot.yml", "scripts/labs/lab_proof.py", "scripts/labs/select_proofs.py",
+    "scripts/labs/shard_proofs.py",
     "scripts/labs/fixtures/positive.md", f"{PROOFS}nested/a.json", f"{PROOFS}Odd name.json",
 ])
 def test_a_shared_or_unknown_lab_file_selects_every_proof(repo, tmp_path, name):
