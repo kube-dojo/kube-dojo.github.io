@@ -29,12 +29,12 @@ export interface PageReview {
 }
 
 const REQUIRED_LAYERS = ['page_presence', 'structural_checks', 'technical_source', 'editorial_review', 'deployed_smoke'];
-const SPLIT_MODULES_URL = new URL('../data/split-modules.json', import.meta.url);
+const SPLIT_MODULES_PATH = 'src/data/split-modules.json';
 const sha256 = (bytes: Uint8Array) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 let cachedSplitModules: readonly unknown[] | null = null;
 
 /** Read src/data/split-modules.json and fail closed if the file or modules array is missing. */
-export function readSplitModules(registryPath: string | URL = SPLIT_MODULES_URL): readonly unknown[] {
+export function readSplitModules(registryPath: string | URL = SPLIT_MODULES_PATH): readonly unknown[] {
   const parsed = JSON.parse(readFileSync(registryPath, 'utf8')) as { modules?: unknown };
   if (!Array.isArray(parsed?.modules)) {
     throw new Error('Split-module registry must provide a modules array');
