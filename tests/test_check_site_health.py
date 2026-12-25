@@ -15,6 +15,7 @@ a supplied cluster name it never checks against the run directory.
 import importlib.util
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -78,9 +79,12 @@ def test_relative_link_from_a_module_resolves_against_its_page_url():
     }
     problems, checked = csh.find_broken_links(_model(docs), docs)
     assert checked == 3
-    assert len(problems) == 1
-    assert "module-4.1-volumes.md:6 ../part2/module-2.1-pods/" in problems[0]
-    assert "/k8s/cka/part4/part2/module-2.1-pods/ (on /k8s/cka/part4/module-4.1-volumes/)" in problems[0]
+    assert problems == [
+        (
+            "src/content/docs/k8s/cka/part4/module-4.1-volumes.md:6 (example.org) -> "
+            "missing page (on /k8s/cka/part4/module-4.1-volumes/, /uk/k8s/cka/part4/module-4.1-volumes/)"
+        )
+    ]
 
 
 def test_links_are_checked_in_translations_and_on_fallback_routes():
@@ -94,19 +98,23 @@ def test_links_are_checked_in_translations_and_on_fallback_routes():
     assert model.page_routes["guide/index.md"] == ["/guide/", "/uk/guide/"]
     assert model.page_routes["guide/kept.md"] == ["/guide/kept/"]
     problems, _ = csh.find_broken_links(model, docs)
-    assert any("guide/index.md:5 /guide/gone/ -> /guide/gone/ (on /guide/)" in p for p in problems)
-    assert any("uk/guide/kept.md:5 ../gone/ -> /uk/guide/gone/" in p for p in problems)
+    assert problems == [
+        "src/content/docs/guide/index.md:5 (example.org) -> missing page (on /guide/, /uk/guide/)",
+        "src/content/docs/uk/guide/kept.md:5 (example.org) -> missing page (on /uk/guide/kept/)",
+    ]
 
 
 def test_section_folder_without_an_index_page_is_a_404():
     """A directory with child pages but no index.md is not a page on the built site."""
     docs = {
         "platform/data-ai/mlops/index.md": _page(),
-        "hub.md": _page(body="[Data & AI](/platform/data-ai/) and [MLOps](/platform/data-ai/mlops/)"),
+        "hub.md": _page(body="[Data & AI](/platform/data-ai/)\n[MLOps](/platform/data-ai/mlops/)"),
     }
     problems, checked = csh.find_broken_links(_model(docs), docs)
     assert checked == 2
-    assert [p.split(" -> ")[0] for p in problems] == ["src/content/docs/hub.md:5 /platform/data-ai/"]
+    assert problems == [
+        "src/content/docs/hub.md:5 (example.org) -> missing page (on /hub/, /uk/hub/)"
+    ]
 
 
 def test_removed_slug_without_a_redirect_is_reported_for_every_locale():
@@ -133,7 +141,7 @@ def test_redirect_to_a_missing_page_is_reported():
     """A redirect whose target is not a page sends visitors to the 404 page."""
     docs = {"new.md": _page()}
     problems, _ = csh.find_broken_links(_model(docs, ("/old/", "/renamed/")), docs)
-    assert problems == ["astro.config.mjs redirect /old/ -> /renamed/ points to a missing page"]
+    assert problems == ["astro.config.mjs:5 (example.org) -> redirect points to a missing page"]
 
 
 def test_extract_links_skips_code_and_images_and_reads_wrapped_link_text():
@@ -151,7 +159,7 @@ def test_unsupported_site_config_fails_closed():
     """The route model refuses settings it does not model instead of passing every link."""
     with pytest.raises(csh.RouteModelError, match="trailingSlash"):
         csh.parse_site_config(_config().replace("'always'", "'ignore'"))
-    with pytest.raises(csh.RouteModelError, match="cannot read: \"/object/\""):
+    with pytest.raises(csh.RouteModelError, match=r"astro\.config\.mjs:5 redirects must map"):
         csh.parse_site_config(_config().replace(
             "  redirects: {\n", '  redirects: {\n    "/object/": { status: 302, destination: "/x/" },\n'))
 
@@ -172,7 +180,7 @@ def test_config_comments_and_double_quotes_are_read_as_astro_reads_them():
 def test_links_on_the_root_404_page_are_checked():
     """GitHub Pages serves 404.html at every missing URL: its links must resolve and be root-absolute."""
     docs = {
-        "404.mdx": _page(body='[ok](/guide/) <a href="/gone/">x</a> [relative](guide/)'),
+        "404.mdx": _page(body='[ok](/guide/)\n<a href="/gone/">x</a>\n[relative](guide/)'),
         "uk/404.mdx": _page(),
         "guide.md": _page(),
     }
@@ -180,11 +188,13 @@ def test_links_on_the_root_404_page_are_checked():
     assert model.page_routes["404.mdx"] == ["/404.html"]
     problems, checked = csh.find_broken_links(model, docs)
     assert checked == 3
-    assert [p.split(" -> ")[0] for p in problems] == [
-        "src/content/docs/404.mdx:5 /gone/",
-        "src/content/docs/404.mdx:5 guide/",
+    assert problems == [
+        "src/content/docs/404.mdx:6 (example.org) -> missing page (on /404.html)",
+        (
+            "src/content/docs/404.mdx:7 (example.org) -> relative link on the 404 page, which "
+            "GitHub Pages serves at every missing URL; use a root-absolute path"
+        ),
     ]
-    assert "relative link on the 404 page" in problems[1]
 
 
 def test_link_with_userinfo_is_refused_even_inside_an_archive_url():
@@ -996,9 +1006,9 @@ def test_redirect_chain_and_loop_are_reported():
     )
     problems, _ = csh.find_broken_links(model, docs)
     assert problems == [
-        "astro.config.mjs redirect /a/ -> /b/ chains through another redirect",
-        "astro.config.mjs redirect /loop1/ -> /loop2/ chains through another redirect",
-        "astro.config.mjs redirect /loop2/ -> /loop1/ chains through another redirect",
+        "astro.config.mjs:5 (example.org) -> redirect chains through another redirect",
+        "astro.config.mjs:7 (example.org) -> redirect chains through another redirect",
+        "astro.config.mjs:8 (example.org) -> redirect chains through another redirect",
     ]
 
 
@@ -1023,14 +1033,20 @@ def test_broken_sidebar_link_is_reported():
     problems, checked = csh.find_broken_links(model, docs)
     assert checked == 3
     assert problems == [
-        "astro.config.mjs sidebar link /missing/ -> /missing/ points to a missing page",
-        "astro.config.mjs sidebar link /missing/ -> /uk/missing/ points to a missing page",
-        "astro.config.mjs sidebar link https://example.org/missing/ -> /missing/ points to a missing page",
+        "astro.config.mjs:12 (example.org) -> sidebar link points to a missing page (root, uk)",
+        "astro.config.mjs:13 (example.org) -> sidebar link points to a missing page (root)",
     ]
 
 
-@pytest.mark.parametrize("link", ["/uk/guide/", "uk/guide/", "//other.example/guide/"])
-def test_sidebar_link_is_checked_with_the_prefix_starlight_adds(link):
+@pytest.mark.parametrize(
+    ("link", "expected_host"),
+    [
+        ("/uk/guide/", "example.org"),
+        ("uk/guide/", "example.org"),
+        ("//other.example/guide/", "other.example"),
+    ],
+)
+def test_sidebar_link_is_checked_with_the_prefix_starlight_adds(link, expected_host):
     """Defect class: a sidebar link that works in English but 404s once Starlight prepends /uk to it."""
     docs = {"uk/guide/index.md": _page()}
     config_text = _config().replace(
@@ -1038,8 +1054,9 @@ def test_sidebar_link_is_checked_with_the_prefix_starlight_adds(link):
     )
     model = csh.build_route_model(docs, [], [], csh.parse_site_config(config_text.replace("LINK", link)))
     problems, _ = csh.find_broken_links(model, docs)
-    emitted = "/uk/" + link.removeprefix("/")
-    assert problems == [f"astro.config.mjs sidebar link {link} -> {emitted} points to a missing page"]
+    assert problems == [
+        f"astro.config.mjs:10 ({expected_host}) -> sidebar link points to a missing page (uk)"
+    ]
 
 
 def _built_link_problems(dist: Path, pages: dict[str, str]) -> list[str]:
@@ -1069,11 +1086,11 @@ def test_built_page_link_to_a_missing_page_is_reported(tmp_path):
             "search-index.html": '<a href="?q=filter">ok</a>',
         },
     ) == [
-        "guide/index.html:2 ../gone-relative/?q=1#top -> /gone-relative/",
-        "index.html:1 https://example.org/gone-absolute/ -> /gone-absolute/",
-        "multiline/index.html:1 /gone-multiline/\n?q=1 -> /gone-multiline/",
-        "old/index.html:1 /gone-redirect/ -> /gone-redirect/",
-        "older/index.html:1 /gone-short-form/ -> /gone-short-form/",
+        "guide/index.html:2 (example.org) -> missing page",
+        "index.html:1 (example.org) -> missing page",
+        "multiline/index.html:1 (example.org) -> missing page",
+        "old/index.html:1 (example.org) -> missing page",
+        "older/index.html:1 (example.org) -> missing page",
     ]
 
 
@@ -1088,7 +1105,7 @@ def test_relative_link_on_404_page_is_reported_wherever_github_pages_serves_it(t
     # Directory names a fixed probe URL could use, published so that a collision would hide the link.
     pages |= {f"{name}/index.html": "" for name in ("x", "xx", "x" * 18, "no-such-section", "no-such-page")}
     problems = _built_link_problems(tmp_path, pages)
-    assert [problem.split(" -> ")[0] for problem in problems] == ([f"404.html:1 {href}"] if broken else [])
+    assert problems == (["404.html:1 (example.org) -> missing page"] if broken else [])
 
 
 @pytest.mark.parametrize(
@@ -1105,10 +1122,303 @@ def test_relative_link_on_404_page_is_reported_wherever_github_pages_serves_it(t
 def test_built_page_base_href_does_not_hide_a_broken_link(tmp_path, base):
     """Defect class: a <base href> that browsers ignore, or read as this site, hides a broken link (#4774 F1, F7)."""
     markup = f'<base href="{base}"><a href="/gone/">bad</a>'
-    assert _built_link_problems(tmp_path, {"index.html": markup}) == ["index.html:1 /gone/ -> /gone/"]
+    assert _built_link_problems(tmp_path, {"index.html": markup}) == ["index.html:1 (example.org) -> missing page"]
 
 
 def test_built_page_base_href_on_another_site_is_followed(tmp_path):
     """Defect class: a link that a valid off-site <base href> sends elsewhere is reported as broken here."""
     markup = '<base href="https://other.example/docs/"><a href="/gone/">ok</a>'
     assert _built_link_problems(tmp_path, {"index.html": markup}) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_href"),
+    [
+        pytest.param(
+            "[guide]: https://example.org/missing-ref/\n",
+            "https://example.org/missing-ref/",
+            id="reference-definition",
+        ),
+        pytest.param(
+            "See <https://example.org/missing-angle/> for details.\n",
+            "https://example.org/missing-angle/",
+            id="angle-autolink",
+        ),
+        pytest.param(
+            "See https://example.org/missing-bare/ for details.\n",
+            "https://example.org/missing-bare/",
+            id="bare-url",
+        ),
+        pytest.param(
+            """<a href="https://example.org/missing'single/">a</a>\n""",
+            "https://example.org/missing'single/",
+            id="href-containing-other-quote",
+        ),
+        pytest.param(
+            "[wiki](https://example.org/wiki/Kubernetes_(software))\n",
+            "https://example.org/wiki/Kubernetes_(software)",
+            id="balanced-parentheses-destination",
+        ),
+    ],
+)
+def test_extract_links_reads_all_five_link_forms_for_dead_link_and_userinfo_checks(body, expected_href):
+    """Defect class (#3967): extract_links misses reference definitions, angle autolinks,
+    bare URLs, href attributes containing the other quote kind, and destinations with
+    balanced parentheses, letting dead links and userinfo credentials slip past checks 3 and 15."""
+    page = _page(body=body)
+    assert csh.extract_links(page) == [(5, expected_href)]
+    docs = {"page.md": page}
+    problems, checked = csh.find_broken_links(_model(docs), docs)
+    assert checked == 1
+    assert len(problems) == 1
+    assert problems[0].startswith("src/content/docs/page.md:5 ")
+
+    userinfo_body = body.replace("https://example.org/", "https://alice:pw@example.org/")
+    assert csh.find_userinfo_links({"page.md": _page(body=userinfo_body)}) == ["src/content/docs/page.md:5"]
+
+
+def test_extract_links_edge_cases_and_code_block_exclusions():
+    """Defect class (#3967): link forms inside code blocks, inline code, HTML comments,
+    or GFM footnotes are falsely read as clickable links, or valid variants (next-line
+    reference definitions, single-quoted href with double quote, nested parens, trailing
+    sentence punctuation on bare URLs) are misparsed or double-counted."""
+    code_only = _page(body=(
+        "```markdown\n"
+        "[ref]: https://alice:pw@example.org/ref\n"
+        "<https://alice:pw@example.org/angle>\n"
+        "https://alice:pw@example.org/bare\n"
+        """<a href="https://alice:pw@example.org/a'b">x</a>\n"""
+        "[p](https://alice:pw@example.org/wiki/K8s_(v1))\n"
+        "```\n"
+        "~~~text\n"
+        "[ref2]: /missing/\n"
+        "<https://example.org/tilde-angle/>\n"
+        "https://example.org/tilde-bare/\n"
+        """<a href='https://example.org/a"b'>x</a>\n"""
+        "[p2](/docs/a_(b)/)\n"
+        "~~~\n"
+        "`[inline-ref]: /missing/` `<https://example.org/in/>` "
+        "`https://example.org/bare/` `<a href=\"/a'b\">x</a>` `[p](/a_(b)/)`\n"
+        "<!-- https://alice:pw@example.org/comment -->\n"
+        "<code>https://alice:pw@example.org/code-tag</code>\n"
+        "<pre>https://alice:pw@example.org/pre-tag</pre>\n"
+        '<img src="https://alice:pw@example.org/x.png">\n'
+        '<Card url="https://alice:pw@example.org/card/" />\n'
+        "para\n\n"
+        "    curl https://alice:pw@example.org/api?token=abc\n\n"
+        "[^1]: Multiple secondary sources discuss this history.\n"
+        r"\<mailto:escaped@example.org>" + "\n"
+        """<a href="/mismatched'>bad</a>\n"""
+    ))
+    assert csh.extract_links(code_only) == []
+    assert csh.find_userinfo_links({"code.md": code_only}) == []
+
+    variants = _page(body=(
+        "[nextline]:\n"
+        "  </docs/next_(1)/> \"Title\"\n"
+        """<a href='https://example.org/say"hi"'>q</a>\n"""
+        "(see https://example.org/wiki/Foo_(bar)).\n"
+        "[deep](/docs/a_(b_(c))/)\n"
+        "![img](https://example.org/image_(1).png)\n"
+        "[![linked-img](pic.png)](/docs/linked_(2)/)\n"
+        "[^2]: Footnote with https://example.org/footnote-bare.\n"
+        "| col | https://example.org/in-table|\n"
+        "- [listref]: /listref/\n"
+        "1. First item\n\n"
+        "    See https://example.org/list-continuation\n"
+        "[^3]: Footnote note\n\n"
+        "    See [fn-cont](/footnote-continuation/)\n"
+        "Pass <namespace name (don't omit)> and https://example.org/after-placeholder\n"
+        "text <!-- [midline-comment](/midline/)\n"
+        r"\<!-- [escaped-comment](/escaped/)" + "\n\n"
+        "[after-escaped](/after-escaped/)\n"
+        "https://example.org/?a=1&amp; and https://example.org/?a=1&;\n"
+    ))
+    assert csh.extract_links(variants) == [
+        (6, "/docs/next_(1)/"),
+        (7, 'https://example.org/say"hi"'),
+        (8, "https://example.org/wiki/Foo_(bar)"),
+        (9, "/docs/a_(b_(c))/"),
+        (11, "/docs/linked_(2)/"),
+        (12, "https://example.org/footnote-bare"),
+        (13, "https://example.org/in-table"),
+        (14, "/listref/"),
+        (17, "https://example.org/list-continuation"),
+        (20, "/footnote-continuation/"),
+        (21, "https://example.org/after-placeholder"),
+        (22, "/midline/"),
+        (23, "/escaped/"),
+        (25, "/after-escaped/"),
+        (26, "https://example.org/?a=1&"),
+        (26, "https://example.org/?a=1&amp;"),
+    ]
+
+    # MDX files disable CommonMark indented code blocks: 4-space indented JSX/Markdown after a blank line stays live.
+    mdx_docs = {
+        "page.mdx": _page(body=(
+            "<CardGrid>\n<Card>\n\n"
+            '    <LinkCard href="/gone-mdx/" />\n\n'
+            "    [mdx-link](/gone-mdx2/)\n"
+            "</Card>\n</CardGrid>\n"
+        )),
+    }
+    mdx_problems, mdx_checked = csh.find_broken_links(_model(mdx_docs), mdx_docs)
+    assert mdx_checked == 2
+    assert len(mdx_problems) == 2
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param("[a](" * 20000, [], id="unbalanced-inline-openers"),
+        pytest.param("[a](x" * 20000, [], id="unbalanced-inline-with-text"),
+        pytest.param("[a](x (" * 20000, [], id="unclosed-paren-titles"),
+        pytest.param("[a](x (" * 20000 + ")", [], id="unclosed-paren-titles-with-tail-close"),
+        pytest.param("<code>" * 20000, [], id="unclosed-code-tags"),
+        pytest.param("<pre>" * 20000, [], id="unclosed-pre-tags"),
+        pytest.param("<code " * 20000, [], id="unterminated-code-open-tags"),
+        pytest.param("<a " * 20000, [], id="unterminated-html-tags"),
+        pytest.param("text <!-- " * 20000, [], id="unclosed-midline-comments"),
+        pytest.param("[a[b]" * 20000 + "[x](y)", [(5, "y")], id="nested-bracket-run"),
+        pytest.param(
+            "https://a.example/" + "&" * 20000 + ";" * 20000,
+            [(5, "https://a.example/" + "&" * 20000)],
+            id="bare-url-trailing-semicolons-after-ampersands",
+        ),
+        pytest.param(
+            "https://a.example/" + "a" * 20000 + ";" * 20000,
+            [(5, "https://a.example/" + "a" * 20000)],
+            id="bare-url-trailing-semicolons-after-word",
+        ),
+        pytest.param(
+            "https://a.example/" + ")" * 40000,
+            [(5, "https://a.example/")],
+            id="bare-url-trailing-parens",
+        ),
+        pytest.param(
+            "https://a.example/" + "]" * 40000,
+            [(5, "https://a.example/")],
+            id="bare-url-trailing-brackets",
+        ),
+    ],
+)
+def test_extract_links_stays_linear_on_unbalanced_destinations_and_unclosed_html_tags(body, expected):
+    """Defect class (#3967 F1): quadratic extraction on untrusted docs input with repeated
+    unbalanced inline-link destinations, unclosed title delimiters, unclosed <code>/<pre>/HTML/comment
+    tags, or bare URLs with long trailing punctuation runs."""
+    doc = _page(body=body)
+    start = time.perf_counter()
+    result = csh.extract_links(doc)
+    elapsed = time.perf_counter() - start
+    assert result == expected
+    assert elapsed < 2.0, f"extract_links took {elapsed:.2f}s (expected linear-time < 2.0s)"
+
+
+def test_no_check_prints_userinfo_query_or_fragment_from_an_address(tmp_path, monkeypatch, capsys):
+    """Defect class (#3967): public site-health logs print raw URLs, exposing credentials
+    in userinfo, tokens in query strings, or tokens in fragments across checks that report
+    addresses (checks 3, 4, 15, 20 and site config validation)."""
+    user = "inv-user-991"
+    secret = "inv-pass-992"
+    qtok = "inv-qtok-993"
+    ftok = "inv-ftok-994"
+    path_seg = "inv-secret-path-995"
+    secret_url = f"https://{user}:{secret}@example.org/{path_seg}.md?token={qtok}#{ftok}"
+    rel_404_url = f"{path_seg}/page?token={qtok}#{ftok}"
+    rel_md_url = f"{path_seg}.md?token={qtok}#{ftok}"
+    bad_site_url = f"ftp://{user}:{secret}@example.org/{path_seg}?token={qtok}#{ftok}"
+    forbidden = (user, secret, qtok, ftok, path_seg)
+
+    docs_dir = tmp_path / "src" / "content" / "docs"
+    docs_dir.mkdir(parents=True)
+    docs = {
+        "page.md": _page(body=f"[broken]({secret_url})\n[md]({rel_md_url})\n"),
+        "404.mdx": _page(body=f"[rel404]({rel_404_url})\n"),
+        "uk/404.mdx": _page(),
+    }
+    for rel, text in docs.items():
+        target = docs_dir / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+
+    config_text = _config(
+        (f"/{path_seg}/old/?token={qtok}#{ftok}", f"/{path_seg}/missing/?token={qtok}#{ftok}"),
+    ).replace(
+        "      locales: {",
+        f"      sidebar: [{{ label: 'Bad', link: '{secret_url}' }}],\n      locales: {{",
+    )
+    config_file = tmp_path / "astro.config.mjs"
+    config_file.write_text(config_text)
+    config = csh.parse_site_config(config_text)
+    model = csh.build_route_model(docs, [], [], config)
+
+    # Check 3: broken doc link, 404 relative link, redirect, and sidebar link (return value + stdout)
+    monkeypatch.setattr(csh, "_results", csh._Results())
+    csh.check_internal_links(model, docs)
+    c3_errors = list(csh._results.errors)
+    c3_out = capsys.readouterr().out
+    assert len(c3_errors) == 5
+    assert any("src/content/docs/page.md:5 (example.org)" in e for e in c3_errors)
+    assert any("src/content/docs/404.mdx:5 (example.org)" in e for e in c3_errors)
+    assert any("astro.config.mjs:5 (example.org) -> redirect points to a missing page" in e for e in c3_errors)
+    assert any("astro.config.mjs:" in e and "sidebar link" in e and "(example.org)" in e for e in c3_errors)
+
+    # Check 4: internal .md link (same-origin URL with userinfo/query/fragment + relative .md)
+    monkeypatch.setattr(csh, "DOCS_DIR", docs_dir)
+    monkeypatch.setattr(csh, "_results", csh._Results())
+    csh.check_no_md_links(docs, config.origin)
+    c4_errors = list(csh._results.errors)
+    c4_out = capsys.readouterr().out
+    assert len(c4_errors) == 2
+    assert any("src/content/docs/page.md:5 (example.org)" in e for e in c4_errors)
+    assert any("src/content/docs/page.md:6 (example.org)" in e for e in c4_errors)
+
+    # Check 15: userinfo link (file:line only)
+    monkeypatch.setattr(csh, "_results", csh._Results())
+    csh.check_link_userinfo(docs)
+    c15_errors = list(csh._results.errors)
+    c15_out = capsys.readouterr().out
+    assert c15_errors == ["Link with userinfo: src/content/docs/page.md:5"]
+
+    # Check 20: built HTML link
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text(f'<a href="{secret_url}">bad</a>')
+    monkeypatch.setattr(csh, "CONFIG_FILE", config_file)
+    monkeypatch.setattr(csh, "_results", csh._Results())
+    csh.check_built_links(dist_dir)
+    c20_errors = list(csh._results.errors)
+    c20_out = capsys.readouterr().out
+    assert c20_errors == ["Broken link in built HTML: index.html:1 (example.org) -> missing page"]
+
+    # Config errors: non-http(s) site: URL and unreadable redirect containing a full secret URL
+    with pytest.raises(csh.RouteModelError) as exc_info:
+        csh.parse_site_config(_config().replace("https://example.org", bad_site_url))
+    cfg_site_err = str(exc_info.value)
+    assert "astro.config.mjs:2 (example.org)" in cfg_site_err
+
+    with pytest.raises(csh.RouteModelError) as exc_info:
+        csh.parse_site_config(_config().replace(
+            "  redirects: {\n",
+            f"  redirects: {{\n    '{secret_url}': '/dest/',\n",
+        ))
+    cfg_redir_err = str(exc_info.value)
+    assert "astro.config.mjs:5" in cfg_redir_err
+
+    # Encoded and entity-escaped userinfo must never leak through safe_href_host either.
+    encoded_hosts = [
+        csh.safe_href_host(f"https://{user}&#64;example.org/{path_seg}?token={qtok}#{ftok}", config.origin),
+        csh.safe_href_host(f"https://{user}%40example.org/{path_seg}?token={qtok}#{ftok}", config.origin),
+    ]
+    assert encoded_hosts == ["example.org", "example.org"]
+
+    all_output = "\n".join([
+        *c3_errors, c3_out,
+        *c4_errors, c4_out,
+        *c15_errors, c15_out,
+        *c20_errors, c20_out,
+        cfg_site_err, cfg_redir_err,
+        *encoded_hosts,
+    ])
+    for leaked in forbidden:
+        assert leaked not in all_output, f"secret fragment {leaked!r} leaked into output: {all_output}"
