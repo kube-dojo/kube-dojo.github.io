@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "fca402862a4462ff52ec4c276df454cb1b18cfaaf0705b07ab95d27573f39bba",
+  "page_sha256": "9c65e41c1cc72c01a2209f5cf6ea2f37b7eef19e7111ee621b1419500c3cc18a",
   "section": "## Hands-On Practice",
   "timeout_seconds": 420,
   "blocks": [
@@ -222,7 +222,7 @@
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 870,
+      "line": 872,
       "lang": "bash",
       "sha256": "e8630d4bdc7b33a1266b30043376f4c2ecb0770ac8afe3a45b11f5899c8ee206",
       "statements": 1,
