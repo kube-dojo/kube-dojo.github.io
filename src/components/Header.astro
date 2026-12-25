@@ -245,9 +245,11 @@ const nav = isUk
   }
   /* On the home page and Daily Dojo the site name shows above 22.5rem, and wide letters then moved a phone page
      sideways (#4956). Release Radar wraps first. With still no room the name wraps below its mark, out of sight;
-     screen readers keep it. */
+     screen readers keep it. The line is as high as the mark, and the name has room for its last letter, so
+     nothing else is cut off. */
   .kd-header-standalone .kd-nav { flex-shrink: 1000000; }
-  .kd-header-standalone .kd-logo { flex-wrap: wrap; overflow: hidden; height: 1.75rem; min-width: 1.75rem; }
+  .kd-header-standalone .kd-logo { flex-wrap: wrap; overflow: hidden; height: 1.75rem; min-width: 1.75rem; line-height: 1.75rem; }
+  .kd-header-standalone .kd-logo-text { padding-inline-end: 1px; }
   /* On a narrow lesson page Menu ran under Starlight's button for the page list (#4956). That list holds
      the theme select too, so the bar leaves it out. A wide font still needs the bar's own side padding;
      Starlight's header around it has padding already. */

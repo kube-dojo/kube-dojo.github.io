@@ -49,7 +49,7 @@ export const counterparts = {
   },
   'src/design-preview/Header.astro': {
     live: 'src/components/Header.astro',
-    sha256: 'bcb31a0e82c5268f1b647396f27f3137a6ce001968549639b63c61430c2d78f1',
+    sha256: '6c8c6a9e42d7bdd1c9090e1e71a39046db6f375034984ec7d5ec003a2d790738',
   },
   'src/design-preview/Homepage.astro': {
     live: 'src/layouts/Homepage.astro',
