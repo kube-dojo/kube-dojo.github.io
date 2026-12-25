@@ -311,6 +311,13 @@ def _explain_work_errors(repo_root: Path, ledger: Path, errors: list[str]) -> li
     return explained
 
 
+def _with_generated_at(payload: dict[str, Any], ts: int | None = None) -> dict[str, Any]:
+    """Attach an observation timestamp when a producer payload omits it."""
+    if isinstance(payload, dict) and payload.get("generated_at") is None:
+        payload = {**payload, "generated_at": int(time.time()) if ts is None else int(ts)}
+    return payload
+
+
 def _content_coverage_report(repo_root: Path, *, compact: bool = False, include_activity: bool = True) -> dict:
     """Isolate optional coverage dependencies and reuse unchanged evidence scans."""
     try:
@@ -327,6 +334,7 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False, include_
             cached = _CONTENT_COVERAGE_CACHE.get(key)
             if cached is None or cached[0] != version:
                 report = build_coverage(repo_root)
+                report.setdefault("generated_at", int(time.time()))
                 report["work_errors"] = _explain_work_errors(repo_root, dependencies[0], report["work_errors"])
                 report["recent_changes"] = None
                 docs_root = repo_root / "src" / "content" / "docs"
@@ -342,7 +350,7 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False, include_
                 report = cached[1]
         if compact:
             keys = ("status", "coverage_health", "locales", "milestones", "split", "caveat", "parked_locales")
-            return {"endpoint": "/api/content/coverage", **{key: report[key] for key in keys}, "errors": report["errors"][:5], "receipt_error_count": len(report["receipt_errors"]), "receipt_errors": [item[:200] for item in report["receipt_errors"][:5]]}
+            return {"endpoint": "/api/content/coverage", "generated_at": report.get("generated_at"), **{key: report[key] for key in keys}, "errors": report["errors"][:5], "receipt_error_count": len(report["receipt_errors"]), "receipt_errors": [item[:200] for item in report["receipt_errors"][:5]]}
         if not include_activity:
             return report
         from quality.process_timing import add_process_times
@@ -350,7 +358,7 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False, include_
         report["recent_changes"] = _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)
         return add_process_times(report, repo_root, dependencies[0], version[1][0][1:])
     except (OSError, UnicodeError, TypeError, ValueError, AttributeError, LookupError, ImportError, RuntimeError, ArithmeticError) as exc:
-        return {"status": "unavailable", "coverage_health": "unknown", "errors": [f"coverage unavailable: {type(exc).__name__}"], "endpoint": "/api/content/coverage",
+        return {"status": "unavailable", "coverage_health": "unknown", "generated_at": int(time.time()), "errors": [f"coverage unavailable: {type(exc).__name__}"], "endpoint": "/api/content/coverage",
                 **({} if compact or not include_activity else {"recent_changes": _landed_changes(repo_root, _RECENT_CHANGES_WINDOW, _CONTENT_CHANGE_PATHS)})}
 
 
@@ -1159,11 +1167,17 @@ def build_pipeline_leases(repo_root: Path, *, now_seconds: int | None = None) ->
     is in the future. Payload ordered by expiry so the most-at-risk
     leases are first.
     """
+    now_seconds = now_seconds if now_seconds is not None else int(time.time())
     db_path = repo_root / ".pipeline" / "v2.db"
     if not db_path.exists():
-        return {"db_path": str(db_path), "active": [], "count": 0, "exists": False}
+        return {
+            "db_path": str(db_path),
+            "active": [],
+            "count": 0,
+            "exists": False,
+            "generated_at": now_seconds,
+        }
 
-    now_seconds = now_seconds if now_seconds is not None else int(time.time())
     rows = _query_sqlite_rows(
         db_path,
         """
@@ -1186,6 +1200,7 @@ def build_pipeline_leases(repo_root: Path, *, now_seconds: int | None = None) ->
         "exists": True,
         "count": len(rows),
         "active": rows,
+        "generated_at": now_seconds,
         "queried_at_seconds": now_seconds,
     }
 
@@ -1314,17 +1329,18 @@ def build_pipeline_stuck(
       ``pipeline_v2 recover-dead-letters`` before they will make
       progress.
     """
+    now_seconds = now_seconds if now_seconds is not None else int(time.time())
     db_path = repo_root / ".pipeline" / "v2.db"
     if not db_path.exists():
         return {
             "db_path": str(db_path),
             "exists": False,
+            "generated_at": now_seconds,
             "stuck_leased": [],
             "stuck_in_state": [],
             "dead_lettered": [],
         }
 
-    now_seconds = now_seconds if now_seconds is not None else int(time.time())
     cutoff = now_seconds - threshold_seconds
 
     stuck_leased = _query_sqlite_rows(
@@ -1468,6 +1484,7 @@ def build_pipeline_stuck(
         "db_path": str(db_path),
         "exists": True,
         "threshold_seconds": threshold_seconds,
+        "generated_at": now_seconds,
         "queried_at_seconds": now_seconds,
         "stuck_leased_count": len(stuck_leased),
         "stuck_leased": stuck_leased,
@@ -1569,7 +1586,13 @@ def build_reviews_index(
     timestamp. Callers fetch the body via ``/api/reviews?module=...``."""
     reviews_dir = repo_root / _REVIEW_AUDIT_DIR
     if not reviews_dir.is_dir():
-        return {"reviews_dir": str(reviews_dir), "exists": False, "count": 0, "reviews": []}
+        return {
+            "reviews_dir": str(reviews_dir),
+            "exists": False,
+            "generated_at": int(time.time()),
+            "count": 0,
+            "reviews": [],
+        }
     reviews: list[dict[str, Any]] = []
     for path in sorted(reviews_dir.glob("*.md")):
         try:
@@ -1592,6 +1615,7 @@ def build_reviews_index(
     return {
         "reviews_dir": str(reviews_dir),
         "exists": True,
+        "generated_at": int(time.time()),
         "count": len(reviews),
         "reviews": reviews,
     }
@@ -2125,6 +2149,7 @@ def build_citation_status(repo_root: Path) -> dict[str, Any]:
     if not docs_root.exists():
         return {
             "exists": False,
+            "generated_at": int(time.time()),
             "error": f"docs_root_missing: {docs_root}",
         }
 
@@ -2169,6 +2194,7 @@ def build_citation_status(repo_root: Path) -> dict[str, Any]:
 
     data = {
         "exists": True,
+        "generated_at": int(time.time()),
         "total_repo_modules": len(module_paths),
         "passes_count": len(results) - len(failing),
         "failing_count": len(failing),
@@ -4220,22 +4246,25 @@ _UK_BOARD_PAGE_JS = r"""
       }
     }
 
-    let refreshing = false;
+    let refreshSeq = 0;
     async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
+      const req = ++refreshSeq;
       const btn = $('#refresh');
       btn.classList.add('loading');
       try {
         const board = await fetchJson('/api/uk/board');
+        if (req !== refreshSeq) return;
         renderUkBoard(board);
-        setPollTs($('#last-updated'), board);
-        $('#last-updated').textContent = `Updated ${formatTimeWithZone(new Date())}`;
+        const tsSec = setPollTs($('#last-updated'), board);
+        if (tsSec !== null) {
+          $('#last-updated').textContent = `Updated ${formatTimeWithZone(new Date(tsSec * 1000))}`;
+        }
       } catch (err) {
+        if (req !== refreshSeq) return;
         console.error('UK board refresh failed:', err);
+        setPollTs($('#last-updated'), null);
       } finally {
-        refreshing = false;
-        btn.classList.remove('loading');
+        if (req === refreshSeq) btn.classList.remove('loading');
       }
     }
 
@@ -4285,10 +4314,10 @@ def render_uk_board_page_html() -> str:
   </div>
 </main>
 <script src=\"/static/content-coverage.js\"></script>
+{_render_poll_stale_script()}
 <script>
 {_UK_BOARD_PAGE_JS}
 </script>
-{_render_poll_stale_script()}
 </body>
 </html>"""
 
@@ -4694,6 +4723,7 @@ def build_book_briefing(repo_root: Path) -> dict[str, Any]:
     expected = sum(spec["range"][1] - spec["range"][0] + 1 for spec in _AI_HISTORY_PARTS)
     return {
         "epic_issue": 394,
+        "generated_at": int(time.time()),
         "chapter_count": sum(p["chapter_count"] for p in parts_out),
         "expected_chapter_count": expected,
         "published_count": total_published,
@@ -4895,10 +4925,10 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
         # (~2min total). Full versions served by /api/translation/v2/status
         # and /api/ztt/status.
         from status import build_repo_status
-        return 200, build_repo_status(repo_root, fast=True), "application/json; charset=utf-8"
+        return 200, _with_generated_at(build_repo_status(repo_root, fast=True)), "application/json; charset=utf-8"
     if path == "/api/missing-modules/status":
         from status import _build_missing_modules_summary
-        return 200, _build_missing_modules_summary(repo_root), "application/json; charset=utf-8"
+        return 200, _with_generated_at(_build_missing_modules_summary(repo_root)), "application/json; charset=utf-8"
     if path == "/api/navigation/status":
         return 200, build_navigation_status(repo_root), "application/json; charset=utf-8"
     if path == "/api/delivery/status":
@@ -4918,7 +4948,7 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
             return 404, {"error": "missing_db", "db_path": str(db_path)}, "application/json; charset=utf-8"
         from status import _build_status_report as build_v2_status_report
         from status import _enrich_v2_with_per_track
-        return 200, _enrich_v2_with_per_track(build_v2_status_report(db_path)), "application/json; charset=utf-8"
+        return 200, _with_generated_at(_enrich_v2_with_per_track(build_v2_status_report(db_path))), "application/json; charset=utf-8"
     if path == "/api/translation/v2/status":
         section = query.get("section", [None])[0]
         # Dashboard hot path skips the git-per-file freshness walk; callers
@@ -4938,13 +4968,13 @@ def route_request(repo_root: Path, raw_path: str) -> tuple[int, Any, str]:
                 "freshness": None,
                 "queue": _build_translation_queue_status(db_path) if db_path.exists() else None,
             }
-        return 200, _enrich_translation_v2_with_per_track(t2), "application/json; charset=utf-8"
+        return 200, _with_generated_at(_enrich_translation_v2_with_per_track(t2)), "application/json; charset=utf-8"
     if path == "/api/labs/status":
         from status import _build_lab_summary
-        return 200, _build_lab_summary(repo_root), "application/json; charset=utf-8"
+        return 200, _with_generated_at(_build_lab_summary(repo_root)), "application/json; charset=utf-8"
     if path == "/api/ztt/status":
         from ztt_status import build_status as build_ztt_status
-        return 200, build_ztt_status(repo_root), "application/json; charset=utf-8"
+        return 200, _with_generated_at(build_ztt_status(repo_root)), "application/json; charset=utf-8"
     if path == "/api/schema":
         return 200, build_api_schema(), "application/json; charset=utf-8"
     if path == "/api/state/manifest":
