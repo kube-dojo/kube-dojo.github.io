@@ -382,7 +382,7 @@ async function withoutScripts() {
       // The bar scrolls to what has the focus a moment later. Frames cannot be awaited without JavaScript.
       const focus = async () => {
         let seen = await tab.run(look);
-        for (let tries = 0; tries < 20 && !seen.shows; tries += 1) {
+        for (let tries = 0; tries < 20 && seen.header && !seen.shows; tries += 1) {
           await sleep(25);
           seen = await tab.run(look);
         }

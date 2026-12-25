@@ -25,6 +25,8 @@
  * 4. Defect class (#4951): a diagram that is a button around its own copy button, so that copying opens the
  *    diagram and the keyboard cannot copy. On a lesson with diagrams no control stands inside a button, and
  *    copy and enlarge each do only their own work with mouse, keyboard and touch.
+ * 5. Defect class (#4956): a diagram button whose name does not say which diagram it opens, and line labels
+ *    below 4.5:1 in the dark theme.
  */
 
 import assert from 'node:assert/strict';
@@ -528,6 +530,7 @@ async function checkDiagramButtons(cdp, sessionId, baseUrl) {
     if (what === 'enlarge') assert.equal(await run(`document.activeElement === document.querySelector(${JSON.stringify(diagram)})`), true, `${label}: the focus returns to the diagram`);
   };
 
+  await run(`localStorage.setItem('starlight-theme', 'dark')`);
   for (const viewport of VIEWPORTS) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 }, sessionId);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: viewport.mobile }, sessionId);
@@ -538,6 +541,15 @@ async function checkDiagramButtons(cdp, sessionId, baseUrl) {
     assert.deepEqual(nested, [], `${diagramPageRoute}: a control stands inside a button`);
     const violations = await run(`axe.run('.kd-mermaid-host', { runOnly: ['nested-interactive', 'button-name', 'aria-allowed-attr'] }).then((result) => result.violations.map((one) => one.id))`);
     assert.deepEqual(violations, [], `${diagramPageRoute}: axe-core`);
+    const names = await run(`[...document.querySelectorAll(${JSON.stringify(diagram)})].map((one) => one.getAttribute('aria-label'))`);
+    assert.ok(names.length > 1 && names.every((name) => /^Open diagram full size: \S/.test(name)) && new Set(names).size === names.length,
+      `${diagramPageRoute}: the buttons do not say which diagram they open: ${names.join(' | ')}`);
+    const labels = await run(`axe.run('.kd-mermaid-host .edgeLabel', { runOnly: ['color-contrast'] }).then((result) => ({
+      checked: result.passes.concat(result.violations).length, low: result.violations.flatMap((one) => one.nodes.map((node) => node.any[0].message)).slice(0, 2),
+    }))`);
+    assert.equal(await run(`document.documentElement.dataset.theme`), 'dark');
+    assert.ok(labels.checked > 0, `${diagramPageRoute}: no line label was checked`);
+    assert.deepEqual(labels.low, [], `${diagramPageRoute}: line labels in the dark theme`);
 
     const [point, way] = viewport.mobile ? [tap, 'touch'] : [click, 'mouse'];
     await point(await at(copy));

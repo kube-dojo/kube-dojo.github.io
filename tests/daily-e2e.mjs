@@ -1273,26 +1273,45 @@ async function reviewVariants() {
 
 await reviewVariants();
 
-// Defect class (#4951): a window of 320 px with a scroll bar, where a wide font makes the page scroll
-// sideways. Letter spacing stands in for the font, so the result does not depend on the machine's fonts.
+// Defect class (#4951, #4956): a narrow window with a scroll bar, where a wide font makes the page scroll
+// sideways, on Daily Dojo and the home pages, which share a header, or puts Starlight's page list button over
+// Menu on a lesson. Letter spacing stands in for the font, so the result does not depend on the machine's fonts.
 async function narrowWindow() {
   const { cdp, sessionId, baseUrl, close } = await launchBrowser();
+  const lesson = '/ai/foundations/module-1.2-what-are-llms/';
   try {
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: false }, sessionId);
-    for (const route of ['/daily/', packRoute]) {
-      await navigate(cdp, sessionId, `${baseUrl}${route}`);
-      await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub], [data-daily-root]")?.dataset.dailyMounted === "true"', `${route} mounted`);
-      for (const spacing of ['0', '0.1em']) {
-        const { scroll, client } = await evalValue(cdp, sessionId, (value) => {
-          document.head.insertAdjacentHTML('beforeend', `<style>* { letter-spacing: ${value} !important; transition: none !important; }</style>`);
-          const { scrollWidth, clientWidth } = document.documentElement;
-          return { scroll: scrollWidth, client: clientWidth };
-        }, spacing);
-        assert(client < 320, `${route}: the scroll bar takes no room`);
-        assert(scroll <= client, `${route} scrolls sideways in a 320 px window with letter spacing ${spacing}: ${scroll} > ${client}`);
+    for (const width of [320, 390]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 700, deviceScaleFactor: 1, mobile: false }, sessionId);
+      for (const route of ['/daily/', packRoute, '/', '/uk/', ...(width === 320 ? [lesson] : [])]) {
+        await navigate(cdp, sessionId, `${baseUrl}${route}`);
+        const ready = route.startsWith('/daily/') ? 'document.querySelector("[data-daily-hub], [data-daily-root]")?.dataset.dailyMounted === "true"' : 'document.readyState === "complete"';
+        await waitForCondition(cdp, sessionId, ready, `${route} mounted`);
+        for (const spacing of ['0', '0.1em']) {
+          const where = `${route} in a ${width} px window with letter spacing ${spacing}`;
+          const { scroll, client, menu, pages } = await evalValue(cdp, sessionId, (value) => {
+            document.head.insertAdjacentHTML('beforeend', `<style>* { letter-spacing: ${value} !important; transition: none !important; }</style>`);
+            const { scrollWidth, clientWidth } = document.documentElement;
+            const box = (selector) => document.querySelector(selector)?.getBoundingClientRect().toJSON();
+            return { scroll: scrollWidth, client: clientWidth, menu: box('.kd-menu-toggle'), pages: box('.sl-menu-button') };
+          }, spacing);
+          assert(client < width, `${where}: the scroll bar takes no room`);
+          assert(scroll <= client, `${where} scrolls sideways: ${scroll} > ${client}`);
+          if (route === lesson) assert(menu.width && menu.right <= pages.left, `${where}: the page list button covers Menu (${menu.right} > ${pages.left})`);
+        }
       }
     }
-    console.log('Narrow window: no sideways scroll at 320 px with a scroll bar and a wide font.');
+    // What the lesson's bar leaves out at this width is in the page list.
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}${lesson}`);
+    await waitForCondition(cdp, sessionId, 'document.readyState === "complete"', `${lesson} loaded`);
+    const theme = await evalValue(cdp, sessionId, () => {
+      const shown = () => [...document.querySelectorAll('starlight-theme-select select')].filter((one) => one.checkVisibility({ visibilityProperty: true })).length;
+      if (shown()) return true;
+      document.querySelector('.sl-menu-button')?.click();
+      return shown() > 0;
+    });
+    assert(theme, `${lesson}: no theme select in the bar or in the page list at 320 px`);
+    console.log('Narrow window: no sideways scroll at 320 and 390 px with a scroll bar and a wide font; Menu is not covered.');
   } finally {
     await close();
   }

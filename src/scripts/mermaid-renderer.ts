@@ -84,7 +84,8 @@ async function renderHost(host: HTMLElement): Promise<void> {
       commitLabelColor: currentTheme() === 'light' ? '#111111' : '#ffffff',
       commitLabelBackground: currentTheme() === 'light' ? '#ffffff' : '#0f172a',
       // The default light palette uses pale fills for these mindmap sections.
-      ...(currentTheme() === 'light' ? { cScaleLabel0: '#111', cScaleLabel3: '#111' } : {}),
+      // The dark theme's own background of line labels, #585858, gives their text a contrast of 4.43 (#4956).
+      ...(currentTheme() === 'light' ? { cScaleLabel0: '#111', cScaleLabel3: '#111' } : { edgeLabelBackground: '#505050' }),
     },
   });
 
@@ -267,6 +268,24 @@ function closeModal(): void {
   lastFocusedEl = null;
 }
 
+// A button's name says which diagram it opens: the heading above it, and a number when that heading has
+// more than one (#4956).
+function nameZoomButtons(): void {
+  const headings = Array.from(document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6)'));
+  const groups = new Map<string, Element[]>();
+  for (const mount of document.querySelectorAll('.kd-mermaid__mount[role="button"]')) {
+    const above = headings.filter((one) => one.compareDocumentPosition(mount) === Node.DOCUMENT_POSITION_FOLLOWING);
+    const title = above.at(-1)?.textContent?.trim() || document.title;
+    groups.set(title, [...(groups.get(title) ?? []), mount]);
+  }
+  for (const [title, mounts] of groups) {
+    mounts.forEach((mount, index) => {
+      const number = mounts.length > 1 ? `, diagram ${index + 1} of ${mounts.length}` : '';
+      mount.setAttribute('aria-label', `Open diagram full size: ${title}${number}`);
+    });
+  }
+}
+
 // The diagram is the button, not the figure: the figure also holds the code block's copy button, and a
 // button inside a button is out of reach for screen readers and the keyboard (#4951).
 function attachZoomHandler(host: HTMLElement): void {
@@ -276,7 +295,6 @@ function attachZoomHandler(host: HTMLElement): void {
   host.dataset.kdMermaidZoomable = 'true';
   mount.tabIndex = 0;
   mount.setAttribute('role', 'button');
-  mount.setAttribute('aria-label', 'Open diagram full size');
 
   const trigger = (event: Event) => {
     const svg = mount.querySelector<SVGElement>('svg');
@@ -306,7 +324,10 @@ async function refresh(root: ParentNode = document): Promise<void> {
 
   // One diagram at a time: a timeline parse touches Mermaid's shared diagram
   // title, which another diagram's render reads after awaiting its layout (#4142).
-  for (const host of hosts) await renderHost(host);
+  for (const host of hosts) {
+    await renderHost(host);
+    nameZoomButtons();
+  }
 }
 
 // A refresh triggered while one runs (a theme change mid-render) waits its turn.

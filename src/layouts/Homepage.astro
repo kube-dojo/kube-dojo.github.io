@@ -104,7 +104,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
 
     /* Section */
     .section { max-width: 68rem; margin: 0 auto; padding: 3.75rem 2rem; }
-    .section h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 0.5rem; }
+    .section h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 0.5rem; overflow-wrap: break-word; }
     .section .desc { color: var(--g500); font-size: 0.95rem; margin-bottom: 2rem; }
 
     /* Track cards */
@@ -145,6 +145,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .content-section h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--kube-blue-light); }
     .content-section p { font-size: 0.95rem; color: var(--g600); margin-bottom: 1rem; }
     .content-section :global(a) { color: #2858C7; text-decoration: underline; }
+    .table-scroll { overflow-x: auto; }
     .content-section table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
     .content-section th { background: var(--kube-blue-light); color: var(--kube-blue-dark); padding: 0.625rem 1rem; text-align: left; font-weight: 600; font-size: 0.85rem; }
     .content-section td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--g200); }
@@ -259,12 +260,14 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
 <!-- Content sections -->
 <div class="content-section">
   <h2>{t.whereTitle}</h2>
-  <table>
-    <tr><th>{t.whereYouAre}</th><th>{t.whereStart}</th></tr>
-    {t.whereRows.map(([desc, label, href]) => (
-      <tr><td>{desc}</td><td><a href={href}>{label}</a></td></tr>
-    ))}
-  </table>
+  <div class="table-scroll">
+    <table>
+      <tr><th>{t.whereYouAre}</th><th>{t.whereStart}</th></tr>
+      {t.whereRows.map(([desc, label, href]) => (
+        <tr><td>{desc}</td><td><a href={href}>{label}</a></td></tr>
+      ))}
+    </table>
+  </div>
 
   <hr/>
 
