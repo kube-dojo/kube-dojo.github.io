@@ -282,6 +282,13 @@ describe('design-preview.yml', () => {
     expect(runs.filter((run) => run.includes('${{'))).toEqual([]);
   });
 
+  it('gives every check of the preview to exactly one job (defect class: a misspelled condition skips a check and the run stays green)', () => {
+    const { strategy, steps } = jobs.preview;
+    const conditions = steps.flatMap((item: { if?: string; run?: string }) => (/^(python3|node) /.test(item.run ?? '') ? [item.if] : []));
+    expect(conditions).toHaveLength(5);
+    expect(new Set(conditions)).toEqual(new Set(strategy.matrix.check.map((name: string) => `matrix.check == '${name}'`)));
+  });
+
   describe('after landing', () => {
     let repo: string;
     let before: string;
@@ -357,7 +364,7 @@ describe('design-preview.yml', () => {
       const checkout = join(scratch, 'checkout');
       rmSync(checkout, { recursive: true, force: true });
       git(scratch, 'clone', '-q', pathToFileURL(origin).href, 'checkout');
-      const result = step('compare', checkout, { BASE_SHA: baseSha, HEAD_SHA: headSha }, 'merge');
+      const result = step('build', checkout, { BASE_SHA: baseSha, HEAD_SHA: headSha }, 'merge');
       return { ...result, sha: git(checkout, 'rev-parse', 'HEAD'), parents: git(checkout, 'show', '-s', '--format=%P', 'HEAD') };
     };
 
@@ -390,6 +397,25 @@ describe('design-preview.yml', () => {
       expect(first).toMatchObject({ status: 0, parents: `${moved} ${head}` });
       for (const sha of [moved, head, first.sha]) expect(first.summary).toContain(sha);
       expect(merge(moved, head).sha).toBe(first.sha);
+    });
+
+    it('refuses a site that was built from another commit (defect class: a repeated run compares an archive of its first attempt)', () => {
+      const unpack = (built: Record<string, string>) => {
+        rmSync(join(scratch, 'temp'), { recursive: true, force: true });
+        mkdirSync(join(scratch, 'temp/built'), { recursive: true });
+        for (const [site, sha] of Object.entries(built)) {
+          put(`site/${site}/built-commit`, `${sha}\n`);
+          execFileSync('tar', ['--zstd', '-cf', join(scratch, `temp/built/${site}.tar.zst`), '-C', join(scratch, 'site', site), 'built-commit']);
+        }
+        return step('compare', origin, { BASE_SHA: base, GITHUB_EVENT_NAME: 'pull_request', RUNNER_TEMP: join(scratch, 'temp') }, 'unpack').status;
+      };
+      git(origin, 'switch', '-q', 'pr');
+      const good = { base, commit: head, preview: head };
+      expect(unpack(good)).toBe(0);
+      expect(unpack({ ...good, base: head })).toBe(1);
+      expect(unpack({ ...good, commit: base })).toBe(1);
+      expect(unpack({ ...good, preview: base })).toBe(1);
+      expect(unpack({ base, commit: head })).not.toBe(0);
     });
 
     it('fails on a conflict and when main already has the head (defect class: a base compared with itself)', () => {
