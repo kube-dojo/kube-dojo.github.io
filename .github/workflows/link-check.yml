@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - main
+  merge_group:
 
 permissions:
   contents: read
@@ -23,8 +24,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          # The PR merge commit and its parents: HEAD^1 is the base branch tip,
-          # which the removed-route check (site health check 14) compares against.
+          # On pull_request, HEAD^1 is the base branch tip for check 14. On
+          # merge_group, merge_group.base_sha is fetched explicitly below.
           fetch-depth: 2
 
       - name: Set up Python
@@ -92,8 +93,30 @@ jobs:
       - name: Run site health check
         # Check 3 fails on an internal link that 404s on any built route; check 14
         # fails when a route published on the base branch is removed without a
-        # redirect (#3952).
-        run: .venv/bin/python scripts/check_site_health.py --base-ref HEAD^1
+        # redirect (#3952). On merge_group, a batch may include multiple PRs, so
+        # compare against merge_group.base_sha rather than HEAD^1.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = merge_group ]; then
+            base=$(jq -r .merge_group.base_sha "$GITHUB_EVENT_PATH")
+            head=$(jq -r .merge_group.head_sha "$GITHUB_EVENT_PATH")
+            if [[ ! "$base" =~ ^[0-9a-f]{40}$ || ! "$head" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::merge_group base_sha or head_sha is not a commit SHA" >&2
+              exit 2
+            fi
+            if [ "$(git rev-parse HEAD)" != "$head" ]; then
+              echo "::error::HEAD ($(git rev-parse HEAD)) does not match merge_group.head_sha ($head)" >&2
+              exit 2
+            fi
+            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base"
+            fi
+          else
+            base=$(git rev-parse HEAD^1)
+          fi
+          .venv/bin/python scripts/check_site_health.py --base-ref "$base"
 
       - name: Check lab URL convention
         run: .venv/bin/python scripts/ci/check_lab_urls.py

@@ -18,14 +18,16 @@ on:
   pull_request:
     branches:
       - main
+  merge_group:
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces the run of the older head.
+# A newer push to a pull request replaces the run of the older head;
+# merge_group runs are never cancelled by this group.
 concurrency:
   group: build-check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   astro-build:
@@ -120,4 +122,25 @@ jobs:
       # marker's inputs (config, pin, plugin, dependencies, this workflow, the
       # proof); the exact list is TRIGGER_PATHS in the proof script.
       - name: Exam-version warm-rebuild proof (pin-only edit)
-        run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = merge_group ]; then
+            base=$(jq -r .merge_group.base_sha "$GITHUB_EVENT_PATH")
+            head=$(jq -r .merge_group.head_sha "$GITHUB_EVENT_PATH")
+            if [[ ! "$base" =~ ^[0-9a-f]{40}$ || ! "$head" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::merge_group base_sha or head_sha is not a commit SHA" >&2
+              exit 2
+            fi
+            if [ "$(git rev-parse HEAD)" != "$head" ]; then
+              echo "::error::HEAD ($(git rev-parse HEAD)) does not match merge_group.head_sha ($head)" >&2
+              exit 2
+            fi
+            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base"
+            fi
+          else
+            base=$(git rev-parse HEAD^1)
+          fi
+          node scripts/quality/exam-version-warm-proof.mjs --if-changed "$base"

@@ -8,6 +8,7 @@ on:
       - opened
       - synchronize
       - reopened
+  merge_group:
 
 permissions:
   contents: read
@@ -32,13 +33,33 @@ jobs:
       # use only the Python standard library; no pip install is needed.
 
       - name: Fetch origin/main
+        if: github.event_name != 'merge_group'
         run: git fetch origin main --depth=1
 
       - name: Run incident dedup delta gate
         id: incident-dedup-gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if ! output="$(python scripts/quality/incident_dedup_gate.py --mode absolute --base origin/main 2>&1 | tee gate.log)"; then
+          if [ "$EVENT_NAME" = merge_group ]; then
+            base=$(jq -r .merge_group.base_sha "$GITHUB_EVENT_PATH")
+            head=$(jq -r .merge_group.head_sha "$GITHUB_EVENT_PATH")
+            if [[ ! "$base" =~ ^[0-9a-f]{40}$ || ! "$head" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::merge_group base_sha or head_sha is not a commit SHA" >&2
+              exit 2
+            fi
+            if [ "$(git rev-parse HEAD)" != "$head" ]; then
+              echo "::error::HEAD ($(git rev-parse HEAD)) does not match merge_group.head_sha ($head)" >&2
+              exit 2
+            fi
+            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base"
+            fi
+          else
+            base="origin/main"
+          fi
+          if ! output="$(python scripts/quality/incident_dedup_gate.py --mode absolute --base "$base" 2>&1 | tee gate.log)"; then
             echo "$output"
             {
               echo "## Incident dedup gate failed"
