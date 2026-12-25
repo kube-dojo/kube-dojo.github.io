@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -483,12 +484,36 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+class _InlineScriptParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._in_inline_script = False
+        self._buf: list[str] = []
+        self.scripts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() == "script" and not any(k.lower() == "src" for k, _ in attrs):
+            self._in_inline_script = True
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_inline_script:
+            self._buf.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script" and self._in_inline_script:
+            body = "".join(self._buf)
+            if body.strip():
+                self.scripts.append(body)
+            self._in_inline_script = False
+            self._buf = []
+
+
 def _extract_inline_scripts(html_doc: str) -> list[str]:
-    return [
-        body
-        for attrs, body in re.findall(r"<script([^>]*)>(.*?)</script>", html_doc, re.DOTALL)
-        if "src=" not in attrs and body.strip()
-    ]
+    parser = _InlineScriptParser()
+    parser.feed(html_doc)
+    parser.close()
+    return parser.scripts
 
 
 def _extract_script_srcs(html_doc: str) -> list[str]:
