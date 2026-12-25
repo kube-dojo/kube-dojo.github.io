@@ -80,7 +80,7 @@ Three older lessons cover the wider picture and are worth a read if the models a
 
 ## Cilium Cluster Mesh: One Pod Network Across Clusters
 
-You'll reason through the namespace opt-out, the `service.cilium.io/shared` annotation, `clustermesh.cacheTTL`, the limits on global Service traffic through a NodePort or from the host network, and conflicting Service exports without testing them in the lab.
+You'll reason through the namespace opt-out, `remote` affinity, the `service.cilium.io/shared` annotation, opt-in EndpointSlice synchronization, `clustermesh.cacheTTL`, the limits on global Service traffic through a NodePort or from the host network, and conflicting Service exports without testing them in the lab.
 
 ### What has to be true first
 
