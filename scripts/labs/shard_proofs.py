@@ -11,29 +11,42 @@ from __future__ import annotations
 import argparse
 from pathlib import PurePath
 
-# Seconds on the hosted runner: medians of five runs on main, 22-23 December
-# 2026 (first: run 51490227261). They only balance the jobs: a proof that is
+# Seconds on the hosted runner, measured in seven full runs, 22-25 December
+# 2026 (the last: run 51699844511). They only balance the jobs: a proof that is
 # missing here, or whose time has changed, still runs. Update them when one job
-# regularly ends minutes after the others; short proofs need no entry.
+# regularly ends minutes after the others; a proof under a minute needs no entry.
 SECONDS = {
-    "ckne-3.3-mock-exam-checks": 628,
-    "ckne-3.2-network-obs-audit": 582,
-    "cka-1.7-kubeadm": 526,
-    "ckne-1.2-kpr-coredns-endpoints-gw": 394,
-    "ckne-2.3-cross-cluster-discovery": 377,
-    "ckne-2.1-llm-traffic-routing": 324,
-    "ckne-3.1-gateway-tls-authz": 312,
+    "ckne-3.3-mock-exam-checks": 624,
+    "ckne-3.2-network-obs-audit": 581,
+    "cka-1.7-kubeadm": 525,
+    "ckne-1.2-kpr-coredns-endpoints-gw": 403,
+    "ckne-2.3-cross-cluster-discovery": 380,
+    "ckne-2.1-llm-traffic-routing": 326,
+    "ckne-3.1-gateway-tls-authz": 320,
     "ckne-1.1-cni-ipam-multus": 196,
-    "ckne-2.2-bgp-egress-gateway": 185,
-    "onprem-8.2-hybrid-connectivity": 152,
-    "cka-1.1-control-plane": 146,
-    "kb-1.6-configmaps-secrets": 121,
-    "ckne-0.1-exam-strategy-drill": 115,
-    "linux-1.4-users-permissions": 109,
-    "linux-3.1-tcp-ip-essentials": 108,
+    "ckne-2.2-bgp-egress-gateway": 189,
+    "onprem-8.2-hybrid-connectivity": 150,
+    "cka-1.1-control-plane": 142,
+    "kb-1.6-configmaps-secrets": 120,
+    "ckne-0.1-exam-strategy-drill": 114,
+    "linux-1.4-users-permissions": 111,
+    "linux-3.1-tcp-ip-essentials": 110,
+    "linux-3.2-dns-linux": 94,
+    "kb-1.2-kubectl-basics": 92,
+    "linux-0.5-networking-tools": 92,
+    "cka-1.2-extension-interfaces": 91,
+    "kb-1.4-deployments": 90,
+    "kb-1.3-pods": 85,
+    "ica-hub-practice-environment": 81,
+    "kb-1.2-kubectl-basics-uk": 78,
+    "kb-1.1-first-cluster": 78,
+    "cka-2.2-deployments": 77,
+    "cka-1.3-helm": 76,
+    "cka-2.1-pods": 69,
+    "linux-1.2-processes-systemd": 60,
     "positive": 1,
 }
-OTHER = 40
+OTHER = 20
 PILOT = 95
 
 
