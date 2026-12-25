@@ -194,7 +194,7 @@ jobs:
     needs: [pull-request, landed, build]
     if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
     runs-on: ubuntu-latest
-    strategy: &pairs
+    strategy:
       fail-fast: false
       matrix:
         pair: ${{ fromJSON(needs.pull-request.outputs.pairs || needs.landed.outputs.pairs) }}
@@ -235,18 +235,23 @@ jobs:
           tar --zstd -xf "$RUNNER_TEMP/built/preview.tar.zst" -C "$RUNNER_TEMP/preview"
           node scripts/quality/design-preview-compare.mjs pages "$RUNNER_TEMP/commit/dist" "$RUNNER_TEMP/preview/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Not beside other browser checks: a page may do no work while idle, and a busy runner delays page work.
+      # Nothing runs beside it: a page may do no work while idle, and a busy runner delays page work.
       - name: Measure what the preview adds to a page
         if: github.event_name == 'pull_request'
         run: |
           node scripts/quality/design-budget.mjs "$RUNNER_TEMP/commit/dist" "$RUNNER_TEMP/preview/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Three jobs, because the browser checks slow each other down on one runner.
   preview:
     name: Check the preview
     needs: [pull-request, landed, build]
     if: ${{ !cancelled() && needs.pull-request.outputs.pairs != '' }}
     runs-on: ubuntu-latest
-    strategy: *pairs
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: ${{ fromJSON(needs.pull-request.outputs.pairs) }}
+        check: [links and Daily Dojo, timelines, look]
     steps:
       - *checkout
       - *merge
@@ -264,11 +269,22 @@ jobs:
           [ "$(cat built-commit)" = "$(git rev-parse HEAD)" ]
           npm ci
 
-      - name: Check links, status pages, Daily Dojo, timelines and the look
-        run: |
-          bash scripts/ci/side_by_side.sh \
-            "Check internal links in the preview" "python3 -I scripts/check_site_health.py --dist-only dist" \
-            "Check recent changes on the preview's status pages" "node tests/public-status-e2e.mjs" \
-            "Daily Dojo browser check on the preview" "node tests/daily-e2e.mjs" \
-            "Timeline browser check on the preview" "node tests/timeline-render-e2e.mjs" \
-            "Look, switch and accessibility check on the preview" "node tests/design-e2e.mjs"
+      - name: Check internal links in the preview
+        if: matrix.check == 'links and Daily Dojo'
+        run: python3 -I scripts/check_site_health.py --dist-only dist
+
+      - name: Check recent changes on the preview's status pages
+        if: matrix.check == 'links and Daily Dojo'
+        run: node tests/public-status-e2e.mjs
+
+      - name: Daily Dojo browser check on the preview
+        if: matrix.check == 'links and Daily Dojo'
+        run: node tests/daily-e2e.mjs
+
+      - name: Timeline browser check on the preview
+        if: matrix.check == 'timelines'
+        run: node tests/timeline-render-e2e.mjs
+
+      - name: Look, switch and accessibility check on the preview
+        if: matrix.check == 'look'
+        run: node tests/design-e2e.mjs

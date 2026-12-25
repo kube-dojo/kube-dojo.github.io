@@ -282,6 +282,13 @@ describe('design-preview.yml', () => {
     expect(runs.filter((run) => run.includes('${{'))).toEqual([]);
   });
 
+  it('gives every check of the preview to exactly one job (defect class: a misspelled condition skips a check and the run stays green)', () => {
+    const { strategy, steps } = jobs.preview;
+    const conditions = steps.flatMap((item: { if?: string; run?: string }) => (/^(python3|node) /.test(item.run ?? '') ? [item.if] : []));
+    expect(conditions).toHaveLength(5);
+    expect(new Set(conditions)).toEqual(new Set(strategy.matrix.check.map((name: string) => `matrix.check == '${name}'`)));
+  });
+
   describe('after landing', () => {
     let repo: string;
     let before: string;
