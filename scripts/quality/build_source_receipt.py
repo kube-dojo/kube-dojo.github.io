@@ -1508,7 +1508,8 @@ def check_correction_diff(old_raw: bytes, new_raw: bytes, allowed_ranges: list[d
                            retryable=False)
 
 
-def _ledger_row(ledger: dict, relative: str) -> dict:
+def _ledger_row(ledger: object, relative: str) -> dict:
+    require(isinstance(ledger, dict), "live ledger must be a JSON object")
     entries = ledger.get("pages")
     rows = ([entries[relative]] if isinstance(entries, dict) and relative in entries
             else [row for row in entries if isinstance(row, dict) and row.get("path") == relative]
@@ -1762,7 +1763,7 @@ def _review_blobs_at(root: Path, revision: str) -> dict[str, bytes]:
     out = subprocess.run(
         ["git", "-C", str(root), "cat-file", "--batch"],
         input="".join(f"{oid}\n" for oid in oids).encode(),
-        check=True, capture_output=True,
+        check=True, capture_output=True, timeout=60,
     ).stdout
     blobs, pos = {}, 0
     for _ in oids:
@@ -1802,7 +1803,10 @@ def census_families(root: Path, verdicts: dict, *, revision: str = "HEAD") -> se
             if review_blobs is None:
                 review_blobs = _review_blobs_at(root, revision)
             if wanted in review_blobs:
-                verdicts = json.loads(review_blobs[wanted])
+                loaded = json.loads(review_blobs[wanted])
+                if not isinstance(loaded, dict):
+                    return families | {""}
+                verdicts = loaded
             else:
                 return families | {""}
 
@@ -1856,6 +1860,7 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         if prior_verdicts is not None:
             verdicts_raw = committed_review(root, prior_verdicts, revision=base["commit"])
             verdicts = json.loads(verdicts_raw)
+            require(isinstance(verdicts, dict), "prior verdict set must be a JSON object")
             require(_verdicts_match_base_receipt(verdicts, base["receipt"]),
                     "prior verdict set does not match the accepted base receipt")
         else:
