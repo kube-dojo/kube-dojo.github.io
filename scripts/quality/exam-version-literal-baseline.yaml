@@ -562,9 +562,6 @@ files:
   "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md":
     - {literal: "1.35", context: "атерн для кластера Kubernetes 1.35. Використовуйте команди з акт", kind: claim}
 
-  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md":
-    - {literal: "v1.35", context: "статусу зміни розміру Pod’а у v1.35.", kind: claim}
-
   "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md":
     - {literal: "1.35", context: "ітних архітектурах Kubernetes 1.35+.", kind: claim}
     - {literal: "1.35", context: "вністю самої ноди. Kubernetes 1.35 зберігає цю модель послідовно", kind: claim}
