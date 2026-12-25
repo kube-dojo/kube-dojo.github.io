@@ -28,6 +28,8 @@ FAILING_VERDICTS = frozenset({"UNSUPPORTED", "CONTRADICTED", "UNREADABLE"})
 UNKNOWN_FAMILIES = frozenset({"", "unknown"})
 EVIDENCE_LEDGER = Path("docs/content-upgrade/page-reviews.json")
 SEEDS_DIR = Path("docs/citation-seeds")
+# run.format of a round whose batches came from more than one verifier; run.batches then names every judge.
+MIXED_ROUND = "kubedojo.mixed_round.v1"
 LAB_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 LAB_WORKFLOW = ".github/workflows/lab-pilot.yml"
 LAB_MAIN = "refs/heads/main"
@@ -63,6 +65,11 @@ def family(value: str) -> str:
     raise ValueError("unknown model family; use a documented canonical family")
 
 
+def model_family(model: Any) -> str:
+    """The canonical family a model ID names, such as google for ``gemini-4-neon-high``."""
+    return family(re.split(r"[/:]", model)[-1].split("-")[0] if isinstance(model, str) else "")
+
+
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -77,6 +84,78 @@ class LabRunRefusal(ValueError):
     def __init__(self, code: str, detail: str):
         super().__init__(detail)
         self.code = "lab_run_" + code
+
+
+class RoundRefusal(ValueError):
+    def __init__(self, code: str, detail: str):
+        super().__init__(detail)
+        self.code = code
+
+
+def require_round(condition: bool, code: str, detail: str) -> None:
+    if not condition:
+        raise RoundRefusal(code, detail)
+
+
+def is_mixed_round(record: dict) -> bool:
+    """Whether a verdict set or receipt declares a round format, or holds a batch its summary does not name."""
+    run = record.get("run")
+    if not isinstance(run, dict):
+        return False
+    batches = run.get("batches")
+    return "format" in run or (isinstance(batches, list) and any(
+        isinstance(entry, dict) and "verifier" in entry and entry["verifier"] != record.get("verifier") for entry in batches))
+
+
+def check_mixed_round(record: dict, author: Any) -> None:
+    """Refuse a mixed round unless ``run.batches`` names one independent judge for every fresh claim.
+
+    ``record`` is a verdict set or a receipt. There is no summary verifier that could hide a batch: each batch
+    needs its own task, nonce and model, and a family that is that model's and not the author's.
+    """
+    run = record["run"]
+    require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list),
+                  "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
+    judged: dict[str, dict] = {}
+    seen: set[str] = set()
+    for number, entry in enumerate(run["batches"], 1):
+        ids, by = _id_list(entry["claim_ids"]), entry["verifier"]
+        require_round(type(entry["batch"]) is int and entry["batch"] == number, "run_batches_invalid",
+                      f"batch {number} is missing, repeated or out of order")
+        # Batch 1 also carries the census, so a fix round can hold it without a claim.
+        require_round(ids is not None and (bool(ids) or number == 1) and len(set(ids)) == len(ids)
+                      and not judged.keys() & set(ids), "run_batches_invalid",
+                      f"batch {number} has missing or repeated claim IDs")
+        names = {entry["task"], entry["run_nonce"]}
+        require_round(all(_text(name) for name in names) and len(names) == 2 and not seen & names,
+                      "run_batches_invalid", f"batch {number} needs its own task and nonce")
+        seen |= names
+        _check_judge(by, author, f"batch {number}")
+        judged.update({cid: {**by, "task": entry["task"], "run_nonce": entry["run_nonce"]} for cid in ids})
+    lineage = record.get("lineage")
+    carried = [] if lineage is None else [row["claim_id"] for row in lineage["carried"]]
+    require_round(sorted([*judged, *carried]) == sorted(row["claim_id"] for row in record["claims"]), "run_batches_invalid",
+                  "batches and carried verdicts do not cover each claim exactly once")
+    if lineage is None:
+        return
+    require_round(judged.keys() == {row["claim_id"] for row in lineage["reverified"]}, "run_batches_invalid",
+                  "batches do not match the re-verified claims")
+    for row in lineage["adjudications"]:
+        cid, flipped, decider = row["claim_id"], row["flipped"]["judged_by"], row["decision"]["judged_by"]
+        require_round(cid in judged and all(flipped.get(key) == value for key, value in judged[cid].items()),
+                      "run_batches_invalid", f"adjudication {cid} names another judge than its batch")
+        _check_judge(decider, author, f"adjudication {cid}")
+        require_round(family(_family(decider)) != family(_family(flipped)), "reviewer_not_independent",
+                      f"adjudication {cid} shares the flipping verifier's family")
+
+
+def _check_judge(by: Any, author: Any, label: str) -> None:
+    try:
+        judge, named, writer = family(_family(by)), model_family(by["identity"]), family(_family(author))
+    except ValueError as exc:
+        raise RoundRefusal("reviewer_not_independent", f"{label}: {exc}") from exc
+    require_round(judge == named, "run_batches_invalid", f"{label} records family {judge} for a {named} model")
+    require_round(judge != writer, "reviewer_not_independent", f"{label} verifier matches the author's family")
 
 
 def require_lab(condition: bool, code: str, detail: str) -> None:
@@ -632,12 +711,21 @@ def evaluate_source_acceptance(
     if status != "complete":
         return _reject(f"run_status:{status}")
 
-    verifier = receipt.get("verifier")
+    mixed = is_mixed_round(receipt)
+    if mixed:
+        try:
+            check_mixed_round(receipt, receipt.get("author"))
+        except RoundRefusal as exc:
+            return _reject(exc.code)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return _reject("run_batches_invalid")
+    # Every judge of a mixed round has passed above; the checks below then read one of them.
+    verifier = run["batches"][0]["verifier"] if mixed else receipt.get("verifier")
     verifier_id = verifier.get("identity") if isinstance(verifier, dict) else None
     author_f, verifier_f = _family(receipt.get("author")), _family(verifier)
     if not isinstance(verifier_id, str) or not verifier_id.strip():
         return _reject("schema_invalid")
-    if has_guidance:
+    if has_guidance or mixed:
         try:
             verifier_f = family(verifier_f)
         except ValueError:
@@ -654,7 +742,7 @@ def evaluate_source_acceptance(
         judges += [entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
                    for entry in adjudications]
         try:
-            judge_families = [family(_family(judge)) if has_guidance else _family(judge) for judge in judges]
+            judge_families = [family(_family(judge)) if has_guidance or mixed else _family(judge) for judge in judges]
         except ValueError:
             return _reject("reviewer_not_independent")
         if any(value in UNKNOWN_FAMILIES or value == author_f for value in judge_families):

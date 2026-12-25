@@ -375,6 +375,13 @@ access. In Bash, set `input_args=()` for a native verifier with authorized local
 read access. For AGY, set `input_args=(--input "$batch_packet")` and point the prompt at
 `/agy-inputs/0`. Use the selected verifier's catalog family in the attempt
 record. Do not copy model-provided identity or status into dispatch metadata.
+The builder checks the origin of every batch and adjudication through
+`LU_PYTHON`. It reads the run's own record again with `dispatch wait` and looks
+the model up in the release's catalog. The attempt must match that record in
+task, nonce, status, model and reply digest, and in parent when the record names
+one. The model must be the one the provider reported, hold a review role and
+belong to the named family. Codex reports no model, so for a Codex run the check
+uses the model the dispatcher launched.
 Keep the wait record when the child settles unsuccessfully as well. If the
 wait client itself times out, resume waiting on the same child and nonce.
 
@@ -416,6 +423,42 @@ ID and nonce, verifier identity and family, the batch's claim IDs and `timing`
 means the record lacked it and the time is unknown, not zero).
 Previously recorded page-wide verdicts can still use `--verdicts`.
 
+### Run a mixed round
+
+The batches of one round can go to verifiers of several families, so they can
+run at the same time. Everything else stays: one parent task, one packet and one
+successful reply per batch.
+
+1. Choose verifiers the catalog admits for review, none from the author's
+   family. For an `openai` author that can be `gemini-4-neon-high` and
+   `claude-opus-5-6`.
+2. Create all batch packets from the same `$packet`. Give each batch to one
+   verifier. Batch 1's verifier also takes the page's omission census.
+3. Dispatch and wait for each batch as above, with that batch's own
+   `verifier_agent`, `verifier_model` and `verifier_family`.
+4. Pass every `--attempt` to `merge-batches` and to `receipt`. No option is
+   needed: the builder sees that the verifiers differ.
+
+```sh
+.venv/bin/python -m scripts.quality.build_source_receipt receipt \
+  --seed "$seed" --packet "$packet" --captures-dir "$captures" \
+  --parent-task "$parent_task" --attempt "$google_attempt_1" \
+  --attempt "$anthropic_attempt_2" --attempt "$google_attempt_3" --output "$receipt"
+```
+
+A mixed verdict set or receipt has `run.format: "kubedojo.mixed_round.v1"` and
+no top-level `verifier`: each `run.batches` entry names the judge of its claims.
+`receipt`, `check`, source acceptance and the next fix round all check that
+every batch is there once with its own task and nonce, that each claim has one
+judge, and that each judge's family fits its model and differs from the
+author's. `receipt` and `check` also compare the batches with the batch plan.
+
+One negative judgment still blocks the page, whichever family gave it; another
+family's support does not outvote it. `--verdicts` refuses a mixed set with
+`mixed_verdicts`, because only the attempt files let the builder prove each
+batch's origin again. Receipts and verdict sets with one verifier keep their
+format and stay readable.
+
 ### Resume a round after a handoff
 
 Keep the original page packet, each completed attempt with its exact reply
@@ -449,7 +492,8 @@ under `run.batches[].dispatch_lineage` in the verdict and receipt. Preserve
 reply whitespace and line endings. On `lineage_refused`, check the retained
 bindings and handoff evidence before deciding whether a new batch is needed.
 Ordinary same-turn attempts still use the procedure above and need no entry in
-the prompt map. The full round still requires one batch verifier identity.
+the prompt map. Reused and new batches can have different verifiers, as in any
+mixed round.
 
 Refusal codes keep route and admission failures apart from verdicts. A merged
 record holds only settled, valid replies; a failed attempt never enters it and
@@ -460,6 +504,8 @@ stays in its own attempt file.
 | Seed (at `packet`) | `candidate_coverage_gap` | add the cited source, a candidate containing the literal, or a waiver, then reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
+| Origin | `provenance_refused` | the attempt differs from the dispatcher's record or the catalog, or `LU_PYTHON` cannot answer: correct the attempt file, or rerun the batch with a model that may review |
+| Mixed round | `run_batches_invalid`, `reviewer_not_independent`, `mixed_verdicts` | rebuild from the original attempt files; never edit a merged record |
 | Handoff | `lineage_refused` | check the original launch bindings, retained reply and verified handoff |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
 
@@ -665,7 +711,11 @@ the source verdict carries forward.
 Batch 1 always runs. With `census_scope: "changed"`, `changed_ranges` lists
 every line whose context changed, including surviving text next to a deletion,
 and the omission census covers those lines; the prior complete run already
-censused the rest. If the prior set reported omissions, or `packet` gets
+censused the rest. That holds only when the census was independent of the
+current author. `packet` follows the parent sets' recorded digests back to the
+last whole-page census and reads each batch 1 verifier. If one of them has the
+author's family, or a parent set is missing from `docs/content-upgrade/reviews/`,
+the whole page is censused again. If the prior set reported omissions, or `packet` gets
 `--full-census` because a change could alter text outside its context, the
 scope is `"page"` and the whole page is censused again. Verifier batches never
 see prior judgments.
@@ -684,7 +734,8 @@ A **verdict flip** is a re-verified claim whose claim digest is unchanged and
 whose verdict changed between `SUPPORTED` and `UNSUPPORTED` or `CONTRADICTED`
 in either direction. The receipt refuses it with `verdict_flip`
 (non-retryable) until an adjudication decides that claim. The adjudicator must
-come from a family other than the author's and the flipping verifier's. It
+come from a family other than the author's and the flipping verifier's; in a
+mixed round that is the verifier of the batch that judged the claim. It
 judges the claim without seeing either earlier verdict, and its verdict replaces
 the batch verdict. A negative decision still fails the page.
 

@@ -46,21 +46,26 @@ from scripts.quality.source_acceptance import (
     LAB_SCOPES,
     LAB_SHA,
     LAB_WORKFLOW,
+    MIXED_ROUND,
     SCHEMA,
     GuidanceRefusal,
     LabRunRefusal,
+    RoundRefusal,
     advice_label_matches,
     author_class,
     bind_page,
     bind_source_acceptance,
+    check_mixed_round,
     family,
     guidance_bindings,
     is_lab_reference,
+    is_mixed_round,
     lab_bindings,
     lab_judgment,
     lab_sources,
     marker,
     require_lab,
+    require_round,
     unredacted_stretches,
     validate_guidance_judgment,
     validate_lab_index,
@@ -1210,7 +1215,7 @@ def committed_review(root: Path, path: Path) -> bytes:
 
 def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
     """Map each prior claim to the verifier run, task and nonce that judged it."""
-    run, verifier = verdicts["run"], identity(verdicts["verifier"])
+    run = verdicts["run"]
     batches, rows = run.get("batches"), verdicts["claims"]
     require(isinstance(batches, list) and bool(batches), "prior verdict set lacks per-batch task and nonce provenance; run a full verification")
     judged = {}
@@ -1220,7 +1225,8 @@ def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
             for cid in entry["claim_ids"]:
                 judged[cid] = {"identity": by["identity"], "family": by["family"], "run": run["identity"], "task": entry["task"], "run_nonce": entry["run_nonce"]}
     else:
-        # Merged sets before per-batch claim IDs concatenate batches in seed order.
+        # Merged sets before per-batch claim IDs concatenate batches in seed order and hold one verifier.
+        verifier = identity(verdicts["verifier"])
         chunks = [prior_claims[index:index + MAX_BATCH_CLAIMS] for index in range(0, len(prior_claims), MAX_BATCH_CLAIMS)]
         require(len(chunks) == len(batches), "prior batches do not match the parent inventory")
         for number, (entry, chunk) in enumerate(zip(batches, chunks)):
@@ -1237,6 +1243,28 @@ def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
         require(all(isinstance(by.get(key), str) and bool(by[key].strip()) for key in ("identity", "task", "run_nonce")), "prior judgment lacks its task and nonce")
         by["family"] = family(by["family"])
     return judged
+
+
+def census_families(root: Path, verdicts: dict) -> set[str]:
+    """The families whose omission census covers this set's page; an empty name stands for one no record proves.
+
+    Batch 1's verifier takes the census. A changed-text census relies on the parent set's census for the rest of
+    the page, so follow the recorded digests back to the last whole-page census.
+    """
+    families = set()
+    while True:
+        by = verdicts["run"]["batches"][0]["verifier"] if is_mixed_round(verdicts) else verdicts["verifier"]
+        families.add(family(by["family"]))
+        inherited = verdicts.get("lineage") or {}
+        if inherited.get("census_scope", "page") == "page":
+            return families
+        for path in (root / REVIEW_DIR).glob("*.json"):
+            raw = path.read_bytes()
+            if digest(raw) == inherited.get("prior_verdicts_digest"):
+                verdicts = json.loads(raw)
+                break
+        else:
+            return families | {""}
 
 
 def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_verdicts: Path, requested, full_census: bool = False) -> dict:
@@ -1286,7 +1314,12 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
             "prior guidance policy and claim classes disagree")
     run = verdicts.get("run")
     require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "prior verifier run incomplete")
-    require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
+    if is_mixed_round(verdicts):
+        check_mixed_round(verdicts, prior["author"])
+    else:
+        require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
+    author = family(data["author"]["family"])
+    censused = not census_families(root, verdicts) & {author, ""}
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
     require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before), "prior verdict set does not cover the parent inventory")
     prior_adjudications = set()
@@ -1296,10 +1329,9 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
         prior_adjudications = {entry["claim_id"] for entry in verdicts["lineage"]["adjudications"]}
     judged = _provenance(verdicts, prior["claims"])
     require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
-    author = family(data["author"]["family"])
     verdicts_digest = digest(verdicts_raw)
     policy_changed = old_policy != new_policy
-    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True
+    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True and censused
                   and not full_census and not policy_changed else "page")
     if guidance_round:
         result["guidance_policy_transition"] = {"previous": old_policy, "current": new_policy}
@@ -1454,6 +1486,66 @@ def _is_flip(before: object, after: object) -> bool:
     return before in POLARITY and after in POLARITY and POLARITY[before] != POLARITY[after]
 
 
+# Runs under the machinery interpreter: argv is the dispatched model and the model the provider attested, if any.
+CATALOG_QUERY = """
+import json, sys
+from lu_machinery.review import model_catalog as mc
+model, executed = sys.argv[1:]
+catalog = mc.load_model_catalog()
+model_id = mc.resolve_catalog_model_id(model, catalog)
+print(json.dumps({
+    "family": catalog["models"][model_id]["family"] if model_id else None,
+    "executed": not executed or mc.runtime_model_matches_requested(model, executed, catalog)
+                or mc.resolve_catalog_model_id(executed, catalog) == model_id,
+    "refusal": mc.activity_role_refusal(model, "review", catalog),
+}))
+"""
+
+
+def require_proven(condition: bool, detail: str) -> None:
+    if not condition:
+        raise BatchRefusal("provenance_refused", detail, retryable=False)
+
+
+def _machinery(label: str, *args: str) -> dict:
+    """Read one JSON object from the installed machinery release."""
+    runtime = os.environ.get("LU_PYTHON", "")
+    require_proven(Path(runtime).is_absolute(), f"{label}: LU_PYTHON must name the installed machinery interpreter")
+    try:
+        done = subprocess.run([runtime, "-I", *args], check=False, capture_output=True, timeout=60)
+        answer = json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise BatchRefusal("provenance_refused", f"{label}: could not read machinery's answer", retryable=False) from exc
+    require_proven(isinstance(answer, dict), f"{label}: machinery has no settled record or catalog answer for this batch")
+    return answer
+
+
+def _prove_verifier(record: dict, label: str, result: bytes, claimed: str) -> None:
+    """Refuse an attempt whose model or family differs from the dispatcher's own record and the model catalog.
+
+    The attempt file is the caller's. Only the dispatcher knows which model a task ran, and only the catalog
+    says which family that model belongs to and whether it may review.
+    """
+    trusted = _machinery(label, "-m", "lu_machinery.dispatch", "wait", f"--run-nonce={record['run_nonce']}",
+                         "--timeout=15", "--", record["task_id"])
+    model = trusted.get("model")
+    expected = {**{key: record.get(key) for key in ("task_id", "run_nonce", "status", "model")},
+                "result_sha256": hashlib.sha256(result).hexdigest()}
+    if "parent_task_id" in trusted:  # a relayed record leaves it out
+        expected["parent_task_id"] = record.get("parent_task_id")
+    differs = sorted(key for key, value in expected.items() if trusted.get(key) != value)
+    require_proven(not differs, f"{label} differs from the dispatcher's record in {', '.join(differs)}")
+    # Codex reports no model, so its record names the pin it was launched with. False means a missing or mixed report.
+    attested = trusted.get("resolved_model_known")
+    require_proven(attested is not False, f"{label}: the dispatcher could not attest the executed model")
+    executed = str(trusted.get("resolved_model") or "") if attested else ""
+    known = _machinery(label, "-c", CATALOG_QUERY, model, executed)
+    require_proven(known["family"] is not None, f"{label}: model {model!r} is not in the model catalog")
+    require_proven(known["executed"] is True, f"{label} ran {executed!r}, not the dispatched model {model!r}")
+    require_proven(known["refusal"] is None, f"{label}: {known['refusal']}")
+    require_proven(known["family"] == claimed, f"{label} names family {claimed}, but {model!r} belongs to {known['family']}")
+
+
 def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, resume: dict) -> dict:
     """Ask machinery to verify retained bytes against the original round's launch bindings."""
     runtime = os.environ.get("LU_PYTHON", "")
@@ -1575,6 +1667,7 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
         raise BatchRefusal("invalid_dispatch_binding", f"{label}: {exc}") from exc
     if verifier["family"] == author_family:
         raise BatchRefusal("invalid_dispatch_binding", f"{label} verifier matches the author's family")
+    _prove_verifier(record, label, raw_result, verifier["family"])
     task_ids.add(task)
     provenance = {"task": task, "run_nonce": nonce, "timing": timing}
     if proof is not None:
@@ -1621,8 +1714,7 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
         raise BatchRefusal("missing_batches", f"missing batches: {missing}")
     ordered = [replies[index] for index in range(1, first["batch_count"] + 1)]
     verifier = ordered[0][0]
-    if any(entry[0] != verifier for entry in ordered):
-        raise BatchRefusal("invalid_dispatch_binding", "batch verifier identities differ")
+    mixed = any(entry[0] != verifier for entry in ordered)
     batches = [
         {"batch": index, **provenance, "verifier": entry_verifier, "claim_ids": [row["claim_id"] for row in claims]}
         for index, (entry_verifier, claims, _, provenance) in enumerate(ordered, 1)
@@ -1630,10 +1722,11 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
     merged = {
         "schema": VERIFIER_SCHEMA,
         **{key: first[key] for key in ("page_digest", "seed_digest", "packet_digest")},
-        "verifier": verifier,
+        # A mixed round has no summary verifier: run.batches is the only record of who judged.
+        **({} if mixed else {"verifier": verifier}),
         "coverage_complete": not ordered[0][2],
         "omissions": ordered[0][2],
-        "run": {"identity": parent_task, "status": "complete", "batches": batches},
+        "run": {"identity": parent_task, "status": "complete", **({"format": MIXED_ROUND} if mixed else {}), "batches": batches},
         "claims": [row for entry in ordered for row in entry[1]],
     }
     if "guidance_policy" in first:
@@ -1701,6 +1794,23 @@ def check_lineage(current: dict, verdicts: dict) -> dict:
     return recorded
 
 
+def check_verifiers(record: dict, current: dict) -> dict:
+    """Require independent judges; return the receipt's summary verifier, which a mixed round does not have."""
+    if not is_mixed_round(record):
+        verifier = identity(record["verifier"])
+        require(verifier["family"] != current["author"]["family"], "verifier family equals author family")
+        return {"verifier": verifier}
+    try:
+        check_mixed_round(record, current["author"])
+        plan = [sorted(claim["claim_id"] for claim in batch)
+                for batch in _batch_plan({**current, "lineage": record.get("lineage")})]
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise RoundRefusal("run_batches_invalid", f"malformed mixed-round record: {exc}") from exc
+    require_round([sorted(entry["claim_ids"]) for entry in record["run"]["batches"]] == plan,
+                  "run_batches_invalid", "batches differ from the packet's batch plan")
+    return {}
+
+
 def validate_judgments(current: dict, judgments: list) -> None:
     wanted = {c["claim_id"]: c for c in current["claims"]}
     ids = [c["claim_id"] for c in judgments]
@@ -1761,8 +1871,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     if verdicts.get("guidance_policy") != current.get("guidance_policy"):
         raise GuidanceRefusal("guidance_policy_invalid", "verdicts do not bind the packet's guidance policy")
     require(verdicts.get("packet_digest") == digest(packet_raw), "packet digest is stale")
-    verifier = identity(verdicts["verifier"])
-    require(verifier["family"] != current["author"]["family"], "verifier family equals author family")
+    summary = check_verifiers(verdicts, current)
     guidance_round = "guidance_policy" in current or "guidance_policy_transition" in packet_lineage
     if verdicts.get("coverage_complete") is not True or (guidance_round and verdicts.get("omissions") != []):
         raise BatchRefusal("material_omissions", "verifier found omitted or unreviewed material claims", retryable=False)
@@ -1783,7 +1892,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         "schema": SCHEMA, "schema_version": 1, "disposition": "applicable",
         "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
         "coverage": {"material_claim_ids": list(wanted), "reviewed_claim_ids": ids, "uncovered_claim_ids": []},
-        "claims": judgments, "author": current["author"], "verifier": verifier, "run": run,
+        "claims": judgments, "author": current["author"], **summary, "run": run,
     }
     if "lineage" in current:
         result["lineage"] = recorded_lineage
@@ -1828,7 +1937,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
         except LabRunRefusal as exc:
             return {"schema": SCHEMA, "accepted": False, "reasons": [exc.code]}
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
-    require(identity(candidate["verifier"])["family"] != current["author"]["family"], "verifier family equals author family")
+    check_verifiers(candidate, current)
     page = data["module_path"]
     raw, _ = committed_page(root, page)
     relative = page.removeprefix("src/content/docs/")
@@ -1898,7 +2007,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--editorial", type=Path, help="Independent editorial approval for guidance claims on this page digest")
             sub.add_argument("--packet", type=Path, required=True)
             input_group = sub.add_mutually_exclusive_group(required=True)
-            input_group.add_argument("--verdicts", type=Path, help="Previously recorded page-wide verdict")
+            input_group.add_argument("--verdicts", type=Path, help="Previously recorded page-wide verdict of one verifier")
             input_group.add_argument("--attempt", action="append", type=Path, help="One retained dispatch result per batch")
             sub.add_argument("--parent-task", help="Required when ingesting batch attempts")
         if name == "check":
@@ -1940,6 +2049,8 @@ def main(argv: list[str] | None = None) -> int:
                 require(args.parent_task is None, "--parent-task requires --attempt")
                 require(args.resume_batches is None, "--resume-batches requires --attempt")
                 verdicts = read_json(args.verdicts)
+                require_round(not is_mixed_round(verdicts), "mixed_verdicts",
+                              "a mixed round needs its --attempt files, so that every batch's origin is proven again")
             editorial = read_json(args.editorial) if args.editorial else None
             result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts, editorial=editorial)
         write_json(args.output, result, scan_secrets=args.command == "seed")
@@ -1947,7 +2058,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except BatchRefusal as exc:
         parser.exit(1, json.dumps({"status": exc.code, "retryable": exc.retryable, "detail": str(exc)}) + "\n")
-    except (GuidanceRefusal, LabRunRefusal) as exc:
+    except (GuidanceRefusal, LabRunRefusal, RoundRefusal) as exc:
         parser.exit(1, json.dumps({"status": exc.code, "retryable": False, "detail": str(exc)}) + "\n")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, binascii.Error, BadZipFile, subprocess.SubprocessError) as exc:
         parser.exit(1, f"refused: {exc}\n")
