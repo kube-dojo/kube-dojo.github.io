@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "348570bf9ca92a5618aad282fed41c27a5c3f27f5c024761a6f5cd75a911bff2",
+  "page_sha256": "c5706541417bb071790e1842a510930fd2f691c0520baed7fc285fa18718028a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -304,7 +304,7 @@
       "heading": "Cleanup",
       "line": 1513,
       "lang": "bash",
-      "sha256": "41211eb67e03b6ff72cccd8d907a4aaef0e36c2332f2f404c99c94cd8a53e0f1",
+      "sha256": "08560ce1aacca00a32cca9574aeaaf180efed9ecc56b2c4be593fb49e932b90d",
       "statements": 2,
       "run": "required",
       "expect_output": [
