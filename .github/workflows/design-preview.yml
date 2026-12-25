@@ -119,6 +119,7 @@ jobs:
     needs: [pull-request, landed]
     if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -188,12 +189,14 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # A build that failed left no artifact, so the download fails and this job with it.
+  # A build that failed left no archive, or only that of an earlier attempt of this run, which
+  # may have had another base. "Unpack the built sites" fails for both.
   compare:
     name: Compare the flag-off builds
     needs: [pull-request, landed, build]
     if: ${{ !cancelled() && (needs.pull-request.outputs.pairs != '' || needs.landed.outputs.pairs != '') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -209,20 +212,34 @@ jobs:
       - *merge
       - *node
 
-      - &download
-        name: Download the built sites
+      - name: Download the built sites
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: built-*-${{ matrix.pair.commit }}
           path: ${{ runner.temp }}/built
           merge-multiple: true
 
-      - name: Compare the two flag-off builds
+      - name: Unpack the built sites
+        id: unpack
+        env:
+          BASE_SHA: ${{ matrix.pair.base }}
         run: |
-          for site in base commit; do
+          sites="base commit"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then sites="$sites preview"; fi
+          for site in $sites; do
+            expected=$(git rev-parse HEAD)
+            if [ "$site" = base ]; then expected=$BASE_SHA; fi
             mkdir "$RUNNER_TEMP/$site"
             tar --zstd -xf "$RUNNER_TEMP/built/$site.tar.zst" -C "$RUNNER_TEMP/$site"
+            built=$(cat "$RUNNER_TEMP/$site/built-commit")
+            if [ "$built" != "$expected" ]; then
+              echo "::error::The site \"$site\" was built from $built, not from $expected."
+              exit 1
+            fi
           done
+
+      - name: Compare the two flag-off builds
+        run: |
           base=$(cat "$RUNNER_TEMP/base/built-commit")
           commit=$(cat "$RUNNER_TEMP/commit/built-commit")
           { echo "Compared the flag-off builds of \`$base\` and \`$commit\`."; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -231,8 +248,6 @@ jobs:
       - name: Check that no page disappeared
         if: github.event_name == 'pull_request'
         run: |
-          mkdir "$RUNNER_TEMP/preview"
-          tar --zstd -xf "$RUNNER_TEMP/built/preview.tar.zst" -C "$RUNNER_TEMP/preview"
           node scripts/quality/design-preview-compare.mjs pages "$RUNNER_TEMP/commit/dist" "$RUNNER_TEMP/preview/dist" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Nothing runs beside it: a page may do no work while idle, and a busy runner delays page work.
@@ -247,6 +262,7 @@ jobs:
     needs: [pull-request, landed, build]
     if: ${{ !cancelled() && needs.pull-request.outputs.pairs != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -256,7 +272,12 @@ jobs:
       - *checkout
       - *merge
       - *node
-      - *download
+
+      - name: Download the preview
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: built-preview-${{ matrix.pair.commit }}
+          path: ${{ runner.temp }}/built
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

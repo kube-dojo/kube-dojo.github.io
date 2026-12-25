@@ -399,6 +399,25 @@ describe('design-preview.yml', () => {
       expect(merge(moved, head).sha).toBe(first.sha);
     });
 
+    it('refuses a site that was built from another commit (defect class: a repeated run compares an archive of its first attempt)', () => {
+      const unpack = (built: Record<string, string>) => {
+        rmSync(join(scratch, 'temp'), { recursive: true, force: true });
+        mkdirSync(join(scratch, 'temp/built'), { recursive: true });
+        for (const [site, sha] of Object.entries(built)) {
+          put(`site/${site}/built-commit`, `${sha}\n`);
+          execFileSync('tar', ['--zstd', '-cf', join(scratch, `temp/built/${site}.tar.zst`), '-C', join(scratch, 'site', site), 'built-commit']);
+        }
+        return step('compare', origin, { BASE_SHA: base, GITHUB_EVENT_NAME: 'pull_request', RUNNER_TEMP: join(scratch, 'temp') }, 'unpack').status;
+      };
+      git(origin, 'switch', '-q', 'pr');
+      const good = { base, commit: head, preview: head };
+      expect(unpack(good)).toBe(0);
+      expect(unpack({ ...good, base: head })).toBe(1);
+      expect(unpack({ ...good, commit: base })).toBe(1);
+      expect(unpack({ ...good, preview: base })).toBe(1);
+      expect(unpack({ base, commit: head })).not.toBe(0);
+    });
+
     it('fails on a conflict and when main already has the head (defect class: a base compared with itself)', () => {
       expect(merge(head, base).status).not.toBe(0);
       const conflict = file('design', 'other');
