@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/uk/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
-  "page_sha256": "51251c43513b8b001508390bc129351d95b6538acf52b5dcccb4bfa4a2ebdd42",
+  "page_sha256": "a6a62ba4e29a65e4a8b89daf2cb5850700a1529f284ae8e46691b895fd8df037",
   "section": "## Практична вправа",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Підготовка",
-      "line": 634,
+      "line": 219,
       "lang": "bash",
-      "sha256": "87d4f189194385dbbc582a02634e5df6a18f2a5bb9bfcbe2bc7ca700931c8873",
+      "sha256": "073c150ce1367f30f3fb5687a1fa399ebdadee0ba2f7a4fec2e31680a222d4b8",
       "statements": 3,
       "run": "required",
       "preconditions": [
@@ -18,52 +18,60 @@
       ],
       "expect_output": [
         "Lab cluster: kubectl-basics-",
+        "Client Version:",
         "Server Version: v1.37.0"
       ],
       "verify": [
         "[[ -s $LAB_KUBECONFIG && $LAB_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(labctl config current-context) = \"kind-$LAB_CLUSTER\" ]]",
         "sentinel='{\"apiVersion\":\"v1\",\"kind\":\"Config\",\"clusters\":[{\"name\":\"sentinel\",\"cluster\":{\"server\":\"https://127.0.0.1:1\"}}],\"contexts\":[{\"name\":\"sentinel\",\"context\":{\"cluster\":\"sentinel\"}}],\"current-context\":\"sentinel\"}'; [[ $(KUBECONFIG=/dev/stdin kubectl config current-context <<<\"$sentinel\") = sentinel && $(KUBECONFIG=/dev/stdin labctl config current-context <<<\"$sentinel\") = \"kind-$LAB_CLUSTER\" ]]",
         "[[ -z ${KUBECONFIG:-} && ! -e \"$HOME/.kube/config\" ]]"
       ]
     },
     {
       "n": 2,
-      "heading": "Крок 1. Створіть робочий простір імен",
-      "line": 672,
+      "heading": "Завдання 1. Створіть простір імен і попередньо перевірте маніфест",
+      "line": 279,
       "lang": "bash",
-      "sha256": "49970fdd2beda39c24df81e1954ecb753ae1e871ca3db5b514c2d8f1a6da02dd",
-      "statements": 1,
+      "sha256": "81c08e895435b9ae37ea84155ce97407470d199879765e65362b3ece7d73432d",
+      "statements": 5,
       "run": "required",
       "expect_output": [
-        "kubectl-practice"
+        "replicas: 2",
+        "server dry run",
+        "replicas"
       ],
       "verify": [
-        "[[ -n $LAB_NAMESPACE_UID && $(labctl get namespace \"$LAB_NAMESPACE\" -o jsonpath='{.metadata.uid}') = \"$LAB_NAMESPACE_UID\" ]]"
+        "[[ -n $LAB_NAMESPACE_UID && $(labctl get namespace \"$LAB_NAMESPACE\" -o jsonpath='{.metadata.uid}') = \"$LAB_NAMESPACE_UID\" ]]",
+        "preview=$(labctl -n \"$LAB_NAMESPACE\" get deployment web-declared --ignore-not-found -o name) && [[ -z $preview ]]"
       ]
     },
     {
       "n": 3,
-      "heading": "Крок 2. Розгорніть два робочі навантаження, одне імперативно, а друге декларативно",
-      "line": 686,
+      "heading": "Завдання 2. Розгорніть обидва робочі навантаження й знайдіть їхніх власників",
+      "line": 315,
       "lang": "bash",
-      "sha256": "ee71f9f24e3f7cd557eae6314c0a5d91aa58f2146b56b48d8737326af183a201",
-      "statements": 5,
+      "sha256": "7d3830304c44f72494ca7bbc0e38b76bf5422e4b35cb74d6d6bf6de82d1c7b1f",
+      "statements": 6,
       "run": "required",
       "expect_output": [
-        "deployment \"imperative-web\" successfully rolled out",
-        "deployment \"declarative-web\" successfully rolled out"
+        "deployment \"web-direct\" successfully rolled out",
+        "deployment \"web-declared\" successfully rolled out",
+        "OWNER"
       ],
       "verify": [
-        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployments imperative-web declarative-web -o jsonpath='{range .items[*]}{.status.readyReplicas}{end}') = 22 ]]"
+        "rows=$(labctl -n \"$LAB_NAMESPACE\" get deployments,replicasets,pods -o name) && [[ $(grep -c \"^deployment.apps/\" <<<\"$rows\") = 2 && $(grep -c \"^replicaset.apps/\" <<<\"$rows\") = 2 && $(grep -c \"^pod/\" <<<\"$rows\") = 4 ]]",
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployments web-direct web-declared -o jsonpath='{range .items[*]}{.status.readyReplicas}{end}') = 22 ]]",
+        "owners=$(labctl -n \"$LAB_NAMESPACE\" get pods -l app=web-direct -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{\"\\n\"}{end}') && [[ $(grep -c '^ReplicaSet$' <<<\"$owners\") = 2 ]]"
       ]
     },
     {
       "n": 4,
-      "heading": "Крок 3: Навмисно щось зламайте, а потім налагодьте",
-      "line": 709,
+      "heading": "Завдання 3. Діагностуйте й виправте невдале оновлення",
+      "line": 345,
       "lang": "bash",
-      "sha256": "ec8ee27154e5d5b20dae049aa2ff3257285c7e8b56e6299fd2cb05830c67e8c6",
-      "statements": 6,
+      "sha256": "61a16d39446232cfae997d53262eaacd75b19c771cbb9ca220889dcade15f8b2",
+      "statements": 3,
       "run": "required",
       "expect_failures": [
         {
@@ -73,63 +81,80 @@
           ]
         }
       ],
-      "expect_output": [
-        "nginx:does-not-exist"
-      ],
       "verify": [
-        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment imperative-web -o jsonpath='{.spec.template.spec.containers[0].image}') = nginx:1.27.0 ]]"
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.spec.template.spec.containers[0].image}') = registry.invalid/nginx:broken ]]"
       ]
     },
     {
       "n": 5,
-      "heading": "Крок 4: Попрактикуйтеся у витяганні інформації",
-      "line": 735,
+      "heading": "Завдання 3. Діагностуйте й виправте невдале оновлення",
+      "line": 367,
       "lang": "bash",
-      "sha256": "59ace23b1485de9e1bd3ec1caa9e51a6e6af68d1a982a7c1b2c29e0154b40f1e",
-      "statements": 3,
+      "sha256": "5f474ee3511e8214998f7375e6ad50a1295666576d58854efa8da0d6150b37dc",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "NAME",
-        "STATUS",
-        "NODE",
-        "IP"
+        "registry.invalid/nginx:broken",
+        "Failed to pull image"
+      ],
+      "verify": [
+        "reason=$(labctl -n \"$LAB_NAMESPACE\" get pod \"$LAB_BROKEN_POD\" -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && [[ $reason = ErrImagePull || $reason = ImagePullBackOff ]]"
       ]
     },
     {
       "n": 6,
-      "heading": "Крок 5: Зайдіть у Pod за допомогою exec та перевірте внутрішній стан",
-      "line": 754,
+      "heading": "Завдання 3. Діагностуйте й виправте невдале оновлення",
+      "line": 382,
       "lang": "bash",
-      "sha256": "41a10aeb4681c5b6ff27285a1944d611d402830a2bceb87e9d6de11e57ed1d9f",
-      "statements": 1,
+      "sha256": "29b1adbf682640c80c5427be5276571bdb00b5f1eac8e8ab71e148945722bdad",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "nginx version: nginx/1.27.0"
+        "deployment \"web-direct\" successfully rolled out"
+      ],
+      "verify": [
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.status.readyReplicas}') = 2 ]]",
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.spec.template.spec.containers[0].image}') = \"$LAB_IMAGE\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Завдання 4. Витягніть поля й перевірте один Pod зсередини",
+      "line": 406,
+      "lang": "bash",
+      "sha256": "e59f92e4c0f1fc83d460c3221d0e508973acf53c0b07393ddd38257312b98bfc",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "IP",
+        "NODE",
+        "condition met",
+        "nginx version: nginx/1.30.8"
       ],
       "verify": [
         "[[ -n $LAB_POD && $(labctl -n \"$LAB_NAMESPACE\" get pod \"$LAB_POD\" -o 'jsonpath={.status.conditions[?(@.type==\"Ready\")].status}') = True ]]"
       ]
     },
     {
-      "n": 7,
-      "heading": "Крок 6. Перевірте доступ до Pod через port-forward",
-      "line": 772,
+      "n": 8,
+      "heading": "Завдання 5. Перевірте той самий Pod через локальний порт",
+      "line": 429,
       "lang": "bash",
-      "sha256": "3234e2ba40d02c94ce1be51aac9f71be3c0c2b080be1eeb8b273e1779cc8d827",
-      "statements": 2,
+      "sha256": "5650d11c8a027713afcb036b40ee2bf300d0895501c0071b9a66232d1cab6aa1",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "Forwarding from 127.0.0.1:",
-        "Welcome to nginx!",
+        "Verified lesson response: kubectl-basics-",
         "Port-forward stopped."
       ]
     },
     {
-      "n": 8,
-      "heading": "Крок 7. Видаліть ресурси вправи",
-      "line": 807,
+      "n": 9,
+      "heading": "Прибирання",
+      "line": 475,
       "lang": "bash",
-      "sha256": "121e120239d44730170d5903fbdcfd14097e73f92502b43f9f56e5e76695218c",
+      "sha256": "d3cdda2b340e51cc1e42a9c9f5d204b75f96149ee031f3228424c72188188a0d",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -142,11 +167,11 @@
       ]
     },
     {
-      "n": 9,
-      "heading": "Крок 7. Видаліть ресурси вправи",
-      "line": 846,
+      "n": 10,
+      "heading": "Прибирання",
+      "line": 507,
       "lang": "bash",
-      "sha256": "9637bcd78d052e8276ff255138e158573c97e557a9cbb88296a49b359126db56",
+      "sha256": "3e268f6948df9f8577736055d79b8b3bd9407938ffdc33188639f6f268af2723",
       "statements": 2,
       "run": "required",
       "verify": [
