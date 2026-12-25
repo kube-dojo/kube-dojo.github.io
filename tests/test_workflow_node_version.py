@@ -7,8 +7,12 @@ inline ``node-version`` override or divergent version file.
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import shutil
+import stat
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -215,3 +219,94 @@ def test_rejects_older_or_malformed_shared_node_version_file(
     assert any(
         NODE_VERSION_FILE in item and expected_fragment in item for item in violations
     ), violations
+
+
+def _git(cwd: Path, *args: str) -> str:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    proc = subprocess.run(
+        ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *args],
+        cwd=cwd,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    return proc.stdout.strip()
+
+
+def test_node_version_bump_triggers_exam_version_warm_proof(tmp_path: Path) -> None:
+    """Defect class: bumping .node-version without editing build-check.yml skips
+    the exam-version warm-rebuild proof."""
+    doc = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "build-check.yml").read_text(encoding="utf-8")
+    )
+    assert isinstance(doc, dict)
+    steps = _iter_workflow_steps(doc)
+    script = next(
+        str(step["run"])
+        for _, step in steps
+        if step.get("name") == "Exam-version warm-rebuild proof (pin-only edit)"
+    )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / ".node-version").write_text("22.24.0\n", encoding="utf-8")
+    (repo / "notes.txt").write_text("base\n", encoding="utf-8")
+    _git(repo, "add", ".node-version", "notes.txt")
+    _git(repo, "commit", "-q", "-m", "base")
+    base_sha = _git(repo, "rev-parse", "HEAD")
+
+    (repo / ".node-version").write_text("22.24.1\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "bump node")
+    node_bump_sha = _git(repo, "rev-parse", "HEAD")
+
+    (repo / "notes.txt").write_text("other\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "unrelated")
+    tip_sha = _git(repo, "rev-parse", "HEAD")
+
+    recorded = tmp_path / "node-args.txt"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    node_stub = bin_dir / "node"
+    node_stub.write_text(f'#!/bin/bash\nprintf "%s\\n" "$@" > "{recorded}"\n', encoding="utf-8")
+    node_stub.chmod(node_stub.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    event_path = tmp_path / "event.json"
+
+    def run_step(event_name: str, payload: dict[str, Any]) -> list[str]:
+        event_path.write_text(json.dumps(payload), encoding="utf-8")
+        recorded.unlink(missing_ok=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
+        env["EVENT_NAME"] = event_name
+        env["GITHUB_EVENT_PATH"] = str(event_path)
+        proc = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+            cwd=repo,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=60,
+        )
+        assert proc.returncode == 0, proc.stderr + proc.stdout
+        return recorded.read_text(encoding="utf-8").splitlines()
+
+    # 1. merge_group batch where an earlier PR bumped .node-version: runs proof unconditionally.
+    mg_args = run_step("merge_group", {"merge_group": {"base_sha": base_sha, "head_sha": tip_sha}})
+    assert mg_args == ["scripts/quality/exam-version-warm-proof.mjs"], mg_args
+
+    # 2. pull_request touching only unrelated file (HEAD=tip_sha, HEAD^1=node_bump_sha): delegates to --if-changed.
+    pr_unrelated_args = run_step("pull_request", {})
+    assert pr_unrelated_args == [
+        "scripts/quality/exam-version-warm-proof.mjs",
+        "--if-changed",
+        node_bump_sha,
+    ], pr_unrelated_args
+
+    # 3. pull_request touching only .node-version (HEAD=node_bump_sha, HEAD^1=base_sha): runs proof unconditionally.
+    _git(repo, "checkout", "-q", node_bump_sha)
+    pr_bump_args = run_step("pull_request", {})
+    assert pr_bump_args == ["scripts/quality/exam-version-warm-proof.mjs"], pr_bump_args
