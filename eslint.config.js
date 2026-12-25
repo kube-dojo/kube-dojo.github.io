@@ -16,10 +16,11 @@ export default [
     },
     rules: {
       'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'warn',
-      'no-console': 'warn',
-      'prefer-const': 'error',
+      // Only rules that have found a real defect here, and always as errors: a
+      // warning fails nothing (#4882). Old findings are frozen in
+      // scripts/quality/eslint_baseline.json, which may only shrink; after
+      // fixing one, run `npm run lint -- --prune-suppressions`.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
   {
