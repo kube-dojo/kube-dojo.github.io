@@ -80,6 +80,8 @@ Three older lessons cover the wider picture and are worth a read if the models a
 
 ## Cilium Cluster Mesh: One Pod Network Across Clusters
 
+You'll reason through the namespace opt-out, the `service.cilium.io/shared` annotation, `clustermesh.cacheTTL`, the limits on global Service traffic through a NodePort or from the host network, and conflicting Service exports without testing them in the lab.
+
 ### What has to be true first
 
 Cluster Mesh extends Cilium's own network: Pods in one cluster send packets straight to Pod IPs in the other, with no extra proxy or gateway. That only works if the clusters agree on some basics, so check them before you install anything. The Cilium setup guide requires:
