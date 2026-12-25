@@ -52,6 +52,19 @@
 - Do not write private lab scenes unless a source is added. The contribution footnote is the available team-history anchor.
 - Keep "first" claims narrow: the paper says, to the authors' knowledge, the first transduction model relying entirely on self-attention without sequence-aligned RNNs or convolution.
 
+## Flagged Claims, Checked 2026-12-25
+
+The April 2026 count `red_claims: 5` had no claim IDs. Four claims stand in both the Conflict Notes and the Red-Line Warnings of `open-questions.md`. Each list has a different fifth claim, so the fifth cannot be identified; both were checked. Sources were opened on 2026-12-25; page numbers are PDF pages. The full comparison is in the pull request for issue #4101.
+
+| Flagged claim | On the published page | Source | Result |
+|---|---|---|---|
+| The Transformer invented attention. | Only to reject it. | Bahdanau et al. 2014, abstract and Section 1 (pp. 1-2); Vaswani et al. 2017, Section 1 (p. 2) | Rejection supported |
+| The architecture aligns perfectly with GPUs. | Only to reject it. | Vaswani et al. 2017, Section 3.2.1 (p. 4), Section 5.2 (p. 7) | Rejection supported |
+| All output tokens are generated simultaneously. | Only to reject it. | Vaswani et al. 2017, Section 3 (p. 2), Section 3.1 (p. 3) | Rejection supported |
+| A private lab scene. | No scene; the team roles follow the contribution footnote. | Vaswani et al. 2017, footnote (p. 1) | Supported |
+| Fifth, `open-questions.md`: GPU/TPU utilization beyond the paper. | Two sentences went beyond the paper. | Vaswani et al. 2017, Section 1 (p. 2), Section 5.2 (p. 7) | Corrected |
+| Fifth, Conflict Notes: a broad "first" claim. | Only the narrow claim, attributed to the authors. | Vaswani et al. 2017, Section 2 (p. 2) | Supported |
+
 ## Page/Section Anchor Worklist
 
 - Vaswani 2017: Done for abstract, author footnote, Sections 1-4, 5.2, 6.1, Table 1, Table 2, Table 3, and Conclusion.

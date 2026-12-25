@@ -70,7 +70,7 @@ flowchart LR
     H --> FT["Fine-tuning head: task-specific\nclassification / span / token-tag\nsmall output layer, few epochs, ~30 min on 1 Cloud TPU"]
 ```
 
-The expensive pre-training run produces the encoder weights once; downstream users replace only the right-most head and run cheap fine-tuning. The mask on MLM (selecting 15% of WordPiece positions, with the 80/10/10 substitution schedule) is what lets every encoder layer condition on both left- and right-side tokens without leaking the target into the input.
+The expensive pre-training run produces the encoder weights once; downstream users replace only the right-most head and run cheap fine-tuning. The mask on MLM (selecting 15% of WordPiece positions, with the 80/10/10 substitution schedule) is what lets every encoder layer condition on both left- and right-side tokens while usually hiding the target: 10% of the selected tokens stay unchanged in the input.
 
 </details>
 
@@ -174,7 +174,7 @@ The dependency was still bounded. BERT did not contain retrieval systems, tool u
 
 The honest significance of BERT is that it made pre-trained language representations operational. The paper gave the field a concrete recipe: Transformer encoder, masked language modeling, next sentence prediction, large unlabeled corpora, expensive pre-training, comparatively cheap fine-tuning, and strong reported results across many NLP tasks. The release gave that recipe an artifact: code and weights that others could run.
 
-In 2018, that was enough to change the default. NLP no longer looked like a collection of separate task architectures waiting to be hand-built one at a time. It increasingly looked like a stack: a costly general pre-training phase underneath, a light adaptation phase above, and benchmarks arranged to measure how well the shared representation transferred. BERT did not end the story of language models. It made the next chapter possible by proving that a trained Transformer checkpoint could become infrastructure.
+In a little over a year, BERT became a ubiquitous baseline in NLP experiments. NLP no longer looked like a collection of separate task architectures waiting to be hand-built one at a time. It increasingly looked like a stack: a costly general pre-training phase underneath, a light adaptation phase above, and benchmarks arranged to measure how well the shared representation transferred. BERT did not end the story of language models. It made the next chapter possible by proving that a trained Transformer checkpoint could become infrastructure.
 
 :::note[Why this still matters today]
 The pre-training/fine-tuning split BERT made operational still organizes most of modern NLP. Encoder-only descendants (RoBERTa, DeBERTa, ModernBERT, sentence transformers) power semantic search, retrieval-augmented generation, embeddings APIs, content moderation, and classification at every cloud provider. Generative chat moved to decoder-only models, but the *checkpoint-as-infrastructure* idea — pay once for pre-training, amortize across many downstream uses — is now the universal default. Reading a 2026 model card is reading the BERT framing: corpus, parameter count, hardware, downstream-evaluation table, released weights, fine-tuning recipe.

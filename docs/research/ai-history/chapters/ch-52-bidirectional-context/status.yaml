@@ -2,11 +2,11 @@ status: accepted
 owner: Codex
 part: 8
 chapter: 52
-review_state: prose_accepted_dual_cross_family_review
-last_updated: 2026-04-29
+review_state: prose_accepted_dual_cross_family_review;flagged_claims_checked_2026-12-25
+last_updated: 2026-12-25
 green_claims: 13
 yellow_claims: 3
-red_claims: 5
+red_claims: 0
 prose_word_cap_recommendation: 5000
 prose_word_cap: 5000
 verdicts:
@@ -38,6 +38,15 @@ prose_review:
     verdict: APPROVE
     review_url: https://github.com/kube-dojo/kube-dojo.github.io/issues/406#issuecomment-4347233607
 notes: |
+  Flagged claims checked on 2026-12-25 (#4101): one sentence on adoption corrected, the
+  other claims supported or not on the page. The sentence on masking in the
+  architecture sketch, not one of the five, was corrected too.
+  The record is in sources.md, "Flagged Claims, Checked 2026-12-25". The count
+  red_claims is therefore 0; it was 5. The green and yellow counts date from
+  April 2026 and were not checked again. `status: accepted` records the April
+  2026 prose review of the book. It is not a page acceptance under
+  docs/content-upgrade/.
+
   Rebuilt the scrubbed/yellow contract from verified online sources: Devlin et al.
   2018 BERT paper, Google Research BERT open-source announcement, and GitHub API
   metadata for google-research/bert.
