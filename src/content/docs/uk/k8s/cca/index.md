@@ -54,7 +54,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 |--------|------|--------------|
 | [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) | Огляд Cilium, основи eBPF, схема архітектури, безпека на основі ідентифікаторів | Пряма |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | Глибоке занурення в Agent, Operator, Hubble, режими IPAM (cluster-pool, kubernetes, multi-pool) | Пряма |
-| [eBPF Foundations](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-2-enter-ebpf-programming-the-unprogrammable) | eBPF verifier, типи програм, карти (maps) | Пряма |
+| [eBPF Foundations](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#2-ebpf-as-ciliums-datapath-foundation) | eBPF verifier, типи програм, карти (maps) | Пряма |
 
 ---
 
@@ -71,7 +71,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 
 | Модуль | Тема | Актуальність |
 |--------|------|--------------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-5-network-policies-from-basic-to-wow) | Стандартна NetworkPolicy, CiliumNetworkPolicy, правила L7, egress на основі DNS, загальнокластерні політики | Пряма |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#4-identity-based-security-and-network-policy) | Стандартна NetworkPolicy, CiliumNetworkPolicy, правила L7, egress на основі DNS, загальнокластерні політики | Пряма |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | Порівняння CiliumNetworkPolicy та K8s NetworkPolicy, режими застосування політик, правила L7 з підтримкою HTTP, політики на основі сутностей (entities) | Пряма |
 | [CKS Network Policies](../cks/) | Стандартна K8s NetworkPolicy (базові знання) | Допоміжна |
 
@@ -90,7 +90,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 | Модуль | Тема | Актуальність |
 |--------|------|--------------|
 | [Service Mesh Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh/) | Паттерни Service Mesh, sidecar проти sidecar-free, Gateway API | Пряма |
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-8-transparent-encryption-with-wireguard) | Шифрування WireGuard, заміна kube-proxy | Часткова |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#8-transparent-encryption) | Шифрування WireGuard, заміна kube-proxy | Часткова |
 | [SPIFFE/SPIRE](../../platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) | Ідентифікація робочих навантажень, концепції mTLS | Допоміжна |
 
 > Конфігурація Gateway API для Cilium (HTTPRoute, GRPCRoute з Cilium як контролером Gateway) тепер розглядається у [Модулі 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/). Для глибшого вивчення дивіться [документацію Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/).
@@ -110,7 +110,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 | Модуль | Тема | Актуальність |
 |--------|------|--------------|
 | [Hubble Toolkit](../../platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) | Архітектура Hubble, використання CLI, фільтрація потоків, інтерфейс користувача (UI), метрики Prometheus, сценарії діагностики | Пряма |
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-6-hubble-seeing-the-invisible) | Команди Hubble CLI, структура виводу, сценарії налагодження, конфігурація метрик | Пряма |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#5-hubble-observability) | Команди Hubble CLI, структура виводу, сценарії налагодження, конфігурація метрик | Пряма |
 
 ---
 
@@ -126,7 +126,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 
 | Модуль | Тема | Актуальність |
 |--------|------|--------------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#installation-your-first-cilium-cluster) | Встановлення через Cilium CLI, встановлення з Helm values, тест підключення | Пряма |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#32-installation-baseline-for-labs-and-greenfield-clusters) | Встановлення через Cilium CLI, встановлення з Helm values, тест підключення | Пряма |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | Глибоке занурення в Cilium CLI (install, status, connectivity test, config), встановлення через Helm | Пряма |
 
 ---
@@ -161,7 +161,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 
 | Модуль | Тема | Актуальність |
 |--------|------|--------------|
-| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-2-enter-ebpf-programming-the-unprogrammable) | Ментальна модель eBPF, верифікатор, порівняння потоків пакетів, програмування ядра | Пряма |
+| [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#2-ebpf-as-ciliums-datapath-foundation) | Ментальна модель eBPF, верифікатор, порівняння потоків пакетів, програмування ядра | Пряма |
 | [Module 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/) | eBPF у контексті архітектури Cilium, dataplane | Допоміжна |
 
 ---
