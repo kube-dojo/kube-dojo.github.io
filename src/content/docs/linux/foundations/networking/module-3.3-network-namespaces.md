@@ -46,7 +46,7 @@ sudo apt-get update && sudo apt-get install -y ethtool iproute2 iptables iputils
 
 The names tell you where a block belongs. Blocks with `kd-red` build what they need. Blocks with `kd-blue`, `kd-green`, or `kd-br0` use the network of the [exercise](#hands-on-exercise): run its Steps 1 to 4 now and keep that network while you read. Blocks with `cni0` are for a Kubernetes node.
 
- The commands use documentation-backed primitives from `network_namespaces(7)`, `ip-netns(8)`, `veth(4)`, and `ip-link(8)`, so they map directly to what container runtimes automate rather than to a vendor-specific wrapper. If your VM is remote, keep a separate management session open before changing forwarding or firewall state. You do not need a running Kubernetes cluster to complete this module, but you should read Kubernetes 1.35+ networking documentation alongside the labs so you can translate `kd-blue` into `pod sandbox` vocabulary.
+The commands use documentation-backed primitives from `network_namespaces(7)`, `ip-netns(8)`, `veth(4)`, and `ip-link(8)`, so they map directly to what container runtimes automate rather than to a vendor-specific wrapper. If your VM is remote, keep a separate management session open before changing forwarding or firewall state. You do not need a running Kubernetes cluster to complete this module, but you should read Kubernetes 1.35+ networking documentation alongside the labs so you can translate `kd-blue` into `pod sandbox` vocabulary.
 
 Kubernetes networking problems often look like application problems at first contact. A request times out, a readiness probe flips, or a pod can reach its sidecar but cannot reach a database. The YAML may look fine, DNS may resolve, and the Service may have endpoints, yet the packet still has to cross ordinary Linux machinery on the node. It must leave the pod network namespace, traverse a virtual Ethernet peer, enter a bridge or routing path, pass forwarding policy, and return through a path that the kernel can match to the original flow.
 
@@ -231,8 +231,8 @@ Deleting the namespace destroys the veth end inside it, and with it the host end
 | Symptom | First check | Likely cause |
 |---|---|---|
 | `ping` says "Network is unreachable" | `ip route get DST` inside namespace | Missing route or wrong source selection |
-| `ping` says "Destination Host Unreachable" after about three seconds | `ip neigh` inside namespace | Nobody answers ARP: missing host, or a port outside the bridge |
-| `ping` prints nothing until its summary | `ip -br link` on both sides | Peer end down (`NO-CARRIER`), or packets lost further along |
+| `ping` says "Destination Host Unreachable" after about three seconds | `ip neigh` inside namespace, then `ip -br link` on both sides | Nobody answers ARP: missing host, a port outside the bridge, or a peer end that is down (`NO-CARRIER`) |
+| `ping` prints nothing until its summary | `ip -s link` on both sides | The neighbor is known, but packets or replies get lost further along |
 | Interface exists, zero counters | `ip -br link` both sides | One veth end not up, or peer never moved |
 
 ### Comparing direct veth and bridge designs
@@ -467,7 +467,7 @@ ip -br link show master cni0
 bridge fdb show br cni0 | grep -v permanent
 ```
 
-Do not use `bridge link show master cni0`: on Ubuntu 24.04 it ignores the name and lists the ports of *all* bridges, so a port on the wrong bridge looks right. The [manual page](https://man7.org/linux/man-pages/man8/bridge.8.html) sends you to `ip link show master` as well. If the host veth is `UP` but missing from the list, frames never enter the L2 domain. If FDB entries never learn the peer MAC after you generate traffic, the frame is not arriving on the bridge port you think it is—often because the veth is enslaved to `docker0` or a secondary bridge from an older plugin generation.
+Do not use `bridge link show master cni0`: on Ubuntu 24.04 it ignores the name and lists the ports of *all* bridges, so a port on the wrong bridge looks right. The [manual page of that version](https://github.com/iproute2/iproute2/blob/v6.1.0/man/man8/bridge.8) sends you to `ip link show master` as well. Newer versions of `bridge` [do filter by the name](https://man7.org/linux/man-pages/man8/bridge.8.html), but `ip link` gives the right list on both. If the host veth is `UP` but missing from the list, frames never enter the L2 domain. If FDB entries never learn the peer MAC after you generate traffic, the frame is not arriving on the bridge port you think it is—often because the veth is enslaved to `docker0` or a secondary bridge from an older plugin generation.
 
 **When API, runtime, and kernel disagree.** A pod can show `Running` while the sandbox namespace has only `lo` up. Treat that as a failed or partial CNI `ADD`, not as an application bug. Your notebook line should read: "API IP present, sandbox eth0 missing, host veth on cni0 without a known owner" rather than "network flapping." That sentence is enough for a teammate to search plugin logs and kubelet sandbox events without re-running your entire inspection chain.
 
