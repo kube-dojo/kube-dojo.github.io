@@ -20,27 +20,51 @@ lab:
 > **Prerequisites**:
 >
 > - **Required**: [Module 0.3: Process & Resource Survival Guide](../module-0.3-processes-resources/), a Linux VM or lab host with `sudo`, systemd, and `journalctl`, plus comfort reading command output under time pressure.
-> - **Optional (Kubernetes cluster path)**: Basic Kubernetes familiarity (pods, nodes, `kubectl`) helps with the **Containers, Kubelet, and Node Logs** section and one optional hands-on task. That content is gated behind an explicit fork below.
+> - **Optional** — Familiarity with Pods, nodes and `kubectl` helps if you want to run the cluster examples. You can answer the log comparison from the examples alone.
 >
-> A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-0.4-services-logs` is an Ubuntu host scenario with no cluster provided, and the full systemd/journal exercise — including every host success criterion — completes on any Linux host without `kubectl`.
+> The Killercoda lab `linux-0.4-services-logs` provides an Ubuntu host without a cluster. You can complete all the host exercises there without `kubectl`.
+
+## The proxy is down after a certificate rotation
+
+**Simulation.** The edge proxy failed to come back up. Before anyone retries, read these excerpts captured on Ubuntu 24.04 with systemd 255. Match the process number in the first and last excerpts.
+
+**1. What failed?** `systemctl status nginx.service`
+```text
+Active: failed (Result: exit-code)
+Process: 518 ExecStartPre=/usr/sbin/nginx -t -q -g daemon on; master_process on; (code=exited, status=1/FAILURE)
+```
+
+**2. Which command was configured?** `systemctl cat nginx.service` shows the file on disk.
+```text
+ExecStartPre=/usr/sbin/nginx -t -q -g 'daemon on; master_process on;'
+ExecStart=/usr/sbin/nginx -g 'daemon on; master_process on;'
+```
+
+**3. What did that process report?** `journalctl -u nginx.service --since=-30m --until=now` (long line shortened)
+```text
+Dec 25 15:23:52 ubuntu nginx[518]: 2026/12/25 15:23:52 [emerg] 518#518: cannot load certificate "/etc/nginx/edge.pem": … No such file or directory …
+```
+
+**Name the failed check and the file it needed. Did the main server command run on this attempt?**
+<details>
+<summary>Check your diagnosis</summary>
+
+Process 518 ran the `ExecStartPre=` check. The [nginx configuration test](https://nginx.org/en/docs/switches.html) (`-t`) tries to open referenced files. It could not find `/etc/nginx/edge.pem`, so [systemd stopped before ExecStart](https://www.freedesktop.org/software/systemd/man/255/systemd.service.html). Save the evidence, check where the rotation put the certificate and correct the path or restore the file. Verify that `nginx -t` passes before starting once and testing a request. Use the same three questions in Task 4.
+</details>
 
 ## What You'll Be Able to Do
-
-After completing this module, you will be able to operate Linux services as supervised workloads with auditable log trails rather than as background commands that merely happen to be running.
 
 1. **Analyze** a service's current state by connecting `systemctl status`, unit metadata, dependency relationships, cgroups, and recent journal entries. *(Host-only)*
 2. **Diagnose** service startup, crash, reload, boot-order, and logging failures with a repeatable flow. *(Host-only)*
 3. **Configure** operator-safe unit behavior with `ExecStartPre`, `ExecStart`, `ExecStartPost`, service `Type=`, `Restart=`, `WantedBy=`, and drop-in overrides. *(Host-only)*
 4. **Apply** structured journal queries that filter by unit, time range, boot, priority, output format, and journal fields before escalating to syslog or external log agents. *(Host-only)*
-5. **Compare** node-level service logs, forwarded host logs, and Kubernetes container logs so you choose `journalctl`, a syslog destination, or `kubectl logs` for the evidence you need. *(Cluster path: needs `kubectl` access to a running cluster, or read the Containers, Kubelet, and Node Logs section as a worked example — see the fork there.)*
+5. **Compare** node-level service logs, forwarded host logs, and Kubernetes container logs so you choose `journalctl`, a syslog destination, or `kubectl logs` for the evidence you need.
 
 ## Why Services and Logs Matter Together
 
-Every important Linux daemon is both a process and an evidence source. `systemd` starts as PID 1, supervises units, tracks their processes in cgroups, and exposes service state through `systemctl`; `systemd-journald` collects messages from service stdout and stderr, syslog, the native journal protocol, audit where configured, and kernel sources, then stores entries for `journalctl` to query. An operator who only knows process commands can see that a PID exists, but cannot prove why it started, why it stopped, whether it returns after reboot, or which log fields describe the failure. ([systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
+In Module 0.3 you used a PID to find a running process. Here the daemon never reached its main command. You can still investigate it because systemd, running as PID 1, tracks the service by name and groups its processes in a cgroup. The **service unit** is the object systemd manages, even when it has no running processes. The journal stores messages from the manager as well as output from the processes it launches. ([systemd](https://www.freedesktop.org/software/systemd/man/255/systemd.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/255/systemd-journald.service.html))
 
-That coupling matters during incidents because service state without logs is a traffic light with no witness statement, while logs without the owning unit are unscoped noise. `systemctl status nginx.service` tells you whether systemd loaded the unit, which process is main, whether the unit is failed, and which recent journal lines systemd attached to that unit. `journalctl -u nginx.service --since=-1h --until=now -o json` turns the same unit boundary into structured evidence that can be filtered, exported, or handed to a teammate. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html))
-
-Treat this as operator practice, not SysAdmin trivia. The real decision is rarely "how do I restart nginx?" It is "should I reload, restart, stop, mask, inspect the unit, read the last boot, check dependency ordering, preserve volatile journal data, or move up to Kubernetes container logs?" The same host can contain a web service, a log forwarder, `containerd`, `kubelet`, and user services, so the operator's job is to locate the layer that owns the symptom before mutating it. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/))
+Use the unit name to follow one attempt across those sources. A status report shows only a few recent lines. A journal query can recover the earlier error and narrow it to the incident window, even when the process has gone away. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html))
 
 > **To run the examples:** use a disposable machine that boots with systemd. The commands were checked on Ubuntu 24.04 with systemd 255. Most of them inspect `nginx.service`. The exercise also needs `cron`, `curl` and `jq`, and `systemctl edit` needs an editor such as `nano`. Minimal Ubuntu images lack several of these, so install them first:
 >
@@ -52,7 +76,9 @@ Treat this as operator practice, not SysAdmin trivia. The real decision is rarel
 
 ## Systemd Architecture for Operators
 
-The Linux kernel starts one first userspace process, and on the distributions targeted in this module that process is systemd running as PID 1. PID 1 is special because it is responsible for bringing the system toward a requested target, starting and stopping units, managing dependencies, tracking service processes, and handling unit lifecycle state. When you ask `systemctl` a question, you are asking the service manager for its model of the machine, not merely scanning a process table. ([systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
+The Linux kernel starts one first userspace process, and on the distributions targeted in this module that process is systemd running as PID 1. PID 1 is special because it is responsible for bringing the system toward a requested target, starting and stopping units, managing dependencies, tracking service processes, and handling unit lifecycle state. When you ask `systemctl` a question, you are asking the service manager for its model of the machine, not merely scanning a process table. ([systemd](https://www.freedesktop.org/software/systemd/man/255/systemd.html), [systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html))
+
+Follow a crash through the diagram. With the default `RestartMode=normal`, an automatic restart passes through `failed` or `inactive`. Only `RestartMode=direct` skips that step on automatic restart. The arrows show the normal path for a daemon with no cleanup hooks. ([systemd.service](https://www.freedesktop.org/software/systemd/man/255/systemd.service.html))
 
 ```mermaid
 stateDiagram-v2
@@ -65,9 +91,10 @@ stateDiagram-v2
     reloading --> active: reload completed
     active --> deactivating: stop or restart job
     deactivating --> inactive: process stopped cleanly
-    active --> activating: crash with a matching Restart= policy
-    active --> failed: crash with no restart, or start limit reached
-    failed --> activating: manual start
+    active --> failed: crash
+    failed --> activating: manual start or permitted retry
+    inactive --> activating: permitted retry after clean exit
+    failed --> failed: start limit refuses another attempt
     failed --> inactive: systemctl reset-failed
 ```
 
@@ -78,7 +105,7 @@ Before you run the next block: if `nginx.service` is enabled but inactive after 
 <details>
 <summary>Check your prediction</summary>
 
-`systemctl list-dependencies` / `list-dependencies --reverse` show who pulls whom into the graph. `systemctl show -p Wants -p Requires -p After -p Before` (and often `systemd-analyze critical-chain`) separate pull-in strength from ordering. Boot-order bugs usually need both.
+`systemctl list-dependencies --reverse` shows which loaded units pull nginx in. `systemctl show -p Wants -p Requires -p After -p Before` separates those relationships from startup order. An unloaded unit can be missing from the reverse list. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html))
 
 </details>
 
@@ -109,9 +136,9 @@ Unit types are not naming trivia. They tell you which part of the service manage
 
 When systemd starts or stops a unit, it builds a transaction. That transaction contains jobs for the requested unit and for units pulled in by dependencies. It then checks ordering rules, conflicts, and job validity before the change happens. This is why a single `start` command can produce messages about several units. The manager is resolving a graph, not launching one process in isolation. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
-Read dependency words as different promises. `Wants=` is a weak pull because the requesting unit can still start when the wanted unit fails. `Requires=` is stronger: together with `After=`, a failed required unit prevents the dependent unit from starting, and stopping the required unit stops the dependent one. `Requisite=` is stricter because the other unit must already be active. `BindsTo=` ties lifetime more closely, so disappearance of the bound unit can stop the dependent unit. `PartOf=` is useful for grouped stop and restart behavior. These words carry incident meaning. They describe what systemd is allowed to do when reality changes. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
+Suppose a worker uses `Requires=db.service`. Starting the worker pulls in the database. Add `After=db.service` and a failed database start blocks the worker’s start. With or without `After=`, explicitly stopping the database stops the worker too. If the database exits on its own, the worker can stay up. Use `BindsTo=` with `After=` when the worker must never remain active without the database. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html))
 
-Ordering words answer a different question. `After=` does not mean "start this dependency." It means "if both jobs are present, run this job later." `Before=` means the opposite ordering relation. A unit that needs a database usually needs both a pull-in relationship and an ordering relationship. The pull-in says the database belongs in the transaction. The ordering says the worker should not start first. Missing either side creates a different failure mode. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
+`After=` alone pulls in nothing. When both units start, the database starts first. When both stop, the worker stops first. `Before=` expresses the opposite order. Choose `Wants=` if the worker can start even when the database fails to start, `Requisite=` if the database must already be active, or `PartOf=` to propagate stop and restart jobs from another unit. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html))
 
 Use the graph to explain surprising status output. A service can be inactive because its socket is the active unit. A maintenance script can be inactive because a successful `oneshot` command already finished. A service can fail because a mount unit failed earlier. A target can be active without owning a process. The process table alone does not show those relationships. The unit graph does. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemd.target](https://www.freedesktop.org/software/systemd/man/latest/systemd.target.html))
 
@@ -119,7 +146,7 @@ Service names also hide implicit units. If `/var/log` is a separate mount, its u
 
 The safest graph check starts broad, then narrows. First ask which unit wanted the service with `systemctl list-dependencies --reverse`. Then ask what the service wants with `systemctl list-dependencies`. After that, inspect the exact properties with `systemctl show`. The three views catch different mistakes. The reverse graph finds unexpected owners. The forward graph finds missing dependencies. The property view distinguishes pull-in relationships from ordering relationships. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
-This graph view is also how you avoid accidental outage amplification. Stopping a service may stop nothing else, or it may stop related units through `PartOf=`. Masking a unit may block a dependency chain that another team assumes is available. Restarting a target can restart many services at once. Before acting on a shared host, prove the blast radius with the graph. Then write the exact unit name in your incident notes. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
+Before stopping a shared service, check who depends on it. `list-dependencies --reverse` covers only loaded units. Check installed unit files and drop-ins for additional dependencies and ask which applications use the service directly. A client on another host can lose its database connection without appearing anywhere in the local graph. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html))
 
 ### Unit-Type Semantics in Real Incidents
 
@@ -133,7 +160,7 @@ Mount and path units also change triage. A service that fails at boot may be hea
 
 ## Unit File Anatomy
 
-Read unit files before editing them. `systemctl cat <unit>` prints the vendor unit and any drop-ins in the order systemd applies them, which avoids the distribution-path differences between `/usr/lib/systemd/system`, `/lib/systemd/system`, and `/etc/systemd/system`. Use `systemctl edit <unit>` for local drop-ins because the unit manual documents drop-in directories as the supported way to override packaged units without modifying vendor files. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [Red Hat: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings))
+Read the files before editing them. `systemctl cat <unit>` shows the unit file and drop-ins on disk. A local replacement can hide a vendor file, and unsynchronized edits can differ from the properties the manager reports with `systemctl show`. Use `systemctl edit <unit>` for local drop-ins so package upgrades can still update the original unit. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html))
 
 ```ini
 [Unit]
@@ -196,11 +223,11 @@ Restart=on-failure
 RestartSec=2s
 ```
 
-Under `[Service]`, `StartLimitIntervalSec=` is ignored, and `systemd-analyze verify` says so: `Unknown key name 'StartLimitIntervalSec' in section 'Service', ignoring.` The burst value, however, is still accepted there. You then get your burst with the default interval of 10 seconds. With `RestartSec=5s`, a fourth start never falls within the same 10 seconds, so the limit never applies and the loop runs forever. `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` shows the values in force. The limit counts manual starts too, so after a repair you may need `systemctl reset-failed <unit>` before the next start. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
+Under `[Service]`, `StartLimitIntervalSec=` is ignored, and `systemd-analyze verify` says so: `Unknown key name 'StartLimitIntervalSec' in section 'Service', ignoring.` The burst value, however, is still accepted there. The interval falls back to the manager setting, normally 10 seconds. With that default and `RestartSec=5s`, a fourth start never falls within the same 10 seconds, so the limit never applies and the loop runs forever. `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` shows the values in force. The limit counts manual starts too, so after a repair you may need `systemctl reset-failed <unit>` before the next start. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [systemd-system.conf](https://www.freedesktop.org/software/systemd/man/255/systemd-system.conf.html)) See the [v255 parser’s compatibility entries](https://github.com/systemd/systemd/blob/v255/src/core/load-fragment-gperf.gperf.in#L420-L424).
 
 When you inherit a unit, inspect the exit contract before changing restarts. `SuccessExitStatus=` can make selected nonzero exits count as clean. `RestartPreventExitStatus=` can block restarts for specific exit codes. `RestartForceExitStatus=` can force restarts for others. These settings are useful for precise programs. They are also easy to miss during triage. `systemctl show -p SuccessExitStatus -p RestartPreventExitStatus -p RestartForceExitStatus <unit>` makes them visible. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
-Restart policy is an operating contract. `Restart=no` means systemd will not automatically replace the process, `on-failure` restarts after non-clean exits and timeouts, `on-abnormal` narrows the trigger to abnormal termination, `on-abort` focuses on uncaught signal termination, `on-watchdog` reacts to watchdog timeouts, and `always` restarts after every exit, clean or not. No policy restarts a unit that you stop with `systemctl stop`. The right policy depends on whether a restart hides damage, preserves availability, or creates a crash loop that erases evidence. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html))
+For a daemon, `Restart=always` covers clean and unclean exits. `Type=oneshot` rejects both `always` and `on-success`. No restart policy overrides `systemctl stop`. For the other choices, ask which failures are safe to retry. A timeout counts for `on-abnormal`, for example, while a program returning exit code 1 normally needs `on-failure` to retry. ([systemd.service](https://www.freedesktop.org/software/systemd/man/255/systemd.service.html))
 
 | Restart policy | Use when | Avoid when | First triage command |
 |---|---|---|---|
@@ -213,7 +240,7 @@ Restart policy is an operating contract. `Restart=no` means systemd will not aut
 
 `coredumpctl` needs a match that contains `=` to select a unit; a bare name is compared with the program name instead. It finds only dumps that `systemd-coredump` collected. Ubuntu packages that collector separately and hands crashes to Apport by default, so install it before the crash you want to study. ([coredumpctl](https://www.freedesktop.org/software/systemd/man/latest/coredumpctl.html))
 
-After editing a unit file or drop-in, run `systemctl daemon-reload` before expecting systemd to use the new configuration. Then use `systemd-analyze verify` when available to catch syntax and dependency mistakes, and inspect `systemctl cat` again so the evidence shows the effective unit rather than the file you think systemd read. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
+After editing a file by hand, run `systemd-analyze verify` to catch syntax and dependency mistakes, then `systemctl daemon-reload` to make the manager reread the files. Compare the drop-in on disk with the property the manager now reports. Reloading the manager alone does not restart the daemon. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/255/systemd-analyze.html))
 
 Try it on nginx, but not on a machine where somebody has already customized that unit: `revert`, the last step, removes every local change to it, not only yours. The first command opens an editor. Between the two comment markers, add the lines `[Service]` and `Restart=on-failure`, then save and leave the editor:
 
@@ -240,7 +267,7 @@ sudo systemctl revert nginx.service
 
 ## Operator Triage Flow
 
-Use the same first five commands until you have a reason to branch: status, effective unit, recent unit logs, boot timing, and failed units. This flow is fast because every command answers a different question: what systemd thinks now, what systemd was told to do, what the service wrote, whether boot ordering was slow or blocked, and whether the symptom is part of a larger host failure. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html))
+Use the same three questions as for the certificate outage. What failed? Which command was configured? What did it report? The last two commands below widen the search if startup was slow or several services failed together. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html))
 
 ```bash
 UNIT=nginx.service
@@ -251,7 +278,7 @@ systemd-analyze blame | head -20
 systemctl --failed
 ```
 
-`systemctl status` is the live chart: load state, active state, substate, main PID, recent logs, and cgroup membership. `systemctl cat` is the contract: vendor unit plus local overrides. `journalctl -u` is the evidence trail: timestamps, messages, priorities, structured fields, and boot boundaries. `systemd-analyze blame` is not a universal root-cause tool, but it is useful when the incident is "boot was slow" or "service was late after reboot." `systemctl --failed` prevents tunnel vision by showing other failed units on the same host. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html))
+Use `status` for the state, main PID and cgroup, `cat` for the files on disk and `journalctl -u` for the sequence of events. If the command in `status` differs from the file, check the manager’s properties with `show` before reloading anything. `systemd-analyze blame` measures time spent activating. It omits time waiting in the job queue and can miss delays in `Type=simple` services. Compare the journal timestamps and `critical-chain` before blaming the first unit in the list. `systemctl --failed` lists other failed units. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/255/systemd-analyze.html))
 
 ```bash
 journalctl -u nginx.service --since "2026-05-21 08:00" --until "2026-05-21 09:00"
@@ -263,7 +290,7 @@ systemctl show -p MainPID -p ExecMainStatus -p NRestarts nginx.service
 journalctl _PID=1 UNIT=nginx.service --since=-1h
 ```
 
-Replace the dates with your incident window. A query that matches nothing prints `-- No entries --`. That is a result too: it tells you the unit wrote nothing in that window, or that you asked about the wrong unit or boot.
+Replace the dates with your incident window. `-- No entries --` means no accessible records matched. Widen the time range and remove the priority filter. Check the unit, boot and your permissions. Then check where `StandardOutput=` and `StandardError=` send messages. Even if the service wrote to the journal, rate limiting can drop messages and retention can remove old records. ([journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [systemd.exec](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html), [journald.conf](https://www.freedesktop.org/software/systemd/man/255/journald.conf.html))
 
 Branch only after the first pass. If status shows `failed` and the journal shows `ExecStartPre` failed, validate configuration before restarting. If the unit is enabled but inactive after boot, inspect install links and dependencies. If the service is active but the application is unavailable, move to ports, sockets, application health checks, and upstream dependencies. If the unit crash loops under `Restart=always`, preserve journal evidence before resetting failures or changing policy. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
 
@@ -275,40 +302,6 @@ sudo systemctl reload nginx.service
 sudo systemctl reload-or-restart nginx.service
 sudo systemctl try-restart nginx.service
 ```
-
-### Worked Outage: Pre-Start Failure
-
-**Hypothetical scenario:** An edge proxy is down after a certificate rotation. `systemctl status nginx.service` shows `failed`, an `ExecStartPre=` command, and a nonzero exit status.
-
-Pause: what do you read next (before any restart), and what are you trying to learn from each read?
-
-<details>
-<summary>Check your triage order</summary>
-
-Do not restart yet. Read the effective unit with `systemctl cat nginx.service`, then the unit journal with `journalctl -u nginx.service --since=-30m --until=now`. Status is the symptom; the unit file is the contract; the journal is the exact failed check. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
-
-In this outage, the pre-start command might be `nginx -t`. The journal might say a certificate path is unreadable. Fix the path or permissions, run the validation command directly, `daemon-reload` if the unit changed, then start once. Save the status and journal window in the ticket. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
-
-The same flow works for custom workers. If `ExecStartPre=/usr/bin/test -r /etc/worker/config.yaml` fails, keep the service stopped until the file is readable by the right user, then start once and confirm a clean activation path in the journal.
-
-</details>
-
-### Worked Outage: Boot-Only Race
-
-**Hypothetical scenario:** A worker fails only after reboot, but a manual restart succeeds.
-
-Pause: which boot-bound evidence do you collect first, and why is a manual restart alone not proof of a boot fix?
-
-<details>
-<summary>Check your boot-race plan</summary>
-
-Query the previous boot before changing anything: `journalctl -b -1 -u payment-worker.service`, then `systemctl is-enabled`, `systemctl show -p Wants -p Requires -p After`, and `systemd-analyze critical-chain`. ([journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html))
-
-The journal may show the worker started before a secrets mount was ready. `After=` orders later but does not pull the mount in — add the correct dependency if required, keep ordering beside it, and prove with a reboot (lab or maintenance window), not only a manual restart. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemd.mount](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html))
-
-`network.target` often means the stack exists, not that a remote DB is reachable. Prefer application retry; if you truly need online networking, inspect `network-online.target` and record the boot-time tradeoff. ([systemd.special](https://www.freedesktop.org/software/systemd/man/latest/systemd.special.html))
-
-</details>
 
 ### Worked Outage: Crash Loop With Evidence Loss Risk
 
@@ -345,7 +338,9 @@ flowchart LR
     A --> D
 ```
 
-Persistence is an explicit design choice. The journald configuration manual documents `Storage=volatile`, `persistent`, `auto`, and `none`, and it documents size controls such as `SystemMaxUse=`, `RuntimeMaxUse=`, `SystemKeepFree=`, and related retention knobs. On a host where journal data matters after a reboot or crash, confirm whether the journal is stored under `/var/log/journal` or only under `/run/log/journal`, then record the retention policy as part of the incident baseline. ([journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html), [Red Hat: systemd journal role](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/automating_system_administration_by_using_rhel_system_roles/configuring-the-systemd-journal-by-using-the-journald-rhel-system-role_automating-system-administration-by-using-rhel-system-roles))
+A service restart and a machine reboot have different consequences. Restarting a service leaves its earlier journal records available until they expire or are removed. A reboot clears the volatile journal in `/run/log/journal`. With `Storage=persistent`, journald prefers `/var/log/journal` and falls back to runtime storage early in boot or when the disk is unavailable. `auto` uses persistent storage if that directory exists. `volatile` uses only runtime storage and `none` keeps no local journal. Forwarded copies may survive independently. ([journald.conf](https://www.freedesktop.org/software/systemd/man/255/journald.conf.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/255/systemd-journald.service.html))
+
+Read `--list-boots` before choosing a boot. On the local machine `-b` selects this boot. Use `-b -1` for the preceding recorded boot only if its dates match the incident. The last line below illustrates that lookup for SSH. ([journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html))
 
 ```bash
 journalctl --disk-usage
@@ -353,7 +348,7 @@ journalctl --list-boots
 journalctl -b -1 -u ssh.service
 ```
 
-On a machine that has booted only once, or that keeps its journal in memory, `-b -1` reports that no such boot is available.
+On a new machine or one using volatile storage, expect no previous boot. If the failure happened as this machine came up, look in **this** boot even if the previous one is available. If the relevant boot is missing, check the forwarded copy before drawing conclusions.
 
 Do not treat vacuum commands as harmless cleanup during an investigation. They delete archived journal files beyond the requested boundary, which may be correct for disk pressure but wrong for evidence preservation. First export the relevant range with `journalctl -u <unit> --since ... --until ... -o json` or `journalctl --output=export` if another system needs native journal import. Then vacuum only the data you can afford to remove. ([journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html))
 
@@ -363,7 +358,7 @@ sudo journalctl --vacuum-time=14d
 sudo journalctl --vacuum-size=2G
 ```
 
-Priorities are filters, not conclusions. A high-priority message may be noisy during a known maintenance action, and an `info` message may contain the only command-line clue before a crash. What a service prints to stdout or stderr is stored as `info` unless the unit or the program sets another level, so `-p warning` hides an ordinary stack trace. Start broad enough to understand the sequence, then narrow with `-p warning`, `_SYSTEMD_UNIT=`, `_PID=`, `_BOOT_ID=`, and time boundaries. The journal-fields manual is your map when a text search starts missing evidence. ([Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
+Start with the full interval. A stack trace can vanish when you add `-p warning` because stdout and stderr routed to the journal default to `info`. The unit can change `SyslogLevel=` and a line’s priority prefix can override it unless `SyslogLevelPrefix=no`. Compare fields such as `PRIORITY`, `_SYSTEMD_UNIT`, `_PID` and `_BOOT_ID` before filtering. The word “error” inside `MESSAGE` alone sets no priority. ([systemd.exec](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [systemd.journal-fields](https://www.freedesktop.org/software/systemd/man/255/systemd.journal-fields.html))
 
 ## Forwarding and Durable Storage
 
@@ -375,8 +370,6 @@ The classic journald-to-rsyslog path is still common on enterprise hosts. Journa
 
 The journald-to-agent path is more flexible for modern observability stacks. Vector's `journald` source and Fluent Bit's `systemd` input can read journal entries, attach labels, transform fields, and send to many destinations. Grafana Alloy can scrape system journal entries for Loki-style pipelines. These agents can preserve `_SYSTEMD_UNIT`, priority, host, and boot fields when configured well. They can also drop fields, relabel units poorly, or back up under load when configured poorly. Test the mapping before the incident. ([Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), [Fluent Bit systemd input](https://docs.fluentbit.io/manual/pipeline/inputs/systemd), [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/))
 
-The journal-remote path is narrower and more systemd-native. `systemd-journal-upload` can send journal data to a remote receiver, and the remote side can store journal data with field semantics closer to the source. This is attractive when operators want journal-native querying and fewer text parsing assumptions. It is less attractive when the organization already standardizes on a log router or SIEM schema. The design question is not which tool sounds newest. The design question is which path preserves the evidence your responders need. ([systemd-journal-upload.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-upload.service.html), [systemd-journal-remote.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-remote.service.html), [Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html))
-
 Use a simple comparison before choosing a path.
 
 | Forwarding pattern | Strong fit | Main risk | Evidence check |
@@ -386,8 +379,6 @@ Use a simple comparison before choosing a path.
 | Journald to journal-remote | Teams that want systemd-native journal semantics off host | Receiver, transport security, and retention need explicit operation | Can `journalctl` or an equivalent reader query the remote copy by field? |
 
 Forwarding also changes failure handling. If rsyslog is down, journald may still have local data. If the agent is down, the host journal may be the only source until the agent recovers. If the remote receiver is down, upload queues and retry behavior must be monitored. Always define the local retention window separately from the central retention window. A central outage should not erase the only local witness after one reboot. ([journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html))
-
-Modern log agents often sit at the journald boundary. Fluent Bit has a `systemd` input, Vector has a `journald` source, and Grafana Alloy documents Linux integrations that scrape systemd journal entries for Loki pipelines. These tools are not replacements for first-response `journalctl`; they are shipping and transformation paths that need field mapping, labels, backpressure behavior, and retention tested before an outage. ([Fluent Bit systemd input](https://docs.fluentbit.io/manual/pipeline/inputs/systemd), [Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/))
 
 When forwarding, preserve the unit boundary. A central store that keeps `unit=nginx.service`, `_HOSTNAME`, boot ID, priority, and timestamp can answer operator questions quickly. A central store that only keeps formatted message text may force responders back onto the host during the incident, which fails if the host is gone, rebooted, or under disk pressure. ([Journal Fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html), [Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/))
 
@@ -418,8 +409,6 @@ Use the layer that owns the failure. If a Pod's application is throwing exceptio
 
 The difference matters during node incidents. `kubectl logs` may fail when the kubelet is down or the node cannot serve the log request, while the local journal may still contain the kubelet error that explains the failure. Conversely, a healthy kubelet journal does not mean the application wrote useful stdout or stderr. Keep both paths in the runbook and record which one supplied the evidence. ([kubectl logs](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/))
 
-Container runtime log capture and the systemd journal answer different ownership questions. The container runtime captures the application's stdout and stderr stream according to the Kubernetes logging architecture. The kubelet exposes those streams through the node API that backs `kubectl logs`. Systemd journals the host services that make that machinery work. That includes `kubelet`, the container runtime, node log agents, and many CNI or CSI helpers when they run as services. Use the application stream for application behavior. Use the journal for node-agent behavior. ([Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
-
 This split matters when a Pod is `CrashLoopBackOff`. The previous container log may show the application exception. `kubectl describe pod` may show the restart reason and events. The kubelet journal may only show that it restarted the container according to policy. That is normal. Do not turn a clean kubelet journal into a node diagnosis. Start with `kubectl logs --previous`, then move outward only when the workload evidence points to node involvement. ([kubectl logs](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/))
 
 The opposite pattern is just as common. If every Pod on a node cannot start, the application logs may be empty because containers never reached user code. The kubelet journal may show image pull failures, sandbox creation failures, volume mount errors, or runtime connection errors. The container runtime journal may show a lower-level storage or shim problem. In that case, `kubectl logs` is the wrong first evidence source. The node services own the failure. ([Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
@@ -441,9 +430,9 @@ sudo systemd-run --unit=debug-dns --wait --collect \
 journalctl -u debug-dns.service
 ```
 
-`--wait` keeps the command in the foreground until the unit ends, then prints its result, exit status and runtime. Do not look for a finished transient unit with `systemctl status`: systemd unloads it, so the answer is `Unit debug-dns.service could not be found.` The journal keeps the output and the result of every run under that name; here the line from `date` shows which run you are reading.
+`--wait` waits for completion and prints the result, exit status and runtime. `--collect` lets systemd unload the finished unit even on failure. By then `systemctl status` may say `Unit debug-dns.service could not be found.` Look for the `date` line in the journal to distinguish captured runs that are still retained. ([systemd-run](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html))
 
-User services use a per-user service manager and the `--user` flag. They are appropriate for desktop sessions, developer tools, and per-user background jobs, but they are not a substitute for system services that must run before login, bind privileged ports, own host-level dependencies, or participate in machine boot. The unit manual documents separate user unit search paths, so always include `--user` in notes when the service belongs to a user manager. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
+A user manager supervises one user’s services, such as a developer’s background jobs. `--user` selects that manager for service control. With lingering enabled, the user manager starts at boot and stays around after logout. Use a system unit when a job needs system-wide dependencies or host privileges. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [loginctl](https://www.freedesktop.org/software/systemd/man/255/loginctl.html))
 
 ```bash
 # A stand-in for a developer tool: a user service that sleeps for a minute
@@ -454,7 +443,7 @@ systemctl --user status my-dev-agent.service
 journalctl --user -u my-dev-agent.service --since=today
 ```
 
-These commands need a login session of that user. From `sudo` or a cron job they usually fail with `Failed to connect to bus`.
+Run the first three commands as the intended user with access to that user’s manager and bus. A login session normally provides this access. A cron job or `sudo` may lack it even with lingering enabled. `journalctl --user` reads stored records separately and requires persistent logging. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [loginctl](https://www.freedesktop.org/software/systemd/man/255/loginctl.html))
 
 Socket activation is useful when demand should start the service. A `.socket` unit owns the listening socket, and the service starts when a connection arrives, which can reduce idle footprint and make dependencies implicit. The operator caution is that a service may be intentionally inactive until traffic arrives, so check both the socket unit and service unit before calling it down. ([systemd.socket](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html), [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html))
 
@@ -496,7 +485,18 @@ Before closing a service incident, write down both the current state and the nex
 
 ## Triage Drills
 
-If a service fails only after reboot, inspect enablement, target links, dependency ordering, and the previous boot's journal before restarting it manually. A manual restart can hide the boot-time race because network, mounts, or databases may already be ready. Use `journalctl -b -1 -u <unit>`, `systemctl is-enabled <unit>`, `systemctl list-dependencies --reverse <unit>`, and `systemd-analyze critical-chain <unit>` before changing the unit. ([journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html))
+**Simulation.** The payment worker failed during this boot. Its journal shows a missing configuration file. A moment later the mount containing the file became available. A manual start now succeeds. The mount already has its own unit, `secrets.mount`, but nothing else pulls it in reliably. A teammate proposes adding only `After=secrets.mount`. Would you ship that change? Describe a test that could prove you wrong.
+
+<details>
+<summary>Check the proposed repair</summary>
+
+First compare the worker and mount timestamps in `journalctl -b`. Check enablement, target links, and the worker’s `Wants`, `Requires` and `After` properties. If both jobs ran, check their order with `systemd-analyze critical-chain`. If no mount job ran, ordering alone could never have helped. ([journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/255/systemd-analyze.html))
+
+For a mandatory mount, pair `Requires=secrets.mount` with `After=secrets.mount`. Test a fresh lab boot without starting either unit manually. The mount must finish before the worker’s check, and the worker must serve a request. For a second lab boot, simulate a mount that fails to start. That failure should block the worker, which can remain inactive. A successful manual restart after the file appeared proves neither property. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [systemd.mount](https://www.freedesktop.org/software/systemd/man/255/systemd.mount.html))
+
+If the worker also needs a remote database, neither `network.target` nor `network-online.target` proves that the database is accepting requests. Decide whether waiting for network setup is worth the boot delay and handle remote outages with application retries. ([systemd.special](https://www.freedesktop.org/software/systemd/man/255/systemd.special.html))
+
+</details>
 
 If a service keeps returning after someone kills its PID, explain ownership before changing state. The kernel delivered the signal, but systemd still owns the service policy and may restart it under `Restart=`. The operator command is `systemctl stop <unit>` when the desired state is stopped, followed by `disable --now` only when the desired boot policy also changes. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
@@ -508,14 +508,14 @@ If a unit edit seems ignored, suspect the effective configuration path. Use `sys
 
 - Systemd separates dependency pull-in from ordering, so `After=` can order a service after PostgreSQL without starting PostgreSQL for that transaction. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
 - A masked unit is linked to `/dev/null`, which is why systemd refuses activation even when a dependency tries to start it. ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
-- Journald can store logs under `/run/log/journal` for volatile data or `/var/log/journal` for persistent data, depending on storage policy; unless you set `SystemMaxUse=`, journald limits the persistent journal to 10 percent of the filesystem, and never more than 4 GB. ([journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html))
+- The default `SystemMaxUse=` is 10% of the filesystem, capped at 4 GiB. `SystemKeepFree=` can restrict growth further. The 4 GiB cap applies to the calculated default. Actual usage can exceed the limit because vacuuming removes only archived files. ([journald.conf](https://www.freedesktop.org/software/systemd/man/255/journald.conf.html))
 - Kubernetes workload logs and node service journals are different evidence paths, so `kubectl logs` and `journalctl -u kubelet` should answer different incident questions. ([Kubernetes Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/), [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html))
 
 ## Common Mistakes
 
 | Mistake | Why it hurts | Better operator move |
 |---|---|---|
-| Restarting first and reading logs second | Restart can erase volatile process state and move the journal timeline past the original failure | Capture status, effective unit, and recent journal entries first |
+| Restarting first and reading logs second | Restart can erase volatile process state and move the journal timeline past the original failure | Capture status, unit files, loaded properties, and recent journal entries first |
 | Treating `After=` as a requirement | Ordering alone does not pull the other unit into the transaction | Pair ordering with `Wants=` or `Requires=` when the dependency must be started |
 | Editing packaged unit files directly | Package updates can replace vendor units and reviewers cannot distinguish local intent | Use `systemctl edit` drop-ins and record the reason |
 | Assuming active means healthy | systemd can know the process is running while the application is unhealthy | Combine service state with logs, ports, health checks, and dependency status |
@@ -533,13 +533,13 @@ Not on this evidence. With socket activation, systemd holds the listening socket
 <details>
 <summary>A teammate added <code>After=postgresql.service</code> to a worker unit, but PostgreSQL still does not start when the worker starts. What concept did they miss?</summary>
 
-They added ordering without a requirement. `After=` says "if both jobs are in the transaction, order this one later." It does not pull PostgreSQL into the transaction. The worker needs an appropriate `Wants=` or `Requires=` relationship when starting PostgreSQL is part of the worker's operating contract, plus `After=` when ordering also matters.
+They added ordering without a requirement. `After=` puts the worker second when both start and first when both stop. It does not pull PostgreSQL into the transaction. The worker needs an appropriate `Wants=` or `Requires=` relationship when starting PostgreSQL is part of the worker's operating contract, plus `After=` when ordering also matters.
 </details>
 
 <details>
-<summary>A unit sets <code>Restart=on-failure</code>, <code>RestartSec=5s</code>, <code>StartLimitIntervalSec=300</code> and <code>StartLimitBurst=3</code>, all under <code>[Service]</code>. The author expected it to give up after three starts, but it has been restarting all night. How do you find out why, and what do you change?</summary>
+<summary>A worker has a burst limit of three starts per minute. After three quick failures you fix its file, but the next manual start is refused. Does that prove your fix failed? How can you test it without relaxing the limit?</summary>
 
-Ask systemd which values it uses: `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` reports an interval of 10 seconds, not 5 minutes. `systemd-analyze verify <unit>` names the reason: `StartLimitIntervalSec` is an unknown key in `[Service]` and was ignored. With at least 5 seconds between starts, a fourth start never falls within the same 10 seconds, so the limit never applies. Move both start-limit lines to `[Unit]`, run `systemctl daemon-reload`, and read the properties again. `Restart=` and `RestartSec=` stay in `[Service]`.
+Check the journal for a refused start and `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` for the actual limits. A manual start counts too. If the limit blocked this attempt, the worker never tested the repaired file. Save the original failures, wait for the interval to pass or use `systemctl reset-failed <unit>` to clear the counter, then start once and verify a fresh request. Raising the limit would let an unfixed worker keep retrying. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html))
 </details>
 
 <details>
@@ -551,7 +551,7 @@ Reload uses the unit's reload action when it exists, commonly asking the daemon 
 <details>
 <summary><code>journalctl -u api.service --since=-1h</code> shows thousands of entries. Which filters help narrow the evidence without losing the unit boundary?</summary>
 
-Keep `-u api.service`, add a precise `--since` and `--until` window, filter by priority with `-p warning` (warning and more severe; this hides plain stdout and stderr lines, which are `info`), limit to the current or previous boot with `-b` or `-b -1`, and switch to `-o json` when fields such as `_PID`, `SYSLOG_IDENTIFIER`, or `_BOOT_ID` matter. Avoid a plain text grep until you know which field you are trying to match.
+Keep `-u api.service` and narrow the time with `--since` and `--until`. Use `-b` for this boot or select a recorded boot by ID. Inspect `-o json` for `_PID`, `SYSLOG_IDENTIFIER`, `_BOOT_ID` and `PRIORITY`. Only then try `-p warning` for warning and more severe messages. It hides `info` lines, the default for journal-bound stdout and stderr. Check the unfiltered interval for a traceback before ruling out an application failure.
 </details>
 
 <details>
@@ -563,7 +563,7 @@ It suggests the node agent may be healthy enough and the problem may be inside t
 <details>
 <summary>A one-time diagnostic command must run as root, survive terminal disconnect, and leave logs for the next responder. Why is <code>systemd-run</code> better than <code>nohup ... &amp;</code>?</summary>
 
-`systemd-run` creates a transient unit that systemd can name, track, log, and clean up. The command's output enters the journal under that unit, and `systemctl status` shows its state while it runs. After it ends, the journal still has the output and the result. A background shell command may keep running, but it does not create an inspected service contract or a clean unit boundary for evidence.
+A transient service gives the command a unit name and a supervisor independent of the terminal. `systemctl status` can show the unit while it runs. With journal output enabled, the next responder can find captured, retained entries by unit name and time even after the unit is unloaded. A background shell command alone gives you no separate unit to query.
 </details>
 
 ## Hands-On Practice
@@ -662,7 +662,7 @@ EOF
 fi
 ```
 
-Two lines are extras. `DynamicUser=yes` runs the server as a temporary user without rights of its own, and `PYTHONUNBUFFERED=1` makes Python write its messages to the journal at once.
+`DynamicUser=yes` gives the service a temporary identity. `PYTHONUNBUFFERED=1` disables Python’s stdout and stderr buffering, so the journal can receive the output as the server writes it. ([systemd.exec](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html))
 </details>
 
 Install the unit from the solution, so that the next tasks match, and check it:
@@ -832,7 +832,7 @@ sudo journalctl --no-pager -u service-log-probe.service --since "$probe_time"
 sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service --since "$probe_time"
 ```
 
-The last command prints `probe-start`, `active` and `probe-ok`. If the web service were down, `probe-ok` would be missing and `systemd-run` would report and return the exit status of `is-active`. The journal keeps every run under the same unit name, so `--since "$probe_time"` matters: without it, the `probe-ok` of an earlier run would still appear after a run that failed. A background job started with `&` would have printed them to one terminal and left nothing else. Here the journal also keeps the time of every line, the unit name, the exact command, and the message from systemd about how the unit ended.
+The last command prints `probe-start`, `active` and `probe-ok`. If the web service were down, `probe-ok` would be missing and `systemd-run` would return the exit status of `is-active`. The journal shows only records it captured and still retains. Several runs can share a unit name, so keep `--since "$probe_time"` to avoid mistaking an earlier success for this run’s result. Compare the probe’s own lines with the manager’s messages in the first query.
 </details>
 
 ### Task 6: Will the Evidence Survive a Reboot?
@@ -849,17 +849,19 @@ ls -d /var/log/journal
 <details>
 <summary>Check your decision</summary>
 
-With `Storage=auto`, journald keeps data across reboots only if `/var/log/journal` exists. With `persistent` it creates that directory; with `volatile` everything is lost at shutdown. More than one boot in `--list-boots` proves that it has worked before; do not count the header line. A single boot proves nothing on a machine that has booted only once.
+With `Storage=auto`, look for `/var/log/journal`. With `persistent`, journald tries to create it, but a disk problem can still leave data in memory. With `volatile`, the local runtime journal disappears at reboot. More than one boot in `--list-boots` shows that older records are available. Ignore the header line. A single boot on a new machine tells you nothing about persistence.
 </details>
 
-### Optional Task 7: Compare with a Cluster
+### Task 7: Which Log Can Prove It?
 
-With access to a cluster and one of its nodes, compare `kubectl logs` for a workload with `journalctl -u kubelet` on the node. Write one sentence per source: which question did it answer? Without a cluster, answer from the section on container and node logs.
+Use the examples above, with or without a cluster. A container in a Pod has restarted, a volume mount failed on its node and someone says the node’s logs reached the central syslog archive before a reboot. Where would you look for the application’s final output, the node’s reason for the mount failure and proof of delivery? Write one sentence for each. What would let you match a forwarded record to the right boot?
 
 <details>
 <summary>Check your comparison</summary>
 
-`kubectl logs` answers what the application wrote to stdout and stderr. The kubelet journal answers what the node did with the container: starting it, mounting volumes, restarting it. If the application log is empty because no container ever started, the kubelet journal is the place that can explain it.
+1. Read `kubectl logs <pod> --previous` for the terminated container’s stdout and stderr if still available. A container that never started cannot supply an application trace.
+2. On the node, read `journalctl -u kubelet` for the relevant boot and time window. The kubelet can report a failed mount before application code runs.
+3. Search the receiving syslog archive for the same event. A local forwarding setting proves configuration only. Match host, time, unit and boot ID where preserved. If the forwarder discarded the boot ID, similar messages on either side of a reboot may be impossible to distinguish by text alone.
 </details>
 
 ### Clean Up
@@ -893,6 +895,7 @@ fi
 - [ ] I diagnosed the unknown fault from a line of evidence, made the smallest repair, and proved it with a request.
 - [ ] I read the output of a transient unit after it had ended.
 - [ ] I decided from evidence whether this machine's journal survives a reboot.
+- [ ] I chose evidence for a container exit, a node failure and successful delivery to a log archive.
 
 ## Next Module
 
@@ -900,17 +903,19 @@ In **[Module 0.5: Everyday Networking Tools](../module-0.5-networking-tools/)**,
 
 ## Sources
 
-- [systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.html) - documents systemd as the system and service manager, PID 1 behavior, unit concepts, and manager responsibilities.
-- [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html) - documents unit-file syntax, unit types, dependency directives, drop-ins, load paths, aliases, and `.wants/` or `.requires/` directories.
-- [systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) - documents `[Service]`, service `Type=`, `ExecStart*`, `ExecReload=`, restart behavior, timeouts, and service lifecycle semantics.
-- [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) - documents status, start, stop, reload, restart, enable, disable, list, show, cat, edit, failed-unit, and user-manager operations.
-- [systemd.special](https://www.freedesktop.org/software/systemd/man/latest/systemd.special.html) and [systemd.target](https://www.freedesktop.org/software/systemd/man/latest/systemd.target.html) - document target units and standard synchronization points.
-- [systemd.socket](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html), [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html), [systemd.mount](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html), [systemd.path](https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html), and [systemd.slice](https://www.freedesktop.org/software/systemd/man/latest/systemd.slice.html) - document non-service unit types used in operator triage.
-- [systemd-analyze](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html) and [systemd-run](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html) - document boot timing analysis, unit verification, transient units, and supervised diagnostic commands.
-- [coredumpctl](https://www.freedesktop.org/software/systemd/man/latest/coredumpctl.html) - documents listing core dumps and the match syntax for a program, a path, or a journal field.
+- [systemd](https://www.freedesktop.org/software/systemd/man/255/systemd.html) - documents systemd as the system and service manager, PID 1 behavior, unit concepts, and manager responsibilities.
+- [systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html) - documents unit-file syntax, unit types, dependency directives, drop-ins, load paths, aliases, and `.wants/` or `.requires/` directories.
+- [systemd.service](https://www.freedesktop.org/software/systemd/man/255/systemd.service.html) - documents `[Service]`, service `Type=`, `ExecStart*`, `ExecReload=`, restart behavior, timeouts, and service lifecycle semantics.
+- [systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html) - documents status, start, stop, reload, restart, enable, disable, list, show, cat, edit, failed-unit, and user-manager operations.
+- [systemd.special](https://www.freedesktop.org/software/systemd/man/255/systemd.special.html) and [systemd.target](https://www.freedesktop.org/software/systemd/man/255/systemd.target.html) - document target units and standard synchronization points.
+- [systemd.socket](https://www.freedesktop.org/software/systemd/man/255/systemd.socket.html), [systemd.timer](https://www.freedesktop.org/software/systemd/man/255/systemd.timer.html), [systemd.mount](https://www.freedesktop.org/software/systemd/man/255/systemd.mount.html), [systemd.path](https://www.freedesktop.org/software/systemd/man/255/systemd.path.html), and [systemd.slice](https://www.freedesktop.org/software/systemd/man/255/systemd.slice.html) - document non-service unit types used in operator triage.
+- [systemd-analyze](https://www.freedesktop.org/software/systemd/man/255/systemd-analyze.html) and [systemd-run](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html) - document boot timing analysis, unit verification, transient units, and supervised diagnostic commands.
+- [coredumpctl](https://www.freedesktop.org/software/systemd/man/255/coredumpctl.html) - documents listing core dumps and the match syntax for a program, a path, or a journal field.
 - [rsyslog imjournal module](https://www.rsyslog.com/doc/configuration/modules/imjournal.html) - documents how rsyslog reads the systemd journal directly.
-- [journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [systemd journal fields](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html), and [journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html) - document journal querying, structured fields, transports, storage modes, forwarding, and retention controls.
-- [systemd-journal-upload.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-upload.service.html), [systemd-journal-remote.service](https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-remote.service.html), and [syslog(3)](https://man7.org/linux/man-pages/man3/syslog.3.html) - document remote journal upload, remote journal receiving, and the classic syslog application interface.
-- [Red Hat Enterprise Linux 9: Managing systemd](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-systemd_configuring-basic-system-settings), [Ubuntu Server glossary](https://ubuntu.com/server/docs/reference/glossary/), and [Debian Reference: System initialization](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) - provide distribution documentation for systemd and journal concepts on common production Linux families.
+- [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [systemd journal fields](https://www.freedesktop.org/software/systemd/man/255/systemd.journal-fields.html), [systemd-journald.service](https://www.freedesktop.org/software/systemd/man/255/systemd-journald.service.html), and [journald.conf](https://www.freedesktop.org/software/systemd/man/255/journald.conf.html) - document journal querying, structured fields, transports, storage modes, forwarding, and retention controls.
+- [systemd-journal-upload.service](https://www.freedesktop.org/software/systemd/man/255/systemd-journal-upload.service.html), [systemd-journal-remote.service](https://www.freedesktop.org/software/systemd/man/255/systemd-journal-remote.service.html), and [syslog(3)](https://man7.org/linux/man-pages/man3/syslog.3.html) - document remote journal upload, remote journal receiving, and the classic syslog application interface.
+- [nginx command-line parameters](https://nginx.org/en/docs/switches.html) explain which files the configuration test opens.
+- [systemd.exec](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html), [loginctl](https://www.freedesktop.org/software/systemd/man/255/loginctl.html) and [systemd-system.conf](https://www.freedesktop.org/software/systemd/man/255/systemd-system.conf.html) describe stream priorities, user lingering and manager defaults.
+- [Python environment variable reference](https://docs.python.org/3/using/cmdline.html#envvar-PYTHONUNBUFFERED) explains unbuffered streams. The [Ubuntu Server glossary](https://ubuntu.com/server/docs/reference/glossary/) and [Debian Reference](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) cover distribution terminology and initialization.
 - [Fluent Bit systemd input](https://docs.fluentbit.io/manual/pipeline/inputs/systemd), [Vector journald source](https://vector.dev/docs/reference/configuration/sources/journald/), and [Grafana Alloy Linux monitoring](https://grafana.com/docs/grafana-cloud/send-data/alloy/monitor/monitor-linux/) - document journald ingestion by common log agents.
 - [Kubernetes v1.35 Logging Architecture](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/) and [kubectl logs](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) - document container stdout/stderr logging, node logging behavior, and the `kubectl logs` command.
