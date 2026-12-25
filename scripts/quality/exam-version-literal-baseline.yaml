@@ -583,11 +583,6 @@ files:
     - {literal: "1.35", context: "місці тепер GA: У Kubernetes 1.35 запити та ліміти CPU й пам’ят", kind: historical}
     - {literal: "1.35", context: "запущеного поду в Kubernetes 1.35 за допомогою підресурсу", kind: claim}
 
-  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
-    - {literal: "1.35", context: "і ноди до кластера Kubernetes 1.35, маркує їх для навантажень зб", kind: claim}
-    - {literal: "1.19", context: "тали стабільними в Kubernetes 1.19 й лишаються основним інструме", kind: historical}
-    - {literal: "1.35", context: "ументом планування Kubernetes 1.35. Вони часто краще підходять,", kind: claim}
-
   "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md":
     - {literal: "1.35", context: "запущений кластер Kubernetes 1.35+, наприклад kind або minikube", kind: example}
 
