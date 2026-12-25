@@ -63,7 +63,7 @@ en_file: "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubern
 
 [README класичного Swarm](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md) від Docker датує цей раніший окремий проєкт 2014 роком. У цьому порівнянні використано режим Swarm у Docker Engine.
 
-**Apache Mesos із Marathon.** В [архітектурі Mesos](https://mesos.apache.org/documentation/architecture/) головний компонент (master) Mesos пропонував ресурси планувальникам фреймворків, і кожен фреймворк вибирав, які завдання запускати на прийнятих ресурсах. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) надавав REST API для запуску, зупинки й масштабування застосунків. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) працював на Mesos і міг планувати запуск завдань після завершення інших завдань. [У серпні 2025 року в Apache припинили підтримку Mesos](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), а [перенесення до Apache Attic завершилося в жовтні 2025 року](https://attic.apache.org/projects/mesos.html).
+**Apache Mesos із Marathon.** В [архітектурі Mesos](https://mesos.apache.org/documentation/architecture/) головний компонент (master) Mesos пропонував ресурси планувальникам фреймворків, і кожен фреймворк вибирав, які завдання запускати на прийнятих ресурсах. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) надавав REST API для запуску, зупинки й масштабування застосунків. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) працював на Mesos і міг планувати запуск завдань після завершення інших завдань. [У серпні 2025 року Apache офіційно закрила проєкт Mesos](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), а [перенесення до Apache Attic завершилося в жовтні 2025 року](https://attic.apache.org/projects/mesos.html).
 
 **HashiCorp Nomad.** [Документація Nomad](https://developer.hashicorp.com/nomad/docs/what-is-nomad) описує планувальник у вигляді єдиного виконуваного файлу з декларативною специфікацією завдань (job). [Драйвер задач (task driver)](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) — це компонент, який виконує задачу. До задокументованих вбудованих драйверів належать Docker для контейнерів і Java для файлів JAR. [Драйвер Java](https://developer.hashicorp.com/nomad/docs/drivers/java) потребує встановленої Java на клієнті.
 
@@ -140,17 +140,17 @@ Declarative: Maintain three replicas of this version of the service.
 
 | Дата | Подія |
 | --- | --- |
-| Червень 2014 | На GitHub з'явився [перший коміт проєкту Kubernetes](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/). Google [оголосила про відкритий проєкт на DockerCon](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/). |
+| Червень 2014 | На GitHub з'явився [перший коміт проєкту Kubernetes](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/). Google [оголосила про проєкт із відкритим кодом на DockerCon](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/). |
 | Вересень 2014 | У [Mesos 0.20.0](https://mesos.apache.org/blog/mesos-0-20-0-released/) з'явилася вбудована підтримка Docker. |
 | Листопад 2014 | Google представила [альфа-версію Google Container Engine](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes-archive), згодом названу [Google Kubernetes Engine (GKE)](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/). |
 | Липень 2015 | [Вийшла версія Kubernetes 1.0](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/). Google [оголосила Kubernetes базовою технологією](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/) для новоствореного CNCF. |
 | Вересень 2015 | У вихідному коді HashiCorp зафіксовано [Nomad v0.1.0](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59). |
 | Березень 2016 | [CNCF прийняв Kubernetes](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/) як свій перший проєкт під опікою фонду й оголосив про заплановане передання інтелектуальної власності на Kubernetes. |
 | Червень 2016 | Docker [оголосив про режим Swarm в Engine 1.12](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). |
-| Листопад 2017 | AWS [оголосив про попередній перегляд Amazon EKS](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/). |
+| Листопад 2017 | AWS [оголосила про попередню версію Amazon EKS](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/). |
 | Березень 2018 | CNCF [оголосив Kubernetes своїм першим зрілим проєктом (Graduated)](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/). |
 | Червень 2018 | [Amazon EKS](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/) та [Azure Kubernetes Service](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/) стали загальнодоступними. |
-| Серпень 2025 | [Рада директорів Apache Software Foundation](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) припинила підтримку Mesos. |
+| Серпень 2025 | [Рада директорів Apache Software Foundation](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) офіційно закрила проєкт Mesos. |
 
 **Зупиніться й передбачте.** Який запис хронології показує, як провайдер випускає керований сервіс? Який показує, як фонд приймає проєкт? Які докази вам знадобилися б, щоб пояснити, чому конкретна команда впровадила Kubernetes?
 
@@ -211,7 +211,7 @@ Declarative: Maintain three replicas of this version of the service.
 
 <details><summary>2. Гіпотетична система оркестрування для однієї хмари планує деякі завдання швидше в одному тесті продуктивності. Що допомогло б вам вирішити, чи варто її впроваджувати?</summary>
 
-**Порада.** Перевірте, чи відповідає цей тест продуктивності вашому робочому навантаженню. Потім порівняйте, хто підтримує потрібні вам інтеграції, де може працювати робоче навантаження і що вам довелося б змінити для його перенесення. Гіпотетичний тест продуктивності вимірює швидкість планування за перевірених у ньому умов.
+**Порада.** Перевірте, чи відповідає цей тест продуктивності вашому робочому навантаженню. Потім порівняйте, хто підтримує потрібні вам інтеграції, де може працювати робоче навантаження і що вам довелося б змінити для його перенесення. Гіпотетичний тест вимірює продуктивність планування за перевірених у ньому умов.
 
 </details>
 
@@ -235,7 +235,7 @@ Declarative: Maintain three replicas of this version of the service.
 
 <details><summary>6. У проєктній пропозиції рекомендують Mesos для нового сервісу через пропозиції ресурсів. Що ще має визначити ця пропозиція?</summary>
 
-**Порада.** Назвіть фреймворк, який обслуговуватиме сервіс, і тих, хто підтримуватиме та супроводжуватиме отриману систему. У 2025 році в Apache припинили підтримку Mesos. Перевірте, хто підтримуватиме нове розгортання.
+**Порада.** Назвіть фреймворк, який обслуговуватиме сервіс, і тих, хто підтримуватиме та супроводжуватиме отриману систему. У 2025 році Apache офіційно закрила проєкт Mesos. Перевірте, хто підтримуватиме нове розгортання.
 
 </details>
 
@@ -356,7 +356,7 @@ Declarative: Maintain three replicas of this version of the service.
 - [Коміт Nomad v0.1.0](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59)
 - [Анонс прийняття проєкту до CNCF](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/)
 - [Анонс Docker Engine 1.12](https://www.docker.com/blog/docker-1-12-built-in-orchestration/)
-- [Анонс попереднього перегляду Amazon EKS](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/)
+- [Анонс попередньої версії Amazon EKS](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/)
 - [Анонс переходу Kubernetes у статус Graduated у CNCF](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/)
 - [Анонс загальної доступності Amazon EKS](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/)
 - [Анонс загальної доступності Azure Kubernetes Service](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/)

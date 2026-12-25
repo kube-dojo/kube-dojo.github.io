@@ -4,8 +4,8 @@ For #2291, step 1 of the decision of 2026-12-24. Nothing was translated for this
 
 **Result, 2026-12-25: all 51 pages are written again from the English of that day.** Gemini 4 Neon
 wrote them, one page per task; each page was compared with the English by `check_uk_page.py`, checked
-with the Ukrainian dictionaries and read whole by GPT-6.2 Sol. Pull requests #4968, #4969, #4970, #4972,
-#4976, #4977, #4978, #4979, #4980 and the two that close the list. The words are in
+with the Ukrainian dictionaries, and read whole and approved by GPT-6.2 Sol before it was merged. Pull
+requests #4968, #4969, #4970, #4972, #4976, #4977, #4978, #4979, #4980, #4981 and #4982. The words are in
 [uk-words.md](uk-words.md), with the faults the reader found most often.
 
 | Route | Pages | Cost |
