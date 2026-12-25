@@ -2,8 +2,8 @@ status: researching
 owner: Codex
 part: 9
 chapter: 73
-review_state: unreviewed_contract_draft
-last_updated: 2026-10-23
+review_state: unreviewed_contract_draft;dated_statements_checked_2026-12-25
+last_updated: 2026-12-25
 green_claims: 0
 yellow_claims: 8
 red_claims: 2
@@ -25,7 +25,7 @@ prose_review:
 prose_state: published_on_main
 prose_path: src/content/docs/ai-history/ch-73-the-algorithmic-response.md
 reader_aids: none
-lifecycle_updated: 2026-10-23
+lifecycle_updated: 2026-12-25
 review_coverage:
   research:
     claude_anchor: pending
@@ -44,3 +44,7 @@ notes: >-
   Red claims cannot be drafted. No benchmark execution or reader-aid clearance.
   reader_aids none records no approved rollout: a concise TL;DR already exists,
   but the remaining required aids are absent and no aid is cleared by this contract.
+  Statements of the published page checked against S1-S5 on 2026-12-25 (#4102):
+  nine passages corrected, dated or removed. The record is in sources.md, "Published
+  statements, checked 2026-12-25". The claim counts are unchanged, because the check
+  adds no independent corroboration. It is not a prose review or a page acceptance.
