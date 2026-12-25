@@ -1023,7 +1023,7 @@ sleep 1
 jobs
 ```
 
-This `jobs` lists all three as `Terminated`; run it again and it prints nothing. Now leave the new shell. Do this only once; a second `exit` would close your first shell.
+If Bash already reported all three jobs as `Terminated` before the prompt, `jobs` prints nothing. Otherwise, `jobs` lists the terminations Bash hasn't reported yet, and a second `jobs` prints nothing. Now leave the new shell. Do this only once; a second `exit` would close your first shell.
 
 ```bash
 exit

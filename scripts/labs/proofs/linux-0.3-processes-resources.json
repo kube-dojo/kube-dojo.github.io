@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.3-processes-resources.md",
-  "page_sha256": "878dd5219471c16ee32934670946d03ce266ce6459483da3eb57d615ebca7288",
+  "page_sha256": "673cadd6f156908d521ca50ba13094ba61b23b0d3304da5f2419bf0cf8009a75",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
