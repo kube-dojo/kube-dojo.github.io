@@ -46,7 +46,7 @@ events:
 
 **Next sentence prediction (NSP)** — BERT's second pre-training objective for teaching the model to reason over paired text spans. Later work questioned NSP's necessity, but BERT's 2018 ablations treat it as a useful component.
 
-**WordPiece tokenization** — A subword tokenization scheme; BERT uses a 30,000-token WordPiece vocabulary. Subword units handle rare and morphologically complex words by composition, avoiding both character-level shortness and word-level vocabulary explosions.
+**WordPiece tokenization** — A subword tokenization scheme. BERT uses a 30,000-token WordPiece vocabulary. A fixed vocabulary of whole words leaves some words unknown. Splitting every word into characters makes sequences longer. WordPiece can represent many rare and morphologically complex words with a few familiar pieces.
 
 **`[CLS]` / `[SEP]` tokens** — Special input markers. `[CLS]` opens every input; its final hidden state acts as an aggregate sentence/sequence representation for classification heads. `[SEP]` separates sentence A from sentence B in pair inputs and signals end-of-input. Combined with segment embeddings, they let one encoder serve many task formats.
 

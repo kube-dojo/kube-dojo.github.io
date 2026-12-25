@@ -65,7 +65,7 @@ events:
 
 - **Multi-head attention.** $\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^{O}$, with each $\text{head}_i = \text{Attention}(Q W_i^{Q}, K W_i^{K}, V W_i^{V})$ — the model learns several projection sets, runs attention in parallel, and recombines the results. Base model: $h = 8$, $d_k = d_v = 64$. Source: Vaswani et al. 2017 §3.2.2.
 
-- **Sinusoidal positional encoding.** $PE_{(pos, 2i)} = \sin\!\left(pos / 10000^{2i / d_{model}}\right)$ and $PE_{(pos, 2i+1)} = \cos\!\left(pos / 10000^{2i / d_{model}}\right)$ — each dimension is a sinusoid of geometrically growing wavelength. The motivation given in the paper is that the relative offset between two positions can be expressed as a linear function of the encodings, which the model may exploit to learn relative-position behaviour. Source: Vaswani et al. 2017 §3.5.
+- **Sinusoidal positional encoding.** $PE_{(pos, 2i)} = \sin\!\left(pos / 10000^{2i / d_{model}}\right)$ and $PE_{(pos, 2i+1)} = \cos\!\left(pos / 10000^{2i / d_{model}}\right)$ — each dimension is a sinusoid of geometrically growing wavelength. For any fixed offset $k$, the encoding at position $pos + k$ is a linear function of the encoding at position $pos$. The authors thought this might help the model learn to attend by relative position. Source: Vaswani et al. 2017 §3.5.
 
 - **The key trade.** Self-attention makes distant positions directly reachable inside a layer, but it compares positions against one another, so long sequences later became their own engineering problem. Table 1 lists recurrent layers at $O(n \cdot d^2)$ with $O(n)$ sequential operations, and convolutional layers at $O(k \cdot n \cdot d^2)$ with shorter critical chains than recurrence. Source: Vaswani et al. 2017 §4 / Table 1.
 
@@ -83,11 +83,11 @@ flowchart LR
     %% one target token at a time. The encoder and decoder stacks are not nested in
     %% the way a memory hierarchy is nested (Ch42 CUDA TD case); they are linked in
     %% series along the dataflow direction. LR reflects that pipeline.
-    SRC["Source tokens\n(x_1 ... x_n)\n+ positional encoding"] --> EMB["Input embedding\nd_model = 512"]
-    EMB --> ENC["Encoder stack\n6 identical layers\nself-attention\n+ feed-forward\n(residual + LayerNorm)"]
+    SRC["Source tokens\n(x_1 ... x_n)"] --> EMB["Input embedding\nd_model = 512"]
+    EMB --> EPOS["Add positional encoding"] --> ENC["Encoder stack\n6 identical layers\nself-attention\n+ feed-forward\n(residual + LayerNorm)"]
     ENC --> KV["Encoder output\n(used as keys + values\nfor cross-attention)"]
-    TGT["Target tokens so far\n(y_1 ... y_t-1)\n+ positional encoding"] --> TEMB["Output embedding\nd_model = 512"]
-    TEMB --> DEC["Decoder stack\n6 identical layers\nmasked self-attention\n+ encoder-decoder attention\n+ feed-forward\n(residual + LayerNorm)"]
+    TGT["Target tokens so far\n(y_1 ... y_t-1)"] --> TEMB["Output embedding\nd_model = 512"]
+    TEMB --> DPOS["Add positional encoding"] --> DEC["Decoder stack\n6 identical layers\nmasked self-attention\n+ encoder-decoder attention\n+ feed-forward\n(residual + LayerNorm)"]
     KV --> DEC
     DEC --> PROJ["Linear + softmax\nover target vocabulary"]
     PROJ --> NXT["Next target token\ny_t"]
@@ -151,7 +151,7 @@ Multi-head attention made the mechanism richer. Instead of performing one attent
 
 The feed-forward layers matter too. The Transformer was not only attention stacked on attention. After attention mixed information across positions, a position-wise feed-forward network transformed each position's representation through two linear transformations with a ReLU activation between them. Residual connections helped the model carry information across layers, and layer normalization stabilized the stack. These details are less famous than the title, but they kept the model trainable. The architecture was a system of cooperating parts: attention for communication across positions, feed-forward networks for local transformation, residual paths for signal flow, normalization for optimization, and positional encodings for order.
 
-Because the model removed recurrence and convolution, it needed another way to know order. A bag of tokens is not a sentence. The Transformer added positional encodings to the input embeddings at the bottoms of the encoder and decoder stacks. The paper used sinusoidal positional encodings and also experimented with learned positional embeddings, reporting similar results. Its motivation for the sinusoidal version was that relative positions could be represented as linear functions of one another, potentially making it easier for the model to learn to attend by relative offset. The historical point is simple: the Transformer did not ignore word order. It supplied order as an input signal rather than carrying it through recurrent state.
+Because the model removed recurrence and convolution, it needed another way to know order. A bag of tokens is not a sentence. The Transformer added positional encodings to the input embeddings at the bottoms of the encoder and decoder stacks. The paper used sinusoidal positional encodings and also experimented with learned positional embeddings, reporting similar results. With sinusoids, the same linear transformation shifts any position's encoding by a fixed offset. The authors thought this might make it easier for the model to learn to attend by relative offset. The historical point is simple: the Transformer did not ignore word order. It supplied order as an input signal rather than carrying it through recurrent state.
 
 This is why the architecture is best understood as a trade rather than a miracle. It made every position directly reachable through attention. It reduced the minimum number of sequential operations per layer. It moved the heavy computation toward matrix-friendly operations. But it also created the quadratic sequence-length cost that later long-context research would have to fight. The same table that celebrates self-attention's short path length also records its O(n^2 * d) per-layer complexity. A model that compares every position with every other position pays for those comparisons.
 

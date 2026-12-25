@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::tip[In one paragraph]
-Modern AI did not spread through papers alone. By the late 2010s a distribution layer had formed: arXiv (1991, Paul Ginsparg) for preprints, GitHub for public repositories (TensorFlow 2015, PyTorch 2016, Hugging Face Transformers 2018), TensorFlow and PyTorch as open-source frameworks, and Papers with Code as a paper-to-code-to-dataset index. None of these levelled the field; they compressed the cycle from idea to inspectable implementation, making the Transformer easy to reimplement, teach, and adapt.
+Modern AI did not spread through papers alone. By the late 2010s a distribution layer had formed: arXiv (1991, Paul Ginsparg) for preprints, GitHub for public repositories (TensorFlow 2015, PyTorch 2016, Hugging Face Transformers 2018), TensorFlow and PyTorch as open-source frameworks, and the original Papers with Code as a paper-to-code-to-dataset index. None of these levelled the field; they compressed the cycle from idea to inspectable implementation, making the Transformer easy to reimplement, teach, and adapt.
 :::
 
 <details>
@@ -18,7 +18,7 @@ Modern AI did not spread through papers alone. By the late 2010s a distribution 
 | Google TensorFlow team | — | Institutional actor; opened a major corporate ML framework to public use in 2015 |
 | PyTorch maintainers (Meta/Facebook AI) | — | Institutional actor; made dynamic deep-learning workflows central to research and deployment |
 | Hugging Face | — | Institutional actor; created the `huggingface/transformers` GitHub repository on 2018-10-29 (detailed model-hub treatment belongs to Chapter 54) |
-| Papers with Code team | — | Partner with arXiv; helped make paper, code, dataset, and benchmark links easier to discover together |
+| Original Papers with Code team | — | Partnered with arXiv to help make paper, code, dataset, and benchmark links easier to discover together |
 | Open-source ML maintainers and users | — | Collective infrastructure community: contributors, package maintainers, tutorial authors, and reproducibility auditors who kept the layer running |
 
 </details>
@@ -64,7 +64,7 @@ events:
 
 **Open-source framework** — A publicly licensed software toolkit through which models can be expressed, trained, and deployed. TensorFlow and PyTorch are the dominant ML examples in this chapter, with different design cultures around graph execution, eager experimentation, and deployment.
 
-**Paper-to-code index** — A discovery layer that links a paper to its implementations and datasets so a reader does not have to search project pages manually. Papers with Code is the canonical example.
+**Paper-to-code index** — A discovery layer that links a paper to its implementations and datasets so a reader does not have to search project pages manually. The original Papers with Code was a canonical example. Its address, [paperswithcode.com](https://paperswithcode.com/), now redirects to Hugging Face’s [Trending Papers](https://huggingface.co/changelog/trending-papers), announced on July 28, 2025. On May 24, 2026, [Niels Rogge wrote](https://huggingface.co/blog/nielsr/paperswithcode-launch) that he had launched a revival at [paperswithcode.co](https://paperswithcode.co/) a week earlier.
 
 **Reproducibility** — The ability of an independent reader to obtain the paper's reported results from the published artifacts. Code availability helps, but it does not by itself guarantee maintained dependencies, complete data instructions, or enough implementation detail to recover the result.
 
@@ -181,5 +181,5 @@ The honest conclusion is not that open source won against closed labs. It is tha
 That is the chapter's narrow claim. The distribution layer did not create equal power. It created shared handles on unequal power, and those handles were enough to make the next wave move faster, more visibly, and with many more people watching the machinery turn in public, learning from it, teaching it, auditing it, and sometimes bending it into new tools, baselines, and shared habits.
 
 :::note[Why this still matters today]
-Every modern AI practitioner still moves through this layer daily. A new method appears as an arXiv preprint; the reference implementation lands in a GitHub repository; PyTorch (or JAX, or TensorFlow) supplies the abstractions; and Papers with Code, Hugging Face, and dataset indexes make the artifacts navigable. The same caveats apply: code availability is not reproducibility, framework popularity is not technical superiority, and openness layers vary across paper, code, weights, data, and compute. Reading a 2026 model release means reading the same surfaces — preprint, repo, framework integration, dataset card — that the late-2010s ecosystem invented around the Transformer.
+Every modern AI practitioner still moves through this layer daily. A new method appears as an arXiv preprint; the reference implementation lands in a GitHub repository; PyTorch (or JAX, or TensorFlow) supplies the abstractions; and the revived Papers with Code at paperswithcode.co, Hugging Face, and dataset indexes make the artifacts navigable. The same caveats apply: code availability is not reproducibility, framework popularity is not technical superiority, and openness layers vary across paper, code, weights, data, and compute. Reading a 2026 model release means reading the same surfaces — preprint, repo, framework integration, dataset card — that the late-2010s ecosystem invented around the Transformer.
 :::
