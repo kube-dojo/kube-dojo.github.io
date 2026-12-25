@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
-  "page_sha256": "e36389b6830d506db9249174fe8558c6347789eaa4e430ba39d82d10b48501b3",
+  "page_sha256": "c9cfc345521a346697957860ab6c17764ed8ce618643e6e74dfad4ec815ee6ae",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -13,6 +13,9 @@
       "sha256": "9a855e0d068b6a4e0407763e9f1c09a738acf897e95c63ba1d17750b33b5b4bd",
       "statements": 4,
       "run": "required",
+      "preconditions": [
+        "sysctl -n net.ipv4.ip_forward > /var/tmp/kd-runner-forward && sudo sysctl -w net.ipv4.ip_forward=0"
+      ],
       "expect_output": [
         "Ready: /var/tmp/kd-netns-lab"
       ],
@@ -118,7 +121,7 @@
         "# Lesson: MTU. Both ends 1450, then the host end only.\nset_mtu() { local side; for side in blue green; do sudo ip netns exec \"kd-$side\" ip link set eth0 mtu \"$1\"; sudo ip link set \"veth-$side-host\" mtu \"$1\"; done; }; set_mtu 1450; ip -o link show kd-br0 | grep 'mtu 1450' && sudo ip netns exec kd-blue ping -c 1 -M do -s 1422 10.244.50.3 && sudo ip netns exec kd-blue ping -c 1 -W 1 -M do -s 1423 10.244.50.3 2>&1 | grep 'message too long, mtu=1450'; a=$?; sudo ip netns exec kd-blue ip link set eth0 mtu 1500; ! sudo ip netns exec kd-blue ping -c 1 -W 1 -s 1472 10.244.50.3; b=$?; set_mtu 1500; test $a$b = 00 && sudo ip netns exec kd-blue ping -c 1 -W 1 -M do -s 1472 10.244.50.3",
         "# Lesson: the gateway address on the ports instead of the bridge.\nfor s in blue green; do sudo ip addr add 10.244.50.1/24 dev veth-$s-host; done; sudo ip addr del 10.244.50.1/24 dev kd-br0; for s in blue green; do sudo ip netns exec kd-$s ip neigh flush all; done; sudo ip netns exec kd-blue ping -c 2 -W 1 10.244.50.3; a=$?; sudo ip netns exec kd-blue ping -c 2 -W 1 10.244.50.1; b=$?; n=$(ip route show 10.244.50.0/24 | wc -l); for s in blue green; do sudo ip addr del 10.244.50.1/24 dev veth-$s-host; done; sudo ip addr add 10.244.50.1/24 dev kd-br0; echo \"green $a, gateway $b, routes $n\"; test $a = 0 && test $b = 1 && test $n = 2 && sudo ip netns exec kd-blue ip neigh flush all && sudo ip netns exec kd-blue ping -c 1 -W 2 10.244.50.1",
         "# Lesson: bridge link ignores the name of the bridge, ip link does not.\nsudo ip link add kd-br9 type bridge; bridge link show master kd-br9 | grep veth-blue-host; a=$?; bridge link | grep 'veth-blue-host.* master kd-br0 '; c=$?; ip link show master kd-br9 | grep veth; b=$?; sudo ip link del kd-br9; test $a = 0 && test $b = 1 && test $c = 0",
-        "# Lesson: the reply route while forwarding is 0 or 1.\nU=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \\K\\S+'); ip route get 10.244.50.2 from 1.1.1.1 2>&1 | grep unreachable",
+        "# Lesson: the reply route while forwarding is 0, without and with the arrival device.\nU=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \\K\\S+'); test \"$(sysctl -n net.ipv4.ip_forward)\" = 0 && ip route get 10.244.50.2 from 1.1.1.1 2>&1 | grep 'Network is unreachable' && ip route get 10.244.50.2 from 1.1.1.1 iif \"$U\" 2>&1 | grep 'No route to host'",
         "# Lesson: ping without an ARP answer. A missing host, then a peer end that is down.\nn=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.9); sudo ip link set veth-blue-host down; l=$(sudo ip netns exec kd-blue ip link show dev eth0); p=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.3); sudo ip link set veth-blue-host up; echo \"$n\"; echo \"$l\"; echo \"$p\"; grep 'Destination Host Unreachable' <<< \"$n\" && grep NO-CARRIER <<< \"$l\" && grep 'Destination Host Unreachable' <<< \"$p\" && sudo ip netns exec kd-blue ping -c 1 -W 2 10.244.50.3"
       ]
     },
@@ -148,7 +151,7 @@
       "heading": "Step 6: Add a way out",
       "line": 827,
       "lang": "bash",
-      "sha256": "dd8aad793f173add72817813977afb2cc7fcbca64b033f42f66bab38e6853a67",
+      "sha256": "09164d5ff7840efe1b2c8e7925263aeb503337b8eaf2451b79b05e471ded4dfd",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -158,13 +161,14 @@
       ],
       "verify": [
         "sudo iptables -t nat -L POSTROUTING -nv | awk '/kd-netns-lab/ && $1 > 0 { found = 1 } END { exit !found }'",
-        "ip route get 10.244.50.2 from 1.1.1.1 iif \"$OUT_IF\" | grep 'dev kd-br0'"
+        "ip route get 10.244.50.2 from 1.1.1.1 iif \"$OUT_IF\" | grep 'dev kd-br0'",
+        "# A second run adds no second rule.\n. \"$__lp_out/b11s4.sh\"; test \"$(sudo iptables -t nat -S POSTROUTING | grep -c -- '--comment kd-netns-lab ')\" = 1"
       ]
     },
     {
       "n": 12,
       "heading": "Step 7: Find four faults",
-      "line": 842,
+      "line": 846,
       "lang": "bash",
       "sha256": "1101e88e7de815192f3102707d17b04fa9cd08e45a2229ac51082ed571a0dc03",
       "statements": 4,
@@ -176,10 +180,10 @@
     {
       "n": 13,
       "heading": "Step 7: Find four faults",
-      "line": 877,
+      "line": 882,
       "lang": "bash",
-      "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
-      "statements": 2,
+      "sha256": "f63bb35aa496ccf4dcfd44841bf2acf83cdbff471baaefbaea2294d8f1de1f6b",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "test ! -e \"$LAB/order\""
@@ -195,13 +199,13 @@
     {
       "n": 14,
       "heading": "Step 8: Clean up",
-      "line": 907,
+      "line": 913,
       "lang": "bash",
       "sha256": "085d50cd1e26506a4c5010841f9c7d7a736d02f532f1db0878d9ad7155e50d57",
       "statements": 5,
       "run": "required",
       "preconditions": [
-        "cat /var/tmp/kd-netns-lab/ip_forward > /var/tmp/kd-lab-forward-before"
+        "test \"$(sysctl -n net.ipv4.ip_forward)\" = 1"
       ],
       "expect_output": [
         "no lab devices",
@@ -209,8 +213,9 @@
         "no lab rules"
       ],
       "verify": [
-        "test ! -e /var/tmp/kd-netns-lab && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$(cat /var/tmp/kd-lab-forward-before)\" && rm /var/tmp/kd-lab-forward-before",
-        "for i in $(seq 5); do . \"$__lp_out/b14s$i.sh\" || exit 1; done"
+        "test ! -e /var/tmp/kd-netns-lab && test \"$(sysctl -n net.ipv4.ip_forward)\" = 0",
+        "for i in $(seq 5); do . \"$__lp_out/b14s$i.sh\" || exit 1; done",
+        "# Not a lab check: give the runner its own setting back.\nsudo sysctl -w net.ipv4.ip_forward=\"$(cat /var/tmp/kd-runner-forward)\" && rm /var/tmp/kd-runner-forward"
       ]
     }
   ]

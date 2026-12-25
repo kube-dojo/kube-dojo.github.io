@@ -258,17 +258,17 @@ Layer 2 forwarding and Layer 3 routing are different jobs. A bridge can forward 
 ```mermaid
 flowchart LR
     subgraph PodA["namespace kd-blue"]
-        BETH["eth0 10.244.20.2/24"]
+        BETH["eth0 10.244.50.2/24"]
     end
 
     subgraph PodB["namespace kd-green"]
-        GETH["eth0 10.244.20.3/24"]
+        GETH["eth0 10.244.50.3/24"]
     end
 
     subgraph Host["host namespace"]
         BVETH["veth-blue-host"]
         GVETH["veth-green-host"]
-        BR["kd-br0 10.244.20.1/24"]
+        BR["kd-br0 10.244.50.1/24"]
         ROUTE["host routing and optional NAT"]
     end
 
@@ -308,7 +308,7 @@ In Kubernetes 1.35+ clusters, CNI plugins and node configuration often coordinat
 
 ## Core: Routes, Forwarding, and NAT on the Host
 
-IP routing inside a namespace follows the same rules as IP routing on a host. The kernel chooses an output interface and next hop based on the route table visible inside that namespace. A route such as `default via 10.244.20.1 dev eth0` says that off-subnet traffic should leave through the namespace interface and use the bridge address as the next hop. If that route is missing, traffic to external destinations fails before it ever reaches host forwarding.
+IP routing inside a namespace follows the same rules as IP routing on a host. The kernel chooses an output interface and next hop based on the route table visible inside that namespace. A route such as `default via 10.244.50.1 dev eth0` says that off-subnet traffic should leave through the namespace interface and use the bridge address as the next hop. If that route is missing, traffic to external destinations fails before it ever reaches host forwarding.
 
 Neighbor discovery is the Layer 2 lookup that makes the route usable. For IPv4, the namespace must resolve the next-hop IP address to a MAC address with ARP. For IPv6, it uses Neighbor Discovery. If `ip route` looks correct but `ip neigh` shows `FAILED` or `INCOMPLETE`, the packet is stuck before Layer 3 forwarding. In a bridge topology, that usually points to a down link, wrong subnet, missing bridge membership, or filtering that blocks ARP frames.
 
@@ -318,7 +318,7 @@ NAT is another separate question, and conntrack views are namespace-local in imp
 
 Troubleshooting improves when you avoid mixing these layers. Ask first whether the namespace can reach its gateway. If not, inspect links, addresses, bridge membership, and neighbor state. Ask next whether the host forwards the packet. If not, inspect forwarding sysctls and firewall policy. Ask last whether replies can return. If not, inspect routes on the far side or the NAT policy on the host. This sequence keeps a single timeout from turning into a broad search across every networking component.
 
-Route lookup commands are especially useful because they force the kernel to tell you the decision it would make for a specific destination. Inside a namespace, `ip route get 10.244.20.1` answers the gateway case, while `ip route get 1.1.1.1` answers the off-subnet case. The output includes the chosen device and the selected source address. The word `cache` below it does not mean that the answer came from a cache. If that output contradicts your diagram, fix the route model before collecting packet captures.
+Route lookup commands are especially useful because they force the kernel to tell you the decision it would make for a specific destination. Inside a namespace, `ip route get 10.244.50.1` answers the gateway case, while `ip route get 1.1.1.1` answers the off-subnet case. The output includes the chosen device and the selected source address. The word `cache` below it does not mean that the answer came from a cache. If that output contradicts your diagram, fix the route model before collecting packet captures.
 
 Neighbor table output gives you the next lower layer of evidence. A correct route to a directly connected next hop still needs a resolved link-layer destination. In an IPv4 lab, an incomplete neighbor entry for the bridge gateway means the namespace tried to resolve the gateway MAC but did not receive an ARP answer. That points to bridge membership, link state, subnet mismatch, or filtering of ARP frames. It does not point to DNS or a Kubernetes Service, because the packet has not reached those layers.
 
@@ -827,7 +827,8 @@ The namespace has a default route, but the host does not route yet, and no route
 OUT_IF=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \K\S+')
 echo "Uplink: $OUT_IF"
 sudo sysctl -w net.ipv4.ip_forward=1
-sudo iptables -t nat -A POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -m comment --comment kd-netns-lab -j MASQUERADE
+sudo iptables -t nat -C POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -m comment --comment kd-netns-lab -j MASQUERADE 2>/dev/null ||
+  sudo iptables -t nat -A POSTROUTING -s 10.244.50.0/24 -o "$OUT_IF" -m comment --comment kd-netns-lab -j MASQUERADE
 sudo ip netns exec kd-blue ping -c 3 -W 1 1.1.1.1 || echo "No answer from outside"
 sudo iptables -t nat -L POSTROUTING -nv | grep kd-netns-lab
 ```
@@ -836,7 +837,10 @@ Many networks block `ping` to the internet, so an answer is good news, but silen
 
 ### Step 7: Find four faults
 
-This block writes a check and a script that breaks one thing at a time. Do not read the script; it contains the solutions.
+The setup writes a check, and a script that breaks one thing at a time.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
 LAB=/var/tmp/kd-netns-lab
@@ -870,10 +874,12 @@ echo "Something broke. $(wc -l < order) more to come."
 EOF
 sudo bash "$LAB/check"
 ```
+</details>
 
 All five lines end with `ok`. Now break something, and check again:
 
 ```bash
+LAB=/var/tmp/kd-netns-lab
 sudo bash "$LAB/break-next"
 sudo bash "$LAB/check"
 ```
