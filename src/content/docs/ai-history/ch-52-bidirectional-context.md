@@ -70,7 +70,7 @@ flowchart LR
     H --> FT["Fine-tuning head: task-specific\nclassification / span / token-tag\nsmall output layer, few epochs, ~30 min on 1 Cloud TPU"]
 ```
 
-The expensive pre-training run produces the encoder weights once; downstream users replace only the right-most head and run cheap fine-tuning. The mask on MLM (selecting 15% of WordPiece positions, with the 80/10/10 substitution schedule) is what lets every encoder layer condition on both left- and right-side tokens while usually hiding the target: 10% of the selected tokens stay unchanged in the input.
+The expensive pre-training run produces the encoder weights once; downstream users replace only the right-most head and run cheap fine-tuning. Self-attention lets every encoder layer condition on both left- and right-side tokens. MLM (selecting 15% of WordPiece positions, with the 80/10/10 substitution schedule) trains the encoder to predict the selected tokens, usually with the target hidden: 10% of them stay unchanged in the input.
 
 </details>
 

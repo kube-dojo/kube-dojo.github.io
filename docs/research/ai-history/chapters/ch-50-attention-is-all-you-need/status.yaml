@@ -62,6 +62,8 @@ notes: |
   Prose review URLs:
   - Claude source fidelity: https://github.com/kube-dojo/kube-dojo.github.io/pull/557#issuecomment-4341086401
   - Gemini prose quality: https://github.com/kube-dojo/kube-dojo.github.io/pull/557#issuecomment-4341086397
+  Drafting may begin, capped at 5,200 words unless real oral-history or deployment
+  sources are added.
 
 # Lifecycle fields (added 2026-04-30 to decouple reader-aid rollout state
 # from research-phase `status` field; see Codex review forwarded by user).

@@ -38,9 +38,9 @@ prose_review:
     verdict: APPROVE
     review_url: https://github.com/kube-dojo/kube-dojo.github.io/issues/406#issuecomment-4347233607
 notes: |
-  Flagged claims checked on 2026-12-25 (#4101): one sentence on adoption corrected, the
-  other claims supported or not on the page. The sentence on masking in the
-  architecture sketch, not one of the five, was corrected too.
+  Flagged claims checked on 2026-12-25 (#4101): all five supported or not on the page.
+  Two sentences that are not on the original list were corrected too: the date of
+  BERT's adoption, and the masking in the architecture sketch.
   The record is in sources.md, "Flagged Claims, Checked 2026-12-25". The count
   red_claims is therefore 0; it was 5. The green and yellow counts date from
   April 2026 and were not checked again. `status: accepted` records the April

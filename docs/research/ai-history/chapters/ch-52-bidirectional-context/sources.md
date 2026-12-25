@@ -53,7 +53,7 @@
 
 ## Flagged Claims, Checked 2026-12-25
 
-The April 2026 count `red_claims: 5` had no claim IDs. The five claims are the Red-Line Warnings of `open-questions.md` as they stood when the count was set (commit `e7c5e9e9e`). The WordPiece/OOV warning was added later; its passage was corrected in pull request #4993. The masking error was found on 2026-12-25 and is not one of the five. Sources were opened on 2026-12-25; page numbers are PDF pages. The full comparison is in the pull request for issue #4101.
+The April 2026 count `red_claims: 5` had no claim IDs. The five claims are the Red-Line Warnings of `open-questions.md` as they stood when the count was set (commit `e7c5e9e9e`). The WordPiece/OOV warning was added later; its passage was corrected in pull request #4993. The last two lines are not on the original list; they were found on 2026-12-25. Sources were opened on 2026-12-25; page numbers are PDF pages. The full comparison is in the pull request for issue #4101.
 
 | Flagged claim | On the published page | Source | Result |
 |---|---|---|---|
@@ -61,8 +61,9 @@ The April 2026 count `red_claims: 5` had no claim IDs. The five claims are the R
 | A graduate-student download scene. | Not on the page. | None needed | Nothing to correct |
 | Dollar costs. | Not on the page. | None needed | Nothing to correct |
 | Pre-training was cheap or open to everyone. | Only to reject it. | Devlin et al. 2018, Section 3.2 (p. 5), Appendix A.2 (p. 13) | Rejection supported |
-| BERT was the end of NLP history. | Not claimed, but the page dated the change of default to 2018; BERT appeared only that October. | Rogers et al. 2020, Section 1 (p. 1), Conclusion (p. 12) | Corrected |
-| Masking hides the target from the model. | The architecture sketch said so. | Devlin et al. 2018, Section 3.1 (p. 4): 10% of the selected tokens stay unchanged | Corrected |
+| BERT was the end of NLP history. | Only to reject it. | Rogers et al. 2020, Conclusion (p. 12): later studies propose "various improvements" | Rejection supported |
+| BERT changed the default in 2018. | The page said so; BERT appeared only that October. | Rogers et al. 2020, Conclusion (p. 12): a "ubiquitous baseline" after "a little over a year" | Corrected |
+| Masking hides the target from the model. | The architecture sketch said so. | Devlin et al. 2018, Section 3 (p. 3): bidirectional self-attention; Section 3.1 (p. 4): 10% of the selected tokens stay unchanged | Corrected |
 
 ## Page/Section Anchor Worklist
 
