@@ -1,0 +1,4 @@
+# Add exact branch names, one per line. Patterns and inline comments are invalid.
+# The cleanup tool always retains the default branch, protected branches,
+# open PR heads and bases, salvage/* and heads without a matching closed PR.
+main
