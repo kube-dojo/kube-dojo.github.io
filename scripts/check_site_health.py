@@ -42,12 +42,14 @@ import argparse
 import bisect
 import html
 import json
+import multiprocessing
 import posixpath
 import re
 import subprocess
 import sys
 import unicodedata
 from collections.abc import Iterable, Mapping
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -624,6 +626,13 @@ class _BuiltLinkParser(HTMLParser):
             self.links.setdefault(href, self.getpos()[0])
 
 
+def _parse_built_page(path: Path) -> tuple[str | None, dict[str, int]]:
+    parser = _BuiltLinkParser()
+    parser.feed(path.read_text(encoding="utf-8"))
+    parser.close()
+    return parser.base, parser.links
+
+
 def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int, int]:
     """Return one message per built link that 404s, the link count and the page count."""
     files = {"/" + path.relative_to(dist_dir).as_posix() for path in dist_dir.rglob("*") if path.is_file()}
@@ -631,20 +640,22 @@ def find_broken_built_links(dist_dir: Path, origin: str) -> tuple[list[str], int
     absent = "x" * (1 + max((len(file.split("/")[1]) for file in files), default=0))
     sources: list[tuple[str, dict[str, int]]] = []
     pages = []
-    for name in sorted(file for file in files if file.endswith(".html")):
-        parser = _BuiltLinkParser()
-        parser.feed((dist_dir / name[1:]).read_text(encoding="utf-8"))
-        parser.close()
+    names = sorted(file for file in files if file.endswith(".html"))
+    # Reading thousands of pages takes nearly all of the time, so every core reads some. Forked
+    # workers need no import of this file, which the tests load under another name.
+    with ProcessPoolExecutor(mp_context=multiprocessing.get_context("fork")) as pool:
+        parsed = list(pool.map(_parse_built_page, [dist_dir / name[1:] for name in names], chunksize=20))
+    for name, (base, links) in zip(names, parsed, strict=True):
         url_path = re.sub(r"/index\.html$", "/", name)
         if name == NOT_FOUND_PAGE:
             # GitHub Pages serves this page at every missing URL, so no link on it may depend
             # on that URL. This one lies under an absent top-level name, has more segments than
             # the longest link has characters, so no link can climb out of it, and ends in a
             # segment too long for any link to spell.
-            longest = max(map(len, parser.links), default=0) + len(parser.base or "")
+            longest = max(map(len, links), default=0) + len(base or "")
             url_path = f"/{absent}" * longest + "/" + "x" * (longest + 1)
-        sources.append((name, parser.links))
-        pages.append({"url": origin + quote(url_path), "base": parser.base, "hrefs": list(parser.links)})
+        sources.append((name, links))
+        pages.append({"url": origin + quote(url_path), "base": base, "hrefs": list(links)})
     result = subprocess.run(
         ["node", "-e", RESOLVE_LINKS_JS],
         input=json.dumps({"origin": origin, "pages": pages}),
