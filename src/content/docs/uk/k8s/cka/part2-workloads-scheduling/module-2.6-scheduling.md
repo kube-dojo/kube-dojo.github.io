@@ -108,7 +108,7 @@ spec:
 
 ## Спорідненість і неспорідненість Pod'ів: розміщення навантажень відносно інших Pod'ів
 
-Спорідненість між Pod'ами порівнює вхідний Pod з іншими Pod'ами, вибраними за запитом міток. Топологічний домен об'єднує вузли з однаковим значенням мітки `topologyKey`. Використовуйте `kubernetes.io/hostname`, щоб отримати по одному домену на хост, коли кожен вузол має окреме значення. Використовуйте `topology.kubernetes.io/zone`, щоб згрупувати вузли за зонами. Послідовно задайте топологічну мітку на вузлах-кандидатах, перш ніж покладатися на це правило.
+Спорідненість між Pod'ами порівнює вхідний Pod з іншими Pod'ами, вибраними за запитом міток. Топологічний домен об'єднує вузли з однаковим значенням мітки `topologyKey`. Використовуйте `kubernetes.io/hostname`, щоб отримати по одному домену на хост, коли кожен вузол має окреме значення. Використовуйте `topology.kubernetes.io/zone`, щоб згрупувати вузли за зонами. Узгоджено задайте топологічну мітку на вузлах-кандидатах, перш ніж покладатися на це правило.
 
 Для обов'язкової спорідненості Pod'ів домен-кандидат має містити відповідний сусідній Pod. Якщо вхідний Pod сам відповідає власним термам спорідненості й жодного такого Pod'а ніде немає, планувальник може розмістити перший Pod на вузлі, що відповідає топологічним критеріям. Для неспорідненості обов'язковий терм відсіює домени, де вже є відповідні Pod'и. Бажані терми впливають на оцінки. Терм спорідненості без явного списку просторів імен і без селектора просторів імен шукає у власному просторі імен вхідного Pod'а.
 
@@ -146,7 +146,7 @@ spec:
 | `PreferNoSchedule` | Планувальник намагається уникати цього вузла. Він усе одно може розмістити Pod на ньому. |
 | `NoExecute` | Планувальник відсіює вузол, а контролер виселення за обмеженнями вузлів виселяє наявні Pod'и, які не мають допуску до цього обмеження. |
 
-Для відповідного допуску з ефектом `NoExecute` поле `tolerationSeconds` задає, як довго Pod може залишатися прив'язаним після додавання обмеження. Якщо пропустити `tolerationSeconds`, допуск діє безстроково. За увімкненого типового плагіну допуску `DefaultTolerationSeconds` API-сервер додає допуски на 300 секунд для `node.kubernetes.io/not-ready:NoExecute` та `node.kubernetes.io/unreachable:NoExecute`, якщо Pod ще не має допуску до відповідного обмеження.
+Для відповідного допуску з ефектом `NoExecute` поле `tolerationSeconds` задає, як довго Pod може залишатися прив'язаним після додавання обмеження. Якщо пропустити `tolerationSeconds`, допуск діє безстроково. За увімкненого типового плагіну контролю допуску (admission) `DefaultTolerationSeconds` API-сервер додає допуски на 300 секунд для `node.kubernetes.io/not-ready:NoExecute` та `node.kubernetes.io/unreachable:NoExecute`, якщо Pod ще не має допуску до відповідного обмеження.
 
 Типовий оператор `Equal` порівнює ключ і значення. Оператор `Exists` перевіряє наявність ключа без порівняння значення. Порожній ефект відповідає всім ефектам для збіжного ключа. Порожній ключ разом з `Exists` збігається з будь-яким ключем і значенням, тож допуск, що складається лише з `operator: Exists`, покриває кожне обмеження вузла. Залишайте такий широкий дозвіл лише для робочих навантажень, яким він справді потрібен.
 
@@ -273,7 +273,7 @@ spec:
 
 | Помилка | Перевірка |
 | --- | --- |
-| Припускати, що бажане правило гарантує розміщення | Шукайте жорстку умову або іншу оцінку з більшою вагою, перш ніж посилювати правило. |
+| Припускати, що бажане правило гарантує розміщення | Шукайте жорстку умову або конкурентну оцінку, перш ніж посилювати правило. |
 | Використовувати написання мітки, якого немає на жодному вузлі | Порівняйте кожен ключ і значення селектора з об'єктом Node. |
 | Застосовувати `NoExecute`, щоб зупинити лише нові розміщення | Оберіть `NoSchedule`, якщо наявні Pod'и мають залишатися прив'язаними. |
 | Використовувати ключ домену, відсутній на вузлах | Прочитайте мітки на кожному вузлі-кандидаті, перш ніж застосовувати робоче навантаження. |
@@ -619,7 +619,7 @@ EOF
 <details>
 <summary>Підказка щодо термів спорідненості</summary>
 
-Використайте `In` з обома значеннями диска в одному обов'язковому термі. Помістіть перевагу щодо імені хоста в окремий терм із вагою. Перевірте відступи біля `nodeAffinity`, якщо сервер відхиляє маніфест.
+Використайте `In` з обома значеннями диска в одному обов'язковому термі. Помістіть перевагу щодо імені хосту в окремий терм із вагою. Перевірте відступи біля `nodeAffinity`, якщо сервер відхиляє маніфест.
 
 </details>
 
@@ -783,7 +783,7 @@ schedlab_expect 'worker zone restore passed' true "$schedlab_restored" &&
 <details>
 <summary>Перевірте прогноз щодо неспорідненості</summary>
 
-Третій Pod може ділити робочий вузол з іншим, якщо пройдуть інші фільтри. Перевага впливає на оцінювання. Зміна правила лише у вхідного Pod'а все одно залишила б чинною обов'язкову неспорідненість наявних реплік.
+Третій Pod може ділити робочий вузол з іншим, якщо вузол пройде інші фільтри. Перевага впливає на оцінювання. Зміна правила лише у вхідного Pod'а все одно залишила б чинною обов'язкову неспорідненість наявних реплік.
 
 </details>
 
@@ -792,13 +792,13 @@ schedlab_expect 'worker zone restore passed' true "$schedlab_restored" &&
 <details>
 <summary>Перевірте прогноз щодо перекосу</summary>
 
-Глобальний мінімум дорівнює нулю, оскільки одна придатна зона — це менше ніж дві. Перший Pod може прив'язатися, якщо пройдуть інші фільтри. Другий і третій залишаються в стані Pending, бо наступне розміщення підняло б кількість у єдиній зоні до двох — вище за `maxSkew: 1`.
+Глобальний мінімум дорівнює нулю, оскільки одна придатна зона — це менше ніж дві. Перший Pod може прив'язатися, якщо вузол пройде інші фільтри. Другий і третій залишаються в стані Pending, бо наступне розміщення підняло б кількість у єдиній зоні до двох — вище за `maxSkew: 1`.
 
 </details>
 
 ### Перевірка на новому прикладі: резервування одного робочого вузла для нічного імпорту
 
-Гіпотетичний сценарій: робочий вузол B належить команді сховища. Pod імпорту має працювати саме там, тоді як дві репліки клієнтського сервісу мають залишатися придатними до призначення, коли доступний лише робочий вузол A. Віддавайте перевагу розподілу реплік сервісу, якщо пізніше з'являться додаткові придатні робочі вузли.
+Гіпотетичний сценарій: робочий вузол B належить команді сховища. Pod імпорту має працювати саме там, тоді як дві репліки сервісу для клієнтів мають залишатися придатними до призначення, коли доступний лише робочий вузол A. Віддавайте перевагу розподілу реплік сервісу, якщо пізніше з'являться додаткові придатні робочі вузли.
 
 Оберіть мітки, обмеження вузла й правила розміщення. Напишіть маніфести й застосуйте їх через `schedlab` у кластері цього запуску. Перед поданням передбачте призначення вузла для Pod'а імпорту, призначення для сервісу та поведінку Pod'а імпорту, якщо вилучити допуск цього Pod'а перед повторним створенням.
 
@@ -811,7 +811,7 @@ schedlab_expect 'worker zone restore passed' true "$schedlab_restored" &&
 
 </details>
 
-Це додаткове завдання використовує ваші власні маніфести. Виконання на сервері охоплювало надані блоки команд.
+Це необов'язкове завдання використовує ваші власні маніфести. Запуск на виконавці GitHub охоплював надані блоки команд.
 
 ### Прибирання
 
@@ -893,9 +893,9 @@ fi
 
 Знімок версій вище подає версію кластера й теги прикладів образів.
 
-- [Іспитове середовище Linux Foundation](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) підтверджує закріплену версію іспиту. [Домени та компетенції CKA](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/#domains-and-competencies) наводять допуск і планування Pod'ів. Повний план іспиту дивіться в [PDF програми CNCF CKA](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf).
+- [Іспитове середовище Linux Foundation](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) підтверджує закріплену версію іспиту. [Домени та компетенції CKA](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/#domains-and-competencies) наводять контроль допуску (admission) Pod'ів і їхнє планування. Повний план іспиту дивіться в [PDF програми CNCF CKA](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf).
 - [Призначення Pod'ів вузлам](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) охоплює селектори й спорідненість. [Загальновідомі мітки](https://kubernetes.io/docs/reference/labels-annotations-taints/) визначають ключі ОС, імені хосту та зони.
-- [Обмеження вузлів і допуски](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) охоплюють зіставлення й виселення. [Вихідний код допуску DefaultTolerationSeconds](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/plugin/pkg/admission/defaulttolerationseconds/admission.go) встановлює два типові допуски на 300 секунд. [Поведінка DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations) описує допуски цього контролера.
+- [Обмеження вузлів і допуски](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) охоплюють зіставлення й виселення. [Вихідний код плагіну контролю допуску (admission) DefaultTolerationSeconds](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/plugin/pkg/admission/defaulttolerationseconds/admission.go) встановлює два типові допуски на 300 секунд. [Поведінка DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations) описує допуски цього контролера.
 - [Обмеження топологічного розподілу Pod'ів](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) визначають перекіс і політики врахування. [Історія топологічного розподілу від SIG Scheduling](https://kubernetes.io/blog/2023/04/17/fine-grained-pod-topology-spread-features-beta/) фіксує момент переходу базової можливості до загальної доступності. [Готовність Pod'а до планування](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-scheduling-readiness/) охоплює додавання й вилучення бар'єрів. [Прапорці можливостей за тегом](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go) підтверджують стани й типові значення можливостей у знімку.
 - [Планувальник Kubernetes](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) пояснює фільтрування й оцінювання. [Помилка відповідності планувальника](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/types.go), [обробка невдачі планування](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go) та [фільтр обмежень вузлів](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go) показують тексти подій і умов. [Життєвий цикл Pod'а](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) пояснює фазу Pending.
 - [Журнал змін Kubernetes 1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [журнал змін 1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) та [журнал змін 1.37](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) відстежують зміни випусків, зокрема вилучення ключів і значень обмежень вузлів із повідомлень про невдале планування. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
