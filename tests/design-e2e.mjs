@@ -23,7 +23,7 @@ import { launchChrome, serve, sleep } from '../scripts/quality/design-budget.mjs
 /** One page of every kind in the design's §3 table. A later card adds its pages here. */
 const PAGES = [
   // The lessons take longest, so they start first. They have no Mermaid diagram: on the live site too, a diagram's
-  // name as a button leaves out its text and the labels on its lines have a contrast of 4.43 in the dark theme.
+  // name as a button leaves out the text drawn in it (axe-core: label-content-name-mismatch).
   '/k8s/ckad/part3-observability/module-3.5-api-deprecations/', '/uk/k8s/ckad/part3-observability/module-3.5-api-deprecations/', // with a lab
   '/ai/foundations/module-1.1-what-is-ai/', '/uk/ai/foundations/module-1.1-what-is-ai/',
   '/', '/uk/',
