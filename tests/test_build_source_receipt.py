@@ -149,7 +149,7 @@ def bundle(tmp_path):
         "author": {"identity": "gpt-6.1-terra", "family": "openai", "evidence_ref": "work-record/pilot"},
         "claims": [{"claim_id": "C001", "claim_text": "This hub has one module.", "line_start": 4, "line_end": 4, "kind": "internal", "candidate_sources": [{"path": PAGE}]}],
     }
-    seed = builder.seed(tmp_path, PAGE, proposals)
+    seed = _reviewed_seed(tmp_path, PAGE, proposals)
     seed_path = tmp_path / "seed.json"
     builder.write_json(seed_path, seed)
     packet = builder.packet(tmp_path, seed_path)
@@ -248,7 +248,7 @@ def lab_bundle(bundle, monkeypatch):
                                  "expired": False, "size_in_bytes": len(raw), "digest": builder.digest(raw),
                                  "workflow_run": {"id": 123, "head_sha": sha}}
         monkeypatch.setattr(builder, "_download_lab_archive", lambda _: raw)
-        return builder.seed(root, PAGE, proposals)
+        return _reviewed_seed(root, PAGE, proposals)
 
     seed_path.write_text(json.dumps(reseed()))
     packet = builder.packet(root, seed_path)
@@ -448,7 +448,7 @@ def test_lab_run_whose_page_digest_is_missing_from_the_shard_manifest_is_refused
     raw = _lab_zip({"manifest.sha256": manifest, **rows})
     _serve_lab_archive(monkeypatch, api, raw, manifest)
     with pytest.raises(acceptance.LabRunRefusal) as error:
-        seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals)))
+        seed_path.write_text(json.dumps(_reviewed_seed(root, PAGE, proposals)))
         builder.packet(root, seed_path)
     assert error.value.code == "lab_run_proof_mismatch"
 
@@ -686,7 +686,7 @@ def external_bundle(bundle, monkeypatch):
     builder.write_json(capture_file, captured)
     proposals["claims"][0].update(kind="external", candidate_sources=[{"capture": str(capture_file)}])
     captures_dir = root / "verifier-evidence"
-    data = builder.seed(root, PAGE, proposals, captures_dir)
+    data = _reviewed_seed(root, PAGE, proposals, captures_dir)
     seed_path.write_text(json.dumps(data))
     packet = builder.packet(root, seed_path)
     packet_path.write_text(json.dumps(packet))
@@ -719,7 +719,7 @@ def test_mixed_claim_builds_seed_packet_and_unchanged_receipt(external_bundle, p
     proposals["claims"][0].update(kind="mixed", candidate_sources=[
         {"path": PAGE}, {"capture": str(root / "capture.json")},
     ])
-    data = builder.seed(root, PAGE, proposals, captures_dir)
+    data = _reviewed_seed(root, PAGE, proposals, captures_dir)
     seed_path.write_text(json.dumps(data))
     packet = builder.packet(root, seed_path)
     packet_path.write_text(json.dumps(packet))
@@ -755,7 +755,7 @@ def test_mixed_claim_requires_both_source_kinds_in_seed_and_packet(external_bund
     with pytest.raises(ValueError, match="mixed claim requires both"):
         builder.seed(root, PAGE, proposals, captures_dir)
     proposals["claims"][0]["kind"] = kind
-    data = builder.seed(root, PAGE, proposals, captures_dir)
+    data = _reviewed_seed(root, PAGE, proposals, captures_dir)
     data["claims"][0]["kind"] = "mixed"
     seed_path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="mixed claim requires both"):
@@ -906,6 +906,7 @@ def _example_capture(root, proposals, monkeypatch, content_type, url="https://ku
     proposals["claims"][0].update(kind="external", candidate_sources=[{"capture": str(root / "capture.json")}])
     (root / "claims.json").write_text(json.dumps(proposals))
     command = ["--repo-root", str(root), "seed", "--page", PAGE, "--claims", str(root / "claims.json"),
+               "--dispositions", str(root / builder.REVIEW_DIR / f"{builder.digest((root / PAGE).read_bytes())[7:]}.json"),
                "--captures-dir", str(root / "verifier-evidence"), "--output", str(root / "redacted-seed.json")]
     return command, values
 
@@ -1114,6 +1115,23 @@ def _commit(root, files):
     builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "fixture", "--allow-empty")
 
 
+def _reviewed_seed(root, page, proposals, captures_dir=None, parent_seed=None):
+    """Commit decisions for the fixture's framing text, independently of the builder's line inventory."""
+    raw = (root / page).read_bytes()
+    covered = {n for c in proposals["claims"] for n in range(c["line_start"], c["line_end"] + 1)}
+    decisions = [
+        {"line": n, "reason": "Fixture framing for a test of another receipt rule."}
+        for n, line in enumerate(raw.decode().splitlines(), 1)
+        if n not in covered and line.strip() and line.strip() != "---" and not line.startswith("```")
+    ]
+    page_digest = builder.digest(raw)
+    path = builder.REVIEW_DIR / f"{page_digest[7:]}.json"
+    record = json.dumps({"page_digest": page_digest, "decisions": decisions})
+    if not (root / path).exists() or (root / path).read_text() != record:
+        _commit(root, {path: record})
+    return builder.seed(root, page, proposals, captures_dir, parent_seed, dispositions=root / path)
+
+
 def _proposals(page_text, texts):
     lines = page_text.splitlines()
     claims = []
@@ -1141,7 +1159,7 @@ def guidance_bundle(bundle):
     proposal = proposals["claims"][0]
     proposal.update(line_start=4, line_end=4, claim_class="author_guidance", premises={"P1": "Alpha has one module."})
     seed_path = root / "guidance-seed.json"
-    builder.write_json(seed_path, builder.seed(root, PAGE, proposals))
+    builder.write_json(seed_path, _reviewed_seed(root, PAGE, proposals))
     packet_path = root / "guidance-packet.json"
     packet = builder.packet(root, seed_path)
     builder.write_json(packet_path, packet)
@@ -1248,7 +1266,7 @@ def lineage_repo(tmp_path):
     _commit(tmp_path, {PAGE: PAGE_V1, **facts})
     (tmp_path / "docs/content-upgrade/reviews").mkdir(parents=True)
     prior_seed = tmp_path / "seed-v1.json"
-    builder.write_json(prior_seed, builder.seed(tmp_path, PAGE, _proposals(PAGE_V1, CLAIMS)))
+    builder.write_json(prior_seed, _reviewed_seed(tmp_path, PAGE, _proposals(PAGE_V1, CLAIMS)))
 
     def record_prior(verdicts=None, **changes):
         packet = builder.packet(tmp_path, prior_seed)
@@ -1268,7 +1286,7 @@ def lineage_repo(tmp_path):
         seed_path = tmp_path / "seed-v2.json"
         for stale in (seed_path, tmp_path / "packet-v2.json"):
             stale.unlink(missing_ok=True)
-        builder.write_json(seed_path, builder.seed(
+        builder.write_json(seed_path, _reviewed_seed(
             tmp_path, PAGE, proposals or _proposals(page_text, texts or CLAIMS), parent_seed=prior_seed))
         packet_path = tmp_path / "packet-v2.json"
         builder.write_json(packet_path, builder.packet(tmp_path, seed_path, prior_seed, prior_verdicts, list(reverify)))
@@ -1371,7 +1389,7 @@ def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path
     _commit(tmp_path, {PAGE: page, FACTS["A"]: facts})
     seed_path = tmp_path / "seed.json"
     packet_path = tmp_path / "packet.json"
-    builder.write_json(seed_path, builder.seed(tmp_path, PAGE, _proposals(page, claims)))
+    builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, _proposals(page, claims)))
     builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
     resume, retain, calls = resume_evidence
     attempt_args = []
@@ -1391,7 +1409,6 @@ def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path
     builder.write_json(bindings, resume)
     common = ["--packet", str(packet_path), "--parent-task", ADOPTING, "--resume-batches", str(bindings), *attempt_args]
     reviews = tmp_path / builder.REVIEW_DIR
-    reviews.mkdir(parents=True)
     merged, receipt = reviews / "merged.json", reviews / "receipt.json"
 
     assert builder.main(["--repo-root", str(tmp_path), "merge-batches", *common, "--output", str(merged)]) == 0
@@ -1457,7 +1474,7 @@ def test_fix_round_reverifies_class_or_policy_change_and_prior_disputed_claims(l
     root, prior_seed, _, fix = lineage_repo
     proposals = _proposals(PAGE_V1, CLAIMS)
     proposals["claims"][0].update(claim_class="author_guidance", premises={})
-    prior = builder.seed(root, PAGE, proposals)
+    prior = _reviewed_seed(root, PAGE, proposals)
     if change == "policy":
         prior["guidance_policy"] = "author-guidance-older"
     prior_seed.unlink()
@@ -1658,7 +1675,7 @@ def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
         proposals = _proposals(PAGE_V1, CLAIMS)
         proposals["claims"].insert(2, {**proposals["claims"][0], "claim_id": "A3"})
         prior_seed.unlink()
-        builder.write_json(prior_seed, builder.seed(root, PAGE, proposals))
+        builder.write_json(prior_seed, _reviewed_seed(root, PAGE, proposals))
         prior_verdicts = record_prior()
         with pytest.raises(ValueError, match="removed claim A2 is still on the page"):
             fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts, texts={c: t for c, t in CLAIMS.items() if c != "A2"})
@@ -1719,7 +1736,7 @@ def mixed_round(tmp_path, monkeypatch):
     _commit(tmp_path, {PAGE: MIXED_PAGE, FACTS["A"]: "\n".join(MIXED_CLAIMS.values()) + "\n",
                        "docs/content-upgrade/page-reviews.json": json.dumps(ledger)})
     seed_path, packet_path = tmp_path / "seed.json", tmp_path / "packet.json"
-    builder.write_json(seed_path, builder.seed(tmp_path, PAGE, _proposals(MIXED_PAGE, MIXED_CLAIMS)))
+    builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, _proposals(MIXED_PAGE, MIXED_CLAIMS)))
     builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
     (tmp_path / builder.REVIEW_DIR).mkdir(parents=True, exist_ok=True)
     return tmp_path, seed_path, packet_path
@@ -1935,7 +1952,7 @@ def _next_round(root, seed_path, merged, page, texts, *, author="openai", name="
     proposals = _proposals(page, texts)
     proposals["author"].update(identity=f"{author}-author", family=author)
     new_seed, packet_path = root / f"seed-{name}", root / f"packet-{name}"
-    builder.write_json(new_seed, builder.seed(root, PAGE, proposals, parent_seed=seed_path))
+    builder.write_json(new_seed, _reviewed_seed(root, PAGE, proposals, parent_seed=seed_path))
     builder.write_json(packet_path, builder.packet(root, new_seed, seed_path, prior, list(reverify)))
     return new_seed, packet_path, prior
 
@@ -2128,7 +2145,7 @@ def _coverage_seed(root, missing=(), waivers=None):
     if waivers is not None:
         proposals["coverage_waivers"] = waivers
     seed_path = root / "seed.json"
-    builder.write_json(seed_path, builder.seed(root, PAGE, proposals))
+    builder.write_json(seed_path, _reviewed_seed(root, PAGE, proposals))
     return seed_path
 
 
@@ -2190,7 +2207,7 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
         {"claim_id": "C002", "claim_text": "A host file lives", "line_start": 6, "line_end": 6,
          "kind": "mixed", "candidate_sources": covered},
     ]
-    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    seed_path.write_text(json.dumps(_reviewed_seed(root, PAGE, proposals, captures_dir)))
     packet_path.unlink()
     argv = ["--repo-root", str(root), "packet", "--seed", str(seed_path), "--output", str(packet_path)]
     with pytest.raises(SystemExit) as refused:
@@ -2208,19 +2225,19 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
     waivers = [{"claim_id": "C001", "kind": "link", "literal": target, "reason": "Fixture exception."}
                for target in targets]
     proposals["coverage_waivers"] = waivers
-    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    seed_path.write_text(json.dumps(_reviewed_seed(root, PAGE, proposals, captures_dir)))
     assert builder.read_json(seed_path)["coverage_waivers"] == waivers
     assert builder.main(argv) == 0
     assert builder.read_json(packet_path)["coverage_waivers"] == waivers
     assert "coverage_waivers" not in builder.batch_packet(packet_path, PARENT, 1)
 
     proposals["claims"][0]["candidate_sources"] = covered
-    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    seed_path.write_text(json.dumps(_reviewed_seed(root, PAGE, proposals, captures_dir)))
     with pytest.raises(ValueError, match="name no coverage gap"):
         builder.packet(root, seed_path)
     del proposals["coverage_waivers"]
     packet_path.unlink()
-    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    seed_path.write_text(json.dumps(_reviewed_seed(root, PAGE, proposals, captures_dir)))
     assert builder.main(argv) == 0
     assert "coverage_waivers" not in builder.read_json(packet_path)
 
@@ -2249,9 +2266,14 @@ def test_receipt_accepts_a_packet_built_before_the_coverage_check(tmp_path):
     """Defect class: the packet-time check invalidates an in-flight round whose packet predates it."""
     root = tmp_path / "round"
     seed_path = _coverage_seed(root, missing=["--to-revision"])
+    legacy = builder.read_json(seed_path)
+    del legacy["line_dispositions"]
+    seed_path.write_text(json.dumps(legacy))
     packet_path = root / "packet.json"
     builder.write_json(packet_path, builder.packet(root, seed_path, check_coverage=False))
     current = builder.read_json(packet_path)
+    assert "line_coverage" not in current
+    assert builder.read_coverage(root, seed_path)["legacy"] is True
     verdicts = {
         "schema": builder.VERIFIER_SCHEMA, "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
         "packet_digest": builder.digest(packet_path.read_bytes()), "coverage_complete": True,

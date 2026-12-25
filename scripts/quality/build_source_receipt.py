@@ -669,7 +669,8 @@ def _check_lab_proofs(root: Path, lab: dict) -> None:
                     "proof_mismatch", "recorded lab proof differs from this checkout")
 
 
-def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None, parent_seed: Path | None = None) -> dict:
+def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None,
+         parent_seed: Path | None = None, *, dispositions: Path | None = None) -> dict:
     raw, blob = committed_page(root, page)
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
@@ -730,6 +731,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         if proposal["kind"] == "mixed":
             require(any(ref.startswith("git-object://") for ref in refs) and any(ref.startswith("https://") for ref in refs), "mixed claim requires both internal and external sources")
         claim = {"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs}
+        if "stating_lines" in proposal:
+            claim["stating_lines"] = proposal["stating_lines"]
+            stating_lines(claim)
         if kind == "lab_run":
             claim["lab_observation"] = scope
         if declared == GUIDANCE_CLASS:
@@ -743,9 +747,11 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         "module_key": page.removeprefix("src/content/docs/").rsplit(".", 1)[0],
         "page_sha256": digest(raw).removeprefix("sha256:"),
         "page_commit": git(root, "rev-parse", "HEAD").decode().strip(), "page_blob": blob,
-        "author": author, "claims": claims, "sources": sources,
+        "author": author, "claims": claims, "sources": sources, "line_dispositions": None,
         "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
     }
+    if dispositions is not None:
+        result["line_dispositions"] = {"file": dispositions.name, "digest": digest(committed_review(root, dispositions))}
     if policy:
         result["guidance_policy"] = GUIDANCE_POLICY
     if lab_runs:
@@ -764,10 +770,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     return result
 
 
-def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
-    """Return the verifier packet without lineage, the seed and the committed page bytes."""
-    seed_raw = seed_path.read_bytes()
-    data = json.loads(seed_raw)
+def _seed_page(root: Path, data: dict) -> bytes:
+    """Pin the same page and inclusive claim spans for reports and verifier packets."""
     try:
         raw, blob = committed_page(root, data["module_path"])
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -781,6 +785,21 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     claims = data["claims"]
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(set(ids)) == len(ids), "empty or duplicate claim ids")
+    lines = raw.decode().splitlines()
+    for claim in claims:
+        start, end = claim["line_start"], claim["line_end"]
+        require(type(start) is int and type(end) is int and 1 <= start <= end <= len(lines), "invalid claim span")
+        require(bool(claim["claim_text"].strip()) and claim["claim_text"] in "\n".join(lines[start - 1:end]), "claim text does not match page span")
+    return raw
+
+
+def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
+    """Return the verifier packet without lineage, the seed and the committed page bytes."""
+    seed_raw = seed_path.read_bytes()
+    data = json.loads(seed_raw)
+    raw = _seed_page(root, data)
+    claims = data["claims"]
+    ids = [c["claim_id"] for c in claims]
     classes = [author_class(claim) for claim in claims]
     policy = data.get("guidance_policy")
     if GUIDANCE_CLASS in classes or "guidance_policy" in data:
@@ -804,10 +823,6 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
             validate_compact_source(source)
             sources[key] = source
     for claim, declared in zip(claims, classes):
-        start, end = claim["line_start"], claim["line_end"]
-        lines = raw.decode().splitlines()
-        require(type(start) is int and type(end) is int and 1 <= start <= end <= len(lines), "invalid claim span")
-        require(bool(claim["claim_text"].strip()) and claim["claim_text"] in "\n".join(lines[start - 1:end]), "claim text does not match page span")
         require(claim["kind"] in {"internal", "external", "mixed", "lab_run"}, "invalid claim kind")
         refs = claim["candidate_source_refs"]
         require((bool(refs) or (declared == GUIDANCE_CLASS and not claim["premises"]))
@@ -855,6 +870,8 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
         require(prior_seed is not None and prior_verdicts is not None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
+    if "line_dispositions" in data or check_coverage:
+        current["line_coverage"] = require_line_coverage(root, data, raw)
     if check_coverage:
         verify_lab_runs(root, data)
         refuse_coverage_gaps(current)
@@ -866,14 +883,14 @@ def normalized(text: str) -> str:
 
 
 def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
-    """Validate the author's waivers for a claim's code literal or cited link."""
+    """Validate the author's waivers for a claim's code literal, cited link or retained capture."""
     require(isinstance(value, list) and bool(value) and all(
         isinstance(entry, dict) and (set(entry) == {"claim_id", "literal", "reason"}
                                      or (set(entry) == {"claim_id", "literal", "reason", "kind"}
-                                         and entry["kind"] == "link"))
+                                         and entry["kind"] in ("link", "capture")))
         and all(isinstance(entry[key], str) and bool(entry[key].strip()) for key in ("claim_id", "literal", "reason"))
         for entry in value),
-        "invalid coverage_waivers; give each waiver a claim_id, literal and reason, with kind 'link' for a cited link")
+        "invalid coverage_waivers; give each waiver a claim_id, literal and reason, with kind 'link' or 'capture' for a URI")
     keys = {coverage_waiver_key(entry) for entry in value}
     require(len(keys) == len(value) and all(cid in claim_ids for cid, _, _ in keys),
             "coverage waiver names an unknown claim or repeats a literal or link")
@@ -883,7 +900,7 @@ def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
 def coverage_waiver_key(entry: dict) -> tuple[str, str, str]:
     kind = entry.get("kind", "literal")
     literal = entry["literal"]
-    return entry["claim_id"], kind, literal if kind == "link" else normalized(literal)
+    return entry["claim_id"], kind, normalized(literal) if kind == "literal" else literal
 
 
 def shell_substitutions(line: str) -> list[str]:
@@ -1066,8 +1083,44 @@ def source_link_identities(source: dict) -> set[str]:
     return set()
 
 
+def stating_lines(claim: dict) -> set[str]:
+    """Include explicit upstream wording for clauses paraphrased on the page."""
+    extra = claim.get("stating_lines", [])
+    require(isinstance(extra, list) and all(isinstance(s, str) and s.strip() and s.splitlines() == [s]
+                                            for s in extra), "stating_lines must be an array of non-blank single lines")
+    lines = claim["claim_text"].splitlines()
+    for premise in claim.get("premises", {}).values():
+        lines.extend(premise.splitlines())
+    clauses = {part for line in lines for part in re.split(r"(?<=[.!?;]) ", line)}
+    return {s for s in [*lines, *clauses, *extra] if s.strip()}
+
+
+def seeded_gaps(current: dict) -> list[dict]:
+    """Index whole retained capture lines once, without normalizing their contents."""
+    index: dict[str, list[tuple[str, int]]] = {}
+    for ref, source in current["sources"].items():
+        if not ref.startswith("https://"):
+            continue
+        for number, line in enumerate(source["text"].splitlines(), 1):
+            if line.strip() and "[redacted:" not in line:
+                index.setdefault(line, []).append((ref, number))
+    waived = {coverage_waiver_key(entry) for entry in current.get("coverage_waivers", [])}
+    gaps = []
+    for claim in current["claims"]:
+        matches: dict[str, list[int]] = {}
+        for line in stating_lines(claim):
+            for ref, number in index.get(line, []):
+                if ref not in claim["candidate_source_refs"]:
+                    matches.setdefault(ref, []).append(number)
+        cid = claim["claim_id"]
+        for ref, numbers in sorted(matches.items()):
+            gaps.append({"claim_id": cid, "source": ref, "lines": sorted(numbers),
+                         "waived": (cid, "capture", ref) in waived})
+    return gaps
+
+
 def coverage_gaps(current: dict) -> list[tuple[str, str, str]]:
-    """Return (claim ID, kind, value) for each code literal or cited link without a matching candidate."""
+    """Return (claim ID, kind, value) for each gap in the candidate sources."""
     page = current["page_text"]
     lines = page.splitlines()
     fenced = _page_structure(lines)[2]
@@ -1106,7 +1159,9 @@ def refuse_coverage_gaps(current: dict) -> None:
     """Refuse unwaived coverage gaps for claims bound for a verifier batch."""
     gaps = coverage_gaps(current)
     waived = {coverage_waiver_key(entry) for entry in current.get("coverage_waivers", [])}
-    stale = sorted(waived - set(gaps))
+    captures = {(gap["claim_id"], "capture", gap["source"])
+                for gap in current.get("line_coverage", {}).get("seeded_not_candidate", [])}
+    stale = sorted(waived - set(gaps) - captures)
     require(not stale, f"coverage waivers {stale} name no coverage gap; correct or remove them")
     batched = {claim["claim_id"] for batch in _batch_plan(current) for claim in batch}
     missing: dict[str, list[str]] = {}
@@ -1123,26 +1178,31 @@ def refuse_coverage_gaps(current: dict) -> None:
             retryable=False)
 
 
-def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, ...]], list[bool]]:
+def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, ...]], list[bool], set[int]]:
     """Per line: its Markdown heading path (scope), the starts of the blocks forming its context, and
-    whether it is code inside a fence.
+    whether it is code inside a fence. Also return the one-based delimiter lines.
 
     A block runs from a heading to the next heading of any level, outside code fences; block 0 holds
     the frontmatter and page introduction. A line's context is its own block plus the block of every
     enclosing heading and block 0, because prose that frames a section can change what it asserts.
     """
     paths, contexts, fenced, stack, fence = [], [], [], [], ""
+    delimiters = set()
     front = bool(lines) and lines[0].strip() == "---"
     for index, line in enumerate(lines):
         code = False
         if front:
+            if line.strip() == "---":
+                delimiters.add(index + 1)
             front = not (index and line.strip() == "---")
         elif fence:
             if re.fullmatch(rf"\s*{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
+                delimiters.add(index + 1)
                 fence = ""
             else:
                 code = True
         elif match := re.match(r"\s*(`{3,}|~{3,})", line):
+            delimiters.add(index + 1)
             fence = match.group(1)
         elif match := re.match(r"(#{1,6})\s", line):
             level = len(match.group(1))
@@ -1150,7 +1210,83 @@ def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, 
         paths.append([text for _, text, _ in stack])
         contexts.append((0, *(start for _, _, start in stack)))
         fenced.append(code)
-    return paths, contexts, fenced
+    return paths, contexts, fenced, delimiters
+
+
+TABLE_SEPARATOR = re.compile(r"\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*")
+
+
+def line_report(root: Path, data: dict, raw: bytes) -> dict:
+    """Count each physical line once, even when several claim spans overlap."""
+    lines = raw.decode().splitlines()
+    _, _, fenced, delimiters = _page_structure(lines)
+    code = {n for n, line in enumerate(lines, 1) if fenced[n - 1] and line.strip()}
+    eligible = code | {
+        n for n, line in enumerate(lines, 1)
+        if line.strip() and n not in delimiters
+        and not (("|" in line or ":" in line) and TABLE_SEPARATOR.fullmatch(line))
+    }
+    spans = {c["claim_id"]: range(c["line_start"], c["line_end"] + 1) for c in data["claims"]}
+    covered = eligible.intersection(set().union(*spans.values()))
+    uncovered = eligible - covered
+    claimed, non_assertive = set(), set()
+    binding = data.get("line_dispositions")
+    if binding is not None:
+        require(isinstance(binding, dict) and set(binding) == {"file", "digest"}, "invalid line disposition binding")
+        filename = binding["file"]
+        require(isinstance(filename, str) and Path(filename).name == filename, "invalid line disposition filename")
+        record = committed_review(root, root / REVIEW_DIR / filename)
+        require(digest(record) == binding["digest"], "line disposition file digest is stale")
+        value = json.loads(record)
+        require(isinstance(value, dict) and set(value) == {"page_digest", "decisions"}
+                and value["page_digest"] == digest(raw) and isinstance(value["decisions"], list),
+                "invalid or stale line disposition file")
+        for row in value["decisions"]:
+            require(isinstance(row, dict) and type(row.get("line")) is int, "expected a one-based line number")
+            n = row["line"]
+            require(n in eligible and n not in claimed and n not in non_assertive, f"invalid or duplicate decision for line {n}")
+            if set(row) == {"line", "claim_id"}:
+                cid = row["claim_id"]
+                require(isinstance(cid, str) and cid in spans and n in spans[cid], f"claim does not cover line {n}")
+                claimed.add(n)
+            else:
+                require(set(row) == {"line", "reason"} and n in uncovered
+                        and isinstance(row["reason"], str) and row["reason"].strip(),
+                        f"line {n} needs a covering claim or a non-assertive reason for an uncovered line")
+                non_assertive.add(n)
+    return {
+        "fenced": {"non_blank": len(code), "covered": len(code & covered),
+                   "uncovered_count": len(code - covered), "uncovered": sorted(code - covered)},
+        "page": {"non_blank": len(eligible), "covered_before": len(covered - claimed), "covered_after": len(covered),
+                 "uncovered_count": len(uncovered), "uncovered": sorted(uncovered),
+                 "claimed": len(claimed), "non_assertive": len(non_assertive),
+                 "undisposed": sorted(uncovered - non_assertive)},
+        "seeded_not_candidate": seeded_gaps(data),
+    }
+
+
+def require_line_coverage(root: Path, data: dict, raw: bytes) -> dict:
+    report = line_report(root, data, raw)
+    if report["page"]["undisposed"]:
+        raise BatchRefusal("undisposed_lines", json.dumps(report), retryable=False)
+    missing = [gap for gap in report["seeded_not_candidate"] if not gap["waived"]]
+    if missing:
+        raise BatchRefusal("candidate_coverage_gap", "Retained captures missing from candidates: "
+                           + json.dumps(missing) + ". Add each capture or record a capture waiver", retryable=False)
+    return report
+
+
+def read_coverage(root: Path, seed_path: Path) -> dict:
+    """Read only the committed page and seed evidence, even for an accepted legacy review."""
+    data = read_json(seed_path)
+    raw = _seed_page(root, data)
+    for claim in data["claims"]:
+        require(all(ref in data["sources"] for ref in claim["candidate_source_refs"]), "missing candidate source")
+    for ref, source in data["sources"].items():
+        if ref.startswith("https://"):
+            validate_compact_source(source)
+            require(ref == source["retrieval_uri"], "source reference mismatch")
+    return {"page_digest": digest(raw), "legacy": "line_dispositions" not in data, **line_report(root, data, raw)}
 
 
 def changed_context(old_lines: list[str], new_lines: list[str]) -> list[bool]:
@@ -1203,13 +1339,13 @@ def _open_flips(record: dict, rows: dict) -> list[str]:
 
 def committed_review(root: Path, path: Path) -> bytes:
     path = path.resolve()
-    require(path.parent == (root / REVIEW_DIR).resolve() and path.suffix == ".json", "prior verdicts must be a JSON file directly under docs/content-upgrade/reviews/")
+    require(path.parent == (root / REVIEW_DIR).resolve() and path.suffix == ".json", "review record must be a JSON file directly under docs/content-upgrade/reviews/")
     raw = path.read_bytes()
     try:
         committed = git(root, "cat-file", "blob", f"HEAD:{(REVIEW_DIR / path.name).as_posix()}")
     except subprocess.CalledProcessError:
         committed = None
-    require(committed == raw, "prior verdicts must be committed unchanged at HEAD")
+    require(committed == raw, "review record must be committed unchanged at HEAD")
     return raw
 
 
@@ -1413,7 +1549,7 @@ def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: li
     refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
     # Prior judgments and the author's coverage waivers never reach a verifier: its judgment stays blind to them.
     return {
-        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers")},
+        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage")},
         "packet_digest": packet_digest, "parent_task": parent_task, "claims": selected,
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
     }
@@ -1924,8 +2060,9 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     Redacted source text is accepted only after re-derivation from the retained raw captures.
     """
     seed_raw = seed_path.read_bytes()
-    data = json.loads(seed_raw)
-    current = _inventory(root, seed_path)[0]
+    current, data, raw = _inventory(root, seed_path)
+    if "line_dispositions" in data:
+        require_line_coverage(root, data, raw)
     redacted = any("redactions" in source for source in current["sources"].values())
     require(captures_dir is not None or not redacted,
             "seed has redacted source text; pass --captures-dir so check re-derives the redactions from the retained raw captures")
@@ -1941,7 +2078,6 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
     check_verifiers(candidate, current)
     page = data["module_path"]
-    raw, _ = committed_page(root, page)
     relative = page.removeprefix("src/content/docs/")
     ledger_raw = (root / "docs/content-upgrade/page-reviews.json").read_bytes()
     ledger = json.loads(ledger_raw)
@@ -1982,6 +2118,9 @@ def main(argv: list[str] | None = None) -> int:
     make_seed.add_argument("--output", type=Path, required=True)
     make_seed.add_argument("--captures-dir", type=Path, help="Uncommitted verifier evidence directory for retained raw captures")
     make_seed.add_argument("--parent-seed", type=Path, help="Previous seed of this page; records the parent inventory for a fix round")
+    make_seed.add_argument("--dispositions", type=Path, help="Committed line decisions under docs/content-upgrade/reviews/")
+    coverage = commands.add_parser("coverage", help="Print line coverage and missing retained candidates without building a packet")
+    coverage.add_argument("--seed", type=Path, required=True)
     for name in ("batch", "merge-batches"):
         sub = commands.add_parser(name)
         sub.add_argument("--packet", required=True, type=Path, help="Original page packet JSON")
@@ -2026,6 +2165,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         root = args.repo_root.resolve()
+        if args.command == "coverage":
+            print(json.dumps(read_coverage(root, args.seed)))
+            return 0
         if args.command == "check":
             result = check(root, args.seed, read_json(args.receipt), args.captures_dir)
             print(json.dumps(result))
@@ -2033,7 +2175,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "capture":
             result = capture(args.url)
         elif args.command == "seed":
-            result = seed(root, args.page, read_json(args.claims), args.captures_dir, args.parent_seed)
+            result = seed(root, args.page, read_json(args.claims), args.captures_dir, args.parent_seed,
+                          dispositions=args.dispositions)
         elif args.command == "packet":
             result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify, args.full_census)
         elif args.command == "batch":
