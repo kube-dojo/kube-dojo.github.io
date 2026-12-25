@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
-  "page_sha256": "4f1ae348e4104846ec0d214a0c54b4b34dde62fa1a6709cfc5b0b0bfb39f003f",
+  "page_sha256": "066f9ca43cdc76179052544819615db15f60ae081e08ef659dd231d3b0e785d9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [

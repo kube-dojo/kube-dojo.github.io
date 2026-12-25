@@ -642,9 +642,9 @@ Inside the pod netns, run `ip route get 10.244.5.10` and verify the chosen devic
 </details>
 
 <details>
-<summary>You built a bridge lab and assigned <code>10.244.30.1/24</code> to each host-side veth instead of to <code>kd-br0</code>. Pods on the same bridge can ping each other, but neither reaches <code>10.244.30.1</code>. What design rule did the lab violate?</summary>
+<summary>Two pods on one node ping each other, but neither gets an answer from the gateway <code>10.244.30.1</code>. On the node, <code>ip route show 10.244.30.0/24</code> prints two routes, each on a different <code>veth</code> device. Which object is configured wrongly, and what do you change?</summary>
 
-The gateway for the shared L2 domain should live on the bridge device. Host-side veth ends should be bridge ports without separate gateway IPs. The pods reach each other because the bridge forwards frames without any IP address. Move the `/24` address to `kd-br0` and give each namespace only its own address plus a default route via the bridge IP.
+The gateway address is on the wrong devices. The kernel adds such a route for each address, so `10.244.30.1/24` sits on both host-side veth ends. The pods reach each other because the bridge forwards frames without any IP address. Remove the address from the two ports and give it to the bridge: one L2 domain needs one gateway address, on the bridge device. Each pod keeps only its own address and a default route via the bridge IP.
 
 </details>
 
