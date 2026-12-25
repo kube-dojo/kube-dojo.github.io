@@ -4,6 +4,7 @@ import base64
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -73,6 +74,61 @@ def fake_scanner(tmp_path_factory, monkeypatch):
         monkeypatch.setenv("FAKE_SCANNER_FINDINGS", json.dumps([list(entry) for entry in findings]))
     report()
     return report
+
+
+# Stand-in for the installed machinery release. Its interpreter runs the builder's own commands and catalog query
+# against a stub dispatcher, which knows only the runs in FAKE_DISPATCHED, and a stub catalog.
+FAKE_DISPATCHER = """
+import json, os, sys
+nonce, task = sys.argv[2].removeprefix("--run-nonce="), sys.argv[-1]
+assert sys.argv[1:] == ["wait", "--run-nonce=" + nonce, "--timeout=15", "--", task]
+record = json.load(open(os.environ["FAKE_DISPATCHED"])).get(task + " " + nonce)
+if record is None:
+    sys.exit(1)
+print(json.dumps(record))
+"""
+FAKE_CATALOG = """
+FAMILIES = {"gemini-verifier": "google", "claude-verifier": "anthropic", "claude-judge": "anthropic", "gpt-verifier": "openai",
+            "gpt-judge": "openai", "gemini-judge": "google", "grok-verifier": "xai", "claude-worker": "anthropic",
+            "claude-independent-run": "anthropic"}
+def load_model_catalog():
+    return {"models": {model: {"family": family} for model, family in FAMILIES.items()}}
+def resolve_catalog_model_id(model, catalog):
+    return model if model in FAMILIES else None
+def runtime_model_matches_requested(model, executed, catalog):
+    return model == executed or executed == "runtime:" + model
+def activity_role_refusal(model, activity, catalog):
+    assert activity == "review"
+    return "holds no review role" if model == "claude-worker" else None
+"""
+
+
+def settle(run, **changes):
+    """Record one run as the stand-in dispatcher settled it; a change to None leaves that field out."""
+    store = Path(os.environ["FAKE_DISPATCHED"])
+    settled = {key: run[key] for key in ("task_id", "run_nonce", "parent_task_id", "status", "model")}
+    settled["result_sha256"] = builder.digest(run["result"].encode()).removeprefix("sha256:")
+    runs = json.loads(store.read_text())
+    record = {key: value for key, value in {**settled, **changes}.items() if value is not None}
+    store.write_text(json.dumps({**runs, f"{run['task_id']} {run['run_nonce']}": record}))
+
+
+@pytest.fixture(autouse=True)
+def machinery(tmp_path_factory, monkeypatch):
+    """Install the stand-in release."""
+    root = tmp_path_factory.mktemp("machinery")
+    (root / "lu_machinery/review").mkdir(parents=True)
+    for name, text in {"__init__.py": "", "dispatch.py": FAKE_DISPATCHER, "review/__init__.py": "",
+                       "review/model_catalog.py": FAKE_CATALOG}.items():
+        (root / "lu_machinery" / name).write_text(text)
+    runtime, store = root / "python", root / "dispatched.json"
+    runtime.write_text(f"#!{sys.executable} -I\nimport runpy, sys\nsys.path.insert(0, {str(root)!r})\n"
+                       "assert sys.argv[1] == '-I'\nmode, target = sys.argv[2:4]\nsys.argv = sys.argv[3:]\n"
+                       "exec(target) if mode == '-c' else runpy.run_module(target, run_name='__main__', alter_sys=False)\n")
+    runtime.chmod(0o755)
+    store.write_text("{}")
+    monkeypatch.setenv("LU_PYTHON", str(runtime))
+    monkeypatch.setenv("FAKE_DISPATCHED", str(store))
 
 
 @pytest.fixture
@@ -478,22 +534,20 @@ def test_supported_independent_output_writes_validator_accepted_receipt(bundle):
         "claims": verdicts["claims"],
         "omissions": [],
     }
+    run = {
+        "task_id": "fixture-child",
+        "run_nonce": "fixture-child-nonce",
+        "parent_task_id": "fixture-parent",
+        "model": verdicts["verifier"]["identity"],
+        "status": "done",
+        "result": json.dumps(reply),
+        "started_at": "2026-12-04T05:00:00+00:00",
+        "finished_at": "2026-12-04T05:07:30+00:00",
+        "duration_s": 450.0,
+    }
+    settle(run)
     attempt = root / "attempt.json"
-    attempt.write_text(json.dumps({
-        "batch": 1,
-        "family": "anthropic",
-        "dispatch": {
-            "task_id": "fixture-child",
-            "run_nonce": "fixture-child-nonce",
-            "parent_task_id": "fixture-parent",
-            "model": verdicts["verifier"]["identity"],
-            "status": "done",
-            "result": json.dumps(reply),
-            "started_at": "2026-12-04T05:00:00+00:00",
-            "finished_at": "2026-12-04T05:07:30+00:00",
-            "duration_s": 450.0,
-        },
-    }))
+    attempt.write_text(json.dumps({"batch": 1, "family": "anthropic", "dispatch": run}))
     output = root / "docs/content-upgrade/reviews/receipt.json"
     args = [
         "--repo-root", str(root), "receipt", "--seed", str(seed_path),
@@ -1223,7 +1277,10 @@ def lineage_repo(tmp_path):
     return tmp_path, prior_seed, record_prior, fix
 
 
-def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None, omissions=(), claims=None):
+MODELS = {"google": "gemini-verifier", "anthropic": "claude-verifier", "openai": "gpt-verifier", "xai": "grok-verifier"}
+
+
+def _attempt(packet_path, verdicts, *, family="google", model=None, batch=1, adjudicate=None, omissions=(), claims=None):
     selected = builder.batch_packet(packet_path, PARENT, batch, adjudicate)
     reply = {
         "schema": builder.BATCH_SCHEMA,
@@ -1237,11 +1294,15 @@ def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier",
     if "guidance_policy" in selected:
         reply["guidance_policy"] = selected["guidance_policy"]
     task = f"{PARENT}-{adjudicate or batch}-{family}"
-    return {**key, "family": family, "dispatch": {
-        "task_id": task, "run_nonce": task + "-nonce", "parent_task_id": PARENT, "model": model,
+    # Two replies for the same batch are two runs, so each gets its own nonce.
+    nonce = f"{task}-{builder.digest(json.dumps(reply).encode())[7:15]}"
+    run = {
+        "task_id": task, "run_nonce": nonce, "parent_task_id": PARENT, "model": model or MODELS[family],
         "status": "done", "result": json.dumps(reply), "started_at": "2026-12-04T05:00:00+00:00",
         "finished_at": "2026-12-04T05:06:00+00:00", "duration_s": 360.0,
-    }}
+    }
+    settle(run)
+    return {**key, "family": family, "dispatch": run}
 
 
 ADOPTING = "fixture-successor"
@@ -1251,16 +1312,14 @@ ADOPTING_NONCE = "2" * 32
 
 @pytest.fixture
 def resume_evidence(monkeypatch):
-    monkeypatch.setenv("LU_PYTHON", "/fixture/machinery/.venv/bin/python")
     actual_run = subprocess.run
     launches = {}
     calls = []
     resume = {"adopting_run_nonce": ADOPTING_NONCE, "stream": "epic:42", "target_sha": "a" * 40, "prompt_sha256": {}}
 
     def verify(command, **kwargs):
-        if command[0] != "/fixture/machinery/.venv/bin/python":
+        if command[1:4] != ["-I", "-m", "lu_machinery.dispatcher.lineage"]:
             return actual_run(command, **kwargs)
-        assert command[1:4] == ["-I", "-m", "lu_machinery.dispatcher.lineage"]
         args = dict(zip(command[4::2], command[5::2], strict=True))
         task = args.pop("--task-id")
         calls.append(task)
@@ -1288,6 +1347,7 @@ def resume_evidence(monkeypatch):
         record = attempt["dispatch"]
         record.update(run_nonce=f"{attempt['batch']:032x}", parent_run_nonce=ORIGINAL_NONCE,
                       result=record["result"] + "\r\n")
+        settle(record)
         task = record["task_id"]
         resume["prompt_sha256"][task] = builder.digest(f"Prompt for {task}\n".encode()).removeprefix("sha256:")
         launch = {
@@ -1303,7 +1363,7 @@ def resume_evidence(monkeypatch):
 
 
 def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path, resume_evidence, capsys):
-    """Detect divergent ingestion, missing handoff proofs, unnecessary same-turn checks and mixed verifiers."""
+    """Detect divergent ingestion, missing handoff proofs, unnecessary same-turn checks and a swapped model."""
     builder.git(tmp_path, "init", "-q")
     claims = {f"A{i:03}": f"Alpha record {i:03}." for i in range(1, 145)}
     facts = "\n".join(claims.values()) + "\n"
@@ -1323,6 +1383,7 @@ def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path
             record = attempt["dispatch"]
             reply = json.loads(record["result"])
             record.update(parent_task_id=ADOPTING, result=json.dumps({**reply, "parent_task": ADOPTING}))
+            settle(record)
         path = tmp_path / f"attempt-{batch}.json"
         builder.write_json(path, attempt)
         attempt_args.extend(("--attempt", str(path)))
@@ -1347,12 +1408,12 @@ def test_resume_round_reuses_six_proven_batches_in_both_cli_entrypoints(tmp_path
         assert [link["receipt_id"] for link in proof["handoffs"]] == ["c" * 64]
     assert all("dispatch_lineage" not in batch for batch in run["batches"][6:])
     assert calls == list(resume["prompt_sha256"]) * 2
-    attempt["dispatch"]["model"] = "different-verifier"
+    attempt["dispatch"]["model"] = "gemini-judge"
     path.write_text(json.dumps(attempt))
     with pytest.raises(SystemExit) as refused:
         builder.main(["--repo-root", str(tmp_path), "merge-batches", *common, "--output", str(reviews / "mixed.json")])
     assert refused.value.code == 1
-    assert "batch verifier identities differ" in capsys.readouterr().err
+    assert "batch 12 differs from the dispatcher's record in model" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(("case", "code", "detail"), [
@@ -1567,7 +1628,7 @@ def test_verdict_flip_refused_until_second_family_adjudication_decides(lineage_r
     _commit(root, {PAGE: page})
     for family in ("google", "openai"):
         with pytest.raises(builder.BatchRefusal, match="family"):
-            builder.merge_batches(packet_path, PARENT, [flipped, _attempt(packet_path, {}, family=family, model="judge", adjudicate="B1")])
+            builder.merge_batches(packet_path, PARENT, [flipped, _attempt(packet_path, {}, family=family, adjudicate="B1")])
     with pytest.raises(builder.BatchRefusal, match="no verdict flip"):
         builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {}), _attempt(packet_path, {}, family="anthropic", adjudicate="B1")])
     with pytest.raises(ValueError, match="independent prior verdict"):
@@ -1642,6 +1703,333 @@ def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
     with pytest.raises(builder.BatchRefusal) as error:
         builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
     assert (error.value.code, error.value.retryable) == ("claim_verdict", False)
+
+
+MIXED_CLAIMS = {f"A{i:03}": f"Alpha record {i:03}." for i in range(1, 6)}
+MIXED_PAGE = "---\ntitle: Fixture\n---\n" + "\n".join(MIXED_CLAIMS.values()) + "\n\n## Closing\n\nClosing note.\n"
+ROUND = ("google", "anthropic", "google")
+
+
+@pytest.fixture
+def mixed_round(tmp_path, monkeypatch):
+    """A committed five-claim page by an openai author; at two claims a batch, a round needs three batches."""
+    monkeypatch.setattr(builder, "MAX_BATCH_CLAIMS", 2)
+    builder.git(tmp_path, "init", "-q")
+    ledger = {"pages": [{"path": PAGE.removeprefix("src/content/docs/"), "page_digest": builder.digest(MIXED_PAGE.encode())}]}
+    _commit(tmp_path, {PAGE: MIXED_PAGE, FACTS["A"]: "\n".join(MIXED_CLAIMS.values()) + "\n",
+                       "docs/content-upgrade/page-reviews.json": json.dumps(ledger)})
+    seed_path, packet_path = tmp_path / "seed.json", tmp_path / "packet.json"
+    builder.write_json(seed_path, builder.seed(tmp_path, PAGE, _proposals(MIXED_PAGE, MIXED_CLAIMS)))
+    builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
+    (tmp_path / builder.REVIEW_DIR).mkdir(parents=True, exist_ok=True)
+    return tmp_path, seed_path, packet_path
+
+
+def _round(packet_path, families=ROUND, **changes):
+    return [_attempt(packet_path, {}, family=family, batch=batch, **changes) for batch, family in enumerate(families, 1)]
+
+
+def _receipt_args(root, seed_path, packet_path, attempts):
+    args = ["--repo-root", str(root), "receipt", "--seed", str(seed_path), "--packet", str(packet_path), "--parent-task", PARENT]
+    for number, attempt in enumerate(attempts):
+        path = root / f"attempt-{number}.json"
+        path.write_text(json.dumps(attempt))
+        args += ["--attempt", str(path)]
+    output = root / builder.REVIEW_DIR / "mixed-receipt.json"
+    return [*args, "--output", str(output)], output
+
+
+def _accept(root, seed_path, receipt):
+    return acceptance.bind_source_acceptance(receipt, page_bytes=MIXED_PAGE.encode(), seed_bytes=seed_path.read_bytes())
+
+
+def test_mixed_round_passes_from_builder_to_acceptance_with_each_batch_naming_its_judge(mixed_round, capsys):
+    """Defect class: a mixed round refused, or batch 1's verifier recorded as the judge of every batch."""
+    root, seed_path, packet_path = mixed_round
+    args, output = _receipt_args(root, seed_path, packet_path, _round(packet_path))
+    assert builder.main(args) == 0
+    receipt = builder.read_json(output)
+    assert receipt["run"]["format"] == acceptance.MIXED_ROUND and "verifier" not in receipt
+    assert [(b["verifier"], b["task"], len(b["claim_ids"])) for b in receipt["run"]["batches"]] == [
+        ({"identity": MODELS[family], "family": family}, f"{PARENT}-{batch}-{family}", count)
+        for batch, (family, count) in enumerate(zip(ROUND, (2, 2, 1)), 1)]
+    assert _accept(root, seed_path, receipt)["accepted"]
+    capsys.readouterr()
+    assert builder.main(["--repo-root", str(root), "check", "--seed", str(seed_path), "--receipt", str(output)]) == 0
+    assert json.loads(capsys.readouterr().out)["accepted"]
+
+
+@pytest.mark.parametrize(("defect", "code", "detail"), [
+    ("wrong_family", "provenance_refused", "batch 2 names family google, but 'claude-verifier' belongs to anthropic"),
+    ("author_family", "invalid_dispatch_binding", "batch 2 verifier matches the author's family"),
+    ("author_family_disguised", "provenance_refused", "batch 2 names family anthropic, but 'gpt-verifier' belongs to openai"),
+    ("unqualified_model", "provenance_refused", "batch 2: holds no review role"),
+    ("unknown_model", "provenance_refused", "not in the model catalog"),
+    ("missing_batch", "missing_batches", r"missing batches: \[2\]"),
+    ("duplicate_batch", "invalid_batch", "unexpected or duplicate batch 1"),
+    ("same_task_twice", "invalid_dispatch_binding", "unique task and nonce"),
+    ("model_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in model"),
+    ("reply_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in result_sha256"),
+    ("parent_differs_from_record", "provenance_refused", "batch 2 differs from the dispatcher's record in parent_task_id"),
+    ("record_without_parent", "provenance_refused", "batch 2 differs from the dispatcher's record in parent_task_id"),
+    ("executed_other_model", "provenance_refused", "batch 2 ran 'gemini-verifier', not the dispatched model"),
+    ("unattested_model", "provenance_refused", "could not attest the executed model"),
+    ("unrecorded_run", "provenance_refused", "no settled record"),
+    ("no_machinery", "provenance_refused", "LU_PYTHON must name"),
+])
+def test_mixed_round_batch_without_a_proven_independent_origin_is_refused(mixed_round, monkeypatch, defect, code, detail):
+    """Defect class: a batch admitted on the attempt file's word about who judged it."""
+    _, _, packet_path = mixed_round
+    attempts = _round(packet_path)
+    attempt = attempts[1]
+    run = attempt["dispatch"]
+    if defect == "wrong_family":
+        attempt["family"] = "google"
+    elif defect.startswith("author_family"):
+        attempts[1] = _attempt(packet_path, {}, family="openai", batch=2)
+        if defect == "author_family_disguised":
+            attempts[1]["family"] = "anthropic"
+    elif defect in ("unqualified_model", "unknown_model"):
+        run["model"] = "claude-worker" if defect == "unqualified_model" else "claude-unlisted"
+        settle(run)
+    elif defect == "missing_batch":
+        del attempts[1]
+    elif defect == "duplicate_batch":
+        attempts.append(_attempt(packet_path, {}, family="xai", batch=1))
+    elif defect == "same_task_twice":
+        run["task_id"] = attempts[0]["dispatch"]["task_id"]
+    elif defect == "model_differs_from_record":
+        run["model"], attempt["family"] = "gemini-verifier", "google"
+    elif defect == "reply_differs_from_record":
+        run["result"] += " "
+    elif defect == "parent_differs_from_record":
+        settle(run, parent_task_id="another-turn")
+    elif defect == "record_without_parent":  # a full record leaves the parent out when the run had none
+        settle(run, schema_version=2, parent_task_id=None)
+    elif defect == "executed_other_model":
+        settle(run, resolved_model="gemini-verifier", resolved_model_known=True)
+    elif defect == "unattested_model":
+        settle(run, resolved_model="unknown", resolved_model_known=False)
+    elif defect == "unrecorded_run":
+        run["run_nonce"] = "another-run"
+    else:
+        monkeypatch.delenv("LU_PYTHON")
+    with pytest.raises(builder.BatchRefusal, match=detail) as refused:
+        builder.merge_batches(packet_path, PARENT, attempts)
+    assert refused.value.code == code
+
+
+def test_mixed_round_accepts_a_relayed_record_that_names_no_parent(mixed_round):
+    """Defect class: a placed worker's honest batch refused because the relay's short record leaves the parent out."""
+    _, _, packet_path = mixed_round
+    attempts = _round(packet_path)
+    settle(attempts[1]["dispatch"], parent_task_id=None)
+    assert builder.merge_batches(packet_path, PARENT, attempts)["run"]["format"] == acceptance.MIXED_ROUND
+
+
+def test_mixed_round_accepts_a_model_the_provider_attests_under_its_runtime_name(mixed_round):
+    """Defect class: an honest batch refused because the provider reports the model's runtime name."""
+    _, _, packet_path = mixed_round
+    attempts = _round(packet_path)
+    settle(attempts[1]["dispatch"], resolved_model="runtime:claude-verifier", resolved_model_known=True)
+    assert builder.merge_batches(packet_path, PARENT, attempts)["run"]["batches"][1]["verifier"]["family"] == "anthropic"
+
+
+@pytest.mark.parametrize(("defect", "reason"), [
+    ("author_family", "reviewer_not_independent"),
+    ("unknown_family", "reviewer_not_independent"),
+    ("mislabelled_family", "run_batches_invalid"),
+    ("missing_batch", "run_batches_invalid"),
+    ("repeated_batch", "run_batches_invalid"),
+    ("moved_claim_twice", "run_batches_invalid"),
+    ("shared_task", "run_batches_invalid"),
+    ("summary_verifier", "run_batches_invalid"),
+    ("format_removed", "run_batches_invalid"),
+    ("unknown_format", "run_batches_invalid"),
+    ("malformed_batch", "run_batches_invalid"),
+])
+def test_edited_mixed_receipt_is_refused_by_check_and_acceptance(mixed_round, defect, reason):
+    """Defect class: a misbound or same-family batch of a stored mixed receipt that adoption does not notice."""
+    root, seed_path, packet_path = mixed_round
+    args, output = _receipt_args(root, seed_path, packet_path, _round(packet_path))
+    assert builder.main(args) == 0
+    receipt = builder.read_json(output)
+    batches = receipt["run"]["batches"]
+    if defect == "author_family":
+        batches[1]["verifier"] = {"identity": "gpt-verifier", "family": "codex"}
+    elif defect == "unknown_family":
+        batches[1]["verifier"] = {"identity": "mystery", "family": "mystery"}
+    elif defect == "mislabelled_family":
+        batches[1]["verifier"]["family"] = "google"
+    elif defect == "missing_batch":
+        del batches[2]
+    elif defect == "repeated_batch":
+        batches.append({**batches[2], "task": "again", "run_nonce": "again-nonce"})
+    elif defect == "moved_claim_twice":
+        batches[1]["claim_ids"].append(batches[0]["claim_ids"][0])
+    elif defect == "shared_task":
+        batches[1]["task"] = batches[0]["task"]
+    elif defect == "summary_verifier":
+        receipt["verifier"] = batches[0]["verifier"]
+    elif defect == "format_removed":
+        receipt["verifier"] = batches[0]["verifier"]
+        del receipt["run"]["format"]
+    elif defect == "unknown_format":
+        receipt["run"]["format"] = "kubedojo.mixed_round.v2"
+    else:
+        del batches[1]["run_nonce"]
+    assert _accept(root, seed_path, receipt)["reasons"] == [reason]
+    with pytest.raises(acceptance.RoundRefusal) as refused:
+        builder.check(root, seed_path, receipt)
+    assert refused.value.code == reason
+
+
+def test_check_refuses_a_mixed_receipt_whose_batches_leave_the_batch_plan(mixed_round):
+    """Defect class: a claim credited to another batch's verifier while every claim still appears once."""
+    root, seed_path, packet_path = mixed_round
+    args, output = _receipt_args(root, seed_path, packet_path, _round(packet_path))
+    assert builder.main(args) == 0
+    receipt = builder.read_json(output)
+    first, second = (batch["claim_ids"] for batch in receipt["run"]["batches"][:2])
+    first[0], second[0] = second[0], first[0]
+    with pytest.raises(acceptance.RoundRefusal, match="batch plan"):
+        builder.check(root, seed_path, receipt)
+
+
+def test_mixed_verdicts_are_refused_through_the_recorded_verdicts_path(mixed_round, capsys):
+    """Defect class: a hand-edited mixed verdict file accepted without proving its batches' origins again."""
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path))
+    hidden = copy.deepcopy(merged)
+    hidden["verifier"] = merged["run"]["batches"][0]["verifier"]
+    del hidden["run"]["format"]
+    for number, verdicts in enumerate((merged, hidden)):
+        path = root / f"verdicts-{number}.json"
+        path.write_text(json.dumps(verdicts))
+        output = root / builder.REVIEW_DIR / "from-verdicts.json"
+        with pytest.raises(SystemExit) as refused:
+            builder.main(["--repo-root", str(root), "receipt", "--seed", str(seed_path), "--packet", str(packet_path),
+                          "--verdicts", str(path), "--output", str(output)])
+        assert refused.value.code == 1 and not output.exists()
+        assert json.loads(capsys.readouterr().err)["status"] == "mixed_verdicts"
+
+
+@pytest.mark.parametrize(("change", "code"), [("negative", "claim_verdict"), ("omission", "material_omissions")])
+def test_mixed_round_keeps_negative_judgments_and_census_omissions_blocking(mixed_round, change, code):
+    """Defect class: a second family's support or a clean later batch outvoting one batch's negative finding."""
+    root, seed_path, packet_path = mixed_round
+    attempts = _round(packet_path)
+    if change == "negative":
+        attempts[1] = _attempt(packet_path, {"A003": "UNSUPPORTED"}, family="anthropic", batch=2)
+    else:
+        attempts[0] = _attempt(packet_path, {}, batch=1, omissions=["line 4 asserts more"])
+    with pytest.raises(builder.BatchRefusal) as refused:
+        builder.receipt(root, seed_path, packet_path, builder.merge_batches(packet_path, PARENT, attempts))
+    assert refused.value.code == code
+
+
+def _next_round(root, seed_path, merged, page, texts, *, author="openai", name="mixed-prior.json", reverify=()):
+    """Commit ``merged`` as the prior set, fix the page and return the new seed, packet and prior set."""
+    prior = root / builder.REVIEW_DIR / name
+    _commit(root, {str(prior.relative_to(root)): json.dumps(merged), PAGE: page})
+    proposals = _proposals(page, texts)
+    proposals["author"].update(identity=f"{author}-author", family=author)
+    new_seed, packet_path = root / f"seed-{name}", root / f"packet-{name}"
+    builder.write_json(new_seed, builder.seed(root, PAGE, proposals, parent_seed=seed_path))
+    builder.write_json(packet_path, builder.packet(root, new_seed, seed_path, prior, list(reverify)))
+    return new_seed, packet_path, prior
+
+
+def test_fix_round_after_a_mixed_round_carries_each_claims_actual_judge(mixed_round):
+    """Defect class: a carried claim credited to batch 1's verifier, or trusted after its judge became the author's family."""
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path))
+    page = MIXED_PAGE.replace("Closing note.", "Closing note, revised.")
+    new_seed, new_packet, prior = _next_round(root, seed_path, merged, page, MIXED_CLAIMS)
+    lineage = builder.read_json(new_packet)["lineage"]
+    judges = {proof["claim_id"]: proof["judged_by"]["family"] for proof in lineage["carried"]}
+    assert judges == {cid: ROUND[index // 2] for index, cid in enumerate(MIXED_CLAIMS)}
+    assert lineage["census_scope"] == "changed"
+    verdicts = builder.merge_batches(new_packet, PARENT, [_attempt(new_packet, {}, family="xai")])
+    receipt = builder.receipt(root, new_seed, new_packet, verdicts, None, seed_path, prior)
+    assert acceptance.bind_source_acceptance(receipt, page_bytes=page.encode(), seed_bytes=new_seed.read_bytes())["accepted"]
+    # The second family now authors the page: its own judgments go back to a verifier, the other family's stay.
+    _, by_judge, _ = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, author="anthropic", name="by-judge.json")
+    reasons, carried = _reasons(by_judge)
+    assert reasons == dict.fromkeys(list(MIXED_CLAIMS)[2:4], "prior_not_independent") and len(carried) == 3
+
+
+@pytest.mark.parametrize(("defect", "reason"), [
+    ("carried_judge_of_aliased_author_family", "reviewer_not_independent"), ("no_batches", "run_batches_invalid"),
+])
+def test_edited_mixed_fix_round_receipt_is_refused(mixed_round, defect, reason):
+    """Defect class: a carried judge of the author's family hidden by a family alias, or a round without its census batch."""
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path))
+    page = MIXED_PAGE.replace("Closing note.", "Closing note, revised.")
+    new_seed, new_packet, prior = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, reverify=("A001", "A002", "A003"))
+    verdicts = builder.merge_batches(new_packet, PARENT, _round(new_packet, ("google", "anthropic")))
+    receipt = builder.receipt(root, new_seed, new_packet, verdicts, None, seed_path, prior)
+    bound = {"page_bytes": page.encode(), "seed_bytes": new_seed.read_bytes()}
+    assert acceptance.bind_source_acceptance(receipt, **bound)["accepted"]
+    lineage = receipt["lineage"]
+    if defect == "no_batches":
+        lineage["carried"] += [{**lineage["carried"][0], "claim_id": row["claim_id"]} for row in lineage["reverified"]]
+        lineage["reverified"], receipt["run"]["batches"] = [], []
+    else:
+        receipt["author"]["family"] = "codex"
+        lineage["carried"][0]["judged_by"].update(identity="gpt-verifier", family="openai")
+    assert acceptance.bind_source_acceptance(receipt, **bound)["reasons"] == [reason]
+
+
+def test_prior_census_without_proven_independence_is_taken_again(mixed_round):
+    """Defect class: unchanged text left uncensused although the author's own family censused it, or may have.
+
+    Stored case: cloud-native-101 module 1.1 fix 4, two rounds after its author's family took the census.
+    """
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path))
+    page = MIXED_PAGE.replace("Closing note.", "Closing note, revised.")
+    scopes = {}
+    for author in ("openai", "anthropic", "google"):
+        _, new_packet, _ = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, author=author, name=f"{author}.json")
+        scopes[author] = builder.read_json(new_packet)["lineage"]["census_scope"]
+    assert scopes == {"openai": "changed", "anthropic": "changed", "google": "page"}
+    # After a changed-text census the parent set still names who censused the rest of the page.
+    seed2, packet2, _ = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, name="second.json")
+    second = builder.merge_batches(packet2, PARENT, [_attempt(packet2, {}, family="xai")])
+    for author, scope in (("openai", "changed"), ("anthropic", "changed"), ("google", "page"), ("openai", "page")):
+        name = f"third-{author}-{scope}.json"
+        if (author, scope) == ("openai", "page"):  # the parent set is gone, so its census is unproven
+            for path in (root / builder.REVIEW_DIR).glob("*.json"):
+                if builder.digest(path.read_bytes()) == second["lineage"]["prior_verdicts_digest"]:
+                    path.unlink()
+        _, packet3, _ = _next_round(root, seed2, second, page + "More.\n", MIXED_CLAIMS, author=author, name=name)
+        assert builder.read_json(packet3)["lineage"]["census_scope"] == scope, name
+
+
+def test_mixed_fix_round_flip_needs_a_family_other_than_that_batchs_verifier(mixed_round):
+    """Defect class: a flip adjudicated by the flipping batch's own family because batch 1 has another one."""
+    root, seed_path, packet_path = mixed_round
+    merged = builder.merge_batches(packet_path, PARENT, _round(packet_path, ("google",) * 3))
+    page = MIXED_PAGE.replace("title: Fixture", "title: Fixture, revised")
+    new_seed, new_packet, prior = _next_round(root, seed_path, merged, page, MIXED_CLAIMS)
+    fresh = _round(new_packet)
+    fresh[1] = _attempt(new_packet, {"A003": "UNSUPPORTED"}, family="anthropic", batch=2)
+    with pytest.raises(builder.BatchRefusal) as same_family:
+        builder.merge_batches(new_packet, PARENT, [*fresh, _attempt(new_packet, {}, family="anthropic", model="claude-judge", adjudicate="A003")])
+    assert same_family.value.code == "invalid_adjudication"
+    verdicts = builder.merge_batches(new_packet, PARENT, [*fresh, _attempt(new_packet, {}, model="gemini-judge", adjudicate="A003")])
+    receipt = builder.receipt(root, new_seed, new_packet, verdicts, None, seed_path, prior)
+    bound = {"page_bytes": page.encode(), "seed_bytes": new_seed.read_bytes()}
+    assert acceptance.bind_source_acceptance(receipt, **bound)["accepted"]
+    record = receipt["lineage"]["adjudications"][0]
+    assert (record["flipped"]["judged_by"]["family"], record["decision"]["judged_by"]["family"]) == ("anthropic", "google")
+    for judge, reason in (("decision", "reviewer_not_independent"), ("flipped", "run_batches_invalid")):
+        edited = copy.deepcopy(receipt)
+        by = {"decision": {"identity": "claude-judge", "family": "anthropic"}, "flipped": {"identity": "gemini-verifier", "family": "google"}}
+        edited["lineage"]["adjudications"][0][judge]["judged_by"].update(by[judge])
+        assert acceptance.bind_source_acceptance(edited, **bound)["reasons"] == [reason]
 
 
 # Candidate coverage (#4177): a claim's code literals must occur in at least one candidate source.

@@ -85,6 +85,15 @@ def test_fail_closed_adversarial_receipts(receipt: object, kwargs: dict[str, obj
     assert needle in result["reasons"]
 
 
+def test_batch_verifier_that_the_summary_does_not_name_is_refused() -> None:
+    """Defect class: a valid summary verifier that hides a batch judged by the author's own family."""
+    batch = {"batch": 1, "task": "b1", "run_nonce": "n1", "claim_ids": ["C001"], "verifier": {"identity": "agy", "family": "google"}}
+    run = {"status": "complete", "identity": "verify-example", "batches": [batch]}
+    assert _eval(_valid(run=run))["accepted"]
+    hidden = {**run, "batches": [{**batch, "verifier": {"identity": "gpt-verifier", "family": "openai"}}]}
+    assert _eval(_valid(run=hidden))["reasons"] == ["run_batches_invalid"]
+
+
 def test_bind_missing_stale_malformed_cannot_accept() -> None:
     page = b"page-bytes"
     seed = json.dumps({"claims": [{"claim_id": "C001"}]}).encode()
