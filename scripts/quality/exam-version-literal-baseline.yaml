@@ -522,16 +522,6 @@ files:
   "src/content/docs/uk/k8s/cka/part0-environment/part0-cumulative-quiz.md":
     - {literal: "1.35", context: "Версія Kubernetes: 1.35+", kind: claim}
 
-  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md":
-    - {literal: "1.35", context: "а діючому кластері Kubernetes 1.35+ за допомогою полів вузла, ре", kind: claim}
-    - {literal: "1.24", context: "ubelet припинено в Kubernetes 1.24", kind: historical}
-    - {literal: "1.24", context: "о Kubernetes прибрав у версії 1.24, — це dockershim, вбудований", kind: historical}
-    - {literal: "1.35", context: "овпці на кластері Kubernetes 1.35+ у стилі kubeadm? Якщо ваша в", kind: example}
-    - {literal: "1.35", context: "Вузли Kubernetes 1.35+, що використовують середовищ", kind: claim}
-    - {literal: "1.24", context: "ати після того, як Kubernetes 1.24 прибрав dockershim, бо формат", kind: historical}
-    - {literal: "1.23", context: "лега оновлюється з Kubernetes 1.23 на новіший реліз і панікує, б", kind: historical}
-    - {literal: "1.24", context: "s прибрав dockershim у версії 1.24, тож kubelet більше не потреб", kind: historical}
-
   "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.3-helm.md":
     - {literal: "1.35", context: "аційна навичка для Kubernetes 1.35+", kind: claim}
     - {literal: "1.35", context: "актичному кластері Kubernetes 1.35+. Мета — не лише встановити ч", kind: claim}
