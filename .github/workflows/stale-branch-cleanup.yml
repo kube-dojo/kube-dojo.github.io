@@ -1,0 +1,73 @@
+name: Stale branch cleanup
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stale-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/branch-cleanup-keep.txt
+            .python-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          checksum: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
+          enable-cache: false
+      # The consumer lock's 0.1.69 lacks --require-closed-pr. This helper
+      # needs only the release wheel and the Python standard library.
+      - name: Install the pinned machinery release
+        env:
+          UV_PYTHON_DOWNLOADS: never
+        run: |
+          set -euo pipefail
+          version=0.1.153
+          digest=4ea3808662de761da11d785c9ad519e23834bccabda26b93e01188c3e77c3c41
+          wheelhouse=$(mktemp -d)
+          wheel="lu_machinery-${version}-py3-none-any.whl"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --output "$wheelhouse/$wheel" \
+            "https://github.com/agentic-machinery/machinery/releases/download/v${version}/$wheel"
+          uv venv --python "$(cat .python-version)" .venv
+          printf 'lu-machinery==%s --hash=sha256:%s\n' "$version" "$digest" |
+            uv pip install --no-config --python .venv/bin/python --no-index --no-deps \
+              --require-hashes --no-build --find-links "$wheelhouse" -r -
+      - name: Remove eligible remote branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Git consults gh only during this step.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+          LU_GITHUB_CACHE_DIR: ${{ runner.temp }}/github-client-cache
+          LU_PRODUCT_ROOT: ${{ github.workspace }}
+          LEARN_UKRAINIAN_PRIMARY_REPO_ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          git remote set-url origin "https://github.com/$REPO.git"
+          git remote set-url --push origin "https://github.com/$REPO.git"
+          .venv/bin/python -I -m lu_machinery.hygiene.remote_branch_cleanup --repo "$REPO" --require-closed-pr

@@ -1,0 +1,11 @@
+# Add exact branch names, one per line. Patterns and inline comments are invalid.
+# The cleanup tool always retains the default branch, protected branches,
+# open PR heads and bases, salvage/* and heads without a matching closed PR.
+main
+
+# Retain the trial referenced by #4814 and the unconfirmed repair in #4140.
+claude/kd-opus2-ckne-21
+codex/turn-kd-21-git-sol-wkw
+
+# Daily Dojo work in progress.
+codex/turn-kd-36-dd4b
