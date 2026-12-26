@@ -7,9 +7,9 @@ revision_pending: false
 ---
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 35-40 minutes
+> **Time to Complete**: 65-80 minutes
 >
-> **Prerequisites**: [Module 1.1: What is Systems Thinking?](../module-1.1-what-is-systems-thinking/)
+> **Prerequisites**: [Module 1.1: What is Systems Thinking?](../module-1.1-what-is-systems-thinking/) The simulations use Python 3.10 or later (`python3`).
 >
 > **Track**: Foundations
 
@@ -40,7 +40,7 @@ The circuit breaker finally trips, but by then it is too late. The database conn
 
 Within roughly twenty minutes, the checkout path is effectively unavailable. Shoppers see error pages instead of completed purchases.
 
-**The root cause?** A single slow query. One poorly indexed query that normally took tens of milliseconds started taking hundreds of milliseconds under load. Connections held ten times longer meant the connection pool filled ten times faster. That meant more queuing, which meant even longer waits, which meant more timeouts, which meant retries, which added more load, which made queries even slower.
+**The root cause?** A single slow query. One poorly indexed query that normally took tens of milliseconds started taking hundreds of milliseconds under load. At the same completion rate, a tenfold increase in mean hold time would require ten times as many busy connections on average. The pool had no such headroom. That meant more queuing, which meant even longer waits, which meant more timeouts, which meant retries, which added more load, which made queries even slower.
 
 > **Stop and think**: If a system is perfectly stable under normal load, what makes it suddenly collapse under higher load rather than just slowing down proportionally?
 
@@ -112,7 +112,7 @@ flowchart TD
 
 *Illustrative escalation: from "a little slow" to "effectively dead" can happen in minutes when reinforcing loops dominate and no circuit breaker or backoff breaks the cycle.*
 
-**The mathematics of reinforcing loops are terrifying in practice.** If each loop iteration increases effective load by even a modest percentage, growth compounds quickly. Ten percent per iteration doubles effective load in roughly seven iterations; twenty percent per iteration does it in fewer than four. This is exponential growth—and in distributed systems the "iterations" can happen every few hundred milliseconds when retries and timeouts are aggressive.
+**Growth compounds when each pass adds a fixed fraction.** At 10% growth per iteration, load reaches 1.95 times its starting value after seven iterations and passes double at eight. At 20% growth, four iterations suffice. Retry budgets put a limit on that growth.
 
 **Common reinforcing loops in production** include retry storms (failure triggers retries, retries add load, load causes more failure), cache stampedes (synchronized cache expiry causes simultaneous database hits), connection pool exhaustion (slow queries hold connections, pool fills, more requests wait and retry), memory pressure spirals (swapping slows processing, which increases memory pressure), and alert fatigue in human systems (too many alerts lead to ignoring alerts, which leads to missed incidents and more reactive monitoring). Each pattern has the same signature: a small deviation triggers responses that enlarge the deviation.
 
@@ -144,13 +144,13 @@ flowchart TD
 
 This is a **balancing** loop: it opposes change. High CPU triggers action that lowers CPU; low CPU triggers action that raises CPU. The system stabilizes around a target rather than running away from it.
 
-**Common balancing loops in production** include autoscaling (high load → add capacity → lower load per instance), rate limiting (too many requests → reject excess → manageable load), circuit breakers (failures rise → stop calling failing dependency → failures drop on the caller side), backpressure (queue full → slow producers → queue drains), and garbage collection (memory fills → GC runs → memory freed). These mechanisms are essential—but as Part 2 explains, they fail when delays are misaligned with evaluation speed.
+**Balancing loops in production** can reduce load by adding capacity, applying backpressure or opening a circuit breaker. An open breaker protects the dependency by refusing requests locally. Callers still see errors unless a fallback succeeds.
 
 | Loop | How It Works | What It Protects |
 |------|--------------|-------------------|
 | **Autoscaling** | High load → add capacity → lower load | Performance |
 | **Rate limiting** | Too many requests → reject excess → manageable load | Availability |
-| **Circuit breakers** | Failures rise → stop calling → failures drop | Dependencies |
+| **Circuit breakers** | Failures rise → breaker opens → fewer calls reach the dependency | Dependencies |
 | **Backpressure** | Queue full → slow producers → queue drains | Memory |
 | **Garbage collection** | Memory fills → GC runs → memory freed | Stability |
 
@@ -181,7 +181,7 @@ flowchart LR
 
 The polarity test below walks through three production-style examples so you can practice classifying loops as reinforcing or balancing before you encounter them in a live incident review.
 
-For **rate limiting**, requests increase, rejections increase, and accepted requests decrease, which reduces load on backends—one inversion, so this is a **balancing** loop when viewed from the server's perspective (though client-side immediate retries can create a reinforcing loop on the client).
+For **adaptive rate limiting**, a longer backend queue causes the limiter to reject a larger share of requests. Fewer requests enter, allowing the queue to shrink. One inversion makes this loop **balancing**. A fixed cap alone limits traffic without measuring backend pressure.
 
 For **cache miss cascade**, cache misses increase, database queries increase, database latency increases, cache timeouts cause more misses—zero inversions around the failure path, so this is **reinforcing**.
 
@@ -191,7 +191,7 @@ Real architectures rarely have a single loop. During an outage you often see HPA
 
 ### 1.4 Stock-and-Flow View of Loops
 
-Feedback loops are easier to reason about when you name the **stock** (something that accumulates) and the **flow** (something that changes the stock). Connection pool occupancy is a stock; incoming requests and connection releases are flows. Queue depth is a stock; enqueue and dequeue rates are flows. Reinforcing loops often appear when a flow increases the stock and a higher stock increases the same flow—retries increase in-flight work, which increases latency, which increases retries. Balancing loops appear when a flow opposes stock growth—rate limiting reduces accepted requests when the queue stock grows too large.
+Feedback loops are easier to reason about when you name the **stock** (something that accumulates) and the **flow** (something that changes the stock). Connection pool occupancy is a stock; connection checkouts and returns are flows. Queue depth is a stock; enqueue and dequeue rates are flows. Reinforcing loops often appear when a flow increases the stock and a higher stock increases the same flow—retries increase in-flight work, which increases latency, which increases retries. Balancing loops appear when a flow opposes stock growth—an adaptive rate limiter can reduce accepted requests when the queue stock grows too large.
 
 When you diagram a loop for an incident review, write the stock in the center and label each arrow with its delay. Teams that skip the stock-and-flow step often misclassify loops because they focus on services (components) instead of accumulated pressure (connections held, messages waiting, memory used). The stock perspective also clarifies **where to intervene**: you can sometimes break a reinforcing loop by draining a stock (purge a poison queue), capping a stock (max pool size with fast reject), or slowing a flow (backoff on retries) without redeploying application code.
 
@@ -205,19 +205,19 @@ Delay is not a minor tuning detail—it defines whether a balancing loop feels s
 
 ### 2.1 The Shower Problem
 
-Everyone has experienced this. Hotel shower. Unfamiliar controls. You turn up the hot because the water feels cold, but nothing changes immediately because hot water is still traveling through the pipes. You turn up more, still cold, turn up even more—and then scalding hot water arrives all at once because all your adjustments hit together. You yank toward cold, but hot water is still in the pipe, so you overshoot to freezing, crank colder, and repeat until you give up.
+Everyone has experienced this. Hotel shower. Unfamiliar controls. You turn up the hot because the water feels cold, but nothing changes immediately because hot water is still traveling through the pipes. You turn up more, still cold, turn up even more—and then scalding hot water arrives all at once because all your adjustments hit together. You yank toward cold, but hot water is still in the pipe, so you overshoot to freezing, turn back toward hot, and repeat until you give up.
 
 This is a **balancing loop with delay**. The loop is trying to stabilize temperature toward your comfort target, but the delay between your action and the measured result causes overshoot in both directions. The longer the delay relative to how fast you adjust, the worse the oscillation. Production autoscaling exhibits the same human-visible frustration at cluster scale: metrics say "add capacity," you add capacity, metrics still say "add capacity" because new capacity is not ready yet, you add more, and eventually you flood the system with idle or half-ready pods.
 
 The shower problem teaches an operational lesson: **when feedback feels "laggy," slow down your control actions.** In software, that means longer evaluation intervals, stabilization windows, and smoothed metrics—not faster reactions to stale measurements.
 
-### 2.2 Autoscaler Oscillation: A Story in Three Graphs
+### 2.2 Autoscaler Oscillation
 
 > **Pause and predict**: If you increase the frequency of metric collection but leave the pod startup delay the same, will the oscillation get better or worse?
 
 ```mermaid
 sequenceDiagram
-    participant HPA as Autoscaler
+    participant HPA as Naive fixed-step autoscaler
     participant Pods as Kubernetes Pods
     participant Metric as Prometheus Metrics
     
@@ -233,15 +233,15 @@ sequenceDiagram
     Metric->>HPA: Still reports 85% CPU
     HPA->>Pods: Add 5 pods
     
-    Note over Pods: 3 minutes later...
+    Note over Pods: After the last batch starts
     Pods-->>Metric: All 20 pods become ready
     Note over Metric: CPU plummets to 20%
     Metric->>HPA: Reports 20% CPU
     HPA->>Pods: Scale down (Overshoot!)
-    Note over HPA, Pods: Oscillation continues indefinitely
+    Note over HPA, Pods: The cycle can repeat
 ```
 
-The sequence diagram shows a balancing loop fighting itself. HPA measures CPU, compares to target, and adds pods—but pod readiness delay means the measurement does not reflect the effect of previous scale-up decisions for several minutes. Each 15-second evaluation sees "still high CPU" and adds more pods. When pods finally become ready, CPU drops sharply and HPA aggressively scales down, potentially undershooting before traffic fills the reduced fleet. Without stabilization windows and alignment between evaluation period and provisioning delay, the cluster breathes in and out indefinitely, wasting cost and churning connections, caches, and warm JVM heaps.
+This toy controller starts with five pods and adds five on every high reading. Faster collection can reveal changes sooner, but it cannot start pods sooner. Repeated actions on stale evidence can overshoot. Kubernetes HPA works differently. During CPU scale-up it accounts conservatively for missing metrics and pods that aren't ready yet. Its default downscale stabilization window retains the highest recent recommendation for five minutes.
 
 To fix oscillation you need at least one of: slower scale-up decisions relative to startup delay, faster provisioning (smaller images, pre-warmed pools), better signals (queue depth or request latency rather than CPU alone), or explicit damping (stabilization windows, max scale step per period).
 
@@ -261,27 +261,25 @@ Every feedback loop contains delays. Knowing your delays is essential for tuning
 | **Deployment pipeline** | 300-3600s | Build + test + deploy |
 | **Cache invalidation** | Variable | TTL or explicit purge |
 
-**The total loop delay** is the sum of all delays in the loop path from disturbance to corrective effect visible in the metric the controller uses. If your HPA evaluates every 15 seconds but pods take several minutes to become ready and serve traffic, your effective loop delay is dominated by startup time—not evaluation interval. Controllers that react faster than the plant can respond (in control-theory terms) will overshoot.
+Measure **total loop delay** from the disturbance until the metric reflects the corrective action. A controller can sample many times while pods start. Overshoot depends on how much it changes each time and how it accounts for pending capacity.
 
 > **Hypothetical scenario:** A logistics company runs an order-tracking system on Kubernetes. They configure an HPA to scale based on a custom metric: messages in the processing queue. Scaling on queue depth is a reasonable idea— it ties capacity to actual backlog rather than proxy metrics alone.
 >
-> The metric comes from their message broker, scraped by Prometheus every 30 seconds, aggregated over one minute for smoothing. Total measurement delay is on the order of one to two minutes from queue state change to metric availability.
+> Prometheus scrapes every 30 seconds. A one-minute moving average smooths the signal. Measure the actual lag, since the latest sample can affect the average immediately.
 >
-> The HPA evaluates every 15 seconds. Every evaluation looks at somewhat stale queue data and may add pods. During a traffic burst, queue depth jumps. For roughly two minutes, each evaluation still sees "queue growing" and adds more pods before fresh metrics reflect earlier scale-up effects.
+> The HPA evaluates every 15 seconds. Suppose its external metric target is a fixed queue length (`Value`). While the reported length stays above target, repeated proportional increases can request more pods before earlier ones start.
 >
-> By the time accurate metrics arrive, the fleet may be several times larger than needed for the actual backlog. Each pod opens multiple database connections. Connection demand exceeds pool limits. Pods fail health checks. A node autoscaler, seeing failing pods, may add nodes—each hosting more pods that compete for the same saturated connection pool.
+> By the time accurate metrics arrive, the fleet may be several times larger than needed for the actual backlog. Each pod opens multiple database connections. Connection demand exceeds pool limits. Pods fail health checks. If some new pods cannot be scheduled for lack of resources, a node autoscaler may add nodes—each hosting more pods that compete for the same saturated connection pool.
 >
 > The database, overwhelmed with connection attempts and queries, times out. Queue processing slows. The queue grows. The HPA, now seeing accurate metrics of a growing queue, tries to add more pods—reinforcing the failure while attempting to balance backlog.
 >
-> Recovery required aligning control speed with measurement and provisioning delay: increasing HPA evaluation interval to exceed metric delay, adding scale-down stabilization windows, and tying connection pool sizing to known downstream limits rather than unconstrained pod count.
-
-This scenario is hypothetical, but its ingredients—custom metrics, scrape delay, aggressive evaluation, connection pool limits, and node-level reactions—appear repeatedly in real post-mortems. The fix is usually not "remove autoscaling" but "slow the loop until the plant can keep up." Document your total delay in runbooks so on-call engineers do not tighten HPA intervals during an outage in the mistaken belief that faster reaction equals faster recovery.
+> The team switches to a backlog target per replica (`AverageValue`), caps scale-up and bounds the total database connections across all replicas. The same backlog now calls for roughly the same replica count on successive checks.
 
 ### 2.4 Measuring Total Loop Delay in Practice
 
-To measure total loop delay for an autoscaling path, walk the causal chain on paper and add conservative estimates. Start when user traffic increases. Add metric scrape interval, PromQL evaluation range, HPA sync period, scheduler queue time, image pull duration, init container time, readiness probe failure budget until Ready=True, and any application warmup before the new replica accepts production share. If that sum is five minutes, an HPA that evaluates every fifteen seconds will make many decisions before the first scale-up helps—each decision may add more replicas or trigger downstream saturation.
+Record timestamps for the traffic increase, first changed sample, scaling decision, scheduling, readiness, first served request and first measurement reflecting relief. Subtract the first timestamp from the last. Some steps overlap. A query range is a lookback window, so adding its full length can overstate the lag.
 
-The same exercise applies to human loops: page delivery latency, time to open dashboard, time to identify loop type, time to apply mitigation, time for mitigation to affect user-visible metrics. Organizational loops fail for the same mathematical reason as HPA oscillation: the controller reacts faster than the system can respond. Runbooks that say "scale up immediately" without noting startup delay can accidentally instruct engineers to reinforce oscillation during incidents.
+For a human response, trace the page, diagnosis, mitigation and change in user-visible errors. Compare those times before repeating a mitigation.
 
 ---
 
@@ -302,7 +300,7 @@ flowchart LR
     C --> D[Death Spiral\n+3000 retries\n100% failure]
 ```
 
-**Breaking the loop** requires treating retries as a scarce resource: exponential backoff so each retry waits longer and gives the dependency time to recover; jitter so retries desynchronize across clients; retry budgets limiting total retries per time window; and circuit breakers that stop calling a failing dependency after a threshold so the caller fails fast instead of amplifying load. Google SRE guidance and the broader microservices literature emphasize that retries multiply traffic—if ten clients each retry three times on timeout, you have up to forty attempts per original request under worst-case alignment.
+**Breaking the loop** starts with a retry budget. Ten clients sending one request each with up to three retries generate at most 40 attempts in total, four per original request. Exponential backoff grows the delay window, jitter spreads retries within it and a breaker can reject calls locally. Retry only when repeating the operation is safe.
 
 ### 3.2 The Thundering Herd
 
@@ -340,7 +338,7 @@ flowchart TD
     A[Normal: 10ms queries, 5/100 connections] --> B[Slowdown: 50ms queries, 25/100 connections]
     B --> C[Queueing: 500ms queries, 100/100 connections MAXED]
     C --> D[Timeouts and Retries]
-    D --> E[Death Spiral: 100+ concurrent slow queries, DB overwhelmed]
+    D --> E[All 100 connections busy, more requests waiting]
     E --> C
 ```
 
@@ -348,19 +346,18 @@ flowchart TD
 
 ### 3.4 The Eviction Cascade
 
-**Pattern:** Resource pressure causes evictions, evictions redistribute load onto remaining pods, which increases per-pod pressure and triggers more evictions. Kubernetes memory limits and OOM kills are balancing loops at the node level that can behave as reinforcing cascades at the workload level.
+**Pattern:** Node pressure can cause the kubelet to evict a Pod. Separately, a container exceeding its memory limit may suffer an out-of-memory (OOM) kill and restart within the same Pod. Either can leave fewer replicas serving traffic. This example assumes memory demand scales with load and traffic spreads evenly.
 
 ```mermaid
 flowchart TD
-    A[10 Pods: 470MB each of a 512MB limit, already 92 percent full] --> B[Memory leak pushes Pod 3 to the 512MB limit]
-    B --> C[Pod 3 OOMKilled and Evicted]
-    C --> D[9 surviving Pods absorb the evicted load: now about 522MB each, over the 512MB limit]
-    D --> E[Pod 2 crosses the limit and is OOMKilled]
-    E --> F[8 Pods: per-pod memory climbs further]
-    F --> G[Cascade accelerates until cluster collapse]
+    A[10 single-container Pods using 470 MB each] --> B[Node pressure evicts one Pod]
+    B --> C[9 ready Pods share the same traffic]
+    C --> D[Estimated demand per Pod rises to 522 MB]
+    D --> E[Above the 512 MB limit, OOM kills become possible]
+    E --> F[Fewer ready Pods can intensify overload]
 ```
 
-**Breaking the loop** uses PodDisruptionBudgets to limit concurrent evictions, realistic resource requests and limits with headroom, horizontal scaling before memory saturation rather than after, and memory leak detection with alerts before OOM. Eviction is a signal that the scheduler and kubelet are "helping"—but concentrating traffic on fewer pods can accelerate failure unless scale-out keeps pace.
+**Breaking the loop** requires spare capacity, realistic requests and limits, and shedding work while replicas recover. A PodDisruptionBudget can limit voluntary disruptions through the eviction API. It cannot prevent node-pressure eviction or OOM kills.
 
 ### 3.5 The Alert Storm
 
@@ -389,7 +386,7 @@ flowchart TD
     A[Year 1: Provisioned Just Enough] --> B[Month 6: Black Friday 10x traffic]
     B --> C[Result: Outage]
     C --> D[Year 2: Provision 20x normal]
-    D --> E[Utilization: 10%]
+    D --> E[Utilization at normal demand: 5%]
     E --> F[Month 6: Budget Cuts - Reduce spend by 50%]
     F --> G[Provisioning back to 10x]
     G --> H[Month 11: 12x traffic]
@@ -401,7 +398,7 @@ flowchart TD
 
 ### 3.7 Combining Patterns: The Perfect Storm
 
-Individual deadly loops are teachable in isolation; real outages combine them. A cache stampede increases database latency, which triggers retry storms, which exhausts connection pools, which causes health check failures, which prompts HPA or node autoscaler to add capacity that cannot obtain connections. Each pattern alone might be survivable; together they form a reinforcing **meta-loop** where each mitigation attempt (more pods, more retries, more alerts) feeds the next failure mode.
+A cache stampede increases database latency. Retries exhaust connections, and waiting work drives up backlog. An HPA targeting backlog may request more replicas, each with another pool of connections to the same overloaded database. This closes a reinforcing loop across the cache, retry policy and autoscaler.
 
 During incident response, prioritize **stopping amplification** before **restoring capacity**. Opening circuit breakers, enabling aggressive load shedding, and disabling nonessential retries often feel counterintuitive because they increase visible errors temporarily—but they break the meta-loop so balancing mechanisms can work again. Adding capacity into an active reinforcing loop frequently worsens outcomes because new replicas participate in the same retry and connection behavior as failing ones.
 
@@ -415,7 +412,7 @@ Platform teams often inherit loops from application defaults—generous retry co
 
 ### 4.1 Principles for Safe Feedback Loops
 
-**Principle 1: Match loop speed to delay.** If your system changes faster than your feedback loop can respond effectively, you will oscillate or overshoot. The loop evaluation period should generally exceed the dominant delay in the loop, or you must use heavy damping. For Kubernetes HPA, that means stabilization windows, scale policies with max step sizes, and metrics that reflect user-visible backlog rather than instantaneous CPU spikes alone.
+**Principle 1: Match loop speed to delay.** Limit the size of corrections while earlier actions take effect. This example assumes a Deployment named `my-app`, CPU requests for its containers and an available resource metrics API. Read it as a policy example. Stabilization looks at recent recommendations, while scaling policies limit changes over rolling periods.
 
 ```yaml
 # Kubernetes HPA with proper stabilization
@@ -439,13 +436,13 @@ spec:
         averageUtilization: 70
   behavior:
     scaleDown:
-      stabilizationWindowSeconds: 300  # Wait 5 min before scaling down
+      stabilizationWindowSeconds: 300  # Highest recommendation over 5 min
       policies:
       - type: Percent
-        value: 10                       # Remove max 10% of pods
+        value: 10                       # 10% of replicas, rounded up
         periodSeconds: 60               # Every minute
     scaleUp:
-      stabilizationWindowSeconds: 60    # Wait 1 min before scaling up more
+      stabilizationWindowSeconds: 60    # Lowest recommendation over 1 min
       policies:
       - type: Percent
         value: 100                      # Can double pods
@@ -456,9 +453,15 @@ spec:
       selectPolicy: Max                 # Use whichever allows more scaling
 ```
 
-**Principle 2: Add damping to prevent oscillation.** Damping slows down responses, trading speed for stability—like shock absorbers on a car. Instead of reacting to every metric sample, require sustained deviation, moving averages over multiple samples, and cooldown periods between scale actions.
+**Principle 2: Add damping to prevent oscillation.** Compare an immediate reaction to a controller that requires five consecutive high or low samples and observes a cooldown. For each Python example, save the block as `demo.py` in an empty folder and run `python3 demo.py` there. Each runs independently and uses only the standard library.
 
 ```python
+import time
+from functools import partial
+
+add_pods = partial(print, "add")
+remove_pods = partial(print, "remove")
+
 # Bad: React to every measurement
 def scale_pods(current_cpu):
     if current_cpu > 70:
@@ -470,37 +473,45 @@ def scale_pods(current_cpu):
 class DampedScaler:
     def __init__(self):
         self.measurements = []
-        self.last_scale_time = 0
+        self.last_scale_time = None
         self.cooldown = 300  # 5 minutes
 
     def scale_pods(self, current_cpu):
         self.measurements.append(current_cpu)
-
-        # Only consider last 5 minutes of data
-        self.measurements = self.measurements[-20:]
+        self.measurements = self.measurements[-5:]
+        now = time.monotonic()
 
         # Require cooldown period
-        if time.time() - self.last_scale_time < self.cooldown:
+        if self.last_scale_time is not None and now - self.last_scale_time < self.cooldown:
             return  # Too soon to act
-
-        avg_cpu = sum(self.measurements) / len(self.measurements)
 
         # Require sustained deviation (need a full 5-sample window first)
         if len(self.measurements) < 5:
             return  # Not enough history to confirm a sustained trend
         if all(m > 70 for m in self.measurements[-5:]):
             add_pods(2)  # Smaller increments
-            self.last_scale_time = time.time()
+            self.last_scale_time = now
         elif all(m < 50 for m in self.measurements[-5:]):
             remove_pods(1)  # Even smaller for scale-down
-            self.last_scale_time = time.time()
+            self.last_scale_time = now
+
+scaler = DampedScaler()
+for cpu in [85, 60, 85, 85, 85, 85, 85, 85]:
+    scale_pods(cpu)         # seven "add 5" decisions
+    scaler.scale_pods(cpu)  # one "add 2" decision
 ```
 
-**Principle 3: Break reinforcing loops with circuit breakers.** Do not let failure amplify failure. Insert breaks in the loop so callers fail fast and shed load instead of retrying into a dying dependency. Circuit breakers implement a state machine: closed (normal), open (reject calls), half-open (probe recovery).
+**Principle 3: Break reinforcing loops with circuit breakers.** A closed breaker passes calls through. Five consecutive failures open this breaker, which rejects calls until a half-open probe can test recovery. The fifth timeout still reaches the caller. Predict which call first skips the dependency. This single-threaded simulation advances a clock so you can see recovery without waiting.
 
 ```python
+import time
+
+class CircuitOpenError(Exception):
+    """The dependency was not called."""
+
 class CircuitBreaker:
-    def __init__(self, failure_threshold=5, recovery_timeout=30):
+    def __init__(self, failure_threshold=5, recovery_timeout=30, clock=time.monotonic):
+        self.clock = clock
         self.failures = 0
         self.threshold = failure_threshold
         self.timeout = recovery_timeout
@@ -509,54 +520,57 @@ class CircuitBreaker:
 
     def call(self, func, *args, **kwargs):
         if self.state == "OPEN":
-            if time.time() - self.opened_at > self.timeout:
+            if self.clock() - self.opened_at >= self.timeout:
                 self.state = "HALF_OPEN"
             else:
                 raise CircuitOpenError("Circuit breaker is open")
 
         try:
             result = func(*args, **kwargs)
-            if self.state == "HALF_OPEN":
-                self.state = "CLOSED"
-                self.failures = 0
+            self.state = "CLOSED"
+            self.failures = 0
             return result
-        except Exception as e:
+        except Exception:
             self.failures += 1
             if self.failures >= self.threshold:
                 self.state = "OPEN"
-                self.opened_at = time.time()
+                self.opened_at = self.clock()
             raise
 
-# Usage: Breaks the retry storm loop
-payment_breaker = CircuitBreaker(failure_threshold=5, recovery_timeout=30)
+def payment_status():
+    raise TimeoutError("service timeout")
 
-def call_payment_service(order):
-    # Route the call through the breaker rather than calling http_client directly
-    return payment_breaker.call(http_client.post, "/payments", order)
+now = 0
+breaker = CircuitBreaker(clock=lambda: now)
+for attempt in range(1, 7):
+    try:
+        breaker.call(payment_status)
+    except (TimeoutError, CircuitOpenError) as error:
+        print(attempt, error, breaker.state)
+now = 30
+print(breaker.call(lambda: "available"), breaker.state)  # available CLOSED
 ```
 
 **Principle 4: Add jitter to prevent synchronization.** Synchronized timers turn benign periodic work into thundering herds. Randomize cache TTLs, retry delays, and cron offsets so correlated clients desynchronize over time.
 
 ```python
-# Bad: All caches expire at exactly the same time
-cache.set(key, value, ttl=3600)  # All users hit this at 3600s
-
-# Good: Randomize to spread load
 import random
+import time
+
 jittered_ttl = 3600 + random.randint(-600, 600)  # 50-70 minutes
-cache.set(key, value, ttl=jittered_ttl)
+print("TTL for one key in seconds", jittered_ttl)
 
 # For retries: exponential backoff with jitter
 def retry_with_backoff(func, max_retries=5):
-    for attempt in range(max_retries):
+    for attempt in range(max_retries + 1):
         try:
             return func()
-        except RetryableError:
-            if attempt < max_retries - 1:
-                base_delay = (2 ** attempt)  # 1, 2, 4, 8, 16 seconds
-                jitter = random.uniform(0, base_delay * 0.5)
-                time.sleep(base_delay + jitter)
-    raise MaxRetriesExceeded()
+        except TimeoutError:
+            if attempt == max_retries:
+                raise
+            time.sleep(random.uniform(0, 2 ** attempt))
+
+print(retry_with_backoff(lambda: "read succeeded"))
 ```
 
 **Principle 5: Make loops observable.** If you cannot see loop behavior in metrics, you cannot tune it. Track retry rates, pool utilization, cache hit ratio, HPA desired versus ready replicas, circuit breaker state, and queue depth alongside user-facing latency and error rate. During incidents, plot these on the same timeline to see reinforcing loops accelerate.
@@ -594,9 +608,9 @@ When two loops interact—HPA plus retries plus connection pools—document the 
 
 ### 4.3 Decision Framework: Stabilize or Amplify?
 
-Use this framework when triaging live loop behavior or reviewing designs. **Step one—classify:** Is the dominant loop reinforcing or balancing? Count inversions or follow the trend: are errors/latency/queue depth accelerating (reinforcing) or returning toward target (balancing)? **Step two—measure delay:** What is total loop delay versus evaluation interval? If evaluation is faster than delay, expect overshoot even from well-intentioned automation. **Step three—choose intervention:** For reinforcing dominance, break the loop (circuit breaker, shed load, disable retries, add jitter) before adding capacity. For balancing oscillation, slow the controller (stabilization windows, larger evaluation period, smoothed metrics) before removing the balancer entirely.
+**Step one—classify:** Trace the full causal cycle and count inversions. A rising metric alone cannot tell you the polarity. **Step two—measure delay:** Check how many actions can accumulate before you observe their effect. **Step three—choose intervention:** Break amplification by shedding work, bounding retries or opening a breaker. For oscillation, try smaller steps or a stabilization window.
 
-**Step four—verify observability:** After mitigation, you should see the accelerating metric flatten within one to two loop delays. If it keeps accelerating, you have not broken the reinforcing path—you have only shifted load. **Step five—post-incident:** Update architecture docs with the loop diagram and the measured delays so the next reviewer inherits stock-and-flow context instead of folklore about "that one time we scaled to a hundred pods."
+**Step four—verify:** Compare backlog, arrivals, completions and user errors after mitigation. A backlog can still rise more slowly if arrivals exceed capacity. **Step five—post-incident:** Record which changes helped, the measured delays and the loop diagram.
 
 ---
 
@@ -618,9 +632,9 @@ Use this framework when triaging live loop behavior or reviewing designs. **Step
 |---------|-------------------|----------|
 | Retries without backoff | Creates reinforcing loop that amplifies failures | Exponential backoff with jitter |
 | Tight autoscaler settings | Oscillation wastes resources and can crash systems | Stabilization windows, gradual changes |
-| Identical cache TTLs | Thundering herd on expiration | Jitter all TTLs by ±10-20% |
-| No circuit breakers | Failures cascade until total outage | Add breakers at every service boundary |
-| Ignoring metric delay | Autoscaler reacts to stale data, overshoots | Evaluation interval > metric delay |
+| Batch expiration | Many keys expire together | Jitter TTLs within freshness limits and coalesce concurrent reads of a hot key |
+| Repeated calls to a failing service | Retries can prolong overload | Bound attempts and open a breaker during sustained failure |
+| Ignoring metric delay | Autoscaler can overshoot | Limit steps and account for pending capacity |
 | Alert on every metric | Alert fatigue, real issues missed | Alert on user-facing symptoms only |
 | Scaling on connection count | Each new pod adds connections, triggers more scaling | Scale on latency or queue depth instead |
 
@@ -639,21 +653,21 @@ Use this framework when triaging live loop behavior or reviewing designs. **Step
    <details>
    <summary>Question</summary>
 
-   This oscillation is caused by a **balancing loop with a severe delay mismatch**. The HPA sees high CPU and adds pods to counteract the load, but pods take four minutes to start, so CPU remains high at each 15-second evaluation and the HPA keeps adding pods. When pods finally become ready, CPU drops sharply and triggers aggressive scale-down. The corrective action takes longer to affect the measured metric than the controller's evaluation interval, producing classic overshoot oscillation. Fix by aligning evaluation and stabilization with startup delay, limiting scale steps, or using a signal that reflects ready capacity.
+   **Delayed balancing feedback** is one hypothesis. The four-minute startup leaves a long gap between desired and ready capacity, but CPU HPA dampens scale-up for unready pods and defaults to five minutes of downscale stabilization. Compare timestamps for readiness, recommendations and actual scaling events. Check for custom policies, changing demand or another controller before blaming the sync period. Test faster startup and smaller scale steps.
    </details>
 
 3. **Scenario: You launch a new popular mobile game. At exactly midnight, the daily quests reset for all players. Every player's app simultaneously requests the new quests from the backend. The backend checks a Redis cache, but the quest data for the new day has not been cached yet. The backend then queries the database. Within seconds, the database is overwhelmed. What pattern is this, and how does it create a reinforcing loop?**
    <details>
    <summary>Question</summary>
 
-   This is the **thundering herd** pattern, which creates a destructive reinforcing loop. Simultaneous cache misses cause a massive spike in database queries that overwhelms the backend. The database slows down, queries time out before populating the cache, and subsequent requests also miss and hit the database directly. The cache stays empty or cold while load remains high, so the herd self-sustains until you add jitter, warming, request coalescing, or stale-while-revalidate semantics to break synchronization.
+   This is a **thundering herd**. A synchronized burst becomes a reinforcing loop if database overload causes refreshes to time out, leaving the cache empty for the next arrivals. Check for repeated misses and failed refreshes before concluding the burst has become self-sustaining.
    </details>
 
-4. **Scenario: To fix the daily quest crash from the previous scenario, you decide to cache the daily quests for 24 hours. However, you notice that exactly 24 hours later, the database crashes again. Your senior engineer suggests adding "jitter" to the cache TTL. Why is jitter the correct solution here?**
+4. **Scenario: All players read one shared daily quest key at midnight. Would jittering its 24-hour TTL protect the database? When would jitter help?**
    <details>
    <summary>Question</summary>
 
-   Jitter breaks synchronization of the thundering herd. If all cache entries expire at exactly 24 hours, they expire together the next day and recreate the simultaneous miss wave. Adding random jitter (for example, plus or minus tens of minutes) spreads expirations over a time window, converting an instantaneous spike into a manageable stream of refreshes the database can handle while keeping cache effectiveness high.
+   One shared key still expires at one instant. Precompute the next day's quests under a date-specific key and coalesce concurrent misses into one refresh. Independent TTL jitter helps spread refreshes across many keys populated together, provided their freshness deadlines allow it.
    </details>
 
 5. **Scenario: During an incident, you disable retries entirely on the API gateway to stop load amplification. Error rates at the gateway drop, but checkout success rate for end users falls sharply because transient blips that retries used to mask now surface as hard failures. What balancing loop did you weaken, and what should you do instead?**
@@ -670,7 +684,7 @@ Use this framework when triaging live loop behavior or reviewing designs. **Step
    This is a **reinforcing loop in the human attention subsystem**: incidents and noisy monitoring increase alert volume, which reduces attention and increases missed incidents, which leads to adding more alerts after post-mortems. Fixes include alerting on SLO burn and user-visible symptoms only, and instituting regular alert review with deletion of non-actionable rules plus tracking alert-to-incident ratio so noise is visible to leadership before muting becomes culture.
    </details>
 
-7. **Scenario: During architecture review you apply the polarity test to classify a loop: load increases, latency increases, retries increase, load increases further—zero inversions around the cycle. A memory leak then causes OOMKill evictions that concentrate traffic on surviving pods. Name both loop types involved and explain which classification step you used.**
+7. **Scenario: During architecture review you apply the polarity test to classify a loop: load increases, latency increases, retries increase, load increases further—zero inversions around the cycle. Node pressure then causes evictions. Traffic shifts to fewer pods, increasing memory pressure and causing further evictions. Name both loop types involved and explain which classification step you used.**
    <details>
    <summary>Question</summary>
 
@@ -688,7 +702,7 @@ Use this framework when triaging live loop behavior or reviewing designs. **Step
 
 ## Hands-On Exercise
 
-**Task:** Analyze feedback loops in a production architecture. **Scenario:** You are reviewing the API service architecture shown below, which includes an HPA-managed API tier, a Redis cache with fixed TTL, fixed-interval retries, and a PostgreSQL pool with no circuit breaker. Your goal is to map loops, find dangerous combinations, and propose concrete configuration fixes.
+**Task:** Analyze feedback loops in a production architecture. **Scenario:** You are reviewing the API service architecture shown below, which includes an HPA-managed API tier, a Redis cache with fixed TTL, fixed-interval retries, and a PostgreSQL pool with no circuit breaker. Your goal is to map loops, find dangerous combinations, and propose concrete configuration fixes. Assume the limiter lowers its cap as the queue grows, clients also retry HTTP 429 responses after one second, cache entries are populated together, and CPU scaling checks run every 15 seconds. Pods take at least a minute to start.
 
 ```mermaid
 flowchart LR
@@ -716,7 +730,7 @@ Work through three phases in order. First, spend roughly twenty minutes listing 
    - Path: Cache expires → All miss → DB overload → Timeouts → Cache not populated → More misses
    - Delay: Exactly 1 hour (synchronized)
    - Trigger: Any heavily-cached key expiring
-   - Problem: No jitter means synchronized expiration
+   - Problem: A batch of keys expires together
 
 3. **Connection Pool Exhaustion**
    - Path: Slow query → Connections held → Pool fills → Requests wait → Timeouts → Retries → More connections needed
@@ -735,10 +749,10 @@ Work through three phases in order. First, spend roughly twenty minutes listing 
 1. **HPA CPU Scaling**
    - Path: High CPU → Add pods → Lower CPU per pod
    - Delay: 15s evaluation + pod startup (60s+)
-   - Problem: Cooldown too short (30s), may oscillate
+   - Problem: Check whether scaling decisions account for pending capacity
 
 2. **Rate Limiting**
-   - Path: Too many requests → Reject some → Manageable load
+   - Path: Queue grows → Lower admission cap → Fewer arrivals → Queue drains
    - Delay: Immediate
    - Problem: Works for server, but combined with retries is reinforcing for client
 
@@ -750,11 +764,11 @@ Work through three phases in order. First, spend roughly twenty minutes listing 
 2. HPA oscillation + Retry storm:
    - CPU high → Scale up → New pods retry → More load → CPU still high → Scale up more → Overshoot
 
-**Fixes**:
+**Illustrative policies** (design notes in YAML, not a deployable manifest).
 
 ```yaml
 # 1. Add jitter to cache TTL
-cache.set(key, value, ttl=3600 + random(-600, 600))
+cache: {ttl_seconds: 3600, jitter_seconds: 600}
 
 # 2. Exponential backoff with jitter for retries
 retry_policy:
@@ -799,6 +813,8 @@ You have succeeded when you can demonstrate all of the following:
 
 ## Sources
 
+- [Python monotonic clock](https://docs.python.org/3/library/time.html#time.monotonic)
+- Kubernetes [node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) and [node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
 - [Thinking in Systems: A Primer (Donella Meadows)](https://www.chelseagreen.com/product/thinking-in-systems/) — Primary reference for reinforcing and balancing loops, delays, and system behavior.
 - [Site Reliability Engineering (Google SRE Book)](https://sre.google/sre-book/table-of-contents/) — Cascading failures, overload control, and retry discipline in large-scale production systems.
 - [Site Reliability Workbook — Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) — Actionable alerting guidance to avoid alert-storm reinforcing loops in on-call workflows.
@@ -807,7 +823,7 @@ You have succeeded when you can demonstrate all of the following:
 - [Release It! Design and Deploy Production-Ready Software (Michael Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) — Stability patterns including circuit breakers, bulkheads, and timeouts as loop breakers.
 - [Feedback Control for Computer Systems (Philipp K. Janert, O'Reilly)](https://www.oreilly.com/library/view/feedback-control-for/9781449362638/) — Control-theory framing for tuning software feedback mechanisms.
 - [How Complex Systems Fail (Richard Cook, PDF)](https://www.adaptivecapacitylabs.com/HowComplexSystemsFail.pdf) — Foundational essay on failure dynamics in complex operational systems.
-- [SEC Concept Release on Equity Market Structure (2010)](https://www.sec.gov/rules-regulations/2010/02/concept-release-equity-market-structure) — Regulatory review of automated and high-frequency trading and the feedback effects of automated market-making.
+- [CFTC and SEC staff findings on the May 6, 2010 market events](https://www.sec.gov/files/marketevents-report.pdf) — Trading activity and liquidity during the Flash Crash.
 - [AWS Architecture Blog — Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) — Canonical practical guidance on desynchronizing retries to prevent thundering herds and retry storms.
 - [Prometheus scrape configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#scrape_config) — Metric collection intervals as a component of total feedback loop delay in autoscaling paths.
 
