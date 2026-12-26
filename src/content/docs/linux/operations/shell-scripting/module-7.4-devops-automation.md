@@ -284,7 +284,7 @@ check_service() {
     # Has endpoints?
     local endpoints
     endpoints=$(kubectl get endpointslices -n "$namespace" -l "kubernetes.io/service-name=$service" -o json |
-        jq -r '.items[].endpoints[] | select(.conditions.ready != false) | .addresses[]')
+        jq -r '.items[] | (.endpoints // [])[] | select(.conditions.ready != false) | .addresses[]')
 
     if [[ -z "$endpoints" ]]; then
         echo "ERROR: No endpoints for service"
@@ -295,8 +295,9 @@ check_service() {
     echo "Endpoints: $endpoints"
 
     # Print connection details
-    local cluster_ip=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.clusterIP}')
-    local port=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.ports[0].port}')
+    local cluster_ip port
+    cluster_ip=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.clusterIP}')
+    port=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.ports[0].port}')
 
     echo "ClusterIP: $cluster_ip:$port"
     echo "Service appears healthy"

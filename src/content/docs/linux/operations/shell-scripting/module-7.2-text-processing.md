@@ -110,7 +110,7 @@ grep -F "kube-system" /etc/kubernetes/manifests/*.yaml
 For large patterns, `-P` enables PCRE, but you should treat it like a specialist mode: it supports more advanced constructs but can make pattern behavior less predictable across environments and more expensive with catastrophic backtracking on long lines.
 
 ```bash
-grep -P "(?<!-)retry\s+count=[0-9]+" events.log
+grep -P '(?<!-)retry\s+count=[0-9]+' events.log
 
 grep -P "[0-9]{4}-[0-9]{2}-[0-9]{2}" events.log
 ```
