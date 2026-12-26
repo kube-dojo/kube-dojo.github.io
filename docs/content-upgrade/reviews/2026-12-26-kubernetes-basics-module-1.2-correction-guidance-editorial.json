@@ -1,0 +1,42 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:d4485b87a6ccbedf87ca84f8a2fd69289a9df792dce70b8c675ea306dc1a7204",
+  "reviewer": {
+    "identity": "cto-debtlessonfix-ed2",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-26-kubernetes-basics-module-1.2-correction-editorial-1.md (claude-opus-5-6, commit c1ddb6d38d3ec33d04d4dbea47b69c1ff85f5c68, dispatch nonce 428644dafbc141a4bb67249a6b18a5d9, reply sha256:7e8e8abc684852a2d6816e8d3cdd8fd883ec4cb7341d13a85eb8891bfedc865d)"
+  },
+  "approved_claim_ids": [
+    "KB12-009",
+    "KB12-012",
+    "KB12-021",
+    "KB12-022",
+    "KB12-023",
+    "KB12-024",
+    "KB12-032",
+    "KB12-036",
+    "KB12-039",
+    "KB12-040",
+    "KB12-041",
+    "KB12-042",
+    "KB12-043",
+    "KB12-044",
+    "KB12-046",
+    "KB12-047",
+    "KB12-048",
+    "KB12-050",
+    "KB12-051",
+    "KB12-053",
+    "KB12-055",
+    "KB12-061",
+    "KB12-063",
+    "KB12-067",
+    "KB12-069",
+    "KB12-074",
+    "KB12-079",
+    "KB12-084",
+    "KB12-086",
+    "KB12-095",
+    "KB12-102"
+  ]
+}
