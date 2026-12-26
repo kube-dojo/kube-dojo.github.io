@@ -254,7 +254,13 @@ In Kubernetes, divide and conquer usually means moving across layers deliberatel
 
 ```bash
 # Recent system changes
-if [ -r /var/log/dpkg.log ]; then tail -20 /var/log/dpkg.log; else rpm -qa --last | head -20; fi
+if [ -r /var/log/dpkg.log ]; then
+  tail -20 /var/log/dpkg.log
+elif command -v rpm >/dev/null; then
+  rpm -qa --last | head -20
+else
+  echo "Package installation history unavailable"
+fi
 ls -lt /etc/*.conf | head -10                # Config changes
 journalctl --since "1 hour ago" | tail -100  # Recent logs
 if command -v last >/dev/null; then last -10; fi   # Recent logins
