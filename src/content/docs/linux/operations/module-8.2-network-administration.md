@@ -44,6 +44,8 @@ This module teaches that chain. You will configure interfaces with NetworkManage
 
 ## Persistent Interface Configuration with NetworkManager
 
+The `nmcli` examples require a practice VM where NetworkManager manages the target interface. Ubuntu Server often uses Netplan with `systemd-networkd`. Check with `nmcli device status` if NetworkManager is installed. If the interface is unmanaged, use a NetworkManager VM for these exercises and leave the remote management interface with its current renderer.
+
 Network administration starts with one important distinction: `ip` shows and changes kernel state, while NetworkManager stores intent and replays it when devices appear, services restart, or the machine boots. If you only run `ip addr add` during an incident, you can make a broken host reachable for the moment, but the repair vanishes later. If you change the NetworkManager connection profile with `nmcli`, the operating system has a durable description of the address, gateway, DNS servers, route metrics, and device relationship that should exist every time the interface comes up.
 
 That distinction matters because Linux networking has several layers that can each look partially healthy. A device can be physically connected, have a carrier, and still lack an address. It can have an address and still lack a default route. It can reach an external IP address and still fail every name lookup because DNS points at the wrong resolver. Treat a connection profile like a signed maintenance plan: it should say what the host is supposed to be, not just what happens to be true this minute.
@@ -168,7 +170,7 @@ sudo nmcli connection add type bond \
   ifname bond0 \
   bond.options "mode=active-backup,miimon=100"
 
-# Add slave interfaces to the bond
+# Add port interfaces to the bond
 sudo nmcli connection add type ethernet \
   con-name bond0-slave1 \
   ifname eth1 \
@@ -186,8 +188,10 @@ sudo nmcli connection modify bond0 \
   ipv4.dns "8.8.8.8 8.8.4.4" \
   ipv4.method manual
 
-# Bring up the bond
+# Bring up the bond and its ports
 sudo nmcli connection up bond0
+sudo nmcli connection up bond0-slave1
+sudo nmcli connection up bond0-slave2
 
 # Verify
 cat /proc/net/bonding/bond0
@@ -343,6 +347,8 @@ In a production incident, clocks and DNS are often the first systems accused and
 
 ## Firewalls, nftables, NAT, and SSH Hardening
 
+Use the console of a fresh practice VM for the firewalld commands. Starting firewalld on a VM that already runs Docker containers can disrupt their network connections.
+
 Packet filtering is where Linux administrators move from making a host reachable to deciding who is allowed to reach it. Raw iptables and nftables can express almost anything, but production operations usually need safety, readability, and a rollback path as much as raw power. firewalld provides zones, services, runtime changes, permanent changes, and rich rules on top of the kernel packet filtering backend, which lets you test access before committing it across reloads and reboots.
 
 The key mental model is that firewalld has two states. Runtime state is what the kernel is enforcing right now. Permanent state is what firewalld will load later. This split is a safety feature when you are working over SSH: add a runtime rule, test access from another session, then persist only the configuration that worked. It is also a common source of confusion, because `--permanent` does not mean "effective immediately."
@@ -426,10 +432,10 @@ sudo firewall-cmd --add-port=3000-3100/tcp --permanent
 sudo firewall-cmd --reload
 ```
 
-Rich rules are useful when a service-level rule is too broad. You might allow SSH from a management subnet, drop a noisy source, or rate-limit repeated attempts without hand-writing a full nftables ruleset. Keep rich rules targeted and documented because they are easier to overlook than service lists. If a host has many rich rules, that is a signal to review whether the policy belongs in a shared firewall layer instead of being spread across individual machines.
+Rich rules can allow SSH from a management subnet or rate-limit connections. Test those as separate alternatives on the practice console. A zone that already allows the SSH service broadly will still accept connections that miss these narrower allow rules.
 
 ```bash
-# Allow SSH only from specific subnet
+# Allow SSH from a specific subnet
 sudo firewall-cmd --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="ssh" accept' --permanent
 
 # Block a specific IP
@@ -482,33 +488,29 @@ sudo nft list ruleset
 # List tables
 sudo nft list tables
 
-# Create a simple firewall from scratch
-sudo nft add table inet filter
-sudo nft add chain inet filter input '{ type filter hook input priority 0; policy drop; }'
-sudo nft add chain inet filter forward '{ type filter hook forward priority 0; policy drop; }'
-sudo nft add chain inet filter output '{ type filter hook output priority 0; policy accept; }'
-
-# Allow established connections
-sudo nft add rule inet filter input ct state established,related accept
-
-# Allow loopback
-sudo nft add rule inet filter input iifname "lo" accept
-
-# Allow SSH
-sudo nft add rule inet filter input tcp dport 22 accept
-
-# Allow ICMP (ping)
-sudo nft add rule inet filter input ip protocol icmp accept
-
-# View rules
-sudo nft list chain inet filter input
-
-# Save rules persistently
-sudo nft list ruleset | sudo tee /etc/nftables.conf
-sudo systemctl enable nftables
+# Load the whole example together in a fresh network namespace.
+sudo unshare --net bash -eu <<'DEMO'
+nft -f - <<'RULESET'
+table inet lesson_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        ct state established,related accept
+        iifname "lo" accept
+        tcp dport 22 accept
+        ip protocol icmp accept
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+}
+RULESET
+nft list table inet lesson_filter
+DEMO
 ```
 
 On an LFCS-style Ubuntu system, you may reach for `ufw` or firewalld first, but nftables literacy keeps you from treating the backend as magic. If `firewall-cmd --list-all` looks correct but traffic still behaves strangely, `sudo nft list ruleset` can reveal lower-level rules, generated chains, or another service that installed policy outside the interface you expected. Read it as evidence, not as a reason to mix unmanaged manual rules into a firewalld host casually.
+
+The demo namespace disappears when the block ends. Load a real ruleset as a batch so that a default drop policy and its allow rules take effect together. Use a console and verify a fresh remote connection before making the policy persistent.
 
 NAT, or Network Address Translation, lets private machines reach outside networks through a gateway. Masquerading is the common dynamic form where outbound packets have their source address rewritten to the gateway address, and connection tracking remembers how replies should be mapped back. This is useful for labs, small office gateways, and internal networks that should not expose every host directly to the internet.
 
@@ -545,10 +547,10 @@ sudo firewall-cmd --zone=external --change-interface=eth0 --permanent
 sudo firewall-cmd --zone=internal --change-interface=eth1 --permanent
 
 # Allow inter-zone forwarding (internal → external) via a firewalld policy
-sudo firewall-cmd --permanent --new-policy nat-internal-to-external
-sudo firewall-cmd --permanent --policy nat-internal-to-external --add-ingress-zone internal
-sudo firewall-cmd --permanent --policy nat-internal-to-external --add-egress-zone external
-sudo firewall-cmd --permanent --policy nat-internal-to-external --set-target ACCEPT
+sudo firewall-cmd --permanent --new-policy nat-int-to-ext
+sudo firewall-cmd --permanent --policy nat-int-to-ext --add-ingress-zone internal
+sudo firewall-cmd --permanent --policy nat-int-to-ext --add-egress-zone external
+sudo firewall-cmd --permanent --policy nat-int-to-ext --set-target ACCEPT
 
 sudo firewall-cmd --reload
 
@@ -605,9 +607,9 @@ Port 2222
 # Disable empty passwords
 PermitEmptyPasswords no
 
-# Set idle timeout (disconnect after 5 minutes of inactivity)
+# Disconnect an unresponsive client after unanswered probes.
 ClientAliveInterval 300
-ClientAliveCountMax 0
+ClientAliveCountMax 2
 
 # Limit authentication attempts
 MaxAuthTries 3
@@ -626,7 +628,9 @@ sudo sshd -t
 
 # Restart SSH
 # Ubuntu/Debian:
+sudo systemctl daemon-reload
 sudo systemctl restart ssh
+# If the host uses socket activation, restart ssh.socket to apply a new port.
 # RHEL/CentOS:
 # sudo systemctl restart sshd
 
@@ -942,6 +946,8 @@ If `chronyc tracking` cannot reach a source, check DNS and firewall egress befor
 </details>
 
 ### Task 4: Configure a Static IP with nmcli
+
+Do this task on the NetworkManager practice VM described above. On a Netplan host using `systemd-networkd`, a profile created by `nmcli` does not manage that interface.
 
 This task creates a profile rather than applying a temporary address. If this is your only remote path into the VM, do not activate the new profile until you have console access or a rollback plan, because changing the active address can disconnect your session.
 

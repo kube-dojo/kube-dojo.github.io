@@ -86,10 +86,10 @@ lsblk
 # sdb                     8:16   0   20G  0 disk
 
 # Detailed partition info
-fdisk -l /dev/sda
+sudo fdisk -l
 
 # Show partition table type
-blkid
+sudo blkid
 ```
 
 `lsblk` is usually your first view because it connects devices, partitions, LVM mappings, sizes, and mount points in one tree. `fdisk -l` is better when you need partition table detail, while `blkid` confirms whether a filesystem or swap signature already exists. That distinction matters because formatting the wrong device destroys data, and many storage incidents begin when an operator treats "unmounted" as if it meant "unused."
@@ -115,11 +115,9 @@ sudo partprobe /dev/sdb
 Partitioning tools edit metadata that tells the kernel where usable regions begin and end. The `w` command in `fdisk` is the point of no return, so print the table before writing and confirm you are targeting the new disk rather than the boot disk. `partprobe` asks the kernel to reread partition metadata, which is useful after changing a disk on a running system, but it is not a magic override if mounted filesystems or busy devices prevent a clean reread.
 
 ```bash
-# Create ext4 filesystem
-sudo mkfs.ext4 /dev/sdb1
-
-# Create XFS filesystem
-sudo mkfs.xfs /dev/sdb1
+# Choose one filesystem for this empty lab partition.
+# For XFS instead of ext4, use a partition at least 300 MB:
+# sudo mkfs.xfs /dev/sdb1
 
 # Create ext4 with specific options
 sudo mkfs.ext4 -L "data_vol" -m 1 /dev/sdb1
@@ -127,7 +125,7 @@ sudo mkfs.ext4 -L "data_vol" -m 1 /dev/sdb1
 # -m 1: reserve only 1% for root (default is 5%)
 
 # Check filesystem type
-blkid /dev/sdb1
+sudo blkid /dev/sdb1
 # /dev/sdb1: UUID="a1b2c3..." TYPE="ext4" LABEL="data_vol"
 ```
 
@@ -170,27 +168,26 @@ graph TD
 The key insight is that the filesystem does not need to know which physical disk provided the extents. That separation is powerful, but it also creates a responsibility to inspect every layer before changing anything. On a busy server, verify the physical volume, volume group, logical volume, filesystem type, mount point, and backup posture before resizing, because a correct command against the wrong LV is still an outage.
 
 ```bash
-# Mark a partition (or whole disk) as an LVM physical volume
-sudo pvcreate /dev/sdb1
-# Physical volume "/dev/sdb1" successfully created.
+# Use a separate, empty lab partition for LVM.
+sudo pvcreate /dev/sdd1
+# Physical volume "/dev/sdd1" successfully created.
 
-# You can also use whole disks (no partition needed)
-sudo pvcreate /dev/sdc
+# A whole disk is also valid. The next example uses a partition.
 
 # List physical volumes
 sudo pvs
 # PV         VG    Fmt  Attr PSize  PFree
-# /dev/sdb1        lvm2 ---  20.00g 20.00g
+# /dev/sdd1        lvm2 ---  20.00g 20.00g
 
 # Detailed info
-sudo pvdisplay /dev/sdb1
+sudo pvdisplay /dev/sdd1
 ```
 
 Using a whole disk as a physical volume is common in controlled environments, while creating a partition first can make ownership clearer to tools and humans that expect partition tables. Either way, `pvcreate` writes an LVM label, so it must only be used on devices that you have positively identified as empty or intentionally repurposed. When in doubt, compare `lsblk -f`, `blkid`, and any cloud or hypervisor attachment data before initializing the device.
 
 ```bash
 # Create a volume group from one or more PVs
-sudo vgcreate vg_storage /dev/sdb1
+sudo vgcreate vg_storage /dev/sdd1
 # Volume group "vg_storage" successfully created
 
 # Add another PV to an existing VG
@@ -257,11 +254,12 @@ sudo lvextend -L +5G /dev/vg_storage/lv_data
 # For ext4:
 sudo resize2fs /dev/vg_storage/lv_data
 
-# For XFS:
-sudo xfs_growfs /data  # Note: XFS uses mount point, not device
+# Leave room for both volumes on the example volume group.
+sudo lvextend -L +4G /dev/vg_storage/lv_logs
+sudo xfs_growfs /var/log/app
 
-# Or do both in one command (ext4 and XFS)
-sudo lvextend -L +5G -r /dev/vg_storage/lv_data
+# For a future resize, -r combines the two steps:
+# sudo lvextend -L +5G -r /dev/vg_storage/lv_data
 # The -r flag automatically resizes the filesystem
 
 # Extend to use ALL remaining free space
@@ -315,7 +313,7 @@ Mount options express policy. `noatime` reduces metadata writes for read-heavy w
 
 ```bash
 # Find the UUID of a device
-blkid /dev/vg_storage/lv_data
+sudo blkid /dev/vg_storage/lv_data
 # /dev/vg_storage/lv_data: UUID="a1b2c3d4-..." TYPE="ext4"
 
 # Edit fstab
@@ -450,10 +448,14 @@ sudo swapon --show
 # /dev/sdb2 partition   2G   0B   -2
 
 # Add to fstab
-echo "UUID=$(blkid -s UUID -o value /dev/sdb2)  none  swap  sw  0  0" | sudo tee -a /etc/fstab
+if uuid=$(sudo blkid -s UUID -o value /dev/sdb2) && [ -n "$uuid" ]; then
+    printf 'UUID=%s  none  swap  sw,nofail,x-systemd.device-timeout=5s  0  0\n' "$uuid" | sudo tee -a /etc/fstab
+else
+    printf '%s\n' 'No swap UUID found. Check the device before editing fstab.' >&2
+fi
 ```
 
-Swap partitions are simple and durable, but they consume fixed disk layout. Swap files are easier to add later and are common on cloud instances or lab systems. Both need correct permissions and a persistent fstab entry if the swap should survive a reboot.
+Swap partitions are simple and durable, but they consume fixed disk layout. Swap files are easier to add later and are common on cloud instances or lab systems. Both need correct permissions and a persistent fstab entry if the swap should survive a reboot. If this optional device is missing at startup, `nofail` lets boot continue and the device timeout limits the wait to five seconds.
 
 ```bash
 # Create a 2GB swap file
@@ -551,7 +553,11 @@ sudo mkdir -p /mnt/raid
 sudo mount /dev/md0 /mnt/raid
 
 # Add to fstab for persistent mount
-echo "UUID=$(blkid -s UUID -o value /dev/md0)  /mnt/raid  ext4  defaults  0  2" | sudo tee -a /etc/fstab
+if uuid=$(sudo blkid -s UUID -o value /dev/md0) && [ -n "$uuid" ]; then
+    printf 'UUID=%s  /mnt/raid  ext4  defaults,nofail  0  2\n' "$uuid" | sudo tee -a /etc/fstab
+else
+    printf '%s\n' 'No RAID filesystem UUID found. Check the device before editing fstab.' >&2
+fi
 ```
 
 Monitoring RAID should be routine rather than reserved for emergencies. `/proc/mdstat` gives a compact view of array health, and `mdadm --detail` provides enough detail to identify degraded members, rebuild status, and active devices. Email monitoring is old-fashioned but still useful when paired with modern alerting, because a silent degraded mirror is one disk failure away from data loss.
@@ -914,8 +920,9 @@ sudo mount /dev/vg_appdata/lv_appdata /appdata
 ```
 
 ```bash
-UUID=$(sudo blkid -s UUID -o value /dev/vg_appdata/lv_appdata)
-echo "UUID=$UUID  /appdata  ext4  defaults  0  2" | sudo tee -a /etc/fstab
+if uuid=$(sudo blkid -s UUID -o value /dev/vg_appdata/lv_appdata) && [ -n "$uuid" ]; then
+    printf 'UUID=%s  /appdata  ext4  defaults,nofail  0  2\n' "$uuid" | sudo tee -a /etc/fstab
+fi
 ```
 
 </details>
@@ -995,7 +1002,7 @@ All tasks except the last one are host-only: a learner on the Killercoda `linux-
 
 - [ ] Create the initial LVM stack on `$LOOP1`, format it with ext4, mount it at `/mnt/exercise`, and verify the mount with `df -h` and `findmnt`. *(Host-only)*
 - [ ] Write test data to the mounted filesystem, record a checksum, extend the volume group with `$LOOP2`, grow the logical volume with `lvextend -r`, and verify the checksum still matches. *(Host-only)*
-- [ ] Configure a UUID-based `/etc/fstab` entry for `/mnt/exercise`, unmount the filesystem, run `sudo mount -a`, and confirm the persistent mount works. *(Host-only)*
+- [ ] Configure a UUID-based `/etc/fstab` entry for `/mnt/exercise`, unmount it, then use `sudo mount /mnt/exercise` and `findmnt` to verify the entry. *(Host-only)*
 - [ ] Diagnose the stack with `pvs`, `vgs`, `lvs`, `lsblk -f`, and `df -i`, then explain which command answers each storage-layer question. *(Host-only)*
 - [ ] Clean up the mount, LVM objects, loop devices, temporary disk images, and the fstab line you added. *(Host-only)*
 - [ ] *(Cluster path — optional)* Inspect node storage with `alias k=kubectl`, `k get storageclass`, `k get pv,pvc -A`, and `kubectl describe node`. Needs `kubectl` on a running cluster; on the host-only path, read the Kubernetes 1.35+ Node Storage Strategy section as a worked example instead.
@@ -1045,19 +1052,19 @@ The second task is the production skill in miniature. You are not moving the app
 ### Task 3: Add persistent fstab entry
 
 ```bash
-# Get UUID
-blkid /dev/vg_practice/lv_exercise
-
-# Add to fstab (use the UUID from above)
-echo "UUID=$(blkid -s UUID -o value /dev/vg_practice/lv_exercise)  /mnt/exercise  ext4  defaults  0  2" | sudo tee -a /etc/fstab
-
-# Test
-sudo umount /mnt/exercise
-sudo mount -a
-df -h /mnt/exercise
+# Add the lab mount once and test that exact mount.
+if uuid=$(sudo blkid -s UUID -o value /dev/vg_practice/lv_exercise) && [ -n "$uuid" ]; then
+    printf 'UUID=%s  /mnt/exercise  ext4  defaults,nofail  0  2\n' "$uuid" | sudo tee -a /etc/fstab &&
+      sudo systemctl daemon-reload &&
+      sudo umount /mnt/exercise &&
+      sudo mount /mnt/exercise &&
+      findmnt --mountpoint /mnt/exercise
+else
+    printf '%s\n' 'No filesystem UUID found. Check Task 1 before editing fstab.' >&2
+fi
 ```
 
-The third task closes the boot-safety loop. A manual mount proves only that the command worked once; an fstab entry tested with `mount -a` proves that the host can reproduce the mount declaration. In a real change, this is where you would also check service dependencies and decide whether the mount should be required for boot.
+`nofail` lets the VM boot if the practice disk is absent. `findmnt --mountpoint /mnt/exercise` must show the expected device after mounting from fstab. If you retry the task, edit the existing entry instead of appending a second one.
 
 ### Diagnostic Triage Challenge (Frozen Incident Cards)
 
@@ -1104,13 +1111,13 @@ Failure layer: fstab boot policy, not the web content. Next action: add `nofail,
 - [ ] Volume group created and extended with `vgcreate`/`vgextend`
 - [ ] Logical volume created and extended with `lvcreate`/`lvextend`
 - [ ] Filesystem created, mounted, and data survived extension
-- [ ] Persistent mount in `/etc/fstab` tested with `mount -a`
+- [ ] Persistent mount in `/etc/fstab` tested by mounting `/mnt/exercise` and checking it with `findmnt`
 
 ### Solutions
 
 <details><summary>Show the expected verification flow</summary>
 
-Run `lsblk -f` after Task 1 and confirm that `/dev/vg_practice/lv_exercise` has an ext4 filesystem mounted at `/mnt/exercise`. Run `pvs`, `vgs`, and `lvs` after Task 2 and confirm that both loop devices are physical volumes, the volume group consumed the second device, and the logical volume grew. Run `findmnt /mnt/exercise` after Task 3 and confirm the source is the LVM device or its UUID-backed mapping, not a plain directory on the root filesystem. If `mount -a` reports an error, fix `/etc/fstab` before cleanup or reboot.
+Run `lsblk -f` after Task 1 and confirm that `/dev/vg_practice/lv_exercise` has an ext4 filesystem mounted at `/mnt/exercise`. Run `pvs`, `vgs`, and `lvs` after Task 2 and confirm that both loop devices are physical volumes, the volume group consumed the second device, and the logical volume grew. Run `findmnt /mnt/exercise` after Task 3 and confirm the source is the LVM device or its UUID-backed mapping, not a plain directory on the root filesystem. If `sudo mount /mnt/exercise` reports an error, fix `/etc/fstab` before cleanup or reboot.
 
 </details>
 

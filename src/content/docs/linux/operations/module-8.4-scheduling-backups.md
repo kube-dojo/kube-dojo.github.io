@@ -26,6 +26,8 @@ Before starting this module, make sure you are comfortable reading service state
 - **Required**: [Module 8.1: Storage Management](../module-8.1-storage-management/) for filesystem and mount point knowledge
 - **Helpful**: [Module 8.3: Package & User Management](../module-8.3-package-user-management/) for understanding file ownership and permissions
 
+On the Ubuntu practice VM, install `anacron` and `bzip2` if they are missing and you want to run those examples.
+
 ## Learning Outcomes
 
 After this module, you will be able to perform four concrete operations that are visible in the quiz and lab. Each outcome requires applying a tool choice to a scenario rather than recalling a command from memory, because real scheduling and backup failures usually come from mismatched assumptions instead of missing syntax.
@@ -577,17 +579,23 @@ rm -rf /tmp/restore-test
 
 A production backup script should be plain enough to debug at 03:00 and strict enough to fail loudly when a step breaks. The script below stages selected directories with rsync, creates a compressed archive, rejects suspiciously small archives, copies the archive offsite, and rotates old local copies. It is not a complete enterprise backup platform, but it demonstrates the control points that matter in any backup workflow.
 
+Use a private backup filesystem with room for both the staged files and the archive. The script backs up `/home` and `/etc` and includes `/var/www` when that directory exists. Set `REMOTE_DEST` to an actual rsync destination for the offsite step. With no destination, the script makes a local backup.
+
 ```bash
 #!/bin/bash
 # /usr/local/bin/daily-backup.sh
 # Automated daily backup using rsync with rotation
 
 set -euo pipefail
+umask 077
 
 # Configuration
-BACKUP_SOURCE="/home /etc /var/www"
+BACKUP_SOURCES=(/home /etc)
+if [[ -d /var/www ]]; then
+    BACKUP_SOURCES+=(/var/www)
+fi
 BACKUP_DEST="/backup"
-REMOTE_DEST="backupuser@offsite:/backups/$(hostname)"
+REMOTE_DEST=${REMOTE_DEST:-}
 LOG_FILE="/var/log/daily-backup.log"
 RETENTION_DAYS=30
 DATE=$(date +%Y-%m-%d)
@@ -600,11 +608,13 @@ log() {
 
 log "=== Backup started ==="
 
-# Create daily backup directory
-mkdir -p "${DAILY_DIR}"
+# Keep even previously created backup files behind a private directory.
+install -d -m 0700 "${BACKUP_DEST}"
+mkdir -p "${DAILY_DIR}" "${BACKUP_DEST}/archives"
 
-# Rsync each source directory
-for src in ${BACKUP_SOURCE}; do
+# Rsync each source directory and record what this run staged
+backed_up=()
+for src in "${BACKUP_SOURCES[@]}"; do
     dir_name=$(basename "${src}")
     log "Backing up ${src} ..."
     rsync_rc=0
@@ -619,12 +629,13 @@ for src in ${BACKUP_SOURCE}; do
     elif [[ "${rsync_rc}" -gt 0 ]]; then
         exit "${rsync_rc}"
     fi
+    backed_up+=("$dir_name")
     log "  Done: ${src}"
 done
 
 # Create compressed archive of today's backup
 log "Compressing backup ..."
-tar -czf "${BACKUP_DEST}/archives/${DATE}.tar.gz" -C "${DAILY_DIR}" . 2>> "${LOG_FILE}"
+tar -czf "${BACKUP_DEST}/archives/${DATE}.tar.gz" -C "${DAILY_DIR}" -- "${backed_up[@]}" 2>> "${LOG_FILE}"
 log "  Archive size: $(du -sh "${BACKUP_DEST}/archives/${DATE}.tar.gz" | cut -f1)"
 
 # Verify archive is not empty (lesson from our war story)
@@ -636,33 +647,34 @@ if [ "${ARCHIVE_SIZE}" -lt 1024 ]; then
 fi
 
 # Copy to offsite (the "1" in 3-2-1)
-log "Syncing to offsite ..."
-rsync -az -e ssh "${BACKUP_DEST}/archives/${DATE}.tar.gz" "${REMOTE_DEST}/" 2>> "${LOG_FILE}"
-log "  Offsite sync complete"
+if [[ -n "$REMOTE_DEST" ]]; then
+    log "Syncing to offsite ..."
+    rsync -az -e ssh "${BACKUP_DEST}/archives/${DATE}.tar.gz" "${REMOTE_DEST}/" 2>> "${LOG_FILE}"
+    log "  Offsite sync complete"
+else
+    log "Local backup only. REMOTE_DEST is unset."
+fi
 
 # Rotate old backups (keep RETENTION_DAYS days)
 log "Rotating backups older than ${RETENTION_DAYS} days ..."
-find "${BACKUP_DEST}/daily/" -maxdepth 1 -type d -mtime +${RETENTION_DAYS} -exec rm -rf {} \;
+find "${BACKUP_DEST}/daily/" -mindepth 1 -maxdepth 1 -type d -mtime +${RETENTION_DAYS} -exec rm -r -- {} \;
 find "${BACKUP_DEST}/archives/" -name "*.tar.gz" -mtime +${RETENTION_DAYS} -delete
 log "  Rotation complete"
 
 log "=== Backup finished successfully ==="
 ```
 
-Several choices in this script are defensive. `set -euo pipefail` makes unset variables and failed pipeline components visible. The archive-size check catches the classic empty-backup failure. Separate log messages before and after major stages make it easier to locate the failed control point. Rotation happens after local archive creation and offsite copy, because deleting old backups before proving the new one exists can reduce resilience at exactly the wrong moment.
+The archive-size check rejects suspiciously small output. Rotation follows successful local archive creation and, when configured, a successful offsite copy. If the offsite transfer fails, the script keeps the earlier backups and leaves the new local archive available.
 
 ```bash
 # Make executable
 sudo chmod +x /usr/local/bin/daily-backup.sh
 
-# Create backup directories
-sudo mkdir -p /backup/{daily,archives}
-
 # Test manually first
 sudo /usr/local/bin/daily-backup.sh
 
 # Check the log
-tail -20 /var/log/daily-backup.log
+sudo tail -20 /var/log/daily-backup.log
 
 # Schedule via cron (runs at 2:30 AM daily)
 sudo crontab -e
@@ -914,7 +926,9 @@ The important features are `set -euo pipefail`, the trailing slash on `"$BACKUP_
 # Verify
 ls -la ~/lab/backups/archives/
 cat ~/lab/backups/backup.log
-tar -tzf ~/lab/backups/archives/backup-*.tar.gz | head -10
+for archive in "$HOME"/lab/backups/archives/backup-*.tar.gz; do
+    tar -tzf "$archive" | head -10
+done
 ```
 
 <details>
@@ -928,7 +942,7 @@ You should see at least one `.tar.gz` archive, a log entry showing completion, a
 ```bash
 # Add a cron job (runs every 2 minutes for testing purposes)
 crontab -e
-# Add: */2 * * * * /home/$USER/lab/backup.sh
+# Add: */2 * * * * "$HOME/lab/backup.sh"
 ```
 
 Wait 4-5 minutes so the two-minute test schedule has more than one opportunity to run, then verify the evidence rather than assuming cron behaved correctly. Multiple archives plus multiple log entries prove both scheduling and script execution for this lab.
@@ -944,7 +958,7 @@ cat ~/lab/backups/backup.log
 <details>
 <summary>Solution notes for Task 3</summary>
 
-If no new archives appear, inspect cron logs and confirm that `/home/$USER/lab/backup.sh` was expanded correctly for your environment. Some systems will not expand `$USER` inside a crontab the way you expect, so replacing it with your actual home path can be clearer for a lab. Once the job works, you would change the schedule from every two minutes to a real maintenance window.
+Cron supplies `HOME` from the account's home directory. If no archives appear, check the cron log and run the same command manually as the account that owns the crontab. Remove the two-minute schedule after the exercise.
 </details>
 
 ### Task 4: Simulate Disaster and Restore
