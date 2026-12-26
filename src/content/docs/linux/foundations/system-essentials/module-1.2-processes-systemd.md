@@ -539,7 +539,7 @@ sudo systemctl start kubedojo-hello
 systemctl status kubedojo-hello --no-pager
 ```
 
-`systemd-analyze verify` prints nothing about your unit if it finds no fault. On Ubuntu 26.04 it also warns about some units of the system; only lines with the name of your unit matter. `DynamicUser=yes` gives the service a temporary user of its own, so it does not run as root. Now test the restart rule. Kill the processes of the service and compare the PID:
+`systemd-analyze verify` prints nothing about your unit if it finds no fault. On Ubuntu 26.04 it can also warn that `CPUAccounting=` is ignored in `xfsprogs` units. Read the unit name on each warning. `DynamicUser=yes` runs this service under a temporary user. Now test the restart rule. Kill the processes of the service and compare the PID:
 
 ```bash
 systemctl show kubedojo-hello -p MainPID,NRestarts
@@ -1105,7 +1105,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now lab-web
 ```
 
-The shell replaces `$LAB` by the real path before the file is written, because `EOF` is not quoted. A unit file does not know the variables of your shell.
+The unquoted `EOF` lets the shell replace `$LAB` before it writes the unit. When reviewing `verify` output, look for diagnostics about `lab-web.service`. A `CPUAccounting=` warning from an `xfsprogs` unit belongs to that unit.
 
 `on-failure` satisfies both points: SIGKILL counts as a failure, and SIGTERM counts as a clean end. With `always`, the service would come back after SIGTERM as well. With `no`, it would not come back at all.
 </details>

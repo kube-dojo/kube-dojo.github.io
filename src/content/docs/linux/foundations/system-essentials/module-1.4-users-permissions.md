@@ -188,8 +188,10 @@ The fourth digit in the last two rows sets a special bit. There are three ([inod
 A setuid program that belongs to root is a door to root for every user who may start it, so a mistake in it is serious. List these programs, and ask about each one that no package installed:
 
 ```bash
-find /usr/bin /usr/sbin -xdev -perm -4000 -ls
+sudo find /usr -xdev -perm -4000 -ls
 ```
+
+Scanning all of `/usr` also finds setuid executables reached through symlinks. On Ubuntu 26.04, find the actual sudo binary with `readlink -f "$(command -v sudo)"`.
 
 ### umask: What New Files Get
 
@@ -306,7 +308,7 @@ A process that is not root can get a capability in two usual ways:
 
 A file capability belongs to the file, not to the name. A copy does not have it, and [a change of owner or group removes it](https://man7.org/linux/man-pages/man2/chown.2.html), so run `setcap` last. Never put one on an interpreter or a shell: `setcap` on `python3` gives the right to every script of every user. And if a process has the flag `no_new_privs`, starting a program [gives no new rights](https://man7.org/linux/man-pages/man2/PR_SET_NO_NEW_PRIVS.2const.html), neither through setuid nor through file capabilities.
 
-**Pause and predict:** A Python service runs as `appsvc` under systemd and must listen on port 443. There are three proposals: remove `User=appsvc`, run `setcap` on `/usr/bin/python3.12`, or add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the unit. Who gets which right in each case? Which one do you choose?
+**Pause and predict:** A Python service runs as `appsvc` under systemd and must listen on port 443. There are three proposals: remove `User=appsvc`, run `setcap` on the system Python interpreter binary, or add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to the unit. Who gets which right in each case? Which one do you choose?
 
 <details>
 <summary>Check your prediction</summary>
@@ -345,7 +347,7 @@ rm -- "$draft"
 
 ### Who Did What?
 
-`sudo` writes every call to the system log. On Ubuntu 24.04 you find it with `sudo journalctl -t sudo`. The line `Defaults logfile=/var/log/sudo.log` in a sudoers file adds a separate log. Newer Ubuntu releases such as 26.04 come with `sudo-rs`, a new implementation that [does not support `logfile`](https://github.com/trifectatechfoundation/sudo-rs) and always uses the system log.
+`sudo` writes to the system log. On Ubuntu 24.04 and 26.04, read it with `sudo journalctl -t sudo`. Classic sudo supports `Defaults logfile=/var/log/sudo.log` for a separate log. Ubuntu 26.04 defaults to `sudo-rs`, which [does not support `logfile`](https://github.com/trifectatechfoundation/sudo-rs).
 
 These logs show commands. To see who changed the rules themselves, use the audit system (package `auditd`). This rule records every write and every change of attributes in the directory. Put it into a file such as `/etc/audit/rules.d/sudoers.rules` and load it with `sudo augenrules --load`:
 
@@ -860,6 +862,8 @@ Read a `FAIL` line as a question. If a member cannot change the file of the othe
 ### Task 4: One Right Instead of Root
 
 `kdsvc` needs a small network listener on port 81. Somebody suggests `sudo`. You start with a copy of `nc`, a program that has no special right:
+
+Check `sysctl net.ipv4.ip_unprivileged_port_start`. To observe the refusal below, use a VM where that threshold is higher than 81. A threshold of `0` lets ordinary users bind to port 81 without extra rights.
 
 ```bash
 if [ ! -e /srv/kd-lab.created ]; then

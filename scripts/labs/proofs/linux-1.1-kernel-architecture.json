@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "e389a4bdd78586189c892fd97bbdcd8cd31eb2efdc8e9780fe85a9d3b04aa9b7",
+  "page_sha256": "266ea0d477b72e691e6ea063b7b3f08e3d05e537042280118af34cfe742c08db",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -172,7 +172,7 @@
     {
       "n": 13,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 821,
+      "line": 823,
       "lang": "bash",
       "sha256": "9ce9e1a083f99effba330777429a187fbc0600222893701e318ca7b9f6f91029",
       "statements": 7,
@@ -184,7 +184,7 @@
     {
       "n": 14,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 867,
+      "line": 869,
       "lang": "bash",
       "sha256": "7eeedf4c01f55e24c38472c2bcd1849e3cb8488e328f6fe2f9c9a4c13b3da30f",
       "statements": 1,
@@ -198,7 +198,7 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 892,
+      "line": 894,
       "lang": "bash",
       "sha256": "b71d2ea2f8d7df96a91cc6fd791cbb43816256f9a4fe8aea8155925a456ae63a",
       "statements": 1,
@@ -217,7 +217,7 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 911,
+      "line": 913,
       "lang": "bash",
       "sha256": "04f6a81dbe52d595fc18461388cc78d6494c79a3e5b187f79e918db80c12d15b",
       "statements": 1,
@@ -226,7 +226,7 @@
     {
       "n": 17,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 924,
+      "line": 926,
       "lang": "bash",
       "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
       "statements": 1,
@@ -240,7 +240,7 @@
     {
       "n": 18,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 943,
+      "line": 945,
       "lang": "bash",
       "sha256": "4a21ce5083f43fa97ec1cb62246d72752594f6950db44180f8ba8e752afa239e",
       "statements": 2,
@@ -256,7 +256,7 @@
     {
       "n": 19,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 950,
+      "line": 952,
       "lang": "bash",
       "sha256": "51d7d49cc509bfe34140b543d56d47c69a1cf55b6b2aafb25700702cb50fd721",
       "statements": 1,
@@ -273,7 +273,7 @@
     {
       "n": 20,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 959,
+      "line": 961,
       "lang": "bash",
       "sha256": "8ac5332af4b4b8b564c3f034fe6f7a99ccbb55e14505532c31343636590a7bc0",
       "statements": 1,
@@ -285,7 +285,7 @@
     {
       "n": 21,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 967,
+      "line": 969,
       "lang": "text",
       "sha256": "57408cc79b9b486db16da001c0bee3cc5aa721991ab82864b031a17dae7f2568",
       "run": "skip",
@@ -294,7 +294,7 @@
     {
       "n": 22,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 988,
+      "line": 990,
       "lang": "bash",
       "sha256": "b1319e3e00d5fc8c240b5ba78b524bd3e9ebea8535f3052b1ecefcb36bf4e62b",
       "statements": 2,
@@ -303,7 +303,7 @@
     {
       "n": 23,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 1020,
+      "line": 1022,
       "lang": "bash",
       "sha256": "7101ede9cbe8605b3077e38f87af881feb5e427d0d912fe4d5d83c9ff84e7f97",
       "statements": 1,
@@ -318,7 +318,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1032,
+      "line": 1034,
       "lang": "bash",
       "sha256": "551817a8a5fbcb1a4fc6845f6f14b5b391a230444e9dc98de495be4c7a4c7b33",
       "statements": 2,

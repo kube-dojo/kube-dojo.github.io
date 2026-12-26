@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.2-processes-systemd.md",
-  "page_sha256": "590aba441e0b77b8ffe7e0ff6bb61d8be51fae216f00103eb9055e2908392c9a",
+  "page_sha256": "9d0d96cb526084c6180844a7eb76587a1100646ec5a471ad98361a9e97789573",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
