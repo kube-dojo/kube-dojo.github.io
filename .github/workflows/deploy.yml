@@ -43,11 +43,21 @@ jobs:
       - name: Rebuild allow-listed native deps
         run: npm rebuild esbuild sharp --ignore-scripts=false
 
+      # Only the lessons that differ from the last deploy are rendered again. Astro compares the
+      # digest of every lesson's file; the key holds everything else that decides how a lesson is
+      # rendered, so any other change renders every lesson (tests/content-store-cache.test.ts).
+      # nightly-full-build.yml checks each night that the pages are those of a full build.
+      - name: Restore the rendered lessons of the last deploy
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro/data-store
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+          restore-keys: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-
+
       - name: Build site
         run: npm run build
 
-      # For build-check.yml, which then renders only the lessons that a pull request changes.
-      # This job never restores it: the live site and the store always come from a full build.
+      # For the next deploy, build-check.yml and nightly-full-build.yml.
       - name: Save the rendered lessons
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:

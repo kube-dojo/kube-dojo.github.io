@@ -1,0 +1,82 @@
+name: Nightly full build
+
+# deploy.yml renders only the lessons that changed since the last deploy. Each night this
+# workflow builds the newest commit of main twice, with the stored lessons as a deploy does and
+# without them, and fails when one file differs: then the live site may show an old lesson.
+# A failed run is reported like that of every other scheduled workflow here: GitHub notifies the
+# person who last changed the `cron` line, and the summary of the run says what to do.
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly-full-build
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      # The steps up to the restore are those of deploy.yml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild allow-listed native deps
+        run: npm rebuild esbuild sharp --ignore-scripts=false
+
+      # Never saved here: this must read the store that one deploy hands on to the next.
+      - name: Restore the rendered lessons of the last deploy
+        id: content-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro/data-store
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+          restore-keys: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-
+
+      # design-preview-compare.mjs compares every file, the search index included. It names the
+      # only two differences that it allows: the build time on the two status pages, and the order
+      # of the languages in the search entry.
+      - name: Build with and without the stored lessons, and compare
+        env:
+          STORE: ${{ steps.content-store.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error title=Nightly full build::$1"
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          if [ -z "$STORE" ]; then
+            fail "Nothing was compared: no stored lessons were found for this commit. A deploy without them renders every lesson, so the live site is right. If a deploy of main was still running, start this workflow again after it. Otherwise look at the step 'Save the rendered lessons' of the last deploy."
+          fi
+          echo "Stored lessons: $STORE" >> "$GITHUB_STEP_SUMMARY"
+          # The status pages ask Git for the changes of the last two weeks. Both builds need the
+          # same "now", or a change that turns two weeks old between them is a false alarm.
+          GIT_TEST_DATE_NOW=$(date +%s)
+          export GIT_TEST_DATE_NOW
+          npm run build
+          mv dist "$RUNNER_TEMP/with-store"
+          rm -rf .astro node_modules/.astro node_modules/.vite
+          npm run build
+          if ! node scripts/quality/design-preview-compare.mjs same "$RUNNER_TEMP/with-store" dist | tee -a "$GITHUB_STEP_SUMMARY"; then
+            fail "The live site may show old lessons: the files listed in the summary differ between a build with the stored lessons (first) and a full build (second). To repair the site, delete every cache whose key starts with content-store- (Actions, Caches), then run 'Deploy to GitHub Pages' on main, which then renders every lesson. After that, find what decides how these lessons are rendered and is missing from the cache key."
+          fi
