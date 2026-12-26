@@ -254,8 +254,8 @@ sudo lvextend -L +5G /dev/vg_storage/lv_data
 # For ext4:
 sudo resize2fs /dev/vg_storage/lv_data
 
-# For the separate XFS volume:
-sudo lvextend -L +5G /dev/vg_storage/lv_logs
+# Leave room for both volumes on the example volume group.
+sudo lvextend -L +4G /dev/vg_storage/lv_logs
 sudo xfs_growfs /var/log/app
 
 # For a future resize, -r combines the two steps:
@@ -1117,7 +1117,7 @@ Failure layer: fstab boot policy, not the web content. Next action: add `nofail,
 
 <details><summary>Show the expected verification flow</summary>
 
-Run `lsblk -f` after Task 1 and confirm that `/dev/vg_practice/lv_exercise` has an ext4 filesystem mounted at `/mnt/exercise`. Run `pvs`, `vgs`, and `lvs` after Task 2 and confirm that both loop devices are physical volumes, the volume group consumed the second device, and the logical volume grew. Run `findmnt /mnt/exercise` after Task 3 and confirm the source is the LVM device or its UUID-backed mapping, not a plain directory on the root filesystem. If `mount -a` reports an error, fix `/etc/fstab` before cleanup or reboot.
+Run `lsblk -f` after Task 1 and confirm that `/dev/vg_practice/lv_exercise` has an ext4 filesystem mounted at `/mnt/exercise`. Run `pvs`, `vgs`, and `lvs` after Task 2 and confirm that both loop devices are physical volumes, the volume group consumed the second device, and the logical volume grew. Run `findmnt /mnt/exercise` after Task 3 and confirm the source is the LVM device or its UUID-backed mapping, not a plain directory on the root filesystem. If `sudo mount /mnt/exercise` reports an error, fix `/etc/fstab` before cleanup or reboot.
 
 </details>
 
