@@ -186,7 +186,7 @@ A host firewall usually starts by allowing known safe traffic, preserving establ
 <details>
 <summary>Check your prediction</summary>
 
-New SSH connections fail if DROP comes before the SSH allow. An existing SSH connection can survive on the established-flow rule while new logins fail. Verify a fresh login before closing your only working session.
+New SSH connections fail if DROP comes before the SSH allow. An existing SSH connection can survive on the established-flow rule while new logins fail. Without that rule, your session still matches the SSH allow if it comes before DROP. Replies to connections the host opened can fall through to DROP. Verify a fresh login before closing your only working session.
 </details>
 
 NAT solves a different problem from filtering. A container bridge usually uses private addresses that upstream routers cannot return to directly, so the host must rewrite the source address before the packet leaves the node. MASQUERADE is dynamic source NAT, useful when the outgoing interface address can change. SNAT is more explicit and cheaper when you know the exact egress address. DNAT and REDIRECT change the destination instead, which is why they normally happen before routing or for local output traffic.
