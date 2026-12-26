@@ -36,6 +36,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkLazyDiagrams } from './mermaid-lazy-render-e2e.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(repoRoot, 'dist');
@@ -596,6 +597,7 @@ async function checkNoGantt(cdp, sessionId, baseUrl) {
   })`);
   assert.match(gantt.heading, /^Module 1\.1: Kubernetes Origins and Orchestration Tradeoffs$/, `${ganttPageRoute} did not load`);
   assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
+  await checkLazyDiagrams(cdp, sessionId, (expression) => evaluate(cdp, sessionId, expression, 'deferred diagrams'));
 }
 
 // Starts a Chrome of its own, passes its page to `work`, and always stops it.
