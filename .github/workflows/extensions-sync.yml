@@ -59,6 +59,7 @@ jobs:
           # filter it.
           uv pip install --no-config --python .venv/bin/python --require-hashes --no-build \
             --find-links "$wheelhouse" -r requirements-machinery.lock
+          bash scripts/ci/machinery_context.sh "$version" "$wheelhouse/$wheel"
 
       - name: Apply and verify the deployment
         run: |

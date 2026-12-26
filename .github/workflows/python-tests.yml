@@ -79,6 +79,7 @@ jobs:
             --output-file "$RUNNER_TEMP/project-requirements.txt"
           uv pip install --python .venv/bin/python --require-hashes --no-build \
             -r "$RUNNER_TEMP/project-requirements.txt"
+          bash scripts/ci/machinery_context.sh "$version" "$wheelhouse/$wheel"
 
       - name: "Acceptance guard (English page acceptance, #4099)"
         # Compares the whole English accepted set of the merge candidate with its
@@ -103,6 +104,9 @@ jobs:
           else
             base=$(git rev-parse HEAD^1)
           fi
+          # The ratchet skips its growth check without origin/main. Use the
+          # exact PR or merge-group base above, even if main has since advanced.
+          git update-ref refs/remotes/origin/main "$base"
           guard="$RUNNER_TEMP/acceptance_guard.py"
           if git cat-file -e "$base:scripts/quality/acceptance_guard.py" 2>/dev/null; then
             git cat-file blob "$base:scripts/quality/acceptance_guard.py" > "$guard"
@@ -111,6 +115,9 @@ jobs:
           fi
           env -u KUBEDOJO_UPGRADE_LEDGER .venv/bin/python -I -B "$guard" --repo "$GITHUB_WORKSPACE" \
             --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Check Ruff findings against the shrink-only baseline
+        run: .venv/bin/python -I -m lu_machinery.lint.ruff_ratchet --project-config pyproject.toml --baseline scripts/quality/ruff_baseline.json
 
       - name: Deploy agent extensions for hook and prompt tests
         run: .venv/bin/python -I -m lu_machinery.agent_deploy --project-root "$GITHUB_WORKSPACE"
