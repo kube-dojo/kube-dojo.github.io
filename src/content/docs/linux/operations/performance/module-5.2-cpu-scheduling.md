@@ -393,9 +393,9 @@ sudo perf sched record -a -g sleep 10
 sudo perf sched latency
 ```
 
-Third snapshot: collect process-level accounting and cgroup counters for the selected service, then capture the same commands again with timestamps before interpreting any control change.
+Third snapshot: collect process-level accounting and cgroup counters. The test process stays alive for ten minutes while you read the output. The fifth snapshot stops it.
 ```bash
-sleep 60 &
+sleep 600 &
 PID=$!
 grep -E 'State|voluntary_ctxt_switches|nonvoluntary_ctxt_switches' /proc/$PID/status
 sed -n '1,140p' /proc/$PID/sched
@@ -623,10 +623,7 @@ mpstat -P ALL 1 5
 - [ ] Bind a quick test command to explicit CPUs and verify expected scope.
 ```bash
 cpu=$(taskset -pc "$$" | awk -F ': ' '{print $2}' | cut -d, -f1 | cut -d- -f1)
-taskset -c "$cpu" sleep 5 &
-PINNED_PID=$!
-taskset -pc "$PINNED_PID"
-kill "$PINNED_PID"
+taskset -c "$cpu" bash -c 'taskset -pc "$$"'
 ```
 
 Expected output: the process's affinity is the one CPU you selected from your allowed list.

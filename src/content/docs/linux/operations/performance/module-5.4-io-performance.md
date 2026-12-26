@@ -189,8 +189,13 @@ cat /proc/diskstats
 # 7: sectors written
 # 8: time spent writing (ms)
 
-# Per-device stats
-cat /sys/block/sda/stat
+# Inspect one whole disk. Change DEV to select a different disk from lsblk.
+DEV=$(lsblk -ndo NAME,TYPE | awk '$2=="disk"{print $1; exit}')
+if [ -n "$DEV" ]; then
+    cat "/sys/block/$DEV/stat"
+else
+    echo "No block disk detected. Check the device list with lsblk."
+fi
 ```
 
 Worked example: imagine an API server where `iostat` shows `w_await` rising from 2ms to 80ms during deployments, while `r_await` remains flat. `iotop` then shows the application writing structured logs and the container runtime writing layer metadata. The diagnosis is not "the disk is slow" in a generic sense; it is "write latency rises when deployment churn and application logging share the same block volume." That statement is specific enough to guide a fix.
@@ -204,9 +209,12 @@ Measurement also needs timing discipline. A one-second interval can hide short b
 Schedulers exist because devices are not all shaped the same. On a spinning disk, the physical head must move across platters, so reordering requests can reduce seek time and improve fairness. On an SSD or NVMe device, there is no moving head, and the device firmware already has internal queues and parallelism. On a virtual disk, the guest operating system may be scheduling work that the host or cloud provider will schedule again, which can add overhead without improving placement.
 
 ```bash
-# Check current scheduler
-cat /sys/block/sda/queue/scheduler
-# [mq-deadline] kyber bfq none
+# Use the disk selected above. The bracketed scheduler is active.
+if [ -n "${DEV:-}" ] && [ -r "/sys/block/$DEV/queue/scheduler" ]; then
+    cat "/sys/block/$DEV/queue/scheduler"
+else
+    echo "No scheduler listed. Check the disk name and its queue settings."
+fi
 
 # Available (bracketed = active):
 # mq-deadline - Good for HDDs
@@ -214,8 +222,8 @@ cat /sys/block/sda/queue/scheduler
 # bfq - Fair queuing (good for desktops)
 # none - No scheduling (let device handle it)
 
-# Change scheduler (temporary)
-echo mq-deadline | sudo tee /sys/block/sda/queue/scheduler
+# On a disposable VM, select an available scheduler. Keep the original value.
+# printf '%s\n' mq-deadline | sudo tee "/sys/block/$DEV/queue/scheduler"
 ```
 
 Treat scheduler changes as experiments, not rituals. `mq-deadline` can protect latency and ordering on devices that benefit from host-side scheduling. `bfq` can make interactive desktop workloads feel fairer, but it is rarely the first choice for a production database. `none` is often appropriate for NVMe or virtualized block devices where the lower layer already knows more about parallelism, placement, and hardware topology than the guest kernel.
@@ -241,9 +249,9 @@ Filesystems add another layer of tradeoffs. ext4 is mature, widely understood, a
 Mount options can change how much metadata I/O the filesystem performs. Updating access time on every read is useful for some workloads, but it creates extra writes that many servers do not need. Barriers and flushes protect ordering and durability, but disabling them can convert a power loss or crash into corrupted data. TRIM or discard support helps SSDs manage erased blocks, yet continuous discard can hurt some devices compared with scheduled trimming.
 
 ```bash
-# View mount options
-mount | grep sda
-# /dev/sda1 on / type ext4 (rw,relatime,errors=remount-ro)
+# View mount options for the root filesystem
+findmnt -no SOURCE,TARGET,FSTYPE,OPTIONS /
+# Example: /dev/vda1 / ext4 rw,relatime,errors=remount-ro
 
 # Performance-relevant options:
 # noatime - Don't update access time (reduces writes)
@@ -407,6 +415,8 @@ if [ -b "$disk" ]; then
     sudo smartctl -a "$disk" | grep -i error
 fi
 ```
+
+If the filtered SMART output is empty, run `sudo smartctl -a "$disk"` without the filter. A virtual disk may provide no SMART data.
 
 High `await` with a growing queue suggests saturation or contention. High `await` with a small queue suggests each operation is intrinsically slow, which is common with network-backed disks, degraded hardware, forced flushes, or storage throttling. That distinction is why `aqu-sz` belongs beside `await` in your mental model. Latency without queueing is a service-time problem; latency with queueing is often a demand problem.
 
@@ -631,22 +641,24 @@ The bracketed scheduler is active. If the command falls through to the message, 
 
 Create a test file, observe write behavior, clear caches only on a safe lab host, and then read the file back. Watch how `await`, `%util`, and throughput move while the commands run. The important comparison is between the first physical operation and any repeated read that may come from cache.
 
+Start the monitor in a second terminal and run the test below while it is sampling.
+
+```bash
+iostat -x 1 10
+```
+
 ```bash
 # 1. Create test file (adjust size for your system)
 testfile=$(mktemp /var/tmp/iotest.XXXXXX)
 findmnt -T "$testfile" -o TARGET,FSTYPE
 dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1
 
-# 2. Monitor I/O during write
-# In another terminal:
-iostat -x 1 10
-
-# 3. Test read
+# 2. Test read
 sync
 echo 3 | sudo tee /proc/sys/vm/drop_caches  # Clear cache
 dd if="$testfile" of=/dev/null bs=1M 2>&1
 
-# 4. Clean up
+# 3. Clean up
 rm -- "$testfile"
 ```
 
