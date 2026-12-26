@@ -137,7 +137,7 @@ iostat -x 1
 # aqu-sz       = Average queue size (formerly avgqu-sz; saturation indicator)
 ```
 
-Read `iostat` as a cluster of clues. The `r/s` and `w/s` columns describe operation rate, while `rkB/s` and `wkB/s` describe byte throughput. The `await` column tells you the average time an operation spends from submission to completion, including queue wait. The `aqu-sz` column shows whether requests are backing up, and `%util` tells you whether the device was busy during the interval rather than whether the workload has reached the device's true ceiling.
+Read `iostat` as a cluster of clues. The `r/s` and `w/s` columns describe operation rate, while `rkB/s` and `wkB/s` describe byte throughput. The `r_await` and `w_await` columns show average read and write latency from submission to completion, including time in the queue. The `aqu-sz` column shows whether requests are backing up, and `%util` tells you whether the device was busy during the interval rather than whether the workload has reached the device's true ceiling.
 
 | Metric | Meaning | Concerning Value |
 |--------|---------|-----------------|
@@ -592,7 +592,7 @@ iostat -x 1 3
 
 # 3. Understand the output
 # %util = busy time
-# await = average latency
+# r_await, w_await = average read and write latency
 # r/s, w/s = IOPS
 # rkB/s, wkB/s = throughput
 ```
