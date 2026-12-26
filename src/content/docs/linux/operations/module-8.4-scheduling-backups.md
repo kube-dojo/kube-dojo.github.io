@@ -579,7 +579,7 @@ rm -rf /tmp/restore-test
 
 A production backup script should be plain enough to debug at 03:00 and strict enough to fail loudly when a step breaks. The script below stages selected directories with rsync, creates a compressed archive, rejects suspiciously small archives, copies the archive offsite, and rotates old local copies. It is not a complete enterprise backup platform, but it demonstrates the control points that matter in any backup workflow.
 
-Use a private backup filesystem with room for both the staged files and the archive. Set `REMOTE_DEST` to an actual rsync destination for the offsite step. With no destination, the script makes a local backup.
+Use a private backup filesystem with room for both the staged files and the archive. The script backs up `/home` and `/etc` and includes `/var/www` when that directory exists. Set `REMOTE_DEST` to an actual rsync destination for the offsite step. With no destination, the script makes a local backup.
 
 ```bash
 #!/bin/bash
@@ -590,7 +590,10 @@ set -euo pipefail
 umask 077
 
 # Configuration
-BACKUP_SOURCE="/home /etc /var/www"
+BACKUP_SOURCES=(/home /etc)
+if [[ -d /var/www ]]; then
+    BACKUP_SOURCES+=(/var/www)
+fi
 BACKUP_DEST="/backup"
 REMOTE_DEST=${REMOTE_DEST:-}
 LOG_FILE="/var/log/daily-backup.log"
@@ -609,8 +612,9 @@ log "=== Backup started ==="
 install -d -m 0700 "${BACKUP_DEST}"
 mkdir -p "${DAILY_DIR}" "${BACKUP_DEST}/archives"
 
-# Rsync each source directory
-for src in ${BACKUP_SOURCE}; do
+# Rsync each source directory and record what this run staged
+backed_up=()
+for src in "${BACKUP_SOURCES[@]}"; do
     dir_name=$(basename "${src}")
     log "Backing up ${src} ..."
     rsync_rc=0
@@ -625,12 +629,13 @@ for src in ${BACKUP_SOURCE}; do
     elif [[ "${rsync_rc}" -gt 0 ]]; then
         exit "${rsync_rc}"
     fi
+    backed_up+=("$dir_name")
     log "  Done: ${src}"
 done
 
 # Create compressed archive of today's backup
 log "Compressing backup ..."
-tar -czf "${BACKUP_DEST}/archives/${DATE}.tar.gz" -C "${DAILY_DIR}" . 2>> "${LOG_FILE}"
+tar -czf "${BACKUP_DEST}/archives/${DATE}.tar.gz" -C "${DAILY_DIR}" -- "${backed_up[@]}" 2>> "${LOG_FILE}"
 log "  Archive size: $(du -sh "${BACKUP_DEST}/archives/${DATE}.tar.gz" | cut -f1)"
 
 # Verify archive is not empty (lesson from our war story)

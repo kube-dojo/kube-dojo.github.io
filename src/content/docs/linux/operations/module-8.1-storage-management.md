@@ -449,13 +449,13 @@ sudo swapon --show
 
 # Add to fstab
 if uuid=$(sudo blkid -s UUID -o value /dev/sdb2) && [ -n "$uuid" ]; then
-    printf 'UUID=%s  none  swap  sw,nofail  0  0\n' "$uuid" | sudo tee -a /etc/fstab
+    printf 'UUID=%s  none  swap  sw,nofail,x-systemd.device-timeout=5s  0  0\n' "$uuid" | sudo tee -a /etc/fstab
 else
     printf '%s\n' 'No swap UUID found. Check the device before editing fstab.' >&2
 fi
 ```
 
-Swap partitions are simple and durable, but they consume fixed disk layout. Swap files are easier to add later and are common on cloud instances or lab systems. Both need correct permissions and a persistent fstab entry if the swap should survive a reboot.
+Swap partitions are simple and durable, but they consume fixed disk layout. Swap files are easier to add later and are common on cloud instances or lab systems. Both need correct permissions and a persistent fstab entry if the swap should survive a reboot. If this optional device is missing at startup, `nofail` lets boot continue and the device timeout limits the wait to five seconds.
 
 ```bash
 # Create a 2GB swap file
