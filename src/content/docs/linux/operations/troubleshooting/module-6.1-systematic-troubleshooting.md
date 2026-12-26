@@ -113,7 +113,7 @@ The fastest path to resolution is often a fast path to the right boundary. If on
 ```bash
 # 1. What's happening now?
 uptime                    # Load, uptime
-dmesg | tail -20          # Kernel buffer; access may be restricted
+sudo dmesg | tail -20     # Kernel buffer
 journalctl -p err --since "1 hour ago" -n 20 --no-pager # Visible journal only
 
 # 2. Resource state
@@ -214,12 +214,12 @@ Compare environment variables, OS or kernel version, routing or DNS configuratio
 env                              # Environment variables
 cat /etc/os-release              # OS version
 uname -r                         # Kernel version
-which python && python --version # Language versions
+command -v python3 && python3 --version # Language version
 
 # Network differences
 ip route                         # Routing
 cat /etc/resolv.conf             # DNS
-iptables -L -n                   # Firewall
+sudo iptables -L -n              # Firewall
 
 # Configuration differences
 diff /etc/app/config.yaml /path/to/other/config.yaml
@@ -254,10 +254,10 @@ In Kubernetes, divide and conquer usually means moving across layers deliberatel
 
 ```bash
 # Recent system changes
-rpm -qa --last | head -20                    # Package installs
+if [ -r /var/log/dpkg.log ]; then tail -20 /var/log/dpkg.log; else rpm -qa --last | head -20; fi
 ls -lt /etc/*.conf | head -10                # Config changes
 journalctl --since "1 hour ago" | tail -100  # Recent logs
-last -10                                      # Recent logins
+if command -v last >/dev/null; then last -10; fi   # Recent logins
 
 # Git history for config management
 git log --oneline --since="2 hours ago"
@@ -689,8 +689,12 @@ fi
 # 2. Recent config changes
 find /etc -type f -mtime -7 2>/dev/null | head -10
 
-# 3. Recent logins
-last -10
+# 3. Recent logins (Ubuntu 26.04 provides last in the wtmpdb package).
+if command -v last >/dev/null; then
+  last -10
+else
+  echo "last unavailable. Review authentication events in the journal."
+fi
 
 # 4. Recent cron runs
 if [ -r /var/log/syslog ]; then
@@ -729,7 +733,7 @@ if listeners=$(ss -H -ltn 'sport = :22'); then
 else echo "H3: Socket query failed; state unknown" >&2; fi
 
 # Hypothesis 4: Firewall blocking
-if rules=$(iptables -L INPUT -n); then
+if rules=$(sudo iptables -L INPUT -n); then
   printf '%s\n' "$rules" | grep -qE 'dpt:22([[:space:]]|$)' && echo "H4: Exact port token found; inspect action and ordering" || echo "H4: No exact token; firewall effect unknown (other chains, multiport, or nftables may apply)"
 else echo "H4: Firewall query failed; state unknown" >&2; fi
 ```
