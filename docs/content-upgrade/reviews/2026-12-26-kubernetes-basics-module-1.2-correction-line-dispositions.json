@@ -1,0 +1,481 @@
+{
+  "page_digest": "sha256:d4485b87a6ccbedf87ca84f8a2fd69289a9df792dce70b8c675ea306dc1a7204",
+  "decisions": [
+    {
+      "line": 16,
+      "reason": "Empty blockquote spacer line in frontmatter callout."
+    },
+    {
+      "line": 18,
+      "reason": "Empty blockquote spacer line in frontmatter callout."
+    },
+    {
+      "line": 21,
+      "reason": "Section heading (## What you'll be able to do) introducing the following block."
+    },
+    {
+      "line": 23,
+      "reason": "Module learning-outcome bullet describing learner goals."
+    },
+    {
+      "line": 24,
+      "reason": "Module learning-outcome bullet describing learner goals."
+    },
+    {
+      "line": 25,
+      "reason": "Module learning-outcome bullet describing learner goals."
+    },
+    {
+      "line": 26,
+      "reason": "Module learning-outcome bullet describing learner goals."
+    },
+    {
+      "line": 27,
+      "reason": "Module learning-outcome bullet describing learner goals."
+    },
+    {
+      "line": 29,
+      "reason": "Section heading (## Why this module matters) introducing the following block."
+    },
+    {
+      "line": 31,
+      "reason": "Explicitly labelled hypothetical scenario framing the module."
+    },
+    {
+      "line": 38,
+      "reason": "Mermaid diagram direction directive; makes no factual assertion."
+    },
+    {
+      "line": 49,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 50,
+      "reason": "Collapsible disclosure label (<summary>Check the failed request</summary>); makes no factual assertion."
+    },
+    {
+      "line": 56,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 58,
+      "reason": "Section heading (## Read the workload in stages) introducing the following block."
+    },
+    {
+      "line": 62,
+      "reason": "Markdown table column header row."
+    },
+    {
+      "line": 71,
+      "reason": "Section heading (### Worked diagnosis. An image never starts) introducing the following block."
+    },
+    {
+      "line": 75,
+      "reason": "Explicit disclaimer marking the worked transcript as illustrative."
+    },
+    {
+      "line": 91,
+      "reason": "Markdown table column header row."
+    },
+    {
+      "line": 99,
+      "reason": "Section heading (## Choose a format) introducing the following block."
+    },
+    {
+      "line": 103,
+      "reason": "Markdown table column header row."
+    },
+    {
+      "line": 114,
+      "reason": "Section heading (## Patterns & Anti-Patterns) introducing the following block."
+    },
+    {
+      "line": 126,
+      "reason": "Markdown table column header row."
+    },
+    {
+      "line": 134,
+      "reason": "Section heading (## Decision Framework) introducing the following block."
+    },
+    {
+      "line": 142,
+      "reason": "Section heading (## Did you know?) introducing the following block."
+    },
+    {
+      "line": 146,
+      "reason": "Section heading (## Common mistakes) introducing the following block."
+    },
+    {
+      "line": 148,
+      "reason": "Markdown table column header row."
+    },
+    {
+      "line": 154,
+      "reason": "Section heading (## Quiz) introducing the following block."
+    },
+    {
+      "line": 156,
+      "reason": "Quiz question prompt asking the learner to reason about a scenario."
+    },
+    {
+      "line": 158,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 159,
+      "reason": "Collapsible disclosure label (<summary>Check the scope</summary>); makes no factual assertion."
+    },
+    {
+      "line": 163,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 165,
+      "reason": "Quiz question prompt asking the learner to reason about a scenario."
+    },
+    {
+      "line": 167,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 168,
+      "reason": "Collapsible disclosure label (<summary>Check the earlier container</summary>); makes no factual assertion."
+    },
+    {
+      "line": 172,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 174,
+      "reason": "Quiz question prompt asking the learner to reason about a scenario."
+    },
+    {
+      "line": 176,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 177,
+      "reason": "Collapsible disclosure label (<summary>Check the desired state and manager</summary>); makes no factual assertion."
+    },
+    {
+      "line": 181,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 183,
+      "reason": "Quiz question prompt asking the learner to reason about a scenario."
+    },
+    {
+      "line": 185,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 186,
+      "reason": "Collapsible disclosure label (<summary>Check the selection and projection</summary>); makes no factual assertion."
+    },
+    {
+      "line": 190,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 192,
+      "reason": "Quiz question prompt asking the learner to reason about a scenario."
+    },
+    {
+      "line": 194,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 195,
+      "reason": "Collapsible disclosure label (<summary>Check the two handoffs</summary>); makes no factual assertion."
+    },
+    {
+      "line": 199,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 201,
+      "reason": "Section heading (## Hands-On Exercise) introducing the following block."
+    },
+    {
+      "line": 203,
+      "reason": "Hands-on exercise scenario framing the lab workflow."
+    },
+    {
+      "line": 207,
+      "reason": "Section heading (### Setup) introducing the following block."
+    },
+    {
+      "line": 213,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 214,
+      "reason": "Collapsible disclosure label (<summary>Setup commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 243,
+      "reason": "Closing brace of the lab_setup Bash function; syntax delimiter covered by KB12-057 and KB12-058."
+    },
+    {
+      "line": 254,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 258,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 259,
+      "reason": "Collapsible disclosure label (<summary>If setup stops early</summary>); makes no factual assertion."
+    },
+    {
+      "line": 263,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 265,
+      "reason": "Section heading (### Task 1. Create a namespace and preview a manifest) introducing the following block."
+    },
+    {
+      "line": 269,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 270,
+      "reason": "Collapsible disclosure label (<summary>Hint for the two previews</summary>); makes no factual assertion."
+    },
+    {
+      "line": 274,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 276,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 277,
+      "reason": "Collapsible disclosure label (<summary>Namespace, manifest and preview commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 290,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 294,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 295,
+      "reason": "Collapsible disclosure label (<summary>Check the preview and the read</summary>); makes no factual assertion."
+    },
+    {
+      "line": 299,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 301,
+      "reason": "Section heading (### Task 2. Deploy both workloads and find their owners) introducing the following block."
+    },
+    {
+      "line": 305,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 306,
+      "reason": "Collapsible disclosure label (<summary>Hint for tracing ownership</summary>); makes no factual assertion."
+    },
+    {
+      "line": 310,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 312,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 313,
+      "reason": "Collapsible disclosure label (<summary>Creation and ownership commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 325,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 329,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 330,
+      "reason": "Collapsible disclosure label (<summary>Check the owner chain</summary>); makes no factual assertion."
+    },
+    {
+      "line": 336,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 338,
+      "reason": "Section heading (### Task 3. Diagnose and repair a failed rollout) introducing the following block."
+    },
+    {
+      "line": 342,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 343,
+      "reason": "Collapsible disclosure label (<summary>Image update and rollout check</summary>); makes no factual assertion."
+    },
+    {
+      "line": 353,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 357,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 358,
+      "reason": "Collapsible disclosure label (<summary>Hint for choosing the Pod</summary>); makes no factual assertion."
+    },
+    {
+      "line": 362,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 364,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 365,
+      "reason": "Collapsible disclosure label (<summary>Inspect the Pod using the broken image</summary>); makes no factual assertion."
+    },
+    {
+      "line": 375,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 379,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 380,
+      "reason": "Collapsible disclosure label (<summary>Repair and verification commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 388,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 392,
+      "reason": "Section heading (### Task 4. Extract fields and check one Pod from inside) introducing the following block."
+    },
+    {
+      "line": 396,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 397,
+      "reason": "Collapsible disclosure label (<summary>Hint for choosing the output</summary>); makes no factual assertion."
+    },
+    {
+      "line": 401,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 403,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 404,
+      "reason": "Collapsible disclosure label (<summary>Field extraction and container commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 418,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 422,
+      "reason": "Section heading (### Task 5. Check the same Pod through a local port) introducing the following block."
+    },
+    {
+      "line": 426,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 427,
+      "reason": "Collapsible disclosure label (<summary>Marker and tunnel commands</summary>); makes no factual assertion."
+    },
+    {
+      "line": 460,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 464,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 465,
+      "reason": "Collapsible disclosure label (<summary>If the marker check fails</summary>); makes no factual assertion."
+    },
+    {
+      "line": 469,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 471,
+      "reason": "Section heading (### Cleanup) introducing the following block."
+    },
+    {
+      "line": 523,
+      "reason": "Section heading (### Transfer check. Choose the next check after a rollout) introducing the following block."
+    },
+    {
+      "line": 525,
+      "reason": "Transfer check question prompt asking the learner to compare traffic paths."
+    },
+    {
+      "line": 527,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 528,
+      "reason": "Collapsible disclosure label (<summary>Compare the two traffic paths</summary>); makes no factual assertion."
+    },
+    {
+      "line": 532,
+      "reason": "HTML disclosure delimiter for collapsible section."
+    },
+    {
+      "line": 534,
+      "reason": "Section heading (### Success criteria) introducing the following block."
+    },
+    {
+      "line": 536,
+      "reason": "Hands-on exercise self-check checklist item summarizing lab tasks."
+    },
+    {
+      "line": 537,
+      "reason": "Hands-on exercise self-check checklist item summarizing lab tasks."
+    },
+    {
+      "line": 538,
+      "reason": "Hands-on exercise self-check checklist item summarizing lab tasks."
+    },
+    {
+      "line": 539,
+      "reason": "Hands-on exercise self-check checklist item summarizing lab tasks."
+    },
+    {
+      "line": 540,
+      "reason": "Hands-on exercise self-check checklist item summarizing lab tasks."
+    },
+    {
+      "line": 542,
+      "reason": "Section heading (## Sources) introducing the following block."
+    },
+    {
+      "line": 550,
+      "reason": "Section heading (## Next module) introducing the following block."
+    }
+  ]
+}
