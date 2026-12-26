@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import runpy
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -76,10 +77,7 @@ def test_absolute_gate_scans_canonical_and_duplicate(tmp_path: Path, monkeypatch
     scripts.mkdir()
     for name in ("audit_incident_reuse.py", "check_incident_reuse.py"):
         shutil.copy(ROOT / "scripts" / name, scripts / name)
-    python = ROOT / ".venv/bin/python"
-    if not python.exists():
-        python = ROOT.parents[1] / ".venv/bin/python"
-    monkeypatch.setenv("KUBEDOJO_INCIDENT_GATE_PYTHON", str(python))
+    monkeypatch.setenv("KUBEDOJO_INCIDENT_GATE_PYTHON", sys.executable)
     target = tmp_path / CANONICAL
     target.parent.mkdir(parents=True)
     target.write_text(EXCERPT, encoding="utf-8")
