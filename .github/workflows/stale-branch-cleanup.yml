@@ -44,8 +44,8 @@ jobs:
           UV_PYTHON_DOWNLOADS: never
         run: |
           set -euo pipefail
-          version=0.1.151
-          digest=d4baaf3fcb81b8ca0ba618c2cfd023f845a5709d255315a790a82bdd89ff7762
+          version=0.1.153
+          digest=4ea3808662de761da11d785c9ad519e23834bccabda26b93e01188c3e77c3c41
           wheelhouse=$(mktemp -d)
           wheel="lu_machinery-${version}-py3-none-any.whl"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
