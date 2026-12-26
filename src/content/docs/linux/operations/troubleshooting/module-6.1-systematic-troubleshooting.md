@@ -263,7 +263,11 @@ else
 fi
 ls -lt /etc/*.conf | head -10                # Config changes
 journalctl --since "1 hour ago" | tail -100  # Recent logs
-if command -v last >/dev/null; then last -10; fi   # Recent logins
+if command -v last >/dev/null; then
+  last -10
+else
+  echo "last unavailable. Review authentication events in the journal."
+fi
 
 # Git history for config management
 git log --oneline --since="2 hours ago"

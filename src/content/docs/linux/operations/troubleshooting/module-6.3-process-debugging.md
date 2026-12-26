@@ -311,7 +311,7 @@ Some systems restrict tracing for security. If attaching fails with an operation
 cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
 id
 umask 077
-sudo timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$PID" -o "/tmp/trace-$PID-file.txt"
+sudo timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$PID" 2>"/tmp/trace-$PID-file.txt"
 sed -n '1,30p' "/tmp/trace-$PID-file.txt"
 ```
 
@@ -533,8 +533,9 @@ A senior debugging plan also includes privacy and blast-radius controls. Traces 
 ```bash
 umask 077
 PID="$(pgrep -n bash)"
-sudo timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$PID" -o /tmp/process-debug.trace
+sudo timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$PID" 2>/tmp/process-debug.trace
 ls -l /tmp/process-debug.trace
+sed -n '1,30p' /tmp/process-debug.trace
 ```
 
 ## Process Debugging Playbooks
@@ -549,8 +550,8 @@ If `wchan` shows an event wait such as `do_epoll_wait`, the process may be idle 
 PID="$(pgrep -n bash)"
 ps -o pid,stat,wchan:24,comm,args -p "$PID"
 lsof -a -p "$PID" -i -P -n 2>/dev/null | sed -n '1,30p'
-sudo timeout 5s strace -f -tt -T -e trace=network -p "$PID" -o "/tmp/trace-$PID-network.txt"
-grep -E 'connect|accept|recvfrom|sendto|poll|epoll' "/tmp/trace-$PID-network.txt" | sed -n '1,40p'
+sudo timeout 5s strace -f -tt -T -e trace=network -p "$PID" 2>"/tmp/trace-$PID-network.txt"
+grep -E '^strace:|connect|accept|recvfrom|sendto|poll|epoll' "/tmp/trace-$PID-network.txt" | sed -n '1,40p'
 ```
 
 Interpretation depends on direction. Repeated `connect` calls returning `ETIMEDOUT` or `ECONNREFUSED` point toward routing, policy, DNS, or the upstream service. A quiet trace while requests are supposed to be active can mean you attached to the wrong worker, the application is stuck before the network call, or the event loop has no work to process.
@@ -567,7 +568,7 @@ for task in /proc/"$PID"/task/*; do
   ps -o stat,wchan:24,comm -p "$TID" --no-headers
 done | sed -n '1,40p'
 
-sudo timeout 5s strace -f -tt -T -e trace=futex -p "$PID" -o "/tmp/trace-$PID-futex.txt"
+sudo timeout 5s strace -f -tt -T -e trace=futex -p "$PID" 2>"/tmp/trace-$PID-futex.txt"
 sed -n '1,40p' "/tmp/trace-$PID-futex.txt"
 ```
 
@@ -811,7 +812,7 @@ sed -n '1,40p' "$WORKDIR/pipeline-process.trace"
 Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
 
 ```bash
-sudo timeout 3s strace -tt -T -p "$TARGET_PID" -o "$WORKDIR/live-sleep.trace"
+sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>"$WORKDIR/live-sleep.trace"
 sed -n '1,30p' "$WORKDIR/live-sleep.trace"
 ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 ```
