@@ -363,14 +363,15 @@ chown: changing ownership of '/tmp/tmp.5ZbqHn0Xrd': Operation not permitted (os 
 **1. Which system call fails, and on what?** `strace` shows each call with its result:
 
 ```bash
-sudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_CHOWN strace -e trace=fchownat chown nobody "$F" 2>&1 | grep fchownat
+sudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_CHOWN \
+  strace -e 'trace=/chown' chown nobody "$F" 2>&1 | grep -E '^(chown|fchownat)\(.* = -1 EPERM'
 ```
 
 ```text
-fchownat(AT_FDCWD, "/tmp/tmp.5ZbqHn0Xrd", 65534, -1, 0) = -1 EPERM (Operation not permitted)
+chown("/tmp/tmp.5ZbqHn0Xrd", 65534, 1000) = -1 EPERM (Operation not permitted)
 ```
 
-Now you have an operation, an object, and an error number: change the owner, this file, `EPERM`.
+GNU `chown` on Ubuntu 24.04 shows `fchownat` and omits `(os error 1)` from its own error message. In either trace, look for the file and `EPERM` on the ownership call.
 
 **2. What does the process have?** One look at its status answers for three layers:
 

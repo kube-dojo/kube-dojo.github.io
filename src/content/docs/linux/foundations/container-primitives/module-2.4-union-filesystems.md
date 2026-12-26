@@ -270,7 +270,7 @@ docker inspect nginx:alpine | jq '.[0].RootFS.Layers'
 docker info --format 'Storage Driver: {{.Driver}}'
 ```
 
-The commands above reveal different parts of the stack. `docker history` is useful for human review because it maps sizes to Dockerfile instructions. `docker inspect` shows the content-addressed layer identifiers that the image references. The storage directory shows the runtime's local unpacked representation, though it is not meant to be edited by hand. If those views disagree with your expectation, the problem is usually a cache assumption, a Dockerfile instruction order issue, or a misunderstanding about which layer changed.
+`docker history` maps sizes to Dockerfile instructions. `docker inspect` shows the layer digests the image references. On an OverlayFS-backed Docker install, `docker info` reports `overlayfs` for the containerd image store or `overlay2` for the classic store.
 
 ```mermaid
 flowchart TD
