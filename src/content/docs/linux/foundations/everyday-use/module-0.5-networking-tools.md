@@ -125,8 +125,10 @@ traceroute example.com
 sudo traceroute -T -p 443 example.com
 
 # No root needed; also reports the path MTU
-tracepath example.com
+tracepath -m 10 example.com
 ```
+
+Some VM networks return no hop replies. Press Ctrl+C if a path probe keeps waiting.
 
 The MTU is the largest packet a link carries. If a packet is too large for a link and must not be split, the router discards it and reports that with another ICMP message. ([RFC 1191](https://www.rfc-editor.org/rfc/rfc1191)) If a firewall discards that message as well, small requests work and large responses hang. Tunnels, VPNs and container networks add headers and leave less room, so they are where you meet this. `tracepath` shows the value as `pmtu`.
 
@@ -199,36 +201,36 @@ When there is no HTTP answer, the kind of failure is the clue. Limit the time, s
 
 ```bash
 # Nothing should listen on port 9 of your own machine
-curl -v http://127.0.0.1:9/
+curl --noproxy '*' -v http://127.0.0.1:9/
 
 # An address reserved for documentation: nobody answers
-curl -v --connect-timeout 3 http://192.0.2.1/
+curl --noproxy '*' -v --connect-timeout 3 http://192.0.2.1/
 ```
 
-On Ubuntu 24.04, the lines that matter look like this:
+On Ubuntu 26.04, these are the lines to look for when the local port refuses the request and the second route silently drops it:
 
 ```text
 *   Trying 127.0.0.1:9...
-* connect to 127.0.0.1 port 9 from 127.0.0.1 port 34258 failed: Connection refused
-curl: (7) Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server
+* Failed to connect to 127.0.0.1 port 9 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 9 after 0 ms: Could not connect to server
 
 *   Trying 192.0.2.1:80...
-* ipv4 connect timeout after 3000ms, move on!
-curl: (28) Failed to connect to 192.0.2.1 port 80 after 3002 ms: Timeout was reached
+* Connection timed out after 3002 milliseconds
+curl: (28) Connection timed out after 3002 milliseconds
 ```
 
-Without `-v` you would see only the last line of each, and the first one does not contain the word "refused". The `*   Trying` line matters as well: it names the address that curl really used.
+The times and wording can vary. If your kernel reports an unreachable route immediately, the second command may exit with 7 instead of timing out. The `Trying` line tells you which address curl used.
 
 This table is the center of the module. The exit codes come from the [curl manual](https://curl.se/docs/manpage.html):
 
 | curl reports | Exit code | What happened | Ask next |
 | :--- | :--- | :--- | :--- |
 | `Could not resolve host` | 6 | There was no address to connect to | `getent ahosts`, then `dig` |
-| `Connection refused` (in `-v`) | 7 | Something answered "no" at once: usually no listener on that address and port, sometimes a firewall rule that rejects | Right address? Then `ss` on the server, then its firewall |
+| Immediate connect failure, such as a refused connection | 7 | Usually no listener on that address and port, sometimes a firewall rule that rejects | Right address? Then `ss` on the server, then its firewall |
 | `No route to host` (in `-v`) | 7 | A router or your own kernel reported that the host cannot be reached | `ip route get`, then the address itself |
 | A timeout before `Connected to` | 28 | Nobody answered: dropped packets, a lost route, or a host that is off | Path tools, then firewall counters |
 | A timeout after `Connected to` | 28 | The kernel on the server accepted the connection, but the reply did not arrive in time | Service log and load; path MTU if large replies hang |
-| `SSL certificate problem` | 60 | A server answered, but curl does not accept its identity | Name, issuer, dates |
+| Certificate verification error, such as `SSL certificate OpenSSL verify result` | 60 | A server answered, but curl does not accept its identity | Name, issuer, dates |
 | An HTTP status such as 503 | 0 | HTTP works, and a server or a proxy in front of it made a decision | Response headers, service log, backend |
 
 Read the two timeouts with care, because they share an exit code and point in opposite directions. Only `-v` tells them apart. (Newer versions of curl write `Established connection to` instead of `Connected to`.)
@@ -510,7 +512,7 @@ No. DNS is already correct everywhere, so no TTL is running that could help. The
 Check the firewall of the server for a REJECT rule, and its counter. The listener accepts any address, so a missing listener does not explain the refusal. An immediate refusal is an answer, so something was reached; a lost route would end in silence or in "No route to host". Also confirm that the client connects to the same address, because a stale name may send it to another machine that really has no such listener.
 </details>
 
-<details><summary>5. <code>curl</code> to an internal API fails with <code>SSL certificate problem: unable to get local issuer certificate</code>. A script "fixes" it with <code>-k</code>. Later, requests fail with <code>certificate required</code>. Explain both messages and give the proper repair.</summary>
+<details><summary>5. <code>curl</code> to an internal API exits with 60 and reports <code>unable to get local issuer certificate</code>. A script "fixes" it with <code>-k</code>. Later, requests fail with <code>certificate required</code>. Explain both messages and give the proper repair.</summary>
 
 The first message is about the server's identity: the client does not know the authority that signed the certificate. `-k` skipped that check, so the script would now also talk to an impostor. The second message is about the client's identity: the server wants mutual TLS and got no certificate. `-k` cannot help with that. The repair is `--cacert` with the internal authority, plus `--cert` and `--key` with the client's own certificate, and no `-k`.
 </details>

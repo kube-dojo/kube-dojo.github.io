@@ -223,7 +223,7 @@ Restart=on-failure
 RestartSec=2s
 ```
 
-Under `[Service]`, `StartLimitIntervalSec=` is ignored, and `systemd-analyze verify` says so: `Unknown key name 'StartLimitIntervalSec' in section 'Service', ignoring.` The burst value, however, is still accepted there. The interval falls back to the manager setting, normally 10 seconds. With that default and `RestartSec=5s`, a fourth start never falls within the same 10 seconds, so the limit never applies and the loop runs forever. `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` shows the values in force. The limit counts manual starts too, so after a repair you may need `systemctl reset-failed <unit>` before the next start. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/255/systemd.unit.html), [systemd-system.conf](https://www.freedesktop.org/software/systemd/man/255/systemd-system.conf.html)) See the [v255 parser’s compatibility entries](https://github.com/systemd/systemd/blob/v255/src/core/load-fragment-gperf.gperf.in#L420-L424).
+Under `[Service]`, `StartLimitIntervalSec=` is ignored. On Ubuntu 26.04, `verify` reports `Unknown key 'StartLimitIntervalSec' in section [Service], ignoring.` The burst value is still accepted there. The interval falls back to the manager setting, normally 10 seconds. With that default and `RestartSec=5s`, a fourth start never falls within the same 10 seconds, so the loop continues. `systemctl show -p StartLimitIntervalUSec -p StartLimitBurst <unit>` shows the values in force. The limit counts manual starts too, so after a repair you may need `systemctl reset-failed <unit>`. ([systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [systemd-system.conf](https://www.freedesktop.org/software/systemd/man/latest/systemd-system.conf.html))
 
 When you inherit a unit, inspect the exit contract before changing restarts. `SuccessExitStatus=` can make selected nonzero exits count as clean. `RestartPreventExitStatus=` can block restarts for specific exit codes. `RestartForceExitStatus=` can force restarts for others. These settings are useful for precise programs. They are also easy to miss during triage. `systemctl show -p SuccessExitStatus -p RestartPreventExitStatus -p RestartForceExitStatus <unit>` makes them visible. ([systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html))
 
@@ -256,6 +256,8 @@ systemd-analyze verify nginx.service
 systemctl cat nginx.service
 systemctl show -p Type -p Restart -p ExecStart nginx.service
 ```
+
+On Ubuntu 26.04, `verify` can also report that `CPUAccounting=` is ignored in units from `xfsprogs`. Read the unit name on each diagnostic to see whether it is about your unit.
 
 Then remove it again:
 
@@ -677,7 +679,7 @@ systemctl is-enabled dojo-web.service
 curl -sS http://127.0.0.1:8088/
 ```
 
-`verify` prints nothing when it finds no mistake. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
+`verify` should report no problem with `dojo-web.service`. It can still print the unrelated `xfsprogs` warning described above. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
 
 ```bash
 sudo journalctl -b -u dojo-web.service -o json | jq -c '{PRIORITY, _PID, _SYSTEMD_UNIT, MESSAGE}'
@@ -849,7 +851,7 @@ ls -d /var/log/journal
 <details>
 <summary>Check your decision</summary>
 
-With `Storage=auto`, look for `/var/log/journal`. With `persistent`, journald tries to create it, but a disk problem can still leave data in memory. With `volatile`, the local runtime journal disappears at reboot. More than one boot in `--list-boots` shows that older records are available. Ignore the header line. A single boot on a new machine tells you nothing about persistence.
+On Ubuntu 26.04, you may see `#Storage=persistent` in the packaged file. With `persistent`, journald tries to use `/var/log/journal` and can fall back to memory if the disk is unavailable. With `auto`, check whether that directory exists. A volatile journal disappears at reboot. More than one boot in `--list-boots` shows that older records are available.
 </details>
 
 ### Task 7: Which Log Can Prove It?
