@@ -814,6 +814,8 @@ A number above 32768 means that your version still reads single bytes. If nothin
 
 Three services run as the unprivileged user `nobody`. Each prints only `start failed`. The setup gives each service one of three faults, in random order.
 
+Check `sysctl net.ipv4.ip_unprivileged_port_start` before starting. The port check in this task needs a VM that reserves port 80 for privileged processes. Some VM images set the threshold to `0`, which allows everyone to bind to port 80.
+
 <details>
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 

@@ -668,7 +668,7 @@ Two choices come with a price. A `tmpfs` is fast, but its contents use memory, a
 <details>
 <summary>A Kubernetes 1.35 node reports <code>DiskPressure</code> and evicts pods. A teammate runs <code>df -h /var</code>, sees 40 percent used, and calls the alert wrong. What do you check before you agree?</summary>
 
-Run `df --output=target,pcent,ipcent /var/lib/kubelet /var/lib/containerd`. It answers two questions at once.
+On the Kubernetes node described in the question, run `df --output=target,pcent,ipcent /var/lib/kubelet /var/lib/containerd`. Read this as a worked example if your standalone host has neither directory.
 
 The first is the resource. The kubelet also watches inodes. By default it acts when less than 5 percent of the inodes are free on the node filesystem or on the image filesystem, however much space is left. The second is the filesystem. If the image store has a mount of its own, your teammate measured the wrong one.
 
@@ -677,8 +677,9 @@ At the threshold the kubelet first tries to reclaim: it removes dead containers 
 If the inodes of the image store are used up, look for the many small files on that filesystem. `du -x` does not cross into other mounts, so it must start at the affected one:
 
 ```bash
-AFFECTED=$(findmnt -no TARGET -T /var/lib/containerd)
-sudo du --inodes -x --max-depth=4 "$AFFECTED" | sort -n | tail
+if AFFECTED=$(findmnt -no TARGET -T /var/lib/containerd) && [ -n "$AFFECTED" ]; then
+    sudo du --inodes -x --max-depth=4 "$AFFECTED" | sort -n | tail
+fi
 ```
 
 The scan reads every directory on that filesystem, so it can take minutes. A scan that starts at `/var` would skip a separate mount at `/var/lib/containerd` without a word.
