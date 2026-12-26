@@ -460,7 +460,7 @@ The first command prints nothing here, because no process runs in `kd-blue`; onl
 
 [`ip netns delete` removes the name, and the namespace lives on until its last user is gone](https://man7.org/linux/man-pages/man8/ip-netns.8.html). Running containers therefore keep their network, but a tool that needs the name does not. When the name of a containerd sandbox was deleted before its pod was stopped, the pod kept its address, and afterwards the masquerade rule of the bridge plugin stayed behind on the host.
 
-**Bridge state when the CNI plugin mis-attached a port.** When pod-to-pod traffic on the same node fails but routes look fine, read the bridge as a switch, not as a route:
+**Bridge state when the CNI plugin mis-attached a port.** When pod-to-pod traffic on the same node fails but routes look fine, inspect the bridge ports. Run these commands on a node where the CNI plugin created `cni0`. Use the actual bridge name if yours differs.
 
 ```bash
 ip -br link show master cni0
@@ -809,7 +809,7 @@ The capture runs in the background while you ping, and stops after six packets:
 
 ```bash
 LAB=/var/tmp/kd-netns-lab
-sudo -v
+sudo true
 sudo ip netns exec kd-blue timeout 15 tcpdump -lni eth0 -c 6 icmp > "$LAB/icmp.txt" 2>&1 &
 sleep 2
 sudo ip netns exec kd-blue ping -c 3 10.244.50.3

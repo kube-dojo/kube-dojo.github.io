@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
-  "page_sha256": "c9cfc345521a346697957860ab6c17764ed8ce618643e6e74dfad4ec815ee6ae",
+  "page_sha256": "2b91e658bc2d907222a82eb7e7fbad363d9fb6ff0f639e81315ec8dc336a90af",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -139,7 +139,7 @@
       "heading": "Step 5: Capture where the traffic flows",
       "line": 811,
       "lang": "bash",
-      "sha256": "3beba52afbf9a32d309cde09d17df86d1c538d0f53ee01df17b2dc48c680d11d",
+      "sha256": "34c8e85abd5404ce38962e61f7b3df02f712f05bfecfdcb7597be33724c224c8",
       "statements": 7,
       "run": "required",
       "verify": [
