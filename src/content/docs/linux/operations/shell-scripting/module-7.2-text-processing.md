@@ -21,6 +21,8 @@ A running Kubernetes cluster is **not** required for this module. The Killercoda
 - **Required**: Bash, `grep`, `sed`, `awk`, `sort`, `uniq`, `find`, `xargs`, and a Linux host or the linked lab
 - **Optional (Kubernetes cluster path)**: `kubectl` access to a running cluster, for example a local [`kind`](https://kind.sigs.k8s.io/) cluster, for the gated JSON, process-substitution, and report examples
 
+On Ubuntu, install the tools used in the structured and compressed-log examples with `sudo apt install jq yq gawk ripgrep`. This module uses Ubuntu's `yq`, which reads YAML and runs jq filters.
+
 Before this module, the learner should be comfortable with Bash syntax, process basics, and simple command chaining. The goal is no longer one-liner memorization; it is operational precision. In real incidents, operators read uncertain data under uncertainty, so the reliability of text-processing commands is part of reliability engineering itself. You should be able to choose the parser with the right cost model, prove your transformations are safe, and produce evidence that can be replayed by another engineer during handoff.
 
 Most text in operations is noisy because production has many producers, each with its own schema and formatting rhythm. Logs are often multi-line over time, manifests are nested documents, and cluster metadata may be huge JSON payloads that change shape across versions. The commands in this module let you handle all three classes in a single shell toolkit by separating concerns: discovery, extraction, shaping, aggregation, and validation.
@@ -60,10 +62,47 @@ At this level, reliability is not measured by raw command count but by the predi
 
 The most common decision is literal versus regex matching. `grep` without extra flags behaves as basic regular expressions for many patterns, `-E` enables extended syntax with clearer token grouping, and `-F` is strict literal matching for operationally stable strings like host names, image tags, and fixed error tokens.
 
-```bash
-grep "Error" /var/log/system.log
+For the worked examples with relative filenames, start in a scratch directory with these sample inputs. Examples that name host logs or cluster manifests need files from that environment.
 
-grep -E "error|warning|critical" /var/log/system.log
+```bash
+text_lab=$(mktemp -d)
+cd "$text_lab"
+printf 'Error opening socket\nwarning request timed out\n' > system.log
+printf '2026-05-10 retry count=3\n2026-05-10 health ok\n' > events.log
+printf '#retry: 5\ntimeout=30\n' > settings.conf
+printf 'API(failed)\n' > trace.txt
+printf 'starting\nreading settings\nready\n\nerror: timeout\n' > bootstrap.log
+cp bootstrap.log runtime.log
+printf '# START SNIPPET\nprintf example\n# END SNIPPET\n' > deploy.sh
+printf 'requests=2\n' > report.txt
+printf 'api Running\nworker Pending\n' > pods.txt
+printf 'api Running\nworker Running\n' > expected_pods.txt
+printf 'api connected ok\n' > server.log
+printf 'GET /health 200\nPOST /orders 503\n' > access.log
+printf 'Running\nPending\nRunning\n' > pod_statuses.txt
+printf 'api 30\nworker 600\n' > latency.log
+cp latency.log durations.txt
+printf 'api 2 20\nworker 4 120\n' > requests.txt
+printf '200\n503\n503\n' > status_codes.txt
+printf 'default\tapi\t30\nplatform\tworker\t600\n' > ns_latency.tsv
+printf 'a node-a\nb node-b\nc node-a\n' > hosts.txt
+printf '%s\n' '---' 'kind: Pod' '---' 'kind: Service' > bundle.yaml
+printf 'node-a,Ready,linux,amd64,worker\n' > nodes.csv
+printf 'api,default,ready,2\n' > deployments.csv
+printf 'default\n' > namespaces.txt
+printf 'node-a\n' > nodes.txt
+printf '4\n' > cpu.txt
+printf 'line one\r\nline two\r\n' > windows.txt
+printf 'api prod ready 0 0 0 0 1200\n' > stats.log
+printf 'spec:\n  template:\n    spec:\n      containers:\n        - name: api\n          image: nginx:alpine\n' > deployment.yaml
+printf 'metadata:\n  labels:\n    app.kubernetes.io/name: api\n' > kustomization.yaml
+printf 'items:\n  - name: api\n  - name: worker\n' > values.yaml
+```
+
+```bash
+grep "Error" system.log
+
+grep -E "error|warning|critical" system.log
 
 grep -F "kube-system" /etc/kubernetes/manifests/*.yaml
 ```
@@ -98,7 +137,7 @@ grep -R --include='*.yml' --exclude-dir='.git' --exclude-dir='.terraform' "image
 
 ```bash
 grep -l "privileged: true" /etc/kubernetes/**/*.yaml > /tmp/candidates.txt
-xargs -r -a /tmp/candidates.txt -d '\n' -I{} sh -c 'echo "checking {}"; sed -n "1,80p" "{}"'
+xargs -r -a /tmp/candidates.txt -d '\n' -I{} sh -c 'printf "checking %s\n" "$1"; sed -n "1,80p" -- "$1"' sh '{}'
 
 grep -L "deprecated" /etc/kubernetes/manifests/*.yaml
 ```
@@ -174,7 +213,7 @@ In-place behavior is the major portability and safety boundary for `sed`. GNU an
 
 ```bash
 sed -i.bak 's/timeout=30/timeout=60/' settings.conf
-sed -i '' 's/timeout=30/timeout=60/' settings.conf
+# BSD example only: sed -i '' 's/timeout=30/timeout=60/' settings.conf
 ```
 
 When in-place is mandatory, use a controlled staging method and verify the diff before moving into place, especially for files consumed by daemons.
@@ -318,15 +357,15 @@ kubectl get pods -A -o json | jq '[.items[] | {namespace: .metadata.namespace, n
 `yq` performs the same style of structured transforms for YAML when policy files, Helm values, and manifests become part of triage. Use it for explicit key access, array navigation, and scripted checks, not for freeform replacements.
 
 ```bash
-yq '.spec.template.spec.containers[].name' deployment.yaml
-yq '.metadata.labels["app.kubernetes.io/name"]' kustomization.yaml
+yq -r '.spec.template.spec.containers[].name' deployment.yaml
+yq -r '.metadata.labels["app.kubernetes.io/name"]' kustomization.yaml
 yq '.spec.template.spec.containers | map(.image)' deployment.yaml
 ```
 
 The most important anti-pattern is switching between `jq` and `yq` semantics without validating output format at each step. A YAML parser flag mismatch can silently produce different shapes, and your next command may be reading a transformed representation instead of source data.
 
 ```bash
-kubectl get configmap config-a -o yaml | yq '.data | keys' | jq -R -s .
+kubectl get configmap config-a -o yaml | yq '.data | keys'
 ```
 
 ## find and xargs: Discovery at Scale
@@ -486,7 +525,7 @@ LC_ALL=C awk '{ if ($8 > 1000) print }' stats.log
 `jq` for YAML conversions is a subtle mistake zone when multi-document behavior changes. YAML inputs can carry arrays and maps with indentation-sensitive semantics. If conversion output shape changes, your following filter may silently select wrong fields.
 
 ```bash
-yq -o=json '.items[]' values.yaml | jq '.name'
+yq '.items[].name' values.yaml
 # wrong if shape changes or conversion wraps data differently
 ```
 
@@ -644,7 +683,7 @@ cat > /tmp/access.log <<'EOF'
 203.0.113.13 - - [10/May/2026:10:00:09 +0000] "GET /api/v1/health HTTP/1.1" 503 77
 198.51.100.24 - - [10/May/2026:10:00:10 +0000] "POST /api/v1/cart HTTP/1.1" 200 450
 EOF
-awk 'NF == 10 && match($0, /"([A-Z]+) ([^ ]+) [^"]+" ([0-9]{3}) /, m) {
+gawk 'NF == 10 && match($0, /"([A-Z]+) ([^ ]+) [^"]+" ([0-9]{3}) /, m) {
   if (m[3] >= 400) {
     endpoints[m[2]]++
   }
@@ -688,13 +727,13 @@ permission denied for operation
 EOF
 gzip -c /tmp/log_scan/input/node-c.log > /tmp/log_scan/input/node-c.log.gz
 
+(
+set -euo pipefail
 shopt -s nullglob
 hits=0
 for f in /tmp/log_scan/input/*.gz; do
-  file_hits="$(gzip -dc "$f" | rg -c "Failed|Timeout|permission denied" || true)"
-  if [[ "$file_hits" =~ ^[0-9]+$ ]]; then
-    hits=$((hits + file_hits))
-  fi
+  file_hits=$(gzip -dc "$f" | { rg -c "Failed|Timeout|permission denied" || [[ $? -eq 1 ]]; })
+  hits=$((hits + ${file_hits:-0}))
 done
 if [ "$hits" -gt 0 ]; then
   echo "hits=$hits" > /tmp/log_scan/output/summary.txt
@@ -702,6 +741,7 @@ else
   echo "no_hits" > /tmp/log_scan/output/summary.txt
 fi
 cat /tmp/log_scan/output/summary.txt
+)
 ```
 Expected output should be deterministic for this fixed fixture: `/tmp/log_scan/output/summary.txt` reports `hits=5` when incident markers are present, or `no_hits` otherwise:
 ```text
@@ -847,6 +887,6 @@ Failure layer: catastrophic backtracking on the full file. Next action: stop it,
 - [cut man page](https://man7.org/linux/man-pages/man1/cut.1.html)
 - [tr man page](https://man7.org/linux/man-pages/man1/tr.1.html)
 - [jq manual](https://jqlang.github.io/jq/manual/)
-- [yq documentation](https://mikefarah.gitbook.io/yq/)
+- [Ubuntu-packaged yq documentation](https://kislyuk.github.io/yq/)
 - [ripgrep performance notes](https://blog.burntsushi.net/ripgrep/)
 - [kubectl jsonpath reference](https://kubernetes.io/docs/reference/kubectl/jsonpath/)

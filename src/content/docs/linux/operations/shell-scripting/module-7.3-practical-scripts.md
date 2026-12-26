@@ -58,15 +58,16 @@ The template below is deliberately longer than the smallest possible script beca
 set -euo pipefail
 
 # === Configuration ===
-readonly SCRIPT_NAME=$(basename "$0")
-readonly SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-readonly LOG_FILE="/var/log/${SCRIPT_NAME%.sh}.log"
+SCRIPT_NAME=$(basename "$0")
+readonly SCRIPT_NAME
+readonly LOG_FILE="${LOG_FILE:-$HOME/${SCRIPT_NAME%.sh}.log}"
 
 # === Logging ===
 log() {
     local level=$1
     shift
-    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    local timestamp
+    timestamp=$(date '+%Y-%m-%d %H:%M:%S')
     echo "[$timestamp] [$level] $*" | tee -a "$LOG_FILE"
 }
 
@@ -84,8 +85,8 @@ die() {
 cleanup() {
     local exit_code=$?
     # Add cleanup tasks here
-    rm -f "${TEMP_FILE:-}"
-    exit $exit_code
+    if [[ -n ${TEMP_FILE:-} && -f "$TEMP_FILE" ]]; then rm -- "$TEMP_FILE"; fi
+    exit "$exit_code"
 }
 trap cleanup EXIT
 
@@ -213,18 +214,18 @@ Three separate options are typically combined as `set -euo pipefail` to prevent 
 Cleanup is the other half of error handling because failed scripts usually leave evidence behind. Temporary files, partial downloads, stale locks, and background child processes can become the cause of the next incident. Putting `rm` at the end of a script only handles the happy path. A trap attaches cleanup to the script lifecycle, so normal completion, failure, and interruption all travel through the same exit door.
 
 ```bash
-# Cleanup on exit, error, or interrupt
+# In a script, use one cleanup handler for all ordinary exits.
 cleanup() {
     local exit_code=$?
     log_info "Cleaning up..."
-    rm -f "$TEMP_FILE"
-    [[ -d "$TEMP_DIR" ]] && rm -rf "$TEMP_DIR"
-    exit $exit_code
+    if [[ -n ${TEMP_FILE:-} && -f "$TEMP_FILE" ]]; then rm -- "$TEMP_FILE"; fi
+    if [[ -n ${TEMP_DIR:-} && -d "$TEMP_DIR" ]]; then rm -r -- "$TEMP_DIR"; fi
+    exit "$exit_code"
 }
 
-trap cleanup EXIT       # Normal exit
-trap cleanup ERR        # On error
-trap cleanup INT TERM   # Ctrl+C, kill
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 ```
 
 There is a subtle design choice in the cleanup function: it records the original exit code before doing cleanup. Without that line, a successful cleanup command can hide the failure that triggered the cleanup in the first place. The caller then sees zero and assumes the script completed correctly. Good cleanup should remove debris while preserving the truth about the work. That is why exit codes are contracts rather than decorative numbers.
@@ -238,7 +239,7 @@ You wrote a script that creates a temporary directory using `TEMP_DIR=$(mktemp -
 
 The temporary directory and its sensitive contents will be permanently left on the disk. Because the script was interrupted before reaching the final `rm -rf` command, the cleanup logic was never executed.
 
-**Why this matters**: Hardcoding cleanup commands at the end of a script assumes a flawless "happy path" execution that rarely exists in production environments. Scripts can fail due to syntax errors, user interruption via keyboard, or system-level termination signals. By utilizing `trap 'rm -rf "$TEMP_DIR"' EXIT`, you register a cleanup handler directly with the operating system that is guaranteed to execute on any exit condition. This ensures sensitive temporary data is reliably destroyed regardless of how or why the script terminates, securing your system against data leaks and storage exhaustion.
+Register the EXIT trap after creating the directory and translate INT and TERM into an exit as shown above. A process killed with SIGKILL cannot run the handler, so keep unfinished work in a private directory.
 
 </details>
 
@@ -249,17 +250,17 @@ retry() {
     local max_attempts=$1
     local delay=$2
     shift 2
-    local cmd="$@"
-
     local attempt=1
     while [[ $attempt -le $max_attempts ]]; do
-        log_info "Attempt $attempt/$max_attempts: $cmd"
-        if eval "$cmd"; then
+        log_info "Attempt $attempt/$max_attempts"
+        if "$@"; then
             return 0
         fi
-        log_warn "Failed, waiting ${delay}s..."
-        sleep "$delay"
-        ((attempt++))
+        if (( attempt < max_attempts )); then
+            log_warn "Failed, waiting ${delay}s..."
+            sleep "$delay"
+        fi
+        ((attempt += 1))
     done
 
     log_error "All $max_attempts attempts failed"
@@ -270,7 +271,7 @@ retry() {
 retry 3 5 curl -s http://example.com/api
 ```
 
-The `retry` helper preserves a simple mental model: the command either succeeds within the allowed attempts or the script reports failure. In higher-risk scripts, avoid `eval` by passing command arguments as an array, because `eval` reinterprets strings and can create quoting or injection problems. The original pattern is easy to read for controlled commands, but production scripts that accept user input should prefer safer argument handling. Safety is not one pattern; it is choosing the right pattern for the data source.
+`"$@"` runs the command with its original argument boundaries. A value like `"two words"` stays one argument, and shell metacharacters in a value are passed as text.
 
 Timeouts protect the opposite edge case: a command that does not fail quickly enough. A hung network call can occupy a cron slot, block a deployment pipeline, or hold a file lock for longer than expected. A timeout turns an unbounded wait into a bounded decision. It does not fix the underlying service, but it gives the script a chance to log, clean up, release locks, and return a status that a scheduler or operator can act on.
 
@@ -342,6 +343,8 @@ The level table gives the script a single place to decide what "verbose" means. 
 Writing to both a console and a log file is useful when humans and machines consume the same run. The console gives the person immediate feedback, while the file gives future investigators a stable record. Be careful with secrets in logs. Even safe example values such as `your-api-token-here` should remind you that real tokens, headers, database URLs, and kubeconfig fragments do not belong in ordinary script output.
 
 ```bash
+# Save this example as a script to scope the redirection to that script.
+LOG_FILE=${LOG_FILE:-"$HOME/script.log"}
 # Redirect all output to log file while keeping console
 exec > >(tee -a "$LOG_FILE") 2>&1
 
@@ -433,9 +436,15 @@ is_number() {
     [[ $1 =~ ^[0-9]+$ ]]
 }
 
-# Validate IP address
-is_ip() {
-    [[ $1 =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+# Validate the syntax and range of an IPv4 address
+is_ipv4() {
+    [[ $1 =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || return 1
+    local octet
+    local -a octets
+    IFS=. read -r -a octets <<< "$1"
+    for octet in "${octets[@]}"; do
+        (( 10#$octet <= 255 )) || return 1
+    done
 }
 
 # Safe default
@@ -443,7 +452,7 @@ port=${1:-8080}
 is_number "$port" || die "Invalid port: $port"
 ```
 
-The IP validation example is intentionally simple, and that is a useful warning. The regular expression checks shape, not whether each octet is within the valid range or whether the address is routable. For a guardrail in a small helper, that may be enough. For a security boundary, it is not. Practical scripting means knowing whether a check is a convenience, a correctness guarantee, or a security control. Label that decision in your own mind before trusting the result.
+An address can pass this check without being reachable. `10#` tells Bash to read each octet in decimal, even if it starts with zero.
 
 ## File Handling
 

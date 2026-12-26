@@ -26,6 +26,8 @@ Before starting this module, you should be comfortable navigating a Linux filesy
 
 A running Kubernetes cluster is **not** required for this module. The linked lab `linux-7.1-bash-fundamentals` is an Ubuntu host scenario with no cluster provided, and every hands-on exercise — including every host success criterion — completes on any Linux host with Bash 4+ and no `kubectl`. Where an example runs `kubectl` against live cluster state, it is marked as an optional cluster path that you can read as a worked example instead.
 
+Save examples that use `exit` or `${variable:?message}` as script files and run them with `bash`. A deliberate failure then ends the script and leaves your login shell open.
+
 ## What You'll Be Able to Do
 
 After this module, you will be able to write Bash scripts that are safe for unattended execution in CI pipelines, operational runbooks, and Kubernetes automation contexts. Each outcome below maps to a concrete skill you can verify by completing the hands-on exercises at the end of the module.
@@ -152,7 +154,7 @@ echo "${filename:7:10}"           # 2025-03-15
 echo "${filename%.*}"             # backup-2025-03-15.tar (remove shortest .* suffix)
 echo "${filename%%.*}"            # backup-2025-03-15 (remove longest .* suffix)
 echo "${filename#*-}"             # 2025-03-15.tar.gz (remove shortest *- prefix)
-echo "${filename##*-}"            # 03-15.tar.gz (remove longest *- prefix)
+echo "${filename##*-}"            # 15.tar.gz (remove longest *- prefix)
 ```
 
 ## Quoting Rules
@@ -653,7 +655,8 @@ set -euo pipefail
 IFS=$'\n\t'
 
 # ── Configuration ──────────────────────────────────────
-readonly SCRIPT_NAME="$(basename "$0")"
+SCRIPT_NAME=$(basename "$0")
+readonly SCRIPT_NAME
 
 # ── Logging ────────────────────────────────────────────
 log() { local level="$1"; shift; echo "[$(date -u +%T)] [$level] $*" >&2; }
