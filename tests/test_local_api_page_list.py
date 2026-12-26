@@ -171,7 +171,7 @@ LOCAL_PAGE_KINDS: tuple[PageKind, ...] = (
         states=PageStates(
             normal="recorded module-build runs render summary, total-token card, and runs table",
             empty="zero recorded runs renders '0 module-build records' and 'no module-build records yet'",
-            partly_failed="fetch failure renders 'failed to load module builds: ...' in #mb-summary",
+            partly_failed="fetch/parse failure renders 'failed to load module builds: ...' in #mb-summary",
             missing="missing telemetry SQLite DB returns 0 records cleanly under HTTP 200",
         ),
     ),
@@ -273,6 +273,8 @@ def extract_route_request_inventory(source: str) -> tuple[set[str], set[str]]:
     for branch in _iter_if_branches(route_fn.body):
         literals = _extract_path_literals(branch.test)
         if not literals:
+            if _branch_returns_html(branch) or _branch_returns_redirect(branch):
+                raise AssertionError(f"Unsupported route_request condition at line {branch.lineno}")
             continue
         if literals == ["/static/"]:
             continue
@@ -648,7 +650,12 @@ for (const s of input.scripts) vm.runInNewContext(s, ctx);
     return _run_node(runner, {"helperJs": helper_bytes.decode("utf-8"), "scripts": scripts, "responses": responses})
 
 
-def _render_telemetry_dom(tel_html: str, responses: dict[str, tuple[int, Any]]) -> dict[str, str]:
+def _render_telemetry_dom(
+    tel_html: str,
+    responses: dict[str, tuple[int, Any]],
+    *,
+    fail_fetch: bool = False,
+) -> dict[str, str]:
     scripts = _extract_inline_scripts(tel_html)
     runner = r"""
 const fs = require('node:fs');
@@ -666,6 +673,7 @@ const nodes = { 'mb-summary': new El('div'), 'mb-totals': new El('div'), 'mb-run
 const ctx = {
   document: { getElementById: id => nodes[id], createElement: tag => new El(tag) },
   fetch: async (url) => {
+    if (input.failFetch) throw new Error('network down');
     const [status, body] = input.responses[url] || [404, { error: 'not_found' }];
     return { ok: status >= 200 && status < 300, status, json: async () => body };
   },
@@ -680,7 +688,7 @@ for (const s of input.scripts) vm.runInNewContext(s, ctx);
   }));
 })();
 """
-    return _run_node(runner, {"scripts": scripts, "responses": responses})
+    return _run_node(runner, {"scripts": scripts, "responses": responses, "failFetch": fail_fetch})
 
 
 def _seed_v2_db(repo_root: Path, *, lease_expires_at: int = 1_800_000_000) -> None:
@@ -928,18 +936,27 @@ def test_every_page_kind_shows_exact_backing_fact(tmp_path: Path, page_kind: Pag
 
 
 @pytest.mark.parametrize("page_kind", LOCAL_PAGE_KINDS, ids=lambda p: p.address)
-def test_wrong_fact_under_http_200_fails_for_every_page_kind(tmp_path: Path, page_kind: PageKind) -> None:
+def test_wrong_fact_under_http_200_fails_for_every_page_kind(
+    tmp_path: Path, monkeypatch, page_kind: PageKind
+) -> None:
     """Defect class: wrong displayed fact under HTTP 200 slips past a status-only page check."""
     _seed_common_repo(tmp_path)
     status, rendered, backing = _build_page_observation(tmp_path, page_kind.address)
     assert status == 200
 
-    # Compare HTTP 200 rendered output against a mismatched fact (or render a
-    # tampered HTTP 200 API response for client-rendered pages).
+    # Tamper the producer/API response so HTTP 200 actually renders a wrong fact,
+    # then verify assert_page_fact rejects it against the real backing data.
     if page_kind.address == "/":
-        mismatched_backing = {**backing, "first_lesson_title": "Different Lesson Title"}
+        orig_report = local_api._content_coverage_report
+        def _tampered_report(*args, **kwargs):
+            rep = json.loads(json.dumps(orig_report(*args, **kwargs)))
+            rep["pages"] = [p for p in rep.get("pages", []) if p.get("locale") != "en"]
+            return rep
+        monkeypatch.setattr(local_api, "_content_coverage_report", _tampered_report)
+        st, tampered_html, _ = local_api.route_request(tmp_path, "/")
+        assert st == 200
         with pytest.raises(AssertionError):
-            assert_page_fact(page_kind.address, rendered, mismatched_backing)
+            assert_page_fact(page_kind.address, tampered_html, backing)
     elif page_kind.address == "/operations":
         # Wrong lease expiry under HTTP 200 (explicit #4735 fault class).
         wrong_leases = json.loads(json.dumps(backing["leases"]))
@@ -952,13 +969,34 @@ def test_wrong_fact_under_http_200_fails_for_every_page_kind(tmp_path: Path, pag
         with pytest.raises(AssertionError):
             assert_page_fact(page_kind.address, tampered, backing)
     elif page_kind.address == "/artifacts":
-        mismatched_backing = {"artifact": {**backing["artifact"], "path": "docs/audits/wrong-path.md"}}
+        orig_get_index = local_api._get_artifacts_index
+        def _tampered_index(*args, **kwargs):
+            idx = json.loads(json.dumps(orig_get_index(*args, **kwargs)))
+            for items in idx.values():
+                for item in items:
+                    if item.get("path") == backing["artifact"]["path"]:
+                        item["title"] = "Wrong Artifact Title"
+                        item["path"] = "docs/audits/wrong-path.md"
+                        item["url"] = "/artifacts/docs/audits/wrong-path.md"
+            return idx
+        monkeypatch.setattr(local_api, "_get_artifacts_index", _tampered_index)
+        st, tampered_html, _ = local_api.route_request(tmp_path, "/artifacts")
+        assert st == 200
         with pytest.raises(AssertionError):
-            assert_page_fact(page_kind.address, rendered, mismatched_backing)
+            assert_page_fact(page_kind.address, tampered_html, backing)
     elif page_kind.address == "/artifacts/<document>":
-        mismatched_backing = {**backing, "expected_raw_bytes": backing["expected_raw_bytes"] + b"x"}
+        orig_serve = local_api.serve_artifact_file
+        def _tampered_serve(repo_root, rel_path, query=None):
+            st, body, ct = orig_serve(repo_root, rel_path, query)
+            if query and query.get("raw") == ["1"] and isinstance(body, bytes):
+                return st, body + b"x", ct
+            return st, body, ct
+        monkeypatch.setattr(local_api, "serve_artifact_file", _tampered_serve)
+        st_raw, tampered_raw, _ = local_api.route_request(tmp_path, "/artifacts/docs/audits/fact-frame.html?raw=1")
+        assert st_raw == 200
+        tampered = {**rendered, "raw_bytes": tampered_raw}
         with pytest.raises(AssertionError):
-            assert_page_fact(page_kind.address, rendered, mismatched_backing)
+            assert_page_fact(page_kind.address, tampered, backing)
     elif page_kind.address == "/uk":
         wrong_board = json.loads(json.dumps(backing["board"]))
         wrong_board["totals"]["current"] += 99
@@ -967,9 +1005,16 @@ def test_wrong_fact_under_http_200_fails_for_every_page_kind(tmp_path: Path, pag
         with pytest.raises(AssertionError):
             assert_page_fact(page_kind.address, tampered, backing)
     elif page_kind.address == "/quality/<module>":
-        mismatched_backing = {**backing, "acceptance_recorded": not backing["acceptance_recorded"]}
+        orig_find = local_api._find_quality_board_module
+        def _tampered_find(repo_root, module_key):
+            mod = json.loads(json.dumps(orig_find(repo_root, module_key)))
+            mod["acceptance_recorded"] = not bool(mod.get("acceptance_recorded"))
+            return mod
+        monkeypatch.setattr(local_api, "_find_quality_board_module", _tampered_find)
+        st, tampered_html, _ = local_api.route_request(tmp_path, "/quality/linux/module-1.1-kernel")
+        assert st == 200
         with pytest.raises(AssertionError):
-            assert_page_fact(page_kind.address, rendered, mismatched_backing)
+            assert_page_fact(page_kind.address, tampered_html, backing)
     elif page_kind.address == "/telemetry":
         # Mismatched token total under HTTP 200 (explicit #4735 fault class).
         wrong_tel = json.loads(json.dumps(backing["telemetry"]))
@@ -997,8 +1042,11 @@ def test_declared_empty_and_partly_failed_states_render_honestly(tmp_path: Path,
     _write(empty_home_root / "src" / "data" / "daily" / "registry.ts", "// empty\n")
     _write(empty_home_root / "astro.config.mjs", "export default {\n  sidebar: [\n    { autogenerate: { directory: 'linux' } },\n  ],\n};\n")
     _write(empty_home_root / "docs" / "content-upgrade" / "execution-plan.md", "| 1 | linux | pending |\n")
+    monkeypatch.setattr(local_api, "_landed_changes", lambda *_args, **_kwargs: [])
     st_empty_home, body_empty_home, _ = local_api.route_request(empty_home_root, "/")
-    assert st_empty_home == 200 and "No next lesson is listed." in body_empty_home
+    assert st_empty_home == 200
+    assert "No next lesson is listed." in body_empty_home
+    assert "No lesson changes landed this week." in body_empty_home
 
     st_art, body_art, _ = local_api.route_request(tmp_path, "/artifacts")
     assert st_art == 200 and "No artifacts found." in body_art
@@ -1015,8 +1063,10 @@ def test_declared_empty_and_partly_failed_states_render_honestly(tmp_path: Path,
     tel_dom = _render_telemetry_dom(tel_html, {"/api/telemetry/module-builds?limit=100": (200, tel_empty)})
     assert "0 module-build records" in tel_dom["summary"]
     assert "no module-build records yet" in tel_dom["runs"]
+    tel_err = _render_telemetry_dom(tel_html, {}, fail_fetch=True)
+    assert "failed to load module builds:" in tel_err["summary"]
 
-    # Operations missing DB vs partly failed (pipeline 503 while leases succeed)
+    # Operations missing DB vs empty (zero active leases) vs partly failed
     st_ops, ops_html, _ = local_api.route_request(tmp_path, "/operations")
     assert st_ops == 200
     leases_st, leases_missing, _ = local_api.route_request(tmp_path, "/api/pipeline/leases")
@@ -1032,6 +1082,15 @@ def test_declared_empty_and_partly_failed_states_render_honestly(tmp_path: Path,
     _seed_v2_db(tmp_path)
     leases_ok_st, leases_ok, _ = local_api.route_request(tmp_path, "/api/pipeline/leases")
     assert leases_ok_st == 200
+    ops_empty = _render_operations_dom(
+        ops_html,
+        {
+            "/api/pipeline/leases": (200, {**leases_ok, "count": 0, "active": []}),
+            "/api/pipeline/v2/status": (200, {"total_modules": 0, "counts": {"pending": 0}}),
+        },
+    )
+    assert "No active leases in this snapshot." in ops_empty["leases"]
+
     ops_partial = _render_operations_dom(
         ops_html,
         {"/api/pipeline/leases": (200, leases_ok), "/api/pipeline/v2/status": (503, {"error": "down"})},
@@ -1039,11 +1098,29 @@ def test_declared_empty_and_partly_failed_states_render_honestly(tmp_path: Path,
     assert "linux/module-1.1-kernel" in ops_partial["leases"]
     assert "Unavailable: HTTP 503" in ops_partial["pipeline"]
 
-    # /quality/<module> partly failed: coverage report unavailable while module file exists
+    # /quality/<module> empty state (no blockers or active gates) and partly failed
     _write(
         tmp_path / "src" / "content" / "docs" / "linux" / "module-1.1-kernel.md",
         "---\ntitle: \"Kernel Fallback\"\n---\n\nBody.\n",
     )
+    orig_find_mod = local_api._find_quality_board_module
+    orig_build_mod_state = local_api.build_module_state
+    monkeypatch.setattr(
+        local_api,
+        "_find_quality_board_module",
+        lambda root, key: {**(orig_find_mod(root, key) or {}), "title": "Clean Module", "reasons": []},
+    )
+    monkeypatch.setattr(
+        local_api,
+        "build_module_state",
+        lambda root, key: {**orig_build_mod_state(root, key), "diagnostics": []},
+    )
+    st_mod_empty, body_mod_empty, _ = local_api.route_request(tmp_path, "/quality/linux/module-1.1-kernel")
+    assert st_mod_empty == 200
+    assert "None recorded" in body_mod_empty
+    assert "No active gates" in body_mod_empty
+    monkeypatch.undo()
+
     monkeypatch.setattr(
         local_api,
         "_content_coverage_report",
