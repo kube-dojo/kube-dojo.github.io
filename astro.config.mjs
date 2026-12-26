@@ -1,5 +1,5 @@
 // @ts-check
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +64,41 @@ function googleSiteVerificationCheckIntegration() {
   };
 }
 
+// Pagefind 1.5.2 swallows chunk errors and caches the resolved promise, including
+// during preload. Carry that outcome through the *current query's* chunk list in
+// both engines. Fail the build on upstream changes instead of silently losing it.
+/** @param {{dir: URL}} options */
+function exposePartialSearch({ dir }) {
+  for (const file of ['pagefind.js', 'pagefind-worker.js']) {
+    const url = new URL(`pagefind/${file}`, dir);
+    let js = readFileSync(url, 'utf8');
+    /** @param {string} before @param {string} after */
+    function replaceOnce(before, after) {
+      if (js.split(before).length !== 2) throw new Error(`Check Pagefind search hook in ${file}: ${before}`);
+      js = js.replace(before, after);
+    }
+    replaceOnce('let compressed_chunk=await compressed_resp.arrayBuffer();',
+      'if(!compressed_resp.ok)throw Error(compressed_resp.status);let compressed_chunk=await compressed_resp.arrayBuffer();');
+    replaceOnce(');}}async loadChunk(hash)', ');return false;}}async loadChunk(hash)');
+    replaceOnce('await Promise.all([...chunks,...filter_chunks]);',
+      'const partial=(await Promise.all([...chunks,...filter_chunks])).includes(false);');
+    replaceOnce('let response={results:resultsInterface,', 'let response={partial,results:resultsInterface,');
+    const indexes = file === 'pagefind.js' ? 'search2' : 'search';
+    replaceOnce('let response={results,unfilteredResultCount,',
+      `let response={partial:${indexes}.some(index=>index.partial),results,unfilteredResultCount,`);
+    if (file === 'pagefind.js') {
+      replaceOnce('return await pagefind.search(term,options2);', `
+        let result;
+        try { return result = await pagefind.search(term, options2); }
+        finally {
+          globalThis.dispatchEvent?.(new CustomEvent('kd-search', { detail: { term, partial: result?.partial ?? true } }));
+        }
+      `);
+    }
+    writeFileSync(url, js);
+  }
+}
+
 // src/layouts/Homepage.astro bypasses Starlight's layout but needs its base CSS
 // (layers.css, props.css, util.css). Starlight's package.json "exports" map
 // publishes only ./style/markdown.css, so those siblings cannot be imported by
@@ -94,6 +129,7 @@ export const design = selectDesign(designPreview, {
   components: {
     Head: './src/components/Head.astro',
     Header: './src/components/Header.astro',
+    Search: './src/components/Search.astro',
     Footer: './src/components/Footer.astro',
     Sidebar: './src/components/Sidebar.astro',
     PageTitle: './src/components/PageTitle.astro',
@@ -3345,6 +3381,7 @@ export default defineConfig({
         { label: 'Release Radar', link: 'https://kube-dojo.github.io/k8s/releases/' },
       ],
     }),
+    { name: 'kubedojo-search', hooks: { 'astro:build:done': exposePartialSearch } },
     routeManifestIntegration(),
     progressIntegration(),
     googleSiteVerificationCheckIntegration(),

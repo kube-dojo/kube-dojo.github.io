@@ -1,0 +1,89 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+const uk = Astro.url.pathname.startsWith('/uk/');
+---
+
+<Search {...Astro.props} />
+<div id="search-incomplete" hidden>
+  <span role="alert">{uk ? 'Результати пошуку можуть бути неповними.' : 'Search results may be incomplete.'}</span>
+  <button type="button">{uk ? 'Спробувати ще раз' : 'Try again'}</button>
+</div>
+
+<script>
+  const search = document.querySelector('#starlight__search');
+  if (search) {
+    const notice = document.querySelector<HTMLElement>('#search-incomplete')!;
+    const retry = notice.querySelector('button')!;
+    const input = () => search.querySelector('input');
+    const load = () => import(/* @vite-ignore */ `${import.meta.env.BASE_URL}pagefind/pagefind.js`);
+    let failedImport = false;
+    const warn = () => {
+      // The drawer can be hidden while the search module itself is offline.
+      const drawer = search.querySelector('.pagefind-ui__drawer');
+      if (drawer) drawer.before(notice);
+      else search.append(notice);
+      notice.hidden = false;
+      retry.disabled = !navigator.onLine;
+    };
+
+    window.addEventListener('online', () => { retry.disabled = false; });
+    search.addEventListener('focusin', (event) => {
+      if (event.target === input()) load().catch(() => {
+        failedImport = true;
+        warn();
+      });
+    });
+    window.addEventListener('kd-search', (event) => {
+      const { term, partial } = (event as CustomEvent).detail;
+      if (term !== input()?.value) return;
+      if (partial) warn();
+      else notice.hidden = true;
+    });
+
+    retry.addEventListener('click', async () => {
+      const field = input();
+      // The default UI initializes just once. A failed module import needs a fresh page.
+      if (failedImport || !field) {
+        location.reload();
+        return;
+      }
+      // Reset Pagefind's cached failures, then re-submit through the built-in UI.
+      await (await load()).destroy();
+      notice.hidden = true;
+      field.focus();
+      const term = field.value;
+      field.value = '';
+      field.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      field.value = term;
+      field.dispatchEvent(new Event('input'));
+    });
+  }
+</script>
+
+<style>
+  #search-incomplete {
+    margin-block: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--sl-color-orange);
+    border-radius: 0.5rem;
+    color: var(--sl-color-white);
+  }
+  #search-incomplete button {
+    background: none;
+    color: var(--sl-color-text-accent);
+    border: 0;
+    padding: 0.5rem;
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+  }
+  #search-incomplete button:disabled {
+    cursor: default;
+    color: var(--sl-color-gray-3);
+  }
+  /* Do not announce a definitive count for an incomplete search. */
+  :global(#search-incomplete:not([hidden]) ~ .pagefind-ui__drawer .pagefind-ui__message) {
+    display: none;
+  }
+</style>

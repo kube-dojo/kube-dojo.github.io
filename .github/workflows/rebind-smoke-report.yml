@@ -102,3 +102,36 @@ jobs:
           path: ${{ runner.temp }}/rebind-smoke-report.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Check that the live search finds the Kubernetes documentation lesson
+        if: "!cancelled() && github.event_name == 'schedule'"
+        timeout-minutes: 2
+        run: |
+          node --input-type=module <<'JS'
+          import { launchChrome } from './scripts/quality/design-budget.mjs';
+          const chrome = launchChrome();
+          try {
+            await chrome.connect();
+            const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' });
+            const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
+            const send = (method, params) => chrome.send(method, params, sessionId);
+            await send('Page.enable');
+            const loaded = new Promise(resolve => chrome.listeners.add(event => {
+              if (event.sessionId === sessionId && event.method === 'Page.loadEventFired') resolve();
+            }));
+            await send('Page.navigate', { url: 'https://kube-dojo.github.io/prerequisites/' });
+            await loaded;
+            const { result, exceptionDetails } = await send('Runtime.evaluate', {
+              awaitPromise: true, returnByValue: true,
+              expression: `(async () => {
+                const pagefind = await import('/pagefind/pagefind.js');
+                const { results, partial } = await pagefind.search('kubernetes');
+                const urls = await Promise.all(results.slice(0, 10).map(async hit => (await hit.data()).url));
+                return partial === false && urls.includes('/k8s/cka/part0-environment/module-0.4-k8s-docs/');
+              })()`,
+            });
+            if (exceptionDetails || result.value !== true) throw Error('Live search incomplete or missing the documentation lesson');
+          } finally {
+            await chrome.close();
+          }
+          JS
