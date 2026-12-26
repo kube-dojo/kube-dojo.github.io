@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-type Step = { uses?: string; run?: string; if?: string; with?: Record<string, string>; parallel?: Step[] };
+type Step = { uses?: string; run?: string; if?: string; with?: Record<string, string>; env?: Record<string, string>; parallel?: Step[] };
 const steps = (file: string, job: string): Step[] =>
   parse(readFileSync(join(REPO, '.github/workflows', file), 'utf8')).jobs[job].steps.flatMap((step: Step) => step.parallel ?? [step]);
 const check = steps('build-check.yml', 'astro-build');
@@ -39,6 +39,16 @@ function inputs(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe('the stored lessons of main', () => {
+  it('keeps the warm proof on the same Node options as the PR render without changing module resolution', () => {
+    // The deploy cache key does not include NODE_OPTIONS. A loader or --conditions
+    // here could change rendered lessons without invalidating that cache.
+    const render = check.find((step) => step.run?.includes('npm run build'));
+    const proof = check.find((step) => step.run?.includes('exam-version-warm-proof.mjs'));
+    const options = render?.env?.NODE_OPTIONS;
+    expect(options).toMatch(/^--max-semi-space-size=[1-9]\d*$/);
+    expect(proof?.env?.NODE_OPTIONS).toBe(options);
+  });
+
   it('are found by the check under the key that deploy.yml saves (defect class: the cache never hits)', () => {
     const [saved] = cache(deploy, '/save');
     expect(saved.with).toEqual({ path: restore.with!.path, key: restore.with!.key });

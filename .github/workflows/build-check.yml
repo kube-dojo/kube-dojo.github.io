@@ -83,6 +83,10 @@ jobs:
       # fail; lessons use {{exam-version cka}} instead. Existing occurrences are
       # grandfathered one by one in scripts/quality/exam-version-literal-baseline.yaml.
       - name: Build site (fails on schema or render errors) and check exam-version literals
+        # Give short-lived objects from parsing and rendering more room between
+        # young-generation collections. Use the same setting for the two proof builds.
+        env:
+          NODE_OPTIONS: &render-options --max-semi-space-size=64
         run: |
           bash scripts/ci/side_by_side.sh \
             "Build site (fails on schema or render errors)" "npm run build" \
@@ -125,6 +129,7 @@ jobs:
       - name: Exam-version warm-rebuild proof (pin-only edit)
         env:
           EVENT_NAME: ${{ github.event_name }}
+          NODE_OPTIONS: *render-options
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = merge_group ]; then
