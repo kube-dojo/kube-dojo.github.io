@@ -138,51 +138,51 @@ The lower directory stays intact. Writable state lives in the upper directory. D
 
 ```bash
 # Create directories
-mkdir -p /tmp/overlay/{lower,upper,work,merged}
+demo=$(mktemp -d /var/tmp/overlay-demo.XXXXXX)
+mkdir -p "$demo"/{lower,upper,work,merged}
 
 # Add some files to lower
-echo "base file" > /tmp/overlay/lower/base.txt
-echo "will be modified" > /tmp/overlay/lower/modify.txt
-echo "will be deleted" > /tmp/overlay/lower/delete.txt
+echo "base file" > "$demo/lower/base.txt"
+echo "will be modified" > "$demo/lower/modify.txt"
+echo "will be deleted" > "$demo/lower/delete.txt"
 
 # Mount overlay
 sudo mount -t overlay overlay \
-    -o lowerdir=/tmp/overlay/lower,upperdir=/tmp/overlay/upper,workdir=/tmp/overlay/work \
-    /tmp/overlay/merged
+    -o "lowerdir=$demo/lower,upperdir=$demo/upper,workdir=$demo/work" \
+    "$demo/merged"
 
 # View merged filesystem
-ls /tmp/overlay/merged/
+ls "$demo/merged"
 # Shows: base.txt  delete.txt  modify.txt
 
 # Read from lower layer
-cat /tmp/overlay/merged/base.txt
+cat "$demo/merged/base.txt"
 # Output: base file
 
 # Create new file (goes to upper)
-echo "new file" > /tmp/overlay/merged/new.txt
-ls /tmp/overlay/upper/
+echo "new file" > "$demo/merged/new.txt"
+ls "$demo/upper"
 # Shows: new.txt
 
 # Modify existing (copy-on-write)
-echo "modified content" > /tmp/overlay/merged/modify.txt
-ls /tmp/overlay/upper/
+echo "modified content" > "$demo/merged/modify.txt"
+ls "$demo/upper"
 # Shows: modify.txt  new.txt
 
 # Delete file (creates whiteout)
-rm /tmp/overlay/merged/delete.txt
-ls -la /tmp/overlay/upper/
+rm -- "$demo/merged/delete.txt"
+ls -la "$demo/upper"
 # Shows: delete.txt (whiteout character device)
 
 # Original still exists in lower
-ls /tmp/overlay/lower/
+ls "$demo/lower"
 # Shows: base.txt  delete.txt  modify.txt
 
 # Cleanup
-sudo umount /tmp/overlay/merged
-rm -rf /tmp/overlay
+sudo umount "$demo/merged" && sudo rm -r --one-file-system -- "$demo"
 ```
 
-This manual mount is useful because it strips away container-runtime ceremony. Docker and containerd add IDs, metadata databases, garbage collection, content stores, and snapshot references, but the core behavior is visible in `/tmp/overlay`. If the upper directory contains `new.txt`, you saw a new-file write. If `modify.txt` appears in the upper directory after being edited, you saw a copy-up operation. If the lower directory still contains all three original files after the merged view changed, you saw the isolation that makes shared image layers safe.
+The directories in `$demo` show the same behavior that a runtime manages for you. If `new.txt` appears in the upper directory, you saw a new-file write. If `modify.txt` appears there after editing, you saw copy-up. The upper whiteout hides `delete.txt` in the merged view while the lower file remains.
 
 A common war story starts with a developer saying, "I changed the file inside the container, but the image did not change." That is expected. A running container's upperdir is not the image; it is a private writable layer attached to that container. Committing the container can turn that state into a new image layer, but ordinary container writes do not mutate the original image. This distinction prevents accidental image corruption, and it also explains why emergency manual edits inside a pod disappear when the workload is recreated.
 
@@ -266,11 +266,11 @@ docker history nginx:alpine
 # Detailed layer info
 docker inspect nginx:alpine | jq '.[0].RootFS.Layers'
 
-# Layer storage location
-ls /var/lib/docker/overlay2/
+# Identify the active image store
+docker info --format 'Storage Driver: {{.Driver}}'
 ```
 
-The commands above reveal different parts of the stack. `docker history` is useful for human review because it maps sizes to Dockerfile instructions. `docker inspect` shows the content-addressed layer identifiers that the image references. The storage directory shows the runtime's local unpacked representation, though it is not meant to be edited by hand. If those views disagree with your expectation, the problem is usually a cache assumption, a Dockerfile instruction order issue, or a misunderstanding about which layer changed.
+`docker history` maps sizes to Dockerfile instructions. `docker inspect` shows the layer digests the image references. On an OverlayFS-backed Docker install, `docker info` reports `overlayfs` for the containerd image store or `overlay2` for the classic store.
 
 ```mermaid
 flowchart TD
@@ -343,11 +343,12 @@ A common failure pattern appears when teams add `rm -rf node_modules` or `rm .en
 
 ## Debug Container Storage Growth and Runtime Drivers
 
-Storage drivers are the runtime bridge between image layers, container writable layers, and the host filesystem. Docker calls its OverlayFS driver `overlay2`, containerd often calls the equivalent implementation an overlay snapshotter, and Podman reports its graph driver through its own tooling. The names differ, but the operator question is the same: what mechanism is backing the container's merged view, where does the writable state live, and how does the backing filesystem handle metadata, quotas, and cleanup?
+Storage drivers connect image layers and container writes to the host filesystem. Fresh Docker Engine 29 installs use the [containerd image store](https://docs.docker.com/engine/storage/containerd/) and typically report `overlayfs`. An upgraded engine can still report `overlay2`, the classic driver. These use the same kernel feature with different storage layouts.
 
 | Driver | Used By | Backing Filesystem |
 |--------|---------|-------------------|
-| overlay2 | Default | xfs, ext4 |
+| overlay2 | Classic Docker image store | xfs, ext4 |
+| overlayfs | containerd image store | xfs, ext4 |
 | btrfs | Some systems | btrfs |
 | zfs | Some systems | zfs |
 | devicemapper | Legacy RHEL | Any |
@@ -359,18 +360,18 @@ OverlayFS won in mainstream container operations because it is in the Linux kern
 # Docker
 docker info | grep "Storage Driver"
 
-# containerd
-grep snapshotter /etc/containerd/config.toml
-
-# Podman
-podman info | grep graphDriverName
+# Other runtimes, when present
+if [ -r /etc/containerd/config.toml ]; then grep snapshotter /etc/containerd/config.toml; fi
+if command -v podman >/dev/null; then podman info | grep graphDriverName; fi
 ```
 
 Checking the driver is a first step, not a full diagnosis. If Docker reports `overlay2`, you still need to know where Docker stores its root directory, how much free space exists on that filesystem, whether inode exhaustion is possible, and whether the application is writing to the container layer or a mounted volume. If containerd uses an overlay snapshotter under kubelet, you also need to remember that Kubernetes reports ephemeral storage at the pod and node levels while the runtime manages the underlying snapshots.
 
 ```bash
-# Docker layer storage
-ls /var/lib/docker/overlay2/
+# Classic Docker layer storage (only for overlay2)
+if [ "$(docker info --format '{{.Driver}}')" = overlay2 ]; then
+    sudo ls -- "$(docker info --format '{{.DockerRootDir}}')/overlay2"
+fi
 
 # Each directory is a layer
 # l/ contains shortened symlinks for path length
@@ -388,11 +389,10 @@ docker ps -s
 # SIZE: Virtual = image + writable layer
 # SIZE: Actual writable layer
 
-# Find large files in container
-docker exec container-id du -sh /* 2>/dev/null | sort -h | tail -10
-
-# Check what's in writable layer
-docker diff container-id
+# Set CONTAINER to a running container ID from docker ps.
+# Quote the inner command so /* expands inside the container.
+docker exec "$CONTAINER" sh -c 'du -sh /* 2>/dev/null' | sort -h | tail -10
+docker diff "$CONTAINER"
 # A = Added
 # C = Changed
 # D = Deleted
@@ -404,9 +404,8 @@ The `docker ps -s` output is often misunderstood. The virtual size includes the 
 # See layer sizes
 docker history --no-trunc nginx:alpine
 
-# Use dive tool for detailed analysis
-# https://github.com/wagoodman/dive
-dive nginx:alpine
+# Optional, if you installed dive
+if command -v dive >/dev/null; then dive nginx:alpine; fi
 ```
 
 Image-layer analysis and container-layer analysis answer different questions. `docker history` and tools such as `dive` explain why an image is large and which build instructions contributed bytes. `docker diff` and writable-size inspection explain why a running container is growing. Do not use one to answer the other. A beautifully optimized image can still fill a node if the application writes high-volume logs into the writable layer, and a messy image can still run stably if its runtime writes go to appropriate volumes.
@@ -531,47 +530,47 @@ OverlayFS is usually the default because it is in the mainline Linux kernel, wor
 
 This exercise uses the same progression an operator follows during a real storage investigation. You will first create a manual OverlayFS mount so the mechanics are visible without Docker metadata, then inspect image layers, grow a container writable layer, and compare Dockerfile layer choices. Run these commands on a Linux system where Docker is installed and where you can use `sudo` for the manual mount. If you are on a shared machine, use a disposable VM or lab host because the cleanup steps intentionally remove test images and temporary directories.
 
-**Environment honesty**: the commands below were written against a Debian/Ubuntu-style lab host with a local Docker daemon, matching the Ubuntu-based Killercoda environment in the frontmatter. The manual mount in Task 1 requires `sudo` and a kernel with OverlayFS support, which has been mainline since kernel 3.18, so any current distribution qualifies; the `upperdir` and `workdir` must also sit on the same backing filesystem, and placing the tree on certain network or tmpfs paths can make the mount fail or behave differently. The Docker tasks assume your user can run `docker` commands against the daemon; on Podman-only or containerd-only hosts the equivalent inspection commands exist, but the `/var/lib/docker/overlay2` paths in Tasks 2 and 3 will not. Nothing here was validated against a production host: run the privileged mount and the image-pulling steps only on a throwaway VM, lab instance, or sandbox you are allowed to modify.
+Use a disposable Ubuntu VM with OverlayFS, `sudo`, `jq`, and a local Docker daemon. Run the Docker commands on the daemon host so the process ID in Task 3 belongs to that host. Keep one Bash session so cleanup can use the paths and IDs created in the tasks.
 
 #### Task 1: Create a Manual Overlay
 
 ```bash
 # 1. Create directories
-mkdir -p /tmp/overlay-test/{lower,upper,work,merged}
+overlay=$(mktemp -d /var/tmp/overlay-test.XXXXXX)
+mkdir -p "$overlay"/{lower,upper,work,merged}
 
 # 2. Add content to lower
-echo "original file" > /tmp/overlay-test/lower/readme.txt
-mkdir /tmp/overlay-test/lower/subdir
-echo "nested file" > /tmp/overlay-test/lower/subdir/nested.txt
+echo "original file" > "$overlay/lower/readme.txt"
+mkdir "$overlay/lower/subdir"
+echo "nested file" > "$overlay/lower/subdir/nested.txt"
 
 # 3. Mount overlay
 sudo mount -t overlay overlay \
-    -o lowerdir=/tmp/overlay-test/lower,upperdir=/tmp/overlay-test/upper,workdir=/tmp/overlay-test/work \
-    /tmp/overlay-test/merged
+    -o "lowerdir=$overlay/lower,upperdir=$overlay/upper,workdir=$overlay/work" \
+    "$overlay/merged"
 
 # 4. Explore
-ls -la /tmp/overlay-test/merged/
+ls -la "$overlay/merged"
 
 # 5. Create new file
-echo "new content" > /tmp/overlay-test/merged/newfile.txt
+echo "new content" > "$overlay/merged/newfile.txt"
 
 # 6. Check upper layer
-ls /tmp/overlay-test/upper/
+ls "$overlay/upper"
 # newfile.txt is here!
 
 # 7. Modify existing file
-echo "modified" > /tmp/overlay-test/merged/readme.txt
-ls /tmp/overlay-test/upper/
+echo "modified" > "$overlay/merged/readme.txt"
+ls "$overlay/upper"
 # readme.txt copied here (COW)
 
 # 8. Delete a file
-rm /tmp/overlay-test/merged/subdir/nested.txt
-ls -la /tmp/overlay-test/upper/subdir/
+rm -- "$overlay/merged/subdir/nested.txt"
+ls -la "$overlay/upper/subdir"
 # Whiteout file created
 
 # 9. Cleanup
-sudo umount /tmp/overlay-test/merged
-rm -rf /tmp/overlay-test
+sudo umount "$overlay/merged" && sudo rm -r --one-file-system -- "$overlay"
 ```
 
 <details><summary>Solution notes for Task 1</summary>
@@ -592,60 +591,60 @@ docker history alpine:3.21
 # 3. Inspect layer IDs
 docker inspect alpine:3.21 | jq '.[0].RootFS.Layers'
 
-# 4. Find storage location
-docker info | grep "Docker Root Dir"
-
-# 5. List overlay directories
-sudo ls /var/lib/docker/overlay2/ | head -10
+# 4. Identify the driver and Docker's configured root
+docker info | grep -E 'Storage Driver|Docker Root Dir'
 ```
 
 <details><summary>Solution notes for Task 2</summary>
 
-`docker history` shows the human-readable build history, while `docker inspect` shows layer digests. The Docker root directory tells you where the runtime stores local image and container state. The `overlay2` directory names are runtime implementation details, so use them for inspection and learning rather than manual edits. If your Docker installation uses a different root directory or driver, record that difference because it changes where you investigate host disk pressure.
+`docker history` shows build history and `docker inspect` shows layer digests. On a default Docker 29 install, the Docker root can still be `/var/lib/docker` while the image snapshots are under `/var/lib/containerd`. Task 3 reads the actual mount to find where writes go.
 
 </details>
 
 #### Task 3: Container Layer in Action
 
 ```bash
-# 1. Start container
-docker run -d --name test-overlay alpine sleep 3600
+# 1. Start a temporary container
+container=$(docker run --rm -d alpine:3.21 sleep 3600)
 
 # 2. Check initial size
-docker ps -s --filter name=test-overlay
+docker ps -s --filter "id=$container"
 
 # 3. Write to container
-docker exec test-overlay sh -c 'dd if=/dev/zero of=/bigfile bs=1M count=50'
+docker exec "$container" sh -c 'dd if=/dev/zero of=/bigfile bs=1M count=50'
 
 # 4. Check size again
-docker ps -s --filter name=test-overlay
+docker ps -s --filter "id=$container"
 # SIZE should show ~50MB now
 
 # 5. See what changed
-docker diff test-overlay
+docker diff "$container"
 # Shows: A /bigfile
 
-# 6. Find container layer
-CONTAINER_ID=$(docker inspect test-overlay --format '{{.Id}}')
-sudo ls /var/lib/docker/overlay2/ | grep -i ${CONTAINER_ID:0:12} || \
-    echo "Layer is at: $(docker inspect test-overlay --format '{{.GraphDriver.Data.UpperDir}}')"
+# 6. Read the root mount in the running process's mount namespace
+pid=$(docker inspect --format '{{.State.Pid}}' "$container")
+sudo findmnt --task "$pid" --mountpoint / -no OPTIONS | tr , '\n' | grep '^upperdir='
 
 # 7. Cleanup
-docker rm -f test-overlay
+docker stop "$container"
 ```
 
 <details><summary>Solution notes for Task 3</summary>
 
-The writable size should grow after `/bigfile` is created because the file belongs to the container's upper layer. `docker diff` should report the path as added, which confirms that the growth is runtime state rather than image history. The exact storage directory may not match the shortened container ID because Docker uses its own layer IDs, so the `GraphDriver.Data.UpperDir` output is the more reliable path. Removing the container removes the writable layer attached to this specific instance.
+The writable size grows after `/bigfile` is created, and `docker diff` reports it as added. For either OverlayFS-backed store, `upperdir=` shows where the running root filesystem writes. A non-OverlayFS driver may have no such option. The `--rm` flag removes the container and its writable layer when it stops.
 
 </details>
 
 #### Task 4: Dockerfile Layer Optimization
 
+Check `docker buildx version`. On Ubuntu with the `docker.io` package, install `docker-buildx` if the command is missing.
+
 ```bash
 # 1. Create bad Dockerfile
-mkdir /tmp/dockerfile-test && cd /tmp/dockerfile-test
-cat > Dockerfile.bad << 'EOF'
+build=$(mktemp -d /var/tmp/dockerfile-test.XXXXXX)
+bad=kd-overlay:bad-${build##*.}
+good=kd-overlay:good-${build##*.}
+cat > "$build/Dockerfile.bad" << 'EOF'
 FROM alpine:3.21
 RUN apk update
 RUN apk add curl
@@ -653,27 +652,27 @@ RUN rm -rf /var/cache/apk/*
 EOF
 
 # 2. Build and check size
-docker build -f Dockerfile.bad -t bad-layers .
-docker images bad-layers
+DOCKER_BUILDKIT=1 docker build -f "$build/Dockerfile.bad" -t "$bad" "$build"
+docker images "$bad"
 
 # 3. Create good Dockerfile
-cat > Dockerfile.good << 'EOF'
+cat > "$build/Dockerfile.good" << 'EOF'
 FROM alpine:3.21
 RUN apk update && apk add curl && rm -rf /var/cache/apk/*
 EOF
 
 # 4. Build and compare
-docker build -f Dockerfile.good -t good-layers .
-docker images | grep layers
-# good-layers should be smaller
+DOCKER_BUILDKIT=1 docker build -f "$build/Dockerfile.good" -t "$good" "$build"
+docker images "$good"
+# The good image should be smaller.
 
 # 5. Compare layers
-docker history bad-layers
-docker history good-layers
+docker history "$bad"
+docker history "$good"
 
 # 6. Cleanup
-docker rmi bad-layers good-layers
-rm -rf /tmp/dockerfile-test
+docker rmi "$bad" "$good"
+rm -r -- "$build"
 ```
 
 <details><summary>Solution notes for Task 4</summary>
@@ -684,60 +683,28 @@ The bad image keeps package-cache bytes in earlier layers even though the final 
 
 ### Cleanup and Reset
 
-Each task ends with its own cleanup step, but stopping mid-task leaves real host state behind, and even a full run keeps the pulled `alpine` images and Task 4's build cache. Run the reset below regardless of where you stopped; if you can simply destroy or snapshot-revert the lab VM, that is an equally valid reset. The most dangerous residue is a still-mounted overlay, because deleting its backing directories while the mount exists leaves stale state that confuses later mounts and audits.
+If you stop early, run this in the same shell to clean up the objects your run created. Reverting the practice VM also clears images and build cache.
 
 ```bash
-# 1. Unmount the Task 1 overlay BEFORE removing its directories.
-#    mountpoint -q confirms the mount exists so this is safe to re-run.
-#    rm -rf runs only once the mount is confirmed gone; if umount fails,
-#    an error is printed and the delete is skipped so a still-mounted
-#    backing tree is never shredded out from under the live mount.
-if mountpoint -q /tmp/overlay-test/merged 2>/dev/null; then
-    sudo umount /tmp/overlay-test/merged
+for tree in "${demo:-}" "${overlay:-}"; do
+    [ -d "$tree" ] || continue
+    if mountpoint -q "$tree/merged"; then
+        sudo umount "$tree/merged" || continue
+    fi
+    sudo rm -r --one-file-system -- "$tree"
+done
+if [ -n "${container:-}" ] && docker container inspect "$container" >/dev/null 2>&1; then
+    docker stop "$container"
 fi
-if mountpoint -q /tmp/overlay-test/merged 2>/dev/null; then
-    echo "ERROR: /tmp/overlay-test/merged still mounted; NOT deleting /tmp/overlay-test" >&2
-else
-    rm -rf /tmp/overlay-test
-fi
-
-# 2. If you also ran the inline /tmp/overlay demonstration earlier in the
-#    module and stopped before its final cleanup commands, apply the same
-#    pattern to /tmp/overlay.
-if mountpoint -q /tmp/overlay/merged 2>/dev/null; then
-    sudo umount /tmp/overlay/merged
-fi
-if mountpoint -q /tmp/overlay/merged 2>/dev/null; then
-    echo "ERROR: /tmp/overlay/merged still mounted; NOT deleting /tmp/overlay" >&2
-else
-    rm -rf /tmp/overlay
-fi
-
-# 3. Remove the Task 3 container if it survived (-f also stops it)
-docker rm -f test-overlay 2>/dev/null
-
-# 4. Remove the images this exercise pulled or built
-docker rmi bad-layers good-layers alpine:3.21 alpine 2>/dev/null
-
-# 5. Remove the Task 4 build context
-rm -rf /tmp/dockerfile-test
-
-# 6. Optionally reclaim the Task 4 build cache. Safe on a personal lab
-#    host; skip on a shared build host where pipelines reuse the cache.
-docker builder prune -f
+for image in "${bad:-}" "${good:-}"; do
+    if [ -n "$image" ] && docker image inspect "$image" >/dev/null 2>&1; then
+        docker image rm "$image"
+    fi
+done
+if [ -d "${build:-}" ]; then rm -r -- "$build"; fi
 ```
 
-Inspection commands such as `docker history`, `docker inspect`, `docker diff`, `docker ps -s`, and listing `/var/lib/docker/overlay2` are read-only, so there is no host state to restore for them. Nothing in this exercise changes Docker daemon configuration, kernel parameters, or storage-driver settings.
-
-Verify the reset before treating the lab as closed:
-
-- [ ] `mount | grep -E 'overlay(-test)?/merged'` returns nothing and both `/tmp/overlay-test` and `/tmp/overlay` are absent.
-- [ ] `docker ps -a --filter name=test-overlay` shows no container left from Task 3.
-- [ ] `docker images` no longer lists `bad-layers`, `good-layers`, or exercise-pulled `alpine` tags you do not intend to keep.
-- [ ] `/tmp/dockerfile-test` is absent.
-- [ ] `docker system df` shows build cache back near its pre-exercise level if you ran the optional `docker builder prune`.
-
-If any check fails, remove the leftover artifact explicitly and re-run the checklist. A stale overlay mount or an orphaned `sleep 3600` container is exactly the kind of quiet residue that confuses the next storage investigation, so treat verification as part of the exercise rather than an optional extra.
+Check that the lab directories, container ID, and two build tags are gone. If an unmount failed, close any shell or process using that mount and retry cleanup. The base image and build cache may still be shared with other work, so keep them or revert the VM.
 
 ### Diagnostic Triage Challenge (Frozen Incident Cards)
 

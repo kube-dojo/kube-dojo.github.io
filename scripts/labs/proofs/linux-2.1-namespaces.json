@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "98c4faab48251bceeb3d0386afd16a25ea0c0dcca2da52a7daf0b027e36aad32",
+  "page_sha256": "445e2eac90ce070248262cc321b72bc9ec259044c1be9c8bf51b1822c7bdd6a2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "",
       "line": 628,
       "lang": "bash",
-      "sha256": "4e30157cd203c147934a5fed2ccf5a5b3c20ebee29cf93895b7176398ac445b9",
+      "sha256": "873b7fc29b2a2e7d2df0579af00317e76617460aa0e41a8b41dceeec33444f98",
       "statements": 8,
       "run": "required",
       "expect_output": [

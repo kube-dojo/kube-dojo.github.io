@@ -625,7 +625,7 @@ Try each task before you open the hint. Note for every statement the command tha
 **Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. Do not use a shared or production machine. A container is not enough, because the exercise creates namespaces. Work in one Bash session, because later tasks reuse files and functions.
 
 ```bash
-sudo -v
+sudo true
 for c in unshare nsenter lsns ip pgrep python3; do command -v "$c" > /dev/null || echo "missing: $c"; done
 LAB=$(mktemp -d /tmp/ns-lab.XXXXXX)
 chmod 755 "$LAB"
