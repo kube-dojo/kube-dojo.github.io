@@ -79,6 +79,7 @@ jobs:
             --output-file "$RUNNER_TEMP/project-requirements.txt"
           uv pip install --python .venv/bin/python --require-hashes --no-build \
             -r "$RUNNER_TEMP/project-requirements.txt"
+          bash scripts/ci/machinery_context.sh "$version" "$wheelhouse/$wheel"
 
       - name: "Acceptance guard (English page acceptance, #4099)"
         # Compares the whole English accepted set of the merge candidate with its
