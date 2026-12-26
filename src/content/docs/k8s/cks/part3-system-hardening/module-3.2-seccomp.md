@@ -246,7 +246,7 @@ spec:
 
 Container-level profiles make sense when containers in one Pod have genuinely different syscall needs. A reverse proxy, an application runtime, and a short-lived helper may not perform the same kernel operations. However, this precision can make manifests harder to maintain, especially when sidecars are injected by automation. Use container-level overrides when there is a clear benefit, and document why the Pod-level profile is not enough.
 
-There are three main types of Seccomp profiles you can specify in Kubernetes:
+For CKS practice on Kubernetes {{exam-version cks}}, choose among these three seccomp profile types:
 
 ```yaml
 # RuntimeDefault - Container runtime's default profile
@@ -262,6 +262,8 @@ seccompProfile:
 seccompProfile:
   type: Unconfined
 ```
+
+> **Beyond the exam.** Kubernetes 1.38 introduced [seccomp profiles from OCI registries](https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/#seccomp-oci) as an alpha feature, disabled by default. With `SecurityProfileOCI` enabled and a compatible runtime, `type: OCI` lets the runtime pull a profile by digest. For this exercise, keep using `Localhost` and place the file on the node where the Pod runs. <!-- exam-version-literal: historical 1.38 -->
 
 `Unconfined` disables the syscall filter for that container, so it should appear only in tightly reviewed exceptions. Some legitimate debugging or specialized low-level workloads may require broader kernel interaction, but a production application should not receive `Unconfined` because a library update failed under a restrictive profile. The better response is to observe the missing syscall, decide whether the behavior is expected, and update the profile or workload design deliberately.
 
