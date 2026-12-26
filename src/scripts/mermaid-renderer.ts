@@ -1,4 +1,4 @@
-import mermaid from 'mermaid';
+import type { Mermaid } from 'mermaid';
 
 declare global {
   interface Window {
@@ -21,7 +21,13 @@ function getMermaidBlocks(root: ParentNode = document): HTMLPreElement[] {
 }
 
 function getHost(pre: HTMLPreElement): HTMLElement {
-  return (pre.closest('figure') || pre.closest('.expressive-code') || pre) as HTMLElement;
+  const host = pre.closest<HTMLElement>('figure, .expressive-code, .kd-mermaid-host');
+  if (host) return host;
+  // The mount is a sibling of the source, including for plain code blocks.
+  const wrapper = document.createElement('figure');
+  pre.replaceWith(wrapper);
+  wrapper.append(pre);
+  return wrapper;
 }
 
 function getDiagramSource(pre: HTMLPreElement): string {
@@ -47,8 +53,14 @@ function prepareHost(pre: HTMLPreElement): HTMLElement | null {
   if (!source) return null;
 
   host.classList.add('kd-mermaid-host');
-  host.dataset.mermaidState = 'loading';
+  // Keep the text searchable while reserving about half a phone screen.
+  host.dataset.mermaidState = 'pending';
+  host.style.minHeight = '';
+  pre.style.display = 'block';
+  pre.style.height = 'min(55vh, 28rem)';
+  pre.style.overflow = 'auto';
   host.dataset.mermaidSource = source;
+  host.querySelector('.kd-mermaid-retry')?.remove();
 
   let mount = host.querySelector('.kd-mermaid__mount') as HTMLDivElement | null;
   if (!mount) {
@@ -61,13 +73,10 @@ function prepareHost(pre: HTMLPreElement): HTMLElement | null {
   return host;
 }
 
-async function renderHost(host: HTMLElement): Promise<void> {
+async function renderHost(host: HTMLElement, mermaid: Mermaid): Promise<void> {
   const mount = host.querySelector('.kd-mermaid__mount') as HTMLDivElement | null;
   const source = host.dataset.mermaidSource;
   if (!mount || !source) return;
-
-  host.dataset.mermaidState = 'loading';
-  mount.replaceChildren();
 
   mermaid.initialize({
     startOnLoad: false,
@@ -90,22 +99,15 @@ async function renderHost(host: HTMLElement): Promise<void> {
   });
 
   const renderId = `kd-mermaid-${++state.renderCount}`;
-  try {
-    if (mermaid.detectType(source) === 'timeline') {
-      // Page text, not a status update: a live region would read the whole list aloud.
-      mount.removeAttribute('aria-live');
-      mount.replaceChildren(timelineElement(await parseTimeline(source)));
-      host.dataset.mermaidState = 'ready';
-      return;
-    }
+  if (mermaid.detectType(source) === 'timeline') {
+    // Page text, not a status update: a live region would read the whole list aloud.
+    mount.removeAttribute('aria-live');
+    mount.replaceChildren(timelineElement(await parseTimeline(source, mermaid)));
+  } else {
     const { svg, bindFunctions } = await mermaid.render(renderId, source);
     mount.innerHTML = svg;
     bindFunctions?.(mount);
-    host.dataset.mermaidState = 'ready';
     attachZoomHandler(host);
-  } catch (error) {
-    host.dataset.mermaidState = 'error';
-    console.error('Mermaid render failed:', error);
   }
 }
 
@@ -140,8 +142,8 @@ function isTimelineDb(db: unknown): db is TimelineDb {
 
 // Mermaid keeps one shared diagram title and one timeline store, and this parse
 // runs outside mermaid.render's own queue: callers must not render any other
-// diagram while it runs (refresh renders one diagram at a time).
-async function parseTimeline(source: string): Promise<Timeline> {
+// diagram while it runs (all entry points use the same render queue).
+async function parseTimeline(source: string, mermaid: Mermaid): Promise<Timeline> {
   const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
   if (!isTimelineDb(db)) {
     throw new TypeError('Mermaid timeline parser no longer exposes getTasks and getCommonDb');
@@ -315,31 +317,104 @@ function attachZoomHandler(host: HTMLElement): void {
 }
 
 
-async function refresh(root: ParentNode = document): Promise<void> {
-  document.documentElement.classList.add('js-mermaid');
-  const hosts = getMermaidBlocks(root).map(prepareHost).filter(Boolean) as HTMLElement[];
-  // Recorded before rendering, so the theme observer queues another pass only
-  // when the theme really changes (Starlight re-sets the same theme on load).
-  state.lastTheme = currentTheme();
+let library: Promise<Mermaid | null> | undefined;
+let observer: IntersectionObserver | undefined;
+let pending = new Set<HTMLElement>();
+let renderQueue = Promise.resolve();
 
-  // One diagram at a time: a timeline parse touches Mermaid's shared diagram
-  // title, which another diagram's render reads after awaiting its layout (#4142).
-  for (const host of hosts) {
-    await renderHost(host);
-    nameZoomButtons();
+function showSource(host: HTMLElement): void {
+  observer?.unobserve(host);
+  host.dataset.mermaidState = 'error';
+  const pre = host.querySelector<HTMLPreElement>(MERMAID_PRE_SELECTOR);
+  if (!pre) return;
+  // A failed module fetch can be cached for this document, even after
+  // reconnecting. A new document retries both the entry and diagram chunks.
+  const retry = textElement('button', 'kd-mermaid-retry', 'Reload to retry diagram');
+  retry.setAttribute('type', 'button');
+  if (pre.style.height) {
+    pre.style.height = `calc(${pre.style.height} - 2rem)`;
+    retry.style.height = '2rem';
   }
+  retry.addEventListener('click', () => window.location.reload());
+  host.append(retry);
 }
 
-// A refresh triggered while one runs (a theme change mid-render) waits its turn.
-let refreshQueue: Promise<void> = Promise.resolve();
+function loadMermaid(): Promise<Mermaid | null> {
+  library ??= import('mermaid').then(({ default: mermaid }) => {
+    mermaid.startOnLoad = false;
+    return mermaid;
+  }).catch((error) => {
+    library = undefined;
+    observer?.disconnect();
+    pending.clear();
+    document.querySelectorAll<HTMLElement>('.kd-mermaid-host[data-mermaid-state="pending"]').forEach(showSource);
+    console.error('Mermaid initialization failed:', error);
+    return null;
+  });
+  return library;
+}
+
+function enqueue(host: HTMLElement): void {
+  if (!pending.delete(host)) return;
+  const batch = pending;
+  const active = () => batch === pending && host.isConnected;
+  // A timeline parse touches Mermaid's shared diagram title, which another
+  // render reads after awaiting layout (#4142). Print uses this queue too.
+  renderQueue = renderQueue.then(async () => {
+    if (!active() || host.dataset.mermaidState !== 'pending') return;
+    const mermaid = await loadMermaid();
+    if (!mermaid || !active()) return;
+    await renderHost(host, mermaid);
+    if (!active()) return;
+    const pre = host.querySelector<HTMLPreElement>(MERMAID_PRE_SELECTOR);
+    if (!pre) return;
+    // On a direct jump the reader can already see the text below this
+    // diagram. Keep it still until the figure has left the reading area.
+    const box = host.getBoundingClientRect();
+    if (observer && box.bottom > 0 && box.top < window.innerHeight) {
+      host.style.minHeight = pre.style.height;
+    } else {
+      observer?.unobserve(host);
+    }
+    pre.style.display = '';
+    pre.style.height = '';
+    pre.style.overflow = '';
+    host.dataset.mermaidState = 'ready';
+    nameZoomButtons();
+  }).catch((error) => {
+    if (active()) showSource(host);
+    console.error('Mermaid render failed:', error);
+  });
+}
 
 function runRefresh(): void {
-  refreshQueue = refreshQueue.then(() => refresh()).catch((error) => {
-    console.error('Mermaid initialization failed:', error);
-    document.querySelectorAll<HTMLElement>('.kd-mermaid-host').forEach((host) => {
-      host.dataset.mermaidState = 'error';
-    });
-  });
+  observer?.disconnect();
+  observer = undefined;
+  state.lastTheme = currentTheme();
+  pending = new Set(getMermaidBlocks().map(prepareHost).filter((host) => host !== null));
+  if (!pending.size) return;
+  document.documentElement.classList.add('js-mermaid');
+  if (!window.IntersectionObserver) {
+    pending.forEach(enqueue);
+    return;
+  }
+
+  observer = new IntersectionObserver((entries, current) => {
+    if (current !== observer) return;
+    for (const entry of entries) {
+      const host = entry.target as HTMLElement;
+      if (entry.isIntersecting) enqueue(host);
+      else if (host.dataset.mermaidState === 'ready') {
+        host.style.minHeight = '';
+        current.unobserve(host);
+      }
+    }
+  }, { rootMargin: '600px 0px' });
+  for (const host of pending) observer.observe(host);
+
+  const warm = () => { if (pending.size) void loadMermaid(); };
+  if (window.requestIdleCallback) window.requestIdleCallback(warm);
+  else setTimeout(warm, 0);
 }
 
 if (window.__kdMermaid?.refresh) {
@@ -354,6 +429,16 @@ if (window.__kdMermaid?.refresh) {
   }
 
   document.addEventListener('astro:page-load', runRefresh);
+  window.addEventListener('beforeprint', () => {
+    // Print snapshots need readable text even if the browser freezes script
+    // execution before the async render queue finishes.
+    for (const pre of getMermaidBlocks()) {
+      pre.style.height = '';
+      pre.style.overflow = '';
+      getHost(pre).style.minHeight = '';
+    }
+    pending.forEach(enqueue);
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && modalEl?.dataset.state === 'open') closeModal();
