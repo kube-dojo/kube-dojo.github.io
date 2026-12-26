@@ -389,6 +389,8 @@ df -h
 df -i
 ```
 
+On Ubuntu 26.04, `/tmp` may be a memory-backed `tmpfs`. Files there use memory and disappear at reboot. The small mounts under `/run/credentials/` belong to individual services.
+
 The `df`, `du` and `lsblk` outputs below come from one illustrative server and are shortened. `df -h` shows:
 
 ```text
@@ -946,7 +948,7 @@ The link ends in `app.log (deleted)`. When the process exits, its last reference
 In Part 4, `sleep` ended on SIGTERM at once. Now start the same program as PID 1 of a new PID namespace, which is how a container runs its main process. This part needs `sudo`.
 
 ```bash
-sudo -v
+sudo true
 sudo unshare --pid --fork --mount-proc sleep 777 &
 INNER=$!
 sleep 1
