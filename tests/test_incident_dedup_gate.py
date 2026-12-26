@@ -6,6 +6,7 @@ import runpy
 import shutil
 import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 GATE_SCRIPT = REPO_ROOT / "scripts/quality/incident_dedup_gate.py"
@@ -99,6 +100,61 @@ def _matches_incident(incident: str, text: str) -> bool:
         re.search(pattern, text, flags=re.IGNORECASE | re.DOTALL)
         for pattern in INCIDENTS[incident]
     )
+
+
+def test_untracked_matches_do_not_reread_files_or_search_impossible_patterns(tmp_path: Path) -> None:
+    scan = runpy.run_path(str(REPO_ROOT / "scripts/check_incident_reuse.py"))["scan_for_violations"]
+    catalog = {"new incident": [r"absent.{0,50}signal", r"actual signal"]}
+    paths = [tmp_path / name for name in ("a.md", "b.md")]
+    for path in paths:
+        path.write_text("Actual Signal", encoding="utf-8")
+    with (
+        patch.dict(scan.__globals__, REPO=tmp_path, SCOPE=tmp_path, INCIDENTS=catalog),
+        patch.object(Path, "read_text", autospec=True, side_effect=Path.read_text) as read,
+        patch.object(re, "search", wraps=re.search) as search,
+    ):
+        violations, total = scan()
+    assert total == 2
+    assert [v["file"] for v in violations] == ["a.md", "b.md"]
+    assert [call.args[0] for call in read.call_args_list] == paths
+    assert [call.args[0] for call in search.call_args_list] == ["actual signal"] * 2
+
+
+def test_literal_filter_never_hides_a_catalog_or_fallback_match(tmp_path: Path) -> None:
+    # Independent witnesses. Select by regex so catalog ordering is irrelevant.
+    samples = """Knİght Capıtal|$460 million 45 minutes|Tesla xmrig|RedLock Teſla |Uber hard-coded|Lapsus Uber
+Capital One WAF|SolarWinds FireEye|Sunburst SolarWinds|Codecov breach|bash uploader Codecov
+Log4Shell|CVE-2021-44228|log4j RCE|Equifax|143 million people|147 million consumers
+Heartbleed|CVE-2014-0160|NotPetya|Maersk wiper|WannaCry|GitLab db1|backup failed GitLab
+Cloudflare regex|catastrophic backtrack Cloudflare|Cloudflare July 17 2020
+Meta locked out|six-hour outage Meta|AWS S3 us-east-1|S3 us-east-1 outage|CrowdStrike BSOD
+Slack was down|was unavailable Slack|Robinhood halt|TeamTNT|Kinsing|Sony PSN|Code Spaces
+Target Fazio|ChaosDB|CosmosDB Wiz|CVE-2022-24348|Argo CD pathtraversal|3CX 2023
+Smooth Operator 3CX|MOVEit Cl0p|CVE-2023-34362 MOVEit|Spring4Shell|CVE-2022-22965
+38 TB SAS|Microsoft AI leak|Toyota GitHub|Mercedes token|Chaos Monkey|Spotify guild
+two-pizza|seven of 8 servers|Black Friday outage $4 M|$5 million Black Friday incident
+holiday launch crashed $6 M|Ericsson certificate|SoftBank expir 2018
+GitHub webhook payload dropped|optical cable GitHub|Atlassian April 5 2022|delete-site Atlassian
+Cloudflare policy reorder|REJECT THE REST Cloudflare|GitHub August 10 2021|MySQL primary GitHub
+ſıloſcape|XZ Utils|CVE-2024-3094|liblzma backdoor|obfuscated liblzma|GlobalTradeX|GlobalPay
+GlobalBank|AcmeCorp|AcmeCo|FintechCo|PayCorp|ShopWell|FastShop|retailer holiday $1 million
+Cyber Monday e-commerce $2 million
+Signal
+12345
+Σίσυφος""".replace("\n", "|").split("|")
+    patterns = [pat for group in INCIDENTS.values() for pat in group]
+    patterns.extend([r"(?:absent|Signal)(?: test)?", r"\d+", r"(?:absent|\d+)", r"ΣίσυφοΣ"])
+    checker = runpy.run_path(str(REPO_ROOT / "scripts/check_incident_reuse.py"))
+    scan = checker["scan_for_violations"]
+    # Isolate each pattern so another one cannot hide a false negative.
+    label = checker["FORBIDDEN"][0]
+    for pattern in patterns:
+        witness = next((s for s in samples if re.search(pattern, s, re.I | re.S)), None)
+        assert witness is not None, f"Add a witness for {pattern}"
+        (tmp_path / "module.md").write_text(witness, encoding="utf-8")
+        with patch.dict(scan.__globals__, REPO=tmp_path, SCOPE=tmp_path, INCIDENTS={label: [pattern]}):
+            violations, _ = scan()
+        assert [v["incident"] for v in violations] == [label], (pattern, witness)
 
 
 def test_github_october_2018_split_brain_requires_specific_incident_anchor() -> None:
