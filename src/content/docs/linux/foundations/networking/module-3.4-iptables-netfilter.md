@@ -27,7 +27,7 @@ Helpful but not required:
 
 - Kubernetes Basics (pod, Service, ClusterIP, and kube-proxy vocabulary). The module explains generated Service chains as it goes; the host-only path below works without them.
 
-A running Kubernetes cluster is **not** required for most of this module. Parts 1–3 and Part 5 in the Hands-On Exercise run on any Linux host. Part 4 inspects kube-proxy Service and ClusterIP rules and needs `kubectl` access — the exercise offers three forks (Killercoda lab, a local `kind` cluster, or read-only skip) for learners who do not have one.
+For Parts 1–3 and 5, use Bash on a Linux host with `sudo`, `iptables`, `ip`, `ping`, `curl`, and permission to create network namespaces. Part 4 needs a Kubernetes cluster and `kubectl`. Skip that part if you are working on a standalone host.
 
 ## Learning Outcomes
 
@@ -181,87 +181,69 @@ It is also worth learning the difference between the legacy and nft-backed iptab
 
 A host firewall usually starts by allowing known safe traffic, preserving established flows, and then dropping the rest. The established-flow rule should come early because response packets from outbound connections need to return even though they target ephemeral ports you did not explicitly open. Loopback should remain open because many local services bind to `127.0.0.1` for control-plane calls. Public services such as SSH, HTTP, and HTTPS can then be allowed intentionally before a final drop rule closes the policy.
 
-```bash
-# Accept established connections
-sudo iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-
-# Accept loopback
-sudo iptables -A INPUT -i lo -j ACCEPT
-
-# Accept SSH
-sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
-
-# Accept HTTP/HTTPS
-sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 443 -j ACCEPT
-
-# Drop everything else
-sudo iptables -A INPUT -j DROP
-```
-
 **Pause and predict:** What happens if the final drop rule lands before the SSH accept rule, or if the established-flow rule is missing while your shell is already connected?
 
 <details>
 <summary>Check your prediction</summary>
 
-Self-lockout. The packet carrying the next keystroke no longer matches an allowed path. On a real server, use a console, `iptables-apply` where available, or a timed rescue job that restores a saved policy unless you cancel it after verification.
+New SSH connections fail if DROP comes before the SSH allow. An existing SSH connection can survive on the established-flow rule while new logins fail. Verify a fresh login before closing your only working session.
 </details>
 
 NAT solves a different problem from filtering. A container bridge usually uses private addresses that upstream routers cannot return to directly, so the host must rewrite the source address before the packet leaves the node. MASQUERADE is dynamic source NAT, useful when the outgoing interface address can change. SNAT is more explicit and cheaper when you know the exact egress address. DNAT and REDIRECT change the destination instead, which is why they normally happen before routing or for local output traffic.
-
-```bash
-# MASQUERADE: Source NAT for containers (dynamic)
-sudo iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j MASQUERADE
-
-# SNAT: Source NAT with specific IP
-sudo iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j SNAT --to-source 192.168.1.100
-
-# DNAT: Destination NAT (port forwarding)
-sudo iptables -t nat -A PREROUTING -p tcp --dport 8080 -j DNAT --to-destination 10.0.0.5:80
-
-# Redirect to local port
-sudo iptables -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-port 8080
-```
 
 The masquerade example is the same pattern used by many container hosts. A packet from `10.0.0.5` leaves through `eth0`, and the outside server sees the node address instead of the private container address. conntrack remembers that translation so the reply can be rewritten back to `10.0.0.5` on the way in. If IP forwarding is disabled, however, the NAT rule can be correct and the packet still will not route, which is why NAT and forwarding checks belong together during troubleshooting.
 
 Rule management commands are deceptively powerful because they mutate live kernel state immediately. Insert, append, delete, flush, save, and restore each have a safe use case and a dangerous version. Inserting an SSH rescue rule at position one can save a session, while flushing INPUT on a remote host can remove the only rule that allowed you in. Saving to a persistent path is distribution-specific; a command that works on Debian or Ubuntu may not survive a reboot on another system unless its firewall service imports that file.
 
-> **Warning (lab only):** Run the flush demo below only on a disposable lab host or VM. `iptables -F` with no chain argument flushes every chain in the table at once, and even `iptables -F INPUT` is host-wide for inbound traffic. A flush deletes the exact rules carrying your SSH session along with any kube-proxy, Docker, or cloud firewall rules on the node, and if the chain policy is DROP you lock yourself out the moment the command lands. On any shared or production system, snapshot first with `iptables-save`, scope changes to a single chain, and agree the blast radius with another operator before mutating anything.
+Paste the next block as a unit. `unshare --net` gives the demo its own firewall. When the block ends, the namespace and its rules disappear. The two source NAT rules show alternative forms using example addresses and an example interface.
 
 ```bash
-# Insert at position (vs append)
-sudo iptables -I INPUT 1 -p tcp --dport 22 -j ACCEPT
+sudo unshare --net bash -eu <<'DEMO'
+# Allow established traffic, loopback, SSH, HTTP, and HTTPS.
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+iptables -A INPUT -p tcp --dport 80 -j ACCEPT
+iptables -A INPUT -p tcp --dport 443 -j ACCEPT
+iptables -A INPUT -j DROP
 
-# Delete by specification
-sudo iptables -D INPUT -p tcp --dport 22 -j ACCEPT
+# Dynamic source NAT and fixed source NAT.
+iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j MASQUERADE
+iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j SNAT --to-source 192.168.1.100
 
-# Delete by line number
-sudo iptables -D INPUT 3
+# Forward port 8080, or redirect inbound port 80 to local port 8080.
+iptables -t nat -A PREROUTING -p tcp --dport 8080 -j DNAT --to-destination 10.0.0.5:80
+iptables -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080
 
-# Chain-scoped flush demo (lab only): build a disposable chain,
-# practice the flush there, then clean up completely
-sudo iptables -N FLUSH-DEMO
-sudo iptables -A FLUSH-DEMO -p icmp -j LOG --log-prefix "flush-demo: "
-sudo iptables -A INPUT -j FLUSH-DEMO
+# Insert a temporary rule and delete it by specification.
+iptables -I INPUT 1 -p tcp --dport 8443 -j ACCEPT
+iptables -D INPUT -p tcp --dport 8443 -j ACCEPT
 
-# Flush ONLY the demo chain; a bare `iptables -F` would wipe every
-# chain in the table, including rules other agents installed
-sudo iptables -F FLUSH-DEMO
+# Insert it again, list the rule numbers, then delete rule 1 (8443).
+iptables -I INPUT 1 -p tcp --dport 8443 -j ACCEPT
+iptables -L INPUT -n --line-numbers
+iptables -D INPUT 1
+iptables -C INPUT -p tcp --dport 22 -j ACCEPT
 
-# Cleanup/reset: unlink from INPUT, flush again, then delete the chain
-sudo iptables -D INPUT -j FLUSH-DEMO
-sudo iptables -F FLUSH-DEMO
-sudo iptables -X FLUSH-DEMO
+# Unlink, flush, and remove one demo chain.
+iptables -N FLUSH-DEMO
+iptables -A FLUSH-DEMO -p icmp -j LOG --log-prefix "flush-demo: "
+iptables -I INPUT 1 -j FLUSH-DEMO
+iptables -D INPUT -j FLUSH-DEMO
+iptables -F FLUSH-DEMO
+iptables -X FLUSH-DEMO
 
-# Save rules (Debian/Ubuntu)
-sudo sh -c 'iptables-save > /etc/iptables/rules.v4'
-
-# Restore rules
-sudo iptables-restore < /etc/iptables/rules.v4
+# Save and restore in the demo namespace.
+rules=$(mktemp)
+trap 'rm -- "$rules"' EXIT
+iptables-save > "$rules"
+iptables-restore < "$rules"
+iptables -S INPUT
+iptables -t nat -S
+DEMO
 ```
 
-Notice that the demo never runs a bare `iptables -F`, because that command cannot be scoped: it wipes every chain in the table in one shot, including chains installed and reconciled by kube-proxy, Docker, or your distribution firewall. Verify the cleanup before calling the exercise done. `sudo iptables -L FLUSH-DEMO` should fail with "No chain/target/match by that name", and `sudo iptables-save | grep FLUSH-DEMO` should print nothing, confirming the table is back to the state the demo found. If either check still shows the chain, repeat the unlink-flush-delete sequence until the host is clean.
+The final listing shows the SSH allow above DROP and the four NAT rules. The temporary rule for port 8443 and the jump to `FLUSH-DEMO` are gone. A bare `iptables -F` would flush every chain in the selected table.
 
 A good worked example is a small jump chain for ICMP logging. Instead of mixing temporary diagnostic rules into INPUT directly, create a custom chain, add the diagnostic behavior there, and link INPUT to it. When the test ends, unlink the chain, flush it, and delete it. This pattern reduces cleanup risk because you can remove the jump from the main chain without hunting individual temporary rules among production policy.
 
@@ -339,10 +321,7 @@ flowchart TD
 Network policy adds another layer, and the exact chain names depend on the plugin. Some plugins program iptables chains, some use nftables, and some use eBPF. Calico commonly creates `cali-` chains when using its iptables dataplane, while older Kubernetes policy examples may show `KUBE-NWPLCY` style chains. The lesson is not to memorize one plugin's names, but to recognize that a denied pod-to-pod connection may be blocked in FORWARD by policy-generated rules rather than in an application, a cloud security group, or a Service rule.
 
 ```bash
-# Network policy rules (typically in KUBE-NWPLCY chains)
-sudo iptables-save | grep -E 'KUBE-NWPLCY|cali-'
-
-# Calico uses its own chains
+# Examples of policy chain prefixes, including Calico's cali- prefix
 sudo iptables-save | grep -E 'KUBE-NWPLCY|cali-'
 ```
 
@@ -366,7 +345,7 @@ Endpoint readiness also changes the generated dataplane. kube-proxy should route
 iptables debugging should start with a hypothesis about the packet path and then use counters to prove or disprove it. A counter that increases on an accept rule but not on a later DNAT rule tells a different story from a counter that never moves in the first matching chain. Resetting counters can be useful in a lab, but on a busy production node it erases historical evidence for other investigators, so prefer taking a snapshot and watching a narrow chain unless you own the incident window.
 
 ```bash
-# Enable tracing
+# Enable tracing on a disposable lab VM
 sudo iptables -t raw -A PREROUTING -p tcp --dport 80 -j TRACE
 sudo iptables -t raw -A OUTPUT -p tcp --dport 80 -j TRACE
 
@@ -374,7 +353,8 @@ sudo iptables -t raw -A OUTPUT -p tcp --dport 80 -j TRACE
 # Legacy iptables stores TRACE entries in kernel logs
 sudo dmesg | grep TRACE
 
-# nft-backed iptables surfaces trace events via xtables-monitor
+# nft-backed iptables: make a test request from another terminal,
+# then press Ctrl+C to stop the monitor.
 sudo xtables-monitor --trace
 
 # Remove temporary trace rules
@@ -403,7 +383,7 @@ sudo iptables -t nat -L -n -v
 # Check for DROP rules
 sudo iptables-save | grep DROP
 
-# Watch counters in real-time
+# Watch counters in real-time (Ctrl+C to stop)
 watch -n1 'sudo iptables -L INPUT -n -v'
 ```
 
@@ -596,13 +576,7 @@ Parts 1, 2, 3, and 5 need only a Linux host. Part 4 inspects Kubernetes Service 
 
 ### Setup and Safety
 
-Save the current rules before changing anything, and keep a second terminal or console available if possible. The exercise uses read-only inspection first, then temporary rules that are cleaned up in the same section. If you take the cluster fork in Part 4, define the `k` alias there and verify that your context points to the intended cluster.
-
-If any command behaves differently from the notes, do not force the environment to match the lesson by deleting unrelated rules. Your host may use nft-backed iptables, a host firewall manager, a different CNI plugin, or an eBPF dataplane that leaves fewer visible iptables rules. The correct learning move is to explain the difference, identify the owner of the visible policy, and keep your edits inside the temporary chain created for the exercise.
-
-```bash
-sudo iptables-save > /tmp/iptables-backup.txt
-```
+Parts 1, 4, and 5 inspect existing rules. Paste each block in Parts 2 and 3 as a unit to run it in a fresh network namespace. The blocks bring up loopback for their traffic tests.
 
 ### Part 1: Basic iptables
 
@@ -613,9 +587,8 @@ sudo iptables -L -n -v
 # 2. View NAT rules
 sudo iptables -t nat -L -n -v
 
-# 3. Save current rules
-sudo iptables-save > /tmp/iptables-backup.txt
-cat /tmp/iptables-backup.txt
+# 3. Print the rules in save/restore format
+sudo iptables-save
 ```
 
 <details><summary>Solution notes for Part 1</summary>
@@ -627,62 +600,65 @@ The expected result is not a specific rule count; it is a baseline you can compa
 ### Part 2: Create Simple Rules
 
 ```bash
+sudo unshare --net bash -eu <<'DEMO'
+ip link set lo up
+
 # 1. Create a test chain
-sudo iptables -N TEST_CHAIN
+iptables -N TEST_CHAIN
 
 # 2. Add rules to chain
-sudo iptables -A TEST_CHAIN -p icmp -j LOG --log-prefix "PING: "
-sudo iptables -A TEST_CHAIN -p icmp -j ACCEPT
+iptables -A TEST_CHAIN -p icmp -j LOG --log-prefix "PING: "
+iptables -A TEST_CHAIN -p icmp -j ACCEPT
 
 # 3. Link from INPUT
-sudo iptables -A INPUT -j TEST_CHAIN
+iptables -A INPUT -j TEST_CHAIN
 
 # 4. Test (ping yourself)
 ping -c 2 127.0.0.1
 
-# 5. Check logs
-sudo dmesg | grep "PING:" | tail -5
+# 5. Check counters
+iptables -L TEST_CHAIN -n -v
 
-# 6. Check counters
-sudo iptables -L TEST_CHAIN -n -v
-
-# 7. Cleanup
-sudo iptables -D INPUT -j TEST_CHAIN
-sudo iptables -F TEST_CHAIN
-sudo iptables -X TEST_CHAIN
+# 6. Cleanup
+iptables -D INPUT -j TEST_CHAIN
+iptables -F TEST_CHAIN
+iptables -X TEST_CHAIN
+DEMO
 ```
 
 <details><summary>Solution notes for Part 2</summary>
 
-The custom chain should log and accept ICMP packets that reach it from INPUT. The cleanup order matters: first remove the jump from INPUT, then flush the custom chain, then delete the custom chain. If deletion fails, another chain still references it or the chain still contains rules.
+Each rule should count four ICMP packets, two requests and two replies. By default the kernel suppresses messages from the LOG target in this namespace. Read the counters to verify the match. To remove the chain, remove the jump first, then flush and delete the chain.
 
 </details>
 
 ### Part 3: NAT Example
 
 ```bash
-# 1. View current NAT
-sudo iptables -t nat -L -n -v
+sudo unshare --net bash -eu <<'DEMO'
+ip link set lo up
 
-# 2. Add a port redirect (local)
-sudo iptables -t nat -A OUTPUT -p tcp --dport 8888 -j REDIRECT --to-port 80
+# 1. Add a local port redirect
+iptables -t nat -A OUTPUT -p tcp --dport 8888 -j REDIRECT --to-ports 80
 
-# 3. Test (if web server on 80)
-# curl localhost:8888  # Would go to localhost:80
+# 2. Make one request and check the rule counter
+curl -sS --noproxy '*' --max-time 3 http://127.0.0.1:8888/ || :
+iptables -t nat -L OUTPUT -n -v
 
-# 4. Remove rule
-sudo iptables -t nat -D OUTPUT -p tcp --dport 8888 -j REDIRECT --to-port 80
+# 3. Remove the rule
+iptables -t nat -D OUTPUT -p tcp --dport 8888 -j REDIRECT --to-ports 80
+DEMO
 ```
 
 <details><summary>Solution notes for Part 3</summary>
 
-The redirect rule affects locally generated traffic in OUTPUT, which is different from PREROUTING rules that affect packets arriving from outside. If no web server listens on port 80, the curl test may fail even though the redirect rule matched correctly. Use counters to separate "rule did not match" from "rewritten destination has no listener."
+Expect curl to report a refused connection because the namespace has no web server. The REDIRECT counter should still show one packet. The rule matched in OUTPUT and rewrote the destination before the connection failed.
 
 </details>
 
 ### Part 4: Kubernetes iptables
 
-> **Cluster fork:** This part needs `kubectl` access to a running cluster (Killercoda lab, `kind`, or an existing cluster). Without one, skip it or read it as a worked example — see the forks above.
+> **Cluster fork:** Run the firewall commands on a node that runs kube-proxy in iptables mode. With `kind`, the node is a container, so inspect its rules with `docker exec <node> iptables-save`. Run the `kubectl` commands where your kubeconfig works. Replace `my-service` with an existing ClusterIP Service in your current namespace.
 
 ```bash
 alias k=kubectl
@@ -699,8 +675,10 @@ sudo iptables -t nat -L KUBE-SERVICES -n | head -20
 kubectl get svc my-service -o wide
 
 # Find iptables rules for it
-CLUSTER_IP=$(kubectl get svc my-service -o jsonpath='{.spec.clusterIP}')
-sudo iptables-save | grep -- "$CLUSTER_IP"
+if CLUSTER_IP=$(kubectl get svc my-service -o jsonpath='{.spec.clusterIP}') &&
+   [ -n "$CLUSTER_IP" ] && [ "$CLUSTER_IP" != None ]; then
+    sudo iptables-save | grep -F -- " -d $CLUSTER_IP/"
+fi
 
 # 4. View DNAT rules
 sudo iptables -t nat -L -n | grep DNAT | head -10
@@ -792,6 +770,8 @@ Failure layer: `raw` before conntrack, so the trace is not scoped to one flow. N
 - [Life of a Packet in Kubernetes](https://dramasamy.medium.com/life-of-a-packet-in-kubernetes-part-1-f9bc0909e051)
 - [iptables man page](https://man7.org/linux/man-pages/man8/iptables.8.html)
 - [iptables-extensions man page](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html)
+- [Linux network namespaces](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
+- [Kernel documentation for netfilter logging across namespaces](https://docs.kernel.org/networking/netfilter-sysctl.html)
 - [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
 - [Kubernetes Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
