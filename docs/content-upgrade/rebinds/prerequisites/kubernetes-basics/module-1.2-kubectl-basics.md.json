@@ -1,0 +1,60 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
+  "old": {
+    "page": "59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+    "seed": "03c1a48986435705b36a5f17873439c845d36e741985dccdfcbf49f2a46c83f6",
+    "ledger_row": "98b8416a124411bb6aa0840717254d0b7248e03d529218eb8225688b3a873477"
+  },
+  "new": {
+    "page": "d4485b87a6ccbedf87ca84f8a2fd69289a9df792dce70b8c675ea306dc1a7204",
+    "seed": "ecb206ccb51af7941b631bf87241a3a0fc40a1a066554f0df4ea8fb3c94a8f05",
+    "ledger_row": "20a9e9ec85d7405df87581f2b5df66fecfaecc8394144a69e482e8ecfc952131"
+  },
+  "review": {
+    "identity": "claude-opus-5-6",
+    "family": "anthropic",
+    "reference": "dispatch:cto-debtlessonfix-rebindrev (nonce 55392bab2a9c415aa289f6b09ad9e24c)",
+    "verdict": "APPROVE",
+    "receipt_sha256": "91fa2b62e47fbcd5a002b11afa21068027d89b787f5c8ca52e9a2b3d163ad7d2"
+  },
+  "pending_deployment": {
+    "pull_request": 5015,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-28T01:00:00Z",
+    "expect": [
+      "Use the same terminal and Docker endpoint. The cleanup compares the current daemon and node with the IDs recorded at setup. It deletes the namespace only if its UID still matches. If the final cluster listing fails after deletion, rerun this block to verify the daemon and check that the cluster is absent. For a mismatch or other failure, keep the terminal and printed workspace for diagnosis."
+    ],
+    "links": [
+      "changelog/",
+      "prerequisites/",
+      "prerequisites/kubernetes-basics/",
+      "prerequisites/kubernetes-basics/module-1.1-first-cluster/",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#choose-a-format",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#cleanup",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#common-mistakes",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#decision-framework",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#did-you-know",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#hands-on-exercise",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#next-module",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#patterns--anti-patterns",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#quiz",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#read-the-workload-in-stages",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#setup",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#sources",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#success-criteria",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#task-1-create-a-namespace-and-preview-a-manifest",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#task-2-deploy-both-workloads-and-find-their-owners",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#task-3-diagnose-and-repair-a-failed-rollout",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#task-4-extract-fields-and-check-one-pod-from-inside",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#task-5-check-the-same-pod-through-a-local-port",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#transfer-check-choose-the-next-check-after-a-rollout",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#what-youll-be-able-to-do",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#why-this-module-matters",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/#worked-diagnosis-an-image-never-starts",
+      "prerequisites/kubernetes-basics/module-1.3-pods/",
+      "progress/",
+      "status/"
+    ]
+  }
+}
