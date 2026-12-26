@@ -1,0 +1,77 @@
+{
+  "schema": "ruff-ratchet-baseline.v1",
+  "ruff": "0.17.7",
+  "local_rules": [],
+  "entries": [
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "_parse_hhmm",
+      "line_fingerprint": "4b9c9a63134a55f61c3264dd7f3c9bdbaee0cd66916b4a12682539abebcaa78d",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "_start_heartbeat",
+      "line_fingerprint": "533e79db1ecd18c7f3759ef8d51f3b377032c903280048e955863387131fdd0e",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "_start_heartbeat._writer",
+      "line_fingerprint": "4b9c9a63134a55f61c3264dd7f3c9bdbaee0cd66916b4a12682539abebcaa78d",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "main",
+      "line_fingerprint": "e3604b1f97cb6ab866f6180427d5ba3d7530ba46ef564976e07631c30b69f745",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "main",
+      "line_fingerprint": "e3604b1f97cb6ab866f6180427d5ba3d7530ba46ef564976e07631c30b69f745",
+      "occurrence": 1
+    },
+    {
+      "path": "scripts/autopilot_v3.py",
+      "code": "DTZ005",
+      "scope": "main",
+      "line_fingerprint": "e9184a5873b533fff050ae0a5222730626623016fb50bf6fa7da62d986ad2783",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/checks/gaps.py",
+      "code": "F821",
+      "scope": "detect_cross_track_gaps",
+      "line_fingerprint": "4e7ce0e309b736c6b6da18fd7037c918be019c3630340cad5e36b5fc20372caf",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/sweep_ai_history_aids.py",
+      "code": "DTZ005",
+      "scope": "main",
+      "line_fingerprint": "2d570d2d08f82d1875de8d739643a385c92bf7e28d2b66abf7c4d769caa3fbee",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/sweep_ai_history_aids.py",
+      "code": "DTZ005",
+      "scope": "main",
+      "line_fingerprint": "b1a35c274fa8ef247d075333eb0c8376f7ecd9c8cdf46b434e6b1af21f6a6e66",
+      "occurrence": 0
+    },
+    {
+      "path": "scripts/sweep_ai_history_aids.py",
+      "code": "DTZ005",
+      "scope": "process_chapter",
+      "line_fingerprint": "6240f7c1b25470f8cc7bf2eb164e2cfc8ad7b5aff9f5af26ae5bac6d13acebac",
+      "occurrence": 0
+    }
+  ]
+}

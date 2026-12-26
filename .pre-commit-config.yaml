@@ -1,6 +1,18 @@
 repos:
   - repo: local
     hooks:
+      - id: ruff-ratchet
+        name: Ruff bug checks against the shrink-only baseline
+        entry: .venv/bin/python -I -m lu_machinery.lint.ruff_ratchet --project-config pyproject.toml --baseline scripts/quality/ruff_baseline.json
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: eslint
+        name: ESLint with the existing suppressions
+        entry: npm run lint
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: incident-dedup-gate
         name: incident dedup delta gate
         entry: .venv/bin/python scripts/quality/incident_dedup_gate.py --mode absolute --base origin/main

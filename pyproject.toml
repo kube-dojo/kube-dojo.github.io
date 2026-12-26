@@ -31,3 +31,13 @@ zizmor = ["zizmor==1.33.1"]
 package = false
 # Resolve only releases at least 7 days old (same window as Dependabot cooldown).
 exclude-newer = "7 days"
+
+[tool.ruff]
+target-version = "py314"
+# The test-* ignore pattern also matches the tracked scripts/test-theme.py.
+respect-gitignore = false
+extend-exclude = [".agents", ".claude", ".codex", ".pipeline", ".worktrees", "worktrees", "dist"]
+
+[tool.ruff.lint]
+# Undefined names and timezone-naive clock readings (#4882).
+select = ["F821", "DTZ005"]
