@@ -128,7 +128,7 @@ sudo traceroute -T -p 443 example.com
 tracepath -m 10 example.com
 ```
 
-Some VM networks return no hop replies. Press Ctrl+C if a path probe keeps waiting.
+Some VM networks return no hop replies. `-m 10` stops after ten hops. Increase it if you need to see farther, or press Ctrl+C to stop a slow probe.
 
 The MTU is the largest packet a link carries. If a packet is too large for a link and must not be split, the router discards it and reports that with another ICMP message. ([RFC 1191](https://www.rfc-editor.org/rfc/rfc1191)) If a firewall discards that message as well, small requests work and large responses hang. Tunnels, VPNs and container networks add headers and leave less room, so they are where you meet this. `tracepath` shows the value as `pmtu`.
 
@@ -211,6 +211,7 @@ On Ubuntu 26.04, these are the lines to look for when the local port refuses the
 
 ```text
 *   Trying 127.0.0.1:9...
+* connect to 127.0.0.1 port 9 from 127.0.0.1 port <port> failed: Connection refused
 * Failed to connect to 127.0.0.1 port 9 after 0 ms: Could not connect to server
 curl: (7) Failed to connect to 127.0.0.1 port 9 after 0 ms: Could not connect to server
 
@@ -219,15 +220,15 @@ curl: (7) Failed to connect to 127.0.0.1 port 9 after 0 ms: Could not connect to
 curl: (28) Connection timed out after 3002 milliseconds
 ```
 
-The times and wording can vary. If your kernel reports an unreachable route immediately, the second command may exit with 7 instead of timing out. The `Trying` line tells you which address curl used.
+The times and wording can vary. Both a refusal and an unreachable network can exit with 7. Use the `-v` line to tell them apart. The `Trying` line tells you which address curl used.
 
 This table is the center of the module. The exit codes come from the [curl manual](https://curl.se/docs/manpage.html):
 
 | curl reports | Exit code | What happened | Ask next |
 | :--- | :--- | :--- | :--- |
 | `Could not resolve host` | 6 | There was no address to connect to | `getent ahosts`, then `dig` |
-| Immediate connect failure, such as a refused connection | 7 | Usually no listener on that address and port, sometimes a firewall rule that rejects | Right address? Then `ss` on the server, then its firewall |
-| `No route to host` (in `-v`) | 7 | A router or your own kernel reported that the host cannot be reached | `ip route get`, then the address itself |
+| `Connection refused` (in `-v`) | 7 | Usually no listener on that address and port, sometimes a firewall rule that rejects | Right address? Then `ss` on the server, then its firewall |
+| `No route to host` or `Network is unreachable` (in `-v`) | 7 | A router or your own kernel reported that the host cannot be reached | `ip route get`, then the address itself |
 | A timeout before `Connected to` | 28 | Nobody answered: dropped packets, a lost route, or a host that is off | Path tools, then firewall counters |
 | A timeout after `Connected to` | 28 | The kernel on the server accepted the connection, but the reply did not arrive in time | Service log and load; path MTU if large replies hang |
 | Certificate verification error, such as `SSL certificate OpenSSL verify result` | 60 | A server answered, but curl does not accept its identity | Name, issuer, dates |
