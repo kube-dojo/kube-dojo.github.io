@@ -9,6 +9,7 @@ on:
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
+  pull_request:
 
 permissions: {}
 
@@ -18,9 +19,13 @@ concurrency:
 
 jobs:
   compare:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        round: [1, 2, 3]
     permissions:
       contents: read
     steps:
