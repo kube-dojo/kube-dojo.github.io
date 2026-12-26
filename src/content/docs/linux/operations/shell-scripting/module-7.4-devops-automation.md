@@ -624,15 +624,19 @@ find_errors() {
     local -a scope=(--all-namespaces)
     if [[ -n ${1:-} ]]; then scope=(-n "$1"); fi
     local since=${2:-1h}
-    local pods errors
+    local pods logs errors incomplete=0
 
     echo "Finding errors in pods..."
     pods=$(kubectl get pods "${scope[@]}" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name')
 
     while IFS=' ' read -r pod_namespace pod_name; do
         [[ -z "$pod_namespace" || -z "$pod_name" ]] && continue
-        errors=$(kubectl logs "$pod_name" -n "$pod_namespace" --since="$since" |
-            awk 'tolower($0) ~ /error|exception|fatal|panic/ && ++n <= 5')
+        if ! logs=$(kubectl logs "$pod_name" -n "$pod_namespace" --since="$since"); then
+            printf 'Could not read logs for %s/%s\n' "$pod_namespace" "$pod_name" >&2
+            incomplete=1
+            continue
+        fi
+        errors=$(awk 'tolower($0) ~ /error|exception|fatal|panic/ && ++n <= 5' <<< "$logs")
 
         if [[ -n "$errors" ]]; then
             echo "=== $pod_name ==="
@@ -640,12 +644,13 @@ find_errors() {
             echo ""
         fi
     done <<< "$pods"
+    return "$incomplete"
 }
 
 find_errors "$@"
 ```
 
-One subtle design choice in incident automation is deciding which failures should stop the script. Strict mode is still valuable, but log collection often needs local exception handling because pods can disappear while the loop is running. A production-grade version might continue when one `k logs` call fails, record that failure beside the pod name, and return a non-zero code only if the overall collection is incomplete. That gives the responder both useful partial evidence and an honest signal that the evidence set has gaps.
+Pods can disappear while you read their logs. The script reports each failed read with the pod name and continues searching. It returns 1 after the loop if any reads failed, so you can use the matches while seeing that the collection is incomplete.
 
 Resource analysis connects incident response to capacity management. A service that fails under load may not have a code defect; it may be running without CPU requests, without memory limits, or with storage assumptions that were never reviewed. Scripts that summarize resource boundaries make those hidden platform contracts visible. They also help reviewers find risky workloads before the scheduler, kubelet, or billing report exposes the problem under pressure.
 
@@ -1104,10 +1109,15 @@ echo "Since: $since"
 echo ""
 
 found=0
+incomplete=0
 pods=$(kubectl get pods "${scope[@]}" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name')
 while IFS=' ' read -r ns pod_name; do
     [[ -n "$pod_name" ]] || continue
-    logs=$(kubectl logs "$pod_name" -n "$ns" --since="$since")
+    if ! logs=$(kubectl logs "$pod_name" -n "$ns" --since="$since"); then
+        printf 'Could not read logs for %s/%s\n' "$ns" "$pod_name" >&2
+        incomplete=1
+        continue
+    fi
     matches=$(grep -im5 -- "$pattern" <<< "$logs") || [[ $? -eq 1 ]]
 
     if [[ -n "$matches" ]]; then
@@ -1119,6 +1129,7 @@ while IFS=' ' read -r ns pod_name; do
 done <<< "$pods"
 
 echo "Found matches in $found pods"
+exit "$incomplete"
 EOF
 
 chmod +x /tmp/log-search.sh
