@@ -216,11 +216,11 @@ Docker's default profile is a pragmatic baseline rather than a proof that every 
 The list is worth reading as an attacker would read it. If a compromised process can call `mount`, it may combine that with capabilities or writable host paths to expose sensitive files. If it can call `ptrace` or `process_vm_writev`, it may inspect or modify another process. If it can call `bpf` or `perf_event_open`, it may reach complex kernel subsystems that have historically produced serious vulnerabilities. A default profile removes many of those easy moves before the attacker discovers whether the workload also has a capability mistake.
 
 ```bash
-# Docker
-docker inspect <container> | jq '.[0].HostConfig.SecurityOpt'
+# Set CONTAINER to a running container ID from docker ps.
+docker inspect "${CONTAINER:?set a container ID}" | jq '.[0].HostConfig.SecurityOpt'
 
 # See if seccomp is active in container
-docker exec <container> grep Seccomp /proc/1/status
+docker exec "${CONTAINER:?set a container ID}" grep Seccomp /proc/1/status
 # Seccomp:        2  (filter mode)
 ```
 
@@ -234,17 +234,17 @@ Another useful review question is whether a syscall is needed by the production 
 
 ## Container and Kubernetes seccomp
 
-Docker exposes seccomp directly through `--security-opt`. Running with no explicit option usually applies the runtime default. Passing a profile path attaches a custom JSON profile. Passing `seccomp=unconfined` disables syscall filtering for that container, and it should be treated as a temporary debugging exception with a ticket, owner, and expiration rather than as a permanent application requirement.
+Docker exposes seccomp through `--security-opt`. The first command uses the runtime default. Run it in the practice VM and press Ctrl+C to stop nginx. The second command needs a profile file you supply. The last command removes filtering for a temporary comparison.
 
 ```bash
 # Use default profile (automatic)
-docker run nginx
+docker run --rm nginx
 
-# Custom profile
-docker run --security-opt seccomp=/path/to/profile.json nginx
+# Custom profile (set PROFILE to your JSON file)
+docker run --rm --security-opt "seccomp=${PROFILE:?set the JSON profile path}" nginx
 
 # Disable seccomp (dangerous!)
-docker run --security-opt seccomp=unconfined nginx
+docker run --rm --security-opt seccomp=unconfined nginx
 ```
 
 The operational trap is that `unconfined` often appears during emergency debugging and then survives because the application starts working. That does not prove the profile was wrong in principle; it proves some syscall or argument pattern was not accounted for. A better path is to reproduce with logging, identify the denied syscall, decide whether the syscall is legitimate, and either update the profile or fix the application behavior that reached for an unnecessary kernel feature.
@@ -362,16 +362,16 @@ Custom profiles should start from observed workload behavior, not from a desire 
 An audit mode profile is helpful because it shifts the first question from "What do I think this program needs?" to "What did this program really ask the kernel to do?" That evidence is still incomplete if the test workload is incomplete. A profile built from a single startup run may miss reload behavior, DNS fallback, certificate rotation, thread pool growth, log shipping, or an error path that calls a different library routine.
 
 ```bash
-# Run with audit profile
-docker run --security-opt seccomp=/path/to/audit-profile.json myapp
+# Set PROFILE to the audit profile and IMAGE to your test image.
+docker run --rm --security-opt "seccomp=${PROFILE:?set the audit profile path}" "${IMAGE:?set the test image}"
 
 # Check audit log
-sudo dmesg | grep seccomp
+sudo dmesg | grep 'type=1326'
 # Or
 sudo ausearch -m SECCOMP
 
-# Use tools like strace to see syscalls
-strace -f -c myapp
+# Set PROGRAM to the executable you want to trace.
+strace -f -c "${PROGRAM:?set the executable}"
 ```
 
 `strace -f -c` is a useful companion because it summarizes syscalls across child processes and threads. It is not a perfect replacement for runtime audit logs, since instrumentation changes timing and may not match the container runtime environment, but it gives you a quick inventory. Use it to identify candidates, then validate under the same runtime and profile mechanism you will use in production.
@@ -379,7 +379,6 @@ strace -f -c myapp
 ```json
 {
   "defaultAction": "SCMP_ACT_ERRNO",
-  "architectures": ["SCMP_ARCH_X86_64"],
   "syscalls": [
     {
       "names": [
@@ -448,7 +447,7 @@ The fastest debugging path starts by separating three failure classes. A process
 
 ```bash
 # Check dmesg for seccomp kills
-sudo dmesg | grep -i seccomp
+sudo dmesg | grep 'type=1326'
 
 # Example output:
 # audit: type=1326 audit(...): arch=c000003e syscall=157 code=0x00000000 sig=0x0 comm="myapp" pid=1234
@@ -458,12 +457,12 @@ sudo dmesg | grep -i seccomp
 ausyscall 157
 # or check /usr/include/asm/unistd_64.h
 
-# Use strace to see what syscalls app makes
-strace -f -o /tmp/strace.log myapp
+# Set PROGRAM to the executable you want to trace.
+strace -f -o /tmp/strace.log "${PROGRAM:?set the executable}"
 grep -E "^[0-9]" /tmp/strace.log | awk '{print $2}' | sort | uniq -c | sort -rn
 ```
 
-Audit events usually report the numeric syscall because that is what the kernel sees. You must translate the number in the context of the architecture, since `157` on one architecture is not a portable teaching fact for every node type. Tools such as `ausyscall` and the kernel headers help with translation, while `comm`, `pid`, and container metadata help you connect the event back to the process that failed.
+On Ubuntu, the `auditd` package provides `ausyscall` and `ausearch`. Use the number from your event and its architecture. The example number 157 is only an illustration. The event's `comm` and `pid` help identify the process.
 
 ```bash
 # Issue: Process killed immediately
@@ -482,7 +481,8 @@ Do not treat every denied syscall as a bug in the profile. A denied `mount`, `un
 
 ```bash
 # Test with a simple profile
-cat > /tmp/test-seccomp.json << 'EOF'
+profile=$(mktemp)
+cat > "$profile" << 'EOF'
 {
   "defaultAction": "SCMP_ACT_ERRNO",
   "syscalls": [
@@ -495,8 +495,9 @@ cat > /tmp/test-seccomp.json << 'EOF'
 EOF
 
 # Test
-docker run --rm --security-opt seccomp=/tmp/test-seccomp.json alpine echo "hello"
+docker run --rm --security-opt "seccomp=$profile" alpine echo "hello"
 # Should fail (echo needs more syscalls)
+rm -- "$profile"
 ```
 
 This deliberately broken test demonstrates why profiles must be validated against real startup behavior. `echo` feels simple, but the container has to start a process, load libraries, set up memory, handle signals, and exit cleanly. Blocking those setup syscalls does not make the workload meaningfully safer; it prevents the workload from existing. The lesson is to narrow the syscall surface around real behavior, not around a mental picture of the application command.
@@ -569,7 +570,7 @@ Finally, review seccomp together with runtime observability. If the only way to 
 
 <details><summary>Your legacy vendor container crashes immediately in staging, and the active profile uses <code>SCMP_ACT_KILL_PROCESS</code> as the default action. How would you diagnose the seccomp violation without permanently weakening production security?</summary>
 
-Start by reproducing in staging with a temporary profile that uses `SCMP_ACT_ERRNO` or `SCMP_ACT_LOG`, because a kill action may terminate the process before it writes application logs. Check host audit output with `sudo dmesg | grep -i seccomp` or `sudo ausearch -m SECCOMP`, translate the numeric syscall with `ausyscall`, and compare the result with `strace` evidence from the same workload path. If the syscall is legitimate, add the narrowest rule that supports it; if it is suspicious, investigate why the application reached for it. Production should return to `RuntimeDefault` or the reviewed custom profile, not remain unconfined.
+Reproduce in staging with `SCMP_ACT_LOG` to see which calls would have matched the default action. Check `sudo dmesg | grep 'type=1326'` or `sudo ausearch -m SECCOMP`. Translate the number with `ausyscall` and compare it with `strace` from the same workload path. If the syscall is legitimate, allow only what the workload needs. Restore `RuntimeDefault` or the reviewed profile when finished.
 
 </details>
 
@@ -657,7 +658,8 @@ Compare the default and unconfined runs before moving on. The default profile sh
 
 ```bash
 # 1. Create a restrictive profile
-cat > /tmp/restrictive.json << 'EOF'
+seccomp_lab=$(mktemp -d)
+cat > "$seccomp_lab/restrictive.json" << 'EOF'
 {
   "defaultAction": "SCMP_ACT_ERRNO",
   "architectures": ["SCMP_ARCH_X86_64", "SCMP_ARCH_AARCH64"],
@@ -679,10 +681,10 @@ cat > /tmp/restrictive.json << 'EOF'
 EOF
 
 # 2. Run a startup-heavy command intentionally with a very narrow profile
-docker run --rm --security-opt seccomp=/tmp/restrictive.json alpine ls /
+docker run --rm --security-opt "seccomp=$seccomp_lab/restrictive.json" alpine ls /
 
 # 3. Test something more complex (might fail)
-docker run --rm --security-opt seccomp=/tmp/restrictive.json alpine ping -c 1 127.0.0.1
+docker run --rm --security-opt "seccomp=$seccomp_lab/restrictive.json" alpine ping -c 1 127.0.0.1
 # May fail due to missing syscalls
 ```
 
@@ -690,9 +692,11 @@ This profile is intentionally tight enough to teach the debugging workflow by ex
 
 #### Part 4: Audit Mode
 
+On the Ubuntu practice VM, install `auditd` with `sudo apt install auditd`. The audit service collects the runtime and application events for the next two parts.
+
 ```bash
 # 1. Create audit profile
-cat > /tmp/audit.json << 'EOF'
+cat > "$seccomp_lab/audit.json" << 'EOF'
 {
   "defaultAction": "SCMP_ACT_LOG",
   "syscalls": []
@@ -700,11 +704,13 @@ cat > /tmp/audit.json << 'EOF'
 EOF
 
 # 2. Run with audit
-docker run --rm --security-opt seccomp=/tmp/audit.json alpine ls /
+docker run --rm --security-opt "seccomp=$seccomp_lab/audit.json" alpine ls /
 
 # 3. Check what was logged
-sudo dmesg | grep seccomp | tail -20
+sudo ausearch -m SECCOMP --start recent
 ```
+
+Without `auditd`, try `sudo dmesg | grep 'type=1326'`. The kernel may rate-limit that output and omit some calls.
 
 Audit mode should show why profile design is empirical. A tiny command still performs setup work that the shell hides from you, and the kernel sees all of it. Capture the output, translate the syscall numbers if necessary, and separate routine runtime behavior from calls that would be suspicious in your own service.
 
@@ -712,7 +718,7 @@ Audit mode should show why profile design is empirical. A tiny command still per
 
 ```bash
 # 1. Create overly restrictive profile
-cat > /tmp/broken.json << 'EOF'
+cat > "$seccomp_lab/broken.json" << 'EOF'
 {
   "defaultAction": "SCMP_ACT_ERRNO",
   "syscalls": [
@@ -725,14 +731,22 @@ cat > /tmp/broken.json << 'EOF'
 EOF
 
 # 2. Try to run (will fail)
-docker run --rm --security-opt seccomp=/tmp/broken.json alpine echo hello 2>&1
+docker run --rm --security-opt "seccomp=$seccomp_lab/broken.json" alpine echo hello 2>&1
 # Error or no output
 
-# 3. Check what failed
-sudo dmesg | grep seccomp | tail -10
+# 3. Log the calls that would be denied and run again.
+sed 's/"SCMP_ACT_ERRNO"/"SCMP_ACT_LOG"/' "$seccomp_lab/broken.json" > "$seccomp_lab/log-broken.json"
+docker run --rm --security-opt "seccomp=$seccomp_lab/log-broken.json" alpine echo hello
+sudo ausearch -m SECCOMP --start recent
 ```
 
-The broken profile is a controlled failure. Your job is to observe how the runtime reports the denial, where the kernel records it, and how much information the application itself receives. That distinction is the same one you will use during a production incident, except the real profile will be larger and the denied syscall may be buried inside a runtime, library, or error path.
+The first run can fail in the container runtime before `echo` starts. The ERRNO action can return an error without a log entry. The LOG variant lets those calls continue and records them if the host enables seccomp logging. Check the timestamps and process names to identify entries from this run.
+
+Remove the exercise directory when finished.
+
+```bash
+rm -r -- "$seccomp_lab"
+```
 
 ### Solutions
 
@@ -762,7 +776,7 @@ The audit profile allows syscalls but logs them, so it should not be treated as 
 
 <details><summary>Part 5 solution</summary>
 
-The broken profile allows only `exit_group`, so even a simple `echo` cannot perform ordinary startup and output operations. Kernel logs should show seccomp-related denials if your host audit path records them. Translate the denied syscall numbers, then compare them with what a minimally functional process needs before updating the profile.
+The broken profile allows only `exit_group`, so ordinary startup fails. Decode the calls reported by the LOG run and compare them with what the runtime and application need before updating the profile.
 
 </details>
 

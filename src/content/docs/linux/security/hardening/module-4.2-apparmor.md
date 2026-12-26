@@ -250,6 +250,8 @@ Path-based policy also requires you to understand how the application sees the f
 
 Managing AppArmor involves compiling plaintext rules into kernel policy, usually with `apparmor_parser`. This lifecycle has three separate states that teams often blur together: a profile can be present on disk, loaded into the kernel, and attached to a running process. A reliable rollout handles all three, because a profile file that was never parsed protects nothing, and a parsed profile that no process uses may only provide a false sense of completion.
 
+On the Ubuntu practice VM, install the mode helpers with `sudo apt install apparmor-utils`. The nginx and `my-profile` paths below are examples. Use a profile file that exists on your VM.
+
 ```bash
 # Load a profile (enforce mode)
 sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.nginx
@@ -365,8 +367,8 @@ Applying AppArmor to containers requires understanding how the container runtime
 When you launch a standard Docker container on a host with AppArmor enabled, the Docker daemon automatically applies a built-in profile named `docker-default`. That profile blocks a useful set of high-risk behaviors such as many mount operations and process tracing patterns, which is why even simple containers often have more MAC protection than their command line suggests. The default is not tailored to your application, but it is a valuable floor compared with running unconfined.
 
 ```bash
-# Check container's AppArmor profile
-docker inspect <container> | jq '.[0].AppArmorProfile'
+# Set CONTAINER to a running container ID from docker ps.
+docker inspect "${CONTAINER:?set a container ID}" | jq '.[0].AppArmorProfile'
 # Output: "docker-default"
 
 # Run with custom profile
@@ -674,7 +676,7 @@ Choose the control that fits the node operating system and operational model rat
 
 **Objective**: Create, test, debug, and apply AppArmor profiles using kernel logging tools to diagnose an intentionally broken profile. The exercise starts with a small script because the behavior is visible, then connects that diagnosis habit back to containers and Kubernetes-style profile attachment.
 
-**Environment**: An Ubuntu or Debian system with AppArmor enabled. If you are doing this on a Kubernetes node, use a disposable lab machine rather than a production worker, because the exercise creates and removes a local profile.
+**Environment**: A disposable Ubuntu or Debian VM with AppArmor enabled. Install `apparmor-utils` with `sudo apt install apparmor-utils` for the mode changes later in the exercise.
 
 ### Part 1: Establish the Baseline
 
@@ -693,7 +695,7 @@ ps auxZ | head -10
 
 ### Part 2: Construct the Vulnerable Target
 
-We will simulate a vulnerable script that attempts to access sensitive system files and writes output to a temporary directory. Depending on your current user privileges, the read of `/etc/shadow` may fail through standard DAC, but the profile will still demonstrate how MAC adds a separate denial path.
+Run the demo script with `sudo` throughout Parts 2–4 and 6. This gives it permission to read `/etc/shadow` before confinement. The script prints only whether the read succeeded.
 
 ```bash
 # 1. Create a test script
@@ -702,7 +704,7 @@ cat > /tmp/test-app.sh << 'EOF'
 echo "Reading /etc/hostname:"
 cat /etc/hostname
 echo "Reading /etc/shadow:"
-cat /etc/shadow 2>&1
+if cat /etc/shadow > /dev/null; then echo "Read succeeded"; fi
 echo "Writing to /tmp:"
 echo "test" > /tmp/test-output.txt
 echo "Done"
@@ -710,12 +712,12 @@ EOF
 chmod +x /tmp/test-app.sh
 
 # 2. Run without AppArmor
-/tmp/test-app.sh
+sudo /tmp/test-app.sh
 ```
 
 ### Part 3: Apply the Kernel Cage
 
-Now define a strict profile that intentionally restricts the application, explicitly denying access to shadow files while allowing the script, shell, hostname read, and temporary write path. This profile is intentionally small so the denial is easy to reason about from the audit line.
+Allow the script, shell, hostname read, and temporary write. Leave the shadow file outside the allow rules so the denied read can appear in the audit log.
 
 ```bash
 # 3. Create AppArmor profile
@@ -730,10 +732,10 @@ profile test-app /tmp/test-app.sh {
   /bin/bash ix,
   /bin/cat ix,
   /usr/bin/cat ix,
+  /usr/lib/cargo/bin/coreutils/cat ix,
 
-  # Allow hostname, deny shadow
+  # Allow hostname
   /etc/hostname r,
-  deny /etc/shadow r,
 
   # Allow /tmp writes
   /tmp/** rw,
@@ -744,11 +746,11 @@ EOF
 sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh
 
 # 5. Test again
-/tmp/test-app.sh
+sudo /tmp/test-app.sh
 # shadow should be denied now
 
 # 6. Check denial in logs
-sudo dmesg | tail -5 | grep apparmor
+sudo dmesg | grep 'apparmor="DENIED".*name="/etc/shadow"' | tail -5
 ```
 
 ### Part 4: The Debugging Workflow (Complain Mode)
@@ -760,7 +762,7 @@ When building complex profiles, strict enforcement often breaks applications bef
 sudo aa-complain /etc/apparmor.d/tmp.test-app.sh
 
 # 2. Run script
-/tmp/test-app.sh
+sudo /tmp/test-app.sh
 # Everything works now
 
 # 3. Check logs for what would have been denied
@@ -777,7 +779,7 @@ If you have Docker installed on your host, observe how the runtime automatically
 ```bash
 # 1. Check default profile (on modern multi-LSM kernels, use /proc/1/attr/apparmor/current)
 docker run --rm alpine cat /proc/1/attr/apparmor/current
-# Should show: docker-default
+# Should show: docker-default (enforce)
 
 # 2. Run unconfined (compare)
 docker run --rm --security-opt apparmor=unconfined alpine cat /proc/1/attr/apparmor/current
@@ -804,7 +806,7 @@ Scenario: you deployed the `test-app` profile, but a developer reports that the 
 <details>
 <summary><b>View the Solution Guide</b></summary>
 
-Update the script and run it so the kernel records the denial. Check the recent denial with `sudo dmesg | grep DENIED`; you should see `requested_mask="w"` on `name="/var/log/test-app.log"`. Add `/var/log/test-app.log w,` before the closing brace in `/etc/apparmor.d/tmp.test-app.sh`, or run `sudo aa-logprof` and accept only that narrow write rule. Reload with `sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh`, then rerun the script and confirm the backup log write succeeds.
+Check the recent denial for `name="/var/log/test-app.log"`. If the file does not exist, AppArmor reports `operation="mknod"` and `requested_mask="c"` for creation. Add `/var/log/test-app.log w,` before the closing brace in `/etc/apparmor.d/tmp.test-app.sh`, or run `sudo aa-logprof` and accept only that narrow write rule. Reload with `sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh`, then rerun the script and confirm the backup log write succeeds.
 </details>
 
 ### Cleanup
@@ -812,9 +814,10 @@ Update the script and run it so the kernel records the denial. Check the recent 
 Restore your system to its original state after the exercise. Cleaning up matters because a stale test profile can confuse later diagnostics if another process happens to use the same path or profile name.
 
 ```bash
-sudo aa-disable /etc/apparmor.d/tmp.test-app.sh
-sudo rm /etc/apparmor.d/tmp.test-app.sh
-rm /tmp/test-app.sh /tmp/test-output.txt
+sudo apparmor_parser -R /etc/apparmor.d/tmp.test-app.sh &&
+  sudo rm -- /etc/apparmor.d/tmp.test-app.sh
+sudo rm -- /tmp/test-app.sh /tmp/test-output.txt
+test ! -e /var/log/test-app.log || sudo rm -- /var/log/test-app.log
 ```
 
 ### Diagnostic Triage Challenge (Frozen Incident Cards)

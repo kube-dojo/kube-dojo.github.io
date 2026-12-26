@@ -88,15 +88,6 @@ cat /proc/sys/kernel/randomize_va_space
 # View all parameters
 sysctl -a
 
-# Set temporarily (lost at reboot)
-sudo sysctl -w net.ipv4.ip_forward=0
-
-# Set permanently
-echo "net.ipv4.ip_forward = 0" | sudo tee /etc/sysctl.d/99-security.conf
-sudo sysctl -p /etc/sysctl.d/99-security.conf
-
-# Reload all sysctl files
-sudo sysctl --system
 ```
 
 **Pause and predict:** If you run `sudo sysctl -w net.ipv4.tcp_syncookies=1` during an attack and later find no matching line in `/etc/sysctl.d/`, what will a reboot do to your mitigation, and how do you prove the change is persistent rather than only active in memory?
@@ -125,10 +116,9 @@ The right question is not whether IP forwarding is good or bad. The right questi
 Pod traffic that the node must route (pod-to-pod and many Service paths) stops. The platform or cluster-networking team notices before a laptop-hardening checklist does. A worker is a router for that traffic; `ip_forward` stays `1` there.
 </details>
 
-```bash
-# Read the live value before you decide the host role
-sysctl net.ipv4.ip_forward
+Read the live value with `sysctl net.ipv4.ip_forward` before deciding the host role. The following recipe is a config file excerpt.
 
+```ini
 # Disable (if not needed)
 net.ipv4.ip_forward = 0
 net.ipv6.conf.all.forwarding = 0
@@ -145,7 +135,7 @@ The practical review is role-based. A bastion host, CI runner, database server, 
 
 ICMP is valuable for diagnostics, path discovery, and network control messages, but some ICMP behaviors were designed for friendlier networks than the ones production hosts now inhabit. Broadcast echo handling can help amplification attacks. Redirect acceptance can let a nearby attacker influence routing. Redirect sending can cause a server to participate in route advice it should never provide.
 
-```bash
+```ini
 # Ignore ICMP broadcasts (prevent Smurf attacks)
 net.ipv4.icmp_echo_ignore_broadcasts = 1
 
@@ -171,7 +161,7 @@ Redirects deserve special caution because their legitimate use is narrow on mana
 
 Source routing lets a sender request a path through the network, which is rarely something a hardened server should honor. Reverse path filtering checks whether the return path for a packet's source address makes sense through the interface where the packet arrived. Together, source route rejection, reverse path filtering, and martian logging reduce the chance that spoofed or strangely routed packets pass unnoticed.
 
-```bash
+```ini
 # Disable source routing (attacker-controlled routing)
 net.ipv4.conf.all.accept_source_route = 0
 net.ipv4.conf.default.accept_source_route = 0
@@ -197,7 +187,7 @@ Martian logging is a visibility control as much as a prevention control. It can 
 
 TCP uses a handshake before a connection is established, and that handshake requires the server to remember half-open state after receiving a SYN. A SYN flood abuses that memory by sending many SYN packets without completing the final ACK. SYN cookies let the server encode enough state into the SYN-ACK sequence number that it can avoid storing every half-open connection during pressure.
 
-```bash
+```ini
 # Enable SYN cookies (prevent SYN flood attacks)
 net.ipv4.tcp_syncookies = 1
 
@@ -231,10 +221,9 @@ ASLR changes where process memory regions appear, including stacks, heaps, libra
 The attacker cannot rely on a fixed address for libc or the return target. Each execution places libraries and mappings at a new address, so a hardcoded return-to-libc chain misses.
 </details>
 
-```bash
-# Check current setting
-sysctl kernel.randomize_va_space
+Read the current setting with `sysctl kernel.randomize_va_space`.
 
+```ini
 # Values:
 # 0 = Disabled (INSECURE!)
 # 1 = Conservative randomization
@@ -252,7 +241,7 @@ The operational lesson is to avoid mixing controls into one vague phrase such as
 
 `ptrace` is a legitimate debugging mechanism and a dangerous cross-process inspection primitive. Debuggers, tracers, and profilers use it to observe or manipulate another process, but the same capability can reveal secrets in memory or alter execution. In shared environments, the question becomes whether one workload should ever be able to inspect another workload's process state just because the Linux permission model would otherwise allow it.
 
-```bash
+```ini
 # Restrict ptrace (prevent debugging other processes)
 kernel.yama.ptrace_scope = 1
 # 0 = Classic ptrace (anyone can trace)
@@ -283,7 +272,7 @@ Performance event restrictions create another tension. Profiling tools are valua
 
 Magic SysRq exists for recovery and debugging. It can sync disks, remount filesystems, dump state, or trigger kernel actions from a keyboard sequence or proc interface, depending on configuration. On a lab machine, that can be useful. On a production server with physical or console access concerns, broad SysRq access can become an emergency control path that bypasses normal operational checks.
 
-```bash
+```ini
 # SysRq key allows keyboard-triggered kernel commands
 # Useful for debugging, dangerous if physical access
 kernel.sysrq = 0
@@ -306,7 +295,7 @@ Shared writable directories create classic link attacks. A malicious user can pl
 The kernel adds ownership and directory checks before it follows the link. A symlink in a sticky world-writable directory is not followed when the link owner and the follower differ. A hardlink to a file the attacker does not own is refused.
 </details>
 
-```bash
+```ini
 # Protect hardlinks and symlinks
 fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
@@ -333,25 +322,33 @@ Beyond runtime kernel settings, you need to verify that system files haven't bee
 
 AIDE creates a database of file checksums, permissions, and timestamps, then compares the current state against that baseline. The baseline is only meaningful if you create it when the system is trusted, store it carefully, and update it after legitimate changes through a controlled process. If you initialize AIDE after an attacker has modified the system, you have merely taught the tool to trust the wrong state.
 
-```bash
-# Install AIDE
-sudo apt install -y aide      # Debian/Ubuntu
-sudo dnf install -y aide       # RHEL/Rocky
+Each full scan can take several minutes, including the check and update.
 
-# Initialize the database (takes a few minutes — scans all configured paths)
-sudo aideinit                  # Debian/Ubuntu
-sudo aide --init               # RHEL/Rocky
+```bash
+# Ubuntu, without the recommended mail server
+sudo apt install --no-install-recommends aide aide-common
+
+# Initialize the database. A full scan can take several minutes.
+sudo aideinit
 
 # The new database is created at /var/lib/aide/aide.db.new
 # Move it into place as the reference baseline
 sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
 
 # Check system integrity against the baseline
-sudo aide --check
-# Output shows any files that changed: added, removed, or modified
+sudo aide --config /etc/aide/aide.conf --check
+```
 
+Read the report even if the exit status is nonzero. AIDE adds 1 for new files, 2 for removed files, and 4 for changed files. For example, 7 means the scan found all three kinds of difference. The same codes apply to `--update`.
+
+```bash
 # After legitimate changes (patching, config updates), update the baseline
-sudo aide --update
+sudo aide --config /etc/aide/aide.conf --update
+```
+
+Read the update report before copying the new database into place.
+
+```bash
 sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
 ```
 
@@ -391,7 +388,7 @@ Kubernetes changes the hardening conversation because the Linux host is part of 
 
 When you use Kubernetes commands in this curriculum, define the shortcut once with `alias k=kubectl`; the examples in this module focus on host-level Linux controls, but the project convention matters when you later validate Kubernetes 1.35+ node behavior with `k`. The alias is not a security feature. It is an operational habit that keeps exam and lab commands concise while making it clear that Kubernetes validation is separate from sysctl inspection.
 
-```bash
+```ini
 # These MUST be enabled for Kubernetes to work
 
 # IP forwarding (for pod networking)
@@ -401,18 +398,15 @@ net.ipv4.ip_forward = 1
 net.bridge.bridge-nf-call-iptables = 1
 net.bridge.bridge-nf-call-ip6tables = 1
 
-# Load br_netfilter module first
-modprobe br_netfilter
-echo br_netfilter | sudo tee /etc/modules-load.d/br_netfilter.conf
 ```
 
-Bridge netfilter settings are a good example of dependency order. If the `br_netfilter` module is not loaded, the corresponding sysctl keys may not exist yet, and a configuration reload can appear to fail or skip the setting. A node bootstrap process should load required modules before applying the sysctl file, then verify that the expected keys exist and hold the intended values.
+If the node's CNI requires bridge netfilter, load `br_netfilter` with `sudo modprobe br_netfilter` before applying these settings. Configure boot-time module loading in the node's provisioning so the keys exist when sysctl settings load.
 
 ### Recommended for Kubernetes Nodes
 
 The best Kubernetes baseline is conservative where the node does not need legacy trust and explicit where the node does need routing behavior. Disable redirects and source routing, enable SYN cookies, protect filesystem links, restrict kernel information exposure, and keep the pod-network requirements that the CNI expects. That combination is more useful than simply labeling a benchmark as passed or failed.
 
-```bash
+```ini
 # /etc/sysctl.d/99-kubernetes-hardening.conf
 
 # Network security (compatible with K8s)
@@ -472,9 +466,8 @@ Compliance review should end with a machine-readable baseline and a human-readab
 
 Persistent configuration is where hardening becomes reproducible. A running value proves only that the current kernel has a setting at this moment. A file under `/etc/sysctl.d/` proves that the team has declared an intended value that boot and reload processes can apply again. The file name should communicate ownership and precedence, such as `99-hardening.conf` for a late security baseline that overrides distribution defaults.
 
-```bash
-# Create configuration file
-cat <<'EOF' | sudo tee /etc/sysctl.d/99-hardening.conf
+```ini
+# Example contents of /etc/sysctl.d/99-hardening.conf
 # Network hardening
 net.ipv4.conf.all.send_redirects = 0
 net.ipv4.conf.default.send_redirects = 0
@@ -493,13 +486,6 @@ kernel.kptr_restrict = 1
 # Filesystem
 fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
-EOF
-
-# Apply
-sudo sysctl --system
-
-# Verify
-sysctl kernel.randomize_va_space
 ```
 
 The apply step should be paired with verification because configuration files can contain unknown keys, module-dependent keys, syntax errors, or values overwritten later by another file. Treat `sudo sysctl --system` as a reload request, not as proof of final state. The proof is the value read back from the running kernel and, ideally, an automated audit that checks every setting your baseline claims to manage.
@@ -508,16 +494,7 @@ The apply step should be paired with verification because configuration files ca
 
 Loading order explains why two correct-looking files can produce a surprising final value. Later files override earlier files, and distribution-provided paths can interact with local administrator paths. If a baseline works during manual testing but changes after package updates or image rebuilds, inspect the full set of sysctl files and verify which declaration wins.
 
-```
-/run/sysctl.d/*.conf
-/etc/sysctl.d/*.conf
-/usr/local/lib/sysctl.d/*.conf
-/usr/lib/sysctl.d/*.conf
-/lib/sysctl.d/*.conf
-/etc/sysctl.conf
-
-(Later files override earlier ones)
-```
+Files in `sysctl.d` are sorted by filename across directories. A later filename can override a key from an earlier file. When the same filename exists in both `/etc/sysctl.d` and `/usr/lib/sysctl.d`, the file under `/etc` wins. Use `/etc/sysctl.d` for local settings that must load at boot. The procps `sysctl --system` command can also read `/etc/sysctl.conf` if it exists. The boot service `systemd-sysctl` reads the drop-ins.
 
 The safest operational pattern is to keep your security baseline small, named, version-controlled, and reviewed. Avoid scattering related settings across many files because that makes precedence and ownership harder to understand. If a platform team needs a Kubernetes exception, place it deliberately in the same baseline or in a clearly named node-role file, then test the final state after all configuration layers have loaded.
 
@@ -660,11 +637,11 @@ Expected secure values include ASLR set to `2`, redirects and source routing dis
 
 ### Task 2: Create Hardening Config
 
-Create a persistent configuration file and apply it with the system loader. Read the output carefully, because unknown keys or module-dependent settings can appear during reload.
+Use a disposable VM and keep this shell open through cleanup. Save the original value of every key in the proposed file before applying it.
 
 ```bash
-# 1. Create hardening file
-cat <<'EOF' | sudo tee /etc/sysctl.d/99-security-hardening.conf
+lab=$(mktemp -d /var/tmp/kubedojo-sysctl.XXXXXXXX)
+cat <<'EOF' > "$lab/hardening.conf"
 # Security hardening settings
 
 # Memory protection
@@ -701,8 +678,12 @@ fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
 EOF
 
-# 2. Apply settings
-sudo sysctl --system
+# 2. Record current values, then install and apply only this file.
+mapfile -t keys < <(awk '/^[a-z]/ {print $1}' "$lab/hardening.conf")
+sysctl "${keys[@]}" > "$lab/original.conf" &&
+  config=$(sudo mktemp /etc/sysctl.d/99-kubedojo-XXXXXX.conf) &&
+  sudo cp -- "$lab/hardening.conf" "$config" &&
+  sudo sysctl -p "$config"
 
 # 3. Verify
 sysctl kernel.randomize_va_space
@@ -711,7 +692,7 @@ sysctl net.ipv4.tcp_syncookies
 
 <details><summary>Solution guidance for Task 2</summary>
 
-The reload should apply the values from `/etc/sysctl.d/99-security-hardening.conf`, and the read-back commands should show ASLR at `2` and SYN cookies at `1`. If your environment is a Kubernetes worker, review IP forwarding separately before adding any forwarding rule to this file. A clean implementation includes the file, the reload output, and the final read-back evidence.
+Read-back should show ASLR at `2` and SYN cookies at `1`. If the snapshot or apply step fails, stop and inspect the error before continuing. Record both paths with `printf '%s\n' "$lab" "$config"`. If you reconnect, set those variables from your notes and rerun the `mapfile` line before cleaning up.
 
 </details>
 
@@ -744,7 +725,7 @@ Create a small audit script that checks representative settings and reports pass
 
 ```bash
 # Create a simple audit script
-cat <<'EOF' > /tmp/audit-sysctl.sh
+cat <<'EOF' > "$lab/audit-sysctl.sh"
 #!/bin/bash
 echo "=== CIS Benchmark Sysctl Audit ==="
 
@@ -766,8 +747,7 @@ check "fs.protected_hardlinks" "1"
 check "fs.protected_symlinks" "1"
 EOF
 
-chmod +x /tmp/audit-sysctl.sh
-/tmp/audit-sysctl.sh
+bash "$lab/audit-sysctl.sh"
 ```
 
 <details><summary>Solution guidance for Task 4</summary>
@@ -788,70 +768,18 @@ A good note states whether the host is a normal server or Kubernetes node, names
 
 ### Cleanup and Reset
 
-This exercise changes privileged host state: a persistent sysctl file under `/etc/sysctl.d/`, live kernel values loaded with `sysctl --system`, and a helper script in `/tmp`. None of it belongs on a production node, and none of it should be left behind on a shared lab machine either. The steps below return a disposable lab host to its pre-exercise posture; if you can simply destroy or reboot the VM to a clean snapshot, that is an equally valid reset.
+Remove the lab drop-in and restore the live values saved in Task 2. A reload alone can leave a value active after its drop-in is removed. If you also tried the AIDE walkthrough, discard the practice VM to remove its packages and database.
 
 ```bash
-# 1. Remove the hardening file created in Task 2
-sudo rm -f /etc/sysctl.d/99-security-hardening.conf
-
-# 2. Reload the remaining sysctl configuration
-sudo sysctl --system
-
-# 3. Restore values that a reload cannot undo on its own.
-# sysctl only applies values declared in config files; once your file is
-# gone, keys it managed keep their last-written value. Set back exactly the
-# keys you recorded in Task 1. Adjust the right-hand side to match your
-# records — the examples below are common Ubuntu defaults, not guarantees:
-sudo sysctl -w kernel.randomize_va_space=2
-sudo sysctl -w net.ipv4.ip_forward=0
-sudo sysctl -w net.ipv6.conf.all.forwarding=0
-sudo sysctl -w net.ipv4.conf.all.accept_redirects=0
-sudo sysctl -w net.ipv4.conf.all.send_redirects=1
-sudo sysctl -w net.ipv4.conf.all.accept_source_route=0
-sudo sysctl -w net.ipv4.tcp_syncookies=1
-sudo sysctl -w kernel.yama.ptrace_scope=1
-sudo sysctl -w fs.protected_hardlinks=1
-sudo sysctl -w fs.protected_symlinks=1
-
-# 4. Restore the keys Task 2 wrote that Task 1 did not record. Removing the
-# drop-in and reloading does NOT reset these either, so they would keep the
-# hardened value indefinitely. Prefer values you noted on this host before
-# Task 2; otherwise use the documented kernel defaults below (per
-# docs.kernel.org/networking/ip-sysctl.html, host role). Distributions can
-# legitimately differ — for example the rp_filter docs note that some
-# distributions enable it in startup scripts — so when your noted value or
-# your distribution's own sysctl files disagree, match those instead:
-sudo sysctl -w kernel.kptr_restrict=0
-sudo sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=1
-sudo sysctl -w net.ipv4.icmp_ignore_bogus_error_responses=1
-sudo sysctl -w net.ipv4.conf.default.accept_redirects=1
-sudo sysctl -w net.ipv4.conf.default.send_redirects=1
-sudo sysctl -w net.ipv4.conf.default.accept_source_route=0
-sudo sysctl -w net.ipv4.conf.all.rp_filter=0
-sudo sysctl -w net.ipv4.conf.default.rp_filter=0
-sudo sysctl -w net.ipv4.conf.all.log_martians=0
-
-# 5. Remove the audit helper script
-rm -f /tmp/audit-sysctl.sh
-
-# 6. Only if you also followed the Kubernetes section on this lab host:
-#    remove the persistent br_netfilter module entry.
-# sudo rm -f /etc/modules-load.d/br_netfilter.conf
-# Do NOT unload the module (modprobe -r br_netfilter) on any host that runs
-# Kubernetes or bridged containers; leave it loaded rather than break the
-# dataplane.
+if [ -n "${config:-}" ] && [ -f "$config" ]; then
+  sudo rm -- "$config"
+fi
+sudo sysctl -p "$lab/original.conf" &&
+  sysctl "${keys[@]}" > "$lab/restored.conf" &&
+  diff -u "$lab/original.conf" "$lab/restored.conf"
 ```
 
-Verify the reset before treating the lab as closed:
-
-- [ ] `ls /etc/sysctl.d/` no longer shows `99-security-hardening.conf`.
-- [ ] `sudo sysctl --system` completes without errors referencing the removed file.
-- [ ] `sysctl kernel.randomize_va_space net.ipv4.ip_forward net.ipv6.conf.all.forwarding net.ipv4.conf.all.accept_redirects net.ipv4.conf.all.send_redirects net.ipv4.conf.all.accept_source_route net.ipv4.tcp_syncookies kernel.yama.ptrace_scope fs.protected_hardlinks fs.protected_symlinks` matches the original values you recorded in Task 1.
-- [ ] `sysctl kernel.kptr_restrict net.ipv4.icmp_echo_ignore_broadcasts net.ipv4.icmp_ignore_bogus_error_responses net.ipv4.conf.default.accept_redirects net.ipv4.conf.default.send_redirects net.ipv4.conf.default.accept_source_route net.ipv4.conf.all.rp_filter net.ipv4.conf.default.rp_filter net.ipv4.conf.all.log_martians` shows no Task 2 leftovers: each value matches what you noted before Task 2, or the documented kernel/distribution default if you did not record it.
-- [ ] `/tmp/audit-sysctl.sh` is gone.
-- [ ] No `/etc/modules-load.d/` entry you created remains (unless the host legitimately needs it).
-
-If any read-back still shows a hardened value you did not intend, set it back explicitly with `sysctl -w` and re-run the checklist. A setting that survives your cleanup is exactly the persistence trap this module warns about, so treat the verification step as part of the exercise rather than an optional extra.
+After a successful restore, `diff` prints nothing and `test ! -e "$config"` succeeds. Remove the lab files with `rm -r -- "$lab"`. Keep the snapshot if either check fails.
 
 ### Diagnostic Triage Challenge (Frozen Incident Cards)
 

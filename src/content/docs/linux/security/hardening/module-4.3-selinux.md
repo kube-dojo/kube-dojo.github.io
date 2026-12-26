@@ -21,7 +21,7 @@ lab:
 Before starting this module, make sure you can inspect Linux services, read basic audit output, and distinguish file ownership from kernel-enforced policy decisions.
 - **Required**: [Module 2.3: Capabilities & LSMs](/linux/foundations/container-primitives/module-2.3-capabilities-lsms/)
 - **Helpful**: [Module 4.2: AppArmor Profiles](../module-4.2-apparmor/) for comparison
-- **Helpful**: Access to a RHEL, CentOS Stream, Fedora, or Rocky Linux system
+- **Required for the commands**: A disposable SELinux-enabled Fedora, Rocky Linux, AlmaLinux, RHEL, or CentOS Stream VM
 - **Helpful**: Basic Kubernetes troubleshooting skills on a Kubernetes 1.35+ cluster
 
 For Kubernetes examples, define `alias k=kubectl` before you run commands, because this course uses `k` as the kubectl shortcut after introducing it once.
