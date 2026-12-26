@@ -34,6 +34,7 @@ import argparse
 import json
 import re
 import sys
+from functools import cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -176,7 +177,7 @@ _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 def _blank_code_preserving_offsets(text: str) -> str:
     """Replace fenced and inline code with spaces (newlines preserved)."""
     def _blank(m: re.Match) -> str:
-        return "".join(c if c == "\n" else " " for c in m.group(0))
+        return "\n".join(" " * len(line) for line in m.group().split("\n"))
     text = _FENCED_CODE_RE.sub(_blank, text)
     text = _INLINE_CODE_RE.sub(_blank, text)
     return text
@@ -196,19 +197,67 @@ def has_xref_near(text: str, match_start: int, match_end: int, slug: str, window
     return False
 
 
+_FLAGS = re.IGNORECASE | re.DOTALL
+type _Requirement = str | list[list[_Requirement]]
+
+
+def _required_literals(parser, tokens) -> list[_Requirement]:
+    """Keep mandatory ASCII runs and the alternatives in which they occur."""
+    groups: list[_Requirement] = []
+    run = ""
+    for op, arg in tokens:
+        if op is parser.LITERAL and arg < 128:
+            run += chr(arg).lower()
+            continue
+        if run:
+            groups.append(run)
+            run = ""
+        if op is parser.SUBPATTERN:
+            groups.extend(_required_literals(parser, arg[-1]))
+        elif op is parser.BRANCH:
+            groups.append([_required_literals(parser, arm) for arm in arg[1]])
+        # Ignore repeats (including optional parts), assertions and unknown ops.
+    if run:
+        groups.append(run)
+    # Test long literals before alternatives.
+    return sorted(groups, key=lambda group: -len(group) if isinstance(group, str) else 0)
+
+
+def _possible(groups: list[_Requirement], contains) -> bool:
+    # An empty list, including an unconstrained alternative, allows a full search.
+    return all(
+        contains(group) if isinstance(group, str) else any(_possible(arm, contains) for arm in group)
+        for group in groups
+    )
+
+
 def scan_for_violations() -> tuple[list[dict], int]:
     files = sorted(p for p in SCOPE.rglob("*.md") if in_scope(p))
     violations: list[dict] = []
+    files_per_incident: dict[str, list[str]] = {}
+    # CPython exposes its regex parser privately. Without it, search every pattern.
+    parser = getattr(re, "_parser", None)
+    required = {
+        pat: _required_literals(parser, parser.parse(pat, _FLAGS)) if parser else []
+        for patterns in INCIDENTS.values() for pat in patterns
+    }
     for path in files:
         try:
             raw = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
         text = _blank_code_preserving_offsets(raw)
+        # IGNORECASE also matches İ, ı, ſ and K for ASCII letters. lower()
+        # handles K, but expands İ to two characters. Keep original offsets
+        # by always running the actual regex against the unmodified scan text.
+        folded = text.replace("İ", "i").replace("ı", "i").replace("ſ", "s").lower()
+        contains = cache(folded.__contains__)
         rel = relpath(path)
         for incident_label, patterns in INCIDENTS.items():
             for pat in patterns:
-                m = re.search(pat, text, flags=re.IGNORECASE | re.DOTALL)
+                if not _possible(required[pat], contains):
+                    continue
+                m = re.search(pat, text, flags=_FLAGS)
                 if not m:
                     continue
 
@@ -225,9 +274,7 @@ def scan_for_violations() -> tuple[list[dict], int]:
 
                 slug = LABEL_TO_SLUG.get(incident_label)
                 if slug is None:
-                    # Tracked but no canonical assigned (low-volume incident).
-                    # We still complain if it appears in 2+ files — but that
-                    # check is handled below in the second pass.
+                    files_per_incident.setdefault(incident_label, []).append(rel)
                     break
 
                 canonical_rel = CANONICALS[slug][0]
@@ -253,26 +300,9 @@ def scan_for_violations() -> tuple[list[dict], int]:
                 })
                 break  # one violation per (file, incident) is enough
 
-    # Second pass: incidents WITHOUT a canonical that appear in 2+ files.
-    files_per_incident: dict[str, list[str]] = {}
-    for path in files:
-        try:
-            raw = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        text = _blank_code_preserving_offsets(raw)
-        for incident_label, patterns in INCIDENTS.items():
-            if incident_label in FORBIDDEN or incident_label in LABEL_TO_SLUG:
-                continue
-            for pat in patterns:
-                if re.search(pat, text, flags=re.IGNORECASE | re.DOTALL):
-                    files_per_incident.setdefault(incident_label, []).append(relpath(path))
-                    break
-
-    second_pass = 0
+    # Keep unassigned incidents after canonical and forbidden violations.
     for incident_label, paths in files_per_incident.items():
         if len(paths) > 1:
-            second_pass += 1
             for p in paths:
                 violations.append({
                     "file": p,
@@ -299,8 +329,15 @@ def _snippet(text: str, m: re.Match) -> str:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    ap = argparse.ArgumentParser(
+        description="Check English modules for incident reuse. Use the audit for a frequency report.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Example: .venv/bin/python scripts/check_incident_reuse.py --json
+Outputs: report on stdout. No files written.
+Exit codes: 0 clean, 1 violations or an unhandled error, 2 missing file or usage error.
+Related: scripts/audit_incident_reuse.py""",
+    )
+    ap.add_argument("--json", action="store_true", help="emit JSON (default: text report)")
     args = ap.parse_args()
 
     try:
