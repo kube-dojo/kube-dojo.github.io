@@ -185,7 +185,7 @@ chrt -p $$
 `/proc/stat` adds host accounting context so you can see whether demand is user, kernel, or iowait heavy. This helps decide whether CPU contention is truly scheduler-limited or dominated by other subsystems.
 
 ```bash
-PID=$(pgrep -o -f your-service | head -n 1)
+PID=$$  # Start by inspecting this shell.
 grep -E 'State|voluntary_ctxt_switches|nonvoluntary_ctxt_switches' /proc/$PID/status
 grep -E 'se\.vruntime|sum_exec_runtime|nr_switches|nr_involuntary_switches' /proc/$PID/sched
 cat /proc/stat | head -n 2
@@ -207,10 +207,10 @@ The cgroup quota, not the host average. When a pod throttles, `nr_throttled` and
 Record the layer in the change note before you resize a limit or add a node. Kubernetes requests set the expected baseline and placement behavior, while limits impose the hard ceiling. The commands below read that boundary from the process cgroup.
 
 ```bash
-# Typical pod cgroup paths map from namespace file
-PID=$(pgrep -o -f your-service | head -n 1)
+# Inspect this shell's cgroup first. Use the service PID for a real incident.
+PID=$$
 CG=$(awk -F: '$1=="0" {print $3}' /proc/$PID/cgroup)
-cat /sys/fs/cgroup/$CG/cpu.max
+if [ -r "/sys/fs/cgroup$CG/cpu.max" ]; then cat "/sys/fs/cgroup$CG/cpu.max"; fi
 cat /sys/fs/cgroup/$CG/cpu.stat
 cat /sys/fs/cgroup/$CG/cpu.pressure
 ```
@@ -245,8 +245,10 @@ This sequence prevents accidental policy escalation and supports low-risk remedi
 Isolation is strongest when combined with capacity planning and pinning discipline. Pinning only one application thread without considering sibling threads and interrupt distribution can move the bottleneck, not remove it.
 
 ```bash
-taskset -c 0,1 $$
-taskset -pc $$
+(
+cpu=$(taskset -pc "$BASHPID" | awk -F ': ' '{print $2}' | cut -d, -f1 | cut -d- -f1)
+taskset -pc "$cpu" "$BASHPID"
+)
 ```
 
 ```mermaid
@@ -391,13 +393,14 @@ sudo perf sched record -a -g sleep 10
 sudo perf sched latency
 ```
 
-Third snapshot: collect process-level accounting and cgroup counters for the selected service, then capture the same commands again with timestamps before interpreting any control change.
+Third snapshot: collect process-level accounting and cgroup counters. The test process stays alive for ten minutes while you read the output. The fifth snapshot stops it.
 ```bash
-PID=$(pgrep -o -f your-service | head -n 1)
+sleep 600 &
+PID=$!
 grep -E 'State|voluntary_ctxt_switches|nonvoluntary_ctxt_switches' /proc/$PID/status
 sed -n '1,140p' /proc/$PID/sched
 CG=$(awk -F: '$1=="0" {print $3}' /proc/$PID/cgroup)
-cat /sys/fs/cgroup$CG/cpu.max
+if [ -r "/sys/fs/cgroup$CG/cpu.max" ]; then cat "/sys/fs/cgroup$CG/cpu.max"; fi
 cat /sys/fs/cgroup$CG/cpu.stat
 cat /sys/fs/cgroup$CG/cpu.pressure
 ```
@@ -405,8 +408,9 @@ cat /sys/fs/cgroup$CG/cpu.pressure
 Fourth snapshot: test one control change in isolation for a fixed window and capture the same signals again.
 ```bash
 # Example: controlled priority reduction (niceness increase)
-TASKS=$(pgrep -f your-service | head -n 1)
-renice -n 5 -p $TASKS
+TASKS=$PID
+original_nice=$(ps -o ni= -p "$TASKS" | tr -d ' ')
+renice -n 5 -p "$TASKS"
 sleep 12
 grep -E 'State|voluntary_ctxt_switches|nonvoluntary_ctxt_switches' /proc/$TASKS/status
 sed -n '1,140p' /proc/$TASKS/sched
@@ -415,10 +419,11 @@ cat /sys/fs/cgroup$CG/cpu.stat
 
 Fifth snapshot: rollback immediately and collect one confirming set if counter movement is not clearly beneficial.
 ```bash
-renice -n 0 -p $TASKS
+sudo renice -n "$original_nice" -p "$TASKS"
 sleep 12
 cat /sys/fs/cgroup$CG/cpu.stat
 top -b -n 1 | head -n 20
+kill "$TASKS"
 ```
 
 This sequence creates a reversible experiment, not a one-way optimization. Every command in each snapshot is designed to be compared side-by-side, which is what makes incidents recoverable when on-call traffic pressure rises. If one metric changes and another worsens, you should stop and attribute the change before continuing. This is the operational difference between “we changed something and hope” and “we changed one thing and prove it.”
@@ -550,7 +555,7 @@ ps -eo pid,state,ni,pcpu,cmd | head -n 20
 
 - [ ] Capture scheduler counters from `/proc` for one running PID and confirm state consistency.
 ```bash
-PID=$(pgrep -o -x your-service | head -n 1)
+PID=$$
 grep -E 'State|voluntary_ctxt_switches|nonvoluntary_ctxt_switches' /proc/$PID/status
 sed -n '1,90p' /proc/$PID/sched
 ```
@@ -617,13 +622,11 @@ mpstat -P ALL 1 5
 
 - [ ] Bind a quick test command to explicit CPUs and verify expected scope.
 ```bash
-taskset -c 0,1 sh -c 'while true; do true; done' &
-PINNED_PID=$!
-taskset -pc $PINNED_PID
-kill $PINNED_PID
+cpu=$(taskset -pc "$$" | awk -F ': ' '{print $2}' | cut -d, -f1 | cut -d- -f1)
+taskset -c "$cpu" bash -c 'taskset -pc "$$"'
 ```
 
-Expected output: the task should run only on the selected CPUs and core distribution should change in a controlled way, with no unexpected migration into unrelated queues while the binding remains active.
+Expected output: the process's affinity is the one CPU you selected from your allowed list.
 
 - [ ] I named a failure layer and a next action for each frozen scheduler-layer card before opening the reveal.
 
