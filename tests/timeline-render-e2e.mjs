@@ -225,25 +225,32 @@ async function evaluate(cdp, sessionId, expression, context = 'Page') {
   return res.result?.value;
 }
 
-// Wait for the diagram hosts and current finite animations before measuring.
+// A deferred diagram cannot settle until it approaches the viewport. Visit
+// each in turn, including those inside collapsed lesson sections.
 const settle = (themeFrames = 0) => `new Promise((resolve, reject) => {
-  const diagramsSettled = () => [...document.querySelectorAll('.kd-mermaid-host')]
-    .every((host) => host.dataset.mermaidState === 'ready' || host.dataset.mermaidState === 'error');
+  const pending = () => [...document.querySelectorAll('.kd-mermaid-host')]
+    .find((host) => host.dataset.mermaidState !== 'ready' && host.dataset.mermaidState !== 'error');
   const hasActiveAnimation = () => document.getAnimations().some((animation) =>
     (animation.pending || (animation.playState !== 'finished' && animation.playState !== 'idle'))
     && animation.effect?.getTiming().iterations !== Infinity);
 
   let frame;
+  let visiting;
   let framesRemaining = ${themeFrames};
   const timer = setTimeout(() => {
     cancelAnimationFrame(frame);
     if (framesRemaining > 0) reject(new Error('theme frames did not finish'));
-    else reject(new Error(diagramsSettled() ? 'animations did not finish' : 'diagrams did not finish rendering'));
+    else reject(new Error(pending() ? 'diagrams did not finish rendering' : 'animations did not finish'));
   }, 20000);
 
   // A transition can report finished while its captured completion promise stalls.
   const checkFrame = () => {
-    if (framesRemaining > 0 || !diagramsSettled() || hasActiveAnimation()) {
+    const host = pending();
+    if (host && visiting !== host) {
+      visiting = host;
+      host.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    if (framesRemaining > 0 || host || hasActiveAnimation()) {
       frame = requestAnimationFrame(() => {
         framesRemaining = Math.max(0, framesRemaining - 1);
         checkFrame();
@@ -450,15 +457,15 @@ async function loadPage(cdp, sessionId, baseUrl, route) {
   const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${route} load`);
   await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
   await loaded;
+  // Readers open the collapsed "Timeline" details; measure it open.
+  await evaluate(cdp, sessionId, `document.querySelectorAll('details').forEach((d) => {
+    if (d.querySelector('.kd-mermaid-host')) d.open = true;
+  })`);
   await evaluate(cdp, sessionId, settle(), `${route} initial render`);
 }
 
 async function checkPage(cdp, sessionId, baseUrl, page) {
   await loadPage(cdp, sessionId, baseUrl, page.route);
-  // Readers open the collapsed "Timeline" details; measure it open.
-  await evaluate(cdp, sessionId, `document.querySelectorAll('details').forEach((d) => {
-    if (d.querySelector('.kd-mermaid-host')) d.open = true;
-  })`);
   if (page.components.length) await evaluate(cdp, sessionId, `${axeSource}; true`);
 
   const failures = [];
