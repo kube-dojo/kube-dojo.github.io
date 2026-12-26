@@ -107,8 +107,9 @@ sudo apt install nginx curl vim
 # Install without interactive confirmation
 sudo apt install -y nginx
 
-# Install a specific version
-sudo apt install nginx=1.24.0-1ubuntu1
+# Install a specific version that the configured repositories offer
+version=$(apt-cache policy nginx | awk '$1 == "Candidate:" {print $2}')
+if [ -n "$version" ] && [ "$version" != '(none)' ]; then sudo apt install "nginx=$version"; fi
 ```
 
 The `-y` flag is useful in automation, but it removes a moment where a human would normally notice surprise removals or unexpected repositories. In scripts, compensate by making the package list explicit, pinning versions when needed, and testing on disposable systems before touching production. A package command should be repeatable enough that the next operator can rerun it without needing to remember the conversation that created it.
@@ -122,7 +123,7 @@ apt search "web server"
 # Show detailed info about a package (installed or available)
 apt show nginx
 # Package: nginx
-# Version: 1.24.0-1ubuntu1
+# Version varies with your release and configured repositories.
 # Depends: libc6, libpcre2-8-0, libssl3, zlib1g
 # Description: small, powerful, scalable web/proxy server
 
@@ -189,10 +190,8 @@ dpkg -l | grep nginx
 
 # Find which package owns a file on your system
 dpkg -S /usr/sbin/nginx
-# nginx-core: /usr/sbin/nginx
-
 # List all files installed by a package
-dpkg -L nginx-core
+owner=$(dpkg -S /usr/sbin/nginx) && dpkg -L "${owner%%: *}"
 ```
 
 File ownership queries are one of the most valuable troubleshooting skills in this module. If a binary is owned by a package, you can inspect its version, verify its files, reinstall it, or trace it to a repository. If no package owns it, you are dealing with a manual install, a generated file, a copied artifact, or something more suspicious. That distinction changes the investigation immediately.
@@ -348,12 +347,10 @@ Package signing exists because repositories are part of your software supply cha
 
 ```bash
 # --- Debian/Ubuntu ---
-# List trusted GPG keys
-apt-key list          # deprecated but still works
-# Modern approach: keys in /usr/share/keyrings/ or /etc/apt/keyrings/
-
-# Verify a .deb file's signature
-dpkg-sig --verify package.deb
+# Inspect installed keyrings and verify configured repository metadata.
+ls /usr/share/keyrings
+if [ -d /etc/apt/keyrings ]; then ls /etc/apt/keyrings; fi
+sudo apt update
 
 # --- RHEL/Fedora ---
 # Import a GPG key
@@ -479,19 +476,18 @@ Group-driven access works best when the group name describes a durable role rath
 Creating a user is easy; creating a user that matches policy is the real skill. A good account record has a clear purpose, predictable UID or UID range when required, an appropriate shell, a home directory only when needed, group memberships that match the role, and an expiration date for temporary access. The `useradd` command exposes all of those choices, so do not rely blindly on distribution defaults.
 
 ```bash
-# Create a user with defaults
-sudo useradd alice
+# Alternative: create a user with defaults (do not run both examples).
+# sudo useradd alice
 # This creates the user but:
 #   - No password set (account locked)
 #   - Home directory created (if CREATE_HOME=yes in /etc/login.defs)
 #   - Shell from /etc/default/useradd
 
 # Create a user with all the options you typically want
-sudo useradd -m -s /bin/bash -c "Alice Smith" -G sudo,docker alice
+sudo useradd -m -s /bin/bash -c "Alice Smith" alice
 #   -m          Create home directory
 #   -s          Set login shell
 #   -c          Set comment/full name
-#   -G          Add to supplementary groups
 
 # Set password immediately after
 sudo passwd alice
@@ -508,13 +504,13 @@ The safest habit is to decide whether the account is for a human, automation, or
 Modifying accounts is where a small flag can cause a large outage. `usermod -G` replaces the supplementary group list unless combined with `-a`, so a well-meaning administrator can accidentally remove a user from `sudo`, `docker`, or a shared project group while adding a new membership. Always verify the before and after state with `id username`, especially when changing access for someone who is currently on call.
 
 ```bash
-# Add user to a supplementary group (APPEND - critical flag!)
-sudo usermod -aG docker alice
+# Append an existing supplementary group.
+sudo usermod -aG users alice
 #   -a   Append to group list (without -a, it REPLACES all groups!)
 #   -G   Supplementary group
 
-# Change login shell
-sudo usermod -s /bin/zsh alice
+# Change login shell to an installed shell
+sudo usermod -s /bin/sh alice
 
 # Lock an account (prefix password hash with !)
 sudo usermod -L alice
@@ -525,8 +521,8 @@ sudo usermod -U alice
 # Change home directory and move files
 sudo usermod -d /home/newalice -m alice
 
-# Change username
-sudo usermod -l newalice alice
+# To rename the login instead, use:
+# sudo usermod -l newalice alice
 ```
 
 When removing users, decide whether the home directory and mail spool are records to preserve or risks to clean up. A departing employee's home directory may contain evidence, handoff material, or data that belongs in a project directory instead. `userdel -r` is convenient for lab cleanup, but production offboarding often requires archiving or transferring files before deletion.
@@ -579,11 +575,11 @@ sudo usermod -aG developers alice
 # Remove a user from a group (no direct command - use gpasswd)
 sudo gpasswd -d alice developers
 
-# Delete a group
-sudo groupdel developers
-
 # Rename a group
 sudo groupmod -n dev-team developers
+
+# Delete the renamed group
+sudo groupdel dev-team
 ```
 
 System accounts deserve different defaults from human accounts. A daemon account exists so a process can run with limited file and network permissions, not so a person can log in. Give it a system UID, a clear comment, a service-specific home only when needed, and `/usr/sbin/nologin` or `/bin/false` as the shell. That way, even if a password is accidentally set, interactive login remains blocked.
@@ -823,6 +819,7 @@ This task builds the package-management loop you will use during real maintenanc
 sudo apt update
 
 # Install two packages
+tree_status=$(dpkg-query -W -f='${Status}' tree 2>/dev/null || :)
 sudo apt install -y tree jq
 
 # Verify installation
@@ -845,15 +842,14 @@ apt-mark showhold
 # Release the hold
 sudo apt-mark unhold jq
 
-# Remove jq (keep config) then purge tree (remove everything)
-sudo apt remove -y jq
-sudo apt purge -y tree
-sudo apt autoremove -y
+# Practice package removal with tree if this lab installed it.
+# Keep jq for later lessons.
+if [ "$tree_status" != "install ok installed" ]; then sudo apt purge tree; fi
 ```
 
 <details><summary>Solution notes for Task 1</summary>
 
-Successful output should show both commands on your `PATH`, `dpkg -S` should identify the package that owns the `jq` binary, and `apt-mark showhold` should list `jq` only while the hold is active. If removal leaves dependencies behind, `apt autoremove` should propose cleanup. The important reasoning is that every step produces evidence: availability from the shell, ownership from the package database, metadata from `apt show`, and policy state from `apt-mark`.
+Both commands should be on your `PATH` after installation. `dpkg -S` should identify the package that owns the `jq` binary, and `apt-mark showhold` should list `jq` while the hold is active. Review the removal list before confirming the purge.
 </details>
 
 ### Task 2: User and Group Management
@@ -913,8 +909,8 @@ sudo visudo -f /etc/sudoers.d/webteam
 # %webteam ALL=(root) /usr/bin/systemctl restart nginx, /usr/bin/systemctl status nginx
 
 # Verify the file was created with correct permissions
-ls -la /etc/sudoers.d/webteam
-# -r--r----- 1 root root ... /etc/sudoers.d/webteam
+sudo ls -la /etc/sudoers.d/webteam
+# Root-owned with no permissions for other users. The mode can vary with visudo.
 
 # Test: list privileges granted to testdev
 sudo -l -U testdev
@@ -936,8 +932,8 @@ echo "Welcome to the team! Read /wiki for onboarding docs." | sudo tee /etc/skel
 
 # Create a new user and verify they got the file
 sudo useradd -m -s /bin/bash skeltest
-ls -la /home/skeltest/WELCOME.txt
-cat /home/skeltest/WELCOME.txt
+sudo ls -la /home/skeltest/WELCOME.txt
+sudo cat /home/skeltest/WELCOME.txt
 # Welcome to the team! Read /wiki for onboarding docs.
 ```
 
