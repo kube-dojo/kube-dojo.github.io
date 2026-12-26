@@ -128,6 +128,8 @@ Document each command’s scope in your notes: `host`, `netns`, destination IP o
 
 Start with interface admin state, selected source address, and deterministic routing for the destination under test. `ip route get` is faster than mentally parsing full tables during a bridge call.
 
+The `10.96.0.1` and `10.244.x.x` addresses below illustrate a cluster route. Replace them with addresses from your lab cluster. On a standalone host, use a real destination you can reach over the test interface.
+
 ```bash
 ip -br addr show
 ip route get 8.8.8.8
@@ -187,8 +189,7 @@ The socket can be in the host network namespace while the client is in a pod net
 Many clouds and corporate networks rate-limit or drop ICMP TTL-exceeded messages. A silent `traceroute` does **not** prove the path is broken. Use TCP-shaped probes when policy blocks ICMP but application traffic uses TCP:
 
 ```bash
-traceroute -n -T -p 443 10.244.2.10 2>/dev/null || tracepath -n 10.244.2.10
-tcptraceroute -n -p 443 10.244.2.10 2>/dev/null || true
+sudo traceroute -n -T -m 10 -w 1 -p 443 10.244.2.10 || tracepath -n -m 10 10.244.2.10
 ```
 
 Interpret hop silence carefully: if the final destination still answers `ss` and bounded `tcpdump` shows SYN/SYN-ACK exchange, middle-hop silence may be cosmetic. If the final destination never completes handshake while SYN repeats in capture, treat transport or policy as failed regardless of traceroute aesthetics.
@@ -412,7 +413,11 @@ For iptables-mode clusters, correlate `KUBE-SVC` / `KUBE-SEP` chains with Endpoi
 
 ```bash
 sudo iptables-save -t nat | grep -E 'KUBE-SVC|KUBE-SEP' | head -40
-sudo ipvsadm -Ln 2>/dev/null | head -40 || echo "ipvsadm not installed or not IPVS mode"
+if command -v ipvsadm >/dev/null; then
+    sudo ipvsadm -Ln | head -40
+else
+    echo "ipvsadm unavailable. Check the proxy mode before selecting an inspection tool."
+fi
 ```
 
 Overlay MTU 1450 versus NIC 1500 still appears here as TCP blackholes **after** DNAT succeeds—always correlate with DF ping probes on the same path.

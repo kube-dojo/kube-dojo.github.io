@@ -162,7 +162,7 @@ Be precise about time language when you hand work to another engineer. "Check th
 ```bash
 # Specific service
 journalctl -u nginx
-journalctl -u sshd
+journalctl -u ssh.service -u sshd.service
 
 # Multiple services
 journalctl -u nginx -u php-fpm
@@ -204,7 +204,7 @@ journalctl _COMM=nginx
 journalctl _UID=1000
 
 # Combine filters
-journalctl -u sshd _UID=0 --since "1 hour ago"
+journalctl -u ssh.service -u sshd.service _UID=0 --since "1 hour ago"
 
 # JSON output
 journalctl -o json-pretty -n 5
@@ -718,11 +718,11 @@ Record whether the journal is persistent across boots, how much disk it uses, an
 
 ### Task 2: Filter by Service, Priority, and Time
 
-Practice narrowing the journal as if a user reported a service issue this morning. Replace `sshd` with another unit that exists on your host if needed, such as `systemd`, `NetworkManager`, `cron`, or a local application service.
+Practice narrowing the journal as if a user reported a service issue this morning. The examples include Ubuntu's `ssh.service` and the `sshd.service` name used elsewhere. If neither exists, choose another unit from `systemctl list-units --type=service`. Use `sudo journalctl` if your account cannot read the system journal.
 
 ```bash
 # 1. Filter by service
-journalctl -u sshd -n 20
+journalctl -u ssh.service -u sshd.service -n 20
 # Try other services: systemd, NetworkManager, etc.
 
 # 2. Filter by priority
@@ -734,7 +734,7 @@ journalctl --since "30 minutes ago" -n 50
 journalctl --since "09:00" --until "10:00"
 
 # 4. Combine filters
-journalctl -u sshd -p warning --since today
+journalctl -u ssh.service -u sshd.service -p warning --since today
 ```
 
 <details><summary>Solution notes for Task 2</summary>
@@ -813,8 +813,10 @@ journalctl --since "1 minute ago" | grep TEST
 journalctl --since "1 minute ago"
 
 # 4. Export for analysis
-journalctl -u sshd --since "1 hour ago" -o json > /tmp/sshd_logs.json
-head -5 /tmp/sshd_logs.json
+journal_export=$(mktemp)
+journalctl -u ssh.service -u sshd.service --since "1 hour ago" -o json > "$journal_export"
+head -5 "$journal_export"
+rm -- "$journal_export"
 ```
 
 <details><summary>Solution notes for Task 5</summary>

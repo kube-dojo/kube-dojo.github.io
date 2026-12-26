@@ -124,6 +124,7 @@ WCHAN="$(ps -o wchan= -p "$PID" | tr -d ' ')"
 case "$WCHAN" in
   *epoll*) echo "Next: trace network/event activity briefly" ;;
   *futex*) echo "Next: trace futex waits or inspect thread stacks" ;;
+  *do_wait*) echo "Next: inspect child processes and the parent's wait" ;;
   *nfs*|*ext4*|*xfs*|*blk*) echo "Next: inspect mounts, disk latency, and kernel logs" ;;
   *) echo "Next: combine /proc descriptors with a narrow trace" ;;
 esac
@@ -300,7 +301,7 @@ For live processes, combine filtering with a timeout so the trace stops even if 
 
 ```bash
 PID="$(pgrep -n bash)"
-timeout 5s strace -tt -T -e trace=file -p "$PID" 2>/tmp/live-file.trace || true
+sudo timeout 5s strace -tt -T -e trace=file -p "$PID" 2>/tmp/live-file.trace
 sed -n '1,30p' /tmp/live-file.trace
 ```
 
@@ -310,7 +311,7 @@ Some systems restrict tracing for security. If attaching fails with an operation
 cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
 id
 umask 077
-timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$PID" -o "/tmp/trace-$PID-file.txt" 2>/dev/null || true
+sudo timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$PID" 2>"/tmp/trace-$PID-file.txt"
 sed -n '1,30p' "/tmp/trace-$PID-file.txt"
 ```
 
@@ -490,7 +491,7 @@ Futex waits are common in threaded applications. [A futex is a fast user-space l
 
 ```bash
 PID="$(pgrep -n bash)"
-timeout 3s strace -f -e trace=futex -p "$PID" 2>/tmp/futex.trace || true
+sudo timeout 3s strace -f -e trace=futex -p "$PID" 2>/tmp/futex.trace
 sed -n '1,20p' /tmp/futex.trace
 ```
 
@@ -532,8 +533,9 @@ A senior debugging plan also includes privacy and blast-radius controls. Traces 
 ```bash
 umask 077
 PID="$(pgrep -n bash)"
-timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$PID" -o /tmp/process-debug.trace 2>/dev/null || true
+sudo timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$PID" 2>/tmp/process-debug.trace
 ls -l /tmp/process-debug.trace
+sed -n '1,30p' /tmp/process-debug.trace
 ```
 
 ## Process Debugging Playbooks
@@ -548,8 +550,8 @@ If `wchan` shows an event wait such as `do_epoll_wait`, the process may be idle 
 PID="$(pgrep -n bash)"
 ps -o pid,stat,wchan:24,comm,args -p "$PID"
 lsof -a -p "$PID" -i -P -n 2>/dev/null | sed -n '1,30p'
-timeout 5s strace -f -tt -T -e trace=network -p "$PID" -o "/tmp/trace-$PID-network.txt" 2>/dev/null || true
-grep -E 'connect|accept|recvfrom|sendto|poll|epoll' "/tmp/trace-$PID-network.txt" | sed -n '1,40p'
+sudo timeout 5s strace -f -tt -T -e trace=network -p "$PID" 2>"/tmp/trace-$PID-network.txt"
+grep -E '^strace:|connect|accept|recvfrom|sendto|poll|epoll' "/tmp/trace-$PID-network.txt" | sed -n '1,40p'
 ```
 
 Interpretation depends on direction. Repeated `connect` calls returning `ETIMEDOUT` or `ECONNREFUSED` point toward routing, policy, DNS, or the upstream service. A quiet trace while requests are supposed to be active can mean you attached to the wrong worker, the application is stuck before the network call, or the event loop has no work to process.
@@ -566,7 +568,7 @@ for task in /proc/"$PID"/task/*; do
   ps -o stat,wchan:24,comm -p "$TID" --no-headers
 done | sed -n '1,40p'
 
-timeout 5s strace -f -tt -T -e trace=futex -p "$PID" -o "/tmp/trace-$PID-futex.txt" 2>/dev/null || true
+sudo timeout 5s strace -f -tt -T -e trace=futex -p "$PID" 2>"/tmp/trace-$PID-futex.txt"
 sed -n '1,40p' "/tmp/trace-$PID-futex.txt"
 ```
 
@@ -807,10 +809,10 @@ sed -n '1,40p' "$WORKDIR/pipeline-process.trace"
 
 ### Part 4: Attach Briefly to a Running Process
 
-Attach to the `sleep` process with a timeout and observe what the process is waiting on. A sleeping process is intentionally quiet, so the useful lesson is how to attach, detach, and capture evidence without leaving a tracer running.
+Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
 
 ```bash
-timeout 3s strace -tt -T -p "$TARGET_PID" -o "$WORKDIR/live-sleep.trace" 2>/dev/null || true
+sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>"$WORKDIR/live-sleep.trace"
 sed -n '1,30p' "$WORKDIR/live-sleep.trace"
 ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 ```
@@ -835,12 +837,16 @@ printf '%s\n' \
 'os.unlink(path)' \
 'print(os.getpid(), flush=True)' \
 'time.sleep(600)' > "$python_script"
-HOLD_FILE="$WORKDIR/held.log" python3 "$python_script" >"$WORKDIR/holder.pid" &
-HOLDER_PID="$(cat "$WORKDIR/holder.pid")"
-echo "HOLDER_PID=$HOLDER_PID"
-ls -l "$WORKDIR" | sed -n '1,20p'
-ls -l "/proc/$HOLDER_PID/fd" | sed -n '1,20p'
-lsof -p "$HOLDER_PID" -P -n 2>/dev/null | sed -n '1,30p' || true
+coproc HOLDER_JOB { HOLD_FILE="$WORKDIR/held.log" exec python3 "$python_script"; }
+HOLDER_PID=$HOLDER_JOB_PID
+if read -r -t 5 ready_pid <&"${HOLDER_JOB[0]}" && [ "$ready_pid" = "$HOLDER_PID" ]; then
+    echo "HOLDER_PID=$HOLDER_PID"
+    ls -l "$WORKDIR"
+    ls -l "/proc/$HOLDER_PID/fd"
+    if command -v lsof >/dev/null; then lsof -p "$HOLDER_PID" -P -n; fi
+else
+    echo "The file holder did not start. Check the Python error before continuing." >&2
+fi
 ```
 
 - [ ] You created a process that holds an unlinked file open.
@@ -912,8 +918,9 @@ If those PIDs still match the `sleep` and holder commands this run started, stop
 ```bash
 kill "$TARGET_PID" "$HOLDER_PID" 2>/dev/null || true
 wait "$TARGET_PID" "$HOLDER_PID" 2>/dev/null || true
-# Replace REPLACE_SUFFIX with the exact suffix this run printed.
-rm -rf -- /tmp/kd-procdebug.REPLACE_SUFFIX
+case ${WORKDIR:-} in
+    /tmp/kd-procdebug.??????) if [ -d "$WORKDIR" ]; then rm -r -- "$WORKDIR"; fi ;;
+esac
 ```
 
 Forbidden on shared or production hosts: `killall sleep`, `killall python`, `pkill -9`, `rm -rf /tmp`, or any glob that can match processes or directories you did not create. A missing PID in `ps` does not prove the holder released the unlinked inode if another process inherited the descriptor; inspect leftover `/proc/*/fd` links only for PIDs this lab started.
