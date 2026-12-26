@@ -22,6 +22,7 @@ Before starting this module, you must have completed the following:
 
 - **Required**: [Module 7.3: Practical Scripts](../module-7.3-practical-scripts/)
 - **Optional (Kubernetes cluster path)**: Fundamental understanding of Kubernetes architecture and the `kubectl` command-line tool, needed only to run the live kubectl examples.
+- **Tools**: Install `jq` for the JSON examples.
 - **Helpful**: Previous exposure to continuous integration and continuous deployment paradigms.
 
 A running Kubernetes cluster is **not** required for this module. The linked lab `linux-7.4-devops-automation` is an Ubuntu host scenario with no cluster provided, and the host automation path — writing each script, validating it with `bash -n` and ShellCheck, and exercising the pure-Bash supply-chain tools — completes without `kubectl`. Every section that runs `kubectl` against live cluster state opens with an explicit **Host-only vs cluster fork**; on the host-only path, read those scripts as worked examples and verify them with syntax checks instead of live runs.
@@ -225,18 +226,19 @@ Workload health needs a different lens because individual pods can be replaced a
 set -euo pipefail
 
 check_pods() {
-    local namespace=${1:---all-namespaces}
+    local -a scope=(--all-namespaces)
+    if [[ -n ${1:-} ]]; then scope=(-n "$1"); fi
+    local pods unhealthy
 
     echo "Checking pod health..."
+    pods=$(kubectl get pods "${scope[@]}" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,STATUS:.status.phase')
 
     # Count by status
     echo "=== Pod Status Summary ==="
-    kubectl get pods $namespace --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,STATUS:.status.phase' \
-        | awk '{print $3}' | sort | uniq -c | sort -rn
+    awk 'NF {print $3}' <<< "$pods" | sort | uniq -c | sort -rn
 
     # List non-running pods
-    local unhealthy=$(kubectl get pods $namespace --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,STATUS:.status.phase' \
-        | awk '$3 != "Running" && $3 != "Completed" {print $1,$2}')
+    unhealthy=$(awk 'NF && $3 != "Running" && $3 != "Succeeded" {print $1,$2}' <<< "$pods")
 
     if [[ -n "$unhealthy" ]]; then
         echo ""
@@ -280,19 +282,22 @@ check_service() {
     }
 
     # Has endpoints?
-    local endpoints=$(kubectl get endpoints "$service" -n "$namespace" -o jsonpath='{.subsets[*].addresses[*].ip}')
+    local endpoints
+    endpoints=$(kubectl get endpointslices -n "$namespace" -l "kubernetes.io/service-name=$service" -o json |
+        jq -r '.items[] | (.endpoints // [])[] | select(.conditions.ready != false) | .addresses[]')
 
     if [[ -z "$endpoints" ]]; then
         echo "ERROR: No endpoints for service"
-        kubectl get endpoints "$service" -n "$namespace"
+        kubectl get endpointslices -n "$namespace" -l "kubernetes.io/service-name=$service"
         return 1
     fi
 
     echo "Endpoints: $endpoints"
 
     # Print connection details
-    local cluster_ip=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.clusterIP}')
-    local port=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.ports[0].port}')
+    local cluster_ip port
+    cluster_ip=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.clusterIP}')
+    port=$(kubectl get svc "$service" -n "$namespace" -o jsonpath='{.spec.ports[0].port}')
 
     echo "ClusterIP: $cluster_ip:$port"
     echo "Service appears healthy"
@@ -423,6 +428,7 @@ The reusable function records the current image mostly for observability, becaus
 ```bash
 #!/bin/bash
 # Restart all pods in a deployment
+set -euo pipefail
 
 restart_deployment() {
     local deployment=$1
@@ -615,29 +621,36 @@ Heuristic error discovery is a triage tool, not a truth machine. Searching for w
 set -euo pipefail
 
 find_errors() {
-    local namespace=${1:---all-namespaces}
+    local -a scope=(--all-namespaces)
+    if [[ -n ${1:-} ]]; then scope=(-n "$1"); fi
     local since=${2:-1h}
+    local pods logs errors incomplete=0
 
     echo "Finding errors in pods..."
+    pods=$(kubectl get pods "${scope[@]}" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name')
 
     while IFS=' ' read -r pod_namespace pod_name; do
         [[ -z "$pod_namespace" || -z "$pod_name" ]] && continue
-        local errors=$(kubectl logs "$pod_name" -n "$pod_namespace" --since="$since" 2>/dev/null | \
-            grep -iE "error|exception|fatal|panic" | head -5)
+        if ! logs=$(kubectl logs "$pod_name" -n "$pod_namespace" --since="$since"); then
+            printf 'Could not read logs for %s/%s\n' "$pod_namespace" "$pod_name" >&2
+            incomplete=1
+            continue
+        fi
+        errors=$(awk 'tolower($0) ~ /error|exception|fatal|panic/ && ++n <= 5' <<< "$logs")
 
         if [[ -n "$errors" ]]; then
             echo "=== $pod_name ==="
             echo "$errors"
             echo ""
         fi
-    done < <(kubectl get pods "$namespace" --no-headers \
-        -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name')
+    done <<< "$pods"
+    return "$incomplete"
 }
 
 find_errors "$@"
 ```
 
-One subtle design choice in incident automation is deciding which failures should stop the script. Strict mode is still valuable, but log collection often needs local exception handling because pods can disappear while the loop is running. A production-grade version might continue when one `k logs` call fails, record that failure beside the pod name, and return a non-zero code only if the overall collection is incomplete. That gives the responder both useful partial evidence and an honest signal that the evidence set has gaps.
+Pods can disappear while you read their logs. The script reports each failed read with the pod name and continues searching. It returns 1 after the loop if any reads failed, so you can use the matches while seeing that the collection is incomplete.
 
 Resource analysis connects incident response to capacity management. A service that fails under load may not have a code defect; it may be running without CPU requests, without memory limits, or with storage assumptions that were never reviewed. Scripts that summarize resource boundaries make those hidden platform contracts visible. They also help reviewers find risky workloads before the scheduler, kubelet, or billing report exposes the problem under pressure.
 
@@ -736,9 +749,10 @@ cleanup_namespace() {
     echo "Cleaning up namespace: $namespace"
 
     # Find completed/failed pods
-    local pods=$(kubectl get pods -n "$namespace" \
+    local pods
+    pods=$(kubectl get pods -n "$namespace" \
         --field-selector='status.phase!=Running,status.phase!=Pending' \
-        -o name 2>/dev/null)
+        -o name)
 
     if [[ -z "$pods" ]]; then
         echo "No pods to clean"
@@ -767,28 +781,35 @@ Backups are not only about capturing data; they are about capturing data in a fo
 #!/bin/bash
 set -euo pipefail
 
-backup_secrets() {
-    local namespace=${1:-default}
-    local backup_dir=${2:-./secrets-backup}
+backup_secrets() (
+    umask 077
+    namespace=${1:-default}
+    backup_root=${2:-./secrets-backup}
 
-    mkdir -p "$backup_dir"
+    mkdir -p "$backup_root"
+    backup_dir=$(mktemp -d "$backup_root/snapshot.XXXXXX")
+    trap 'rm -r -- "$backup_dir"' EXIT
 
     echo "Backing up secrets from namespace: $namespace"
 
-    local secrets=$(kubectl get secrets -n "$namespace" -o name)
+    secrets=$(kubectl get secrets -n "$namespace" -o name)
+    if [[ -z "$secrets" ]]; then
+        echo "No Secrets found in namespace: $namespace"
+        exit 0
+    fi
 
     for secret in $secrets; do
-        local name=$(basename "$secret")
+        name=${secret##*/}
         echo "Backing up: $name"
 
-        kubectl get "$secret" -n "$namespace" -o yaml | \
-            grep -vE "resourceVersion|uid|creationTimestamp" > \
-            "${backup_dir}/${namespace}-${name}.yaml"
+        kubectl get "$secret" -n "$namespace" -o json |
+            jq 'del(.metadata.resourceVersion, .metadata.uid, .metadata.creationTimestamp, .metadata.managedFields)' > \
+            "${backup_dir}/${namespace}-${name}.json"
     done
 
+    trap - EXIT
     echo "Backup complete: $backup_dir"
-    ls -la "$backup_dir"
-}
+)
 
 backup_secrets "$@"
 ```
@@ -1077,29 +1098,38 @@ cat > /tmp/log-search.sh << 'EOF'
 set -euo pipefail
 
 pattern=${1:-"error"}
-namespace=${2:---all-namespaces}
+namespace=${2:-}
+scope=(--all-namespaces)
+if [[ -n "$namespace" ]]; then scope=(-n "$namespace"); fi
 since=${3:-1h}
 
 echo "Searching for '$pattern' in logs..."
-echo "Namespace: $namespace"
+echo "Namespace: ${namespace:-all namespaces}"
 echo "Since: $since"
 echo ""
 
 found=0
-kubectl get pods "$namespace" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name' | \
+incomplete=0
+pods=$(kubectl get pods "${scope[@]}" --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name')
 while IFS=' ' read -r ns pod_name; do
-    matches=$(kubectl logs "$pod_name" -n "$ns" --since="$since" 2>/dev/null | \
-        grep -i "$pattern" | head -5 || true)
+    [[ -n "$pod_name" ]] || continue
+    if ! logs=$(kubectl logs "$pod_name" -n "$ns" --since="$since"); then
+        printf 'Could not read logs for %s/%s\n' "$ns" "$pod_name" >&2
+        incomplete=1
+        continue
+    fi
+    matches=$(grep -im5 -- "$pattern" <<< "$logs") || [[ $? -eq 1 ]]
 
     if [[ -n "$matches" ]]; then
         echo "=== $pod_name ==="
         echo "$matches"
         echo ""
-        ((found++)) || true
+        ((found += 1))
     fi
-done
+done <<< "$pods"
 
 echo "Found matches in $found pods"
+exit "$incomplete"
 EOF
 
 chmod +x /tmp/log-search.sh
