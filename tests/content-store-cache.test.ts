@@ -1,6 +1,8 @@
 // @vitest-environment node
-// The rendered lessons that build-check.yml takes over from deploy.yml.
-import { existsSync, readFileSync } from 'node:fs';
+// The rendered lessons that deploy.yml, build-check.yml and nightly-full-build.yml take over from the last deploy.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -53,11 +55,73 @@ describe('the stored lessons of main', () => {
     expect(inKey('src/content/docs/index.mdx')).toBe(false);
   });
 
-  it('never reach the live site (defect class: the deployed pages come from a cache)', () => {
+  it('are the only cached lessons a deploy may build from (defect class: the live site gets lessons that another configuration rendered)', () => {
     const cached = deploy.filter((step) => step.uses?.startsWith('actions/cache'));
-    expect(cached).toEqual(cache(deploy, '/save'));
+    expect(cached).toEqual([...cache(deploy, '/restore'), ...cache(deploy, '/save')]);
+    expect(cached.map((step) => step.if)).toEqual([undefined, undefined]);
+    expect(cached[0].with).toEqual(restore.with);
     const build = deploy.findIndex((step) => step.run === 'npm run build');
-    expect(build).toBeGreaterThan(-1);
-    expect(deploy.indexOf(cached[0])).toBeGreaterThan(build);
+    expect(deploy.indexOf(cached[0])).toBeLessThan(build);
+    expect(deploy.indexOf(cached[1])).toBeGreaterThan(build);
+  });
+});
+
+describe('the full build each night', () => {
+  const nightly = steps('nightly-full-build.yml', 'compare');
+  const setup = nightly.slice(0, -1);
+  const compare = nightly.at(-1)!;
+
+  it('starts from the same steps and the same store as a deploy, and never saves one (defect class: the night checks something else than what is live)', () => {
+    const { on } = parse(readFileSync(join(REPO, '.github/workflows/nightly-full-build.yml'), 'utf8'));
+    expect(on.schedule).toHaveLength(1);
+    const what = ({ uses, run, with: inputs, if: condition }: Step) => ({ uses, run, inputs, condition });
+    const build = deploy.findIndex((step) => step.run === 'npm run build');
+    expect(cache(setup, '/restore')).toHaveLength(1);
+    expect(setup.map(what)).toEqual(deploy.slice(0, build).map(what));
+  });
+
+  /** Runs the last step on a site of one page: the stored lesson if there is a store, else a fresh one. */
+  function night(stored?: string) {
+    const root = mkdtempSync(join(tmpdir(), 'nightly-full-build-'));
+    try {
+      const summary = join(root, 'summary');
+      mkdirSync(join(root, 'bin'));
+      symlinkSync(join(REPO, 'scripts'), join(root, 'scripts'));
+      // The status pages depend on the time that Git sees: without a fixed one, no two builds are the same.
+      writeFileSync(join(root, 'bin/npm'), `#!/bin/bash
+[ "$*" = "run build" ] && mkdir dist || exit 9
+echo build >> builds
+{ cat node_modules/.astro/data-store/lesson 2> /dev/null || echo new; } > dist/index.html
+echo "\${GIT_TEST_DATE_NOW:-$(date +%N)}" > dist/now
+`, { mode: 0o755 });
+      if (stored !== undefined) {
+        mkdirSync(join(root, 'node_modules/.astro/data-store'), { recursive: true });
+        writeFileSync(join(root, 'node_modules/.astro/data-store/lesson'), `${stored}\n`);
+      }
+      const { status, stdout } = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', compare.run!], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { PATH: `${join(root, 'bin')}:${dirname(process.execPath)}:${process.env.PATH}`, STORE: stored === undefined ? '' : 'content-store-x', RUNNER_TEMP: root, GITHUB_STEP_SUMMARY: summary },
+      });
+      const builds = existsSync(join(root, 'builds')) ? readFileSync(join(root, 'builds'), 'utf8').split('\n').length - 1 : 0;
+      return { status, stdout, builds, summary: readFileSync(summary, 'utf8') };
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('fails and names the page when a stored lesson is old (defect class: an old lesson stays on the live site and nobody hears of it)', () => {
+    const { status, stdout, summary } = night('old');
+    expect(status).toBe(1);
+    expect(stdout).toContain('::error');
+    expect(summary).toContain('different: index.html');
+  });
+
+  it('passes when both builds are the same (defect class: every night is red)', () => {
+    expect(night('new')).toMatchObject({ status: 0, builds: 2 });
+  });
+
+  it('fails when there is no store to compare with (defect class: a night that proves nothing is green)', () => {
+    expect(night()).toMatchObject({ status: 1, builds: 0, stdout: expect.stringContaining('::error') });
   });
 });
