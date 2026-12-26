@@ -5,7 +5,7 @@ sidebar:
   order: 2
 revision_pending: false
 ---
-> **Complexity**: `[MEDIUM]` | **Time**: 50-65 minutes | **Prerequisites**: None (a natural starting point for the Platform foundations)
+> **Complexity**: `[MEDIUM]` | **Time**: 50-65 minutes | **Prerequisites**: No prior systems thinking experience. Part A needs Bash and Python 3.10 or later, available as `python3`.
 
 ## What You'll Be Able to Do
 
@@ -115,7 +115,7 @@ Boundary choices also shape accountability. If the boundary stops at a team line
 
 ### Emergence: Where System Behavior Lives
 
-**Emergence** means the whole system exhibits behavior that its individual elements do not exhibit alone. A Kubernetes Deployment controller is just a controller loop, a ReplicaSet is just a desired replica count, a Pod is just a workload unit, and a Service is just stable networking over changing endpoints. Together, they create self-healing behavior: delete a pod and the system works to return to desired state. No single pod contains "self-healing" as a property. The behavior emerges from the control loop and the relationships among objects.
+**Emergence** means the whole system exhibits behavior that its individual elements do not exhibit alone. Delete a Pod managed by a Kubernetes Deployment. The ReplicaSet controller sees fewer Pods than desired and requests a replacement. The scheduler finds a node with room, and the kubelet starts the containers there. No individual Pod can replace itself. Recovery depends on those interactions and on spare capacity.
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     A-->>U: User-visible timeout
 ```
 
-In that sequence, each component may be doing something locally reasonable. The API uses a timeout to avoid waiting forever. The backend retries because transient failures happen. The database lock exists because another workload needs consistency. The user-visible failure emerges when those individually reasonable behaviors interact under load. A component dashboard can tell you the local facts, but it will not automatically explain the emergent pattern.
+In that sequence, each component may be doing something locally reasonable. The API uses a timeout to avoid waiting forever. The API retries the backend call because transient failures happen. The database lock exists because another workload needs consistency. The user-visible failure emerges when those individually reasonable behaviors interact under load. A component dashboard can tell you the local facts, but it will not automatically explain the emergent pattern.
 
 Emergence is why average metrics can mislead. A service can have a healthy average latency while a small slice of requests waits behind a shared lock. A database can have acceptable total CPU while one hot table blocks a critical path. A cluster can have enough aggregate capacity while the scheduler cannot place pods that need a scarce resource. A system view asks where the user journey crosses queues, locks, rate limits, and fan-out points, because those are where local health can become global pain.
 
@@ -225,14 +225,14 @@ A service catalog lists elements. A dependency map begins to show interconnectio
 
 ### Stocks and Flows
 
-A **stock** is something that accumulates. A **flow** is the rate at which that stock increases or decreases. Queue depth is a stock. Incoming requests and completed requests are flows. Error budget is a stock. Bad events consume it, and it is replenished directly as the rolling SLO window advances and old failures age out of the window. Connection count is a stock. New checkouts increase it and completed work decreases it.
+A **stock** is something that accumulates. A **flow** is the rate at which that stock increases or decreases. Queue depth is a stock. Requests arriving and leaving the queue per second are flows. A connection pool has a stock of busy connections. Each checkout adds one and each return subtracts one, even when the pool keeps the underlying connections open.
 
 The bathtub analogy is still the simplest way to remember this. Water in the tub is the stock. Water from the faucet is inflow. Water down the drain is outflow. If inflow exceeds outflow, the stock rises even if both flows look normal by themselves. In a platform, a queue can grow while CPU is moderate because the constraint is a lock, external dependency, thread pool, or downstream quota rather than raw compute.
 
 ```mermaid
 flowchart LR
-    In["Inflow: work arriving"] --> Stock["Stock: queued work, open connections, error budget consumed"]
-    Stock --> Out["Outflow: work completed, connections released, budget recovered by time window"]
+    In["Inflow: work arriving"] --> Stock["Stock: queued work, busy connections"]
+    Stock --> Out["Outflow: work dequeued, connections returned"]
 ```
 
 Stocks are powerful because they carry memory. A system can look healthy at the inflow and outflow edges while the accumulated stock tells a different story. If requests arrive slightly faster than they complete, the queue may grow quietly until latency suddenly crosses a user deadline. If retries add new inflow while old work is still queued, the stock grows faster. If humans are the constrained stock, such as open incident actions or unreviewed changes, burnout and delay can accumulate even when each individual request seems small.
@@ -322,7 +322,7 @@ flowchart LR
 
 The map reveals two stocks: conversion queue depth and database connections. It also reveals a reinforcing loop: cache misses increase database reads, slow reads delay API responses, clients retry, retries increase cache and database demand, and worker status updates compete for the same database connections. The service averages are green because most requests hit the cache and avoid the slow path. The user impact is concentrated in a smaller path whose tail latency is hidden by averages.
 
-The event-level fix is to shed duplicate retries and temporarily increase worker capacity. The pattern-level fix is to alert on cache-miss latency and queue age, not only service averages. The structure-level fix is to separate read pools from worker update pools and add bounded retries with jitter. The mental-model fix is to stop treating "service average latency" as proof that the user journey is healthy. Each level produces a different action, and all of them may be needed.
+During the incident, shed duplicate retries. Add workers only if the database has capacity for their extra writes. The pattern-level fix is to alert on cache-miss latency and queue age, not only service averages. The structure-level fix is to separate read pools from worker update pools and add bounded retries with jitter. The mental-model fix is to stop treating "service average latency" as proof that the user journey is healthy. Each level produces a different action, and all of them may be needed.
 
 ### Decision Framework: Where Should You Intervene?
 
@@ -365,6 +365,7 @@ The loop can be done quickly. A rough diagram on a shared document is often enou
 
 ## Sources
 
+- [Running Python scripts and passing arguments — Python documentation](https://docs.python.org/3/tutorial/interpreter.html#argument-passing)
 - [Systems Thinking Resources - The Donella Meadows Project](https://donellameadows.org/systems-thinking-resources/)
 - [Leverage Points: Places to Intervene in a System](https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/)
 - [How Complex Systems Fail](https://how.complexsystems.fail/)
@@ -411,7 +412,7 @@ The restart addresses the event level because it temporarily changes the immedia
 <details>
 <summary>What is emergence, and why does it make component-only testing insufficient?</summary>
 
-Emergence is system behavior created by interactions among elements rather than by one element alone. Component-only testing can prove that a service behaves correctly in isolation, but it cannot reveal every effect of retries, queues, shared pools, locks, delays, and user traffic interacting in production. This is why integration tests, load tests, traces, and incident timelines matter. They expose behavior that belongs to the relationship between components.
+Emergence is system behavior created by interactions among elements rather than by one element alone. Component-only testing can show how a service behaves on the inputs tested in isolation, but it cannot reveal every effect of retries, queues, shared pools, locks, delays, and user traffic interacting in production. This is why integration tests, load tests, traces, and incident timelines matter. They expose behavior that belongs to the relationship between components.
 </details>
 
 <details>
@@ -446,14 +447,22 @@ It is low leverage if the recurring problem is that teams cannot see the user jo
 
 This exercise uses a small local simulation instead of a live cluster so you can focus on systems behavior without needing special infrastructure. You will model a request queue where incoming work, processing capacity, and retries interact. The numbers are intentionally a toy model; the lesson is how the shape changes when a feedback loop adds more work during overload.
 
-Create the simulation file:
+Open Bash in an empty, writable folder. Stay there for both runs. The script uses only the Python standard library. Check that the first command reports Python 3.10 or later before continuing.
 
 ```bash
-cat > /tmp/systems-thinking-queue.py <<'PY'
+python3 --version
+```
+
+Create the script and run it with a retry fraction of 0.25. Each minute, a quarter of the previous minute's backlog (rounded down) generates extra requests.
+
+```bash
+cat > systems-thinking-queue.py <<'PY'
+import sys
+
 backlog = 0
 capacity = 80
 base_arrivals = [60, 70, 120, 140, 120, 90, 70, 60]
-retry_fraction_when_backlogged = 0.25
+retry_fraction_when_backlogged = float(sys.argv[1])
 
 print("minute arrivals retries processed backlog")
 for minute, arrivals in enumerate(base_arrivals, start=1):
@@ -464,12 +473,18 @@ for minute, arrivals in enumerate(base_arrivals, start=1):
     print(f"{minute:>6} {arrivals:>8} {retries:>7} {processed:>9} {backlog:>7}")
 PY
 
-.venv/bin/python /tmp/systems-thinking-queue.py
+python3 systems-thinking-queue.py 0.25
 ```
 
 Read the output as a systems map. The stock is backlog. The inflow is new arrivals plus retries. The outflow is processed work. The feedback loop appears when backlog causes retries, and retries increase future backlog. The system can become worse even after base arrivals drop because the stock carries memory from previous minutes.
 
-Now change `retry_fraction_when_backlogged` to `0.0` and run the script again. The difference shows why retries are not automatically good or bad. A retry policy changes a feedback loop. In a real service, you would combine retries with deadlines, budgets, backoff, jitter, idempotency, and load shedding so the loop helps during transient faults without amplifying overload.
+Predict what will happen in minute 8 when you turn retries off. Run the same script with only the fraction changed.
+
+```bash
+python3 systems-thinking-queue.py 0.0
+```
+
+Check the last row of each run. With retries, 60 new requests plus 69 retries exceed the capacity of 80, so the backlog grows to 327. Without retries, 60 arrive and 80 finish, so the backlog shrinks to 120. That one-minute delay between backlog and retries explains how a spike can keep feeding the queue after demand falls. In a real service, limit retries with deadlines and budgets so a transient fault doesn't turn into sustained overload.
 
 ### Part B: Apply the Iceberg Model to a Platform Problem
 
