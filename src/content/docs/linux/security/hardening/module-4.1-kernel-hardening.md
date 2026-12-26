@@ -322,6 +322,8 @@ Beyond runtime kernel settings, you need to verify that system files haven't bee
 
 AIDE creates a database of file checksums, permissions, and timestamps, then compares the current state against that baseline. The baseline is only meaningful if you create it when the system is trusted, store it carefully, and update it after legitimate changes through a controlled process. If you initialize AIDE after an attacker has modified the system, you have merely taught the tool to trust the wrong state.
 
+Each full scan can take several minutes, including the check and update.
+
 ```bash
 # Ubuntu, without the recommended mail server
 sudo apt install --no-install-recommends aide aide-common
@@ -335,10 +337,18 @@ sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
 
 # Check system integrity against the baseline
 sudo aide --config /etc/aide/aide.conf --check
-# Output shows any files that changed: added, removed, or modified
+```
 
+Read the report even if the exit status is nonzero. AIDE adds 1 for new files, 2 for removed files, and 4 for changed files. For example, 7 means the scan found all three kinds of difference. The same codes apply to `--update`.
+
+```bash
 # After legitimate changes (patching, config updates), update the baseline
 sudo aide --config /etc/aide/aide.conf --update
+```
+
+Read the update report before copying the new database into place.
+
+```bash
 sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
 ```
 

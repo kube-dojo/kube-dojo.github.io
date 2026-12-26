@@ -216,11 +216,11 @@ Docker's default profile is a pragmatic baseline rather than a proof that every 
 The list is worth reading as an attacker would read it. If a compromised process can call `mount`, it may combine that with capabilities or writable host paths to expose sensitive files. If it can call `ptrace` or `process_vm_writev`, it may inspect or modify another process. If it can call `bpf` or `perf_event_open`, it may reach complex kernel subsystems that have historically produced serious vulnerabilities. A default profile removes many of those easy moves before the attacker discovers whether the workload also has a capability mistake.
 
 ```bash
-# Docker
-docker inspect <container> | jq '.[0].HostConfig.SecurityOpt'
+# Set CONTAINER to a running container ID from docker ps.
+docker inspect "${CONTAINER:?set a container ID}" | jq '.[0].HostConfig.SecurityOpt'
 
 # See if seccomp is active in container
-docker exec <container> grep Seccomp /proc/1/status
+docker exec "${CONTAINER:?set a container ID}" grep Seccomp /proc/1/status
 # Seccomp:        2  (filter mode)
 ```
 
@@ -240,8 +240,8 @@ Docker exposes seccomp through `--security-opt`. The first command uses the runt
 # Use default profile (automatic)
 docker run --rm nginx
 
-# Custom profile
-docker run --rm --security-opt seccomp=/path/to/profile.json nginx
+# Custom profile (set PROFILE to your JSON file)
+docker run --rm --security-opt "seccomp=${PROFILE:?set the JSON profile path}" nginx
 
 # Disable seccomp (dangerous!)
 docker run --rm --security-opt seccomp=unconfined nginx
@@ -362,16 +362,16 @@ Custom profiles should start from observed workload behavior, not from a desire 
 An audit mode profile is helpful because it shifts the first question from "What do I think this program needs?" to "What did this program really ask the kernel to do?" That evidence is still incomplete if the test workload is incomplete. A profile built from a single startup run may miss reload behavior, DNS fallback, certificate rotation, thread pool growth, log shipping, or an error path that calls a different library routine.
 
 ```bash
-# Run with audit profile
-docker run --security-opt seccomp=/path/to/audit-profile.json myapp
+# Set PROFILE to the audit profile and IMAGE to your test image.
+docker run --rm --security-opt "seccomp=${PROFILE:?set the audit profile path}" "${IMAGE:?set the test image}"
 
 # Check audit log
 sudo dmesg | grep 'type=1326'
 # Or
 sudo ausearch -m SECCOMP
 
-# Use tools like strace to see syscalls
-strace -f -c myapp
+# Set PROGRAM to the executable you want to trace.
+strace -f -c "${PROGRAM:?set the executable}"
 ```
 
 `strace -f -c` is a useful companion because it summarizes syscalls across child processes and threads. It is not a perfect replacement for runtime audit logs, since instrumentation changes timing and may not match the container runtime environment, but it gives you a quick inventory. Use it to identify candidates, then validate under the same runtime and profile mechanism you will use in production.
@@ -457,8 +457,8 @@ sudo dmesg | grep 'type=1326'
 ausyscall 157
 # or check /usr/include/asm/unistd_64.h
 
-# Use strace to see what syscalls app makes
-strace -f -o /tmp/strace.log myapp
+# Set PROGRAM to the executable you want to trace.
+strace -f -o /tmp/strace.log "${PROGRAM:?set the executable}"
 grep -E "^[0-9]" /tmp/strace.log | awk '{print $2}' | sort | uniq -c | sort -rn
 ```
 
@@ -692,6 +692,8 @@ This profile is intentionally tight enough to teach the debugging workflow by ex
 
 #### Part 4: Audit Mode
 
+On the Ubuntu practice VM, install `auditd` with `sudo apt install auditd`. The audit service collects the runtime and application events for the next two parts.
+
 ```bash
 # 1. Create audit profile
 cat > "$seccomp_lab/audit.json" << 'EOF'
@@ -705,8 +707,10 @@ EOF
 docker run --rm --security-opt "seccomp=$seccomp_lab/audit.json" alpine ls /
 
 # 3. Check what was logged
-sudo dmesg | grep 'type=1326' | tail -20
+sudo ausearch -m SECCOMP --start recent
 ```
+
+Without `auditd`, try `sudo dmesg | grep 'type=1326'`. The kernel may rate-limit that output and omit some calls.
 
 Audit mode should show why profile design is empirical. A tiny command still performs setup work that the shell hides from you, and the kernel sees all of it. Capture the output, translate the syscall numbers if necessary, and separate routine runtime behavior from calls that would be suspicious in your own service.
 
@@ -733,7 +737,7 @@ docker run --rm --security-opt "seccomp=$seccomp_lab/broken.json" alpine echo he
 # 3. Log the calls that would be denied and run again.
 sed 's/"SCMP_ACT_ERRNO"/"SCMP_ACT_LOG"/' "$seccomp_lab/broken.json" > "$seccomp_lab/log-broken.json"
 docker run --rm --security-opt "seccomp=$seccomp_lab/log-broken.json" alpine echo hello
-sudo dmesg | grep 'type=1326' | tail -10
+sudo ausearch -m SECCOMP --start recent
 ```
 
 The first run can fail in the container runtime before `echo` starts. The ERRNO action can return an error without a log entry. The LOG variant lets those calls continue and records them if the host enables seccomp logging. Check the timestamps and process names to identify entries from this run.

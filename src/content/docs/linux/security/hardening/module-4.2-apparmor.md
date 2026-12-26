@@ -367,8 +367,8 @@ Applying AppArmor to containers requires understanding how the container runtime
 When you launch a standard Docker container on a host with AppArmor enabled, the Docker daemon automatically applies a built-in profile named `docker-default`. That profile blocks a useful set of high-risk behaviors such as many mount operations and process tracing patterns, which is why even simple containers often have more MAC protection than their command line suggests. The default is not tailored to your application, but it is a valuable floor compared with running unconfined.
 
 ```bash
-# Check container's AppArmor profile
-docker inspect <container> | jq '.[0].AppArmorProfile'
+# Set CONTAINER to a running container ID from docker ps.
+docker inspect "${CONTAINER:?set a container ID}" | jq '.[0].AppArmorProfile'
 # Output: "docker-default"
 
 # Run with custom profile
@@ -676,7 +676,7 @@ Choose the control that fits the node operating system and operational model rat
 
 **Objective**: Create, test, debug, and apply AppArmor profiles using kernel logging tools to diagnose an intentionally broken profile. The exercise starts with a small script because the behavior is visible, then connects that diagnosis habit back to containers and Kubernetes-style profile attachment.
 
-**Environment**: An Ubuntu or Debian system with AppArmor enabled. If you are doing this on a Kubernetes node, use a disposable lab machine rather than a production worker, because the exercise creates and removes a local profile.
+**Environment**: A disposable Ubuntu or Debian VM with AppArmor enabled. Install `apparmor-utils` with `sudo apt install apparmor-utils` for the mode changes later in the exercise.
 
 ### Part 1: Establish the Baseline
 
@@ -806,7 +806,7 @@ Scenario: you deployed the `test-app` profile, but a developer reports that the 
 <details>
 <summary><b>View the Solution Guide</b></summary>
 
-Update the script and run it so the kernel records the denial. Check the recent denial with `sudo dmesg | grep DENIED`; you should see `requested_mask="w"` on `name="/var/log/test-app.log"`. Add `/var/log/test-app.log w,` before the closing brace in `/etc/apparmor.d/tmp.test-app.sh`, or run `sudo aa-logprof` and accept only that narrow write rule. Reload with `sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh`, then rerun the script and confirm the backup log write succeeds.
+Check the recent denial for `name="/var/log/test-app.log"`. If the file does not exist, AppArmor reports `operation="mknod"` and `requested_mask="c"` for creation. Add `/var/log/test-app.log w,` before the closing brace in `/etc/apparmor.d/tmp.test-app.sh`, or run `sudo aa-logprof` and accept only that narrow write rule. Reload with `sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh`, then rerun the script and confirm the backup log write succeeds.
 </details>
 
 ### Cleanup
