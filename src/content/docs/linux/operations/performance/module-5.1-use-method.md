@@ -95,7 +95,7 @@ The diagram shows why the method is useful even before you become an expert in e
 |----------|------------------|-----------------|-------------|
 | CPU | `top`, `mpstat` | `vmstat`, load average | `dmesg` |
 | Memory | `free`, `vmstat` | `vmstat si/so` | `dmesg` |
-| Disk I/O | `iostat %util` | `iostat avgqu-sz` | `smartctl`, `dmesg` |
+| Disk I/O | `iostat %util` | `iostat aqu-sz` | `smartctl`, `dmesg` |
 | Network | `sar -n DEV` | `netstat`, `ss` | `ip -s link` |
 
 **Pause and predict:** if every utilization graph looks moderate but the user-facing latency is severe, which USE category would you inspect next and why?
@@ -165,7 +165,7 @@ Load average is often taught as "the number of busy processes," but that shortcu
 
 ```bash
 # Check kernel messages
-dmesg | grep -i "cpu\|mce\|error"
+sudo dmesg | grep -i "cpu\|mce\|error"
 
 # MCE = Machine Check Exception (hardware error)
 # These are rare but critical
@@ -212,14 +212,14 @@ vmstat 1
 swapon --show
 
 # OOM killer activity
-dmesg | grep -i "out of memory\|oom"
+sudo dmesg | grep -i "out of memory\|oom"
 ```
 
 Swap activity is memory saturation because the system is moving memory pages through storage to survive. Occasional swap usage in `swapon --show` is less important than continuous nonzero `si` and `so` activity under load. When swap churn is heavy, the machine can look like it has a disk problem because iowait rises, but the root pressure may be memory demand. USE helps you avoid mislabeling that symptom by checking both memory saturation and disk saturation before deciding.
 
 ```bash
 # Memory errors
-dmesg | grep -i "memory\|ecc\|error"
+sudo dmesg | grep -i "memory\|ecc\|error"
 
 # ECC = Error Correcting Code (server RAM)
 # Uncorrectable errors = hardware failing
@@ -245,14 +245,13 @@ Disk I/O often turns ordinary application behavior into visible latency because 
 ```bash
 # Disk utilization
 iostat -xz 1
-# Device            %util  avgqu-sz  await  r/s    w/s
-# sda                75.2      2.3    12.5  100    200
+# Look for r/s, w/s, r_await, w_await, aqu-sz, and %util.
 
 # %util = percentage of time disk was busy
 # 100% = disk is bottleneck
 
 # Per-disk utilization
-iostat -x 1 | grep -E "^sd|^nvm"
+iostat -x 1 2
 ```
 
 The `%util` column is most useful when it is read with the device type in mind. On a simple virtual disk, sustained high utilization often points to a busy storage path. On a fast NVMe device, one busy queue may not mean the whole device is exhausted. The point is not to memorize one universal threshold; the point is to connect utilization with queue length, wait time, and the workload's latency requirement.
@@ -260,11 +259,10 @@ The `%util` column is most useful when it is read with the device type in mind. 
 ```bash
 # Queue length
 iostat -x 1
-# avgqu-sz = average queue size
+# aqu-sz = average queue size
 # High queue = requests waiting
 
-# await = average time (ms) for I/O
-# High await with high queue = saturation
+# r_await and w_await = average read and write latency in milliseconds
 
 # iowait from CPU perspective
 vmstat 1
@@ -275,10 +273,12 @@ Disk saturation becomes compelling when queue depth and wait time rise together.
 
 ```bash
 # Disk errors
-dmesg | grep -i "error\|fail\|i/o"
+sudo dmesg | grep -i "error\|fail\|i/o"
 
-# SMART data (disk health)
-sudo smartctl -a /dev/sda | grep -i error
+# SMART data for a disk that exposes it
+lsblk -d -o PATH,TYPE,SIZE
+read -r -p 'Disk path to inspect: ' disk
+if [ -b "$disk" ]; then sudo smartctl -a "$disk" | grep -i error; fi
 
 # Filesystem capacity (read-only — safe on mounted roots)
 df -h
@@ -306,7 +306,7 @@ sar -n DEV 1
 # Shows Mbps per interface
 
 # Real-time bandwidth
-# Install iftop or nload
+# On Ubuntu, install iftop if it is missing: sudo apt install iftop
 sudo iftop -i eth0
 ```
 
@@ -329,7 +329,7 @@ ip -s link show eth0
 # Look for errors, dropped, overruns
 
 # Network errors in dmesg
-dmesg | grep -i "network\|eth\|link"
+sudo dmesg | grep -i "network\|eth\|link"
 ```
 
 Network errors include physical or virtual interface problems, driver messages, link resets, and dropped packets. On bare metal, they can point to cabling, NIC, or switch issues. In virtualized environments, they may point to noisy neighbors, host networking, or limits in the virtual NIC path. Treat error counters as evidence that the local path needs attention even when application logs only show timeouts.
@@ -407,13 +407,15 @@ When you compare pod metrics with node metrics, use time windows carefully. Metr
 
 A checklist is useful only if it preserves the reasoning behind the method. A script that prints numbers without labels can create a new problem: it produces output quickly, but the person reading it still has to remember which column maps to which USE category. The goal is a first-pass triage script that groups evidence by resource, names the category, and leaves enough raw output for a human to challenge the conclusion.
 
+Save the checklist as `use-check.sh` and run it with `bash use-check.sh`. On Ubuntu, install `sysstat` for `iostat` and `smartmontools` for the disk-health examples.
+
 ```bash
 #!/bin/bash
 # use-check.sh - Quick USE method scan
 
 echo "=== CPU ==="
 echo "Utilization:"
-top -bn1 | head -5 | tail -1
+LC_ALL=C top -bn1 | awk '/^%Cpu/ && !seen++'
 echo "Saturation (load):"
 uptime
 echo ""
@@ -427,7 +429,7 @@ echo ""
 
 echo "=== Disk ==="
 echo "Utilization & Saturation:"
-iostat -x 1 2 | grep -E "^sd|^nvm|^Device" | tail -3
+iostat -x -y 1 1
 echo ""
 
 echo "=== Network ==="
@@ -436,7 +438,11 @@ ip -s link show | grep -E "^[0-9]:|errors"
 echo ""
 
 echo "=== Recent Errors ==="
-(dmesg 2>/dev/null || { echo "dmesg unavailable (needs host/sudo)"; exit 0; }) | tail -20 | grep -i "error\|fail\|oom" || echo "None recent"
+if kernel_log=$(sudo dmesg); then
+    printf '%s\n' "$kernel_log" | tail -20 | grep -iE "error|fail|oom" || echo "None in the last 20 kernel messages"
+else
+    echo "Kernel log unavailable" >&2
+fi
 ```
 
 This script is deliberately modest. It does not calculate every threshold, open an incident, or decide which team owns the fix. It creates a shared snapshot that starts with CPU, memory, disk, network, and recent kernel errors. That makes it safe to run early in an incident, paste into a ticket, and compare against later output. The important implementation detail is not shell cleverness; it is keeping the USE categories visible in the output.
@@ -642,7 +648,7 @@ cat /proc/loadavg
 nproc
 
 # 4. Check for errors
-dmesg | tail -10 | grep -i error
+sudo dmesg | tail -10 | grep -i error
 
 # 5. Clean up
 killall yes
@@ -668,7 +674,11 @@ cat /proc/meminfo | grep -E "MemTotal|MemFree|MemAvailable|Buffers|Cached"
 vmstat 1 3
 
 # 4. Check OOM history
-dmesg | grep -i "out of memory" || echo "No OOM events"
+if kernel_log=$(sudo dmesg); then
+    grep -i "out of memory" <<< "$kernel_log" || echo "No OOM events"
+else
+    echo "Kernel log unavailable" >&2
+fi
 
 # 5. Top memory users
 ps aux --sort=-%mem | head -5
@@ -691,7 +701,7 @@ iostat -x 1 3
 iostat -x | awk '/^(sd|nvme|vd)/ && $NF+0 > 50 {print "Busy:", $1, $NF"%"}'
 
 # 3. Check for errors
-dmesg | grep -i "i/o error\|disk" | tail -5
+sudo dmesg | grep -i "i/o error\|disk" | tail -5
 
 # 4. Check filesystem usage (different from I/O)
 df -h
@@ -738,10 +748,14 @@ echo "=== Memory ===" && \
 free -h && \
 echo "" && \
 echo "=== Disk ===" && \
-iostat -x 1 1 | grep -E "^sd|^nvm|avg" && \
+iostat -x -y 1 1 && \
 echo "" && \
 echo "=== Errors ===" && \
-dmesg | tail -20 | grep -iE "error|fail|oom|drop" || echo "Clean"
+if kernel_log=$(sudo dmesg); then
+    printf '%s\n' "$kernel_log" | tail -20 | grep -iE "error|fail|oom|drop" || echo "No matching messages in the last 20 lines"
+else
+    echo "Kernel log unavailable" >&2
+fi
 ```
 
 <details>

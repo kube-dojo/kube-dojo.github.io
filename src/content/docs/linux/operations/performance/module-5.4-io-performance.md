@@ -27,6 +27,8 @@ Required (Linux host I/O skills only):
 - [Module 1.3: Filesystem Hierarchy](/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy/)
 - Helpful host reading: [Module 5.3: Memory Management](../module-5.3-memory-management/) for page cache understanding
 
+On the Ubuntu practice VM, install missing tools with `sudo apt install sysstat iotop fio smartmontools`.
+
 Helpful but not required:
 
 - Kubernetes basics (pods, PersistentVolumeClaims, StorageClasses, `kubectl`). The cluster path maps those resources onto Linux block and cgroup behavior as it goes; the host-only path works without them.
@@ -125,15 +127,13 @@ The core measurement tool for block devices is `iostat -x`, because it shows rat
 ```bash
 # Basic I/O stats
 iostat -x 1
-# Device         r/s     w/s   rkB/s   wkB/s  %util  await  aqu-sz
-# sda          100.0   200.0  4000.0  8000.0   75.2   12.5      2.3
-# nvme0n1      500.0   300.0 20000.0 12000.0   45.0    1.5      0.8
+# Look for r/s, w/s, rkB/s, wkB/s, r_await, w_await, aqu-sz, and %util.
 
 # Key columns:
 # r/s, w/s     = Reads/writes per second (IOPS)
 # rkB/s, wkB/s = Throughput
 # %util        = Percentage of time device was busy
-# await        = Average I/O time (ms)
+# r_await, w_await = Average read and write latency in milliseconds
 # aqu-sz       = Average queue size (formerly avgqu-sz; saturation indicator)
 ```
 
@@ -142,7 +142,7 @@ Read `iostat` as a cluster of clues. The `r/s` and `w/s` columns describe operat
 | Metric | Meaning | Concerning Value |
 |--------|---------|-----------------|
 | `%util` | Time busy | >80% for HDDs |
-| `await` | Total latency | >10ms for SSD, >50ms for HDD |
+| `r_await`, `w_await` | Time waiting plus time in service | Compare against the device and workload baseline |
 | `aqu-sz` | Queue depth | >1 means I/O backing up |
 | `r_await/w_await` | Read/write latency separately | Large difference indicates problem |
 
@@ -171,6 +171,8 @@ sudo iotop -o
 ```
 
 Use `iotop -o` during a live incident because it hides quiet processes and reduces noise. Use accumulated mode when a process performs short bursts that disappear before you look. If `iotop` is not installed or the host policy disallows it, `pidstat -d` gives per-process read and write rates from another angle. Either way, you are connecting kernel counters to a command, service, or container owner.
+
+If `sysctl kernel.task_delayacct` shows `0`, `iotop` may lack per-task wait percentages. Use the byte rates or `pidstat -d` for the exercise.
 
 The raw counters live in `/proc/diskstats` and `/sys/block/*/stat`, and they are useful when you need to verify what higher-level tools are calculating. Monitoring agents read these files, take deltas across intervals, and derive rates and latencies. You do not need to memorize every field, but you should recognize that the polished dashboard is not magic; it is arithmetic over kernel counters.
 
@@ -284,34 +286,30 @@ Filesystem tuning should therefore start with the workload's access pattern rath
 Containers do not remove the Linux I/O stack; they add ownership and isolation questions on top of it. A process inside a container still writes to a filesystem, the filesystem still reaches the block layer, and the block device still has queues and latency. The hard part is mapping the noisy process back to a container, a volume, a pod, or a Kubernetes workload owner before you change the wrong limit.
 
 ```bash
-# View container I/O limits
-CONTAINER_ID="..."
-CG="/sys/fs/cgroup/blkio/docker/$CONTAINER_ID"
-cat "$CG/blkio.throttle.read_bps_device"
-cat "$CG/blkio.throttle.write_bps_device"
-
-# Format: major:minor bytes_per_second
-# 8:0 10485760  = sda limited to 10MB/s
-
-# cgroup v2
-CG="/sys/fs/cgroup/kubepods.slice"
-cat "$CG/io.max" 2>/dev/null
-cat "$CG/io.stat" 2>/dev/null
+# Inspect a process on a cgroup v2 host. For a service, use its PID.
+PID=$$
+CG=$(awk -F: '$1 == "0" {print $3}' "/proc/$PID/cgroup")
+if [ -r "/sys/fs/cgroup$CG/io.max" ]; then cat "/sys/fs/cgroup$CG/io.max"; fi
+cat "/sys/fs/cgroup$CG/io.stat"
 ```
 
 The exact cgroup paths differ between cgroup v1, cgroup v2, Docker, containerd, and the host distribution, but the principle is stable. Limits attach I/O policy to a control group, and the kernel accounts work against that group. If a container is throttled, the application may report slow writes even while the device itself looks underused, because the queue is not at the device; it is at the policy boundary.
 
 ```bash
-# Run with I/O limits
-docker run -d \
-  --device-read-bps /dev/sda:10mb \
-  --device-write-bps /dev/sda:10mb \
-  --device-read-iops /dev/sda:1000 \
-  --device-write-iops /dev/sda:1000 \
-  nginx
+# Use the disk that backs the test container on your Docker lab host.
+lsblk -d -o PATH,TYPE,SIZE
+read -r -p 'Lab disk path: ' disk
+if [ -b "$disk" ]; then
+    container=$(docker run --rm -d \
+      --device-read-bps "$disk:10mb" \
+      --device-write-bps "$disk:10mb" \
+      --device-read-iops "$disk:1000" \
+      --device-write-iops "$disk:1000" nginx) &&
+      docker stats --no-stream --format "{{.Name}}: BlockIO: {{.BlockIO}}" "$container"
+fi
 
-# Check I/O stats
-docker stats --format "{{.Name}}: BlockIO: {{.BlockIO}}"
+# Clean up the demonstration container.
+if [ -n "${container:-}" ]; then docker stop "$container"; fi
 ```
 
 I/O limits are useful when one workload must not starve another, but they can also hide the real capacity of the system. A team may see low host utilization and assume the storage class is oversized, while a tenant sees painful latency because the tenant is hitting a bytes-per-second throttle. The operational question is not only "How fast is the disk?" It is also "Which control group is allowed to use the disk, at what rate, and during which burst?"
@@ -402,8 +400,12 @@ iostat -x 1
 # For cloud: Throttling, noisy neighbors
 
 # Check for disk errors
-dmesg | grep -i "error\|fault\|reset" | grep -i sd
-smartctl -a /dev/sda | grep -i error
+lsblk -d -o PATH,TYPE,SIZE
+read -r -p 'Disk path to inspect: ' disk
+if [ -b "$disk" ]; then
+    sudo dmesg | grep -iE "error|fault|reset" | grep -Fi -- "${disk##*/}"
+    sudo smartctl -a "$disk" | grep -i error
+fi
 ```
 
 High `await` with a growing queue suggests saturation or contention. High `await` with a small queue suggests each operation is intrinsically slow, which is common with network-backed disks, degraded hardware, forced flushes, or storage throttling. That distinction is why `aqu-sz` belongs beside `await` in your mental model. Latency without queueing is a service-time problem; latency with queueing is often a demand problem.
@@ -427,19 +429,21 @@ High iowait scares people because it appears in CPU tools, but it is not a CPU s
 Benchmarking belongs after the first diagnosis, not before it. A benchmark gives you a controlled comparison against an expected workload shape, but it can also damage a production host or produce irrelevant numbers. `dd` is useful for a quick sequential sanity check, while `fio` lets you specify random or sequential access, block size, direct I/O, queue depth, runtime, and concurrency. Those parameters should mirror the workload you are trying to understand.
 
 ```bash
-# Test sequential write (be careful with of=)
-dd if=/dev/zero of=/tmp/testfile bs=1G count=1 conv=fdatasync
+# Use a disk-backed directory. On Ubuntu 26.04, /tmp may be a tmpfs.
+io_lab=$(mktemp -d /var/tmp/io-lab.XXXXXX)
+findmnt -T "$io_lab" -o TARGET,FSTYPE
+dd if=/dev/zero of="$io_lab/testfile" bs=1M count=1024 conv=fdatasync
 
 # Test sequential read
-dd if=/tmp/testfile of=/dev/null bs=1M
+dd if="$io_lab/testfile" of=/dev/null bs=1M
 
 # Better tool: fio
 fio --name=randread --ioengine=libaio --direct=1 \
     --bs=4k --iodepth=32 --rw=randread \
-    --size=1G --numjobs=1 --runtime=60 --filename=/tmp/fiotest
+    --size=1G --numjobs=1 --runtime=60 --filename="$io_lab/fiotest"
 
 # Clean up
-rm /tmp/testfile /tmp/fiotest
+rm -r -- "$io_lab"
 ```
 
 `fio --direct=1` is especially useful because it reduces page cache distortion for device-focused tests. That does not make direct I/O the only valid measurement; many real applications benefit from the page cache and should be measured with it. The point is to know which path you are measuring. If you benchmark cached reads and later size a cold recovery path from that result, the number will mislead you.
@@ -629,7 +633,9 @@ Create a test file, observe write behavior, clear caches only on a safe lab host
 
 ```bash
 # 1. Create test file (adjust size for your system)
-dd if=/dev/zero of=/tmp/iotest bs=1M count=500 2>&1
+testfile=$(mktemp /var/tmp/iotest.XXXXXX)
+findmnt -T "$testfile" -o TARGET,FSTYPE
+dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1
 
 # 2. Monitor I/O during write
 # In another terminal:
@@ -638,10 +644,10 @@ iostat -x 1 10
 # 3. Test read
 sync
 echo 3 | sudo tee /proc/sys/vm/drop_caches  # Clear cache
-dd if=/tmp/iotest of=/dev/null bs=1M 2>&1
+dd if="$testfile" of=/dev/null bs=1M 2>&1
 
 # 4. Clean up
-rm /tmp/iotest
+rm -- "$testfile"
 ```
 
 <details>

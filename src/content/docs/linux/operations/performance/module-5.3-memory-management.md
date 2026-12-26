@@ -214,14 +214,15 @@ ps aux --sort=-%mem | head -10
 # RSS = Resident Set Size (in RAM)
 # %MEM = RSS as percentage of total
 
-# Detailed process memory
-cat /proc/1234/status | grep -E "VmSize|VmRSS|VmSwap"
+# Detailed process memory. Use the actual service's PID when investigating it.
+PID=$$
+grep -E "VmSize|VmRSS|VmSwap" "/proc/$PID/status"
 # VmSize:  2097152 kB  # Virtual memory
 # VmRSS:   1048576 kB  # Physical memory
 # VmSwap:    51200 kB  # In swap
 
-# Per-mapping breakdown
-cat /proc/1234/smaps_rollup
+# Totals across mappings
+cat "/proc/$PID/smaps_rollup"
 ```
 
 For a leak investigation, the shape over time matters more than a single large number. A Java process with a stable 2GiB RSS may simply be sized that way, while a small process that grows by 80MiB every few minutes deserves attention. Compare RSS, cgroup current usage, page cache growth, and application-level heap metrics before concluding that the code leaks memory.
@@ -250,26 +251,25 @@ There are two operationally different OOM stories. A global OOM means the host a
 The kernel does not choose a victim randomly. Each process has an `oom_score`, and operators can influence that score with `oom_score_adj`. Kubernetes uses this mechanism to map pod Quality of Service classes to survival priority, so the OOM killer's decision often reflects resource policy rather than only raw memory usage.
 
 ```bash
-# View process OOM score (0-1000)
-cat /proc/1234/oom_score
-# 150
+# Use a temporary process on the practice VM.
+sleep 30 &
+PID=$!
+cat "/proc/$PID/oom_score"
 
 # View OOM score adjustment (-1000 to 1000)
-cat /proc/1234/oom_score_adj
-# 0
+cat "/proc/$PID/oom_score_adj"
 
 # Set adjustment (protect from OOM)
-echo -500 | sudo tee /proc/1234/oom_score_adj
-
-# Make immune to OOM (careful!)
-echo -1000 | sudo tee /proc/1234/oom_score_adj
+echo -500 | sudo tee "/proc/$PID/oom_score_adj"
+cat "/proc/$PID/oom_score_adj"
+kill "$PID"
 ```
 
 Changing `oom_score_adj` directly is a sharp tool because it can protect the wrong process and force the kernel to kill something more important. On ordinary hosts, systemd units and service managers may expose safer policy controls. In Kubernetes, you normally adjust requests, limits, and QoS instead of writing to `/proc` by hand.
 
 ```bash
 # Check kernel log
-dmesg | grep -i "out of memory\|oom"
+sudo dmesg | grep -i "out of memory\|oom"
 
 # Sample output:
 # Out of memory: Killed process 1234 (java) total-vm:2097152kB,
@@ -335,19 +335,14 @@ The leaking pod may survive longer, but healthy pods on the same node can feel i
 </details>
 
 ```bash
-# Reduce swappiness (keep more in RAM)
-echo 10 | sudo tee /proc/sys/vm/swappiness
-
-# Permanent change
-# /etc/sysctl.conf:
-# vm.swappiness = 10
-
-# For databases: swappiness = 1 (avoid swap)
-# For servers: swappiness = 10-30
-# Default: 60
+# Test on a disposable VM, then restore its original value.
+original_swappiness=$(sysctl -n vm.swappiness)
+sudo sysctl -w vm.swappiness=10
+sysctl vm.swappiness
+sudo sysctl -w "vm.swappiness=$original_swappiness"
 ```
 
-Swappiness is a tendency, not a hard promise. A low value tells the kernel to prefer reclaiming file cache before swapping anonymous pages, but the kernel can still swap when pressure and reclaim conditions demand it. Treat it as one input in a broader design that includes workload limits, node sizing, storage latency, and alert thresholds for sustained `si` and `so`.
+Swappiness influences the balance between reclaiming file cache and swapping anonymous pages. A low value can still result in swap under pressure. For an intentional boot-time change, put the setting in a drop-in such as `/etc/sysctl.d/90-local-memory.conf` and check its value after boot.
 
 The better operational question is what you want pressure to look like. If you want the service to restart quickly and let orchestration replace it, keep limits honest and avoid hiding leaks behind swap. If you want a batch job to finish slowly rather than fail, controlled swap may be acceptable, but you should still alert on the latency and throughput consequences.
 
@@ -515,7 +510,7 @@ vmstat 1
 # si/so should be 0
 
 # 4. Any OOM kills?
-dmesg | grep -i oom
+sudo dmesg | grep -i oom
 ```
 
 The command sequence above is intentionally simple because incidents punish cleverness. `ps` identifies obvious consumers, `free` prevents cache panic, `vmstat` reveals active swap movement, and `dmesg` checks whether the kernel has already taken action. If these disagree, believe the disagreement and dig deeper rather than forcing the first theory to fit.
@@ -523,16 +518,17 @@ The command sequence above is intentionally simple because incidents punish clev
 Memory leak detection is mostly trend analysis with good labels. Watch whether RSS grows monotonically, whether cgroup `anon` grows with it, and whether the application workload changed at the same time. A true leak keeps retaining memory that should have been released; a cache warmup grows and then plateaus; a traffic spike grows and falls with demand.
 
 ```bash
-# Track RSS over time
-while true; do
-  ps -p 1234 -o pid,rss,vsz
-  sleep 60
+# Track a live PID over time. Use your service PID for a real investigation.
+PID=$$
+for sample in 1 2 3; do
+  ps -p "$PID" -o pid,rss,vsz
+  if [ "$sample" -lt 3 ]; then sleep 5; fi
 done
 
 # RSS continuously growing = likely leak
 
 # Detailed memory mapping
-cat /proc/1234/smaps | grep -E "^[a-f0-9]|Rss:"
+grep -E "^[a-f0-9]|Rss:" "/proc/$PID/smaps"
 ```
 
 `smaps` is expensive on large processes, so use it deliberately rather than scraping it every second. It can still be the right tool when you need to distinguish heap, stacks, mapped files, anonymous mappings, and shared pages. For routine monitoring, prefer lower-cost process metrics, cgroup counters, and application runtime telemetry.
@@ -700,25 +696,28 @@ Record `MemAvailable`, `Cached`, `AnonPages`, and the `si` and `so` columns from
 This experiment demonstrates why free memory changes after file reads. Run it only on a lab machine because dropping caches intentionally removes useful data and can make real workloads slower.
 
 ```bash
-# 1. Drop caches (need root)
+# 1. On a disposable VM, create a file on disk and drop caches.
+testfile=$(mktemp /var/tmp/memory-cache.XXXXXX)
+findmnt -T "$testfile" -o TARGET,FSTYPE
+dd if=/dev/zero of="$testfile" bs=1M count=500 conv=fdatasync
 sync
 echo 3 | sudo tee /proc/sys/vm/drop_caches
 
 # 2. Check free memory
 free -h
 
-# 3. Read a large file
-dd if=/dev/zero of=/tmp/testfile bs=1M count=500
+# 3. Read the file from its backing filesystem.
+time dd if="$testfile" of=/dev/null bs=1M
 
 # 4. Check cache grew
 free -h
 cat /proc/meminfo | grep -E "Cached|Buffers"
 
 # 5. Read file again (from cache - much faster)
-time dd if=/tmp/testfile of=/dev/null bs=1M
+time dd if="$testfile" of=/dev/null bs=1M
 
 # 6. Clean up
-rm /tmp/testfile
+rm -- "$testfile"
 ```
 
 <details><summary>Solution guidance for Part 2</summary>
@@ -747,7 +746,11 @@ for pid in /proc/[0-9]*/oom_score; do
 done | sort -t: -k2 -rn | head -10
 
 # 4. Check for past OOM events
-dmesg | grep -i "out of memory\|oom-killer" || echo "No OOM events"
+if kernel_log=$(sudo dmesg); then
+    grep -i "out of memory\|oom-killer" <<< "$kernel_log" || echo "No OOM events"
+else
+    echo "Kernel log unavailable" >&2
+fi
 ```
 
 <details><summary>Solution guidance for Part 3</summary>
