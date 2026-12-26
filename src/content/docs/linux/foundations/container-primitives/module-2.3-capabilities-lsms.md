@@ -355,7 +355,7 @@ sudo systemd-run --quiet --wait --pipe --collect -p CapabilityBoundingSet=~CAP_C
 ```
 
 ```text
-/usr/bin/chown: changing ownership of '/tmp/tmp.5ZbqHn0Xrd': Operation not permitted
+chown: changing ownership of '/tmp/tmp.5ZbqHn0Xrd': Operation not permitted (os error 1)
 ```
 
 "But it runs as root" explains nothing. Go in this order.
@@ -481,7 +481,7 @@ Complain mode is the way to a working profile. Run the application through its n
 sudo aa-status
 ```
 
-This shows the loaded profiles, their modes, and the processes that they confine. On Ubuntu 24.04 most of them are in unconfined mode. They restrict nothing: they only mark programs that may create [user namespaces, which Ubuntu otherwise limits](https://documentation.ubuntu.com/release-notes/24.04/). So the number of loaded profiles says little about protection.
+This shows the loaded profiles, their modes, and the processes that they confine. Counts vary with the installed packages. Some unconfined profiles only mark programs that may create [user namespaces, which Ubuntu otherwise limits](https://documentation.ubuntu.com/release-notes/24.04/).
 
 A profile file on disk has no effect until it is loaded, and a loaded profile has no effect on a process that runs without it. So for one process, the reliable answer is `/proc/<pid>/attr/current`.
 
@@ -707,10 +707,10 @@ You take over a machine with a program that has unknown privileges, a port that 
 
 Try each task before you open the hint. Note for every statement the command that proves it.
 
-**Environment:** a disposable Ubuntu 24.04 virtual machine, and an ordinary user with `sudo`. Do not use a shared or production machine. A container is not enough, because the exercise uses systemd and loads AppArmor profiles. Work in one Bash session, because later tasks reuse files and functions.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine, and an ordinary user with `sudo`. The exercise needs systemd and AppArmor. Work in one Bash session, because later tasks reuse files and functions. If 26.04 lacks `gnutee`, install it with `sudo apt install gnu-coreutils` before Task 4.
 
 ```bash
-sudo -v
+sudo true
 for c in capsh getcap setcap setpriv strace apparmor_parser systemd-run python3; do command -v "$c" > /dev/null || echo "missing: $c"; done
 [ "$(id -u)" -ne 0 ] || echo "You are root. Log in as an ordinary user."
 LAB=$(mktemp -d /var/tmp/cap-lab.XXXXXX) && ID=${LAB##*/} && chmod 755 "$LAB" && cd "$LAB" && {
@@ -892,7 +892,7 @@ A profile has the form `profile <name> <path of the program> { <rules> }`. `incl
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
   mkdir allowed other
-  cp /usr/bin/tee scribe
+  cp "$(command -v gnutee || command -v tee)" scribe
   cat > scribe.profile <<EOF
 include <tunables/global>
 profile $ID-scribe $LAB/scribe {
@@ -909,7 +909,7 @@ EOF
 }
 ```
 
-The file is there: no rule covers this path, and complain mode allows that. An explicit `deny` rule would have refused the write in this mode too. The record says `ALLOWED` and names the profile, the operation, and the path. In a real test, you would now ask for each such record whether the program should be able to do this. Here it should not, so the profile stays as it is:
+The copy uses GNU tee because Ubuntu 26.04's Rust coreutils selects the tool by filename and would reject the name `scribe`. The file is there because complain mode allows writes with no matching rule. The record says `ALLOWED` and names the profile, the operation, and the path. Now enforce the profile:
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
@@ -950,17 +950,17 @@ systemd can build the filter: `SystemCallFilter=~mkdir mkdirat` refuses these tw
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
   sudo systemd-run --quiet --wait --pipe --collect \
     -p SystemCallFilter='~mkdir mkdirat' -p SystemCallErrorNumber=EPERM \
-    sh -c "grep -E '^(Uid|CapEff|Seccomp):' /proc/self/status; mkdir '$LAB/made'; touch '$LAB/touched'" 2>&1 | tee filtered
+    sh -c "grep -E '^(Uid|CapEff|Seccomp):' /proc/self/status; strace -e trace=mkdir,mkdirat mkdir '$LAB/made'; touch '$LAB/touched'" 2>&1 | tee filtered
 }
 ```
 
-The UID is 0, all capabilities are there, and `Seccomp: 2` says that a filter is active. `mkdir` fails with `Operation not permitted`, and `touch` works in the same directory. So it is not about the place. The kernel refused the call before it looked at the path. File permissions and AppArmor would normally say `Permission denied`.
+The UID is 0, and `Seccomp: 2` says that a filter is active. The trace shows `EPERM` from the directory creation call, even if `mkdir` prints `Permission denied` on Ubuntu 26.04. `touch` works in the same directory. The kernel refused the syscall before looking at the path.
 </details>
 
 **Check:** the file must exist, and the directory must not.
 
 ```bash
-grep "Operation not permitted" filtered && [ -e touched ] && [ ! -e made ] && echo "the call was refused, not the place"
+grep -E '^mkdir(at)?\(.* = -1 EPERM' filtered && [ -e touched ] && [ ! -e made ] && echo "the call was refused, not the place"
 ```
 
 If `made` exists, the filter was not active: compare the property names, and look for `Seccomp:	2` in the output.
@@ -1015,6 +1015,7 @@ EOF
   for b in a b c d; do
     mkdir -p "$b/work"
     touch "$b/journal"
+    chmod 644 "$b/journal"
     [ "$1" != 1 ] || sudo chown root "$b/journal"
     {
       echo "include <tunables/global>"
