@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "b4cbe1d49ef70cf6ae58dd81e65c374a1e1dd4bab56d39fc0e76c12ba3aa39cf",
+  "page_sha256": "80dbbb69e37caf5d0302749490d5d23a327ad56408bf60de80e4523d4fc768b2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -116,7 +116,8 @@
       "verify": [
         "( LAB=$(mktemp -d); cp -r pod \"$LAB/pod\"; cp -r pod \"$LAB/tuned\"; cd \"$LAB\"; echo wrong > tuned/resolv.conf; . \"$__lp_out/b8s1.sh\"; . \"$__lp_out/b8s2.sh\"; . \"$__lp_out/b8s3.sh\"; grep -x \"options ndots:2\" tuned/resolv.conf && test ! -e tuned/pod; rc=$?; rm -r \"$LAB\"; exit $rc )",
         "test \"$(asked as_host pod getent ahosts payments.shop.svc | awk '/^  A/ && !seen[$2]++ { print $2 }' | tr '\\n' ' ' | wc -w)\" = 3",
-        "test \"$(asked as_host tuned getent ahosts payments.shop.svc | awk '/^  A/ && !seen[$2]++ { print $2 }' | tr '\\n' ' ')\" = \"payments.shop.svc payments.shop.svc.shop.svc.cluster.local payments.shop.svc.svc.cluster.local payments.shop.svc.cluster.local \""
+        "test \"$(asked as_host tuned getent ahosts payments.shop.svc | awk '/^  A/ && !seen[$2]++ { print $2 }' | tr '\\n' ' ')\" = \"payments.shop.svc payments.shop.svc.shop.svc.cluster.local payments.shop.svc.svc.cluster.local payments.shop.svc.cluster.local \"",
+        "test \"$(asked as_host pod getent ahosts payments.shop.svc.cluster.local | awk '/^  A/ && !seen[$2]++ { print $2 }' | wc -l)\" = 4 && test \"$(asked as_host tuned getent ahosts payments.shop.svc.cluster.local | awk '/^  A/ && !seen[$2]++ { print $2 }' | wc -l)\" = 1"
       ]
     },
     {
