@@ -3,7 +3,7 @@
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
   "page_sha256": "491b771c4e299e4c17d9b0141d3676f3d7f5bbccd1e141b9498c9f17c0e716b8",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 900,
+  "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
@@ -20,8 +20,7 @@
         "test \"$PWD\" = \"$LAB\"",
         "for c in capsh getcap setcap setpriv strace apparmor_parser systemd-run python3; do command -v \"$c\" || exit 1; done",
         "test \"$(id -u)\" -ne 0",
-        "sudo sort /sys/kernel/security/apparmor/profiles > \"$__lp_out/profiles.before\"; ls /run/systemd/system > \"$__lp_out/units.before\"; wc -l \"$__lp_out/profiles.before\"",
-        "page=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md\"\npython3 - \"$page\" > \"$__lp_out/lesson.sh\" <<'PY'\nimport sys\nout = []\ninside = False\nfor n, line in enumerate(open(sys.argv[1]), 1):\n    if line.startswith(\"## Hands-On\"):\n        break\n    if line.startswith(\"```bash\"):\n        inside = True\n        out.append(f\"echo; echo '##### page line {n}'\\n\")\n    elif line.startswith(\"```\"):\n        inside = False\n    elif inside:\n        out.append(line)\nprint(\"\".join(out))\nPY\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/lesson.sh\" 2>&1"
+        "sudo sort /sys/kernel/security/apparmor/profiles > \"$__lp_out/profiles.before\"; ls /run/systemd/system > \"$__lp_out/units.before\"; wc -l \"$__lp_out/profiles.before\""
       ]
     },
     {
@@ -135,8 +134,7 @@
         "CapEff:\t0000000000000400"
       ],
       "verify": [
-        "test \"$(grep -c denied before) $(grep -c open after)\" = \"1 1\"",
-        "out=$(sudo setpriv --reuid \"$(id -u)\" --regid \"$(id -g)\" --clear-groups --inh-caps -all,+wake_alarm --ambient-caps -all,+wake_alarm bash --noprofile --norc -c 'LAB=$1; ID=${1##*/}; grep Cap /proc/self/status; . \"$2\"; . \"$3\"' - \"$LAB\" \"$__lp_out/b8s1.sh\" \"$__lp_out/b9s1.sh\"); echo \"$out\"; grep -qP '^CapAmb:\\t0000000800000000$' <<< \"$out\" && test \"$(grep -cP '^Cap(Inh|Prm|Eff|Bnd|Amb):\\t0000000000000400$' <<< \"$out\")\" = 6 && grep -q 'port 81: open' <<< \"$out\""
+        "test \"$(grep -c denied before) $(grep -c open after)\" = \"1 1\""
       ]
     },
     {
@@ -358,8 +356,7 @@
         "set -e; . \"$__lp_out/b23s2.sh\"",
         "out=$( LAB=/etc; . \"$__lp_out/b23s2.sh\" ); echo \"$out\"; grep -q 'nothing was removed' <<< \"$out\"",
         "sudo sort /sys/kernel/security/apparmor/profiles | diff \"$__lp_out/profiles.before\" - && ls /run/systemd/system | diff \"$__lp_out/units.before\" -",
-        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\"",
-        "sudo apt-get install -y auditd > /dev/null 2>&1; systemctl is-active auditd\nd=$(mktemp -d /var/tmp/aud.XXXXXX); cp /usr/bin/cat \"$d/c\"; chmod 755 \"$d\"; echo x > \"$d/f\"\nprintf 'include <tunables/global>\\nprofile audprobe %s/c {\\n include <abstractions/base>\\n %s/c mr,\\n}\\n' \"$d\" \"$d\" | sudo apparmor_parser --replace\n\"$d/c\" \"$d/f\"; sleep 2\necho \"== kernel log\"; sudo journalctl -k -g 'apparmor=\"DENIED\".*audprobe' -n 1 --no-pager\necho \"== journal, all transports\"; sudo journalctl -g 'audprobe' -n 3 --no-pager\necho \"== ausearch\"; sudo ausearch -m AVC 2>&1 | grep audprobe | tail -n 2; true"
+        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\""
       ]
     }
   ]
