@@ -57,7 +57,7 @@ async function reacted() {
   return performance.now();
 }
 
-async function visit(chrome, browserContextId, url) {
+async function visit(chrome, browserContextId, url, progress) {
   const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => chrome.send(method, params, sessionId);
@@ -74,6 +74,7 @@ async function visit(chrome, browserContextId, url) {
     const { method, params: p } = message;
     if (method === 'Page.domContentEventFired') dom.resolve();
     if (method === 'Network.requestWillBeSent' && /^https?:/.test(p.request.url)) {
+      if (p.type === 'Document' && p.request.url === url) progress.started = true;
       pending.add(p.requestId);
       bytes += p.redirectResponse?.encodedDataLength ?? 0;
     }
@@ -84,9 +85,11 @@ async function visit(chrome, browserContextId, url) {
         !(p.response.status === 404 && p.response.url === new URL('/favicon.ico', url).href))
       failure = 'HTTP ' + p.response.status + ' ' + new URL(p.response.url).pathname;
     if (method === 'Network.loadingFailed') failure = p.errorText;
+    progress.failure = failure;
     if (method === 'Network.loadingFinished') {
       pending.delete(p.requestId);
       bytes += p.encodedDataLength;
+      progress.bytes = bytes;
       last = Math.max(last, p.timestamp);
     }
   });
@@ -108,6 +111,7 @@ async function visit(chrome, browserContextId, url) {
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tap] });
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const ready = await evaluate('(' + reacted + ')()');
+  progress.ready = ready;
   const start = (await send('Performance.getMetrics')).metrics.find(m => m.name === 'NavigationStart').value;
   // Observe the entire remaining budget, including fetches started after load.
   const load = await evaluate(`new Promise(resolve => setTimeout(() =>
@@ -127,8 +131,14 @@ export async function measure(url) {
     await bounded(chrome.connect(), 'Chrome startup', 60_000);
     for (let n = 0; n < 5; n++) {
       const { browserContextId } = await bounded(chrome.send('Target.createBrowserContext'), 'Create context');
+      const progress = { started: false, ready: Infinity, bytes: 0 };
       try {
-        trials.push(await bounded(visit(chrome, browserContextId, url), 'Page visit'));
+        trials.push(await bounded(visit(chrome, browserContextId, url, progress), 'Page visit'));
+      } catch (error) {
+        // A navigation that is still outstanding at the deadline is a slow
+        // trial. Keep all five observations, including a single slow outlier.
+        if (!(error instanceof Deadline) || !progress.started || progress.failure) throw error;
+        trials.push({ ready: progress.ready, rest: Infinity, bytes: progress.bytes });
       } finally {
         chrome.listeners.clear();
         await bounded(chrome.send('Target.disposeBrowserContext', { browserContextId }), 'Dispose context');
@@ -140,11 +150,13 @@ export async function measure(url) {
   }
 }
 
+class Deadline extends Error {}
+
 async function bounded(work, stage, timeout = 8000) {
   let timer;
   try {
     return await Promise.race([work, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error(stage + ' timeout')), timeout);
+      timer = setTimeout(() => reject(new Deadline(stage + ' timeout')), timeout);
     })]);
   } finally {
     clearTimeout(timer);

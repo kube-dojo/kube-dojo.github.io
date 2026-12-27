@@ -16,7 +16,8 @@ export function verdict({ path, kind, limit }, trials) {
   if (ready >= 1000) failures.push('ready');
   if (rest > 2000) failures.push('rest');
   if (bytes > limit) failures.push('bytes');
-  return { path, kind, ready, rest: Number.isFinite(rest) ? rest : 'unfinished', bytes, limit, failures };
+  const elapsed = value => Number.isFinite(value) ? value : 'unfinished';
+  return { path, kind, ready: elapsed(ready), rest: elapsed(rest), bytes, limit, failures };
 }
 
 export async function check(pages, origin, probe = measure) {

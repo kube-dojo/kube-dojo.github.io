@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:http';
 import test from 'node:test';
 import { candidate, serve, verdict } from '../../scripts/one-second/check.mjs';
 import { combine, compare, notify } from '../../scripts/one-second/night.mjs';
@@ -87,6 +88,40 @@ test('missing shard data or inconsistent maps cannot be reported as a complete n
   assert.throws(() => combine(parts));
 });
 
+test('a partial rerun keeps successful shards and replaces only the retried part', async () => {
+  const { readParts } = await import('../../scripts/one-second/night.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'parts-'));
+  function part(attempt, i, value) {
+    const root = join(dir, 'phone-' + attempt + '-' + i);
+    mkdirSync(root);
+    writeFileSync(join(root, 'part-' + i + '.json'), JSON.stringify(value));
+  }
+  for (let i = 1; i < SHARDS; i++) part(1, i, i);
+  assert.throws(() => readParts(dir));
+  part(2, 0, 0);
+  part(10, 0, 'latest');
+  assert.deepEqual(readParts(dir), ['latest', ...Array.from({ length: SHARDS - 1 }, (_, i) => i + 1)]);
+});
+
+test('one stalled navigation does not discard the other four cold trials', async t => {
+  let visits = 0;
+  const server = createServer((req, res) => {
+    if (req.url === '/' && ++visits === 1) return; // the browser closes this connection at its deadline
+    res.setHeader('content-type', 'text/html');
+    res.end('<meta name="viewport" content="width=device-width"><main><h1>Notice</h1>' +
+      '<p><a href="/lesson/" data-withdrawn-lesson>Read lesson</a></p></main>');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const loads = await measure('http://127.0.0.1:' + server.address().port + '/');
+  assert.equal(visits, 5);
+  assert.equal(loads[0].ready, Infinity);
+  assert.ok(Number.isFinite(verdict({ limit: 60000 }, loads).ready));
+  const row = verdict({ path: '/', limit: 60000 }, trials(loads[0]));
+  assert.equal(row.ready, 'unfinished');
+  assert.deepEqual(compare('2027-01-02', [row], compare('2027-01-01', [row]).state).fresh, ['/']);
+});
+
 test('different pages, skipped nights and reruns cannot open duplicate tickets', () => {
   const slow = path => ({ path, failures: ['ready'] });
   const rows = [slow('/'), { path: '/uk/', failures: ['rest'] },
@@ -101,7 +136,8 @@ test('different pages, skipped nights and reruns cannot open duplicate tickets',
   const created = [];
   let state = 'open';
   const offline = (command, ...args) => {
-    if (command === 'api') return created.map(body => JSON.stringify([state, body])).join('\n');
+    if (command === 'api') return args[1].endsWith('/comments?per_page=100') ? '' :
+      created.map(body => JSON.stringify([1, state, body])).join('\n');
     assert.equal(command, 'issue');
     assert.equal(args[0], 'create');
     created.push(args.at(-1));
@@ -114,4 +150,26 @@ test('different pages, skipped nights and reruns cannot open duplicate tickets',
   state = 'closed';
   send(second);
   assert.equal(created.length, 1);
+});
+
+test('an open ticket cannot hide newly repeating pages or truncate the list at thirty', () => {
+  const tickets = [], comments = [];
+  const offline = (command, ...args) => {
+    if (command === 'api') return (args[1].includes('/comments') ? comments : tickets)
+      .map(row => JSON.stringify(row)).join('\n');
+    if (args[0] === 'create') tickets.push([1, 'open', args.at(-1)]);
+    else if (args[0] === 'comment') comments.push(args.at(-1));
+    else assert.fail('Unexpected write');
+  };
+  const pages = Array.from({ length: 31 }, (_, i) => '/page-' + i + '/');
+  notify('2027-01-02', pages, 'offline', offline);
+  assert.match(tickets[0][2], /page-30/);
+  notify('2027-01-03', ['/another/'], 'offline', offline);
+  notify('2027-01-03', ['/another/'], 'offline', offline);
+  tickets[0][1] = 'closed';
+  tickets[0][3] = '2027-01-03T08:30:00Z';
+  notify('2027-01-03', ['/another/'], 'offline', offline);
+  assert.equal(tickets.length, 1);
+  assert.equal(comments.length, 1);
+  assert.match(comments[0], /another/);
 });
