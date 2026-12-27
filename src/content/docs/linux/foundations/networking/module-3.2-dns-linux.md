@@ -122,7 +122,7 @@ options timeout:2 attempts:2
 
 ### The Second Server Is Not a Load Balancer
 
-glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other. It goes to the second server only when the first one does not give a usable reply. If the first server is silent and `timeout` has its default value, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green. The search list in the next part multiplies the delay, because the library waits again for every name. In our test, one lookup that tried four names took 20 seconds.
+glibc, the C library of Ubuntu, Debian and Fedora, asks the servers one after the other, unless `options rotate` tells it to take turns. It goes to the second server only when the first one does not give a usable reply. If the first server is silent and `timeout` has its default value, every lookup waits five seconds, and then it works. Users report "slow", not "broken", and a check that only asks "does the name resolve?" stays green. The search list in the next part multiplies the delay, because the library waits again for every name. In our test, one lookup that tried four names took 20 seconds.
 
 A server that answers "this name does not exist" has given a usable reply. The second server is not asked. So two servers with different contents do not complete each other: the first one decides.
 
@@ -252,14 +252,14 @@ These parts carry the evidence:
 | What `dig` shows | Meaning | What a program reports |
 |---|---|---|
 | `NOERROR` with an answer | The record exists | It connects |
-| `NOERROR` with `ANSWER: 0` | The name exists, but not this record type | `No address associated with hostname` |
+| `NOERROR` with `ANSWER: 0` | The name exists, but not this record type | `No address associated with hostname`, if neither an `A` nor an `AAAA` record exists |
 | `NXDOMAIN` | The server says: this name does not exist | `Name or service not known` |
 | `SERVFAIL` | The server tried and could not find out | `Temporary failure in name resolution` |
 | `REFUSED` | The server does not want to answer you | `Temporary failure in name resolution` |
 | `connection refused` | The machine is there, but no DNS server listens | `Temporary failure in name resolution`, at once |
 | `timed out` | No answer at all | `Temporary failure in name resolution`, after 10 seconds with one server and the default options |
 
-The right column shows the usual texts of glibc. The difference between the second and the third is worth remembering. "Name or service not known" is a definite *no*: check the spelling, the search list, `/etc/nsswitch.conf` and the record. "Temporary failure" is *no usable answer*: check the servers and the way to them.
+The right column shows the usual texts of glibc. The difference between the last two texts is worth remembering. "Name or service not known" is a definite *no*: check the spelling, the search list, `/etc/nsswitch.conf` and the record. "Temporary failure" is *no usable answer*: check the servers and the way to them.
 
 To see how the public DNS finds a name, `dig +trace` starts at the root servers and follows each referral itself:
 
@@ -267,7 +267,7 @@ To see how the public DNS finds a name, `dig +trace` starts at the root servers 
 dig +trace example.com
 ```
 
-Your resolver is asked only for the list of root servers. All other questions skip it and its cache, so you see the published record. It needs direct access to DNS servers on the internet, which many company networks block. Then it fails, although your normal lookups work.
+The questions about the name itself go straight to the servers of each zone and skip your resolver and its cache, so you see the published record. Your resolver still helps in the background: it supplies the list of root servers and the addresses of the servers that `dig` meets on the way. `dig +trace` needs direct access to DNS servers on the internet, which many company networks block. Then it fails, although your normal lookups work.
 
 ### Worked Example: The Address That Did Not Move
 
@@ -377,7 +377,7 @@ spec:
 
 `dnsPolicy: None` goes further: it [removes all cluster settings](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy), and you must supply the servers and the search list yourself.
 
-> **Snapshot — as of 2026-12. Verify before you rely on it.** kubeadm in Kubernetes 1.35 [sets up CoreDNS with `cache 30`](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kubeadm/app/phases/addons/dns/manifests.go) and turns the cache off for successful and failed lookups in the cluster domain. So CoreDNS keeps an external record for at most 30 seconds. A restart of CoreDNS is no cure for an address that has been old for ten minutes.
+> **Snapshot — as of 2026-12. Verify before you rely on it.** kubeadm in Kubernetes 1.37 [sets up CoreDNS with `cache 30`](https://github.com/kubernetes/kubernetes/blob/release-1.37/cmd/kubeadm/app/phases/addons/dns/manifests.go) and turns the cache off for successful and failed lookups in the cluster domain. So CoreDNS keeps an external record for at most 30 seconds. A restart of CoreDNS is no cure for an address that has been old for ten minutes.
 
 ## Patterns & Anti-Patterns
 
@@ -452,7 +452,7 @@ Two more decisions come up again and again:
 ## Quiz
 
 <details>
-<summary>An administrator adds a new <code>nameserver</code> line at the top of <code>/etc/resolv.conf</code> and saves the file. <code>dig</code> uses the new server at once. The programs on the machine still get answers from the old one. The <code>hosts</code> line is <code>files resolve [!UNAVAIL=return] dns</code>. Why do the two differ, and where does the change belong?</summary>
+<summary>On an Ubuntu server, <code>/etc/resolv.conf</code> is the usual link to the file of <code>systemd-resolved</code>. An administrator adds a new <code>nameserver</code> line at the top and saves the file. <code>dig</code> uses the new server at once. The programs on the machine still get answers from the old one. The <code>hosts</code> line is <code>files resolve [!UNAVAIL=return] dns</code>. Why do the two differ, and where does the change belong?</summary>
 
 `dig` reads `/etc/resolv.conf`. The programs follow the `hosts` line, and there `resolve` comes before `dns`. It talks to `systemd-resolved` directly and does not read the file. The rule in brackets ends the search after any answer of the service, so `dns`, the only source that reads the file, is never reached while the service runs. The change belongs in the configuration that the service uses, for example netplan, and `resolvectl status` shows whether it arrived. An edit of the file would probably be lost anyway, because the service writes it again.
 </details>
@@ -1031,7 +1031,7 @@ The packages `dnsmasq-base` and `bind9-dnsutils` stay, if they were not installe
 - [Kubernetes: Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)
 - [Kubernetes: NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
 - [CoreDNS: the `cache` plugin](https://coredns.io/plugins/cache/)
-- Kubernetes 1.35 source: [kubeadm's CoreDNS configuration](https://github.com/kubernetes/kubernetes/blob/release-1.35/cmd/kubeadm/app/phases/addons/dns/manifests.go)
+- Kubernetes 1.37 source: [kubeadm's CoreDNS configuration](https://github.com/kubernetes/kubernetes/blob/release-1.37/cmd/kubeadm/app/phases/addons/dns/manifests.go)
 
 ## Next Module
 
