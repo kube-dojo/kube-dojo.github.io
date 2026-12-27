@@ -260,7 +260,7 @@ $ node2 ip neigh show
 | `INCOMPLETE` | A question was sent, and no answer has come yet. |
 | `FAILED` | Nobody answered. |
 
-A wrong entry is worse than a missing one. Suppose that a virtual IP moves from one load balancer to another. The new owner sends an unrequested announcement, called gratuitous ARP. A client that misses it keeps the old MAC address and sends its packets to the wrong machine. The route is right, the address is right, and only the MAC address is old. On Linux, this normally heals within a minute: the entry becomes `STALE`, the kernel [asks the old MAC address directly](https://man7.org/linux/man-pages/man7/arp.7.html), gets no answer, and then asks the whole link again. So if a wrong entry *stays*, look for a machine that still answers for the address.
+A wrong entry is worse than a missing one. Suppose that a virtual IP moves from one load balancer to another. The new owner sends an unrequested announcement, called gratuitous ARP. A client that misses it keeps the old MAC address and sends its packets to the wrong machine. The route is right, the address is right, and only the MAC address is old. If the kernel learned the entry itself and still uses it, this normally heals within a minute: the kernel [asks the old MAC address directly](https://man7.org/linux/man-pages/man7/arp.7.html), gets no answer, and then asks the whole link again. If a wrong entry *stays*, two causes are likely. The old machine still answers for the address, or somebody entered the MAC address by hand. `ip neigh show` marks such an entry as [`PERMANENT`](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html), and the kernel never checks it.
 
 Do not block ICMPv6 as a whole to "disable ping". Neighbor Discovery and the size messages of section 8 are ICMPv6, and [RFC 4890](https://www.rfc-editor.org/info/rfc4890) lists which types a firewall must let through.
 
@@ -313,7 +313,7 @@ nc: connect to 10.244.2.37 port 9999 (tcp) timed out: Operation now in progress
 | `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address, or a firewall rejects with this message | `ip route get` on each machine of the path |
 | `timed out` | Nothing | Something was lost, in either direction | Firewalls that drop, return route |
 
-A refusal is good news: something answered, and usually it is the target itself. But a firewall in the middle can send the same refusal, and the client cannot tell the difference. A capture on the target can: if the SYN never arrives there, somebody else refused. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
+A refusal is good news: something answered, and usually it is the target itself. But a firewall in the middle can send the same refusal, and the client cannot tell the difference. A capture on the target can: if the SYN never arrives there, somebody else refused. If it does arrive, `ss` on the target separates a missing listener from a rule that rejects. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
 
 During the wait, the client's socket is in the state `SYN-SENT`. You can see it only while the attempt is running, so run the attempt in the background:
 
@@ -596,7 +596,7 @@ Find the most similar connection that works, and list the differences: same clie
 
 ### Pattern: Write Down What Each Result Proves
 
-"Refused after 1 ms, and the target sent the RST: the path works, and nobody listens on port 8080" helps the next person. "Connection problem" does not. In a handover to a cloud or network team, name the addresses, the port, the device, the time, and the missing packet.
+"Refused after 1 ms. The capture on the target shows our SYN and its RST, and `ss` shows no listener on port 8080" helps the next person. "Connection problem" does not. In a handover to a cloud or network team, name the addresses, the port, the device, the time, and the missing packet.
 
 ### Anti-Pattern: Flushing Tables as a First Reflex
 
@@ -655,7 +655,7 @@ The first node compares 24 bits, sees that `192.168.11.30` is in another network
 <details>
 <summary>A virtual IP moves from load balancer A to load balancer B. Most clients in the same network continue to work. Three clients time out, but only when they connect to this address, and after ten minutes they still do. Their routes are identical to the others. Which evidence decides, and what do you repair?</summary>
 
-Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, it missed the announcement of the move. That alone would not last ten minutes: a Linux client soon checks an old entry with the machine that it names. So A still answers for the address, although it no longer serves it, and `ip address` on A should show it. Remove the address from A. The clients then recover by themselves within a minute, or at once if you delete this one entry (`ip neigh del <address> dev <device>`). To delete the entry first is no reliable repair: A and B both answer the new question, and the first answer wins. A flush of the whole table would also hide how many entries were wrong.
+Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, read the state of the entry too. A client that only missed the announcement would have recovered long before ten minutes are over, so something keeps the entry wrong. `PERMANENT` means that somebody entered it by hand on this client, and A has nothing to do with it: delete this one entry (`ip neigh del <address> dev <device>`) and the configuration that creates it. If the state changes, for example between `REACHABLE` and `DELAY`, and the MAC address of A stays, then A probably still answers for the address. Prove it before you touch A: `ip address` on A shows the address, or a capture on the client shows an ARP reply from A. Then remove the address from A, and the clients recover by themselves. To delete the entry first is no reliable repair in this case, because A and B both answer the new question, and the first answer wins. A flush of the whole table would only hide how many entries were wrong.
 </details>
 
 <details>
@@ -673,7 +673,7 @@ HTTP/3 uses QUIC, and QUIC uses UDP port 443. A firewall that allows only TCP 44
 <details>
 <summary>In a Pod with <code>ndots:5</code>, an application calls <code>payments.partner.example</code> hundreds of times per second. The cluster DNS is overloaded, and most of its answers say that the name does not exist. What happens, and which repairs would you compare?</summary>
 
-The name has two dots, fewer than five. The resolver library therefore tries the search domains first: three names that do not exist, each asked for IPv4 and usually also for IPv6. Only then comes the real name. So a small number of useful questions causes many useless ones. A dot at the end of the name in the application's configuration removes them, but some programs and TLS setups do not accept it. A lower `ndots` in the Pod's `dnsConfig` works for the whole Pod. Here `2` is enough, because the name has two dots, and `db.other-namespace` with its one dot still goes through the search list first. The price is paid by internal names with two or more dots, such as `db.other-namespace.svc`: they now fail once as complete names before they work. A cache or reused connections reduce the number of lookups at all. The last one is often the best, because it also removes handshakes.
+The name has two dots, fewer than five. The resolver library therefore tries the search domains first: three names that do not exist, each asked for IPv4 and usually also for IPv6. Only then comes the real name. So a small number of useful questions causes many useless ones. A dot at the end of the name in the application's configuration removes them, but some programs and TLS setups do not accept it. A lower `ndots` in the Pod's `dnsConfig` works for the whole Pod. Here `2` is enough, because the name has two dots, and `db.other-namespace` with its one dot still goes through the search list first. The price is paid by internal names with two or more dots, such as `db.other-namespace.svc`. With glibc, they now fail once as complete names before they work. With musl, the C library of Alpine images, they [stop working](https://wiki.musl-libc.org/functional-differences-from-glibc.html), because musl does not go back to the search list. So check which names the Pod uses before you lower the number. A cache or reused connections reduce the number of lookups at all. The last one is often the best, because it also removes handshakes.
 </details>
 
 <details>
@@ -1096,7 +1096,7 @@ IP 10.244.1.10.49308 > 10.244.2.37.8080: Flags [S], seq 642708945, win 64240, ..
 - `client` sees `dst=10.96.12.34 dport=80`, the first half of the entry.
 - `node1` chose `src=10.244.2.37 sport=8080`, the source of the second half.
 - `server` sees the real client. The second half says `dst=10.244.1.10`, so the reply goes to the client's own address: only the destination was rewritten. If `node1` also replaced the source (SNAT, or *masquerade*), you would see the address of `node1` there, and the server's logs would show the node instead of the client.
-- On the cable, `192.168.10.1` talks to `192.168.10.2` over UDP port 4789. The Pod addresses are inside. A firewall between the nodes sees only this outer packet. If it blocks the port, all traffic between the nodes' Pods stops, while the nodes still reach each other.
+- On the cable, `192.168.10.1` talks to `192.168.10.2` over UDP port 4789. The Pod addresses are inside. A firewall between the nodes that filters by address and port judges only this outer packet. If it blocks the port, all traffic between the nodes' Pods stops, while the nodes still reach each other.
 </details>
 
 **Check:** the entry must name the backend, and the capture must show the tunnel:

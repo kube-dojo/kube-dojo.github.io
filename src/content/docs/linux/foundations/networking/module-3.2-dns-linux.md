@@ -156,7 +156,7 @@ You have three ways to avoid the cost, and each has a price:
 | Change | Gain | Price |
 |---|---|---|
 | Write the final dot: `www.example.com.` | One name, no guessing | Some programs reject the dot, or pass it on to the certificate check or the HTTP host name. Test your program. |
-| Lower `ndots` for this workload | All external names with enough dots get cheaper | Internal names with that many dots now fail once before they work. |
+| Lower `ndots` for this workload | All external names with enough dots get cheaper | Internal names with that many dots now fail once before they work, and with musl they do not work at all (see below). |
 | Look up less often: reuse connections, use a cache near the client | Fewer questions of every kind | More state that can hold an old address. |
 
 > **Pause and predict:** The file of the Pod above gets a second `nameserver` with the same content, and later the first one falls silent. How long does a lookup of `api.prod` take now? How long does it take with the full name and a final dot?
@@ -251,7 +251,7 @@ These parts carry the evidence:
 
 | What `dig` shows | Meaning | What a program reports |
 |---|---|---|
-| `NOERROR` with an answer | The record exists | It connects |
+| `NOERROR` with an answer | The record exists | It gets an address and tries to connect, which can still fail |
 | `NOERROR` with `ANSWER: 0` | The name exists, but not this record type | `No address associated with hostname`, if neither an `A` nor an `AAAA` record exists |
 | `NXDOMAIN` | The server says: this name does not exist | `Name or service not known` |
 | `SERVFAIL` | The server tried and could not find out | `Temporary failure in name resolution` |
