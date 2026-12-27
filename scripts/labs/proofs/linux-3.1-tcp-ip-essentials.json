@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "0d37f417092a9ffef22034483c8d4e585af84663445f6c6effbc90339841d1c6",
+  "page_sha256": "84fc12f39550fc20360c2183fe8009fbf69807020115bfc3d6ca100d94260d9c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -28,7 +28,9 @@
         "client nc -vz -w 4 10.244.2.37 9999 > /dev/null 2>&1 & sleep 1; client ss -Htan state syn-sent | grep -F 10.244.2.37:9999",
         "client nc -vz -w 3 10.244.2.10 53 && client ss -Htan state time-wait 'dport = :53' | grep -F 10.244.2.10:53 && test -z \"$(server ss -Htan state time-wait 'sport = :53')\"",
         "client ping -c 1 -W 2 -M do -s 1422 10.244.2.37 && ! client ping -c 1 -W 2 -M do -s 1423 10.244.2.37 && client ip route get 10.244.2.37 | grep 'mtu 1450'",
-        "client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000"
+        "client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000",
+        "test \"$(client sysctl -n net.ipv4.tcp_syn_retries net.ipv4.tcp_syn_linear_timeouts | xargs)\" = '6 4'",
+        "node2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9998 reject with tcp reset\nserver timeout 3 tcpdump -nni eth0 tcp dst port 9998 > \"$LAB/mid.txt\" 2> /dev/null &\nsleep 1; client nc -vz -w 2 10.244.2.37 9998 2>&1 | tee \"$LAB/mid-nc.txt\"; wait\nnode2 nft delete rule ip filter forward handle \"$(node2 nft -a list chain ip filter forward | awk '/dport 9998/ { print $NF }')\"\necho captured:; cat \"$LAB/mid.txt\"; grep 'Connection refused' \"$LAB/mid-nc.txt\" && ! grep -F 'Flags [S]' \"$LAB/mid.txt\""
       ]
     },
     {

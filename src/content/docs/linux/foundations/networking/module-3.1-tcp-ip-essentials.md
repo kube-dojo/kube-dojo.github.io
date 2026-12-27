@@ -66,7 +66,7 @@ flowchart LR
     P2 --- S
 ```
 
-The layout copies a small Kubernetes cluster. `client` and `server` stand for Pods on two different nodes. `node1` and `node2` forward packets for them, and a VXLAN tunnel carries that traffic across the cable between the nodes: it packs each packet into a UDP packet from node to node, so the cable never sees the Pod addresses. Each machine is a *network namespace*: a separate copy of the kernel's network state, with its own devices, routes, and sockets. [Module 3.3](../module-3.3-network-namespaces/) explains how that works. For now, `client`, `node1`, `node2`, and `server` are commands that run something on that machine:
+The layout copies a small Kubernetes cluster. `client` and `server` stand for Pods on two different nodes. `node1` and `node2` forward packets for them, and a VXLAN tunnel carries that traffic across the cable between the nodes: it packs each packet into a UDP packet from node to node. So the network between the nodes forwards by node addresses and needs no route for Pods. The tunnel packs, but it [does not encrypt](https://www.rfc-editor.org/rfc/rfc7348#section-7): a capture on the cable can still read the packet inside. Each machine is a *network namespace*: a separate copy of the kernel's network state, with its own devices, routes, and sockets. [Module 3.3](../module-3.3-network-namespaces/) explains how that works. For now, `client`, `node1`, `node2`, and `server` are commands that run something on that machine:
 
 ```bash
 client ip -br address
@@ -136,7 +136,7 @@ broadcast:     10.244.9.255
 usable range:  10.244.9.193 - 10.244.9.254
 ```
 
-In IPv4, the first address names the network and the last one is the broadcast address, so hosts use the addresses between them. IPv6 has no broadcast address.
+In IPv4, the first address names the network and the last one is the broadcast address, so hosts use the addresses between them. The two longest prefixes are exceptions: a [`/31`](https://www.rfc-editor.org/info/rfc3021) joins exactly two machines, which use both addresses, and a `/32` is one single address. IPv6 has no broadcast address.
 
 IPv6 is easier than it looks, because each hexadecimal digit is exactly 4 bits. In `fd00:10:244:2::37/64`, the prefix is the first 64 bits, which is the first four groups: `fd00:10:244:2::/64`. Addresses that start with `fd` are [private, like the well-known IPv4 ranges](https://www.rfc-editor.org/info/rfc4193) in [RFC 1918](https://www.rfc-editor.org/info/rfc1918).
 
@@ -169,7 +169,7 @@ A Service address is the unusual one. If you search all devices for it with `ip 
 
 ## 4. Routes: The Most Specific Match Wins
 
-A route table maps prefixes to next hops. When several prefixes match, the kernel takes [the longest one](https://man7.org/linux/man-pages/man8/ip-route.8.html): a `/32` beats a `/24`, a `/24` beats a `/16`, and `default` (`0.0.0.0/0`) matches everything and wins only when nothing else does. A metric decides only between routes with the same prefix. It never makes a broad route beat a specific one.
+A route table maps prefixes to next hops. When several prefixes match, the kernel takes [the longest one](https://www.rfc-editor.org/rfc/rfc4632#section-5.1): a `/32` beats a `/24`, a `/24` beats a `/16`, and `default` (`0.0.0.0/0`) matches everything and wins only when nothing else does. A metric decides only between routes with the same prefix. It never makes a broad route beat a specific one.
 
 ```bash
 node1 ip route show
@@ -260,7 +260,7 @@ $ node2 ip neigh show
 | `INCOMPLETE` | A question was sent, and no answer has come yet. |
 | `FAILED` | Nobody answered. |
 
-A wrong entry is worse than a missing one. Suppose that a virtual IP moves from one load balancer to another. The new owner sends an unrequested announcement, called gratuitous ARP. A client that misses it keeps the old MAC address and sends its packets to the wrong machine. The route is right, the address is right, and only the MAC address is old.
+A wrong entry is worse than a missing one. Suppose that a virtual IP moves from one load balancer to another. The new owner sends an unrequested announcement, called gratuitous ARP. A client that misses it keeps the old MAC address and sends its packets to the wrong machine. The route is right, the address is right, and only the MAC address is old. If the kernel learned the entry itself and still uses it, this normally heals within a minute: the kernel [asks the old MAC address directly](https://man7.org/linux/man-pages/man7/arp.7.html), gets no answer, and then asks the whole link again. If a wrong entry *stays*, two causes are likely. The old machine still answers for the address, or the entry is a static one, which `ip neigh show` marks as [`PERMANENT`](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html) and the kernel never checks. Both can be true at the same time.
 
 Do not block ICMPv6 as a whole to "disable ping". Neighbor Discovery and the size messages of section 8 are ICMPv6, and [RFC 4890](https://www.rfc-editor.org/info/rfc4890) lists which types a firewall must let through.
 
@@ -308,12 +308,12 @@ nc: connect to 10.244.2.37 port 9999 (tcp) timed out: Operation now in progress
 | What `nc` reports | What came back | What it proves | Where to look next |
 |---|---|---|---|
 | `succeeded` | SYN-ACK | Both directions work, and something accepts connections on this port | The application |
-| `Connection refused` | RST, or an ICMP "port unreachable" | A machine or a firewall answered: the way there and back works | Listener, port number, rules that reject |
+| `Connection refused` | RST, or an ICMP "port unreachable" | The target or a firewall on the way answered. Up to there, both directions work | Listener, port number, rules that reject |
 | `No route to host` | ICMP "host unreachable" | The last router could not find the target on its link, or a firewall rejects with this message | Neighbor table of the last router, stopped host |
-| `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address | `ip route get` on each machine of the path |
+| `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address, or a firewall rejects with this message | `ip route get` on each machine of the path |
 | `timed out` | Nothing | Something was lost, in either direction | Firewalls that drop, return route |
 
-A refusal is good news: the path works. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
+A refusal is good news: something answered, and usually it is the target itself. But a firewall in the middle can send the same refusal, and the client cannot tell the difference. A capture on the target can: if the SYN never arrives there, somebody else refused. If it does arrive, the target itself refused, and there you check two things: `ss` shows whether a program listens, and the firewall rules of the target show whether one of them rejects. One does not exclude the other. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
 
 During the wait, the client's socket is in the state `SYN-SENT`. You can see it only while the attempt is running, so run the attempt in the background:
 
@@ -329,7 +329,7 @@ Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
 0      1        10.244.1.10:47418  10.244.2.37:9999
 ```
 
-Without `-w`, the kernel repeats the SYN [six times and gives up after about 131 seconds](https://docs.kernel.org/networking/ip-sysctl.html). Applications usually have their own, shorter limit.
+Without `-w`, the kernel of Ubuntu 24.04 repeats the SYN ten times and [gives up after about 131 seconds](https://docs.kernel.org/networking/ip-sysctl.html). The first five repeats come one second apart, and then the pauses double. Do not read the number of repeats from `tcp_syn_retries`, which is 6: since Linux 6.5, the four extra repeats of `tcp_syn_linear_timeouts` come on top. Applications usually have their own, shorter limit.
 
 > **Pause and predict:** A program opens a connection with a limit of 10 seconds, and fails after 0.002 seconds. Can the cause be a firewall that silently drops packets?
 
@@ -547,7 +547,7 @@ From 10.244.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1450)
     cache expires 598sec mtu 1450
 ```
 
-1422 + 28 = 1450 fits exactly. One byte more does not. `node1` sent the ICMP message, and `client` learned the limit: its route answer now shows `mtu 1450` for this destination. It [forgets this after a while](https://docs.kernel.org/networking/ip-sysctl.html), here after 600 seconds. If you repeat the second ping before that, your own kernel already refuses it with `message too long`. Now imagine a firewall that drops all ICMP "for security". The sender never hears that its packets are too big, and repeats them forever. [RFC 2923](https://www.rfc-editor.org/info/rfc2923) calls this a *black hole*. The symptom is specific, and you can recognize it:
+1422 + 28 = 1450 fits exactly. One byte more does not. `node1` sent the ICMP message, and `client` learned the limit: its route answer now shows `mtu 1450` for this destination. It [forgets this after a while](https://docs.kernel.org/networking/ip-sysctl.html), here after 600 seconds. If you repeat the second ping before that, your own kernel already refuses it with `message too long`. Now imagine a firewall that drops all ICMP "for security". The sender never hears that its packets are too big. It repeats them in vain until it gives up, by default [after 15 minutes or more](https://docs.kernel.org/networking/ip-sysctl.html). [RFC 2923](https://www.rfc-editor.org/info/rfc2923) calls this a *black hole*. The symptom is specific, and you can recognize it:
 
 - The connection opens, because the handshake packets are small.
 - Small requests and answers work.
@@ -596,7 +596,7 @@ Find the most similar connection that works, and list the differences: same clie
 
 ### Pattern: Write Down What Each Result Proves
 
-"Refused after 1 ms, so the path works and nobody listens" helps the next person. "Connection problem" does not. In a handover to a cloud or network team, name the addresses, the port, the device, the time, and the missing packet.
+"Refused after 1 ms. The capture on the target shows our SYN and its RST, and `ss` shows no listener on port 8080" helps the next person. "Connection problem" does not. In a handover to a cloud or network team, name the addresses, the port, the device, the time, and the missing packet.
 
 ### Anti-Pattern: Flushing Tables as a First Reflex
 
@@ -617,7 +617,7 @@ Work from the symptom to the first question. Each answer should cut the number o
 | Symptom at the client | First question | Command | If yes | If no |
 |---|---|---|---|---|
 | Name does not resolve | Does the DNS server know the full name? | `dig <full name>` | Compare search list and `ndots` | Record, or path to the DNS server |
-| Refused, at once | Does a process listen on the address and port that the packet really reaches? | `ss -tlnp` on the target | A rule rejects, or the Service points elsewhere | Start it, or bind it to the right address |
+| Refused, at once | Does a process listen on the address and port that the packet really reaches? | `ss -tlnp` on the target | A rule rejects, or the Service points elsewhere | Start it, or bind it to the right address. Then test again: a rule can reject as well |
 | Unreachable, after some seconds | Does the last router know the target's MAC address? | `ip neigh show` | Look for a route or rule that rejects | Target is down, or the address is wrong |
 | Timeout | Does the SYN reach the target? | `tcpdump` on the target | Follow the reply: `ip route get <client> from <target>` | Capture halfway, find the machine that drops it |
 | Connects, then no answer | Does the listener's `Recv-Q` grow? | `ss -tln` on the target | The program does not accept | The program accepted and is stuck: application logs |
@@ -653,9 +653,9 @@ The first node compares 24 bits, sees that `192.168.11.30` is in another network
 </details>
 
 <details>
-<summary>A virtual IP moves from load balancer A to load balancer B. Most clients in the same network continue to work. Three clients time out, but only when they connect to this address. Their routes are identical to the others. Which evidence decides, and what is the least invasive repair?</summary>
+<summary>A virtual IP moves from load balancer A to load balancer B. Most clients in the same network continue to work. Three clients time out, but only when they connect to this address, and after ten minutes they still do. Their routes are identical to the others. Which evidence decides, and what do you repair?</summary>
 
-Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, it missed the announcement of the move. The least invasive repair is to delete this one entry (`ip neigh del <address> dev <device>`), so that the client asks again. A flush of the whole table would hide how many entries were wrong. If it happens again, find out why the announcement does not reach these clients, for example a switch that filters it.
+Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, that explains the timeouts, but not why the entry is still wrong. An entry that the kernel learned, and that these clients keep using, would have recovered long before ten minutes are over. Two checks find what keeps it, and you need both, because both causes can exist together. First, does A still have the address? `ip address` on A shows it. If it does, remove the address there. Second, which state does the entry have on the client? `PERMANENT` is a static entry: remove the configuration that creates it, and delete this one entry (`ip neigh del <address> dev <device>`). Keep this order. As long as A and B both answer, a deleted entry can come back with the MAC address of A. A flush of the whole table would only hide how many entries were wrong.
 </details>
 
 <details>
@@ -673,7 +673,7 @@ HTTP/3 uses QUIC, and QUIC uses UDP port 443. A firewall that allows only TCP 44
 <details>
 <summary>In a Pod with <code>ndots:5</code>, an application calls <code>payments.partner.example</code> hundreds of times per second. The cluster DNS is overloaded, and most of its answers say that the name does not exist. What happens, and which repairs would you compare?</summary>
 
-The name has two dots, fewer than five. The resolver library therefore tries the search domains first: three names that do not exist, each asked for IPv4 and usually also for IPv6. Only then comes the real name. So a small number of useful questions causes many useless ones. A dot at the end of the name in the application's configuration removes them, but some programs and TLS setups do not accept it. A lower `ndots` in the Pod's `dnsConfig` works for the whole Pod, but short names with a dot, such as `db.other-namespace`, then go to the DNS server as complete names first. A cache or reused connections reduce the number of lookups at all. The last one is often the best, because it also removes handshakes.
+The name has two dots, fewer than five. The resolver library therefore tries the search domains first: three names that do not exist, each asked for IPv4 and usually also for IPv6. Only then comes the real name. So a small number of useful questions causes many useless ones. A dot at the end of the name in the application's configuration removes them, but some programs and TLS setups do not accept it. A lower `ndots` in the Pod's `dnsConfig` works for the whole Pod. Here `2` is enough, because the name has two dots, and `db.other-namespace` with its one dot still goes through the search list first. The price is paid by shortened internal names that have two or more dots and still need a search domain, such as `db.other-namespace.svc`. With glibc, such a name now fails once as it is before it works. With musl, the C library of Alpine images, it [stops working](https://wiki.musl-libc.org/functional-differences-from-glibc.html), because musl does not go back to the search list. The full name `db.other-namespace.svc.cluster.local` works at the first attempt with both. So check which names the Pod uses before you lower the number. A cache or reused connections reduce the number of lookups at all. The last one is often the best, because it also removes handshakes.
 </details>
 
 <details>
@@ -1096,7 +1096,7 @@ IP 10.244.1.10.49308 > 10.244.2.37.8080: Flags [S], seq 642708945, win 64240, ..
 - `client` sees `dst=10.96.12.34 dport=80`, the first half of the entry.
 - `node1` chose `src=10.244.2.37 sport=8080`, the source of the second half.
 - `server` sees the real client. The second half says `dst=10.244.1.10`, so the reply goes to the client's own address: only the destination was rewritten. If `node1` also replaced the source (SNAT, or *masquerade*), you would see the address of `node1` there, and the server's logs would show the node instead of the client.
-- On the cable, `192.168.10.1` talks to `192.168.10.2` over UDP port 4789. The Pod addresses are inside. A firewall between the nodes sees only this outer packet. If it blocks the port, all traffic between the nodes' Pods stops, while the nodes still reach each other.
+- On the cable, `192.168.10.1` talks to `192.168.10.2` over UDP port 4789. The Pod addresses are inside. A firewall between the nodes that filters by address and port judges only this outer packet. If it blocks the port, all traffic between the nodes' Pods stops, while the nodes still reach each other.
 </details>
 
 **Check:** the entry must name the backend, and the capture must show the tunnel:
@@ -1362,14 +1362,14 @@ The installed packages stay on the machine, and so do the kernel modules that th
 
 - [RFC 1122: Requirements for Internet Hosts, Communication Layers](https://www.rfc-editor.org/info/rfc1122)
 - [RFC 9293: Transmission Control Protocol](https://www.rfc-editor.org/info/rfc9293)
-- [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/info/rfc1918), [RFC 4632: Classless Inter-domain Routing](https://www.rfc-editor.org/info/rfc4632), [RFC 4193: Unique Local IPv6 Unicast Addresses](https://www.rfc-editor.org/info/rfc4193), and [RFC 8200: IPv6](https://www.rfc-editor.org/info/rfc8200)
+- [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/info/rfc1918), [RFC 4632: Classless Inter-domain Routing](https://www.rfc-editor.org/info/rfc4632), [RFC 3021: 31-Bit Prefixes on Point-to-Point Links](https://www.rfc-editor.org/info/rfc3021), [RFC 4193: Unique Local IPv6 Unicast Addresses](https://www.rfc-editor.org/info/rfc4193), and [RFC 8200: IPv6](https://www.rfc-editor.org/info/rfc8200)
 - [RFC 826: Address Resolution Protocol](https://www.rfc-editor.org/info/rfc826) and [RFC 4861: Neighbor Discovery for IPv6](https://www.rfc-editor.org/info/rfc4861)
 - [RFC 4890: Filtering ICMPv6 Messages in Firewalls](https://www.rfc-editor.org/info/rfc4890)
 - [RFC 1191: Path MTU Discovery](https://www.rfc-editor.org/info/rfc1191), [RFC 8201: Path MTU Discovery for IPv6](https://www.rfc-editor.org/info/rfc8201), and [RFC 2923: TCP Problems with Path MTU Discovery](https://www.rfc-editor.org/info/rfc2923)
 - [RFC 7348: VXLAN](https://www.rfc-editor.org/info/rfc7348)
 - [RFC 9000: QUIC](https://www.rfc-editor.org/info/rfc9000)
 - [`ip-route(8)`](https://man7.org/linux/man-pages/man8/ip-route.8.html), [`ip-rule(8)`](https://man7.org/linux/man-pages/man8/ip-rule.8.html), [`ip-neighbour(8)`](https://man7.org/linux/man-pages/man8/ip-neighbour.8.html), and [`ip-netns(8)`](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
-- [`ss(8)`](https://man7.org/linux/man-pages/man8/ss.8.html), [`tcp(7)`](https://man7.org/linux/man-pages/man7/tcp.7.html), [`udp(7)`](https://man7.org/linux/man-pages/man7/udp.7.html), and [`listen(2)`](https://man7.org/linux/man-pages/man2/listen.2.html)
+- [`arp(7)`](https://man7.org/linux/man-pages/man7/arp.7.html), [`ss(8)`](https://man7.org/linux/man-pages/man8/ss.8.html), [`tcp(7)`](https://man7.org/linux/man-pages/man7/tcp.7.html), [`udp(7)`](https://man7.org/linux/man-pages/man7/udp.7.html), and [`listen(2)`](https://man7.org/linux/man-pages/man2/listen.2.html)
 - [`resolv.conf(5)`](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
 - [Kernel documentation: IP sysctl](https://docs.kernel.org/networking/ip-sysctl.html) and [conntrack sysctl](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
 - Linux source: [queue lengths in socket diagnostics](https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_diag.c), [length of `TIME-WAIT`](https://github.com/torvalds/linux/blob/master/include/net/tcp.h), and [removal of the IPv4 route cache](https://github.com/torvalds/linux/commit/89aef8921bfbac22f00e04f8450f6e447db13e42)
