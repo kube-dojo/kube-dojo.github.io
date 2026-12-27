@@ -256,7 +256,7 @@ These parts carry the evidence:
 | `NXDOMAIN` | The server says: this name does not exist | `Name or service not known` |
 | `SERVFAIL` | The server tried and could not find out | `Temporary failure in name resolution` |
 | `REFUSED` | The server does not want to answer you | `Temporary failure in name resolution` |
-| `connection refused` | The machine is there, but no DNS server listens | `Temporary failure in name resolution`, at once |
+| `connection refused` | Something answered with a refusal: no DNS server listens on this address, or a firewall rejects the question | `Temporary failure in name resolution`, at once |
 | `timed out` | No answer at all | `Temporary failure in name resolution`, after 10 seconds with one server and the default options |
 
 The right column shows the usual texts of glibc. The difference between the last two texts is worth remembering. "Name or service not known" is a definite *no*: check the spelling, the search list, `/etc/nsswitch.conf` and the record. "Temporary failure" is *no usable answer*: check the servers and the way to them.

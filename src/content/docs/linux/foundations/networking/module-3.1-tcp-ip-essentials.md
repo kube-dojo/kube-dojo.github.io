@@ -310,7 +310,7 @@ nc: connect to 10.244.2.37 port 9999 (tcp) timed out: Operation now in progress
 | `succeeded` | SYN-ACK | Both directions work, and something accepts connections on this port | The application |
 | `Connection refused` | RST, or an ICMP "port unreachable" | The target or a firewall on the way answered. Up to there, both directions work | Listener, port number, rules that reject |
 | `No route to host` | ICMP "host unreachable" | The last router could not find the target on its link, or a firewall rejects with this message | Neighbor table of the last router, stopped host |
-| `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address | `ip route get` on each machine of the path |
+| `Network is unreachable` | ICMP "network unreachable", or an error of your own kernel | A machine has no route for this address, or a firewall rejects with this message | `ip route get` on each machine of the path |
 | `timed out` | Nothing | Something was lost, in either direction | Firewalls that drop, return route |
 
 A refusal is good news: something answered, and usually it is the target itself. But a firewall in the middle can send the same refusal, and the client cannot tell the difference. A capture on the target can: if the SYN never arrives there, somebody else refused. A timeout is the least informative result, because silence has many causes. In this network, `node2` has a firewall rule that drops packets to port 9999.
