@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "c4037ea405c04546c43c05d7859ab197bf933170d1cb71fbc644ecc2450629c8",
+  "page_sha256": "491b771c4e299e4c17d9b0141d3676f3d7f5bbccd1e141b9498c9f17c0e716b8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -126,7 +126,7 @@
       "heading": "Task 3: The Capability That Does Nothing",
       "line": 868,
       "lang": "bash",
-      "sha256": "324b44b05cc3ebf2192f264b0af59d6b87114248a5e200e57ad042f41e59600e",
+      "sha256": "bbd0c1ec8bf5dc4e4b1f3bc61c79e8b9196718e2c5038fab89756d6e96539b81",
       "statements": 1,
       "run": "required",
       "expect_output": [

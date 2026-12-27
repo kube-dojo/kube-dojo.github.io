@@ -162,9 +162,11 @@ esac
 | Delete a file that exists only in the upper layer | Removes it. The space is free |
 | Delete a directory from a lower layer and create it again | Creates an **opaque** directory. It hides everything that the lower one contains |
 | Rename a file from a lower layer | Copies it up under the new name, and leaves a whiteout at the old one |
-| Rename a directory from a lower layer | Refuses by default, see below |
+| Rename a directory from a lower layer | Depends on the option `redirect_dir`, see below |
 
-The last row surprises programs. By default, [`rename()` of such a directory fails](https://docs.kernel.org/filesystems/overlayfs.html#renaming-directories) with the error `EXDEV`, `Invalid cross-device link`, as if the target were on another disk. `mv` knows this error and copies the whole tree instead. A program that calls `rename()` itself and does not expect the error fails in the container, although it works on the host.
+The last row surprises programs. By default, [`rename()` of such a directory fails](https://docs.kernel.org/filesystems/overlayfs.html#renaming-directories) with the error `EXDEV`, `Invalid cross-device link`, as if the target were on another disk. `mv` knows this error and copies the whole tree instead. A program that calls `rename()` itself and does not expect the error fails in the container, although it works on an ordinary disk.
+
+A host can also have the option `redirect_dir` switched on. Then the rename works, and OverlayFS stores only a mark that points to the old place. `cat /sys/module/overlay/parameters/redirect_dir` prints `Y` or `N` for your machine. So the same image can work on one host and fail on the next. A program that must run everywhere has to handle the error.
 
 > **Pause and predict:** A container deletes a 2 GB directory that came with its image. What happens to the free space on the host? Would it be different if the container had created the directory itself?
 
@@ -451,7 +453,7 @@ The image layers exist once on the host. So the need is about 500 MB, or somewha
 <details>
 <summary>An application works on a developer's machine. In a container it stops at the start with <code>Invalid cross-device link</code>, when it renames its directory <code>plugins</code> to <code>plugins.old</code>. Both names are in the same directory. What happens, and what are two repairs?</summary>
 
-`plugins` came with the image, so it is in a lower layer. OverlayFS does not rename such a directory by default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. The application can handle the error like `mv` does, and copy the directory and delete the old one. Or the directory above them is on a volume, where there is no overlay. Permissions are not the problem, so `chmod` or more privileges would not help.
+`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. The application can handle the error like `mv` does, and copy the directory and delete the old one. Or the directory above them is on a volume, where there is no overlay. Permissions are not the problem, so `chmod` or more privileges would not help.
 </details>
 
 <details>
@@ -526,7 +528,7 @@ EOF
 }
 ```
 
-**Goal:** Before you run the script, write down what `upper` will contain after it, one entry per line, in the file `prediction`. Use the form `<type> <path>`, with `f` for a file, `d` for a directory, and `c` for a whiteout, for example `f some/file.txt`. Then mount `merged` so that the layer `app` lies above `base`, run the script inside `merged`, and compare.
+**Goal:** Before you run the script, write down what `upper` will contain after it, one entry per line, in the file `prediction`. Use the form `<type> <path>`, with `f` for a file, `d` for a directory, and `c` for a whiteout, for example `f some/file.txt`. Then mount `merged` so that the layer `app` lies above `base`, run the script inside `merged`, and compare. Add the options `redirect_dir=off,metacopy=off` to the mount. They are the defaults of the kernel, and with them the result does not depend on the settings of your machine.
 
 <details>
 <summary>Hint</summary>
@@ -548,7 +550,7 @@ f config/c.conf
 d logs
 c os.txt
 EOF
-  mountpoint -q merged || sudo mount -t overlay overlay -o "lowerdir=$PWD/app:$PWD/base,upperdir=$PWD/upper,workdir=$PWD/work" merged
+  mountpoint -q merged || sudo mount -t overlay overlay -o "lowerdir=$PWD/app:$PWD/base,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged
   (cd merged && sh ../changes.sh)
 }
 ```
@@ -578,13 +580,13 @@ The mark is the extended attribute `trusted.overlay.opaque` with the value `y`. 
 
 ### Task 2: What Does One Byte Cost?
 
-The setup creates three files of 64 MiB in a lower layer and mounts them:
+The setup creates three files of 64 MiB in a lower layer and mounts them, with the same two options as before:
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && mkdir price && cd price && {
   mkdir lower upper work merged
   for f in one two three; do dd if=/dev/urandom of="lower/$f" bs=1M count=64 status=none; done
-  sudo mount -t overlay overlay -o "lowerdir=$PWD/lower,upperdir=$PWD/upper,workdir=$PWD/work" merged
+  sudo mount -t overlay overlay -o "lowerdir=$PWD/lower,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged
   ls -lh merged
 }
 ```

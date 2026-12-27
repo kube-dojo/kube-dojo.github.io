@@ -848,7 +848,7 @@ A Pod runs as an ordinary user and has `add: ["NET_BIND_SERVICE"]`. The program 
 <details>
 <summary>Hint</summary>
 
-`sudo setpriv --reuid <uid> --regid <gid> --clear-groups` starts a command as another user. `--bounding-set -all,+net_bind_service` sets the bounding set. For the second start you need the set that an ordinary program keeps. A capability can be ambient only if it is also inheritable: `--inh-caps` and `--ambient-caps` take the same form of list.
+`sudo setpriv --reuid <uid> --regid <gid> --clear-groups` starts a command as another user. `--bounding-set -all,+net_bind_service` sets the bounding set. For the second start you need the set that an ordinary program keeps. A capability can be ambient only if it is also inheritable: `--inh-caps` and `--ambient-caps` take the same names.
 </details>
 
 <details>
@@ -866,7 +866,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
-  ambient=(--inh-caps -all,+net_bind_service --ambient-caps -all,+net_bind_service)
+  ambient=(--inh-caps +net_bind_service --ambient-caps +net_bind_service)
   "${as_user[@]}" "${ambient[@]}" python3 bind.py 81 | tee after
   "${as_user[@]}" "${ambient[@]}" grep Cap /proc/self/status
 }

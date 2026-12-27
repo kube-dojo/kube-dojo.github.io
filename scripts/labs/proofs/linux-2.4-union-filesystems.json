@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
-  "page_sha256": "cdccbf8bd31a91f2d6f44324215136893d5f526a00f6077c564e4009d92aff09",
+  "page_sha256": "aacea42a17f74a016e877cd417626f606bc04fc9243077cf998d3d5a9ebdc079",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 496,
+      "line": 498,
       "lang": "bash",
       "sha256": "6bf01984555d0707f4c8d789a34da5061c343f6e43c7a3e7bd31ce64f2b4a90b",
       "statements": 4,
@@ -20,13 +20,14 @@
         "test \"$PWD\" = \"$LAB\"",
         "docker version --format '{{.Server.Version}}' && docker info --format '{{.Driver}}' && uname -r",
         "{ docker ps -aq; docker volume ls -q; } > \"$__lp_out/docker.before\"",
-        "page=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md\"\npython3 - \"$page\" > \"$__lp_out/lesson.sh\" <<'PY'\nimport sys\nout = []\ninside = False\nfor n, line in enumerate(open(sys.argv[1]), 1):\n    if line.startswith(\"## Hands-On\"):\n        break\n    if line.startswith(\"```bash\"):\n        inside = True\n        out.append(f\"echo; echo '##### page line {n}'\\n\")\n    elif line.startswith(\"```\"):\n        inside = False\n    elif inside:\n        out.append(line)\nprint(\"\".join(out))\nPY\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/lesson.sh\" 2>&1"
+        "page=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md\"\npython3 - \"$page\" > \"$__lp_out/lesson.sh\" <<'PY'\nimport sys\nout = []\ninside = False\nfor n, line in enumerate(open(sys.argv[1]), 1):\n    if line.startswith(\"## Hands-On\"):\n        break\n    if line.startswith(\"```bash\"):\n        inside = True\n        out.append(f\"echo; echo '##### page line {n}'\\n\")\n    elif line.startswith(\"```\"):\n        inside = False\n    elif inside:\n        out.append(line)\nprint(\"\".join(out))\nPY\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/lesson.sh\" 2>&1",
+        "grep . /sys/module/overlay/parameters/{redirect_dir,metacopy}; grep OVERLAY_FS \"/boot/config-$(uname -r)\"; grep -rs overlay /etc/modprobe.d /usr/lib/modprobe.d /etc/containers/storage.conf /usr/share/containers/storage.conf; true"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 514,
+      "line": 516,
       "lang": "bash",
       "sha256": "c7f5f1797e652b927d53929d2b3bffcf551f79971e38995597cc05c4090111e9",
       "statements": 1,
@@ -38,9 +39,9 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 541,
+      "line": 543,
       "lang": "bash",
-      "sha256": "939bd1492cb6ce23c97965c30cb8cf090ed20f4499022fdfe68f7c3de2924401",
+      "sha256": "0b88d7e1b8a76fa6999517e8a9ae33f65fab3d8dfb7b59de48284959fafa231b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -55,7 +56,7 @@
     {
       "n": 4,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 562,
+      "line": 564,
       "lang": "bash",
       "sha256": "afc952103c722d5d4d6ad75bce761b66623a9861e7ffce8e3c4bb18c8ab167f3",
       "statements": 1,
@@ -70,7 +71,7 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 570,
+      "line": 572,
       "lang": "bash",
       "sha256": "27921d3af02715f9882637d61a7edcaeb3d5092a6489b617b75ee328007a4634",
       "statements": 1,
@@ -88,9 +89,9 @@
     {
       "n": 6,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 584,
+      "line": 586,
       "lang": "bash",
-      "sha256": "b7c3648776651bb5937c64061fc0845d98556438fca420af10f0791c67344b5f",
+      "sha256": "9cf4672fb8cf70b04427248828395c9fdc10147d968a58a9b34cfbf06bb1a8a4",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -100,7 +101,7 @@
     {
       "n": 7,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 604,
+      "line": 606,
       "lang": "bash",
       "sha256": "7cee81ddf3b779e48d043a2d91ba1d0a3f175d221913ae5a0709142aae270eb2",
       "statements": 1,
@@ -113,7 +114,7 @@
     {
       "n": 8,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 621,
+      "line": 623,
       "lang": "bash",
       "sha256": "3af40c460a47ce5327e839a53816ce48c5c3d9d81a2336c257309f60c9a10191",
       "statements": 1,
@@ -125,7 +126,7 @@
     {
       "n": 9,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 634,
+      "line": 636,
       "lang": "bash",
       "sha256": "316e91349ead9f38ede5034a8fc08a5bf9ec62afd5f9de738ecfaa20758334d3",
       "statements": 1,
@@ -138,7 +139,7 @@
     {
       "n": 10,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 688,
+      "line": 690,
       "lang": "bash",
       "sha256": "bc795b56106733d43292f2b52d0e4cc2e5301b387d145e84474aba48a8024035",
       "statements": 2,
@@ -151,7 +152,7 @@
     {
       "n": 11,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 701,
+      "line": 703,
       "lang": "bash",
       "sha256": "84a164de72ed876c484658935b92918475e3cbba7c2c6e5bd7a51b35ec2df0c3",
       "statements": 1,
@@ -166,7 +167,7 @@
     {
       "n": 12,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 721,
+      "line": 723,
       "lang": "bash",
       "sha256": "103129b40bb3deb5f71b2578b566aa372026eb49ce15a28da1f7697b88ddbb2b",
       "statements": 1,
@@ -175,7 +176,7 @@
     {
       "n": 13,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 745,
+      "line": 747,
       "lang": "bash",
       "sha256": "36476422ebaac364aedc921917efb290591279c05c3e1413915b29e59abc5cfa",
       "statements": 1,
@@ -187,7 +188,7 @@
     {
       "n": 14,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 749,
+      "line": 751,
       "lang": "bash",
       "sha256": "2893e2483e9d1d2110cfce428e08b61e811b145d51a63a2d158a604fa7b0392b",
       "statements": 1,
@@ -205,7 +206,7 @@
     {
       "n": 15,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 768,
+      "line": 770,
       "lang": "bash",
       "sha256": "5978dd26a87d96f2fe80cd071f46a39742573196c639ee99acd411d1ed74c214",
       "statements": 1,
@@ -221,7 +222,7 @@
     {
       "n": 16,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 802,
+      "line": 804,
       "lang": "bash",
       "sha256": "0e7a601f0630d19c12451f1e30003baf1f886c06f77de25a6c4f458ba3e1667f",
       "statements": 1,
@@ -236,7 +237,7 @@
     {
       "n": 17,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 821,
+      "line": 823,
       "lang": "bash",
       "sha256": "c1bb5931e14cabd20de10c0a390192a123cd727f0b87d0b041d0c530bca083a2",
       "statements": 1,
@@ -248,7 +249,7 @@
     {
       "n": 18,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 844,
+      "line": 846,
       "lang": "bash",
       "sha256": "63193ad59bb1ab71c37fbb5114fe33f139bc6dd587efeaef153a560f759219b8",
       "statements": 1,
@@ -263,7 +264,7 @@
     {
       "n": 19,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 848,
+      "line": 850,
       "lang": "bash",
       "sha256": "6ceebe3efc9c5b6e1926e9a8595a91042a41dd07fd399e4f3f1bd946f97a3068",
       "statements": 1,
@@ -278,7 +279,7 @@
     {
       "n": 20,
       "heading": "Task 5: Three Requests",
-      "line": 863,
+      "line": 865,
       "lang": "text",
       "sha256": "896ecd11c63e0d704a62bd31708487b173335fbc7e0caf236371f4331dc92697",
       "run": "skip",
@@ -287,7 +288,7 @@
     {
       "n": 21,
       "heading": "Clean Up",
-      "line": 907,
+      "line": 909,
       "lang": "bash",
       "sha256": "0bfb63ebbacd10ba6c738e02db2761bacb96c07fdcb90a58390f072a583aa5df",
       "statements": 2,
@@ -300,7 +301,7 @@
     {
       "n": 22,
       "heading": "Clean Up",
-      "line": 930,
+      "line": 932,
       "lang": "bash",
       "sha256": "538a68f3dc15ff0354381a1b14b4dfaa6211e0521699a4d9549bd240c77f02cd",
       "statements": 1,
