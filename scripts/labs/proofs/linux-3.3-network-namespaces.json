@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
-  "page_sha256": "48014826394178102da32e39f8a9b816b6bcd6a675557abc0b999b6261d5aebc",
+  "page_sha256": "9e56bb21d9fdb42a3fe74d45050825d10b39bcfd17e1b471526d93ab6be96f25",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -177,6 +177,7 @@
       "verify": [
         "sudo iptables -t nat -L POSTROUTING -nv | awk '/kd-netns-lab/ && $1 > 0 { found = 1 } END { exit !found }'",
         "# Lesson: forwarding, the NAT rule and the reply route.\n. /var/tmp/kd-proof/lib; o=$(lesson 'grep 10.244.50.0/24'); echo \"$o\"; has \"$o\" 'net.ipv4.ip_forward = 1' && has \"$o\" MASQUERADE && has \"$o\" 'dev kd-br0'",
+        "# Quiz: the host sees the translation, the namespace does not.\nsudo apt-get install -y conntrack >/dev/null 2>&1; host=$(ip -4 route get 1.1.1.1 | grep -oP 'src \\K\\S+'); sudo ip netns exec kd-blue ping -c 1 -W 1 1.1.1.1; h=$(sudo conntrack -L -s 10.244.50.2 2>&1); n=$(sudo ip netns exec kd-blue conntrack -L 2>&1); echo \"host: $h\"; echo \"namespace: $n\"; grep \"src=10.244.50.2 dst=1.1.1.1 .*src=1.1.1.1 dst=$host \" <<< \"$h\" && ! grep \"$host\" <<< \"$n\"",
         "# A second run adds no second rule.\n. \"$__lp_out/b11s4.sh\"; test \"$(sudo iptables -t nat -S POSTROUTING | grep -c -- '--comment kd-netns-lab ')\" = 1"
       ]
     },

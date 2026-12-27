@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "582a51e18cdf0cfefe262f743242f4fd14cdeda9bea5c3bfdb9ce1a7401cc415",
+  "page_sha256": "9e0e564178b34b89effecf841c05b323fab9d7123d8527641d8fb4fd5404e971",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -322,8 +322,8 @@
       "heading": "Part 4: Build a Service by hand",
       "line": 847,
       "lang": "bash",
-      "sha256": "ba300d60f7ce2dcb6ee50874443066899fd695a15c8447272060a3deff34efb9",
-      "statements": 8,
+      "sha256": "4d4c6ca08ef88e045bb2d6deeece06b3dd667318c9777d8e3946af14d3005112",
+      "statements": 10,
       "run": "required",
       "preconditions": [
         "node iptables-save | grep -- '^-A' | sort > /var/tmp/kd-proof/built.rules"
@@ -340,14 +340,14 @@
       ],
       "verify": [
         "# Lesson: the way of a NodePort, and the last rule of KUBE-SERVICES.\ndocker exec kd-nf-control-plane iptables-save -t nat | grep -E 'KUBE-(SERVICES|NODEPORTS|EXT|MARK|POSTROUTING)'; docker exec kd-nf-control-plane iptables -t nat -S KUBE-SERVICES | tail -n 1 | grep 'dst-type LOCAL -j KUBE-NODEPORTS'",
-        "# externalTrafficPolicy: Local uses a KUBE-SVL chain.\nkubectl --context kind-kd-nf patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Local\"}}' && sleep 3; docker exec kd-nf-control-plane iptables-save -t nat | grep default/web | grep -E 'KUBE-(EXT|SVL)'; x=$?; kubectl --context kind-kd-nf patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Cluster\"}}'; test $x = 0",
+        "# externalTrafficPolicy: Local uses a KUBE-SVL chain.\ncluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Local\"}}' && sleep 3; docker exec kd-nf-control-plane iptables-save -t nat | grep default/web | grep -E 'KUBE-(EXT|SVL)'; x=$?; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Cluster\"}}'; test $x = 0",
         "# Quiz 5: the check for the mode, on a node in iptables mode.\ndocker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables' | tee /dev/stderr | grep -x iptables"
       ]
     },
     {
       "n": 22,
       "heading": "Part 4: Build a Service by hand",
-      "line": 862,
+      "line": 864,
       "lang": "text",
       "sha256": "f62acb41d278b7a2731562afd6830894f3546e6b0ef4d87c62d8ec231249b32c",
       "run": "skip",
@@ -356,10 +356,10 @@
     {
       "n": 23,
       "heading": "Part 4: Build a Service by hand",
-      "line": 878,
+      "line": 880,
       "lang": "bash",
-      "sha256": "3751bf247352a0423efc3aafdec61753e573c1084c236ad929d9ae112f3563ce",
-      "statements": 5,
+      "sha256": "c5f775d10b612584f4f0b39a21feaa4abdf989d04c436975fd7145333d2ec672",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "has no endpoints",
@@ -369,7 +369,7 @@
     {
       "n": 24,
       "heading": "Part 4: Build a Service by hand",
-      "line": 886,
+      "line": 887,
       "lang": "text",
       "sha256": "a89270f06cbdd4d67ba1e804b8af9c299bd3f87063a4730c687d7e930c2acc4e",
       "run": "skip",
@@ -378,7 +378,7 @@
     {
       "n": 25,
       "heading": "Part 5: Find four faults",
-      "line": 898,
+      "line": 901,
       "lang": "bash",
       "sha256": "7a94e3916567b89dd836eecd40969daf42dc65237d785284c0157453a520028a",
       "statements": 5,
@@ -391,7 +391,7 @@
     {
       "n": 26,
       "heading": "Part 5: Find four faults",
-      "line": 972,
+      "line": 975,
       "lang": "bash",
       "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
       "statements": 2,
@@ -410,16 +410,20 @@
     {
       "n": 27,
       "heading": "Part 6: Clean up",
-      "line": 1006,
+      "line": 1009,
       "lang": "bash",
-      "sha256": "bd8857c4d1bb5af1835e23f20e09a94d0768ef348339b534670d388bf3160243",
+      "sha256": "4f4e613e75cf8b1c3fb1fc701d2c2eb3fbef44e2f6b426a2fa1e538d8dc63680",
       "statements": 2,
       "run": "required",
+      "preconditions": [
+        "test -n \"$(docker ps -q --filter name=kd-nf-control-plane)\""
+      ],
       "expect_output": [
         "no lab namespaces"
       ],
       "verify": [
         "test ! -e /var/tmp/kd-nf-lab && ! pgrep -f 'http.server 8080'",
+        "# The cluster is gone, and the default kubeconfig never knew it.\ntest -z \"$(docker ps -aq --filter name=kd-nf)\" && ! grep -s kd-nf ~/.kube/config",
         "for i in 1 2; do . \"$__lp_out/b27s$i.sh\" || exit 1; done",
         "# Interrupted half-way: one namespace is gone, its server too, and the directory is still there.\nmkdir /var/tmp/kd-nf-lab && sudo ip netns add kd-web2 && for i in 1 2; do . \"$__lp_out/b27s$i.sh\" || exit 1; done; test ! -e /run/netns/kd-web2 && test ! -e /var/tmp/kd-nf-lab",
         "# Without the directory of the lab, the clean-up leaves a namespace of somebody else alone.\nsudo ip netns add kd-web2; . \"$__lp_out/b27s1.sh\"; ip netns list | grep kd-web2; x=$?; sudo ip netns delete kd-web2; test $x = 0"

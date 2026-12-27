@@ -645,9 +645,9 @@ Containers in one pod share a network namespace and should share `localhost`. If
 </details>
 
 <details>
-<summary>Your lab namespace pings <code>1.1.1.1</code> successfully from the host shell but fails from inside the namespace. Forwarding is enabled and NAT rules exist on the host. Where do you look for a namespace-local mistake first?</summary>
+<summary>A pod reaches the internet through the <code>MASQUERADE</code> rule of its host. Inside the pod's namespace, <code>conntrack -L</code> and <code>iptables -t nat -S</code> show no translation. A colleague evaluates this as a leak: "The packets leave with the private address." Is the conclusion right, and which view settles it?</summary>
 
-Inside the namespace, verify `ip route get 1.1.1.1`, default route presence, `eth0` up, and ARP to the gateway. Host success does not prove namespace routing or neighbor state is correct. Only after namespace egress is proven should you compare host conntrack counters for translated flows.
+No, it does not follow. Each namespace has its own NAT rules and its own table of connections. The pod's namespace never translates anything, so its view is correct and says nothing about the host. Look where the rule lives: in the host namespace, `sudo conntrack -L -s POD_IP` shows the pod's address in the first half of the entry, and the host's address as the destination of the expected reply in the second half. If the second half still names the pod, the packets really leave untranslated.
 
 </details>
 

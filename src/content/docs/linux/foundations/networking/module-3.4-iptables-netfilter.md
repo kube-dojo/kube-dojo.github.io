@@ -841,18 +841,20 @@ Now all ten requests succeed. kube-proxy solves it in each endpoint's chain: if 
 
 #### Optional: compare it with a real node
 
-This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster with kube-proxy in iptables mode. A `kind` node is a container, so the rules are not on your VM but in the container `kd-nf-control-plane`:
+This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster with kube-proxy in iptables mode. A `kind` node is a container, so the rules are not on your VM but in the container `kd-nf-control-plane`. The access data goes into the lab's directory, and your own kubeconfig stays as it is:
 
 ```bash
-kind create cluster --name kd-nf --wait 120s --config - <<'EOF'
+kind get clusters 2>/dev/null | grep -qx kd-nf || touch "$LAB/cluster"
+kind create cluster --name kd-nf --kubeconfig "$LAB/kubeconfig" --wait 120s --config - <<'EOF'
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 networking:
   kubeProxyMode: iptables
 EOF
-kubectl --context kind-kd-nf create deployment web --replicas=3 --image=registry.k8s.io/e2e-test-images/agnhost:2.53 -- /agnhost netexec --http-port=8080
-kubectl --context kind-kd-nf rollout status deployment/web --timeout=120s
-kubectl --context kind-kd-nf expose deployment web --type=NodePort --port=80 --target-port=8080
+cluster() { kubectl --kubeconfig "$LAB/kubeconfig" "$@"; }
+cluster create deployment web --replicas=3 --image=registry.k8s.io/e2e-test-images/agnhost:2.53 -- /agnhost netexec --http-port=8080
+cluster rollout status deployment/web --timeout=120s
+cluster expose deployment web --type=NodePort --port=80 --target-port=8080
 sleep 3
 docker exec kd-nf-control-plane curl -s http://localhost:10249/proxyMode; echo
 docker exec kd-nf-control-plane iptables-save -t nat | grep default/web
@@ -875,17 +877,18 @@ iptables
 The output here is shortened, and your names and addresses differ. `iptables-save` sorts the chains by name, not by the way of the packet. Find your own chains in it: which line is `MY-SERVICES`, which ones are `MY-SVC`, and where is the hairpin rule? Then take the endpoints away:
 
 ```bash
-kubectl --context kind-kd-nf scale deployment/web --replicas=0
-kubectl --context kind-kd-nf wait --for=delete pod -l app=web --timeout=120s
+cluster scale deployment/web --replicas=0
+cluster wait --for=delete pod -l app=web --timeout=120s
 sleep 3
 docker exec kd-nf-control-plane iptables-save -t filter | grep default/web
-kind delete cluster --name kd-nf
 ```
 
 ```text
 -A KUBE-EXTERNAL-SERVICES -p tcp -m comment --comment "default/web has no endpoints" -m addrtype --dst-type LOCAL -m tcp --dport 32422 -j REJECT --reject-with icmp-port-unreachable
 -A KUBE-SERVICES -d 10.96.94.12/32 -p tcp -m comment --comment "default/web has no endpoints" -m tcp --dport 80 -j REJECT --reject-with icmp-port-unreachable
 ```
+
+The first rule covers the NodePort, the second one the ClusterIP. Leave the cluster alone from here on; the clean-up deletes it.
 
 ### Part 5: Find four faults
 
@@ -1000,7 +1003,7 @@ Which probes fail, and what do their paths have in common? Which probes with a s
 
 ### Part 6: Clean up
 
-This block works in a new terminal too, and you can run it twice. Without the lab's directory it removes nothing:
+This block works in a new terminal too, and you can run it twice. Without the lab's directory it removes nothing, and it deletes the `kind` cluster only if the lab has created it:
 
 ```bash
 if [ -d /var/tmp/kd-nf-lab ]; then
@@ -1010,6 +1013,9 @@ if [ -d /var/tmp/kd-nf-lab ]; then
       sudo ip netns delete "$ns"
     fi
   done
+  if [ -e /var/tmp/kd-nf-lab/cluster ]; then
+    kind delete cluster --name kd-nf --kubeconfig /var/tmp/kd-nf-lab/kubeconfig
+  fi
   sudo rm -rf /var/tmp/kd-nf-lab
 fi
 ip netns list | grep -E 'kd-(client|node|web1|web2)' || echo "no lab namespaces"
