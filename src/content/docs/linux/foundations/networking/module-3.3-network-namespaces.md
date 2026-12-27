@@ -586,6 +586,12 @@ If the same symptom occurred across nodes, you would still begin with namespace 
 
 When you communicate findings to application teams, translate namespace evidence into impact language without hiding the Linux layer. Instead of "network broken," say "pod `eth0` is down in the sandbox namespace, so traffic never leaves the pod stack despite Ready status." That sentence ties Kubernetes health signals to kernel facts and sets up Module 3.4 to explain whether the host dropped packets after they left the pod.
 
+## Did You Know
+
+- [`ip -n NAME`](https://man7.org/linux/man-pages/man8/ip.8.html) is short for `ip netns exec NAME ip`. This page uses the long form, because it works with every command and not only with `ip`.
+- Both ends of a veth pair can be created in their final place: `ip link add eth0 netns kd-a type veth peer name a0 netns kd-b`. The host never sees them, so no name on the host can collide. The [next module](../module-3.4-iptables-netfilter/) builds its network this way.
+- A named namespace can have its own DNS settings. If `/etc/netns/NAME/resolv.conf` exists, [`ip netns exec` shows it to the command as `/etc/resolv.conf`](https://man7.org/linux/man-pages/man8/ip-netns.8.html). Without it, the command uses the host's file, and a resolver on the host's `127.0.0.53` does not answer inside the namespace.
+
 ## Common Mistakes
 
 | Mistake | Symptom | Better practice |

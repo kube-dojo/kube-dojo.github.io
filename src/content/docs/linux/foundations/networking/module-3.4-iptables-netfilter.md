@@ -114,10 +114,27 @@ show_path fetch web1 http://10.244.2.6:8080/
 <summary>Check your prediction</summary>
 
 ```text
-@@PATH
+hello from node
+[7:449] -A PREROUTING -p tcp -m tcp --dport 8080
+[7:449] -A INPUT -p tcp -m tcp --dport 8080
+[0:0] -A FORWARD -p tcp -m tcp --dport 8080
+[0:0] -A OUTPUT -p tcp -m tcp --dport 8080
+[0:0] -A POSTROUTING -p tcp -m tcp --dport 8080
+hello from web1
+[0:0] -A PREROUTING -p tcp -m tcp --dport 8080
+[0:0] -A INPUT -p tcp -m tcp --dport 8080
+[0:0] -A FORWARD -p tcp -m tcp --dport 8080
+[7:450] -A OUTPUT -p tcp -m tcp --dport 8080
+[7:450] -A POSTROUTING -p tcp -m tcp --dport 8080
+hello from web2
+[6:398] -A PREROUTING -p tcp -m tcp --dport 8080
+[0:0] -A INPUT -p tcp -m tcp --dport 8080
+[6:398] -A FORWARD -p tcp -m tcp --dport 8080
+[0:0] -A OUTPUT -p tcp -m tcp --dport 8080
+[6:398] -A POSTROUTING -p tcp -m tcp --dport 8080
 ```
 
-The first number in the brackets counts packets, the second one bytes.
+The first number in the brackets counts packets, the second one bytes. Yours may differ a little.
 
 - **For the host itself:** PREROUTING, INPUT.
 - **From the host itself:** OUTPUT, POSTROUTING.
@@ -164,7 +181,7 @@ The kernel reads a chain from the top. If a rule does not match, it tries the ne
 | `DNAT`, `REDIRECT` | the destination is rewritten | no |
 | `SNAT`, `MASQUERADE` | the source is rewritten | no |
 | name of your own chain | the kernel continues there, and comes back at its end | yes, after the return |
-| `RETURN` | back to the chain that called this one | yes, in the calling chain |
+| `RETURN` | back to the chain that called this one; in a built-in chain, the policy decides | yes, in the calling chain |
 
 If no rule decides, the **policy** of the built-in chain does: `ACCEPT` or `DROP`, set with `-P`. `REJECT` cannot be a policy.
 
@@ -190,7 +207,11 @@ node iptables -D INPUT 1
 ```
 
 ```text
-@@REJECT
+Connection to 192.0.2.1 8080 port [tcp/http-alt] succeeded!
+nc: connect to 192.0.2.1 port 8080 (tcp) timed out: Operation now in progress
+nc: connect to 192.0.2.1 port 8080 (tcp) failed: Connection refused
+nc: connect to 192.0.2.1 port 8080 (tcp) failed: No route to host
+nc: connect to 192.0.2.1 port 8081 (tcp) failed: Connection refused
 ```
 
 | Message | It can mean |
@@ -270,7 +291,15 @@ node iptables -S INPUT
 ```
 
 ```text
-@@APPLY
+3c3
+< :INPUT ACCEPT [0:0]
+---
+> :INPUT DROP [0:0]
+Applying new iptables rules from '/var/tmp/kd-nf-lab/new.rules'... done.
+Can you establish NEW connections to the machine? (y/N)
+Timeout! Something happened (or did not). Better play it safe...
+Reverting to old iptables rules... done.
+-P INPUT ACCEPT
 ```
 
 **3. Know who owns the chain.** Docker, kube-proxy, network plugins, and `ufw` create their own chains and write them again when they like. A change by hand in such a chain disappears, or breaks the tool. Change the Service, the policy, or the configuration of the tool instead. Give your own rules your own chain or a comment, so that others can recognize them:
@@ -279,11 +308,11 @@ node iptables -S INPUT
 -A INPUT -p tcp --dport 9100 -m comment --comment "metrics, owner: ops" -j ACCEPT
 ```
 
-**4. Think about the next boot.** Rules live in the kernel and are gone after a restart. On Ubuntu, `ufw` or the package `iptables-persistent` loads them again. Do not save *all* rules of a Docker or Kubernetes host with `iptables-save`: the file would also restore old generated rules, with addresses that no longer exist.
+**4. Think about the next boot.** Rules live in the kernel and are gone after a restart. On Ubuntu, `ufw` or the package `iptables-persistent` loads them again. Do not save *all* rules of a Docker or Kubernetes host with `iptables-save`: the file would also restore old generated rules, with addresses that no longer exist. `netfilter-persistent save` does exactly that.
 
 Two more traps wait on real machines:
 
-- **Two backends.** On current distributions, `iptables` is usually [`iptables-nft`](https://man7.org/linux/man-pages/man8/xtables-nft.8.html): the old syntax, stored as nftables rules. `iptables-legacy` uses the older kernel interface. Each shows only its own rules, but the kernel applies both. `iptables -V` tells you which one you have.
+- **Two backends.** On current distributions, `iptables` is usually [`iptables-nft`](https://man7.org/linux/man-pages/man8/xtables-nft.8.html): the old syntax, stored as nftables rules. `iptables-legacy` uses the older kernel interface. Each shows only its own rules, but the kernel applies both. `iptables -V` tells you which one you have, and `iptables-nft` prints a warning if legacy tables exist as well.
 - **Two address families.** `iptables` handles IPv4 only. IPv6 has its own rules, and its own command, `ip6tables`. A port that you closed with `iptables` can still be open over IPv6.
 
 These commands only read. You can run them on the VM itself:
@@ -299,12 +328,12 @@ sudo ip6tables -S
 
 ## Kubernetes: a Service Is a Set of NAT Rules
 
-A Kubernetes Service has an address, the ClusterIP, which no interface carries. On each node, **kube-proxy** watches the Services and their endpoints. In its iptables mode it writes rules that [replace the ClusterIP with the address of one pod](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-iptables). It uses three levels of chains:
+A Kubernetes Service has an address, the ClusterIP, which no interface carries. On each node, **kube-proxy** watches the Services and their endpoints. In its iptables mode it writes rules that change the destination [from the ClusterIP to the address of one pod](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-iptables). It uses three levels of chains:
 
 ```mermaid
 flowchart TD
     Start["Connection to 10.96.0.100:80<br/>(PREROUTING or OUTPUT, table nat)"]
-    KubeSvc["KUBE-SERVICES<br/>one rule per Service: which one is it?"]
+    KubeSvc["KUBE-SERVICES<br/>one rule per Service port: which one is it?"]
     KubeLb["KUBE-SVC-...<br/>one rule per endpoint: which pod?"]
     SepA["KUBE-SEP-...<br/>DNAT to 10.244.1.5:8080"]
     SepB["KUBE-SEP-...<br/>DNAT to 10.244.2.6:8080"]
@@ -361,7 +390,7 @@ On a production host, take two snapshots instead of resetting counters with `-Z`
 | A `DROP` counter grows | here is the fault | it may be the usual noise from the internet; check with one request of your own |
 | No counter moves at all | the packet was lost on the network | wrong node, wrong address family, or another backend, such as `iptables-legacy`, nftables, or eBPF |
 
-Sometimes PREROUTING counts a packet, and neither INPUT nor FORWARD does. Then the routing decision itself threw it away, and no rule will show you why. Check three settings: `net.ipv4.ip_forward`, the route to the destination, and [`rp_filter`](https://docs.kernel.org/networking/ip-sysctl.html), which drops packets whose source address does not fit the interface they came in on.
+Sometimes PREROUTING counts a packet, and neither INPUT nor FORWARD does. Then the routing decision itself threw it away, and no rule will show you why. Check three settings: `net.ipv4.ip_forward`, the route to the destination, and [`rp_filter`](https://docs.kernel.org/networking/ip-sysctl.html), which drops packets whose source address does not fit the interface they came in on. For `rp_filter`, the kernel takes the higher value of `all` and the interface: `1` is strict, and Ubuntu's `2` only wants any route back to the source.
 
 ### Following a single packet
 
@@ -380,10 +409,14 @@ grep TRACE "$LAB/trace.txt"
 ```
 
 ```text
-@@TRACE
+ TRACE: 2 deebe2c2 raw:PREROUTING:rule:0x2:CONTINUE  -4 -t raw -A PREROUTING -s 192.0.2.10/32 -p tcp -m tcp --dport 8080 -j TRACE
+ TRACE: 2 deebe2c2 raw:PREROUTING:policy:ACCEPT
+ TRACE: 2 deebe2c2 mangle:PREROUTING:policy:ACCEPT
+ TRACE: 2 deebe2c2 mangle:INPUT:policy:ACCEPT
+ TRACE: 2 deebe2c2 filter:INPUT:rule:0x6:DROP  -4 -t filter -A INPUT -s 192.0.2.0/24 -p tcp -j DROP
 ```
 
-The last line names the rule that ended the journey. Now remove the trace rule and the two others:
+Read it from top to bottom: the packet passed `raw` and `mangle`, came to INPUT, and the last line names the rule that ended its journey. The rule for port 22 does not appear, because it did not match. `deebe2c2` identifies the packet, and `0x6` is an internal number, not the position in the chain. If the client tries a second time, the lines repeat. Now remove the trace rule and the two others:
 
 ```bash
 node iptables -t raw -D PREROUTING -s 192.0.2.10 -p tcp --dport 8080 -j TRACE
@@ -402,7 +435,7 @@ The iptables mode has a cost that grows with the cluster. [`KUBE-SERVICES` has o
 | Data plane | How it finds a Service | State in Kubernetes | Choose it when |
 |---|---|---|---|
 | kube-proxy, `iptables` | one rule after the other | the default on Linux; a later version will change this | the cluster works well and your tools expect it |
-| kube-proxy, `nftables` | lookup in a map | stable since 1.33, needs kernel 5.13 or later | you build a new cluster, or first packets and rule updates are slow |
+| kube-proxy, `nftables` | lookup in a map | [stable since 1.33](https://kubernetes.io/blog/2025/04/23/kubernetes-v1-33-release/), needs kernel 5.13 or later | you build a new cluster, or first packets and rule updates are slow |
 | kube-proxy, `ipvs` | hash table | deprecated since 1.35, off by default from 1.40, removed in 1.43 | never for new clusters; plan the way out |
 | eBPF, for example [Cilium](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) | lookup in an eBPF map | a network plugin replaces kube-proxy | you also want its policies and visibility, and the team learns its tools |
 
@@ -451,6 +484,12 @@ flowchart TD
 | A ClusterIP times out | the Service's rules on the *client's* node | FORWARD and the network plugin's policy |
 | A ClusterIP refuses at once | endpoints: `kubectl get endpointslice -l kubernetes.io/service-name=NAME` | the `REJECT` rule `has no endpoints` |
 | A NodePort answers on one node only | `externalTrafficPolicy: Local` | on which nodes the pods run |
+
+## Did You Know?
+
+- An idle TCP connection stays in the conntrack table for [five days by default](https://docs.kernel.org/networking/nf_conntrack-sysctl.html) (432000 seconds). Clients that vanish without closing their connections can therefore fill the table long after they are gone.
+- Docker [sets the policy of FORWARD to `DROP`](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-on-a-router) when it enables IP forwarding itself. A machine that routed for others, a VM host for example, can stop doing so after you install Docker.
+- kube-proxy asks for a probability of one third, and `iptables-save` prints `0.33333333349`. The kernel stores the value in [steps of 1/2147483648](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html), so you see the nearest step.
 
 ## Common Mistakes
 
@@ -580,7 +619,7 @@ for name in client node web1 web2; do
   sudo ip netns exec "kd-$name" python3 -m http.server 8080 --directory "$LAB/$name" > "$LAB/$name.log" 2>&1 &
 done
 for address in 192.0.2.10 192.0.2.1 10.244.1.5 10.244.2.6; do
-  node curl -sS --noproxy '*' --retry 20 --retry-delay 1 --retry-connrefused "http://$address:8080/"
+  node curl -s --noproxy '*' --retry 20 --retry-delay 1 --retry-connrefused "http://$address:8080/"
 done
 ```
 
@@ -661,10 +700,16 @@ node iptables -L FORWARD -nv
 ```
 
 ```text
-@@PUBLISH
+Chain PREROUTING (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+    2   120 DNAT       6    --  *      *       0.0.0.0/0            192.0.2.1            tcp dpt:80 to:10.244.1.5:8080
+Chain FORWARD (policy DROP 2 packets, 120 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+    0     0 ACCEPT     0    --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 ACCEPT     6    --  *      *       0.0.0.0/0            10.244.1.5           tcp dpt:80 ctstate NEW
 ```
 
-Which rule is wrong, and what must it say?
+The client tried twice, so you see two packets. (`6` in the column `prot` is TCP.) Which rule is wrong, and what must it say?
 
 <details>
 <summary>Solution</summary>
@@ -678,7 +723,7 @@ node conntrack -L -p tcp --orig-port-dst 80
 ```
 
 ```text
-@@CONNTRACK
+tcp      6 119 TIME_WAIT src=192.0.2.10 dst=192.0.2.1 sport=48118 dport=80 src=10.244.1.5 dst=192.0.2.10 sport=8080 dport=48118 [ASSURED] mark=0 use=1
 ```
 
 The entry in the conntrack table contains both views. The first pair of addresses is what the client sent. The second pair is the reply that the kernel expects, from the backend. With this entry it translates all later packets.
@@ -783,7 +828,7 @@ No answer says `hello from web1`. What is the source address of a packet from `k
 <details>
 <summary>Solution</summary>
 
-If the Service chooses `kd-web1` itself, the packet comes back to it with its own address as the source. A host does not accept a packet from outside that claims to come from itself, so the kernel drops it. This is called the *hairpin* case. The node must change the source for these connections:
+If the Service chooses `kd-web1` itself, the packet comes back to it with its own address as the source. A host does not accept a packet from outside that claims to come from itself, so the kernel drops it in the routing decision, before INPUT. This is called the *hairpin* case. The node must change the source for these connections:
 
 ```bash
 node iptables -t nat -A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE
@@ -814,10 +859,20 @@ docker exec kd-nf-control-plane iptables-save -t nat | grep default/web
 ```
 
 ```text
-@@KIND
+iptables
+...
+-A KUBE-NODEPORTS -p tcp -m comment --comment "default/web" -m tcp --dport 32422 -j KUBE-EXT-LOLE4ISW44XBNF3G
+-A KUBE-SEP-5ORQWIE3QG6L2KWO -s 10.244.0.5/32 -m comment --comment "default/web" -j KUBE-MARK-MASQ
+-A KUBE-SEP-5ORQWIE3QG6L2KWO -p tcp -m comment --comment "default/web" -m tcp -j DNAT --to-destination 10.244.0.5:8080
+...
+-A KUBE-SERVICES -d 10.96.94.12/32 -p tcp -m comment --comment "default/web cluster IP" -m tcp --dport 80 -j KUBE-SVC-LOLE4ISW44XBNF3G
+...
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.5:8080" -m statistic --mode random --probability 0.33333333349 -j KUBE-SEP-5ORQWIE3QG6L2KWO
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.6:8080" -m statistic --mode random --probability 0.50000000000 -j KUBE-SEP-GXIHJEETW6REKY4G
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.7:8080" -j KUBE-SEP-XDHX275YCRSJH7TB
 ```
 
-Find your own chains in this output: which line is `MY-SERVICES`, which ones are `MY-SVC`, and where is the hairpin rule? Then take the endpoints away:
+The output here is shortened, and your names and addresses differ. `iptables-save` sorts the chains by name, not by the way of the packet. Find your own chains in it: which line is `MY-SERVICES`, which ones are `MY-SVC`, and where is the hairpin rule? Then take the endpoints away:
 
 ```bash
 kubectl --context kind-kd-nf scale deployment/web --replicas=0
@@ -828,7 +883,8 @@ kind delete cluster --name kd-nf
 ```
 
 ```text
-@@NOENDPOINTS
+-A KUBE-EXTERNAL-SERVICES -p tcp -m comment --comment "default/web has no endpoints" -m addrtype --dst-type LOCAL -m tcp --dport 32422 -j REJECT --reject-with icmp-port-unreachable
+-A KUBE-SERVICES -d 10.96.94.12/32 -p tcp -m comment --comment "default/web has no endpoints" -m tcp --dport 80 -j REJECT --reject-with icmp-port-unreachable
 ```
 
 ### Part 5: Find four faults
@@ -899,7 +955,7 @@ sed -i 1d order
 n() { ip netns exec kd-node "$@"; }
 case $fault in
   a) n iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP ;;
-  b) n iptables -R FORWARD 2 -d 10.244.1.5 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT ;;
+  b) n iptables -R FORWARD 1 -m conntrack --ctstate RELATED -j ACCEPT ;;
   c) n iptables -t nat -R POSTROUTING 1 -s 10.224.0.0/16 -o uplink -j MASQUERADE ;;
   d) n sysctl -qw net.ipv4.ip_forward=0 ;;
 esac
@@ -917,7 +973,7 @@ sudo bash "$LAB/break-next"
 sudo bash "$LAB/check"
 ```
 
-For each fault, write down two things before you repair it: at which point of the path the packet stops, and which counter or setting proves it. Then repair it with one command, and run the check until all five lines are `ok`. Repeat the block above until no fault is left. Do not load the good rules again: finding the place is the exercise.
+For each fault, write down two things before you repair it: at which point of the path the packet stops, and which counter or setting proves it. Then repair it with one command, and run the check until all five lines are `ok`. Repeat the block above until no fault is left. Do not load the good rules again: finding the place is the exercise. Two of the four faults look the same in the check, so the check alone is not enough.
 
 <details>
 <summary>Hint 1: where to start</summary>
@@ -937,9 +993,9 @@ Which probes fail, and what do their paths have in common? Which probes with a s
 | Evidence | Fault | Repair |
 |---|---|---|
 | Only `client -> node, port 8080` fails. In INPUT, rule 2 is a `DROP`, and its counter grows with each request. | A broad `DROP` stands above the narrow `ACCEPT` | `node iptables -D INPUT 2` |
-| Only `client -> node, port 80` fails. The DNAT rule counts, and then the policy of FORWARD. | The FORWARD rule names the published port 80 instead of the backend's port | `node iptables -R FORWARD 2 -d 10.244.1.5 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT` |
+| Everything that goes *through* the node fails, and everything to and from the node works. In FORWARD, a rule for `NEW` counts, and so does the policy `DROP`. | The first packet passes, but its answer does not: rule 1 accepts only `RELATED` | `node iptables -R FORWARD 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` |
 | Only `web1 -> client` fails. FORWARD accepts the packet, but the first rule in POSTROUTING does not count. | The rule names `10.224.0.0/16` instead of `10.244.0.0/16`, so the packet leaves with its private source address | `node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE` |
-| Everything that goes *through* the node fails, and everything to and from the node works. FORWARD counts nothing, neither in a rule nor in its policy. | `net.ipv4.ip_forward` is `0`, so the routing decision throws the packet away | `node sysctl -w net.ipv4.ip_forward=1` |
+| The same probes fail, but FORWARD counts nothing, neither in a rule nor in its policy. | `net.ipv4.ip_forward` is `0`, so the routing decision throws the packet away | `node sysctl -w net.ipv4.ip_forward=1` |
 </details>
 
 ### Part 6: Clean up
