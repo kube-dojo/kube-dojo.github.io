@@ -63,7 +63,7 @@ The durable methodology this module teaches — observe usage, generate a recomm
 
 Rightsizing is not a one-time project. It is a continuous four-phase cycle that must be embedded in platform operations:
 
-1. **Observe** — Collect actual resource consumption data over a meaningful time window (minimum 7 days, ideally 30+ days to capture weekly and monthly cycles). CPU usage is measured in millicores consumed per second; memory usage is measured as the working set — the pages actively referenced by the container, not including inactive file cache. Observation answers the question: what does this workload actually use?
+1. **Observe** — Collect resource usage over at least a week. A month can reveal monthly peaks. Record CPU in millicores and check which memory measurement your data source supplies. On Linux, the [Kubernetes resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#memory) reports an estimate of the working set in bytes.
 
 2. **Recommend** — Apply a statistical model to the observed data to produce a suggested resource request. The model must account for the shape of the usage distribution: a workload that spikes to 2000m for five seconds once per hour needs a different recommendation than one that runs steadily at 200m. The recommendation is a starting point, not a command. Any tool that produces a number without explaining its methodology and confidence should be treated with scepticism.
 
@@ -119,7 +119,9 @@ payment-worker:
   Gap:       93m CPU (93%), 88Mi memory (69%)
 ```
 
-Note that `kubectl top` provides only an instantaneous snapshot. A single measurement tells you nothing about whether the workload spikes at particular times of day, during deployments, or under specific traffic patterns. Point-in-time data is useful for a quick sanity check but dangerous as the basis for a rightsizing decision. For that, you need historical data.
+`kubectl top` gives you a snapshot. Look at historical data before resizing a workload that might spike during a deployment or at a particular time of day.
+
+**Windows nodes on Kubernetes 1.38.** After a node upgrade, `kubectl top` can show higher memory usage even when traffic and workload stay the same. The [kubelet resource metrics](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/metrics/collectors/resource_metrics.go#L37-L38) now report committed memory on Windows, even though the metric names still say `working_set_bytes`. If committed-memory statistics are unavailable, the [kubelet omits the readings](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L210-L212). Check the node OS and the source of each series before comparing it with the Prometheus query below. Start a new baseline when the measurement changes and treat a missing sample as unknown.
 
 ### Using Prometheus Queries
 
@@ -767,7 +769,9 @@ Scenario: You are reviewing a VPA recommendation for a production API that handl
 <details>
 <summary>Answer</summary>
 
-No, you should not apply this recommendation directly. VPA's statistical model sees only the working set — the pages the JVM actively references — which may be well below the configured heap size. However, the JVM reserves the full 1.5Gi heap at startup and will use it during garbage collection cycles, object promotion, and peak allocation periods. Reducing the memory request to 400Mi would cause the container to be OOM-killed the moment the JVM attempts to grow its heap beyond that limit. A better approach is to rightsize based on the actual heap requirement plus JVM overhead (metaspace, code cache, thread stacks, native memory), setting the memory request to at least 2Gi (1.5Gi heap + 512Mi overhead) while using VPA only as a monitoring signal to detect if the heap itself could be reduced. This is a textbook case where application context overrides the statistical recommendation.
+No. First check what VPA measured. A Linux working set and a Windows committed-memory sample can tell different stories about the same workload. Neither tells you how large the heap will grow during a peak. [`-Xmx`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html) sets the maximum Java heap size. The JVM also uses memory outside the heap.
+
+Check the [request and limit](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) separately. A 400Mi request affects scheduling. It does not impose a 400Mi memory ceiling. A 400Mi limit could lead to an out-of-memory kill as the heap grows. Keep VPA in recommendation mode while you measure heap and native memory under peak load in staging, then choose a request with headroom and check the limit before rollout.
 </details>
 
 ### Question 7
