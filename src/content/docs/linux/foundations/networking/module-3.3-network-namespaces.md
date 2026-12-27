@@ -136,8 +136,6 @@ No. A process in namespace B does not see namespace A's listening socket. Port b
 | Host datapath | Bridge, routes, forwarding, and NAT outside the pod netns |
 | CNI `ADD` | Plugin call that creates connectivity for a sandbox path |
 
-Keep this table nearby while you work through the labs. It is the vocabulary bridge between kernel documentation and Kubernetes node observations. Update it with your own node-specific bridge names when you practice on a live cluster.
-
 ## Core: Inspecting and Managing Named Namespaces
 
 The `ip-netns(8)` interface gives administrators a readable workflow for named network namespaces. `ip netns add red` creates a namespace and a named handle backed by a bind mount under `/var/run/netns`. `ip netns list` shows handles known to the `iproute2` namespace directory. `ip netns exec red COMMAND` runs a command with the network namespace changed for that process. These commands are wrappers around kernel namespace concepts, but the wrapper is useful because it keeps lab work repeatable.
@@ -314,7 +312,7 @@ Neighbor discovery is the Layer 2 lookup that makes the route usable. For IPv4, 
 
 Host forwarding is separate from namespace routing. A namespace can have a default route to the bridge, and the host can receive the packet, but the host still needs forwarding enabled to route between interfaces. On Linux, IPv4 forwarding is controlled by `net.ipv4.ip_forward`, documented in the kernel IP sysctl guide. Kubernetes node setup normally handles this through distribution packages, kubelet, or plugin configuration, but manual labs make the dependency visible.
 
-NAT is another separate question, and conntrack views are namespace-local in important ways. Each namespace has its own NAT rules, which `iptables -t nat -S` prints, and its own table of tracked connections, which `conntrack -L` prints. In the host namespace you see the host's; to see those of a pod, enter its namespace. A pod may have no SNAT rule in its namespace while the host POSTROUTING chain masquerades egress from `10.244.0.0/16`. Symmetrically, a policy you add only inside a lab namespace will not fix host-level return-path drops.
+NAT is another separate question, and conntrack views are namespace-local in important ways. Each namespace has its own NAT rules, which `iptables -t nat -S` prints, and its own table of tracked connections, which `conntrack -L` prints (package `conntrack`). In the host namespace you see the host's; to see those of a pod, enter its namespace. A pod may have no SNAT rule in its namespace while the host POSTROUTING chain masquerades egress from `10.244.0.0/16`. Symmetrically, a policy you add only inside a lab namespace will not fix host-level return-path drops.
 
 Troubleshooting improves when you avoid mixing these layers. Ask first whether the namespace can reach its gateway. If not, inspect links, addresses, bridge membership, and neighbor state. Ask next whether the host forwards the packet. If not, inspect forwarding sysctls and firewall policy. Ask last whether replies can return. If not, inspect routes on the far side or the NAT policy on the host. This sequence keeps a single timeout from turning into a broad search across every networking component.
 
@@ -427,13 +425,7 @@ If you see `link-netnsid 3` instead of a name, the namespace has no name. `sudo 
 
 This prediction-first habit is the difference between debugging and browsing output. Before running a command, say what result would confirm your model and what result would reject it. If the namespace route says traffic should leave `eth0`, counters on `eth0` should increase. If the host-side veth is attached to `kd-br0`, bridge FDB entries should appear after traffic. If the bridge is the namespace default gateway, ARP for the gateway should resolve to the bridge MAC. If the far network has no route back, NAT or route propagation must explain return traffic.
 
-Good namespace troubleshooting is evidence-driven, but the evidence is useful only when you know which question each command answers. `ip -br link` is not a connectivity test; it is a link inventory. `ip -br addr` is not a routing test; it is an address inventory. `ip route get` is not proof that a destination replied; it is the kernel's planned forwarding decision. `ping` is only a later confirmation that several lower-level facts are already true.
-
-Counters help when output looks correct but traffic still fails. The `ip -s link` command can show whether packets are leaving one end of a veth pair and arriving on the other. If namespace transmit counters increase but host receive counters do not, the peer relationship or interface selection is wrong. If both counters increase but higher-layer connectivity fails, move upward to neighbor state, routing, bridge forwarding, firewall policy, or the return path.
-
 Packet captures are powerful, but they are easy to misuse. Capturing on every interface at once creates noise and can hide the missing step. A better approach is to predict the next interface that should see the packet, then capture there. For a bridge lab, start inside the namespace with `tcpdump`, then move to the host-side peer, then to the bridge, then to the external interface if routing is involved. The first quiet capture after a noisy one marks the broken transition.
-
-Be careful with names copied from examples. Real nodes may use `cni0`, `docker0`, `br0`, a cloud-provider interface name, or no bridge at all. The name is less important than ownership and function. Ask whether the device is inside the workload namespace or the host namespace, whether it is a peer, bridge port, bridge device, tunnel, or external interface, and whether its counters match the traffic you are generating. That classification survives across distributions and plugins.
 
 Finally, separate persistent desired state from observed Linux state. Kubernetes objects describe what the control plane wants. The `ip` and `bridge` commands show what the node kernel currently has. During an incident, those states can diverge because a plugin failed, cleanup was incomplete, or a node reboot restored only part of the configuration. You need both views, but do not let a valid Deployment, Pod, or Service manifest convince you that the node datapath is correct.
 
@@ -594,13 +586,6 @@ If the same symptom occurred across nodes, you would still begin with namespace 
 
 When you communicate findings to application teams, translate namespace evidence into impact language without hiding the Linux layer. Instead of "network broken," say "pod `eth0` is down in the sandbox namespace, so traffic never leaves the pod stack despite Ready status." That sentence ties Kubernetes health signals to kernel facts and sets up Module 3.4 to explain whether the host dropped packets after they left the pod.
 
-## Did You Know
-
-- A named network namespace created by `ip netns add` is kept alive through a bind mount under `/var/run/netns`, which is why it can outlive the shell that created it.
-- A physical network device can belong to only one network namespace at a time, while a veth pair provides two virtual ends that can be split across namespaces.
-- A newly created network namespace has its own loopback device, but loopback is administratively down until you bring it up.
-- Kubernetes pods share one network namespace across the containers in the pod, which is why containers in the same pod share an IP address and port space.
-
 ## Common Mistakes
 
 | Mistake | Symptom | Better practice |
@@ -616,9 +601,7 @@ When you communicate findings to application teams, translate namespace evidence
 
 ## Quiz
 
-Answer each scenario from the evidence you would collect first. Expand the answer only after you have written your own plan. These questions are deliberately scenario-based: they describe a partial observation, a failed automation step, or a mixed symptom, and you must choose the next inspection command or design rule. None of them ask you to recite definitions from memory.
-
-When you practice, write three bullets before opening each answer: the namespace you will enter first, the command that falsifies your leading hypothesis, and the command that confirms the fix. That habit mirrors how you should document node incidents in postmortems so the next engineer can reproduce your reasoning without repeating your dead ends.
+Before you open an answer, write down the namespace that you would enter first and the command that could prove you wrong.
 
 <details>
 <summary>Your CNI plugin failed mid-pod-setup; the host has a dangling <code>vethc1a2b3</code> half. How do you find which namespace holds the peer, if any?</summary>
@@ -911,7 +894,7 @@ This block works in a new terminal too, and you can run it twice. Without the la
 
 ```bash
 LAB=/var/tmp/kd-netns-lab
-if [ -s "$LAB/ip_forward" ]; then
+if [ -d "$LAB" ]; then
   for table in filter nat; do
     sudo iptables -t "$table" -S | grep -- '--comment kd-netns-lab ' | sed 's/^-A/-D/' |
       while read -r rule; do sudo iptables -t "$table" $rule < /dev/null; done
@@ -922,7 +905,7 @@ if [ -s "$LAB/ip_forward" ]; then
   for dev in veth-blue-host veth-green-host kd-br0; do
     sudo ip link delete "$dev" 2>/dev/null || true
   done
-  sudo sysctl -w net.ipv4.ip_forward="$(cat "$LAB/ip_forward")"
+  if [ -s "$LAB/ip_forward" ]; then sudo sysctl -w net.ipv4.ip_forward="$(cat "$LAB/ip_forward")"; fi
   sudo rm -rf /var/tmp/kd-netns-lab
 fi
 ip -br link | grep -E 'kd-br0|veth-(blue|green)' || echo "no lab devices"
@@ -949,8 +932,6 @@ Continue to [Module 3.4: iptables & netfilter](../module-3.4-iptables-netfilter/
 
 ## Sources
 
-The citations below are primary references for behavior described in this module. Prefer them over third-party summaries when a command flag or sysctl meaning is in dispute.
-
 - [network_namespaces(7), Linux man-pages](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
 - [ip-netns(8), Linux man-pages](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
 - [veth(4), Linux man-pages](https://man7.org/linux/man-pages/man4/veth.4.html)
@@ -965,7 +946,3 @@ The citations below are primary references for behavior described in this module
 - [Kubernetes liveness, readiness, and startup probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
 - [Container Runtime Interface, API definition](https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto)
 - [Frame length check when a device forwards to another one, Linux source](https://github.com/torvalds/linux/blob/master/net/core/dev.c)
-
-When you extend this module with your own notes, link each command you use habitually to one of the man pages above. That discipline keeps your runbooks aligned with the kernel and iproute2 behavior you will see on Ubuntu 24.04 nodes running Kubernetes 1.35+.
-
-Return to this list when a colleague asks whether a behavior is "Kubernetes magic" or documented Linux semantics. The answer is almost always inspectable with the objects in this module first.
