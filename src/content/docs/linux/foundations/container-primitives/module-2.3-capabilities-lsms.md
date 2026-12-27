@@ -114,7 +114,7 @@ A process does not simply "have" a capability. It has five sets, and each answer
 | Ambient | `CapAmb` | What does an ordinary program keep when a user other than root starts it? |
 | Inheritable | `CapInh` | What does a program keep if its file asks for it as well? Rarely used on its own. |
 
-For an audit you usually need two of them. `CapEff` tells you what the process can do now. `CapBnd` tells you what it could still get by starting another program. Glance at `CapInh` as well: capabilities in the inheritable set [are not limited by the bounding set](https://man7.org/linux/man-pages/man7/capabilities.7.html). In almost every process it is empty. If it is not, count its capabilities as possible too.
+For an audit you usually need two of them. `CapEff` tells you what the process can do now. `CapBnd` tells you what it could still get by starting another program. Glance at `CapInh` as well: capabilities in the inheritable set [are not limited by the bounding set](https://man7.org/linux/man-pages/man7/capabilities.7.html). It is usually empty. If it is not, count its capabilities as possible too.
 
 ### Worked Example: Read Your Own Sets
 
@@ -125,7 +125,7 @@ grep Cap /proc/self/status
 sudo grep Cap /proc/self/status
 ```
 
-Each line is a bit mask in hexadecimal. On Ubuntu 24.04 you see for yourself:
+Each line is a bit mask in hexadecimal. In an SSH session on Ubuntu 24.04 you see for yourself:
 
 ```text
 CapInh:	0000000000000000
@@ -135,7 +135,11 @@ CapBnd:	000001ffffffffff
 CapAmb:	0000000000000000
 ```
 
-As an ordinary user you have no capability. The bounding set is full, so you could gain any of them, and `sudo` does exactly that: in its output `CapPrm` and `CapEff` are also `000001ffffffffff`. `capsh` translates a mask into names:
+As an ordinary user you have no capability. The bounding set is full, so you could gain any of them, and `sudo` does exactly that: in its output `CapPrm` and `CapEff` are also `000001ffffffffff`.
+
+If you sit at the console or the desktop of the machine, you may see `0000000800000000` in some lines instead of zeros. That is `cap_wake_alarm`, a timer that may wake the machine from sleep. systemd [gives it to users who log in locally](https://www.freedesktop.org/software/systemd/man/latest/pam_systemd.html), in the ambient set. It changes nothing in this module.
+
+`capsh` translates a mask into names:
 
 ```bash
 capsh --decode=000001ffffffffff
@@ -401,7 +405,7 @@ This table is the same method for all layers. You will use it in the exercise:
 |-------|----------------|------------------|
 | File permissions | `ls -l` for the object, `namei -l` for the path, `id` of the process | Owner and mode say no for this user, and the process has no `CAP_DAC_OVERRIDE` |
 | Capabilities | `CapEff` in `/proc/<pid>/status` | The operation needs a capability that is not in the set |
-| AppArmor | `/proc/<pid>/attr/current`, and `apparmor="DENIED"` in the kernel log | A log record with this profile and this object |
+| AppArmor | `/proc/<pid>/attr/current`, and `apparmor="DENIED"` in the kernel log, or in the audit log if `auditd` runs | A log record with this profile and this object |
 | seccomp | `Seccomp` in `/proc/<pid>/status`, and the filter in the configuration | A filter is active, its list has the system call, and the other layers allow the operation |
 
 ## Linux Security Modules: Policy That Root Cannot Skip
@@ -416,17 +420,19 @@ The file lists the active modules. On Ubuntu 24.04 it includes `apparmor`. Some 
 
 | Mechanism | Where you meet it | How it decides |
 |-----------|-------------------|----------------|
-| SELinux | Red Hat Enterprise Linux, Fedora | By labels on processes and files |
-| AppArmor | Ubuntu, Debian, SUSE | By the path of a file |
+| SELinux | Red Hat Enterprise Linux, Fedora, [SUSE Linux Enterprise from version 16](https://documentation.suse.com/releasenotes/sles/16.0/) | By labels on processes and files |
+| AppArmor | Ubuntu, Debian, SUSE Linux Enterprise up to version 15 | By the path of a file |
 | SMACK | Embedded systems | By simple labels |
 | seccomp | Everywhere, **not an LSM** | By system call |
 
-> **Pause and predict:** You get a runbook that says: "If the application is refused, look for AVC records with `ausearch`." Your nodes run Ubuntu. What do you expect to find?
+> **Pause and predict:** You get a runbook from a team with Red Hat servers. It says: "If the application is refused, run `ausearch -m AVC`. No records means that the policy is not the problem." Your nodes run Ubuntu, and `auditd` is not installed. What do you expect to find, and what does it prove?
 
 <details>
 <summary>Check your prediction</summary>
 
-Nothing useful, because AVC records of this kind come from SELinux, and `/sys/kernel/security/lsm` on your nodes lists `apparmor`. The danger is the conclusion "no records, so the policy is not the problem". An empty result from the wrong tool is not evidence. On Ubuntu, look at `/proc/<pid>/attr/current` and search the kernel log for `apparmor="DENIED"`.
+You find nothing, and it proves nothing. `ausearch` belongs to `auditd` and reads the log that this service writes. Without it there is no such log, although AppArmor may refuse something every second. An empty result from the wrong place is not evidence. On these nodes, look at `/proc/<pid>/attr/current` and search the kernel log for `apparmor="DENIED"`.
+
+The rule is about the place and not about the distribution. AppArmor writes [its records to the kernel log, or to the audit log if `auditd` is installed](https://gitlab.com/apparmor/apparmor/-/wikis/AppArmor_Failures). On an Ubuntu node with `auditd`, `ausearch -m AVC` does find them, and the search in the kernel log is the one that stays empty.
 </details>
 
 ### AppArmor: Rules About Paths
@@ -589,7 +595,7 @@ spec:
     emptyDir: {}
 ```
 
-Together, `runAsNonRoot`, `allowPrivilegeEscalation: false`, `drop: ["ALL"]` and a seccomp profile are what the strictest [Pod Security Standard](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), Restricted, asks for. The only capability it lets you add back is `NET_BIND_SERVICE`.
+Together, `runAsNonRoot`, `allowPrivilegeEscalation: false`, `drop: ["ALL"]` and a seccomp profile are what the strictest [Pod Security Standard](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), Restricted, asks of a container. It also limits the types of volumes and forbids what the weaker standard Baseline forbids, such as `privileged: true`. The only capability it lets you add back is `NET_BIND_SERVICE`.
 
 The manifest does not mention AppArmor, and that is a decision too. On a node with AppArmor the container gets the default profile of the runtime. On a node without it the Pod runs all the same, [without a profile](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-apparmor-profile-for-a-container). If the Pod must not run unconfined, add `appArmorProfile` with `type: RuntimeDefault` to the security context of the container. Then a node without AppArmor rejects it.
 
@@ -708,7 +714,7 @@ You take over a machine with a program that has unknown privileges, a port that 
 
 Try each task before you open the hint. Note for every statement the command that proves it.
 
-**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine, and an ordinary user with `sudo`. The exercise needs systemd and AppArmor. Work in one Bash session, because later tasks reuse files and functions. If 26.04 lacks `gnutee`, install it with `sudo apt install gnu-coreutils` before Task 4.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine, and an ordinary user with `sudo`. The exercise needs systemd and AppArmor. Work in one Bash session, because later tasks reuse files and functions. If 26.04 lacks `gnutee`, install it with `sudo apt install gnu-coreutils` before Task 4. The commands search the kernel log for AppArmor records, so use a machine without `auditd`.
 
 ```bash
 sudo true
@@ -842,7 +848,7 @@ A Pod runs as an ordinary user and has `add: ["NET_BIND_SERVICE"]`. The program 
 <details>
 <summary>Hint</summary>
 
-`sudo setpriv --reuid <uid> --regid <gid> --clear-groups` starts a command as another user. `--bounding-set -all,+net_bind_service` sets the bounding set. For the second start you need the set that an ordinary program keeps. A capability can be ambient only if it is also inheritable: `--inh-caps` and `--ambient-caps` take the same names.
+`sudo setpriv --reuid <uid> --regid <gid> --clear-groups` starts a command as another user. `--bounding-set -all,+net_bind_service` sets the bounding set. For the second start you need the set that an ordinary program keeps. A capability can be ambient only if it is also inheritable: `--inh-caps` and `--ambient-caps` take the same form of list.
 </details>
 
 <details>
@@ -860,7 +866,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
-  ambient=(--inh-caps +net_bind_service --ambient-caps +net_bind_service)
+  ambient=(--inh-caps -all,+net_bind_service --ambient-caps -all,+net_bind_service)
   "${as_user[@]}" "${ambient[@]}" python3 bind.py 81 | tee after
   "${as_user[@]}" "${ambient[@]}" grep Cap /proc/self/status
 }
@@ -1231,8 +1237,9 @@ If the word does not appear, run the clean-up again and read its messages. The f
 - [`capabilities(7)`](https://man7.org/linux/man-pages/man7/capabilities.7.html), with the sets, the rules for `execve()`, and the check for programs with file capabilities
 - [`getcap(8)`](https://man7.org/linux/man-pages/man8/getcap.8.html), [`setcap(8)`](https://man7.org/linux/man-pages/man8/setcap.8.html), [`capsh(1)`](https://man7.org/linux/man-pages/man1/capsh.1.html), and [`setpriv(1)`](https://man7.org/linux/man-pages/man1/setpriv.1.html)
 - Linux kernel: [no new privileges](https://docs.kernel.org/userspace-api/no_new_privs.html), [seccomp filters](https://docs.kernel.org/userspace-api/seccomp_filter.html), [security modules](https://docs.kernel.org/admin-guide/LSM/index.html), and [`ip_unprivileged_port_start`](https://docs.kernel.org/networking/ip-sysctl.html)
+- [`pam_systemd(8)`](https://www.freedesktop.org/software/systemd/man/latest/pam_systemd.html): the capability that a local login gets
 - [`systemd.exec(5)`](https://man7.org/linux/man-pages/man5/systemd.exec.5.html): `CapabilityBoundingSet=`, `AmbientCapabilities=`, `AppArmorProfile=`, and `SystemCallFilter=`
-- AppArmor: [documentation](https://gitlab.com/apparmor/apparmor/-/wikis/Documentation), [`apparmor.d(5)`](https://manpages.ubuntu.com/manpages/noble/en/man5/apparmor.d.5.html), and [`apparmor_parser(8)`](https://manpages.ubuntu.com/manpages/noble/en/man8/apparmor_parser.8.html)
+- AppArmor: [documentation](https://gitlab.com/apparmor/apparmor/-/wikis/Documentation), [where its records go](https://gitlab.com/apparmor/apparmor/-/wikis/AppArmor_Failures), [`apparmor.d(5)`](https://manpages.ubuntu.com/manpages/noble/en/man5/apparmor.d.5.html), and [`apparmor_parser(8)`](https://manpages.ubuntu.com/manpages/noble/en/man8/apparmor_parser.8.html)
 - [`seccomp_rule_add(3)`: the actions of a filter](https://man7.org/linux/man-pages/man3/seccomp_rule_add.3.html)
 - Docker: [capabilities and `--privileged`](https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities), [seccomp](https://docs.docker.com/engine/security/seccomp/), [the default seccomp profile](https://github.com/moby/profiles/blob/main/seccomp/default.json), [AppArmor](https://docs.docker.com/engine/security/apparmor/), and [release notes for 20.10](https://docs.docker.com/engine/release-notes/20.10/)
 - Kubernetes 1.35: [security context](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/), [kernel security constraints](https://v1-35.docs.kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/), [AppArmor](https://v1-35.docs.kubernetes.io/docs/tutorials/security/apparmor/), [seccomp](https://v1-35.docs.kubernetes.io/docs/tutorials/security/seccomp/), [sysctls](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/), and [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/)

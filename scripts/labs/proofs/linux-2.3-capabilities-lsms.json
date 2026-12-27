@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "708692b0521f781eedd518b9d660604ad677dd3cf09ed9e595e1611d3ff1066f",
+  "page_sha256": "c4037ea405c04546c43c05d7859ab197bf933170d1cb71fbc644ecc2450629c8",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 300,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 714,
+      "line": 720,
       "lang": "bash",
       "sha256": "303136136abb34c6c77f745a460b3f7ec7eb50105fe5fa1d332fb23f23d9f911",
       "statements": 4,
@@ -20,13 +20,14 @@
         "test \"$PWD\" = \"$LAB\"",
         "for c in capsh getcap setcap setpriv strace apparmor_parser systemd-run python3; do command -v \"$c\" || exit 1; done",
         "test \"$(id -u)\" -ne 0",
-        "sudo sort /sys/kernel/security/apparmor/profiles > \"$__lp_out/profiles.before\"; ls /run/systemd/system > \"$__lp_out/units.before\"; wc -l \"$__lp_out/profiles.before\""
+        "sudo sort /sys/kernel/security/apparmor/profiles > \"$__lp_out/profiles.before\"; ls /run/systemd/system > \"$__lp_out/units.before\"; wc -l \"$__lp_out/profiles.before\"",
+        "page=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md\"\npython3 - \"$page\" > \"$__lp_out/lesson.sh\" <<'PY'\nimport sys\nout = []\ninside = False\nfor n, line in enumerate(open(sys.argv[1]), 1):\n    if line.startswith(\"## Hands-On\"):\n        break\n    if line.startswith(\"```bash\"):\n        inside = True\n        out.append(f\"echo; echo '##### page line {n}'\\n\")\n    elif line.startswith(\"```\"):\n        inside = False\n    elif inside:\n        out.append(line)\nprint(\"\".join(out))\nPY\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/lesson.sh\" 2>&1"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 750,
+      "line": 756,
       "lang": "bash",
       "sha256": "4cce643d2aae5a6011a1805585442aa52d661be78cd7078597f891842f396d17",
       "statements": 1,
@@ -39,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 770,
+      "line": 776,
       "lang": "bash",
       "sha256": "bafb7407cb4ee5e361b78aa550311d812d0084d1ff2c1b1c822023ec779ff43a",
       "statements": 4,
@@ -55,7 +56,7 @@
     {
       "n": 4,
       "heading": "Task 1: What Can This Root Do?",
-      "line": 785,
+      "line": 791,
       "lang": "bash",
       "sha256": "97f2e3a5f1f3e5fcdabaaec80e113e692817d38e986020f6ebd736a12c4fb8bd",
       "statements": 1,
@@ -67,7 +68,7 @@
     {
       "n": 5,
       "heading": "Task 2: One Port, Not Root",
-      "line": 804,
+      "line": 810,
       "lang": "bash",
       "sha256": "4bf6f9c4d83aa2d13b9afcc0e8953b88130b434bfd2bbdc1d34932c2209b476d",
       "statements": 1,
@@ -81,7 +82,7 @@
     {
       "n": 6,
       "heading": "Task 2: One Port, Not Root",
-      "line": 816,
+      "line": 822,
       "lang": "bash",
       "sha256": "2792c18c7fc68ab3e5fe6a99b645ebe1bf792930dc756c60033e17f825bf8f82",
       "statements": 1,
@@ -97,7 +98,7 @@
     {
       "n": 7,
       "heading": "Task 2: One Port, Not Root",
-      "line": 831,
+      "line": 837,
       "lang": "bash",
       "sha256": "e05752aa36a2edd4cc8ea3aae4bfcae634a3c5f40d1ac225887007b9c44ebbfc",
       "statements": 1,
@@ -109,7 +110,7 @@
     {
       "n": 8,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 852,
+      "line": 858,
       "lang": "bash",
       "sha256": "e6727ea7a43e836244aa4307d0d38ad2df83a18e381fa6ff62dd4407e0b6e037",
       "statements": 1,
@@ -123,9 +124,9 @@
     {
       "n": 9,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 862,
+      "line": 868,
       "lang": "bash",
-      "sha256": "bbd0c1ec8bf5dc4e4b1f3bc61c79e8b9196718e2c5038fab89756d6e96539b81",
+      "sha256": "324b44b05cc3ebf2192f264b0af59d6b87114248a5e200e57ad042f41e59600e",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -134,13 +135,14 @@
         "CapEff:\t0000000000000400"
       ],
       "verify": [
-        "test \"$(grep -c denied before) $(grep -c open after)\" = \"1 1\""
+        "test \"$(grep -c denied before) $(grep -c open after)\" = \"1 1\"",
+        "out=$(sudo setpriv --reuid \"$(id -u)\" --regid \"$(id -g)\" --clear-groups --inh-caps -all,+wake_alarm --ambient-caps -all,+wake_alarm bash --noprofile --norc -c 'LAB=$1; ID=${1##*/}; grep Cap /proc/self/status; . \"$2\"; . \"$3\"' - \"$LAB\" \"$__lp_out/b8s1.sh\" \"$__lp_out/b9s1.sh\"); echo \"$out\"; grep -qP '^CapAmb:\\t0000000800000000$' <<< \"$out\" && test \"$(grep -cP '^Cap(Inh|Prm|Eff|Bnd|Amb):\\t0000000000000400$' <<< \"$out\")\" = 6 && grep -q 'port 81: open' <<< \"$out\""
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: The Capability That Does Nothing",
-      "line": 875,
+      "line": 881,
       "lang": "bash",
       "sha256": "eeb6620998a89fbb9069e833b9296dfee76ae49c0f46eefa68e7de3bf07decf6",
       "statements": 1,
@@ -152,7 +154,7 @@
     {
       "n": 11,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 894,
+      "line": 900,
       "lang": "bash",
       "sha256": "85be67ac084a20b5e53ded8834a065424f9f88622a435cec711d0a5f6af9d725",
       "statements": 1,
@@ -165,7 +167,7 @@
     {
       "n": 12,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 916,
+      "line": 922,
       "lang": "bash",
       "sha256": "b00cc3fbe05711a4dbf810e051e987e77349f978df6b10be00ee66a96fe3c92f",
       "statements": 1,
@@ -183,7 +185,7 @@
     {
       "n": 13,
       "heading": "Task 4: A Rule That Root Cannot Skip",
-      "line": 932,
+      "line": 938,
       "lang": "bash",
       "sha256": "c18284715d7abb81adc50b214492f1b83dde6e9eb7cc2caaca9660161566be77",
       "statements": 1,
@@ -195,7 +197,7 @@
     {
       "n": 14,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 951,
+      "line": 957,
       "lang": "bash",
       "sha256": "3129fd635e7db723276e5196118f7c21e063b757ce7ac7032d4bfe97ec208c4b",
       "statements": 1,
@@ -212,7 +214,7 @@
     {
       "n": 15,
       "heading": "Task 5: Not Even the Attempt",
-      "line": 964,
+      "line": 970,
       "lang": "bash",
       "sha256": "e2824bc9ae35ec2b1d16bc3d16fb21082949608e3b820806dfd9da0fe0a40df0",
       "statements": 1,
@@ -224,7 +226,7 @@
     {
       "n": 16,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 983,
+      "line": 989,
       "lang": "bash",
       "sha256": "3009dff82969df3a041243e3766ea9b5b8a9eeb914d153b9336e378f6dee0b63",
       "statements": 1,
@@ -236,7 +238,7 @@
     {
       "n": 17,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1059,
+      "line": 1065,
       "lang": "bash",
       "sha256": "223c77d70bcad41c33ed3aa67ccef70df8ca641524d852b87bef43bece598fe9",
       "statements": 1,
@@ -254,7 +256,7 @@
     {
       "n": 18,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1082,
+      "line": 1088,
       "lang": "bash",
       "sha256": "fee870297d49de12c6a89dd47531c5fb226cafda3ac66e93ed80584d7e0a3cb8",
       "statements": 1,
@@ -273,7 +275,7 @@
     {
       "n": 19,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1092,
+      "line": 1098,
       "lang": "bash",
       "sha256": "6a0a3c1f0c05ea00ae4f17e3a820f2158336aee1efb07a08a70742901bd457a9",
       "statements": 1,
@@ -291,7 +293,7 @@
     {
       "n": 20,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1112,
+      "line": 1118,
       "lang": "bash",
       "sha256": "a822e693d4e430dba57fc4b12298edcb0570c3994f681f0c74158aadf74d6aa3",
       "statements": 1,
@@ -303,7 +305,7 @@
     {
       "n": 21,
       "heading": "Task 6: Four Unhealthy Services",
-      "line": 1142,
+      "line": 1148,
       "lang": "bash",
       "sha256": "84ede3dd51c66a380aceaae8e3509dc4cc598b2411f7c615c3234228458bf65a",
       "statements": 1,
@@ -322,7 +324,7 @@
     {
       "n": 22,
       "heading": "Task 7: Three Requests for More Privilege",
-      "line": 1155,
+      "line": 1161,
       "lang": "text",
       "sha256": "cd538ec91e938866636d2c3fd1e19385170303abc2adf3eebe3b3fbbb14016f1",
       "run": "skip",
@@ -331,7 +333,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1196,
+      "line": 1202,
       "lang": "bash",
       "sha256": "8c5c08281d07d815e558c625f22051ca929a5e12cb56f01ce2f798128ce193b7",
       "statements": 2,
@@ -344,7 +346,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1214,
+      "line": 1220,
       "lang": "bash",
       "sha256": "176cf0f734f3d8ef99a8082e15855ff3f771662c82ed67e90d6d4d2f504e40d2",
       "statements": 1,
@@ -356,7 +358,8 @@
         "set -e; . \"$__lp_out/b23s2.sh\"",
         "out=$( LAB=/etc; . \"$__lp_out/b23s2.sh\" ); echo \"$out\"; grep -q 'nothing was removed' <<< \"$out\"",
         "sudo sort /sys/kernel/security/apparmor/profiles | diff \"$__lp_out/profiles.before\" - && ls /run/systemd/system | diff \"$__lp_out/units.before\" -",
-        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\""
+        "out=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$out\"",
+        "sudo apt-get install -y auditd > /dev/null 2>&1; systemctl is-active auditd\nd=$(mktemp -d /var/tmp/aud.XXXXXX); cp /usr/bin/cat \"$d/c\"; chmod 755 \"$d\"; echo x > \"$d/f\"\nprintf 'include <tunables/global>\\nprofile audprobe %s/c {\\n include <abstractions/base>\\n %s/c mr,\\n}\\n' \"$d\" \"$d\" | sudo apparmor_parser --replace\n\"$d/c\" \"$d/f\"; sleep 2\necho \"== kernel log\"; sudo journalctl -k -g 'apparmor=\"DENIED\".*audprobe' -n 1 --no-pager\necho \"== journal, all transports\"; sudo journalctl -g 'audprobe' -n 3 --no-pager\necho \"== ausearch\"; sudo ausearch -m AVC 2>&1 | grep audprobe | tail -n 2; true"
       ]
     }
   ]
