@@ -1,0 +1,95 @@
+name: ONE SECOND
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  schedule:
+    - cron: '17 1 * * *'
+
+permissions: {}
+concurrency:
+  group: one-second-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  candidate:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node --test --test-concurrency=1 tests/one-second/*.mjs
+      - run: npm ci
+      - run: npm rebuild esbuild sharp --ignore-scripts=false
+      - run: npm run build
+      - run: node scripts/one-second/check.mjs candidate
+
+  public:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'kube-dojo/kube-dojo.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node scripts/one-second/check.mjs night "$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phone-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: part-*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  report:
+    needs: public
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'kube-dojo/kube-dojo.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: phone-${{ github.run_attempt }}-*
+          path: parts
+          merge-multiple: true
+      - run: node scripts/one-second/night.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: night-${{ github.run_attempt }}
+          path: night.json
+          if-no-files-found: error
+          retention-days: 7
