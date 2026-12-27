@@ -867,7 +867,7 @@ Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belo
 [ "$(stat -c %u:%g drop/from-box)" = "100000:100000" ] && echo "root inside, ordinary user outside"
 ```
 
-If the file belongs to 65534, the mapping was missing when you created it. `tee: ... Operation not permitted` means that the mapping was already written: it can be set only once, so end the process and start again.
+If `stat` finds no file, read what `nsenter` printed: `Invalid argument` means that the mapping was missing, so UID 0 did not exist inside and nothing ran. `tee: ... Operation not permitted` means that the mapping was already written: it can be set only once, so end the process and start again.
 
 ### Task 6: Three Unhealthy Services
 
@@ -1063,7 +1063,7 @@ esac
 [ -n "$LAB" ] && ! pgrep -af "^python3 $LAB/" && [ ! -e "/run/netns/${LAB##*/}" ] && [ ! -e "$LAB" ] && echo "clean"
 ```
 
-If the word does not appear, run the clean-up again and read its messages. `Device or resource busy` means that a mount from Task 4 landed on the host: `sudo umount "$LAB/inbox"` removes it. The mounts of the boxes need no step of their own, because they disappear with the last process of their mount namespace. For a complete reset, delete the virtual machine.
+If the word does not appear, run the clean-up again and read its messages. `rm: skipping ... since it's on a different device` means that the mount from Task 4 landed on the host: `sudo umount "$LAB/inbox"` removes it, and then the clean-up can finish. The mounts of the boxes need no step of their own, because they disappear with the last process of their mount namespace. For a complete reset, delete the virtual machine.
 
 ### Success Criteria
 
