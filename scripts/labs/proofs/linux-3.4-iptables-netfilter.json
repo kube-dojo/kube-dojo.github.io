@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "a0315a561a177004479e9a54063d6cb2fcb2db1f74f34143ac1ab4f9db0fdb5a",
+  "page_sha256": "06c450ef1c5bfc01bca93367a345314790a09291092f56860fc078435da85017",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -322,10 +322,11 @@
       "heading": "Part 4: Build a Service by hand",
       "line": 847,
       "lang": "bash",
-      "sha256": "16b0ff089c99c60fb2bb6cd7304af9b6d2b82b77436b980d74ca9e1d0ae98817",
+      "sha256": "6d0f2eb95a33f1e4a39d793d99d1aba4ae40bc93582ea07f20721ae668977f70",
       "statements": 11,
       "run": "required",
       "preconditions": [
+        "# Docker does not answer: the block records no cluster.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; test -z \"$DAEMON\" && test ! -e \"$LAB/cluster\"",
         "node iptables-save | grep -- '^-A' | sort > /var/tmp/kd-proof/built.rules"
       ],
       "expect_output": [
@@ -340,7 +341,7 @@
       ],
       "verify": [
         "# Lesson: the way of a NodePort, and the last rule of KUBE-SERVICES.\ndocker exec kd-nf-control-plane iptables-save -t nat | grep -E 'KUBE-(SERVICES|NODEPORTS|EXT|MARK|POSTROUTING)'; docker exec kd-nf-control-plane iptables -t nat -S KUBE-SERVICES | tail -n 1 | grep 'dst-type LOCAL -j KUBE-NODEPORTS'",
-        "# externalTrafficPolicy: Local uses a KUBE-SVL chain.\ncluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Local\"}}' && sleep 3; docker exec kd-nf-control-plane iptables-save -t nat | grep default/web | grep -E 'KUBE-(EXT|SVL)'; x=$?; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Cluster\"}}'; test $x = 0",
+        "# externalTrafficPolicy: Local uses a KUBE-SVL chain, which does not exist before.\ndocker exec kd-nf-control-plane iptables-save -t nat | grep KUBE-SVL- && exit 1; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Local\"}}' && sleep 3; docker exec kd-nf-control-plane iptables-save -t nat | grep default/web | grep -- '-A KUBE-SVL-'; x=$?; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Cluster\"}}'; test $x = 0",
         "# Quiz 5: the check for the mode, on a node in iptables mode.\ndocker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables' | tee /dev/stderr | grep -x iptables"
       ]
     },

@@ -439,7 +439,7 @@ The iptables mode has a cost that grows with the cluster. [`KUBE-SERVICES` has o
 | kube-proxy, `ipvs` | hash table | deprecated since 1.35, off by default from 1.40, removed in 1.43 | never for new clusters; plan the way out |
 | eBPF, for example [Cilium](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) | lookup in an eBPF map | a network plugin replaces kube-proxy | you also want its policies and visibility, and the team learns its tools |
 
-Do not decide by the number of Services alone. The Kubernetes documentation says that the faster packet handling of nftables only becomes noticeable [with tens of thousands of Services](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-nftables). Measure instead: kube-proxy's metric `sync_proxy_rules_duration_seconds` shows how long updates take. Include the people as well. After the change, `iptables-save` no longer shows the Services, and everybody on call must know what replaces it. The nftables mode also differs in details. For example, it opens NodePorts only on the node's primary addresses by default, and it does not add exceptions to your host firewall.
+Do not decide by the number of Services alone. The Kubernetes documentation says that the faster packet handling of nftables only becomes noticeable [with tens of thousands of Services](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-nftables). Measure instead: kube-proxy's metric `kubeproxy_sync_proxy_rules_duration_seconds` shows how long updates take. Include the people as well. After the change, `iptables-save` no longer shows the Services, and everybody on call must know what replaces it. The nftables mode also differs in details. For example, it opens NodePorts only on the node's primary addresses by default, and it does not add exceptions to your host firewall.
 
 ## Patterns and Anti-Patterns
 
@@ -845,7 +845,7 @@ This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster w
 
 ```bash
 DAEMON=$(docker info --format '{{.ID}}')
-kind get clusters 2>/dev/null | grep -qx kd-nf || echo "DAEMON=$DAEMON" > "$LAB/cluster"
+[ -z "$DAEMON" ] || kind get clusters 2>/dev/null | grep -qx kd-nf || echo "DAEMON=$DAEMON" > "$LAB/cluster"
 kind create cluster --name kd-nf --kubeconfig "$LAB/kubeconfig" --wait 120s --config - <<'EOF'
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
@@ -999,7 +999,7 @@ Which probes fail, and what do their paths have in common? Which probes with a s
 | Only `client -> node, port 8080` fails. In INPUT, rule 2 is a `DROP`, and its counter grows with each request. | A broad `DROP` stands above the narrow `ACCEPT` | `node iptables -D INPUT 2` |
 | Everything that goes *through* the node fails, and everything to and from the node works. In FORWARD, a rule for `NEW` counts, and so does the policy `DROP`. | The first packet passes, but its answer does not: rule 1 accepts only `RELATED` | `node iptables -R FORWARD 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` |
 | Only `web1 -> client` fails. FORWARD accepts the packet, but the first rule in POSTROUTING does not count. | The rule names `10.224.0.0/16` instead of `10.244.0.0/16`, so the packet leaves with its private source address | `node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE` |
-| The same probes fail, but FORWARD counts nothing, neither in a rule nor in its policy. | `net.ipv4.ip_forward` is `0`, so the routing decision throws the packet away | `node sysctl -w net.ipv4.ip_forward=1` |
+| Everything that goes *through* the node fails, as with the second fault. But FORWARD counts nothing, neither in a rule nor in its policy. | `net.ipv4.ip_forward` is `0`, so the routing decision throws the packet away | `node sysctl -w net.ipv4.ip_forward=1` |
 </details>
 
 ### Part 6: Clean up
