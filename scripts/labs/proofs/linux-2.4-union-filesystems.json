@@ -1,0 +1,319 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
+  "page_sha256": "aacea42a17f74a016e877cd417626f606bc04fc9243077cf998d3d5a9ebdc079",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 498,
+      "lang": "bash",
+      "sha256": "6bf01984555d0707f4c8d789a34da5061c343f6e43c7a3e7bd31ce64f2b4a90b",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Lab directory: /var/tmp/overlay-lab."
+      ],
+      "verify": [
+        "test \"$PWD\" = \"$LAB\"",
+        "docker version --format '{{.Server.Version}}' && docker info --format '{{.Driver}}' && uname -r",
+        "{ docker ps -aq; docker volume ls -q; } > \"$__lp_out/docker.before\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Predict the Upper Layer",
+      "line": 516,
+      "lang": "bash",
+      "sha256": "c7f5f1797e652b927d53929d2b3bffcf551f79971e38995597cc05c4090111e9",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -f app/app.txt && test -z \"$(ls -A upper)\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Predict the Upper Layer",
+      "line": 543,
+      "lang": "bash",
+      "sha256": "0b88d7e1b8a76fa6999517e8a9ae33f65fab3d8dfb7b59de48284959fafa231b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "app"
+      ],
+      "verify": [
+        "test \"$(cat base/config/a.conf base/os.txt base/logs/old.log | sort | uniq -c | tr -s \" \")\" = \" 3 base\"",
+        "test \"$(stat -c %a app/app.txt)\" != 600 && test \"$(stat -c %a upper/app.txt)\" = 600",
+        "test \"$(stat -c '%F %t,%T' upper/os.txt)\" = 'character special file 0,0'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Predict the Upper Layer",
+      "line": 564,
+      "lang": "bash",
+      "sha256": "afc952103c722d5d4d6ad75bce761b66623a9861e7ffce8e3c4bb18c8ab167f3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "prediction correct"
+      ],
+      "verify": [
+        "f=$(mktemp); sed 's/sort prediction/sed \"s,^c os.txt,f os.txt,\" prediction | sort/' \"$__lp_out/b4s1.sh\" > \"$f\"; got=$(. \"$f\"); rc=$?; echo \"$got\"; rm \"$f\"; test $rc -ne 0 && grep -qx '< f os.txt' <<< \"$got\" && grep -qx '> c os.txt' <<< \"$got\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 1: Predict the Upper Layer",
+      "line": 572,
+      "lang": "bash",
+      "sha256": "27921d3af02715f9882637d61a7edcaeb3d5092a6489b617b75ee328007a4634",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "b'y'",
+        "Invalid cross-device link",
+        "a.conf",
+        "c.conf"
+      ],
+      "verify": [
+        "test ! -e merged/config && test -c upper/config"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: What Does One Byte Cost?",
+      "line": 586,
+      "lang": "bash",
+      "sha256": "9cf4672fb8cf70b04427248828395c9fdc10147d968a58a9b34cfbf06bb1a8a4",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "mountpoint -q merged && test \"$(du -sm lower | cut -f1)\" -ge 192"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: What Does One Byte Cost?",
+      "line": 606,
+      "lang": "bash",
+      "sha256": "7cee81ddf3b779e48d043a2d91ba1d0a3f175d221913ae5a0709142aae270eb2",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "cat sizes; test \"$(wc -l < sizes)\" = 4",
+        "test \"$(tail -c 1 merged/one)\" = x && test \"$(stat -c %s lower/one)\" = 67108864"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: What Does One Byte Cost?",
+      "line": 623,
+      "lang": "bash",
+      "sha256": "3af40c460a47ce5327e839a53816ce48c5c3d9d81a2336c257309f60c9a10191",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the price is the file, not the change"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 636,
+      "lang": "bash",
+      "sha256": "316e91349ead9f38ede5034a8fc08a5bf9ec62afd5f9de738ecfaa20758334d3",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(docker ps -q --filter \"label=kubedojo.lab=$ID\" | wc -l)\" = 4",
+        "test \"$(cut -d' ' -f2 .where | sort | paste -sd,)\" = deleted,layer,log,volume"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 690,
+      "lang": "bash",
+      "sha256": "bc795b56106733d43292f2b52d0e4cc2e5301b387d145e84474aba48a8024035",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(grep -c ' [4-9][0-9][.0-9]*MB' \"$__lp_out/b10s1.stdout\")\" = 1",
+        "test \"$(grep -oE '[0-9]{8,}' \"$__lp_out/b10s2.stdout\" | wc -l)\" = 3"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 703,
+      "lang": "bash",
+      "sha256": "84a164de72ed876c484658935b92918475e3cbba7c2c6e5bd7a51b35ec2df0c3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        " layer",
+        " log",
+        " volume",
+        " deleted"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 723,
+      "lang": "bash",
+      "sha256": "103129b40bb3deb5f71b2578b566aa372026eb49ce15a28da1f7697b88ddbb2b",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 747,
+      "lang": "bash",
+      "sha256": "36476422ebaac364aedc921917efb290591279c05c3e1413915b29e59abc5cfa",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "all four places found"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 751,
+      "lang": "bash",
+      "sha256": "2893e2483e9d1d2110cfce428e08b61e811b145d51a63a2d158a604fa7b0392b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "a: freed",
+        "b: freed",
+        "c: freed",
+        "d: freed"
+      ],
+      "verify": [
+        "test \"$(docker volume ls -q --filter \"label=kubedojo.lab=$ID\" | wc -l)\" = 4"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: An Image That Keeps Everything",
+      "line": 770,
+      "lang": "bash",
+      "sha256": "5978dd26a87d96f2fe80cd071f46a39742573196c639ee99acd411d1ed74c214",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "version 1, locked: library 1.0"
+      ],
+      "verify": [
+        "! docker run --rm \"overlay-lab:${ID##*.}-before\" ls /app/.env",
+        "! docker run --rm \"overlay-lab:${ID##*.}-before\" ls /tmp/tool"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: An Image That Keeps Everything",
+      "line": 804,
+      "lang": "bash",
+      "sha256": "0e7a601f0630d19c12451f1e30003baf1f886c06f77de25a6c4f458ba3e1667f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "/app/.env",
+        "/tmp/tool",
+        "/app/.wh..env",
+        "/tmp/.wh.tool"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 4: An Image That Keeps Everything",
+      "line": 823,
+      "lang": "bash",
+      "sha256": "c1bb5931e14cabd20de10c0a390192a123cd727f0b87d0b041d0c530bca083a2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "version 1, locked: library 1.0"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 4: An Image That Keeps Everything",
+      "line": 846,
+      "lang": "bash",
+      "sha256": "63193ad59bb1ab71c37fbb5114fe33f139bc6dd587efeaef153a560f759219b8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "no leftovers in any layer"
+      ],
+      "verify": [
+        "f=$(mktemp); sed 's/-after/-before/g' \"$__lp_out/b18s1.sh\" > \"$f\"; got=$(. \"$f\"); rc=$?; echo \"$got\"; rm \"$f\"; test $rc -ne 0 && ! grep -q 'no leftovers' <<< \"$got\""
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 4: An Image That Keeps Everything",
+      "line": 850,
+      "lang": "bash",
+      "sha256": "6ceebe3efc9c5b6e1926e9a8595a91042a41dd07fd399e4f3f1bd946f97a3068",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "the installation came from the cache"
+      ],
+      "verify": [
+        "w=$(mktemp -d); o=\"$__lp_out/fresh\"; for n in 2 3 5 6 7 9 11 12 15 17 19; do cat \"$__lp_out/b${n}s1.sh\"; echo; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\nsnap() { ls -A \"$w\" \"$LAB\" \"$LAB\"/*; docker ps -aq; docker images -q; docker volume ls -q; grep overlay /proc/self/mountinfo; }\nsnap > \"$o.before\"\nfor d in \"$w\" \"$LAB\"; do env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -c \"set LAB and ID first$\" \"$o.log\"); echo \"start in $d: $r refusals\"; snap > \"$o.after\"; diff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 11 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 5: Three Requests",
+      "line": 865,
+      "lang": "text",
+      "sha256": "896ecd11c63e0d704a62bd31708487b173335fbc7e0caf236371f4331dc92697",
+      "run": "skip",
+      "reason": "Three requests invented for the exercise and labelled so on the page; not a command."
+    },
+    {
+      "n": 21,
+      "heading": "Clean Up",
+      "line": 909,
+      "lang": "bash",
+      "sha256": "0bfb63ebbacd10ba6c738e02db2761bacb96c07fdcb90a58390f072a583aa5df",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e \"$LAB\"",
+        "test -z \"$(docker images -q --filter \"label=kubedojo.lab=$ID\")\""
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Clean Up",
+      "line": 932,
+      "lang": "bash",
+      "sha256": "538a68f3dc15ff0354381a1b14b4dfaa6211e0521699a4d9549bd240c77f02cd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "clean"
+      ],
+      "verify": [
+        ". \"$__lp_out/b21s2.sh\"",
+        "got=$( LAB=/etc; . \"$__lp_out/b21s2.sh\" ); echo \"$got\"; grep -q 'nothing was removed' <<< \"$got\"",
+        "{ docker ps -aq; docker volume ls -q; } | diff \"$__lp_out/docker.before\" -",
+        "got=$( ID=; LAB=; . \"$__lp_out/b22s1.sh\" ); rc=$?; echo \"exit $rc: $got\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$got\"",
+        "cat \"$__lp_out\"/b1s[1-4].sh \"$__lp_out\"/b{2,3,6,9,15}s1.sh > \"$__lp_out/part.sh\"; echo \"echo \\\"\\$LAB\\\" > '$__lp_out/part.lab'\" >> \"$__lp_out/part.sh\"\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/part.sh\" > /dev/null 2>&1; lab=$(cat \"$__lp_out/part.lab\"); echo \"interrupted run left $lab\"\ntest -e \"$lab/image/Dockerfile\" && test \"$(docker ps -aq --filter \"label=kubedojo.lab=${lab##*/}\" | wc -l)\" = 4 || exit 1\nclean() { env -u ID LAB=\"$lab\" bash --noprofile --norc \"$__lp_out/b21s2.sh\" 2>&1; }\n(cd \"$lab/price/merged\" && exec sleep 15) & sleep 1; busy=$(clean); echo \"$busy\"; grep -q \"still in use\" <<< \"$busy\" && test -e \"$lab/price/lower/one\" || exit 1; wait\nclean; test ! -e \"$lab\" || exit 1; clean || exit 1; LAB=$lab; ID=${lab##*/}; . \"$__lp_out/b22s1.sh\""
+      ]
+    }
+  ]
+}
