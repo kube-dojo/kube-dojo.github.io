@@ -89,6 +89,14 @@ th, td { text-align: left; }
 pre code { white-space: pre; word-wrap: normal; overflow-x: auto; }
 pre { border-radius: var(--kube-radius) !important; }
 
+/* Reserve space for offscreen examples until the lesson has loaded. */
+@media screen and (max-width: 50rem) {
+  .kd-parsing .sl-markdown-content .expressive-code {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 24rem;
+  }
+}
+
 /* ===== MERMAID ===== */
 .js-mermaid pre[data-language='mermaid'] { display: none; }
 .js-mermaid .kd-mermaid-host[data-mermaid-state='error'] pre[data-language='mermaid'] { display: block; }

@@ -9,6 +9,16 @@ import Default from '@astrojs/starlight/components/Head.astro';
 
 <Default {...Astro.props}><slot /></Default>
 
+<!-- Keep offscreen code layout out of the first tap while loading. Fragment links need exact positions. -->
+<script is:inline>
+  if (document.readyState === 'loading' && !location.hash && matchMedia('(max-width: 50rem)').matches) {
+    document.documentElement.classList.add('kd-parsing');
+    window.addEventListener('load', () => {
+      document.documentElement.classList.remove('kd-parsing');
+    }, { once: true });
+  }
+</script>
+
 <!-- Content Enhancer: styles War Story, Did You Know, Quiz sections -->
 <script src="../scripts/content-enhancer.ts"></script>
 
