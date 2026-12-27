@@ -188,7 +188,7 @@ PID 1 has three duties and one privilege in its namespace:
 - When it ends, [the kernel kills every other process in the namespace](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html).
 - It receives only signals for which it has installed a handler. This holds for signals from its own namespace and from outside. The exceptions are `SIGKILL` and `SIGSTOP` from an ancestor namespace.
 
-The last point causes a common fault. An ordinary program without a handler dies on `SIGTERM`. The same program as PID 1 ignores it. When Kubernetes stops a Pod, the runtime [sends TERM to process 1 of each container](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), waits for the grace period, which is 30 seconds by default, and then uses `SIGKILL`. A program without a handler wastes the whole period and never closes its connections. The repair is a handler in the program, or a small init process that forwards signals and collects zombies, such as [`tini`, which `docker run --init` adds](https://docs.docker.com/reference/cli/docker/container/run/#init).
+The last point causes a common fault. An ordinary program without a handler dies on `SIGTERM`. The same program as PID 1 ignores it. When Kubernetes stops a Pod, the runtime [sends TERM to process 1 of each container](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), or the signal that the image names with `STOPSIGNAL`. It waits for the grace period, which is 30 seconds by default, and then uses `SIGKILL`. A program without a handler wastes the whole period and never closes its connections. The repair is a handler in the program, or a small init process that forwards signals and collects zombies, such as [`tini`, which `docker run --init` adds](https://docs.docker.com/reference/cli/docker/container/run/#init).
 
 ## Network Namespaces: Interfaces, Routes, and Port Space
 
@@ -239,7 +239,7 @@ This is why a test from the node can mislead you. A successful `curl` on the nod
 
 ## Mount Namespaces: Different Files Behind the Same Path
 
-A [mount namespace](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html) isolates the list of mounts. It copies no files and needs no extra disk. A new one starts with a copy of the list of its creator, and later changes stay on their own side. Runtimes use this to give each container a root filesystem from its image, and to add volumes, `/proc`, and generated files such as `/etc/resolv.conf`.
+A [mount namespace](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html) isolates the list of mounts. It copies no files and needs no extra disk. A new one starts with a copy of the list of its creator. Later changes stay on their own side, unless a mount is marked as shared, as explained below. Runtimes use this to give each container a root filesystem from its image, and to add volumes, `/proc`, and generated files such as `/etc/resolv.conf`.
 
 ```mermaid
 flowchart LR
@@ -328,9 +328,9 @@ flowchart LR
 
 An ID that has no mapping appears inside as [65534, usually shown as `nobody`](https://man7.org/linux/man-pages/man7/user_namespaces.7.html). If a container shows files that belong to `nobody` for no clear reason, suspect the mapping.
 
-User namespaces are not free of cost. The Docker daemon with [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/) checks access to a bind mount with the mapped ID, so you must plan who owns such directories. Creating user namespaces without privileges also opens kernel code to every local user. Ubuntu therefore [restricts it with AppArmor since 24.04](https://documentation.ubuntu.com/release-notes/24.04/), and `unshare --user --map-root-user` without `sudo` can fail there with `Operation not permitted`. That is a policy, not a broken kernel.
+User namespaces are not free of cost. If the Docker daemon uses [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), the kernel checks access to a bind mount with the mapped ID, so you must plan who owns such directories. Creating user namespaces without privileges also opens kernel code to every local user. Ubuntu therefore [restricts it with AppArmor since 24.04](https://documentation.ubuntu.com/release-notes/24.04/), and `unshare --user --map-root-user` without `sudo` can fail there with `Operation not permitted`. That is a policy, not a broken kernel.
 
-> **Snapshot — as of 2026-12. Verify before you rely on it.** In Kubernetes, a Pod asks for a user namespace with `hostUsers: false`. The feature is [on by default since 1.33 and stable since 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). It needs a runtime that supports it, such as containerd 2.0, and in practice Linux 6.3 or later. It cannot be combined with `hostNetwork`, `hostPID`, or `hostIPC`. Kubernetes mounts volumes with an ID mapping, so files in a volume keep the owners that the container sees, and the ownership problem of `userns-remap` does not arise there.
+> **Snapshot — as of 2026-12. Verify before you rely on it.** In Kubernetes, a Pod asks for a user namespace with `hostUsers: false`. The feature is [on by default since 1.33](https://kubernetes.io/blog/2025/04/25/userns-enabled-by-default/) and [stable since 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). It needs a runtime that supports it, such as containerd 2.0, and in practice Linux 6.3 or later. It cannot be combined with `hostNetwork`, `hostPID`, or `hostIPC`. Kubernetes mounts volumes with an ID mapping, so files in a volume keep the owners that the container sees, and the ownership problem of `userns-remap` does not arise there. The filesystem of every volume must support such a mapping. [NFS does not](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#filesystem-support), and a Pod with an NFS volume does not start with `hostUsers: false`.
 
 ## Cgroup and Time Namespaces: Less Visible, Still Relevant
 
@@ -350,13 +350,13 @@ uptime -p
 sudo unshare --time --fork --boottime 864000 uptime -p
 ```
 
-The second line shows ten days more, although nothing was rebooted.
+The second line shows ten days more, although nothing was rebooted. `uptime` counts in weeks, so on a fresh machine you read `up 1 week, 3 days`.
 
 ## Worked Example: Look Inside a Container That Has No Tools
 
 A container named `ns-demo` has a network problem. Its image contains one program and nothing else: no shell, no `ip`, no `ss`. A new image would take time and would replace the process that you want to observe. Instead, you use the tools of the host inside the namespaces of the container.
 
-With Docker you can follow along. The image `pause` is as minimal as an image can be:
+With Docker you can follow along. The image `pause` contains one small program that only waits. If Docker answers that the name `ns-demo` is already in use, an earlier attempt was interrupted: run the removal at the end of this example first.
 
 ```bash
 docker run -d --name ns-demo registry.k8s.io/pause:3.10
@@ -490,7 +490,9 @@ spec:
     command: ["sh", "-c", "sleep 5; ps -ef; sleep 3600"]
 ```
 
-The log of `inspector` then lists the process of `app` as well. The price is less isolation inside the Pod. Containers can read each other's files through `/proc/<pid>/root` and each other's environment variables as far as file permissions allow. The application is also no longer PID 1, which some programs require.
+The log of `inspector` then lists the process of `app` as well. The price is less isolation inside the Pod. Containers can read each other's files through `/proc/<pid>/root` and each other's environment variables as far as file permissions allow. The application is also no longer PID 1, which some programs require. Seeing a process is not yet the right to signal it: for that, [the sender needs the same UID or the capability `CAP_KILL`](https://man7.org/linux/man-pages/man2/kill.2.html).
+
+If you applied the two examples, remove them with `kubectl delete pod shared-volume-demo process-share-demo`.
 
 **Host namespaces** remove a boundary to the node. `hostNetwork`, `hostPID`, and `hostIPC` place the Pod in the namespace of the node. The [Baseline and Restricted levels of the Pod Security Standards forbid all three](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline). They are justified for a few node agents. A network plugin configures the interfaces of the node, so it needs `hostNetwork`. An application that "works only with `hostNetwork`" has a network fault that nobody has explained yet.
 
@@ -856,7 +858,7 @@ ls -ln drop
 sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow || echo "refused"
 ```
 
-Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. `/etc/shadow` belongs to host root, which has no number inside. The mapped root may not read it, although the same user is allowed to do anything within its own namespace.
+Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. `/etc/shadow` belongs to host root, which has no number inside. The mapped root may not read it, although it has every capability inside its own user namespace: those count only for resources that belong to that namespace.
 </details>
 
 **Check:** the kernel must report the mapped owner on the host side.
