@@ -122,14 +122,16 @@ export async function measure(url) {
   const chrome = launchChrome();
   const trials = [];
   try {
-    await bounded(chrome.connect());
+    // Match daily-e2e's cold DevTools startup allowance. Navigation and
+    // the page's performance clock start only after the browser is running.
+    await bounded(chrome.connect(), 'Chrome startup', 60_000);
     for (let n = 0; n < 5; n++) {
-      const { browserContextId } = await bounded(chrome.send('Target.createBrowserContext'));
+      const { browserContextId } = await bounded(chrome.send('Target.createBrowserContext'), 'Create context');
       try {
-        trials.push(await bounded(visit(chrome, browserContextId, url)));
+        trials.push(await bounded(visit(chrome, browserContextId, url), 'Page visit'));
       } finally {
         chrome.listeners.clear();
-        await bounded(chrome.send('Target.disposeBrowserContext', { browserContextId }));
+        await bounded(chrome.send('Target.disposeBrowserContext', { browserContextId }), 'Dispose context');
       }
     }
     return trials;
@@ -138,11 +140,11 @@ export async function measure(url) {
   }
 }
 
-async function bounded(work) {
+async function bounded(work, stage, timeout = 8000) {
   let timer;
   try {
     return await Promise.race([work, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error('Phone probe timeout')), 8000);
+      timer = setTimeout(() => reject(Error(stage + ' timeout')), timeout);
     })]);
   } finally {
     clearTimeout(timer);
