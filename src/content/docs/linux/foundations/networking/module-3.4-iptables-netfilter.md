@@ -13,768 +13,1054 @@ lab:
   environment: "ubuntu"
 ---
 
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Complexity**: `[COMPLEX]`
+>
+> **Time to Complete**: 80–110 minutes (reading and exercise)
+>
+> **Prerequisites**: [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/) and [Module 3.3: Network Namespaces & veth](../module-3.3-network-namespaces/). You should know what a route, a TCP handshake, and a network namespace are.
+>
+> - **Required**: a disposable Ubuntu 24.04 VM with `sudo`.
+> - **Optional**: Docker, [`kind`](https://kind.sigs.k8s.io/), and `kubectl`, for one block that looks at a real Kubernetes node.
 
-Complexity: `[COMPLEX]` | Track: Linux Foundations networking. This module assumes you already know TCP/IP packet structure, DNS resolution, and Linux network namespaces well enough to recognize when a packet is local, forwarded, or leaving through a host interface.
+---
 
-## Prerequisites
+## What You'll Be Able to Do
 
-Required (Linux host skills only):
+After completing this module, you will be able to:
 
-- [Module 3.1: TCP/IP Essentials](../module-3.1-tcp-ip-essentials/) and [Module 3.3: Network Namespaces](../module-3.3-network-namespaces/), plus enough shell comfort to run `iptables`/`iptables-save` on a disposable Linux host and read table, chain, and counter output. Basic firewall vocabulary is helpful, but the lesson builds the packet path from first principles so you can reason about host netfilter instead of memorizing command fragments.
-
-Helpful but not required:
-
-- Kubernetes Basics (pod, Service, ClusterIP, and kube-proxy vocabulary). The module explains generated Service chains as it goes; the host-only path below works without them.
-
-For Parts 1–3 and 5, use Bash on a Linux host with `sudo`, `iptables`, `ip`, `ping`, `curl`, and permission to create network namespaces. Part 4 needs a Kubernetes cluster and `kubectl`. Skip that part if you are working on a standalone host.
-
-## Learning Outcomes
-
-- **Diagnose** netfilter packet paths by mapping a symptom to the correct table, chain, hook point, counter, and rule order.
-- **Implement** iptables filtering, NAT, masquerade, and port-forwarding rules without breaking established traffic or remote access.
-- **Trace** how Kubernetes Services, NodePorts, and network policy implementations translate service intent into iptables chains on Kubernetes 1.35+ nodes (cluster path — see the Hands-On fork; host-only learners can complete this module without it).
-- **Evaluate** when iptables, nftables, IPVS, or eBPF is the right data-plane choice for host troubleshooting and, with the cluster fork, cluster size and kube-proxy operational risk.
+- **Diagnose** where a packet stopped by mapping a symptom to a hook, a table, a chain, and a counter.
+- **Implement** filtering, port forwarding, and masquerading without breaking established connections or your own remote access.
+- **Trace** how a Kubernetes Service becomes NAT rules on a node, and build a small one by hand.
+- **Evaluate** whether iptables, nftables, or an eBPF data plane fits a node, and which tool owns a rule before you change it.
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** During a holiday sale, a regional retailer watched checkout latency climb from a few hundred milliseconds to many seconds after a routine Kubernetes Service rollout. The pods were healthy, DNS resolved, and the load balancer reported open connections, but customers still abandoned carts while engineers bounced between application logs, cloud firewalls, and kube-proxy restarts. The root cause was not in the application at all: the node had accumulated thousands of service and endpoint rules, a stale drop rule sat before the expected accept path, and the only clue was an iptables counter that stopped increasing where it should have climbed. The financial impact was measured in lost orders, refund credits, and emergency consulting time, all because the team treated node packet filtering as invisible plumbing.
+**Hypothetical scenario:** An engineer runs a database in a container on an Ubuntu server and publishes its port. The host firewall denies that port. The rule is correct, it is loaded, and it stands in the right order. A colleague connects from another network anyway, and the database answers. The packet counter of the deny rule shows `0`.
 
-That kind of incident is why iptables and netfilter still matter even in clusters that advertise higher-level networking. Kubernetes Services, NodePorts, many network policy engines, container egress NAT, and debugging workflows still rely on the Linux kernel's packet filtering hooks. When traffic disappears, the important question is rarely "what command lists rules?" The useful question is "where was this packet in the kernel when it changed direction, changed address, or stopped moving?"
+The rule is not broken. The packet never came past it. [Docker's documentation](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw) describes this case for `ufw`, Ubuntu's firewall tool. You will rebuild it in Part 2 of the exercise.
 
-This module teaches iptables as an operational model rather than a rule cookbook. You will connect the five netfilter hooks to the Linux routing decision, see why source NAT belongs after routing while destination NAT usually belongs before it, and practice reading counters like a timeline of packet decisions. You will also connect that Linux view to Kubernetes 1.35+ behavior, where kube-proxy may still create iptables chains even while the ecosystem increasingly recommends nftables or eBPF for large clusters.
+That is the main lesson of this module. "Which rule is wrong?" is the second question. The first one is "Which way did the packet go through the kernel?". The same question explains a container that cannot reach the internet, a Kubernetes Service that times out, and a firewall change that locks you out of a server.
 
-## Netfilter Architecture: The Packet Has a Route Before It Has a Rule
+### Your practice network
 
-netfilter is the packet inspection framework inside the Linux kernel, and iptables is one user-space tool that asks that framework to install rules. That distinction matters because a command-line rule is not an event loop and it is not a daemon watching packets. Once the rules are loaded, packets move through kernel hook points, and each hook offers selected tables a chance to inspect or alter the packet at that moment in its journey. If you remember only the command syntax, every outage feels like a flat list; if you remember the hook path, you can ask where the packet could still be changed.
+All examples run in a small network of their own, made of the namespaces from [Module 3.3](../module-3.3-network-namespaces/). Each network namespace has its own firewall, so no command of this lesson changes a rule of your VM. **Run the [setup](#setup-build-the-practice-network) of the exercise now**, and keep that terminal open while you read.
 
-The practical mental model starts with the routing decision. An incoming packet first reaches PREROUTING, where Linux has not yet decided whether the packet is for a local socket or should be forwarded elsewhere.
+```text
+ kd-client                 kd-node                      kd-web1
+ 192.0.2.10 ---- uplink 192.0.2.1   10.244.1.1 web1 ---- 10.244.1.5
+ (the outside)             |                            kd-web2
+                           +--------10.244.2.1 web2 ---- 10.244.2.6
+```
 
-**Pause and predict:** If a packet is addressed to a local web server and you want to drop it before the application sees it, which `filter` chain gives you the most direct control?
+`kd-node` plays a server or a Kubernetes node: it routes between the outside and two backends. All four run a web server on port 8080 that says who it is. Two short commands save typing: `node COMMAND` runs a command in `kd-node`, and `fetch FROM URL` requests a page from one of the four.
 
-<details>
-<summary>Check your prediction</summary>
+## The Path Comes Before the Rule
 
-`filter` `INPUT`. After the routing decision, a packet for this host moves through INPUT. Forwarded packets use FORWARD. Locally created packets begin at OUTPUT, and packets leaving an interface pass through POSTROUTING. PREROUTING is earlier, but it is not a `filter` chain.
-</details>
+**netfilter** is the part of the Linux kernel that lets code look at packets at five fixed points, the *hooks*. **iptables** is a command that puts rules at these hooks. It is not a running service: after the command ends, the kernel applies the rules by itself.
+
+Between the hooks lies the routing decision. The kernel asks: is this packet for me, or do I pass it on? The answer selects the way.
 
 ```mermaid
 flowchart TD
-    Incoming[Incoming Packet] --> Pre[PREROUTING<br/>raw, mangle, nat]
-    Pre --> Route{Routing Decision}
-    
-    Route -->|For this host| In[INPUT<br/>filter, mangle]
-    In --> Local[Local Process]
-    
-    Route -->|For other host| Fwd[FORWARD<br/>filter, mangle]
+    Incoming[Packet arrives] --> Pre[PREROUTING<br/>raw, mangle, nat]
+    Pre --> Route{Routing decision}
+
+    Route -->|For this host| In[INPUT<br/>mangle, filter, nat]
+    In --> Local[Local process]
+
+    Route -->|For another host| Fwd[FORWARD<br/>mangle, filter]
     Fwd --> Post[POSTROUTING<br/>mangle, nat]
-    
-    Local --> OutChain[OUTPUT<br/>raw, mangle, nat, filter]
+
+    Local -->|Sends a packet| OutChain[OUTPUT<br/>raw, mangle, nat, filter]
     OutChain --> Post
-    
-    Post --> Outgoing[Outgoing Packet]
+
+    Post --> Outgoing[Packet leaves]
 ```
 
-This flow explains a common debugging trap. Engineers often inspect INPUT when a container cannot reach the internet, because "input" sounds like traffic entering the machine. But a packet leaving a container through a bridge is usually being forwarded through the host, so the filter decision lives in FORWARD and the source translation lives in POSTROUTING. The name of the Linux interface, such as `cni0`, `docker0`, or `eth0`, tells only part of the story; the route type tells you which chain will see the packet.
+Each box is a **chain**, an ordered list of rules at one hook. The names below it are the **tables** that have a chain there, in the order in which the kernel asks them. That order is [fixed by priorities in the kernel](https://github.com/torvalds/linux/blob/master/include/uapi/linux/netfilter_ipv4.h). You choose the table by what you want to do:
 
-| Chain | Purpose | When |
-|-------|---------|------|
-| PREROUTING | Before routing decision | Incoming packets |
-| INPUT | For local delivery | Destined for this host |
-| FORWARD | For routing | Passing through this host |
-| OUTPUT | From local processes | Generated by this host |
-| POSTROUTING | After routing | Leaving this host |
+| Table | Use it to | Built-in chains |
+|---|---|---|
+| `filter` (default) | accept or refuse packets | INPUT, FORWARD, OUTPUT |
+| `nat` | rewrite addresses and ports | PREROUTING, INPUT, OUTPUT, POSTROUTING |
+| `mangle` | change marks and header fields | all five |
+| `raw` | exempt packets from connection tracking, or trace them | PREROUTING, OUTPUT |
 
-The tables are another layer over the same hooks. The filter table decides whether packets are accepted, rejected, or dropped. The nat table changes source or destination addresses, but only for the first packet of a tracked connection because connection tracking remembers the translation afterward. The mangle table adjusts packet metadata such as marks, and the raw table can opt selected traffic out of connection tracking before the conntrack machinery spends work on it. These tables are separated because the kernel needs different decisions at different costs and times, not because administrators enjoy extra nouns.
+A fifth table, `security`, serves systems such as SELinux; you rarely touch it. [`iptables(8)`](https://man7.org/linux/man-pages/man8/iptables.8.html) describes all five.
 
-| Table | Purpose | Chains |
-|-------|---------|--------|
-| filter | Accept/drop packets | INPUT, FORWARD, OUTPUT |
-| nat | Address translation | PREROUTING, INPUT, OUTPUT, POSTROUTING |
-| mangle | Packet modification | All chains |
-| raw | Connection tracking exceptions | PREROUTING, OUTPUT |
+**Pause and predict:** Three requests go to port 8080. For each one, write down which of the five chains in `kd-node` see it:
 
-Think of the hook path like a hospital triage desk followed by specialist rooms. PREROUTING asks where the patient should go, INPUT or FORWARD handles the chosen path, and POSTROUTING handles discharge paperwork before the packet leaves. NAT is not a generic filter bolted to every desk; destination changes need to happen early enough to influence routing, while source changes usually wait until the outgoing interface is known. This ordering is why a masquerade rule in PREROUTING feels intuitive to a beginner but fails the real routing problem it was meant to solve.
+1. `kd-client` asks `kd-node` itself.
+2. `kd-node` asks `kd-web1`.
+3. `kd-web1` asks `kd-web2`.
 
-Connection tracking is the quiet partner behind many rules in this module. When you allow `ESTABLISHED,RELATED`, you are not matching a port number; you are trusting the kernel's record that this packet belongs to a flow already allowed by an earlier decision. That is what lets a host accept response packets for outbound connections without opening every high-numbered ephemeral port to the internet. It is also why NAT can reverse a translation for return traffic without you writing a mirror rule by hand.
+A rule without a target does nothing but count. So put one into each chain of the `mangle` table, which has all five, and let the kernel answer:
 
-Another useful way to reason about conntrack is to separate policy from memory. The first packet of a connection asks the policy question: should this flow be allowed, translated, marked, or rejected? Later packets can often use the remembered answer, which makes stateful firewalling practical and keeps NAT from requiring symmetrical hand-written rules. When conntrack is full, disabled, or bypassed through the raw table, symptoms become strange because packets that used to inherit a known flow may suddenly look new again. That is why serious troubleshooting includes conntrack capacity, state, and timeouts when counters do not match the story you expected.
-
-**Pause and predict:** If a packet needs to be dropped to block an attacker, in which chain of the `filter` table should you place the rule to drop it as early as possible before it reaches a local process?
+```bash
+for chain in PREROUTING INPUT FORWARD OUTPUT POSTROUTING; do
+  node iptables -t mangle -A "$chain" -p tcp --dport 8080
+done
+show_path() {
+  node iptables -t mangle -Z
+  "$@"
+  node iptables-save -c -t mangle | grep 'dport 8080'
+}
+show_path fetch client http://192.0.2.1:8080/
+show_path fetch node http://10.244.1.5:8080/
+show_path fetch web1 http://10.244.2.6:8080/
+```
 
 <details>
 <summary>Check your prediction</summary>
 
-`INPUT`. That is the first `filter` chain on the path to a local socket. FORWARD never sees a packet that routing already delivered to this host.
-</details>
-
-In a production incident, this distinction prevents wasted effort. A platform engineer investigating a broken health check should first decide whether the health checker targets a host process, a NodePort, a pod IP, or a Service IP. Each target implies a different route through netfilter and therefore a different first useful chain. Jumping directly to a global `iptables-save | grep DROP` can still help, but it is much slower than asking the packet-path question first and then using counters to confirm the answer.
-
-IPv6 adds one more operational wrinkle because many hosts carry dual-stack traffic even when the incident report mentions only an IPv4 address. Traditional iptables and ip6tables have separate rule sets, while nftables can represent both families more coherently. A Service or firewall policy that works for one family and fails for the other is often not a mysterious application issue; it is a missing parallel data-plane rule. When validating a fix, always identify the address family in the failing connection and avoid assuming that success on `10.0.0.0/24` proves anything about a pod, node, or client using IPv6.
-
-## iptables Rule Evaluation: First Match Wins, but Chains Compose
-
-An iptables rule combines a table, a chain, match conditions, and a target. If you omit the table, iptables uses the filter table, which is why many introductory firewall examples never show `-t filter`. The chain decides the hook context, the match narrows which packets the rule handles, and the target decides what happens next. Some targets terminate evaluation, such as ACCEPT and DROP, while others log and continue, return to a calling chain, or jump to another chain that kube-proxy or a network plugin owns.
-
-```bash
-iptables -t <table> -A <chain> <match> -j <target>
+```text
+hello from node
+[7:449] -A PREROUTING -p tcp -m tcp --dport 8080
+[7:449] -A INPUT -p tcp -m tcp --dport 8080
+[0:0] -A FORWARD -p tcp -m tcp --dport 8080
+[0:0] -A OUTPUT -p tcp -m tcp --dport 8080
+[0:0] -A POSTROUTING -p tcp -m tcp --dport 8080
+hello from web1
+[0:0] -A PREROUTING -p tcp -m tcp --dport 8080
+[0:0] -A INPUT -p tcp -m tcp --dport 8080
+[0:0] -A FORWARD -p tcp -m tcp --dport 8080
+[7:450] -A OUTPUT -p tcp -m tcp --dport 8080
+[7:450] -A POSTROUTING -p tcp -m tcp --dport 8080
+hello from web2
+[6:398] -A PREROUTING -p tcp -m tcp --dport 8080
+[0:0] -A INPUT -p tcp -m tcp --dport 8080
+[6:398] -A FORWARD -p tcp -m tcp --dport 8080
+[0:0] -A OUTPUT -p tcp -m tcp --dport 8080
+[6:398] -A POSTROUTING -p tcp -m tcp --dport 8080
 ```
 
-The syntax looks compact, but it encodes an ordered decision tree. `-A INPUT` appends a rule to the end of INPUT, which means every earlier rule gets first chance at the packet. `-I INPUT 1` inserts at the top, which can save a remote SSH session before a default drop rule. The target is not always the final answer; a jump to a custom chain is a subroutine call, and RETURN sends the packet back to the next rule after the jump that called it.
+The first number in the brackets counts packets, the second one bytes. Yours may differ a little.
+
+- **For the host itself:** PREROUTING, INPUT.
+- **From the host itself:** OUTPUT, POSTROUTING.
+- **Through the host:** PREROUTING, FORWARD, POSTROUTING. INPUT and OUTPUT stay at `0`.
+
+The replies go the other way and have port 8080 as their *source*, so these rules do not count them.
+</details>
+
+The third case is the one that surprises people. Traffic of a container or a pod is *forwarded* by its host, so a rule in the host's INPUT chain never sees it. If a container cannot reach the internet, INPUT is the wrong place to look.
+
+These counting rules have done their work. Remove them:
+
+```bash
+node iptables -t mangle -F
+```
+
+`-F` deletes every rule of the table. That is fine here, because everything in `kd-node` is yours. On a real host it also deletes the rules of Docker, Kubernetes, and everybody else.
+
+## Reading a Rule
 
 ```mermaid
 flowchart TD
     Command["iptables -t filter -A INPUT -p tcp --dport 22 -j ACCEPT"]
-    
-    Table["Table: filter (default)"]
-    Chain["Append to INPUT chain"]
-    Match["Match: TCP port 22"]
-    Target["Action: Accept"]
-    
+
+    Table["Table: filter (the default)"]
+    Chain["Append to the INPUT chain"]
+    Match["Match: TCP to port 22"]
+    Target["Target: accept"]
+
     Command -->|"-t filter"| Table
     Command -->|"-A INPUT"| Chain
     Command -->|"-p tcp --dport 22"| Match
     Command -->|"-j ACCEPT"| Target
 ```
 
-Rule order is the reason firewall changes deserve the same care as code changes. A broad drop rule above a narrow accept rule will hide the accept rule forever, even if the accept rule is perfectly written. A logging rule with no terminating target can create useful evidence while still letting the next decision happen. Before running a command that appends a rule, ask yourself whether the new rule must beat an existing decision or merely handle traffic nobody else has matched yet.
+The kernel reads a chain from the top. If a rule does not match, it tries the next one. If it matches, the target decides:
 
-| Target | Action |
-|--------|--------|
-| ACCEPT | Allow packet |
-| DROP | Silently discard |
-| REJECT | Discard with error |
-| LOG | Log and continue |
-| SNAT | Source NAT |
-| DNAT | Destination NAT |
-| MASQUERADE | Dynamic SNAT |
-| RETURN | Return from chain |
+| Target | What happens | Does the chain go on? |
+|---|---|---|
+| `ACCEPT` | the packet passes this chain | no |
+| `DROP` | the packet disappears without an answer | no |
+| `REJECT` | the packet is refused, and the sender gets an error | no |
+| `LOG` | the kernel log gets a line | yes |
+| `DNAT`, `REDIRECT` | the destination is rewritten | no |
+| `SNAT`, `MASQUERADE` | the source is rewritten | no |
+| name of your own chain | the kernel continues there, and comes back at its end | yes, after the return |
+| `RETURN` | back to the chain that called this one; in a built-in chain, the policy decides | yes, in the calling chain |
 
-DROP and REJECT are a useful example of operational tradeoff. DROP gives the sender silence, which slows scanners and avoids confirming that a host exists, but it also makes legitimate internal troubleshooting slower because clients wait for timeouts. REJECT sends an error, which is friendlier inside controlled networks but more informative to an external probe. A mature policy often uses both: quiet refusal at the internet edge and explicit refusal where engineers need fast feedback.
+If no rule decides, the **policy** of the built-in chain does: `ACCEPT` or `DROP`, set with `-P`. `REJECT` cannot be a policy.
 
-Viewing rules should be a low-risk operation, so learn the read-only commands before you learn mutation commands. `-L -n -v` lists rules without DNS lookups and includes packet and byte counters. `iptables-save` prints the rules in a form that can be restored, copied into an incident note, or compared before and after a deployment. Counters are especially valuable because they tell you not only what the policy says, but whether live traffic is touching that policy.
+Two consequences matter every day:
 
-```bash
-# List all filter rules
-sudo iptables -L -n -v
+- **Order is part of the meaning.** `-A` appends at the end, where a broad `DROP` above may already have decided. `-I INPUT 1` inserts at the top.
+- **`ACCEPT` is valid for one table at one hook only.** A packet that `mangle` accepts can still be dropped by `filter`, and a packet accepted in PREROUTING still has to pass FORWARD.
 
-# List specific chain
-sudo iptables -L INPUT -n -v
+### What the sender sees
 
-# List nat table
-sudo iptables -t nat -L -n -v
-
-# Show line numbers (useful for deletion)
-sudo iptables -L INPUT -n --line-numbers
-
-# Show rules as commands
-sudo iptables-save
-```
-
-**Hypothetical scenario:** One war story illustrates why the saved format matters. A team allowed an emergency SSH source by appending a rule, verified that the rule existed, and still remained locked out from a maintenance subnet. The problem was a previous reject rule with a broader subnet match above the new rule. `iptables -L` showed both rules, but `iptables-save` made the order and table context obvious enough to spot the mistake during a bridge call.
-
-When deleting rules, prefer deletion by exact specification when you can reproduce the rule safely, and deletion by line number only after listing the chain immediately beforehand. Line numbers are not stable if another automation loop edits the chain between your list and delete commands. Kubernetes and CNI agents may reconcile their own chains continuously, so manual edits inside their managed chains are usually overwritten. Manual rules belong in your own chain or in a host firewall system that is designed to coexist with cluster automation.
-
-It is also worth learning the difference between the legacy and nft-backed iptables frontends on modern distributions. Many systems now ship `iptables-nft`, which accepts much of the familiar iptables syntax but programs nftables rules behind the scenes, while `iptables-legacy` talks to the older kernel interfaces. Mixing the two frontends on the same host can make rules appear to vanish because each command family is looking at a different backend. During a handoff, record the output of `iptables --version` and the distribution firewall service in the incident notes so the next engineer knows which rule universe they are inspecting.
-
-## Practical iptables: Filtering, NAT, and Rule Management
-
-A host firewall usually starts by allowing known safe traffic, preserving established flows, and then dropping the rest. The established-flow rule should come early because response packets from outbound connections need to return even though they target ephemeral ports you did not explicitly open. Loopback should remain open because many local services bind to `127.0.0.1` for control-plane calls. Public services such as SSH, HTTP, and HTTPS can then be allowed intentionally before a final drop rule closes the policy.
-
-**Pause and predict:** What happens if the final drop rule lands before the SSH accept rule, or if the established-flow rule is missing while your shell is already connected?
-
-<details>
-<summary>Check your prediction</summary>
-
-New SSH connections fail if DROP comes before the SSH allow. An existing SSH connection can survive on the established-flow rule while new logins fail. Without that rule, your session still matches the SSH allow if it comes before DROP. Replies to connections the host opened can fall through to DROP. Verify a fresh login before closing your only working session.
-</details>
-
-NAT solves a different problem from filtering. A container bridge usually uses private addresses that upstream routers cannot return to directly, so the host must rewrite the source address before the packet leaves the node. MASQUERADE is dynamic source NAT, useful when the outgoing interface address can change. SNAT is more explicit and cheaper when you know the exact egress address. DNAT and REDIRECT change the destination instead, which is why they normally happen before routing or for local output traffic.
-
-The masquerade example is the same pattern used by many container hosts. A packet from `10.0.0.5` leaves through `eth0`, and the outside server sees the node address instead of the private container address. conntrack remembers that translation so the reply can be rewritten back to `10.0.0.5` on the way in. If IP forwarding is disabled, however, the NAT rule can be correct and the packet still will not route, which is why NAT and forwarding checks belong together during troubleshooting.
-
-Rule management commands are deceptively powerful because they mutate live kernel state immediately. Insert, append, delete, flush, save, and restore each have a safe use case and a dangerous version. Inserting an SSH rescue rule at position one can save a session, while flushing INPUT on a remote host can remove the only rule that allowed you in. Saving to a persistent path is distribution-specific; a command that works on Debian or Ubuntu may not survive a reboot on another system unless its firewall service imports that file.
-
-Paste the next block as a unit. `unshare --net` gives the demo its own firewall. When the block ends, the namespace and its rules disappear. The two source NAT rules show alternative forms using example addresses and an example interface.
+`DROP` and `REJECT` both stop a packet, but the client's error message differs, and you will read these messages in many incidents. Watch `kd-client` while the rule changes. `-R INPUT 1` replaces the first rule:
 
 ```bash
-sudo unshare --net bash -eu <<'DEMO'
-# Allow established traffic, loopback, SSH, HTTP, and HTTPS.
-iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-iptables -A INPUT -i lo -j ACCEPT
-iptables -A INPUT -p tcp --dport 22 -j ACCEPT
-iptables -A INPUT -p tcp --dport 80 -j ACCEPT
-iptables -A INPUT -p tcp --dport 443 -j ACCEPT
-iptables -A INPUT -j DROP
-
-# Dynamic source NAT and fixed source NAT.
-iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j MASQUERADE
-iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eth0 -j SNAT --to-source 192.168.1.100
-
-# Forward port 8080, or redirect inbound port 80 to local port 8080.
-iptables -t nat -A PREROUTING -p tcp --dport 8080 -j DNAT --to-destination 10.0.0.5:80
-iptables -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080
-
-# Insert a temporary rule and delete it by specification.
-iptables -I INPUT 1 -p tcp --dport 8443 -j ACCEPT
-iptables -D INPUT -p tcp --dport 8443 -j ACCEPT
-
-# Insert it again, list the rule numbers, then delete rule 1 (8443).
-iptables -I INPUT 1 -p tcp --dport 8443 -j ACCEPT
-iptables -L INPUT -n --line-numbers
-iptables -D INPUT 1
-iptables -C INPUT -p tcp --dport 22 -j ACCEPT
-
-# Unlink, flush, and remove one demo chain.
-iptables -N FLUSH-DEMO
-iptables -A FLUSH-DEMO -p icmp -j LOG --log-prefix "flush-demo: "
-iptables -I INPUT 1 -j FLUSH-DEMO
-iptables -D INPUT -j FLUSH-DEMO
-iptables -F FLUSH-DEMO
-iptables -X FLUSH-DEMO
-
-# Save and restore in the demo namespace.
-rules=$(mktemp)
-trap 'rm -- "$rules"' EXIT
-iptables-save > "$rules"
-iptables-restore < "$rules"
-iptables -S INPUT
-iptables -t nat -S
-DEMO
+client nc -zvw 2 192.0.2.1 8080
+node iptables -A INPUT -p tcp --dport 8080 -j DROP
+client nc -zvw 2 192.0.2.1 8080
+node iptables -R INPUT 1 -p tcp --dport 8080 -j REJECT
+client nc -zvw 2 192.0.2.1 8080
+node iptables -R INPUT 1 -p tcp --dport 8080 -j REJECT --reject-with icmp-host-prohibited
+client nc -zvw 2 192.0.2.1 8080
+client nc -zvw 2 192.0.2.1 8081
+node iptables -D INPUT 1
 ```
-
-The final listing shows the SSH allow above DROP and the four NAT rules. The temporary rule for port 8443 and the jump to `FLUSH-DEMO` are gone. A bare `iptables -F` would flush every chain in the selected table.
-
-A good worked example is a small jump chain for ICMP logging. Instead of mixing temporary diagnostic rules into INPUT directly, create a custom chain, add the diagnostic behavior there, and link INPUT to it. When the test ends, unlink the chain, flush it, and delete it. This pattern reduces cleanup risk because you can remove the jump from the main chain without hunting individual temporary rules among production policy.
-
-The difference between `-A` and `-I` becomes more important as more tools manage the same host. Docker, kube-proxy, CNI plugins, cloud-init, and host firewall services may all install rules, and not all of them expect humans to edit the same chains. If you must add host-specific policy, place it in a documented chain and hook that chain from a stable point owned by your host configuration, not from a Kubernetes-managed chain that an agent can recreate at any moment.
-
-Persistence deserves the same skepticism as live mutation. A rule added with the iptables command affects the running kernel immediately, but it may vanish at reboot unless a distribution service restores it. The reverse can also happen: you delete a bad rule by hand, the live incident clears, and then the bad persisted policy returns after the next maintenance restart. Treat runtime state and persisted state as two separate layers, and verify both when the fix must survive more than the current shell session.
-
-A safe change plan therefore has four parts. First, capture the existing rules with counters if the incident is active. Second, decide the exact packet path and rule ownership before editing. Third, apply the smallest rule change with a rollback path. Fourth, generate one controlled packet and compare counters rather than relying on hope. This discipline can feel slow in a lab, but it is faster than recovering a locked-out host or explaining why a hand edit disappeared when kube-proxy reconciled its chains.
-
-## Kubernetes and iptables: Services Are Rules Until the Data Plane Changes
-
-Kubernetes gives you a Service object, but the node still needs a data-plane implementation that turns a virtual IP and port into a real endpoint. In iptables mode, kube-proxy watches Services and EndpointSlices, then writes netfilter rules that match the Service IP and select one backend endpoint. This is why a broken Service can look like a Linux firewall problem: at the node level, it often is one, even though the policy was generated from Kubernetes API objects rather than typed by an administrator.
-
-> **Cluster path:** The `kubectl` commands in this section assume access to a running cluster (the Killercoda lab, a local `kind` cluster, or an existing one). Host-only readers can treat them as worked examples and return when a cluster is available. The iptables inspection commands still apply on any Linux host.
-
-When you do take the cluster path, define the common alias once and use `k` afterward. The alias is only a shell convenience, but it keeps examples close to real operator workflows while still making it clear that the underlying tool is kubectl.
-
-```bash
-alias k=kubectl
-k version --client
-```
-
-kube-proxy's generated chain names are intentionally mechanical. A Service match jumps from a broad service-dispatch chain into a per-Service chain, then into per-endpoint chains that perform destination NAT. With two endpoints, the first endpoint might receive a probabilistic rule and the second becomes the fallback. With more endpoints, kube-proxy adjusts probabilities so the final distribution is roughly even despite sequential rule evaluation. The ClusterIP, endpoint addresses, and chain suffixes in the following diagrams are illustrative teaching values; a live cluster will differ.
-
-```mermaid
-flowchart TD
-    subgraph Service [Service: my-svc]
-        direction TB
-        Desc[ClusterIP: 10.96.0.100, Port: 80<br/>Endpoints: 10.244.1.5:8080, 10.244.2.6:8080]
-    end
-    
-    KubeSvc[KUBE-SERVICES chain<br/>-d 10.96.0.100/32 -p tcp --dport 80 -j KUBE-SVC-SVCID]
-    Service --> KubeSvc
-    
-    KubeLb[KUBE-SVC-SVCID chain<br/>-m statistic --probability 0.5 -j KUBE-SEP-AAA<br/>-j KUBE-SEP-BBB]
-    KubeSvc --> KubeLb
-    
-    SepA[KUBE-SEP-AAA<br/>DNAT to 10.244.1.5:8080]
-    SepB[KUBE-SEP-BBB<br/>DNAT to 10.244.2.6:8080]
-    
-    KubeLb -->|50% chance| SepA
-    KubeLb -->|Fallback| SepB
-```
-
-**Pause and predict:** If a Service has three ready endpoints and you inspect the generated rules, why would the first rule not simply match all traffic?
-
-<details>
-<summary>Check your prediction</summary>
-
-kube-proxy combines sequential evaluation with probabilistic matching. A packet that misses the first random match falls through to the next candidate. The probabilities are chosen so each endpoint receives a fair share over many new connections.
-</details>
-
-```bash
-# All service-related rules
-sudo iptables -t nat -L KUBE-SERVICES -n
-
-# Find rules for a specific service
-sudo iptables-save | grep "my-service"
-
-# Count rules
-sudo iptables-save | wc -l
-sudo iptables -t nat -L | wc -l
-```
-
-NodePort adds another entry point, because traffic may arrive at a node address and high port rather than at a ClusterIP. kube-proxy catches that port in a nodeport chain and sends it through the same kind of per-Service selection. If `externalTrafficPolicy: Local` is set, the rules also need to avoid sending traffic to endpoints on other nodes, because preserving the original client address is more important than global load distribution for that Service.
-
-```mermaid
-flowchart TD
-    Start[Service: my-svc NodePort 30080] --> Step1
-    Step1[1. KUBE-NODEPORTS chain catches traffic to 30080<br/>-p tcp --dport 30080 -j KUBE-SVC-SVCID] --> Step2
-    Step2[2. KUBE-SVC-SVCID forwards to endpoints<br/>same as ClusterIP] --> Step3
-    Step3[3. If externalTrafficPolicy: Local<br/>KUBE-XLB-SVCID chain filters for local endpoints only]
-```
-
-Network policy adds another layer, and the exact chain names depend on the plugin. Some plugins program iptables chains, some use nftables, and some use eBPF. Calico commonly creates `cali-` chains when using its iptables dataplane, while older Kubernetes policy examples may show `KUBE-NWPLCY` style chains. The lesson is not to memorize one plugin's names, but to recognize that a denied pod-to-pod connection may be blocked in FORWARD by policy-generated rules rather than in an application, a cloud security group, or a Service rule.
-
-```bash
-# Examples of policy chain prefixes, including Calico's cali- prefix
-sudo iptables-save | grep -E 'KUBE-NWPLCY|cali-'
-```
-
-To inspect kube-proxy behavior with the alias, use the Kubernetes API for intent and iptables for implementation. The API tells you which Service and endpoints should exist; the node rules tell you whether kube-proxy actually programmed a path. If the API object is right but no matching rule exists, look at kube-proxy health, permissions, node selectors, and EndpointSlice readiness. If the rule exists but the counter stays at zero, the packet may be taking a different node, interface, IP family, or policy path.
-
-```bash
-k get configmap kube-proxy -n kube-system -o yaml | grep mode
-k logs -n kube-system -l k8s-app=kube-proxy | head -50
-k get svc my-service -o wide
-k get endpointslice -l kubernetes.io/service-name=my-service
-```
-
-Kubernetes 1.35+ makes the data-plane choice more explicit for operators. iptables remains important because many clusters still run it and many troubleshooting skills transfer directly to nftables, but large clusters should evaluate newer options. nftables improves rule-set updates and lookup behavior while staying close to the netfilter model. eBPF approaches can bypass large parts of the traditional rule chain and add richer observability, but they require comfort with a more specialized dataplane and its own failure modes.
-
-A subtle Kubernetes problem appears when the Service object is correct but the packet enters the wrong node. NodePort traffic may arrive on any node, ClusterIP traffic from a pod starts on the pod's node, and external load balancers may preserve or hide the original client address depending on configuration. If you inspect iptables on a node that never saw the packet, every counter will accuse the wrong suspect. During a real trace, identify the client, the node that received the packet, the destination address, and the selected endpoint before declaring that kube-proxy did or did not create the right rules.
-
-Endpoint readiness also changes the generated dataplane. kube-proxy should route only to ready endpoints for normal Services, so a pod can exist and still not appear in the service chain if readiness gates fail or EndpointSlices have not updated. This is a constructive alignment point between Kubernetes control plane and Linux dataplane: the API explains what should be programmed, while iptables shows what was programmed. Debugging becomes much easier when you compare those two views instead of treating them as competing explanations.
-
-## Debugging iptables: Counters Tell You Where the Story Stopped
-
-iptables debugging should start with a hypothesis about the packet path and then use counters to prove or disprove it. A counter that increases on an accept rule but not on a later DNAT rule tells a different story from a counter that never moves in the first matching chain. Resetting counters can be useful in a lab, but on a busy production node it erases historical evidence for other investigators, so prefer taking a snapshot and watching a narrow chain unless you own the incident window.
-
-```bash
-# Enable tracing on a disposable lab VM
-sudo iptables -t raw -A PREROUTING -p tcp --dport 80 -j TRACE
-sudo iptables -t raw -A OUTPUT -p tcp --dport 80 -j TRACE
-
-# View traces
-# Legacy iptables stores TRACE entries in kernel logs
-sudo dmesg | grep TRACE
-
-# nft-backed iptables: make a test request from another terminal,
-# then press Ctrl+C to stop the monitor.
-sudo xtables-monitor --trace
-
-# Remove temporary trace rules
-sudo iptables -t raw -D PREROUTING -p tcp --dport 80 -j TRACE
-sudo iptables -t raw -D OUTPUT -p tcp --dport 80 -j TRACE
-```
-
-TRACE is powerful because it shows rule traversal, but it is also noisy enough to damage your ability to see anything else. On a high-traffic node, tracing a common port can flood kernel logs, increase CPU load, and rotate away useful messages from the incident. Use narrow matches, reproduce once or twice, save the evidence, and remove the trace rules immediately.
-
-**Pause and predict:** Why is a trace rule in the `raw` table especially risky if you forget it during peak traffic?
-
-<details>
-<summary>Check your prediction</summary>
-
-`raw` is consulted before conntrack. A forgotten TRACE there is not limited to one flow: it can match the packet rate of the node, flood the kernel log, and rotate away the incident evidence you needed.
-</details>
-
-```bash
-# Check if traffic is hitting rules
-sudo iptables -L INPUT -n -v
-# Look at packet/byte counters
-
-# Check NAT
-sudo iptables -t nat -L -n -v
-
-# Check for DROP rules
-sudo iptables-save | grep DROP
-
-# Watch counters in real-time (Ctrl+C to stop)
-watch -n1 'sudo iptables -L INPUT -n -v'
-```
-
-The fastest practical workflow is compare, generate traffic, compare again. First capture `iptables-save -c` so packet and byte counters are included. Then run one controlled request from the source that fails, such as a curl from a pod, a connection to a NodePort, or a request to a ClusterIP from the node. Capture the counters again and inspect only the chains that should have seen that packet. This keeps you from treating a large ruleset as a mystery novel you must read from the first page.
-
-```bash
-# Reset counters
-sudo iptables -Z
-
-# View counters (pkts and bytes columns)
-sudo iptables -L -n -v
-
-# Find rules with traffic
-sudo iptables-save -c | grep -v "0:0"
-```
-
-Counter interpretation has a few traps. NAT counters often count only the first packet of a connection, because the rest of the flow follows conntrack state rather than re-evaluating every NAT decision. A zero counter on a DNAT rule does not always mean no bytes reached the backend; it may mean you are testing an already-established connection. Conversely, a growing DROP counter does not prove that drop is bad; it may be blocking exactly the background scanning traffic your policy was designed to discard.
-
-For Kubernetes Services, combine node-level and cluster-level evidence. If `k get endpointslice` shows no ready endpoints, iptables is not the first problem. If endpoints are ready and kube-proxy logs show successful syncs, inspect the nat table for the Service IP and then inspect filter or policy chains if the packet is forwarded. If NodePort traffic works from the node but not from outside, bring cloud firewall, host routing, reverse path filtering, and `externalTrafficPolicy` into the hypothesis instead of editing random rules.
-
-Reverse path filtering is a good example of a Linux setting that can masquerade as an iptables problem. If a packet arrives on one interface but the kernel believes the best return path uses another interface, strict reverse path checks can drop it before your expected application path becomes visible. This is common in multi-homed nodes, overlay networks, and asymmetric cloud routing designs. When counters do not move in the chains you expect, include routing policy, source validation, and interface selection in the diagnosis rather than endlessly rewriting firewall matches.
-
-Another practical clue is the difference between "no route," "connection refused," and "timeout" at the client. A refusal often means something actively rejected the traffic or no listener accepted it after the packet reached a host. A timeout suggests silence, which may be DROP, an upstream firewall, an asymmetric return path, or a lost route. A no-route error points earlier, often before the packet enters the netfilter path you are inspecting. These client symptoms are imperfect, but they help you choose the first chain and tool instead of starting every incident with the same command.
-
-## iptables vs IPVS vs nftables vs eBPF
-
-iptables is simple to inspect and widely understood, but its classic service implementation scales poorly because many decisions are encoded as sequential rules. IPVS uses kernel load-balancing tables that can provide efficient lookup and multiple scheduling algorithms, but Kubernetes has moved away from recommending it as the long-term direction. nftables keeps the netfilter family model while improving rule representation and update behavior. eBPF solutions such as Cilium can implement service routing and policy with programmable hooks that avoid much of the old linear rule traversal.
-
-| Feature | iptables | IPVS | eBPF (Cilium) |
-|---------|----------|------|---------------|
-| Rule complexity | O(n) | O(1) hash | O(1) |
-| Large clusters | Slow | Fast | Fastest |
-| Setup complexity | Simple | Medium | Complex |
-| Load balancing | Random | Multiple algos | Multiple algos |
-| Connection tracking | conntrack | Built-in | Efficient |
-
-The table is useful, but it should not be treated as a universal ranking. iptables may be perfectly adequate for a small training cluster, a simple lab, or a node where human readability matters more than scaling to thousands of Services. eBPF may be the best fit for a large platform that needs policy, observability, and service routing in one dataplane, but it adds a new operational surface. nftables is attractive when you want to remain close to netfilter semantics while using a more modern ruleset model.
 
 ```text
-Small cluster (< 100 services): iptables is fine
-Medium cluster (100-1000 services): Prefer nftables for new Linux kube-proxy designs; IPVS is legacy/compatibility only
-Large cluster (1000+ services): nftables or eBPF (Cilium)
-Advanced features needed: eBPF (Cilium)
+Connection to 192.0.2.1 8080 port [tcp/http-alt] succeeded!
+nc: connect to 192.0.2.1 port 8080 (tcp) timed out: Operation now in progress
+nc: connect to 192.0.2.1 port 8080 (tcp) failed: Connection refused
+nc: connect to 192.0.2.1 port 8080 (tcp) failed: No route to host
+nc: connect to 192.0.2.1 port 8081 (tcp) failed: Connection refused
 ```
 
-The Kubernetes version matters because recommendations change. For Kubernetes 1.35+, operators should be aware that nftables is the preferred direction for kube-proxy scalability and that IPVS mode is deprecated in favor of newer backends. This does not mean every iptables cluster must be rebuilt tomorrow. It means new designs should justify staying on iptables, and existing designs should have a migration plan if service count, node churn, or sync latency becomes painful.
+| Message | It can mean |
+|---|---|
+| timed out | a `DROP`, a lost route, a host that is off, or replies that get lost |
+| Connection refused | nobody listens on the port, **or** a firewall with `REJECT` |
+| No route to host | nobody answers ARP, a router has no route, **or** a firewall with `REJECT --reject-with icmp-host-prohibited` |
 
-> **Cluster path:** The two commands below need `kubectl` on a running cluster. Host-only readers can skip them and still use the comparison above as the decision model.
+The fifth line shows the point: port 8081 has no rule, and no server. Its answer cannot be told apart from the default `REJECT`. The message narrows the search, but only a counter proves that a rule was the cause.
+
+Which one should you use? `REJECT` lets programs fail at once, which helps inside your own network. `DROP` gives a scanner less information and makes it wait, but your colleagues wait as well. Neither is safer as such: the packet is refused in both cases.
+
+## Connection Tracking: the Firewall's Memory
+
+Suppose a server drops everything that arrives, except SSH. Now the server itself downloads a package. The request leaves, but the answer arrives at a random high port and is dropped. Must you open all high ports? No, because the kernel remembers connections. This is **connection tracking**, or conntrack. It gives each packet a state that a rule can match:
+
+| State | The packet |
+|---|---|
+| `NEW` | starts a connection, or belongs to one without an answer yet |
+| `ESTABLISHED` | belongs to a connection that has seen packets in both directions |
+| `RELATED` | starts something new that belongs to a known connection, such as an ICMP error |
+| `INVALID` | fits no known connection |
+
+So a firewall that remembers needs only two kinds of rules: one for everything already known, and one for each *new* connection that you want:
+
+```text
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+-P INPUT DROP
+```
+
+The first rule handles most packets, so put it at the top. Do not forget `RELATED`: the ICMP message "fragmentation needed" arrives with this state, and without it large transfers can hang, as the [MTU section of Module 3.3](../module-3.3-network-namespaces/) explains.
+
+The memory is a table with a limit. When it is full, the kernel drops packets that would start a connection and logs [`nf_conntrack: table full, dropping packet`](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c). Existing connections continue, so this looks like a server that is "sometimes" unreachable. Compare [`nf_conntrack_count` with `nf_conntrack_max`](https://docs.kernel.org/networking/nf_conntrack-sysctl.html).
+
+## NAT: Rewriting Addresses
+
+Filtering decides *whether* a packet passes. NAT decides *where it seems to go* or *where it seems to come from*:
+
+- **DNAT** changes the destination: "Port 80 of this server is really port 8080 of that container."
+- **SNAT** changes the source: "This container has a private address, so let it speak with mine."
+- **MASQUERADE** is SNAT that takes the current address of the outgoing interface. [The manual](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html) recommends it for addresses that change, and plain SNAT for a fixed one.
+- **REDIRECT** is DNAT to the host itself.
+
+**Pause and predict:** Why does DNAT belong into PREROUTING, and SNAT into POSTROUTING? Look at the routing decision in the first diagram.
+
+<details>
+<summary>Check your prediction</summary>
+
+DNAT changes the destination, and routing needs the destination. If the rewrite came later, the kernel would already have delivered the packet to the host itself. SNAT needs the outgoing interface, because its address becomes the new source, and that interface is only known after routing.
+
+For packets that the host itself sends there is no PREROUTING, so DNAT works in OUTPUT for them. After a rewrite there, the kernel looks up the route again.
+</details>
+
+Three facts explain most NAT puzzles:
+
+1. **Only the first packet of a connection reads the `nat` table.** Conntrack remembers the result, applies it to all later packets, and reverses it for the replies. You never write a rule for the way back. It also means that the counters of `nat` rules count connections, not packets.
+2. **FORWARD sees the rewritten destination.** DNAT happens before it. A filter rule for a published port must therefore name the backend's address and port.
+3. **NAT gives no permission.** The packet still needs `net.ipv4.ip_forward=1`, a route, and a FORWARD chain that accepts it.
+
+Now the scenario from the beginning is clear. Publishing a container port creates a DNAT rule. The packet gets a new destination in PREROUTING, is forwarded, and never comes to INPUT, where the deny rule waits. Docker provides the chain [`DOCKER-USER`](https://docs.docker.com/engine/network/firewall-iptables/) in the FORWARD path for your own rules.
+
+## Changing a Firewall Without Locking Yourself Out
+
+Rules take effect at once. On a remote server, one wrong line can end your own session, and then you cannot repair it. Four habits prevent this.
+
+**1. Accept before you refuse.** First the rule for known connections, then the rule for your SSH port, and only then the policy `DROP`. Test with a *second* login while the first one is still open. The first one only proves that established connections work.
+
+**2. Let the machine undo the change.** `iptables-apply`, part of Ubuntu's `iptables` package, loads a rule file and asks whether you can still work. [Without an answer it restores the old rules](https://manpages.ubuntu.com/manpages/noble/en/man8/iptables-apply.8.html). This file would drop everything that arrives, and here nobody answers the question:
 
 ```bash
-# Check kube-proxy mode
-kubectl get configmap kube-proxy -n kube-system -o yaml | grep mode
-
-# Or check logs
-kubectl logs -n kube-system -l k8s-app=kube-proxy | head -50
+node iptables-save -t filter > "$LAB/old.rules"
+sed 's/^:INPUT ACCEPT/:INPUT DROP/' "$LAB/old.rules" > "$LAB/new.rules"
+diff "$LAB/old.rules" "$LAB/new.rules"
+node iptables-apply -t 3 "$LAB/new.rules" < /dev/null
+node iptables -S INPUT
 ```
 
-A good decision conversation includes failure modes, not only performance charts. iptables failures are often visible with standard Linux tools, but large rule sets can be slow to update and hard to scan. IPVS can handle lookup efficiently, but it introduces another kernel subsystem and a less direct mapping from Service YAML to rules. eBPF can be extremely powerful, but the team must know how to inspect maps, programs, agent health, and fallback behavior. The right answer is the one your team can operate during an outage at 3 a.m.
+```text
+3c3
+< :INPUT ACCEPT [0:0]
+---
+> :INPUT DROP [0:0]
+Applying new iptables rules from '/var/tmp/kd-nf-lab/new.rules'... done.
+Can you establish NEW connections to the machine? (y/N)
+Timeout! Something happened (or did not). Better play it safe...
+Reverting to old iptables rules... done.
+-P INPUT ACCEPT
+```
 
-Migration planning should include rollback, observability, and training. Moving from iptables to nftables or eBPF is not just a performance toggle; it changes the commands engineers run under pressure and the evidence they collect for post-incident review. A team that relies on iptables counters must learn the equivalent dataplane views before the migration becomes production critical. Pilot the new backend on a node pool with representative Service count, synthetic connection churn, and documented failure drills so the first real incident does not become the first real lesson.
+**3. Know who owns the chain.** Docker, kube-proxy, network plugins, and `ufw` create their own chains and write them again when they like. A change by hand in such a chain disappears, or breaks the tool. Change the Service, the policy, or the configuration of the tool instead. Give your own rules your own chain or a comment, so that others can recognize them:
 
-## Patterns & Anti-Patterns
+```text
+-A INPUT -p tcp --dport 9100 -m comment --comment "metrics, owner: ops" -j ACCEPT
+```
 
-The strongest iptables operators use repeatable patterns that reduce surprise. They decide packet path before editing rules, isolate temporary work in custom chains, protect remote access before adding default drops, and treat Kubernetes-managed chains as generated state. These patterns are boring in the best way: they make the dangerous parts of live firewall work predictable enough to review.
+**4. Think about the next boot.** Rules live in the kernel and are gone after a restart. On Ubuntu, `ufw` or the package `iptables-persistent` loads them again. Do not save *all* rules of a Docker or Kubernetes host with `iptables-save`: the file would also restore old generated rules, with addresses that no longer exist. `netfilter-persistent save` does exactly that.
 
-| Pattern | When to Use It | Why It Works | Scaling Considerations |
-|---------|----------------|--------------|------------------------|
-| Path-first diagnosis | Any connectivity incident | It maps symptoms to INPUT, FORWARD, OUTPUT, PREROUTING, or POSTROUTING before command output distracts you | Works across iptables, nftables, and many eBPF troubleshooting flows |
-| Custom diagnostic chains | Temporary logging, tracing, or lab experiments | It keeps experimental rules removable through one jump and one chain cleanup | Document ownership so automation does not remove or duplicate the jump |
-| Early established-flow allow | Host firewalls with default deny posture | It preserves return traffic without opening every ephemeral port | Must be paired with sane conntrack capacity and monitoring |
-| API intent plus node evidence | Kubernetes Service or policy debugging | It compares desired state with generated data-plane rules | Requires checking the right node, IP family, and endpoint readiness |
+Two more traps wait on real machines:
 
-Anti-patterns usually come from treating iptables as a flat command list. A team appends a correct rule below an incorrect drop, flushes a chain over SSH, edits a kube-proxy chain by hand, or assumes NAT will work without forwarding. The better alternative is rarely a cleverer command; it is a slower first minute spent identifying ownership, route direction, and rollback.
+- **Two backends.** On current distributions, `iptables` is usually [`iptables-nft`](https://man7.org/linux/man-pages/man8/xtables-nft.8.html): the old syntax, stored as nftables rules. `iptables-legacy` uses the older kernel interface. Each shows only its own rules, but the kernel applies both. `iptables -V` tells you which one you have, and `iptables-nft` prints a warning if legacy tables exist as well.
+- **Two address families.** `iptables` handles IPv4 only. IPv6 has its own rules, and its own command, `ip6tables`. A port that you closed with `iptables` can still be open over IPv6.
 
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Editing generated Kubernetes chains by hand | kube-proxy or the CNI agent overwrites the edit and the incident returns | Fix the Kubernetes object, plugin policy, or owning agent configuration |
-| Appending emergency accepts blindly | Earlier rules still win, so the new rule gives false confidence | Inspect line order and insert only when priority is required |
-| Flushing remotely without rollback | The session can die before the policy is repaired | Save rules and use console access or a timed restore guard |
-| Treating NAT as filtering | Address translation succeeds but packets still fail FORWARD or routing checks | Verify forwarding, route tables, conntrack, and filter counters together |
+These commands only read. You can run them on the VM itself:
+
+```bash
+iptables -V
+sudo iptables -S
+sudo iptables -t nat -S
+sudo ip6tables -S
+```
+
+`-S` and `iptables-save` print rules as commands, with all details. The better-known `iptables -L` hides the interfaces unless you add `-v`, so a rule for `lo` looks as if it accepted everything.
+
+## Kubernetes: a Service Is a Set of NAT Rules
+
+A Kubernetes Service has an address, the ClusterIP, which no interface carries. On each node, **kube-proxy** watches the Services and their endpoints. In its iptables mode it writes rules that change the destination [from the ClusterIP to the address of one pod](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-iptables). It uses three levels of chains:
+
+```mermaid
+flowchart TD
+    Start["Connection to 10.96.0.100:80<br/>(PREROUTING or OUTPUT, table nat)"]
+    KubeSvc["KUBE-SERVICES<br/>one rule per Service port: which one is it?"]
+    KubeLb["KUBE-SVC-...<br/>one rule per endpoint: which pod?"]
+    SepA["KUBE-SEP-...<br/>DNAT to 10.244.1.5:8080"]
+    SepB["KUBE-SEP-...<br/>DNAT to 10.244.2.6:8080"]
+
+    Start --> KubeSvc
+    KubeSvc -->|"-d 10.96.0.100/32 --dport 80"| KubeLb
+    KubeLb -->|"--probability 0.5"| SepA
+    KubeLb -->|"the rest"| SepB
+```
+
+iptables has no load balancer. kube-proxy builds one from the match `statistic`, which lets a rule match at random with a given probability.
+
+**Pause and predict:** With three endpoints, `KUBE-SVC-...` has three rules. Each pod should receive one third of the connections. Which probabilities do the three rules need? Remember that the second rule only sees what the first one left over.
+
+<details>
+<summary>Check your prediction</summary>
+
+The first rule takes 1/3 of all connections. Two thirds are left, and the second rule must take half of them: 0.5. The last rule has no condition and takes the rest. So the probabilities are 0.333, 0.5, and "always". A list with 0.333 three times would send some connections nowhere.
+</details>
+
+A **NodePort** adds a second entrance: a port on the node's own address. Since the client comes from outside, kube-proxy must consider how the reply gets back:
+
+```mermaid
+flowchart TD
+    Start["Connection to node address, port 30080"] --> NP["KUBE-SERVICES, last rule<br/>destination is an address of this node"]
+    NP --> Ports["KUBE-NODEPORTS<br/>--dport 30080"]
+    Ports --> Ext["KUBE-EXT-..."]
+    Ext -->|"externalTrafficPolicy: Cluster"| Mark["KUBE-MARK-MASQ<br/>mark for masquerading"]
+    Mark --> Svc["KUBE-SVC-...<br/>any pod of the Service"]
+    Ext -->|"externalTrafficPolicy: Local"| Svl["KUBE-SVL-...<br/>only pods on this node"]
+```
+
+With the policy `Cluster`, the chosen pod may be on another node. That pod would answer the client directly, from an address that the client never contacted. So the first node puts its own address in as the source, the reply comes back through it, and the pod does not see the client's address. With `Local`, the pod sees the real client, but a node without a pod of the Service cannot serve the connection. The names of the chains come from [kube-proxy's source code](https://github.com/kubernetes/kubernetes/blob/master/pkg/proxy/iptables/proxier.go).
+
+Two more rules help you in an incident:
+
+- **No ready endpoint:** kube-proxy writes a `REJECT` into the `filter` table with the comment `has no endpoints`. The client gets "Connection refused" although DNS and the ClusterIP are fine. Look at the readiness of the pods, not at the network.
+- **NetworkPolicy is not kube-proxy's job.** [The network plugin enforces it](https://kubernetes.io/docs/concepts/services-networking/network-policies/#prerequisites), with iptables, nftables, or eBPF. For pod traffic, look for the plugin's own chains in the FORWARD path, for example `cali-...` for Calico with iptables.
+
+## Finding the Place Where a Packet Stops
+
+Do not read a long rule set from top to bottom. Turn it into an experiment:
+
+1. **Name the packet:** source, destination, port, IPv4 or IPv6, and the machine that should handle it. For a Service, that is the node where the client pod runs.
+2. **Predict its path:** for the host, from the host, or through the host. Is there a DNAT on the way?
+3. **Compare counters** around *one* request: `iptables-save -c` before, the request, `iptables-save -c` after, then `diff`.
+4. **Find the last counter that moved.** The packet stopped between that place and the next one.
+
+On a production host, take two snapshots instead of resetting counters with `-Z`: others may need the old numbers. Counters have three traps:
+
+| Observation | Tempting conclusion | What it may really mean |
+|---|---|---|
+| A `nat` rule counts 1, but megabytes flow | the rule does not work | only the first packet of a connection reads `nat` |
+| A `DROP` counter grows | here is the fault | it may be the usual noise from the internet; check with one request of your own |
+| No counter moves at all | the packet was lost on the network | wrong node, wrong address family, or another backend, such as `iptables-legacy`, nftables, or eBPF |
+
+Sometimes PREROUTING counts a packet, and neither INPUT nor FORWARD does. Then the routing decision itself threw it away, and no rule will show you why. Check three settings: `net.ipv4.ip_forward`, the route to the destination, and [`rp_filter`](https://docs.kernel.org/networking/ip-sysctl.html), which drops packets whose source address does not fit the interface they came in on. For `rp_filter`, the kernel takes the higher value of `all` and the interface: `1` is strict, and Ubuntu's `2` only wants any route back to the source.
+
+### Following a single packet
+
+If counters are not enough, the target `TRACE` in the table `raw` marks a packet, and the kernel reports each rule that this packet meets. Here the node drops a connection, and you want to know which rule does it:
+
+```bash
+node iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+node iptables -A INPUT -s 192.0.2.0/24 -p tcp -j DROP
+node iptables -t raw -A PREROUTING -s 192.0.2.10 -p tcp --dport 8080 -j TRACE
+sudo timeout 5 ip netns exec kd-node xtables-monitor --trace > "$LAB/trace.txt" 2>&1 &
+MONITOR=$!
+sleep 1
+client nc -zvw 1 192.0.2.1 8080
+wait "$MONITOR"
+grep TRACE "$LAB/trace.txt"
+```
+
+```text
+ TRACE: 2 deebe2c2 raw:PREROUTING:rule:0x2:CONTINUE  -4 -t raw -A PREROUTING -s 192.0.2.10/32 -p tcp -m tcp --dport 8080 -j TRACE
+ TRACE: 2 deebe2c2 raw:PREROUTING:policy:ACCEPT
+ TRACE: 2 deebe2c2 mangle:PREROUTING:policy:ACCEPT
+ TRACE: 2 deebe2c2 mangle:INPUT:policy:ACCEPT
+ TRACE: 2 deebe2c2 filter:INPUT:rule:0x6:DROP  -4 -t filter -A INPUT -s 192.0.2.0/24 -p tcp -j DROP
+```
+
+Read it from top to bottom: the packet passed `raw` and `mangle`, came to INPUT, and the last line names the rule that ended its journey. The rule for port 22 does not appear, because it did not match. `deebe2c2` identifies the packet, and `0x6` is an internal number, not the position in the chain. If the client tries a second time, the lines repeat. Now remove the trace rule and the two others:
+
+```bash
+node iptables -t raw -D PREROUTING -s 192.0.2.10 -p tcp --dport 8080 -j TRACE
+node iptables -D INPUT -s 192.0.2.0/24 -p tcp -j DROP
+node iptables -D INPUT -p tcp --dport 22 -j ACCEPT
+```
+
+Where the report appears depends on the backend. With `iptables-nft`, the kernel sends it to `xtables-monitor`. [With `iptables-legacy`, it goes to a logging backend, usually the kernel log](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html). There, a trace of all traffic to a busy port floods the log. In both cases, match one client and one port, make one request, and delete the rule.
+
+## Choosing a Data Plane
+
+The iptables mode has a cost that grows with the cluster. [`KUBE-SERVICES` has one rule for each Service address and port](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/), and the first packet of a connection tries them one after the other. nftables asks one question instead, "Which entry of this map fits?", and the answer takes about the same time for ten Services or ten thousand. Updates get cheaper as well.
+
+> **Snapshot, as of December 2026. Check the [kube-proxy documentation](https://kubernetes.io/docs/reference/networking/virtual-ips/) for your version.**
+
+| Data plane | How it finds a Service | State in Kubernetes | Choose it when |
+|---|---|---|---|
+| kube-proxy, `iptables` | one rule after the other | the default on Linux; a later version will change this | the cluster works well and your tools expect it |
+| kube-proxy, `nftables` | lookup in a map | [stable since 1.33](https://kubernetes.io/blog/2025/04/23/kubernetes-v1-33-release/), needs kernel 5.13 or later | you build a new cluster, or first packets and rule updates are slow |
+| kube-proxy, `ipvs` | hash table | deprecated since 1.35, off by default from 1.40, removed in 1.43 | never for new clusters; plan the way out |
+| eBPF, for example [Cilium](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) | lookup in an eBPF map | a network plugin replaces kube-proxy | you also want its policies and visibility, and the team learns its tools |
+
+Do not decide by the number of Services alone. The Kubernetes documentation says that the faster packet handling of nftables only becomes noticeable [with tens of thousands of Services](https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-nftables). Measure instead: kube-proxy's metric `kubeproxy_sync_proxy_rules_duration_seconds` shows how long updates take. Include the people as well. After the change, `iptables-save` no longer shows the Services, and everybody on call must know what replaces it. The nftables mode also differs in details. For example, it opens NodePorts only on the node's primary addresses by default, and it does not add exceptions to your host firewall.
+
+## Patterns and Anti-Patterns
+
+| Pattern | Why it works |
+|---|---|
+| Decide the path first, then read rules | It reduces hundreds of rules to one or two chains |
+| Accept `ESTABLISHED,RELATED` first | Replies pass without open high ports, and most packets need one rule only |
+| Own chain or comment for each purpose | You can count, find, and remove your rules without touching others |
+| Compare the Service in the API with the rules on the node | You see whether the intent is wrong or its implementation |
+
+| Anti-pattern | What goes wrong | Better |
+|---|---|---|
+| Append an "emergency accept" with `-A` | An earlier `DROP` still wins | List with `--line-numbers`, then insert at the right place |
+| `iptables -F` over SSH | With the policy `DROP`, only the rules that let you in are gone | `iptables-apply`, and a console as a second way in |
+| Edit a `KUBE-` or `DOCKER` chain by hand | The owner writes it again | Change the Service, the port mapping, or `DOCKER-USER` |
+| Block a published container port in INPUT | The packet is forwarded and never comes there | Filter in the FORWARD path |
 
 ## Decision Framework
 
-Use this framework when a packet disappears. Start by naming the source, destination, and whether the host should consume, forward, or originate the packet. Then choose the table that could legally change the thing you care about: filter for allow or deny, nat for address or port rewrite, mangle for marks, and raw for conntrack exceptions. Finally, decide whether the chain is human-owned or generated by Kubernetes, Docker, a CNI plugin, or another agent before you edit anything.
-
 ```mermaid
 flowchart TD
-    Symptom[Connectivity symptom] --> Direction{Who should receive the packet?}
-    Direction -->|Local host process| Input[Inspect INPUT in filter]
-    Direction -->|Routed through host| Forward[Inspect FORWARD in filter]
-    Direction -->|Local process sending| Output[Inspect OUTPUT in filter or nat]
-    Direction -->|Destination rewrite needed| PreNat[Inspect PREROUTING or OUTPUT in nat]
-    Direction -->|Source rewrite needed| PostNat[Inspect POSTROUTING in nat]
-    Input --> Counters[Check counters before editing]
+    Symptom[A connection fails] --> Direction{Who should receive the packet?}
+    Direction -->|A process on this host| Input[filter INPUT]
+    Direction -->|Another machine, through this host| Forward[ip_forward, then filter FORWARD]
+    Direction -->|Another machine, sent by this host| Output[filter OUTPUT]
+    Direction -->|A Service or published port| PreNat[nat PREROUTING or OUTPUT,<br/>then filter FORWARD]
+    Direction -->|The internet, from a private address| PostNat[filter FORWARD,<br/>then nat POSTROUTING]
+    Input --> Counters[Compare counters around one request]
     Forward --> Counters
     Output --> Counters
     PreNat --> Counters
     PostNat --> Counters
     Counters --> Owner{Who owns the chain?}
-    Owner -->|Human host policy| Change[Patch with rollback]
-    Owner -->|Kubernetes or CNI| Intent[Fix API object or agent config]
+    Owner -->|You| Change[Change it, with a way back]
+    Owner -->|Docker, Kubernetes, a plugin| Intent[Change the object or the configuration]
 ```
 
-| Situation | First Place to Look | Why | Safer Next Step |
-|-----------|---------------------|-----|-----------------|
-| SSH to node fails | filter INPUT | The node itself should receive the packet | Check line order and console access before edits |
-| Pod cannot reach internet | filter FORWARD and nat POSTROUTING | The host forwards and source-translates pod traffic | Verify `net.ipv4.ip_forward`, route, and masquerade counters |
-| ClusterIP does not route | nat service chains and EndpointSlices | kube-proxy turns Service intent into DNAT rules | Compare `k get svc`, `k get endpointslice`, and nat counters |
-| NodePort works locally only | nat nodeport chains, host firewall, cloud firewall | External traffic crosses more than Kubernetes rules | Confirm listener path, cloud policy, and `externalTrafficPolicy` |
-| NetworkPolicy blocks traffic | plugin-owned filter or eBPF policy state | The CNI implements policy outside application code | Inspect plugin-specific chains, maps, or policy status |
-
-This framework also helps you decide when iptables is not the right abstraction. If the incident is about a single node firewall, iptables counters may answer the question quickly. If the incident is about service scale, kube-proxy sync time, or thousands of virtual IP rules, the answer may be a data-plane migration rather than a better grep. If the incident is about policy intent that differs from node state, the right fix is reconciliation, not a manual edit that disappears on the next agent sync.
-
-For change review, translate every proposed rule into a sentence that includes actor, path, condition, and outcome. For example, "allow established return traffic to local host processes" is much clearer than "add state rule," and "masquerade bridge subnet traffic leaving eth0" is clearer than "fix pod internet." This translation catches many mistakes before execution because missing words reveal missing assumptions. If you cannot say whether the packet is local or forwarded, or whether the rule changes source or destination, you are not ready to mutate the live firewall.
+| Situation | First place to look | Then |
+|---|---|---|
+| New SSH logins fail, old sessions work | `filter` INPUT: is the rule for `NEW` missing or too low? | console access before any change |
+| A pod cannot reach the internet | `ip_forward`, `filter` FORWARD | `nat` POSTROUTING: does the source range fit? |
+| A ClusterIP times out | the Service's rules on the *client's* node | FORWARD and the network plugin's policy |
+| A ClusterIP refuses at once | endpoints: `kubectl get endpointslice -l kubernetes.io/service-name=NAME` | the `REJECT` rule `has no endpoints` |
+| A NodePort answers on one node only | `externalTrafficPolicy: Local` | on which nodes the pods run |
 
 ## Did You Know?
 
-- **A busy Kubernetes node can have 10,000+ iptables rules** - Each service creates multiple rules, and Kubernetes 1.35+ operators should evaluate nftables or eBPF when service scale makes linear rule traversal expensive.
-- **iptables is just the CLI** - The packet filtering work happens in the kernel's netfilter subsystem, while iptables loads rules into that subsystem from user space.
-- **nftables is replacing iptables in many distributions** - Most modern Linux distributions ship nftables tooling by default, and the `nft` command uses a cleaner ruleset model.
-- **Every Kubernetes service creates multiple generated decisions** - A Service needs dispatch rules, per-Service chains, and endpoint rules, so 100 Services with three endpoints each can produce on the order of a thousand-plus service-related rule entries.
+- An idle TCP connection stays in the conntrack table for [five days by default](https://docs.kernel.org/networking/nf_conntrack-sysctl.html) (432000 seconds). Clients that vanish without closing their connections can therefore fill the table long after they are gone.
+- Docker [sets the policy of FORWARD to `DROP`](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-on-a-router) when it enables IP forwarding itself. A machine that routed for others, a VM host for example, can stop doing so after you install Docker.
+- kube-proxy asks for a probability of one third, and `iptables-save` prints `0.33333333349`. The kernel stores the value in [steps of 1/2147483648](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html), so you see the nearest step.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Putting a narrow allow below a broad drop | The rule is syntactically correct, but first match wins before the packet reaches it | List with line numbers, insert at the correct priority, and retest counters |
-| Forgetting established traffic | Engineers open service ports but forget return packets for outbound flows | Add an early `ESTABLISHED,RELATED` rule and verify conntrack is healthy |
-| Flushing rules over SSH | Local lab habits move into remote production work | Use console access, saved rules, and a timed rollback before destructive edits |
-| Debugging pod egress in INPUT | The packet is forwarded through the node, not delivered to a host process | Inspect FORWARD, POSTROUTING, route tables, and IP forwarding together |
-| Adding NAT without enabling forwarding | Address translation exists, but the kernel still refuses to route packets | Set and persist `net.ipv4.ip_forward=1`, then check filter counters |
-| Editing kube-proxy chains manually | Generated chains look like normal rules during an incident | Fix the Service, EndpointSlice, kube-proxy mode, or CNI configuration instead |
-| Leaving TRACE rules installed | Temporary diagnostics become high-volume kernel logging | Use narrow matches, capture one reproduction, and delete the trace rules immediately |
+| Mistake | Why it happens | How to fix it |
+|---|---|---|
+| Accept only `NEW` packets for a port | The first packet passes, the rest does not | Also accept `ESTABLISHED,RELATED` |
+| Name the published port in FORWARD | DNAT has already replaced it | Name the backend's port, or match `--ctorigdstport` |
+| Add MASQUERADE and expect internet access | NAT gives no permission | Check `ip_forward` and FORWARD as well |
+| Test a new rule with an old connection | Conntrack knows it, so it skips `nat` and the `NEW` rules | Open a new connection for each test |
+| Read "Connection refused" as "no firewall" | `REJECT` sends the same error | Look at the counter |
+| Test only IPv4 | `ip6tables` has separate rules | Test each address family that the host uses |
+| Leave a `TRACE` or `LOG` rule behind | It worked, and nobody remembered it | Delete it in the same session |
 
 ## Quiz
 
-<details><summary>Question 1: Your team deploys a default-deny host firewall and immediately loses package downloads from the node, although inbound SSH still works. Which rule do you check first, and why?</summary>
+Write down your answer, and the command that would prove it, before you open the solution.
 
-Check for an early `ESTABLISHED,RELATED` accept rule in the filter INPUT chain. Outbound package downloads create return traffic that targets ephemeral local ports, and a default-deny inbound policy can drop those response packets even though the original outbound connection was allowed. The fix is not to open a wide ephemeral port range; it is to let conntrack identify packets that belong to flows the host already initiated. After adding or moving that rule, generate one download attempt and confirm the packet counter increases.
+<details>
+<summary>1. A server accepts SSH and drops everything else in INPUT. SSH works, but <code>apt-get update</code> on the server hangs. OUTPUT accepts everything. What is missing, and why is opening the high ports a bad repair?</summary>
 
-</details>
-
-<details><summary>Question 2: A pod on a bridge network can reach another pod on the same host but cannot reach the internet. You already added a MASQUERADE rule in POSTROUTING. What else must you diagnose?</summary>
-
-Diagnose whether the host is actually forwarding packets and whether the filter FORWARD chain accepts the traffic. MASQUERADE only rewrites the source address after routing has chosen an egress interface; it does not grant permission to route through the host. Check `net.ipv4.ip_forward`, the route table, and FORWARD counters before changing NAT again. If the POSTROUTING counter rises but FORWARD drops also rise, the NAT rule is probably working while filtering is blocking the path.
+The rule for `ESTABLISHED,RELATED` in INPUT is missing. The requests leave through OUTPUT, but the answers, those of the DNS server included, arrive as packets for random high ports and are dropped. SSH works, because its rule matches every packet to port 22 and not only the first one. Opening the high ports would also admit new connections from outside to every program that listens there. With conntrack, only answers to the server's own requests pass.
 
 </details>
 
-<details><summary>Question 3: A Kubernetes ClusterIP Service has ready endpoints, but curl from a node to the Service IP times out. How do you trace the Service without guessing?</summary>
+<details>
+<summary>2. You publish port 443 of a host to a container on port 8443. For a test, you block it with <code>iptables -I FORWARD 1 -p tcp --dport 443 -j DROP</code>. The page still loads in a new connection. Why, and which rule works?</summary>
 
-Start with Kubernetes intent, then inspect node implementation. Use `k get svc` and `k get endpointslice` to confirm the Service IP, port, and ready backends, then search the nat table for the Service IP and watch counters on the service-dispatch and per-endpoint chains. If the counters stay at zero, the traffic is not hitting that node path or IP family. If service counters rise but endpoint counters do not, the generated chain order, endpoint readiness, or kube-proxy sync state deserves closer inspection.
-
-</details>
-
-<details><summary>Question 4: Security wants DROP for every blocked connection, but developers want faster failures from internal tooling. How do you evaluate DROP versus REJECT?</summary>
-
-Use DROP where silence is valuable and REJECT where fast feedback is more valuable than hiding the host. External scans often deserve DROP because timeouts slow reconnaissance and reveal less policy detail. Internal developer networks often benefit from REJECT because tools fail immediately and logs show a clear refusal instead of a vague timeout. The important design point is to choose by threat model and troubleshooting need, not by treating one target as universally more secure.
+FORWARD runs after DNAT, so the packet already has the destination port 8443, and the rule matches nothing. Its counter stays at `0`. Use the container's address with `--dport 8443`, or match the original port with `-m conntrack --ctorigdstport 443`. On a Docker host, put the rule into `DOCKER-USER`. A rule in INPUT would fail as well, because the packet is forwarded.
 
 </details>
 
-<details><summary>Question 5: A Service works with two endpoints, but after scaling to three endpoints you see sequential endpoint rules. Why does iptables not send every connection to the first endpoint?</summary>
+<details>
+<summary>3. A container cannot reach the internet. The counter of the <code>MASQUERADE</code> rule stays at <code>0</code>, and the counter of the policy <code>DROP</code> in FORWARD grows with each attempt. A colleague wants to rewrite the NAT rule. What do you say?</summary>
 
-kube-proxy combines sequential rule evaluation with probabilistic matches. The first endpoint rule matches only a calculated share of new connections, and packets that miss it fall through to later endpoint rules with adjusted probabilities. Over many connections, those probabilities produce an approximately even distribution across ready endpoints. This is why the service chain can be sequential while still behaving like a load balancer instead of a hard-coded first-backend route.
-
-</details>
-
-<details><summary>Question 6: A node with thousands of Services shows high kernel CPU during connection churn. How do you evaluate whether iptables is still the right kube-proxy backend?</summary>
-
-Compare the symptom with the data-plane cost model and the team's operational maturity. Classic iptables service routing uses large generated rule sets, so connection churn can spend more CPU walking rules and syncing updates as service count grows. nftables or eBPF may reduce lookup and update costs, but each option has its own tooling and failure modes. A good recommendation includes measured service count, kube-proxy sync latency, incident evidence, and a migration plan rather than a blanket statement that iptables is obsolete.
+The packet dies before it reaches the NAT rule: FORWARD comes before POSTROUTING. A counter of `0` there is a consequence, not the cause. Add a FORWARD rule that accepts new connections from the container network, and one for `ESTABLISHED,RELATED`. Then test again. Only if FORWARD accepts the packet and the connection still fails is NAT the next suspect.
 
 </details>
 
-<details><summary>Question 7: During an incident, someone proposes adding TRACE for all TCP port 80 traffic on a busy node. What is the safer diagnostic approach?</summary>
+<details>
+<summary>4. A Service has four ready endpoints. How do the probabilities in its <code>KUBE-SVC-...</code> chain look, and what happens to a connection that is already open when you add a fifth pod?</summary>
 
-Narrow the match before enabling TRACE, capture one controlled reproduction, and remove the rule immediately. TRACE in the raw table can produce very high log volume because it records traversal through rule evaluation, and a common port on a busy node can flood kernel logs. A safer workflow is to filter by source, destination, interface, or short maintenance window, then save the evidence and delete the diagnostic rule. Counters and targeted `iptables-save -c` snapshots should be tried first when they can answer the question.
+0.25, 0.333, 0.5, and a last rule without a condition. Each rule takes its share of what the rules above it left over. The open connection does not move: only its first packet read the `nat` table, and conntrack keeps the chosen pod until the connection ends. That is also why one long-lived connection puts all its load on one pod.
+
+</details>
+
+<details>
+<summary>5. On a node, <code>iptables-save | grep KUBE-SVC</code> prints nothing, but all Services work. Name two harmless explanations and the check for each.</summary>
+
+kube-proxy may run in another mode, such as `nftables`: ask it on the node with `curl http://localhost:10249/proxyMode`, or look for its table with `nft list tables`. Or there is no kube-proxy, because an eBPF network plugin replaces it: look for its pods with `kubectl get pods -n kube-system`. A third possibility is the other iptables backend, so compare `iptables-legacy-save` and `iptables-nft-save`. Missing rules are only a fault if the data plane that you use should have written them.
+
+</details>
+
+<details>
+<summary>6. A cluster has 300 Services. Somebody proposes to move it to IPVS "because hash tables are faster". What do you recommend?</summary>
+
+Not IPVS: it is deprecated since Kubernetes 1.35 and will be removed, so the move would have to be done twice. With 300 Services, the lookup time is probably not a problem at all. Measure the duration of the rule updates and the time that new connections take. If one of them hurts, test the `nftables` mode on some nodes. Check the kernel version, tools that read iptables rules, NodePorts on secondary addresses, and the host firewall first.
+
+</details>
+
+<details>
+<summary>7. You change the firewall of a remote server. After you set the policy <code>DROP</code>, your shell still answers. Is it safe to log out?</summary>
+
+Not yet. Your shell only proves that the rule for `ESTABLISHED` works. If the rule for new SSH connections is missing or below a `DROP`, nobody gets in again after you leave. Open a second session first. Better, load the change with `iptables-apply`, so that the old rules come back if you cannot answer.
 
 </details>
 
 ## Hands-On Exercise
 
-This lab turns the mental model into muscle memory. You will inspect existing rules, create a custom diagnostic chain, test NAT syntax, examine Kubernetes-generated rules when you take the cluster fork, and finish by interpreting counters. Run these commands only on a disposable lab host or training environment, because firewall changes affect live packet handling immediately and can interrupt remote access.
+You are responsible for `kd-node`. You protect it, publish a backend, give the backends a way out, build a Service by hand, and then find four faults. Work in one terminal on a disposable Ubuntu 24.04 VM.
 
-The lab is intentionally progressive. The first part teaches observation, the second part creates a reversible custom chain, the third part changes NAT only for local output, the fourth part connects Kubernetes intent to generated rules, and the fifth part asks you to interpret counters rather than merely collect them. Treat each part as a miniature incident: write down what you expect before running the command, generate one packet, and then decide whether the observed counter movement supports your prediction.
+All rules live in the namespace `kd-node`. The firewall, the forwarding setting, and the interfaces of the VM itself stay as they are, so you cannot lock yourself out. If a step fails or you lose the terminal, run the [clean-up](#part-6-clean-up) and start again.
 
-Parts 1, 2, 3, and 5 need only a Linux host. Part 4 inspects Kubernetes Service and ClusterIP iptables, so pick one fork before starting it:
-
-- **Use the Killercoda lab** linked in this module's header (`linux-3.4-iptables`), which provides a ready environment.
-- **Or spin up a local cluster first**, for example with [`kind`](https://kind.sigs.k8s.io/) on your own machine, then run the part there.
-- **Or skip the cluster part.** Read Part 4 as a worked example and treat the cluster-dependent Success Criteria as follow-up; the host-only criteria are fully achievable without a cluster.
-
-### Setup and Safety
-
-Parts 1, 4, and 5 inspect existing rules. Paste each block in Parts 2 and 3 as a unit to run it in a fresh network namespace. The blocks bring up loopback for their traffic tests.
-
-### Part 1: Basic iptables
+### Setup: Build the practice network
 
 ```bash
-# 1. View current rules
-sudo iptables -L -n -v
-
-# 2. View NAT rules
-sudo iptables -t nat -L -n -v
-
-# 3. Print the rules in save/restore format
-sudo iptables-save
-```
-
-<details><summary>Solution notes for Part 1</summary>
-
-The expected result is not a specific rule count; it is a baseline you can compare against later. Identify which chains have nonzero counters, whether the host has custom chains, and whether Kubernetes or a container runtime appears to own generated chains. If you see many `KUBE-` or plugin-specific chains, avoid manual edits inside them.
-
-</details>
-
-### Part 2: Create Simple Rules
-
-```bash
-sudo unshare --net bash -eu <<'DEMO'
-ip link set lo up
-
-# 1. Create a test chain
-iptables -N TEST_CHAIN
-
-# 2. Add rules to chain
-iptables -A TEST_CHAIN -p icmp -j LOG --log-prefix "PING: "
-iptables -A TEST_CHAIN -p icmp -j ACCEPT
-
-# 3. Link from INPUT
-iptables -A INPUT -j TEST_CHAIN
-
-# 4. Test (ping yourself)
-ping -c 2 127.0.0.1
-
-# 5. Check counters
-iptables -L TEST_CHAIN -n -v
-
-# 6. Cleanup
-iptables -D INPUT -j TEST_CHAIN
-iptables -F TEST_CHAIN
-iptables -X TEST_CHAIN
-DEMO
-```
-
-<details><summary>Solution notes for Part 2</summary>
-
-Each rule should count four ICMP packets, two requests and two replies. By default the kernel suppresses messages from the LOG target in this namespace. Read the counters to verify the match. To remove the chain, remove the jump first, then flush and delete the chain.
-
-</details>
-
-### Part 3: NAT Example
-
-```bash
-sudo unshare --net bash -eu <<'DEMO'
-ip link set lo up
-
-# 1. Add a local port redirect
-iptables -t nat -A OUTPUT -p tcp --dport 8888 -j REDIRECT --to-ports 80
-
-# 2. Make one request and check the rule counter
-curl -sS --noproxy '*' --max-time 3 http://127.0.0.1:8888/ || :
-iptables -t nat -L OUTPUT -n -v
-
-# 3. Remove the rule
-iptables -t nat -D OUTPUT -p tcp --dport 8888 -j REDIRECT --to-ports 80
-DEMO
-```
-
-<details><summary>Solution notes for Part 3</summary>
-
-Expect curl to report a refused connection because the namespace has no web server. The REDIRECT counter should still show one packet. The rule matched in OUTPUT and rewrote the destination before the connection failed.
-
-</details>
-
-### Part 4: Kubernetes iptables
-
-> **Cluster fork:** Run the firewall commands on a node that runs kube-proxy in iptables mode. With `kind`, the node is a container, so inspect its rules with `docker exec <node> iptables-save`. Run the `kubectl` commands where your kubeconfig works. Replace `my-service` with an existing ClusterIP Service in your current namespace.
-
-```bash
-alias k=kubectl
-k config current-context
-
-# 1. Count Kubernetes rules
-sudo iptables-save | grep -c KUBE
-
-# 2. View service chains
-sudo iptables -t nat -L KUBE-SERVICES -n | head -20
-
-# 3. Trace a specific service
-# Find your service's ClusterIP
-kubectl get svc my-service -o wide
-
-# Find iptables rules for it
-if CLUSTER_IP=$(kubectl get svc my-service -o jsonpath='{.spec.clusterIP}') &&
-   [ -n "$CLUSTER_IP" ] && [ "$CLUSTER_IP" != None ]; then
-    sudo iptables-save | grep -F -- " -d $CLUSTER_IP/"
+sudo apt-get update && sudo apt-get install -y conntrack curl iproute2 iptables iputils-ping netcat-openbsd python3
+LAB=/var/tmp/kd-nf-lab
+in_use=$(ls -d "$LAB" /run/netns/kd-{client,node,web1,web2} 2>/dev/null || true)
+if [ -n "$in_use" ]; then
+  echo "STOP, already in use:" $in_use
+else
+  mkdir "$LAB" && echo "Ready: $LAB"
 fi
-
-# 4. View DNAT rules
-sudo iptables -t nat -L -n | grep DNAT | head -10
 ```
 
-<details><summary>Solution notes for Part 4</summary>
+If `STOP` names `/var/tmp/kd-nf-lab`, an earlier run of this lab is still there: run the clean-up. If it names only namespaces, they are not yours. Use another machine.
 
-If a cluster is present and kube-proxy uses iptables mode, you should see generated service chains and DNAT rules. If the command returns no `KUBE` rules, your cluster may use nftables, IPVS, eBPF, a different chain prefix, or a node that does not run kube-proxy in the expected mode. Confirm the mode with the Kubernetes API before treating missing chains as an outage.
-
-</details>
-
-### Part 5: Rule Analysis
+The next block creates the four namespaces and connects them, as you did in Module 3.3. It also writes the short commands `client`, `node`, `web1`, `web2`, and `fetch` into a file:
 
 ```bash
-# 1. Find busiest rules (most packets)
-sudo iptables -L -n -v | sort -k1 -n -r | head -10
+cat > "$LAB/env" <<'EOF'
+LAB=/var/tmp/kd-nf-lab
+client() { sudo ip netns exec kd-client "$@"; }
+node() { sudo ip netns exec kd-node "$@"; }
+web1() { sudo ip netns exec kd-web1 "$@"; }
+web2() { sudo ip netns exec kd-web2 "$@"; }
+fetch() { sudo ip netns exec "kd-$1" curl -sS --noproxy '*' -m 2 "$2"; }
+EOF
+. "$LAB/env"
 
-# 2. Find all DROP rules
-sudo iptables-save | grep DROP
-
-# 3. Count rules by table
-echo "filter: $(sudo iptables -L | wc -l)"
-echo "nat: $(sudo iptables -t nat -L | wc -l)"
-echo "mangle: $(sudo iptables -t mangle -L | wc -l)"
+join() { # name, its address, address of kd-node, device in kd-node
+  sudo ip netns add "kd-$1"
+  sudo ip link add eth0 netns "kd-$1" type veth peer name "$4" netns kd-node
+  sudo ip -n "kd-$1" addr add "$2/24" dev eth0
+  sudo ip -n "kd-$1" link set lo up
+  sudo ip -n "kd-$1" link set eth0 up
+  sudo ip -n kd-node addr add "$3/24" dev "$4"
+  sudo ip -n kd-node link set "$4" up
+}
+sudo ip netns add kd-node
+sudo ip -n kd-node link set lo up
+join client 192.0.2.10 192.0.2.1 uplink
+join web1 10.244.1.5 10.244.1.1 web1
+join web2 10.244.2.6 10.244.2.1 web2
+sudo ip -n kd-node route add default via 192.0.2.10
+sudo ip -n kd-web1 route add default via 10.244.1.1
+sudo ip -n kd-web2 route add default via 10.244.2.1
+node sysctl -w net.ipv4.ip_forward=1
 ```
 
-<details><summary>Solution notes for Part 5</summary>
+`kd-client` gets no route to `10.244.0.0/16`. It plays a machine on the internet, which knows nothing about your private addresses. Now start the web servers:
 
-The busiest rule is not automatically the broken rule; it is the rule most traffic reaches. Use it as a clue about normal paths, then compare with the specific failed flow. A DROP rule with a high counter may be normal internet noise, while a zero counter on an expected Service rule may be a stronger sign that your traffic is taking another path.
+```bash
+for name in client node web1 web2; do
+  mkdir "$LAB/$name"
+  echo "hello from $name" > "$LAB/$name/index.html"
+  sudo ip netns exec "kd-$name" python3 -m http.server 8080 --directory "$LAB/$name" > "$LAB/$name.log" 2>&1 &
+done
+for address in 192.0.2.10 192.0.2.1 10.244.1.5 10.244.2.6; do
+  node curl -s --noproxy '*' --retry 20 --retry-delay 1 --retry-connrefused "http://$address:8080/"
+done
+```
 
-</details>
+You see four greetings. If you open a new terminal later, load the short commands with `. /var/tmp/kd-nf-lab/env`.
 
-### Diagnostic Triage Challenge (Frozen Incident Cards)
+If you came here from the beginning of the lesson, [go back](#the-path-comes-before-the-rule) now and continue there.
 
-Parts 1–5 stay as the inspection recipe. These cards freeze the transcript so nothing needs to run. For each card, name the failure layer and one next action before opening the reveal.
+### Part 1: Protect the node
 
-**Card A: Local listener, wrong chain.** A web server on the node is still reachable. The drop rule was added to `FORWARD`.
+Write an INPUT policy for `kd-node` that does the following:
 
-<details>
-<summary>Failure layer and next action</summary>
+1. `kd-client` may open connections to TCP port 8080, and may send `ping`.
+2. `kd-node` may connect to others and gets their answers.
+3. Loopback traffic is free.
+4. Everything else that arrives for the node is dropped.
 
-Failure layer: hook path. Traffic to a local socket is `filter` `INPUT`, not `FORWARD`. Next action: move the drop to `INPUT` and confirm the counter moves on one test packet.
-</details>
-
-**Card B: SSH session dies.** A policy appends `DROP` before the SSH accept, and there is no established-flow rule. The shell stops answering.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: rule order, not SSH itself. Next action: recover from a console or the timed rollback; put established/related and the SSH accept above the final drop.
-</details>
-
-**Card C: One endpoint gets every new connection.** A Service has three ready endpoints. The first generated rule matches every packet instead of a fraction.
-
-<details>
-<summary>Failure layer and next action</summary>
-
-Failure layer: missing statistic/probability match, so sequential evaluation never falls through. Next action: read the generated rules for the random or nth match before changing endpoints.
-</details>
-
-**Card D: Logs vanish at peak.** A TRACE rule left in `raw` during a busy window fills the kernel log.
+Think about the order before you type. The section on [connection tracking](#connection-tracking-the-firewalls-memory) has the pattern.
 
 <details>
-<summary>Failure layer and next action</summary>
+<summary>Hint</summary>
 
-Failure layer: `raw` before conntrack, so the trace is not scoped to one flow. Next action: delete the TRACE rule, then reproduce once with a narrow match.
+You need four rules and a policy. If you match the source, the client is `-s 192.0.2.10`. A `ping` is `-p icmp --icmp-type echo-request`.
 </details>
 
-- [ ] I named a failure layer and one next action for each frozen card before revealing the answer.
+<details>
+<summary>Solution</summary>
 
-### Success Criteria
+```bash
+node iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+node iptables -A INPUT -i lo -j ACCEPT
+node iptables -A INPUT -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+node iptables -A INPUT -s 192.0.2.10 -p icmp --icmp-type echo-request -j ACCEPT
+node iptables -P INPUT DROP
+```
+</details>
 
-- [ ] Viewed and interpreted filter and nat table output without changing policy.
-- [ ] Classified each frozen netfilter-layer card before opening the reveal.
-- [ ] Created, tested, and removed a custom diagnostic chain cleanly.
-- [ ] Implemented and removed a NAT redirect while explaining why OUTPUT was the right chain.
-- [ ] Traced Kubernetes Service rules or explained why the lab cluster uses a different dataplane (cluster fork — Part 4; optional for host-only learners).
-- [ ] Diagnosed at least one rule by comparing counters before and after a controlled packet test.
+Check it. The first three commands must succeed, and the last one must time out:
+
+```bash
+fetch client http://192.0.2.1:8080/
+client ping -c 1 192.0.2.1
+fetch node http://10.244.1.5:8080/
+fetch web1 http://10.244.1.1:8080/
+```
+
+**Predict, then try:** You delete the rule for `ESTABLISHED,RELATED`. Which of the two requests below still works?
+
+```bash
+node iptables -D INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+fetch client http://192.0.2.1:8080/
+fetch node http://10.244.1.5:8080/
+node iptables -I INPUT 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+```
+
+<details>
+<summary>What happened</summary>
+
+Neither. From `node`, the first packet leaves, but the answer of `kd-web1` is dropped at INPUT. From `client`, the first packet matches the rule for `NEW` and is accepted. The next one belongs to an established connection, and now no rule accepts it. The last command puts the rule back at the top.
+</details>
+
+### Part 2: Publish a backend
+
+Port 80 of the node should lead to `kd-web1`, port 8080. The node forwards nothing unless a rule allows it. A colleague has written this:
+
+```bash
+node iptables -P FORWARD DROP
+node iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+node iptables -A FORWARD -d 10.244.1.5 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+node iptables -t nat -A PREROUTING -d 192.0.2.1 -p tcp --dport 80 -j DNAT --to-destination 10.244.1.5:8080
+fetch client http://192.0.2.1/
+```
+
+The request times out. Read the counters and decide where the packet stopped:
+
+```bash
+node iptables -t nat -L PREROUTING -nv
+node iptables -L FORWARD -nv
+```
+
+```text
+Chain PREROUTING (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+    2   120 DNAT       6    --  *      *       0.0.0.0/0            192.0.2.1            tcp dpt:80 to:10.244.1.5:8080
+Chain FORWARD (policy DROP 2 packets, 120 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+    0     0 ACCEPT     0    --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 ACCEPT     6    --  *      *       0.0.0.0/0            10.244.1.5           tcp dpt:80 ctstate NEW
+```
+
+The client tried twice, so you see two packets. (`6` in the column `prot` is TCP.) Which rule is wrong, and what must it say?
+
+<details>
+<summary>Solution</summary>
+
+The DNAT rule has counted the attempts, so it works. In FORWARD, both rules show `0`, and the policy has dropped the packets. The second rule waits for port 80, but DNAT has already changed the destination to port 8080. Replace the second rule:
+
+```bash
+node iptables -R FORWARD 2 -d 10.244.1.5 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+fetch client http://192.0.2.1/
+node conntrack -L -p tcp --orig-port-dst 80
+```
+
+```text
+tcp      6 119 TIME_WAIT src=192.0.2.10 dst=192.0.2.1 sport=48118 dport=80 src=10.244.1.5 dst=192.0.2.10 sport=8080 dport=48118 [ASSURED] mark=0 use=1
+```
+
+The entry in the conntrack table contains both views. The first pair of addresses is what the client sent. The second pair is the reply that the kernel expects, from the backend. With this entry it translates all later packets.
+</details>
+
+Now rebuild the scenario from the beginning of the lesson. Your INPUT policy already drops port 80, and you add an explicit rule on top. **Predict** what the client gets, and what the counter of the new rule shows:
+
+```bash
+node iptables -I INPUT 1 -p tcp --dport 80 -j DROP
+fetch client http://192.0.2.1/
+node iptables -L INPUT 1 -nv
+node iptables -D INPUT 1
+```
+
+<details>
+<summary>What happened</summary>
+
+The client gets `hello from web1`, and the rule has counted `0` packets. The published port does not pass INPUT. To close it, you must work in FORWARD.
+</details>
+
+### Part 3: Give the backends a way out
+
+`kd-web1` wants to reach `kd-client`, which stands for the internet:
+
+```bash
+fetch web1 http://192.0.2.10:8080/
+```
+
+It times out. Two things are missing. Find the first one with the counters of FORWARD and repair it. If the request still fails, ask yourself how `kd-client` would send its answer.
+
+<details>
+<summary>Hint</summary>
+
+`sudo ip -n kd-client route get 10.244.1.5` shows what `kd-client` does with an answer to `kd-web1`.
+</details>
+
+<details>
+<summary>Solution</summary>
+
+First, FORWARD must accept new connections from the backends:
+
+```bash
+node iptables -A FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT
+fetch web1 http://192.0.2.10:8080/
+```
+
+This still times out. The packet now reaches `kd-client`, but `kd-client` has no route to `10.244.1.5`. A server on the internet has none either. So the node must put its own address in:
+
+```bash
+node iptables -t nat -A POSTROUTING -s 10.244.0.0/16 -o uplink -j MASQUERADE
+fetch web1 http://192.0.2.10:8080/
+```
+</details>
+
+The web servers write down who asked them. Compare the two logs:
+
+```bash
+tail -n 1 "$LAB/client.log"
+grep '192.0.2' "$LAB/web1.log" | tail -n 1
+```
+
+`kd-client` saw `192.0.2.1`, the node: MASQUERADE has hidden the backend. `kd-web1` saw `192.0.2.10`, the real client of Part 2, because DNAT leaves the source alone.
+
+### Part 4: Build a Service by hand
+
+Now you do kube-proxy's work. The Service has the address `10.96.0.100`, port 80, and two endpoints. No interface has this address. The chains have the same structure as in the [diagram above](#kubernetes-a-service-is-a-set-of-nat-rules):
+
+```bash
+for chain in MY-SERVICES MY-SVC MY-SEP-1 MY-SEP-2; do node iptables -t nat -N "$chain"; done
+node iptables -t nat -A PREROUTING -j MY-SERVICES
+node iptables -t nat -A OUTPUT -j MY-SERVICES
+node iptables -t nat -A MY-SERVICES -d 10.96.0.100 -p tcp --dport 80 -j MY-SVC
+node iptables -t nat -A MY-SVC -m statistic --mode random --probability 0.5 -j MY-SEP-1
+node iptables -t nat -A MY-SVC -j MY-SEP-2
+node iptables -t nat -A MY-SEP-1 -p tcp -j DNAT --to-destination 10.244.1.5:8080
+node iptables -t nat -A MY-SEP-2 -p tcp -j DNAT --to-destination 10.244.2.6:8080
+```
+
+**Predict:** You send 20 requests. What do the counters of the two rules in `MY-SVC` add up to: 20, or the number of all packets?
+
+```bash
+for i in $(seq 20); do fetch node http://10.96.0.100/; done | sort | uniq -c
+node iptables -t nat -L MY-SVC -nv
+```
+
+The counters add up to 20, one for each connection. The distribution is random: 13 to 7 is normal, and it only evens out with many connections.
+
+So far, the node itself was the client. A pod is a client more often. Send the same request from `kd-web1`, which is also an endpoint of the Service:
+
+```bash
+for i in $(seq 10); do fetch web1 http://10.96.0.100/ 2>&1; done | cut -c1-40 | sort | uniq -c
+```
+
+About half of the requests time out. Which ones? Look at the answers that do arrive, and explain what happens to the others.
+
+<details>
+<summary>Hint</summary>
+
+No answer says `hello from web1`. What is the source address of a packet from `kd-web1` after the DNAT to `10.244.1.5`, and what is its destination?
+</details>
+
+<details>
+<summary>Solution</summary>
+
+If the Service chooses `kd-web1` itself, the packet comes back to it with its own address as the source. A host does not accept a packet from outside that claims to come from itself, so the kernel drops it in the routing decision, before INPUT. This is called the *hairpin* case. The node must change the source for these connections:
+
+```bash
+node iptables -t nat -A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE
+node iptables -t nat -A POSTROUTING -s 10.244.2.6 -d 10.244.2.6 -j MASQUERADE
+for i in $(seq 10); do fetch web1 http://10.96.0.100/ 2>&1; done | cut -c1-40 | sort | uniq -c
+```
+
+Now all ten requests succeed. kube-proxy solves it in each endpoint's chain: if the source is the endpoint itself, the packet gets a mark, and marked packets are masqueraded.
+</details>
+
+#### Optional: compare it with a real node
+
+This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster with kube-proxy in iptables mode. A `kind` node is a container, so the rules are not on your VM but in the container `kd-nf-control-plane`. The access data goes into the lab's directory, and your own kubeconfig stays as it is. The first two lines note which Docker daemon gets the cluster, so that the clean-up deletes the right one:
+
+```bash
+DAEMON=$(docker info --format '{{.ID}}')
+[ -z "$DAEMON" ] || kind get clusters 2>/dev/null | grep -qx kd-nf || echo "DAEMON=$DAEMON" > "$LAB/cluster"
+kind create cluster --name kd-nf --kubeconfig "$LAB/kubeconfig" --wait 120s --config - <<'EOF'
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  kubeProxyMode: iptables
+EOF
+cluster() { kubectl --kubeconfig "$LAB/kubeconfig" "$@"; }
+cluster create deployment web --replicas=3 --image=registry.k8s.io/e2e-test-images/agnhost:2.53 -- /agnhost netexec --http-port=8080
+cluster rollout status deployment/web --timeout=120s
+cluster expose deployment web --type=NodePort --port=80 --target-port=8080
+sleep 3
+docker exec kd-nf-control-plane curl -s http://localhost:10249/proxyMode; echo
+docker exec kd-nf-control-plane iptables-save -t nat | grep default/web
+```
+
+```text
+iptables
+...
+-A KUBE-NODEPORTS -p tcp -m comment --comment "default/web" -m tcp --dport 32422 -j KUBE-EXT-LOLE4ISW44XBNF3G
+-A KUBE-SEP-5ORQWIE3QG6L2KWO -s 10.244.0.5/32 -m comment --comment "default/web" -j KUBE-MARK-MASQ
+-A KUBE-SEP-5ORQWIE3QG6L2KWO -p tcp -m comment --comment "default/web" -m tcp -j DNAT --to-destination 10.244.0.5:8080
+...
+-A KUBE-SERVICES -d 10.96.94.12/32 -p tcp -m comment --comment "default/web cluster IP" -m tcp --dport 80 -j KUBE-SVC-LOLE4ISW44XBNF3G
+...
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.5:8080" -m statistic --mode random --probability 0.33333333349 -j KUBE-SEP-5ORQWIE3QG6L2KWO
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.6:8080" -m statistic --mode random --probability 0.50000000000 -j KUBE-SEP-GXIHJEETW6REKY4G
+-A KUBE-SVC-LOLE4ISW44XBNF3G -m comment --comment "default/web -> 10.244.0.7:8080" -j KUBE-SEP-XDHX275YCRSJH7TB
+```
+
+The output here is shortened, and your names and addresses differ. `iptables-save` sorts the chains by name, not by the way of the packet. Find your own chains in it: which line is `MY-SERVICES`, which ones are `MY-SVC`, and where is the hairpin rule? Then take the endpoints away:
+
+```bash
+cluster scale deployment/web --replicas=0
+cluster wait --for=delete pod -l app=web --timeout=120s
+sleep 3
+docker exec kd-nf-control-plane iptables-save -t filter | grep default/web
+```
+
+```text
+-A KUBE-EXTERNAL-SERVICES -p tcp -m comment --comment "default/web has no endpoints" -m addrtype --dst-type LOCAL -m tcp --dport 32422 -j REJECT --reject-with icmp-port-unreachable
+-A KUBE-SERVICES -d 10.96.94.12/32 -p tcp -m comment --comment "default/web has no endpoints" -m tcp --dport 80 -j REJECT --reject-with icmp-port-unreachable
+```
+
+The first rule covers the NodePort, the second one the ClusterIP. Leave the cluster alone from here on; the clean-up deletes it.
+
+### Part 5: Find four faults
+
+The first block loads a known good rule set with everything that you have built. It also writes a check, and a script that breaks one thing at a time.
+
+<details>
+<summary>Setup: copy it without studying it, because it contains the faults</summary>
+
+```bash
+cat > "$LAB/good.rules" <<'EOF'
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+-A INPUT -s 192.0.2.10 -p icmp --icmp-type echo-request -j ACCEPT
+-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A FORWARD -d 10.244.1.5 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+-A FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT
+COMMIT
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+:MY-SERVICES - [0:0]
+:MY-SVC - [0:0]
+:MY-SEP-1 - [0:0]
+:MY-SEP-2 - [0:0]
+-A PREROUTING -d 192.0.2.1 -p tcp --dport 80 -j DNAT --to-destination 10.244.1.5:8080
+-A PREROUTING -j MY-SERVICES
+-A OUTPUT -j MY-SERVICES
+-A POSTROUTING -s 10.244.0.0/16 -o uplink -j MASQUERADE
+-A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE
+-A POSTROUTING -s 10.244.2.6 -d 10.244.2.6 -j MASQUERADE
+-A MY-SERVICES -d 10.96.0.100 -p tcp --dport 80 -j MY-SVC
+-A MY-SVC -m statistic --mode random --probability 0.5 -j MY-SEP-1
+-A MY-SVC -j MY-SEP-2
+-A MY-SEP-1 -p tcp -j DNAT --to-destination 10.244.1.5:8080
+-A MY-SEP-2 -p tcp -j DNAT --to-destination 10.244.2.6:8080
+COMMIT
+EOF
+cat > "$LAB/check" <<'EOF'
+#!/usr/bin/env bash
+probe() {
+  local label=$1 from=$2 url=$3 i
+  for i in $(seq "${4:-1}"); do
+    ip netns exec "kd-$from" curl -s --noproxy '*' -m 1 -o /dev/null "$url" || { echo "$label FAILED"; return; }
+  done
+  echo "$label ok"
+}
+probe "client -> node, port 8080   " client http://192.0.2.1:8080/
+probe "client -> node, port 80     " client http://192.0.2.1/
+probe "node   -> web1              " node http://10.244.1.5:8080/
+probe "web1   -> client            " web1 http://192.0.2.10:8080/
+probe "web1   -> Service, 10 times " web1 http://10.96.0.100/ 10
+EOF
+cat > "$LAB/break-next" <<'EOF'
+#!/usr/bin/env bash
+cd "$(dirname "$0")" || exit 1
+[ -e order ] || shuf -e a b c d > order
+fault=$(head -n 1 order)
+[ -n "$fault" ] || { echo "No fault left."; exit 0; }
+sed -i 1d order
+n() { ip netns exec kd-node "$@"; }
+case $fault in
+  a) n iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP ;;
+  b) n iptables -R FORWARD 1 -m conntrack --ctstate RELATED -j ACCEPT ;;
+  c) n iptables -t nat -R POSTROUTING 1 -s 10.224.0.0/16 -o uplink -j MASQUERADE ;;
+  d) n sysctl -qw net.ipv4.ip_forward=0 ;;
+esac
+echo "Something broke. $(wc -l < order) more to come."
+EOF
+node iptables-restore < "$LAB/good.rules"
+sudo bash "$LAB/check"
+```
+</details>
+
+All five lines end with `ok`. Now break something, and check again:
+
+```bash
+sudo bash "$LAB/break-next"
+sudo bash "$LAB/check"
+```
+
+For each fault, write down two things before you repair it: at which point of the path the packet stops, and which counter or setting proves it. Then repair it with one command, and run the check until all five lines are `ok`. Repeat the block above until no fault is left. Do not load the good rules again: finding the place is the exercise. Two of the four faults look the same in the check, so the check alone is not enough.
+
+<details>
+<summary>Hint 1: where to start</summary>
+
+Which probes fail, and what do their paths have in common? Which probes with a similar path still work?
+</details>
+
+<details>
+<summary>Hint 2: how to see the last counter that moved</summary>
+
+`node iptables-save -c > "$LAB/before"`, then one failing request, then `node iptables-save -c | diff "$LAB/before" -`. If no rule and no policy in `filter` counts the packet, it did not come that far.
+</details>
+
+<details>
+<summary>Solutions, in the order of the script and not of your run</summary>
+
+| Evidence | Fault | Repair |
+|---|---|---|
+| Only `client -> node, port 8080` fails. In INPUT, rule 2 is a `DROP`, and its counter grows with each request. | A broad `DROP` stands above the narrow `ACCEPT` | `node iptables -D INPUT 2` |
+| Everything that goes *through* the node fails, and everything to and from the node works. In FORWARD, a rule for `NEW` counts, and so does the policy `DROP`. | The first packet passes, but its answer does not: rule 1 accepts only `RELATED` | `node iptables -R FORWARD 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` |
+| Only `web1 -> client` fails. FORWARD accepts the packet, but the first rule in POSTROUTING does not count. | The rule names `10.224.0.0/16` instead of `10.244.0.0/16`, so the packet leaves with its private source address | `node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE` |
+| Everything that goes *through* the node fails, as with the second fault. But FORWARD counts nothing, neither in a rule nor in its policy. | `net.ipv4.ip_forward` is `0`, so the routing decision throws the packet away | `node sysctl -w net.ipv4.ip_forward=1` |
+</details>
+
+### Part 6: Clean up
+
+This block works in a new terminal too, and you can run it twice. Without the lab's directory it removes nothing, and it deletes the `kind` cluster only if the lab has created it:
+
+```bash
+if [ -d /var/tmp/kd-nf-lab ]; then
+  for ns in kd-client kd-web1 kd-web2 kd-node; do
+    if [ -e "/run/netns/$ns" ]; then
+      sudo ip netns pids "$ns" | xargs -r sudo kill
+      sudo ip netns delete "$ns"
+    fi
+  done
+  if [ -e /var/tmp/kd-nf-lab/cluster ]; then
+    . /var/tmp/kd-nf-lab/cluster
+    if [ "$(docker info --format '{{.ID}}' 2>/dev/null)" != "$DAEMON" ]; then
+      echo "STOP: the cluster kd-nf runs on another Docker daemon. Switch back to it, then repeat this block."
+    else
+      kind delete cluster --name kd-nf --kubeconfig /var/tmp/kd-nf-lab/kubeconfig && rm /var/tmp/kd-nf-lab/cluster
+    fi
+  fi
+  [ -e /var/tmp/kd-nf-lab/cluster ] || sudo rm -rf /var/tmp/kd-nf-lab
+fi
+ip netns list | grep -E 'kd-(client|node|web1|web2)' || echo "no lab namespaces"
+```
+
+The last line says `no lab namespaces`. The rules, the forwarding setting, and the network devices were part of the namespaces and disappeared with them. The installed packages stay.
+
+### Success criteria
+
+- [ ] I predicted the chains for the three paths, and the counters agreed or showed me why not.
+- [ ] `kd-node` serves `kd-client`, gets answers to its own requests, and drops the rest.
+- [ ] The published port works, and I can explain why a `DROP` in INPUT does not close it.
+- [ ] `kd-web1` reaches the outside, and I know which address the outside saw.
+- [ ] My hand-made Service answers all requests from `kd-web1`, the hairpin case included.
+- [ ] For each of the four faults, I named the place and the proof before I opened the solutions.
+- [ ] The clean-up reports that no namespace of the lab is left.
+- [ ] *(Optional)* I found the three levels of chains and the `has no endpoints` rule on a real node.
+
+**Go further:** Limit the published port to one source address, so that `kd-client` gets in and all others do not. Decide first whether the rule belongs into INPUT or FORWARD, and whether the source address has already changed when the packet comes there.
 
 ## Next Module
 
-[Next Module: Security](../../../security/) moves from packet-level controls to process and kernel hardening with AppArmor, SELinux, seccomp, and practical host defense.
+[Security](../../../security/) moves from packets to processes: kernel hardening, AppArmor, SELinux, and seccomp.
 
 ## Sources
 
-- [Netfilter Documentation](https://netfilter.org/documentation/)
-- [iptables Tutorial](https://www.frozentux.net/iptables-tutorial/iptables-tutorial.html)
-- [Kubernetes Network Plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)
-- [Life of a Packet in Kubernetes](https://dramasamy.medium.com/life-of-a-packet-in-kubernetes-part-1-f9bc0909e051)
-- [iptables man page](https://man7.org/linux/man-pages/man8/iptables.8.html)
-- [iptables-extensions man page](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html)
-- [Linux network namespaces](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
-- [Kernel documentation for netfilter logging across namespaces](https://docs.kernel.org/networking/netfilter-sysctl.html)
-- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)
-- [Kubernetes Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
-- [Kubernetes Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
-- [Kubernetes kube-proxy Configuration API](https://kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/)
-- [nftables Project Documentation](https://wiki.nftables.org/wiki-nftables/index.php/Main_Page)
-- [Cilium Kubernetes Networking](https://docs.cilium.io/en/stable/network/kubernetes/)
+- [iptables(8)](https://man7.org/linux/man-pages/man8/iptables.8.html)
+- [iptables-extensions(8): matches and targets](https://man7.org/linux/man-pages/man8/iptables-extensions.8.html)
+- [xtables-nft(8): iptables on nftables](https://man7.org/linux/man-pages/man8/xtables-nft.8.html)
+- [xtables-monitor(8)](https://man7.org/linux/man-pages/man8/xtables-monitor.8.html)
+- [iptables-apply(8), Ubuntu 24.04](https://manpages.ubuntu.com/manpages/noble/en/man8/iptables-apply.8.html)
+- [Hook priorities, Linux source](https://github.com/torvalds/linux/blob/master/include/uapi/linux/netfilter_ipv4.h)
+- [Connection tracking settings, Linux kernel documentation](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
+- [Connection tracking core, Linux source](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)
+- [IP settings, Linux kernel documentation](https://docs.kernel.org/networking/ip-sysctl.html)
+- [Docker: packet filtering and firewalls](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+- [Docker with iptables](https://docs.docker.com/engine/network/firewall-iptables/)
+- [Kubernetes: virtual IPs and Service proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+- [kube-proxy's iptables mode, Kubernetes source](https://github.com/kubernetes/kubernetes/blob/master/pkg/proxy/iptables/proxier.go)
+- [Kubernetes blog: nftables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)
+- [Kubernetes: network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+- [Cilium: Kubernetes without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
