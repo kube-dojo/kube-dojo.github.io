@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "9e0e564178b34b89effecf841c05b323fab9d7123d8527641d8fb4fd5404e971",
+  "page_sha256": "a0315a561a177004479e9a54063d6cb2fcb2db1f74f34143ac1ab4f9db0fdb5a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -322,8 +322,8 @@
       "heading": "Part 4: Build a Service by hand",
       "line": 847,
       "lang": "bash",
-      "sha256": "4d4c6ca08ef88e045bb2d6deeece06b3dd667318c9777d8e3946af14d3005112",
-      "statements": 10,
+      "sha256": "16b0ff089c99c60fb2bb6cd7304af9b6d2b82b77436b980d74ca9e1d0ae98817",
+      "statements": 11,
       "run": "required",
       "preconditions": [
         "node iptables-save | grep -- '^-A' | sort > /var/tmp/kd-proof/built.rules"
@@ -347,7 +347,7 @@
     {
       "n": 22,
       "heading": "Part 4: Build a Service by hand",
-      "line": 864,
+      "line": 865,
       "lang": "text",
       "sha256": "f62acb41d278b7a2731562afd6830894f3546e6b0ef4d87c62d8ec231249b32c",
       "run": "skip",
@@ -356,7 +356,7 @@
     {
       "n": 23,
       "heading": "Part 4: Build a Service by hand",
-      "line": 880,
+      "line": 881,
       "lang": "bash",
       "sha256": "c5f775d10b612584f4f0b39a21feaa4abdf989d04c436975fd7145333d2ec672",
       "statements": 4,
@@ -369,7 +369,7 @@
     {
       "n": 24,
       "heading": "Part 4: Build a Service by hand",
-      "line": 887,
+      "line": 888,
       "lang": "text",
       "sha256": "a89270f06cbdd4d67ba1e804b8af9c299bd3f87063a4730c687d7e930c2acc4e",
       "run": "skip",
@@ -378,7 +378,7 @@
     {
       "n": 25,
       "heading": "Part 5: Find four faults",
-      "line": 901,
+      "line": 902,
       "lang": "bash",
       "sha256": "7a94e3916567b89dd836eecd40969daf42dc65237d785284c0157453a520028a",
       "statements": 5,
@@ -391,7 +391,7 @@
     {
       "n": 26,
       "heading": "Part 5: Find four faults",
-      "line": 975,
+      "line": 976,
       "lang": "bash",
       "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
       "statements": 2,
@@ -410,13 +410,14 @@
     {
       "n": 27,
       "heading": "Part 6: Clean up",
-      "line": 1009,
+      "line": 1010,
       "lang": "bash",
-      "sha256": "4f4e613e75cf8b1c3fb1fc701d2c2eb3fbef44e2f6b426a2fa1e538d8dc63680",
+      "sha256": "36c68c25b465effa6976d2e2578b4be864d33d3002aac90123e889cbe09cb4ac",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "test -n \"$(docker ps -q --filter name=kd-nf-control-plane)\""
+        "test -n \"$(docker ps -q --filter name=kd-nf-control-plane)\"",
+        "# Docker answers from another daemon: the clean-up removes the namespaces, but keeps the cluster and its record. The block then runs again.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b27s1.sh\" | grep 'STOP: the cluster kd-nf' && test -s \"$LAB/cluster\" && test -s \"$LAB/kubeconfig\" && ! ip netns list | grep -E 'kd-(client|node|web1|web2)'"
       ],
       "expect_output": [
         "no lab namespaces"

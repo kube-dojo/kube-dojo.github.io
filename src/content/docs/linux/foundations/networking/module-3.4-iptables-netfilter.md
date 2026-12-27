@@ -841,10 +841,11 @@ Now all ten requests succeed. kube-proxy solves it in each endpoint's chain: if 
 
 #### Optional: compare it with a real node
 
-This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster with kube-proxy in iptables mode. A `kind` node is a container, so the rules are not on your VM but in the container `kd-nf-control-plane`. The access data goes into the lab's directory, and your own kubeconfig stays as it is:
+This block needs Docker, `kind`, and `kubectl`. It creates a throwaway cluster with kube-proxy in iptables mode. A `kind` node is a container, so the rules are not on your VM but in the container `kd-nf-control-plane`. The access data goes into the lab's directory, and your own kubeconfig stays as it is. The first two lines note which Docker daemon gets the cluster, so that the clean-up deletes the right one:
 
 ```bash
-kind get clusters 2>/dev/null | grep -qx kd-nf || touch "$LAB/cluster"
+DAEMON=$(docker info --format '{{.ID}}')
+kind get clusters 2>/dev/null | grep -qx kd-nf || echo "DAEMON=$DAEMON" > "$LAB/cluster"
 kind create cluster --name kd-nf --kubeconfig "$LAB/kubeconfig" --wait 120s --config - <<'EOF'
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
@@ -1014,9 +1015,14 @@ if [ -d /var/tmp/kd-nf-lab ]; then
     fi
   done
   if [ -e /var/tmp/kd-nf-lab/cluster ]; then
-    kind delete cluster --name kd-nf --kubeconfig /var/tmp/kd-nf-lab/kubeconfig
+    . /var/tmp/kd-nf-lab/cluster
+    if [ "$(docker info --format '{{.ID}}' 2>/dev/null)" != "$DAEMON" ]; then
+      echo "STOP: the cluster kd-nf runs on another Docker daemon. Switch back to it, then repeat this block."
+    else
+      kind delete cluster --name kd-nf --kubeconfig /var/tmp/kd-nf-lab/kubeconfig && rm /var/tmp/kd-nf-lab/cluster
+    fi
   fi
-  sudo rm -rf /var/tmp/kd-nf-lab
+  [ -e /var/tmp/kd-nf-lab/cluster ] || sudo rm -rf /var/tmp/kd-nf-lab
 fi
 ip netns list | grep -E 'kd-(client|node|web1|web2)' || echo "no lab namespaces"
 ```
