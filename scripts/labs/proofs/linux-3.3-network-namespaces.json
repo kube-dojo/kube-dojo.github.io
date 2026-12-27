@@ -1,33 +1,40 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
-  "page_sha256": "2b91e658bc2d907222a82eb7e7fbad363d9fb6ff0f639e81315ec8dc336a90af",
+  "page_sha256": "9e56bb21d9fdb42a3fe74d45050825d10b39bcfd17e1b471526d93ab6be96f25",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Step 1: Reserve the names",
-      "line": 690,
+      "line": 679,
       "lang": "bash",
       "sha256": "9a855e0d068b6a4e0407763e9f1c09a738acf897e95c63ba1d17750b33b5b4bd",
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "sysctl -n net.ipv4.ip_forward > /var/tmp/kd-runner-forward && sudo sysctl -w net.ipv4.ip_forward=0"
+        "sysctl -n net.ipv4.ip_forward > /var/tmp/kd-runner-forward && sudo sysctl -w net.ipv4.ip_forward=0",
+        "# Not a lab check: a helper that runs a bash block of the lesson above the exercise, byte for byte.\nrm -rf /var/tmp/kd-proof; mkdir /var/tmp/kd-proof && cat > /var/tmp/kd-proof/lib <<'EOF'\nPAGE=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md\"\nblock() { awk -v m=\"$1\" '/^```/ { if (inside) { inside = 0; if (bash && index(b, m)) { printf \"%s\", b; found = 1; exit } } else { inside = 1; bash = ($0 == \"```bash\"); b = \"\" } next } inside { b = b $0 \"\\n\" } END { exit !found }' \"$PAGE\"; }\nlesson() { block \"$1\" > /var/tmp/kd-proof/block.sh && bash --noprofile --norc -c 'true; . /var/tmp/kd-proof/block.sh' 2>&1; }\nhas() { grep -qF -- \"$2\" <<< \"$1\" || { echo \"MISSING: $2\"; return 1; }; }\nEOF"
       ],
       "expect_output": [
         "Ready: /var/tmp/kd-netns-lab"
       ],
       "verify": [
         "test \"$(cat \"$LAB/ip_forward\")\" = \"$(sysctl -n net.ipv4.ip_forward)\"",
-        "# A second setup must refuse while the lab exists.\n. \"$__lp_out/b1s3.sh\"; . \"$__lp_out/b1s4.sh\" | grep 'STOP, already in use: /var/tmp/kd-netns-lab'"
+        "# A second setup must refuse while the lab exists.\n. \"$__lp_out/b1s3.sh\"; . \"$__lp_out/b1s4.sh\" | grep 'STOP, already in use: /var/tmp/kd-netns-lab'",
+        "# Lesson: create, inspect, delete.\n. /var/tmp/kd-proof/lib; o=$(lesson 'sudo ip netns exec kd-red ip route show'); echo \"$o\"; has \"$o\" '<LOOPBACK> mtu 65536 qdisc noop state DOWN' && has \"$o\" '<LOOPBACK,UP,LOWER_UP>' && has \"$o\" 'state UNKNOWN' && ! ip netns list | grep kd-red",
+        "# Lesson: the direct link, and its removal.\n. /var/tmp/kd-proof/lib; o=$(lesson 'kd-red-host type veth'); echo \"$o\"; test \"$(grep -c '3 packets transmitted, 3 received, 0% packet loss' <<< \"$o\")\" = 2 && lesson 'ip netns del kd-red\\nsudo ip link del'; ! ip netns list | grep kd-red && ! ip link show kd-red-host",
+        "# Lesson: a stale name, a missing name, no rights.\nsudo ip netns add kd-stale; a=$(ip netns exec kd-stale true 2>&1); sudo umount /run/netns/kd-stale; l=$(ip netns list); b=$(sudo ip netns exec kd-stale true 2>&1); sudo ip netns delete kd-stale; c=$(sudo ip netns exec kd-stale true 2>&1); echo \"$a\"; echo \"$l\"; echo \"$b\"; echo \"$c\"; grep 'setting the network namespace \"kd-stale\" failed: Operation not permitted' <<< \"$a\" && grep kd-stale <<< \"$l\" && grep 'setting the network namespace \"kd-stale\" failed: Invalid argument' <<< \"$b\" && grep 'Cannot open network namespace \"kd-stale\": No such file or directory' <<< \"$c\"",
+        "# Lesson and quiz: what fails while loopback is down, without and with a default route.\nsudo ip netns add kd-t; sudo ip link add kd-t0 type veth peer name eth0 netns kd-t; sudo ip link set kd-t0 up; n() { sudo ip netns exec kd-t \"$@\"; }; n ip addr add 10.99.0.2/24 dev eth0; n ip link set eth0 up; a=$(n ping -c 1 -W 1 127.0.0.1 2>&1); b=$(n ping -c 1 -W 1 10.99.0.2 2>&1); c=$(n timeout 3 bash -c 'echo > /dev/tcp/127.0.0.1/8080' 2>&1; echo \"exit $?\"); n ip route add default via 10.99.0.1; d=$(n ping -c 1 -W 1 127.0.0.1 2>&1); e=$(n timeout 3 bash -c 'echo > /dev/tcp/127.0.0.1/8080' 2>&1; echo \"exit $?\"); r=$(n ip route get 127.0.0.1 2>&1); sudo ip netns delete kd-t; echo \"no default route: $a\"; echo \"own address: $b\"; echo \"tcp: $c\"; echo \"with default route: $d\"; echo \"tcp: $e\"; echo \"route: $r\"",
+        "# Did You Know: a veth pair made in place, and the DNS file of a namespace.\nsudo ip netns add kd-a; sudo ip netns add kd-b; sudo ip link add eth0 netns kd-a type veth peer name a0 netns kd-b; a=$(sudo ip -n kd-a -br link); b=$(sudo ip -n kd-b -br link); h=$(ip -br link | grep -E '^(a0|eth0@)'); d=$(sudo ip netns exec kd-a timeout 5 resolvectl query example.com 2>&1; sudo ip netns exec kd-a grep nameserver /etc/resolv.conf; sudo ip netns exec kd-a timeout 5 python3 -c 'import socket; socket.getaddrinfo(\"example.com\", 80)' 2>&1 | tail -n 1); sudo mkdir -p /etc/netns/kd-a; echo 'nameserver 192.0.2.53' | sudo tee /etc/netns/kd-a/resolv.conf; r=$(sudo ip netns exec kd-a cat /etc/resolv.conf); sudo rm -r /etc/netns/kd-a; sudo rmdir /etc/netns; sudo ip netns delete kd-a; sudo ip netns delete kd-b; echo \"$a\"; echo \"$b\"; echo \"$d\"; echo \"$r\"; grep eth0 <<< \"$a\" && grep a0 <<< \"$b\" && test -z \"$h\" && test \"$r\" = 'nameserver 192.0.2.53' && grep -E 'gaierror' <<< \"$d\"",
+        "# Lesson: deleting the name leaves the namespace to its last process.\nsudo ip netns add kd-t; sudo ip netns exec kd-t sleep 20 & sleep 1; p=$(sudo ip netns pids kd-t); i=$(stat -L -c %i /run/netns/kd-t); sudo ip netns delete kd-t; j=$(sudo readlink \"/proc/$p/ns/net\"); echo \"$i $j\"; sudo nsenter --net=\"/proc/$p/ns/net\" ip -br link; x=$?; sudo kill \"$p\"; test $x = 0 && test \"net:[$i]\" = \"$j\""
       ]
     },
     {
       "n": 2,
       "heading": "Step 2: Create the bridge gateway",
-      "line": 707,
+      "line": 696,
       "lang": "bash",
       "sha256": "9b4ac5fce2ece3aaf940aa9da0fd27a2942a726f458bdafcd48f85f388cd25af",
       "statements": 5,
@@ -39,7 +46,7 @@
     {
       "n": 3,
       "heading": "Step 3: Connect the first namespace",
-      "line": 721,
+      "line": 710,
       "lang": "bash",
       "sha256": "55c4c6334d1ca220f0357141f01c94c58bf1fbd11930e023bce9827591729fb0",
       "statements": 5,
@@ -63,7 +70,7 @@
     {
       "n": 4,
       "heading": "Step 3: Connect the first namespace",
-      "line": 731,
+      "line": 720,
       "lang": "bash",
       "sha256": "51a3b90ef7503a314d8cb743e8b10511eb96e33e0c4287115ca00785dee7fccd",
       "statements": 8,
@@ -72,7 +79,7 @@
     {
       "n": 5,
       "heading": "Step 3: Connect the first namespace",
-      "line": 744,
+      "line": 733,
       "lang": "bash",
       "sha256": "40cf7a47b3121a694005bbd3a15a62dde95a513cc41b0c0b5829f7cb21965149",
       "statements": 4,
@@ -86,7 +93,7 @@
     {
       "n": 6,
       "heading": "Step 3: Connect the first namespace",
-      "line": 751,
+      "line": 740,
       "lang": "text",
       "sha256": "335aecdaa0b57d8de1828a6d0630c252f25779e43154f7f005f67cdc1a4b69bc",
       "run": "skip",
@@ -95,7 +102,7 @@
     {
       "n": 7,
       "heading": "Step 4: Connect the second namespace",
-      "line": 771,
+      "line": 760,
       "lang": "bash",
       "sha256": "7e113f1ec9cf361a6c648a939c785ac6e2100aede1102545c5ef3bfe34caed8e",
       "statements": 10,
@@ -104,7 +111,7 @@
     {
       "n": 8,
       "heading": "Step 4: Connect the second namespace",
-      "line": 787,
+      "line": 776,
       "lang": "bash",
       "sha256": "889b4bc25fdc33d7d5ba89ccb0cec2dd75ddc2c590a5e5e8ef72e272ee268c9f",
       "statements": 5,
@@ -122,13 +129,21 @@
         "# Lesson: the gateway address on the ports instead of the bridge.\nfor s in blue green; do sudo ip addr add 10.244.50.1/24 dev veth-$s-host; done; sudo ip addr del 10.244.50.1/24 dev kd-br0; for s in blue green; do sudo ip netns exec kd-$s ip neigh flush all; done; sudo ip netns exec kd-blue ping -c 2 -W 1 10.244.50.3; a=$?; sudo ip netns exec kd-blue ping -c 2 -W 1 10.244.50.1; b=$?; n=$(ip route show 10.244.50.0/24 | wc -l); for s in blue green; do sudo ip addr del 10.244.50.1/24 dev veth-$s-host; done; sudo ip addr add 10.244.50.1/24 dev kd-br0; echo \"green $a, gateway $b, routes $n\"; test $a = 0 && test $b = 1 && test $n = 2 && sudo ip netns exec kd-blue ip neigh flush all && sudo ip netns exec kd-blue ping -c 1 -W 2 10.244.50.1",
         "# Lesson: bridge link ignores the name of the bridge, ip link does not.\nsudo ip link add kd-br9 type bridge; bridge link show master kd-br9 | grep veth-blue-host; a=$?; bridge link | grep 'veth-blue-host.* master kd-br0 '; c=$?; ip link show master kd-br9 | grep veth; b=$?; sudo ip link del kd-br9; test $a = 0 && test $b = 1 && test $c = 0",
         "# Lesson: the reply route while forwarding is 0, without and with the arrival device.\nU=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \\K\\S+'); test \"$(sysctl -n net.ipv4.ip_forward)\" = 0 && ip route get 10.244.50.2 from 1.1.1.1 2>&1 | grep 'Network is unreachable' && ip route get 10.244.50.2 from 1.1.1.1 iif \"$U\" 2>&1 | grep 'No route to host'",
-        "# Lesson: ping without an ARP answer. A missing host, then a peer end that is down.\nn=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.9); sudo ip link set veth-blue-host down; l=$(sudo ip netns exec kd-blue ip link show dev eth0); p=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.3); sudo ip link set veth-blue-host up; echo \"$n\"; echo \"$l\"; echo \"$p\"; grep 'Destination Host Unreachable' <<< \"$n\" && grep NO-CARRIER <<< \"$l\" && grep 'Destination Host Unreachable' <<< \"$p\" && sudo ip netns exec kd-blue ping -c 1 -W 2 10.244.50.3"
+        "# Lesson: ping without an ARP answer. A missing host, then a peer end that is down.\nn=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.9); sudo ip link set veth-blue-host down; l=$(sudo ip netns exec kd-blue ip link show dev eth0); p=$(sudo ip netns exec kd-blue ping -c 5 10.244.50.3); sudo ip link set veth-blue-host up; echo \"$n\"; echo \"$l\"; echo \"$p\"; grep 'Destination Host Unreachable' <<< \"$n\" && grep NO-CARRIER <<< \"$l\" && grep 'Destination Host Unreachable' <<< \"$p\" && sudo ip netns exec kd-blue ping -c 1 -W 2 10.244.50.3",
+        "# Lesson: the MTU block, the names, the peer, /run/netns and the processes, byte for byte.\n. /var/tmp/kd-proof/lib; o=$(lesson 'set_mtu() {'); echo \"$o\"; has \"$o\" 'mtu 1450' && has \"$o\" '1 received, 0% packet loss' && has \"$o\" 'message too long, mtu=1450' && ip link show veth-blue-host | grep 'mtu 1500'",
+        ". /var/tmp/kd-proof/lib; o=$(lesson 'ip netns identify'); echo \"$o\"; i=$(stat -L -c %i /run/netns/kd-blue); has \"$o\" kd-blue && test \"$(grep -c \"$i\" <<< \"$o\")\" = 2 && test \"$(wc -l <<< \"$o\")\" = 4",
+        ". /var/tmp/kd-proof/lib; o=$(lesson 'HOST_VETH='); echo \"$o\"; has \"$o\" 'link-netns kd-blue' && has \"$o\" 'peer_ifindex: ' && has \"$o\" ': eth0@if'",
+        ". /var/tmp/kd-proof/lib; o=$(lesson 'ls -l /run/netns/'); echo \"$o\"; has \"$o\" kd-blue && has \"$o\" kd-green",
+        ". /var/tmp/kd-proof/lib; o=$(lesson 'sudo ip netns pids kd-blue'); echo \"$o\"; has \"$o\" 'NPROCS' && test \"$(head -n 1 <<< \"$o\")\" = \"$(stat -L -c %i /run/netns/kd-blue)\"",
+        "# Lesson: the healthy state for the two walkthroughs.\n. /var/tmp/kd-proof/lib; o=$(lesson 'ip -br -4 addr'); echo \"$o\"; has \"$o\" 'via 10.244.50.1 dev eth0' && test \"$(ip -br -4 addr | grep -c 10.244.50.1/24)\" = 1 && test \"$(ip route show 10.244.50.0/24 | wc -l)\" = 1",
+        ". /var/tmp/kd-proof/lib; o=$(lesson 'bridge fdb show br kd-br0'); echo \"$o\"; has \"$o\" 'dev veth-blue-host master kd-br0' && has \"$o\" 'dev veth-green-host master kd-br0' && has \"$o\" 'veth-green-host@if'",
+        "# Lesson: the cni0 block. This machine has no cni0, so the check makes a bridge of that name with one port.\n. /var/tmp/kd-proof/lib; sudo ip link add cni0 type bridge; sudo ip link add kd-p0 type veth peer name kd-p1; sudo ip link set kd-p0 master cni0; o=$(lesson 'master cni0'); echo \"$o\"; sudo ip link del kd-p0; sudo ip link del cni0; has \"$o\" 'kd-p0@kd-p1'"
       ]
     },
     {
       "n": 9,
       "heading": "Step 4: Connect the second namespace",
-      "line": 795,
+      "line": 784,
       "lang": "text",
       "sha256": "3f844590048e991add09dcc9fb6284630b70e4ae3584a1ae0fa8db243a9f3567",
       "run": "skip",
@@ -137,7 +152,7 @@
     {
       "n": 10,
       "heading": "Step 5: Capture where the traffic flows",
-      "line": 811,
+      "line": 800,
       "lang": "bash",
       "sha256": "34c8e85abd5404ce38962e61f7b3df02f712f05bfecfdcb7597be33724c224c8",
       "statements": 7,
@@ -149,7 +164,7 @@
     {
       "n": 11,
       "heading": "Step 6: Add a way out",
-      "line": 827,
+      "line": 816,
       "lang": "bash",
       "sha256": "09164d5ff7840efe1b2c8e7925263aeb503337b8eaf2451b79b05e471ded4dfd",
       "statements": 6,
@@ -161,14 +176,15 @@
       ],
       "verify": [
         "sudo iptables -t nat -L POSTROUTING -nv | awk '/kd-netns-lab/ && $1 > 0 { found = 1 } END { exit !found }'",
-        "ip route get 10.244.50.2 from 1.1.1.1 iif \"$OUT_IF\" | grep 'dev kd-br0'",
+        "# Lesson: forwarding, the NAT rule and the reply route.\n. /var/tmp/kd-proof/lib; o=$(lesson 'grep 10.244.50.0/24'); echo \"$o\"; has \"$o\" 'net.ipv4.ip_forward = 1' && has \"$o\" MASQUERADE && has \"$o\" 'dev kd-br0'",
+        "# Quiz: the host sees the translation, the namespace does not.\nsudo apt-get install -y conntrack >/dev/null 2>&1; host=$(ip -4 route get 1.1.1.1 | grep -oP 'src \\K\\S+'); sudo ip netns exec kd-blue ping -c 1 -W 1 1.1.1.1; h=$(sudo conntrack -L -s 10.244.50.2 2>&1); n=$(sudo ip netns exec kd-blue conntrack -L 2>&1); echo \"host: $h\"; echo \"namespace: $n\"; grep \"src=10.244.50.2 dst=1.1.1.1 .*src=1.1.1.1 dst=$host \" <<< \"$h\" && ! grep \"$host\" <<< \"$n\"",
         "# A second run adds no second rule.\n. \"$__lp_out/b11s4.sh\"; test \"$(sudo iptables -t nat -S POSTROUTING | grep -c -- '--comment kd-netns-lab ')\" = 1"
       ]
     },
     {
       "n": 12,
       "heading": "Step 7: Find four faults",
-      "line": 846,
+      "line": 835,
       "lang": "bash",
       "sha256": "1101e88e7de815192f3102707d17b04fa9cd08e45a2229ac51082ed571a0dc03",
       "statements": 4,
@@ -180,7 +196,7 @@
     {
       "n": 13,
       "heading": "Step 7: Find four faults",
-      "line": 882,
+      "line": 871,
       "lang": "bash",
       "sha256": "f63bb35aa496ccf4dcfd44841bf2acf83cdbff471baaefbaea2294d8f1de1f6b",
       "statements": 3,
@@ -199,9 +215,9 @@
     {
       "n": 14,
       "heading": "Step 8: Clean up",
-      "line": 913,
+      "line": 902,
       "lang": "bash",
-      "sha256": "085d50cd1e26506a4c5010841f9c7d7a736d02f532f1db0878d9ad7155e50d57",
+      "sha256": "81f00b5b2faf0e9f03f0bc30cbb85073c52d0e763453fdf6bb41a24f8da3a0a1",
       "statements": 5,
       "run": "required",
       "preconditions": [
@@ -215,7 +231,9 @@
       "verify": [
         "test ! -e /var/tmp/kd-netns-lab && test \"$(sysctl -n net.ipv4.ip_forward)\" = 0",
         "for i in $(seq 5); do . \"$__lp_out/b14s$i.sh\" || exit 1; done",
-        "# Not a lab check: give the runner its own setting back.\nsudo sysctl -w net.ipv4.ip_forward=\"$(cat /var/tmp/kd-runner-forward)\" && rm /var/tmp/kd-runner-forward"
+        "# An interruption between mkdir and the saved setting: the clean-up removes the empty directory and changes no setting.\nmkdir \"$LAB\"; f=$(sysctl -n net.ipv4.ip_forward); for i in $(seq 5); do . \"$__lp_out/b14s$i.sh\" || exit 1; done; test ! -e \"$LAB\" && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$f\"",
+        "# Not a lab check: give the runner its own setting back.\nsudo sysctl -w net.ipv4.ip_forward=\"$(cat /var/tmp/kd-runner-forward)\" && rm /var/tmp/kd-runner-forward",
+        "# Lesson: the crictl commands for a node, on a throwaway kind node. The node has no sudo and needs none.\nkind create cluster --name kd-33 --wait 120s >/dev/null 2>&1; k() { kubectl --context kind-kd-33 \"$@\"; }; timeout 60 sh -c 'until kubectl --context kind-kd-33 get serviceaccount default; do sleep 1; done'; k run my-pod --image=registry.k8s.io/pause:3.10 && k wait --for=condition=Ready pod/my-pod --timeout=90s; k get pod -o wide; ip=$(k get pod my-pod -o jsonpath='{.status.podIP}'); n=kd-33-control-plane; pid=$(docker exec $n sh -c \"crictl pods --name my-pod -q | head -1 | xargs -I{} crictl inspectp {} | jq '.info.pid'\"); a=$(docker exec $n nsenter --net=/proc/$pid/ns/net ip -br addr); r=$(docker exec $n nsenter --net=/proc/$pid/ns/net ip route); x=$(docker exec $n sh -c 'crictl inspect $(crictl pods --name my-pod -q)' 2>&1); s=$(docker exec $n ip netns list); kind delete cluster --name kd-33; echo \"pid $pid\"; echo \"$a\"; echo \"$r\"; echo \"$x\"; echo \"$s\"; grep \"$ip\" <<< \"$a\" && grep default <<< \"$r\" && grep -i 'not *found' <<< \"$x\" && grep '^cni-' <<< \"$s\""
       ]
     }
   ]
