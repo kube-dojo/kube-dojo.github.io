@@ -191,6 +191,16 @@ jobs:
           chmod +x "$bin/kind" "$bin/kubectl"
           echo "$bin" >> "$GITHUB_PATH"
 
+      - name: Observe the frozen CKAD and CKS exercises for issue 4964
+        if: >-
+          github.event_name == 'pull_request' && github.event.pull_request.draft &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'codex/cto-kdsample1-lab' && matrix.shard == 1
+        timeout-minutes: 12
+        run: |
+          bash scripts/labs/lesson-comparison-4964.sh ckad
+          bash scripts/labs/lesson-comparison-4964.sh cks
+
       - name: Run the CKA 5.1 lab
         id: lab
         if: matrix.shard == 1 && needs.select.outputs.pilot != 'false' && (env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo')
