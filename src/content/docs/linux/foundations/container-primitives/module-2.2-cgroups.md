@@ -211,7 +211,7 @@ systemctl show cg-demo.service -p MemoryMax -p ControlGroup
 cat /sys/fs/cgroup/system.slice/cg-demo.service/memory.max
 ```
 
-Both show 268435456 bytes, which is 256 MB. Now change the limit while the service runs:
+Both show 268435456 bytes, which is 256 MB. This module counts like systemd, in steps of 1024: 1 MB is 1,048,576 bytes. Kubernetes writes the same amount as `1Mi`. Now change the limit while the service runs:
 
 ```bash
 sudo systemctl set-property --runtime cg-demo.service MemoryMax=128M
@@ -300,7 +300,7 @@ Dec 23 02:38:08 lab kernel: Memory cgroup out of memory: Killed process 18608 (p
 
 `Memory cgroup out of memory` means that a group reached its limit. The machine as a whole may have had plenty of free memory. Without the words `Memory cgroup`, the line means that the whole machine ran out.
 
-The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. It counts every kill, [whichever limit caused it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): the limit of this group, the limit of a parent, or the end of the machine's memory. The counter tells you that a process of this group was killed. The kernel log tells you which limit was reached. For each kill it has one record that names both sides:
+The second trace is the file `memory.events` in the group. Its line `oom_kill` counts the processes that were killed. It counts every kill, [whichever limit caused it](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files): the limit of this group, the limit of a parent, or the end of the machine's memory. The counter tells you that a process of this group, or of a group below it, was killed. The kernel log tells you which limit was reached. For each kill it has one record that names both sides:
 
 ```bash
 sudo journalctl -k -g 'oom-kill:' -n 1 --no-pager |
@@ -458,6 +458,7 @@ CPU limits are easy to calculate, because `1000m` is one CPU:
 >
 > - **CPU request to weight:** the container runtime does this calculation, and [the formula changed in runc 1.3.2 and crun 1.23](https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/). A request of one CPU became weight 39 before and becomes about 100 now. Compare nodes by the file, not by the YAML.
 > - **Memory request:** the kubelet can also set `memory.high`, `memory.min` and `memory.low`. The feature is [enabled by default since Kubernetes 1.37](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2), but it changes nothing until an administrator configures it.
+> - **Resources of the whole Pod:** a Pod can also set requests and limits once for all its containers, in `spec.resources`. This is [stable since Kubernetes 1.38](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed). The limit applies to the group of the Pod, so its containers share that amount, and these values then decide the quality of service class.
 > - **Process limit:** the kubelet sets `pids.max` for each Pod from its own setting `podPidsLimit`. A [limit in the Pod itself](https://kubernetes.io/docs/concepts/policy/pid-limiting/#per-pod-pid-limits) is an alpha feature of version 1.38 and off by default.
 
 On a node, the groups of the Pods form a tree of their own. With the systemd driver, which is [the recommended setting on machines with systemd](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#cgroup-drivers), it looks like this:
@@ -639,7 +640,7 @@ flowchart TD
 | Blaming the network because the node is idle | A quota also acts on an idle machine | Compare `nr_throttled` with `nr_periods`, in the group and in its parents |
 | Treating `Resource temporarily unavailable` as a lack of memory | The message is vague | Read `pids.events` |
 | Using `set-property` without `--runtime` in an incident | It looks like a temporary change | Add `--runtime`, or put the setting into the unit and document it |
-| Looking for the kernel log without `sudo` | On Ubuntu the command only prints an error | Use `sudo journalctl -k` |
+| Taking `dmesg: ... Operation not permitted` for "no kill was logged" | On Ubuntu, `dmesg` needs `sudo` | Use `sudo journalctl -k`, which also searches by text and time |
 | Writing files directly into groups that systemd manages | It works at first | Use properties, or a service with `Delegate=yes` |
 
 ## Quiz
