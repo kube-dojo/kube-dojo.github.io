@@ -84,8 +84,9 @@ const nav = isUk
     </nav>
   </div>
 </div>
-<script>
-  function initHeader() {
+<!-- Bind as soon as the controls exist. A deferred module misses taps while long lessons parse. -->
+<script is:inline>
+  (function initHeader() {
     const root = document.querySelector('.kd-header-shell');
     if (!root) return;
 
@@ -133,7 +134,7 @@ const nav = isUk
       // after the click target is fixed), never on press, because the closing panel shifts the page
       // and a press-time close would move the control out from under the pointer. Keyboard focus
       // closes it on focusin; focus that a pointer press causes waits for that click.
-      const closeIfOutside = (event: Event) => {
+      const closeIfOutside = (event) => {
         if (!panel.hidden && event.target instanceof Node && !root.contains(event.target)) closeMenu();
       };
       let pointerSequence = false;
@@ -154,10 +155,8 @@ const nav = isUk
     } else {
       closeMenu();
     }
-  }
-
-  initHeader();
-  document.addEventListener('astro:page-load', initHeader);
+    document.addEventListener('astro:page-load', initHeader);
+  })();
 </script>
 
 <style>
