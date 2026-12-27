@@ -3,7 +3,7 @@
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
   "page_sha256": "8e1f502bee406d21beacf1df956faf61c753fa72ead0ff9fcc82dd7e921262c2",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 900,
+  "timeout_seconds": 2000,
   "blocks": [
     {
       "n": 1,
@@ -19,6 +19,9 @@
       "verify": [
         "command -v dnsmasq && command -v dig",
         "test \"$PWD\" = \"$LAB\" && test -z \"$(ls -A \"$LAB\")\""
+      ],
+      "preconditions": [
+        "{ ip -o -4 address; ip route; ip rule; sudo nft list ruleset; ip netns list; sysctl net.ipv4.ip_forward; ls /etc/netns; cat /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; } 2>&1 | sed -E 's/valid_lft.*//' > /tmp/before.txt"
       ]
     },
     {
@@ -43,6 +46,11 @@
       "run": "required",
       "expect_output": [
         "DNS server 192.0.2.53: db.corp.example is 203.0.113.10"
+      ],
+      "verify": [
+        "# Run every bash block before the exercise, each in its own subshell, exactly as printed.\nd=$(mktemp -d)\nawk -v d=\"$d\" '/^## Hands-On Exercise/{exit} /^```bash/{n++; f=sprintf(\"%s/%02d.sh\",d,n); next} /^```/{f=\"\"} f{print > f}' \"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md\"\nfor f in \"$d\"/*.sh; do echo \"##### ${f##*/}\"; sed 's/^/    > /' \"$f\"; ( . \"$f\" ) 2>&1; echo \"[status $?]\"; done\ntrue\n",
+        "echo \"### who is asked during dig +trace\"\nsudo timeout 25 tcpdump -ni lo -l udp dst port 53 and dst host 127.0.0.53 > /tmp/trace.txt 2>/dev/null &\nsleep 1\ntimeout 20 dig +trace example.com | tail -n 8\nwait\necho \"questions to the local service: $(wc -l < /tmp/trace.txt)\"\ngrep -oE '(A|AAAA|NS)\\? [^ ]+' /tmp/trace.txt | sort | uniq -c | head -40\necho \"### texts of glibc for each kind of answer\"\ncat > /tmp/rc.py <<'P'\nimport socket\ns = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\ns.bind((\"127.0.0.77\", 53))\ncodes = {b\"nodata\": 0, b\"nxdomain\": 3, b\"servfail\": 2, b\"refused\": 5}\nwhile True:\n    q, a = s.recvfrom(512)\n    label = q[13:13 + q[12]]\n    if label not in codes:\n        continue\n    end = q.index(b\"\\0\", 12) + 5\n    s.sendto(q[:2] + bytes([0x81, 0x80 | codes[label]]) + q[4:6] + b\"\\0\" * 6 + q[12:end], a)\nP\ncat > /tmp/look.py <<'P'\nimport socket, sys, time\nt = time.time()\ntry:\n    r = socket.getaddrinfo(sys.argv[1], 80)[0][4]\nexcept OSError as e:\n    r = e\nprint(sys.argv[1], r, \"after %.1f s\" % (time.time() - t))\nP\nsudo timeout 30 python3 /tmp/rc.py > /dev/null 2>&1 &\nsleep 1\nmkdir -p t\necho '127.0.0.1 localhost' > t/hosts\necho 'hosts: files dns' > t/nsswitch.conf\necho 'nameserver 127.0.0.77' > t/resolv.conf\nfor n in nodata nxdomain servfail refused silent; do as_host t python3 /tmp/look.py $n.example; done\nwait\nas_host t python3 /tmp/look.py closed.example\nrm -r t /tmp/rc.py /tmp/look.py /tmp/trace.txt\necho \"### origin and lifetime of a hosts entry\"\nresolvectl query --no-pager ip6-allnodes\ndig AAAA ip6-allnodes | grep -A1 'ANSWER SECTION'\ntrue\n",
+        "echo \"### glibc and musl, ndots 1 and 2, at the lab server\"\nfor img in debian:12-slim alpine:3.21; do\n  for n in 1 2; do\n    for name in payments.shop payments.shop.svc.cluster.local; do\n      got=$(docker run --rm --dns 192.0.2.53 --dns-search shop.svc.cluster.local --dns-search svc.cluster.local \\\n        --dns-search cluster.local --dns-option ndots:$n $img getent hosts $name 2>/dev/null | head -n 1)\n      echo \"$img ndots:$n $name -> ${got:-nothing}\"\n    done\n  done\ndone\necho \"### quiz 1: a line written into the linked file\"\ngrep hosts: /etc/nsswitch.conf\nls -l /etc/resolv.conf\nsudo apt-get install -y -q libnss-resolve > /dev/null 2>&1\ngrep hosts: /etc/nsswitch.conf\ncp /etc/resolv.conf r.bak\n{ echo 'nameserver 192.0.2.53'; cat r.bak; } | sudo tee /etc/resolv.conf > /dev/null\necho \"dig: $(dig +short db.corp.example)\"\nmkdir q\ncp /etc/hosts /etc/resolv.conf q/\necho 'hosts: files resolve [!UNAVAIL=return] dns' > q/nsswitch.conf\nas_host q getent ahosts db.corp.example\necho \"getent: $?\"\nresolvectl dns --no-pager\nsudo systemctl restart systemd-resolved\nsleep 1\necho \"after a restart of the service:\"\ngrep -v '^#' /etc/resolv.conf\nrm -r q r.bak\nsudo apt-get purge -y -q libnss-resolve > /dev/null 2>&1\ngrep hosts: /etc/nsswitch.conf\ntrue\n"
       ]
     },
     {
@@ -378,7 +386,8 @@
         "test ! -e \"$LAB\" && test ! -e \"/sys/class/net/dnslab-$ID\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$ID-*\")\"",
         "LAB=\"$LAB\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-7].sh)\"",
         "L=$(mktemp -d /tmp/dns-lab.XXXXXX); I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-7].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
-        "! resolvectl domain | grep corp.example"
+        "! resolvectl domain | grep corp.example",
+        "{ ip -o -4 address; ip route; ip rule; sudo nft list ruleset; ip netns list; sysctl net.ipv4.ip_forward; ls /etc/netns; cat /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; } 2>&1 | sed -E 's/valid_lft.*//' > /tmp/after.txt; diff /tmp/before.txt /tmp/after.txt; echo \"diff: $?\"; true"
       ]
     }
   ]

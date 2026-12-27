@@ -3,7 +3,7 @@
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
   "page_sha256": "0d37f417092a9ffef22034483c8d4e585af84663445f6c6effbc90339841d1c6",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 2000,
   "blocks": [
     {
       "n": 1,
@@ -28,7 +28,14 @@
         "client nc -vz -w 4 10.244.2.37 9999 > /dev/null 2>&1 & sleep 1; client ss -Htan state syn-sent | grep -F 10.244.2.37:9999",
         "client nc -vz -w 3 10.244.2.10 53 && client ss -Htan state time-wait 'dport = :53' | grep -F 10.244.2.10:53 && test -z \"$(server ss -Htan state time-wait 'sport = :53')\"",
         "client ping -c 1 -W 2 -M do -s 1422 10.244.2.37 && ! client ping -c 1 -W 2 -M do -s 1423 10.244.2.37 && client ip route get 10.244.2.37 | grep 'mtu 1450'",
-        "client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000"
+        "client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000",
+        "# Run every bash block before the exercise, each in its own subshell, exactly as printed.\nd=$(mktemp -d)\nawk -v d=\"$d\" '/^## Hands-On Exercise/{exit} /^```bash/{n++; f=sprintf(\"%s/%02d.sh\",d,n); next} /^```/{f=\"\"} f{print > f}' \"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md\"\nfor f in \"$d\"/*.sh; do echo \"##### ${f##*/}\"; sed 's/^/    > /' \"$f\"; ( . \"$f\" ) 2>&1; echo \"[status $?]\"; done\ntrue\n",
+        "echo \"### SYN repeats without -w\"\nclient sysctl net.ipv4.tcp_syn_retries net.ipv4.tcp_syn_linear_timeouts\nclient timeout 140 tcpdump -ttnl -i eth0 'tcp dst port 9999 and tcp[tcpflags] & tcp-syn != 0' > \"$LAB/syn.txt\" 2>/dev/null &\nsleep 1\ns=$(date +%s)\nclient nc -vz 10.244.2.37 9999\necho \"gave up after $(( $(date +%s) - s )) s\"\nwait\nawk 'NR==1{t=$1}{printf \"%.0f \",$1-t}END{print \"s; SYN packets:\",NR}' \"$LAB/syn.txt\"\necho \"### refusal from a firewall in the middle\"\nnode2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9998 reject with tcp reset\nnode2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9997 reject\nnode2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9996 reject with icmp type host-unreachable\nnode2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9995 reject with icmp type net-unreachable\nserver timeout 4 tcpdump -nni eth0 'tcp portrange 9995-9998' > \"$LAB/mid.txt\" 2>/dev/null &\nsleep 1\nfor p in 9998 9997 9996 9995; do client nc -vz -w 2 10.244.2.37 $p; done\nwait\necho \"packets that reached server: $(wc -l < \"$LAB/mid.txt\")\"\nfor h in $(node2 nft -a list chain ip filter forward | awk '/999[5-8]/{print $NF}'); do node2 nft delete rule ip filter forward handle $h; done\necho \"### TIME-WAIT after 50 web requests\"\nfor i in $(seq 50); do client curl -s -o /dev/null http://10.244.2.37:8080/small; done\necho \"client: $(client ss -Htan state time-wait 'dport = :8080' | wc -l) server: $(server ss -Htan state time-wait 'sport = :8080' | wc -l)\"\necho \"### the tunnel on the cable: requests readable in the capture\"\nnode2 timeout 3 tcpdump -nni eth0 -A udp port 4789 > \"$LAB/plain.txt\" 2>/dev/null &\nsleep 1\nclient curl -s -o /dev/null http://10.244.2.37:8080/small\nwait\ngrep -c 'GET /small' \"$LAB/plain.txt\"\necho \"### ip route get from a foreign address\"\nserver ip route get 10.244.1.10 from 192.0.2.9\nserver ip route get 10.244.1.10 from 192.0.2.9 iif eth0\ntrue\n",
+        "echo \"### a virtual IP moves, one client misses the announcement\"\nfor m in cl a b sw; do sudo ip netns add vipx-$m; done\nN() { local m=$1; shift; sudo ip netns exec vipx-$m \"$@\"; }\nN sw ip link add br0 type bridge\nN sw ip link set br0 up\ni=1\nfor m in cl a b; do\n  sudo ip link add e0 netns vipx-$m type veth peer name p$m netns vipx-sw\n  N sw ip link set p$m master br0 up\n  N $m ip link set e0 up\n  N $m ip addr add 192.0.2.$i/24 dev e0\n  i=$((i+1))\ndone\nmaca=$(N a cat /sys/class/net/e0/address)\necho \"A $maca  B $(N b cat /sys/class/net/e0/address)\"\nN a ip addr add 192.0.2.100/32 dev e0\nN cl ping -c1 -W1 192.0.2.100 > /dev/null\nN cl ip neigh show 192.0.2.100\nwatch_it() {\n  local s=$SECONDS last= now r\n  while (( SECONDS - s < $1 )); do\n    if N cl ping -c1 -W1 192.0.2.100 > /dev/null; then r=answer; else r=silence; fi\n    now=\"$r $(N cl ip neigh show 192.0.2.100)\"\n    [ \"$now\" = \"$last\" ] || echo \"$((SECONDS-s)) s: $now\"\n    last=$now\n    sleep 0.5\n  done\n}\necho \"--- 1. A loses the address, B gets it without an announcement\"\nN a ip addr del 192.0.2.100/32 dev e0\nN b ip addr add 192.0.2.100/32 dev e0\nwatch_it 65\necho \"--- 2. A still holds the address too, the client points to A\"\nN a ip addr add 192.0.2.100/32 dev e0\nN cl ip neigh replace 192.0.2.100 lladdr \"$maca\" dev e0 nud reachable\nwatch_it 65\necho \"--- 3. deleting the entry while both hold it\"\nfor k in 1 2 3 4 5 6; do\n  N cl ip neigh del 192.0.2.100 dev e0\n  N cl ping -c1 -W1 192.0.2.100 > /dev/null\n  N cl ip neigh show 192.0.2.100\ndone\necho \"--- 4. A gives the address up\"\nN cl ip neigh replace 192.0.2.100 lladdr \"$maca\" dev e0 nud reachable\nN a ip addr del 192.0.2.100/32 dev e0\nwatch_it 65\nfor m in cl a b sw; do sudo ip netns delete vipx-$m; done\ntrue\n",
+        "echo \"### interrupted builds and clean-up\"\nfor t in 0.2 0.6 1.2; do\n  sudo timeout -s KILL $t \"$LAB/netlab\" up\n  echo \"killed after $t s: $?, namespaces: $(ip netns list | grep -c \"${LAB##*/}\")\"\n  sudo \"$LAB/netlab\" down\n  echo \"down: $?, namespaces: $(ip netns list | grep -c \"${LAB##*/}\"), $(ls -d /etc/netns 2>&1)\"\n  sudo \"$LAB/netlab\" down\n  echo \"down again: $?\"\n  pgrep -af \"${LAB##*/}\"\ndone\nsudo \"$LAB/netlab\" up\necho \"up: $?\"\nclient curl -sS -m 5 -o /dev/null -w '%{http_code}\\n' http://web/small\n"
+      ],
+      "preconditions": [
+        "{ ip -o -4 address; ip route; ip rule; sudo nft list ruleset; ip netns list; sysctl net.ipv4.ip_forward; ls /etc/netns; cat /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; } 2>&1 | sed -E 's/valid_lft.*//' > /tmp/before.txt"
       ]
     },
     {
@@ -324,7 +331,8 @@
       "verify": [
         "test ! -e \"$LAB\" && ! ip netns list | grep -F \"${LAB##*/}\" && test ! -e \"/etc/netns/${LAB##*/}-client\" && test ! -e \"/etc/netns/${LAB##*/}-server\"",
         "! pgrep -af \"${LAB##*/}\"",
-        ". \"$__lp_out/b25s2.sh\" && . \"$__lp_out/b25s3.sh\""
+        ". \"$__lp_out/b25s2.sh\" && . \"$__lp_out/b25s3.sh\"",
+        "{ ip -o -4 address; ip route; ip rule; sudo nft list ruleset; ip netns list; sysctl net.ipv4.ip_forward; ls /etc/netns; cat /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; } 2>&1 | sed -E 's/valid_lft.*//' > /tmp/after.txt; diff /tmp/before.txt /tmp/after.txt; echo \"diff: $?\"; true"
       ]
     }
   ]
