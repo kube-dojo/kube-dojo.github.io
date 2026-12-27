@@ -36,31 +36,31 @@ Hypothetical scenario: a staging rollout looks ordinary until every new replica 
 
 Container images are the handoff point between application development and Kubernetes operations. Kubernetes does not build your application, inspect your source tree, or guess which binary you meant to ship. It asks the node runtime to pull a named artifact, unpack that artifact into a filesystem, and start the configured process with the isolation rules in the Pod spec. If any part of that chain is vague, mutable, or unauthenticated, a clean manifest can still fail at runtime.
 
-This module treats image handling as an operational skill rather than a packaging footnote. You will connect the image reference string to the registry lookup, connect Dockerfile instructions to Kubernetes `command` and `args`, and connect pull policy choices to node cache behavior. The goal is not to memorize every container tool. The goal is to make image-related failures boring because you know where each decision is made.
+Start with one question. Did the process ever run? A failed pull leaves no application logs for that attempt. Read the Pod Events to find out which image the node requested. Once the container starts, its exit status and logs can tell you whether it received the right arguments.
 
-The CKAD exam rewards that kind of practical diagnosis. A Pod stuck before the container starts has a different investigation path than an application that crashes after startup, and image problems often reveal themselves only in the Events section. By the end, you should be able to look at an image name, a pull policy, a Secret, and a Dockerfile entrypoint and predict how a Kubernetes 1.35+ node will behave.
+Use the reference, pull policy and credentials to work out where the next start could fail and predict how a Kubernetes 1.35+ node will behave.
 
 ## Image References Are Runtime Addresses
 
 An image reference is more than a short name in YAML. It is the address that tells the node runtime which registry to contact, which repository path to read, which tag or digest to resolve, and which image manifest to download. When the reference is incomplete, Kubernetes and the container runtime fill in defaults, and those defaults are convenient for practice but risky for controlled deployments.
 
-The compact reference shape is worth learning because it explains many confusing pull failures. A bare `nginx` reference is not a magic Kubernetes object; it becomes a request for the default Docker Hub namespace and the default `latest` tag. A fully qualified reference carries more intent, while a digest adds cryptographic immutability by naming the exact manifest content instead of a movable tag.
+With the usual Docker Hub defaults, `nginx` resolves to `docker.io/library/nginx:latest`. A cluster can use a different default registry. Read the reference from left to right, then check the suffix to see what selects the content.
 
 ```text
 [registry/][namespace/]image[:tag][@digest]
 ```
 
-The bracketed pieces are optional, but optional does not mean irrelevant. Omitting the registry usually means `docker.io`, omitting the namespace often means `library`, and omitting the tag means `latest`. Those defaults make quick demos pleasant, yet they hide decisions that production systems normally want to record explicitly in version control.
+The repository path can have several components. [Docker's parser](https://github.com/distribution/reference/blob/main/normalize.go#L182-L188) adds `library/` to a single-component repository on Docker Hub. It leaves `registry.example.com/nginx` alone. Kubernetes supplies `latest` only when **both tag and digest are absent**.
 
 | Component | Required | Example | Default |
 |-----------|----------|---------|---------|
-| Registry | No | `docker.io`, `gcr.io`, `quay.io` | `docker.io` |
-| Namespace | No | `library`, `mycompany` | `library` |
+| Registry | No | `docker.io`, `quay.io` | Usually `docker.io` |
+| Namespace | No | `library`, `mycompany` | `library` for a bare name on Docker Hub |
 | Image | Yes | `nginx`, `myapp` | - |
-| Tag | No | `latest`, `1.19.0`, `alpine` | `latest` |
+| Tag | No | `latest`, `1.19.0`, `alpine` | `latest` only without a digest |
 | Digest | No | `sha256:abc123...` | - |
 
-The examples below all look like ordinary YAML values, but they represent different operational guarantees. A short public image reference is easy to type during a lab, a private registry reference requires credentials, and a digest reference gives you the strongest repeatability because the content address must match. Kubernetes stores the string you provide; the node runtime performs the registry work when a Pod lands on a node.
+Read each `image` line below as a separate example. The private addresses illustrate naming only and the digest is abbreviated.
 
 ```yaml
 # Full specification
@@ -89,16 +89,14 @@ Tags are human-friendly pointers, not permanent release records. A team can reta
 # BAD: latest can change unexpectedly
 image: nginx:latest
 
-# GOOD: specific version, reproducible
+# A release tag is readable but can still move
 image: nginx:1.21.0
 
-# BETTER: specific version with Alpine base (smaller)
+# A different variant, also a tag
 image: nginx:1.21.0-alpine
 ```
 
-For CKAD work, the practical habit is simple: read the full image string before changing anything else. If the tag is omitted, you are already dealing with `latest`. If the registry is omitted, make sure the cluster is expected to pull from the public default. If the reference includes a digest, understand that changing only a tag elsewhere will not affect this Pod unless the digest value changes too.
-
-Pause and predict: if two Pods use `nginx:1.21.0`, but one Pod also pins a digest that does not belong to that tag, which reference do you expect the runtime to trust? The digest is the stronger content selector, so a mismatch should make you suspicious of the manifest reference before you blame scheduling or application code.
+Predict what happens if a release tag moves after you deploy `app:v2@sha256:…`. The runtime still pulls by digest. Changing only the tag cannot select new content, although the tag can affect the default pull policy of a new Pod.
 
 ## What an Image Contains
 
@@ -120,13 +118,13 @@ The OCI Distribution Specification governs the registry API used to move those a
 
 At execution time, the OCI Runtime Specification describes how an unpacked bundle is run with namespaces, cgroups, mounts, process settings, and platform-specific configuration. Kubernetes users do not usually write runtime bundles by hand, but the concept is useful: image pulling and container execution are separate phases. A Pod can fail because the image cannot be fetched, or it can fetch successfully and then fail because the configured process cannot run.
 
-Modern tool versions move quickly, so avoid turning release numbers into permanent design assumptions. As of the current module update, OCI Image Spec 1.1.1, OCI Distribution Spec 1.1.1, OCI Runtime Spec 1.3.0, BuildKit 0.29.0, Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2, and Cosign 3.0.6 are representative current releases. In real platform work, pin the tool version in CI and verify release notes before changing builders or signing policy.
+Builder versions matter when reproducing a build. If the build record lists Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2, and Cosign 3.0.6, treat those as versions for that build. Check the actual builder and signing tool before comparing results.
 
 ## Dockerfiles Shape Kubernetes Runtime Behavior
 
 A Dockerfile is a build recipe, but several of its choices survive into Kubernetes runtime behavior. The base image defines the starting filesystem, `COPY` and `RUN` create layers, `USER` influences default process identity, and `ENTRYPOINT` plus `CMD` define the process model. Kubernetes can override parts of that model, yet the cleanest Pod specs usually rely on an image that already has sensible defaults.
 
-To leverage modern Dockerfile behavior, the recommended frontend pin for the stable Dockerfile 1.x syntax is `docker/dockerfile:1`. You will often see that directive in production Dockerfiles because it lets builders select a parser and feature set explicitly. The simple Dockerfile below is intentionally plain, but it already shows a cache-aware pattern: copy dependency metadata before copying the rest of the application.
+Why copy `requirements.txt` first? An edit to `app.py` changes the last `COPY` without invalidating the cached dependency install. Task 9 supplies both files and builds the recipe with the non-root user shown below.
 
 ```dockerfile
 # Base image
@@ -149,7 +147,7 @@ EXPOSE 8080
 CMD ["python", "app.py"]
 ```
 
-Every instruction either changes the filesystem, sets image metadata, or records a default for container startup. `EXPOSE`, for example, documents intended ports but does not publish them in Kubernetes; a Service or Pod port field is still needed for cluster networking. `CMD` records a default argument vector, while `ENTRYPOINT` records the executable that should usually remain stable.
+`EXPOSE 8080` documents a port. The application still has to listen. If it binds to `0.0.0.0:8080`, a client with a route to the Pod IP and permission to connect can reach that port directly, even without a [declared container port](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/api/core/v1/types.go#L2940-L2943) or a Service. A Service gives clients a stable endpoint as Pods change.
 
 | Instruction | Purpose | Example |
 |-------------|---------|---------|
@@ -166,19 +164,7 @@ The most common runtime confusion is the mapping between Docker terminology and 
 
 Pause and predict: in a Kubernetes Pod spec, `command` overrides one Dockerfile instruction and `args` overrides another. If an image uses `ENTRYPOINT ["python"]` and `CMD ["app.py"]`, what field would you change to run `python test.py` without changing the executable?
 
-```dockerfile
-# CMD: Easily overridden
-FROM nginx
-CMD ["nginx", "-g", "daemon off;"]
-# Can run: docker run myimage sleep 10 (replaces CMD)
-
-# ENTRYPOINT: Hard to override
-FROM python
-ENTRYPOINT ["python"]
-CMD ["app.py"]
-# Runs: python app.py
-# Can run: docker run myimage script.py (only replaces CMD)
-```
+With `CMD` alone, supplying new arguments can replace the whole command. With an exec-form `ENTRYPOINT`, the arguments go to that executable. An entrypoint script can also do setup work before launching the application.
 
 For the prediction above, the clean override is `args: ["test.py"]`. You keep the image's `ENTRYPOINT` as the executable and replace only the default argument. If you set `command: ["test.py"]`, the kubelet asks the runtime to execute `test.py` directly, which fails unless that file is executable and available on the process path.
 
@@ -186,38 +172,16 @@ For the prediction above, the clean override is `args: ["test.py"]`. You keep th
 spec:
   containers:
   - name: app
-    image: python:3.9
-    command: ["python"]    # Overrides ENTRYPOINT
-    args: ["myapp.py"]     # Overrides CMD
+    image: python:3.13-slim
+    command: ["python"]    # Overrides the executable
+    args: ["-V"]           # Prints the version and exits
 ```
 
 The same distinction helps when debugging Pods that exit immediately. If `kubectl describe pod` shows the image pulled successfully but the container terminates with an executable error, inspect `command` and `args` before rebuilding the image. A Pod-level override can accidentally bypass the image's intended entrypoint even when the Dockerfile itself is correct.
 
-Building and pushing images are not central CKAD exam tasks, but the build cycle explains why registry state and Pod state sometimes disagree. A developer may build `myapp:v1.0.0` locally and forget to push it, or push to a different registry path than the Deployment references. Kubernetes never sees the local build unless the node runtime can pull the same reference.
+A local build and a registry push solve different problems. A Docker build takes a context directory and a recipe. The `-f` flag selects a Dockerfile and `-t` gives the result a local name. Task 9 passes each recipe on standard input and builds from a directory you create.
 
-```bash
-# Build in current directory
-docker build -t myapp:v1.0.0 .
-
-# Build with specific Dockerfile
-docker build -t myapp:v1.0.0 -f Dockerfile.prod .
-
-# Build with build arguments
-docker build --build-arg VERSION=1.0.0 -t myapp:v1.0.0 .
-```
-
-Tagging and pushing are separate operations, and that separation creates a useful diagnostic habit. If a Pod references `myregistry.com/team/myapp:v1.0.0`, confirm that this exact tag exists in that exact repository path. A successful local `docker images` listing does not prove that a cluster node can authenticate to the registry or fetch that repository.
-
-```bash
-# Tag an existing image
-docker tag myapp:v1.0.0 myregistry.com/team/myapp:v1.0.0
-
-# Push to registry
-docker push myregistry.com/team/myapp:v1.0.0
-
-# Push all tags
-docker push --all-tags myregistry.com/team/myapp
-```
+Tagging gives an existing image another name. Pushing publishes it. To release to a registry you control, tag the image with that registry and repository path, push the specific tag and record the digest returned. Check the exact repository and digest before deploying. A kind node has a separate image store, so a local build alone won't make the image available there. You can also load an image directly into kind for local testing.
 
 Multi-stage builds, introduced in Docker Engine 17.05, are the usual way to separate build-time tools from runtime contents. Compile in one stage, copy the final artifact into a smaller image, and leave compilers, package caches, and test fixtures behind. Even when you do not write the full Dockerfile during CKAD practice, recognizing the pattern helps you evaluate image size and attack surface.
 
@@ -233,81 +197,39 @@ spec:
     imagePullPolicy: Always  # IfNotPresent | Never | Always
 ```
 
-The three policies are small, but their operational consequences are large. `Always` asks the runtime to check the registry each time the container starts, which is useful for intentionally mutable tags but expensive for stable versioned images. `IfNotPresent` uses the local cache when available, which is normally right for immutable version tags. `Never` refuses to pull and should be reserved for deliberate local or air-gapped workflows.
+A registry lookup and a layer download are separate operations. Two starts can resolve the same tag to different digests, or resolve it to the same digest and reuse every layer.
 
 | Policy | Behavior | Use When |
 |--------|----------|----------|
-| `Always` | Pull every time | Using `latest` tag, need freshest image |
-| `IfNotPresent` | Pull only if not cached | Specific tags, save bandwidth |
+| `Always` | Ask the runtime to pull at each launch. It resolves tags and can reuse cached content for the selected digest. | Recheck a movable tag |
+| `IfNotPresent` | Prefer a local image, pull on a miss | Reuse a pinned image |
 | `Never` | Never pull, use cached | Local development, air-gapped |
 
-Kubernetes chooses defaults to reduce surprise for common cases. If the image uses no tag or explicitly uses `:latest`, the default policy is `Always`. If the image uses a specific tag or a digest, the default policy is `IfNotPresent`. Those defaults are reasonable, but explicit policies are easier to review in manifests that will be maintained by several engineers.
+For a new Pod with no explicit policy or admission override, the [image parser](https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/util/parsers/parsers.go#L41-L54) supplies any implicit tag. The [API default](https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/apis/core/v1/defaults.go#L83-L93) then depends on whether that tag is `latest`. Updating the image later does **not** recalculate a policy already stored on the object.
 
-| Image Tag | Default Policy |
-|-----------|---------------|
-| No tag (implies `:latest`) | `Always` |
-| `:latest` | `Always` |
-| Specific tag (`:v1.0.0`) | `IfNotPresent` |
-| Digest (`@sha256:...`) | `IfNotPresent` |
+| Image reference (digests abbreviated) | Default policy | Content selected by |
+|---|---|---|
+| `nginx` or `nginx:latest` | `Always` | Tag `latest` |
+| `nginx:alpine` | `IfNotPresent` | Tag `alpine` |
+| `nginx@sha256:…` | `IfNotPresent` | Digest, no implicit tag |
+| `nginx:alpine@sha256:…` | `IfNotPresent` | Digest |
+| `nginx:latest@sha256:…` | `Always` | Digest |
 
 Node cache behavior is local to the node, not global to the cluster. If one worker has already pulled `myapp:v2.1.0`, that does not help a Pod scheduled on a different worker unless that second node also has the same image content. This is why `IfNotPresent` is safe for stable tags but not a substitute for a registry, a pull-through cache, or a pre-pull strategy in environments where new nodes appear during scaling.
 
-The cache is also not a correctness guarantee. Kubelet image garbage collection can remove unused images when disk pressure crosses configured thresholds, and a newly replaced node starts with an empty local image store. Design deployments so a missing cache causes a normal registry pull, not a startup failure. If the workload requires offline startup, that is a special operating mode that should be documented and tested separately.
+A replacement node may come with preloaded images or start with an empty store. Garbage collection can also remove unused images. Before choosing `Never`, ask how you will keep the required image on every eligible node.
 
 `ImagePullBackOff` includes a timing clue as well as a status clue. Kubernetes does not retry a failing pull in a tight loop forever; it backs off between attempts after repeated failures. That protects the registry and the node, but it also means a corrected Secret or tag might not appear instantaneously in Pod status. Reading Events tells you whether the latest retry used the corrected information or whether the Pod is still waiting for the next pull attempt.
 
 One practical habit is to compare the controller image field with the newest Pod image field after every fix. If you patch only a Pod owned by a Deployment, the controller may recreate the old template on the next replacement. Fix the controller, then verify the new ReplicaSet or Pod template carries the corrected image reference.
 
-Before running this, what output do you expect if a Pod uses `image: nginx` and no explicit `imagePullPolicy`? You should expect Kubernetes to treat the image as `nginx:latest` and set the pull policy to `Always`, because a mutable default tag should be checked rather than trusted from a stale node cache.
+[Kubelet settings](https://v1-35.docs.kubernetes.io/docs/concepts/containers/images/#ensureimagepullcredentialverification) can require credential verification even for a cached private image.
 
-Private registries add an authentication boundary. Your laptop may be logged in to a registry through Docker, Podman, or a cloud CLI, but Kubernetes worker nodes do not inherit that login. A Pod needs registry credentials through `imagePullSecrets`, or it needs a ServiceAccount that references those credentials so Pods using that account can pull private images.
+A node does not inherit your laptop login. The Pod can name a same-namespace `imagePullSecrets` entry directly or inherit it from its ServiceAccount. Nodes can also supply credentials through runtime configuration or a kubelet credential provider plugin.
 
-```bash
-# Create docker-registry secret
-kubectl create secret docker-registry regcred \
-  --docker-server=myregistry.com \
-  --docker-username=user \
-  --docker-password=your-password-here \
-  --docker-email=user@example.com
-```
+`docker-registry` is the `kubectl create` subcommand. It creates a [Secret of type `kubernetes.io/dockerconfigjson`](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) with a `.dockerconfigjson` data key. Use dummy values here. Keep real credentials out of command history and use your team's secret management workflow.
 
-The `docker-registry` Secret type stores credentials in the format Kubernetes expects for image pulls. In production, avoid placing real credentials in shell history or shared documents; use your team's approved secret management flow. In a CKAD-style lab, the command teaches the object shape, and the important part is that the Pod references the Secret by name.
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: private-app
-spec:
-  containers:
-  - name: app
-    image: myregistry.com/team/myapp:v1.0.0
-  imagePullSecrets:
-  - name: regcred
-```
-
-Attaching `imagePullSecrets` directly to every Pod works, but it becomes repetitive as soon as a namespace contains several workloads. A cleaner pattern is to attach the pull Secret to a ServiceAccount, then set `serviceAccountName` on Pods that should inherit the registry access. This keeps the image credential policy near the workload identity policy.
-
-```yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: myapp-sa
-imagePullSecrets:
-- name: regcred
-```
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: private-app
-spec:
-  serviceAccountName: myapp-sa
-  containers:
-  - name: app
-    image: myregistry.com/team/myapp:v1.0.0
-```
+The placement of `imagePullSecrets` matters. On a Pod it belongs under `spec`. On a ServiceAccount it belongs at the top level. With [ServiceAccount admission](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account), a new Pod that names that account and omits its own list can inherit the account's entries. Inspect the admitted Pod to check which path worked.
 
 For diagnosis, treat registry credentials as node-side requirements. If Events say `unauthorized`, `authentication required`, or `pull access denied`, do not spend the first minutes rewriting the Deployment. Check whether the Pod or ServiceAccount references the Secret, whether the Secret is in the same namespace, and whether the registry server value matches the image reference host.
 
@@ -327,22 +249,19 @@ image: nginx:1.21.0-alpine
 
 Minimal base images reduce size and vulnerability exposure, but they also change debugging ergonomics. Alpine-based images are small, Debian slim images are often easier for language runtimes, and `scratch` images contain no shell or package manager at all. That tradeoff is normal: production runtime images should not be treated as general-purpose repair environments.
 
-```dockerfile
-# 133MB
-FROM python:3.9
+Compare the same platform and the same measurement. On 27 December 2026 the Docker Hub tag API reported these `images[].size` values for `linux/amd64`. The links track tags, so record the manifest digest too. These historical examples measure registry bytes, not unpacked disk space or the bytes a node with cached layers will download.
 
-# 45MB - much smaller
-FROM python:3.9-slim
+| Python image | Platform manifest digest prefix | Bytes |
+|---|---|---:|
+| [3.9](https://hub.docker.com/v2/repositories/library/python/tags/3.9) | `sha256:d6ca7d9522a1` | 405,083,510 |
+| [3.9-slim](https://hub.docker.com/v2/repositories/library/python/tags/3.9-slim) | `sha256:dad5b29e3506` | 44,955,944 |
+| [3.9-alpine](https://hub.docker.com/v2/repositories/library/python/tags/3.9-alpine) | `sha256:a381ce006821` | 19,662,117 |
 
-# 17MB - even smaller
-FROM python:3.9-alpine
-```
-
-The official Alpine Linux image has historically been only a few megabytes, and the 3.23 release branch is current in this module's timeframe. Small does not automatically mean safer, because package choice, update cadence, and vulnerability handling still matter. Treat base image selection as an engineering decision with compatibility, support, and scanning consequences.
+For a new build, choose a supported runtime and test its dependencies. A smaller download says little about patch status or library compatibility.
 
 `FROM scratch` is the extreme minimal base. It gives you an empty filesystem, which is excellent for statically linked binaries that do not need shell tools, certificates beyond what you copy in, or package manager files. It is a poor fit for applications that expect dynamic libraries, timezone data, certificate bundles, or shell scripts unless you intentionally add those assets.
 
-Distroless and Wolfi-based images sit between full distributions and `scratch`. They aim to remove package managers and shells while keeping enough runtime files for common languages. Evaluate the specific project, update channel, SBOM support, and signing story rather than assuming all minimal images behave the same. The best base image is the smallest one that still supports your runtime contract.
+Check what the final image contains before planning a debugging session. [Wolfi Base](https://github.com/wolfi-dev/os/blob/main/wolfi-base.yaml) includes `apk-tools` and BusyBox. A minimal image built from selected Wolfi packages can omit both. If the image lacks a shell, plan to use logs or a separate debug container.
 
 Running as non-root should be part of that contract. A Dockerfile can declare a non-root user, and the Pod spec can enforce that the container must not run as UID zero. When both layers agree, you reduce privilege inside the container and make accidental root execution easier to catch during deployment.
 
@@ -386,7 +305,7 @@ Supply-chain security adds evidence around the image. Cosign can sign images, an
 
 Troubleshooting begins by separating image acquisition from process execution. If the Pod status is `Pending`, `ErrImagePull`, or `ImagePullBackOff`, inspect Events and image fields. If the image pulls and the container enters `CrashLoopBackOff`, move to logs, command arguments, probes, and application behavior. Mixing those paths wastes time because the failure phases are different.
 
-Pause and predict: a Pod references a private registry image but has no `imagePullSecrets`. The image exists and the tag is correct. What error would you expect in Events, and how would that differ from a tag typo? Authentication failures usually mention authorization, while missing tags usually mention manifest lookup or not found errors.
+A Pod has no `imagePullSecrets`. Must a private pull fail? Check the node's credential provider before assuming it will. An authorization error suggests checking access. A missing manifest suggests checking the repository and tag. Neither message alone proves the cause.
 
 | Error | Cause | Solution |
 |-------|-------|----------|
@@ -397,39 +316,7 @@ Pause and predict: a Pod references a private registry image but has no `imagePu
 
 The fastest command is usually `kubectl describe pod`, because Events include messages from the kubelet and runtime. Then inspect the image string exactly as Kubernetes sees it, check whether the pull Secret exists in the namespace, and reproduce the pull from a suitably authenticated environment only after reading the cluster-side error. A laptop pull proves little if the cluster uses different credentials.
 
-```bash
-# Check pod events
-kubectl describe pod myapp | grep -A10 Events
-
-# Check image name
-kubectl get pod myapp -o jsonpath='{.spec.containers[0].image}'
-
-# Verify secret exists
-kubectl get secret regcred
-
-# Test pull manually (if docker available)
-docker pull myregistry.com/team/myapp:v1.0.0
-```
-
-The worked example below follows the exact diagnosis path. The Pod is not failing because NGINX cannot start; it is failing because the runtime cannot find the referenced tag. Once the image reference is corrected, Kubernetes can create a new Pod that pulls a valid image and proceeds to container startup.
-
-```bash
-# Pod stuck in ImagePullBackOff
-kubectl get pods
-# NAME    READY   STATUS             RESTARTS   AGE
-# myapp   0/1     ImagePullBackOff   0          5m
-
-# Check events
-kubectl describe pod myapp
-# Events:
-#   Failed to pull image "nginx:latst": rpc error: ...not found
-
-# Found it: typo in tag (latst instead of latest)
-
-# Fix: Edit the pod or delete and recreate
-kubectl delete pod myapp
-kubectl run myapp --image=nginx:latest
-```
+For example, imagine the Event names `nginx:latst` and says `not found`. The process has never started, so looking for an NGINX configuration error would waste time. Compare the tag with the release record. If the intended tag is `latest`, the missing letter explains the lookup failure. Task 4 takes you from this symptom to a verified replacement Pod.
 
 ## Patterns & Anti-Patterns
 
@@ -481,8 +368,8 @@ When you are unsure, choose the option that leaves a future investigator with fe
 
 - **OCI image-spec 1.1.0 was the first minor release after the 1.0.0 line from July 2017.** That long interval is one reason image format details tend to be stable across tools even while builders and registries evolve quickly. Source: [OCI Image Spec v1.1.0 release](https://github.com/opencontainers/image-spec/releases/tag/v1.1.0).
 - **Docker Engine 23.0 made BuildKit the default builder on Linux in February 2023.** BuildKit's parallel execution and cache model are why modern Dockerfile ordering has a direct effect on build time. Source: [Docker Engine 23.0 release notes](https://docs.docker.com/engine/release-notes/23.0/).
-- **Unauthenticated Docker Hub pulls have historically been capped at 100 pulls per 6-hour window.** That number is large for one laptop and small for an autoscaling cluster that repeatedly pulls common base images. Source: [Docker Hub pull usage limits](https://docs.docker.com/docker-hub/usage/pulls/).
-- **The `latest` tag has no chronological meaning.** It is only the default tag string used when you omit a tag, so `image: nginx` means `image: nginx:latest` rather than "newest verified release."
+- **An anonymous Docker Hub allowance can be shared.** [Docker Hub](https://docs.docker.com/docker-hub/usage/pulls/) lists 100 pulls per six hours per IPv4 address or IPv6 /64 subnet. Nodes behind one IPv4 egress address can consume the same allowance.
+- **`latest` has no chronological meaning.** With neither a tag nor a digest, `nginx` selects the tag `latest`. A publisher decides which build that tag names.
 
 ## Common Mistakes
 
@@ -553,36 +440,57 @@ When you are unsure, choose the option that leaves a future investigator with fe
 
 ## Hands-On Exercise
 
-Exercise scenario: you have been asked to investigate a broken staging deployment and then harden the image-related settings. Work through the tasks in order, because each one isolates a different part of the image lifecycle: reference parsing, pull failure diagnosis, private registry wiring, command overrides, pull policy checks, and Dockerfile optimization.
+A staging Deployment cannot start. First diagnose the pull, then fix the controller. Later you will compare a standalone Pod, check registry credentials and test how the image defaults interact with the Pod spec.
 
-Use a disposable namespace if your cluster policy requires it, and clean up every object when finished. The commands assume you have `kubectl` configured for a Kubernetes 1.35+ cluster or compatible local environment. If your environment blocks public pulls, read the commands and expected Events as a diagnostic exercise rather than forcing a policy exception.
+The workload commands assume `kubectl` configured for a Kubernetes 1.35+ cluster or compatible local environment. Use a **new Bash session** with Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), kubectl matching the pinned node and access to Docker Hub. Setup isolates the cluster in its own kubeconfig. Run each block in that session. Stop on errors. If a [wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) times out, describe the Pod before cleanup. A timeout alone cannot distinguish a scheduling delay from a registry failure.
 
-**Task 1: Setup the broken environment**
+**Task 1: Create a broken Deployment**
 
 ```bash
-# Create a deployment with intentional image problems
-kubectl create deploy broken-app --image=nginx:nonexistent
+start_images() {
+  [[ -z ${lab:-} ]] || return 1
+  daemon=$(docker info --format '{{.ID}}') && [[ -n $daemon ]] || return 1
+  lab=$(mktemp -d /tmp/ckad-images.XXXXXXXX) || return 1
+  cluster=images-$(basename "$lab" | tr '[:upper:].' '[:lower:]-')
+  export KUBECONFIG="$lab/config" KIND_EXPERIMENTAL_PROVIDER=docker
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --wait 180s \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  node_id=$(docker inspect --format '{{.Id}}' "$cluster-control-plane") || return 1
+  readonly lab cluster node_id daemon KUBECONFIG
+  trap cleanup_images EXIT
+}
+cleanup_images() {
+  [[ -n $daemon && -n $node_id && $lab =~ ^/tmp/ckad-images\.[[:alnum:]]{8}$ ]] || return 1
+  if [[ $(docker info --format '{{.ID}}') != "$daemon" ]]; then return 1; fi
+  [[ $(docker inspect --format '{{.Id}}' "$cluster-control-plane") == "$node_id" ]] || return 1
+  kind delete cluster --name "$cluster" --kubeconfig "$lab/config" || return 1
+  remaining=$(kind get clusters) && ! grep -Fxq "$cluster" <<<"$remaining" || return 1
+  trap - EXIT
+  for file in "$lab/config" "$lab/app/"{package.json,index.js,app.py,requirements.txt}; do
+    [[ ! -e $file ]] || rm -- "$file" || return 1
+  done
+  [[ ! -d $lab/app ]] || rmdir "$lab/app" || return 1
+  rmdir "$lab" && echo "Removed $cluster"
+}
+start_images && kubectl version &&
+  kubectl wait --for=condition=Ready node --all --timeout=180s &&
+  kubectl create deploy broken-app --image=nginx:nonexistent
 ```
 
 **Task 2: Diagnose the failure**
 
-Observe the state of the deployment to identify the exact cause of the image pull failure. The key skill is not merely seeing `ImagePullBackOff`; it is reading Events until you can explain which part of the image reference failed and what change would let the node pull successfully.
+The Deployment can exist before its Pod does. Wait for the Pod, then for a failed pull to enter backoff. Read the full Events section. Look for `nginx:nonexistent` and a missing manifest or `not found`. If you see a rate limit, DNS failure or authorization error instead, resolve that first.
 
 ```bash
-# Check pod status
-kubectl get pods
-# Shows ImagePullBackOff
-
-# Get details
-kubectl describe pod -l app=broken-app | grep -A5 Events
-# Shows: nginx:nonexistent not found
+kubectl wait --for=create pod -l app=broken-app --timeout=90s
+kubectl wait pod -l app=broken-app --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
+kubectl get pods -l app=broken-app
+kubectl describe pod -l app=broken-app
 
 # Fix by patching the deployment
-kubectl set image deploy/broken-app nginx=nginx:1.21.0
-
-# Verify
-kubectl get pods
-# Should show Running
+kubectl set image deploy/broken-app nginx=nginx:alpine
+kubectl rollout status deploy/broken-app --timeout=180s
+kubectl get pods -l app=broken-app -o wide
 
 # Cleanup
 kubectl delete deploy broken-app
@@ -621,13 +529,14 @@ This drill repeats the same diagnosis with a Pod instead of a Deployment. Notice
 kubectl run broken --image=nginx:1.999.0
 
 # Diagnose
-kubectl describe pod broken | grep -A5 Events
+kubectl wait pod/broken --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
+kubectl describe pod broken
+kubectl get pod broken -o jsonpath='{.spec.containers[0].image}{"\n"}'
 
 # Fix
 kubectl delete pod broken
-kubectl run broken --image=nginx:1.21.0
-
-# Verify
+kubectl run broken --image=nginx:alpine
+kubectl wait pod/broken --for=condition=Ready --timeout=180s
 kubectl get pod broken
 
 # Cleanup
@@ -636,17 +545,17 @@ kubectl delete pod broken
 
 **Task 5: Wire a private registry Secret**
 
-This task focuses on object shape rather than a real private registry. In a real environment, replace the example server and credentials with approved values from your secret management workflow, and remember that the Secret must be in the same namespace as the Pod that references it.
+Use dummy values and inspect both server-side dry runs. Look for `kubernetes.io/dockerconfigjson`, then `myregistry` on the first Pod and `myapp-sa myregistry` on the second. Neither Pod is scheduled. This proves direct and inherited Secret references without attempting a private pull.
 
 ```bash
 # Create registry secret
 kubectl create secret docker-registry myregistry \
-  --docker-server=private.registry.io \
+  --docker-server=registry.example.invalid \
   --docker-username=testuser \
   --docker-password=your-password-here
 
-# Create pod with secret reference
-cat << EOF | kubectl apply -f -
+kubectl get secret myregistry -o jsonpath='{.type}{"\n"}'
+kubectl create --dry-run=server -o jsonpath='{.spec.imagePullSecrets[0].name}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -654,22 +563,24 @@ metadata:
 spec:
   containers:
   - name: app
-    image: private.registry.io/app:latest
+    image: registry.example.invalid/app:v1
   imagePullSecrets:
   - name: myregistry
 EOF
 
-# Check if secret is referenced
-kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets}'
-
-# Cleanup
-kubectl delete pod private-pod
+# Now omit the Pod's list and select a ServiceAccount that has one.
+kubectl create serviceaccount myapp-sa
+kubectl patch serviceaccount myapp-sa -p '{"imagePullSecrets":[{"name":"myregistry"}]}'
+kubectl run inherited --image=registry.example.invalid/app:v1 --dry-run=server \
+  --overrides='{"spec":{"serviceAccountName":"myapp-sa"}}' \
+  -o jsonpath='{.spec.serviceAccountName}{" "}{.spec.imagePullSecrets[0].name}{"\n"}'
+kubectl delete serviceaccount myapp-sa
 kubectl delete secret myregistry
 ```
 
 **Task 6: Override command and args**
 
-Use this task to confirm the Dockerfile `ENTRYPOINT`/`CMD` to Kubernetes `command`/`args` mapping in live Pod specs. BusyBox ships with default `CMD ["sh"]` and no fixed `ENTRYPOINT`, so an `args`-only Pod replaces just the default command while leaving the image entrypoint unset. A second Pod sets both fields to show when you fully replace the image process launcher.
+Predict which fields each Pod will store. BusyBox lets the first Pod run `echo` through `args` alone. The second explicitly launches a shell. Both processes exit after printing, so use `restartPolicy: Never` and wait for `Succeeded` before reading logs. A completed Pod need not be Ready.
 
 ```bash
 # Part A: args-only override — Kubernetes `args` maps to Dockerfile `CMD`
@@ -680,12 +591,14 @@ kind: Pod
 metadata:
   name: args-only-cmd
 spec:
+  restartPolicy: Never
   containers:
   - name: busybox
     image: busybox
     args: ["echo", "Args-only override replaces image CMD"]
 EOF
 
+kubectl wait pod/args-only-cmd --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s
 kubectl logs args-only-cmd
 kubectl get pod args-only-cmd -o jsonpath='{.spec.containers[0].command}{"\n"}'
 kubectl get pod args-only-cmd -o jsonpath='{.spec.containers[0].args}{"\n"}'
@@ -697,13 +610,15 @@ kind: Pod
 metadata:
   name: command-and-args
 spec:
+  restartPolicy: Never
   containers:
   - name: busybox
     image: busybox
     command: ["sh", "-c"]
-    args: ["echo 'command replaces ENTRYPOINT; args replace CMD' && sleep 5"]
+    args: ["echo 'command replaces ENTRYPOINT; args replace CMD'"]
 EOF
 
+kubectl wait pod/command-and-args --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s
 kubectl logs command-and-args
 kubectl get pod command-and-args -o jsonpath='{.spec.containers[0].command}{"\n"}'
 kubectl get pod command-and-args -o jsonpath='{.spec.containers[0].args}{"\n"}'
@@ -714,10 +629,18 @@ kubectl delete pod args-only-cmd command-and-args
 
 **Task 7: Compare pull policies**
 
-Create two Pods with the same image and different pull policies, then inspect the stored policy values. The point is not to benchmark a registry; it is to build the habit of making cache behavior explicit when a workload has clear reproducibility or freshness requirements.
+Predict the policies for a bare name, a digest and a tag plus digest. Use server-side dry runs to see the defaults without pulling anything. Then compare two explicit policies on live Pods. What can their stored fields tell you about the number of bytes downloaded?
 
 ```bash
-# Create pods with different policies
+digest=sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+preview_policy() {
+  kubectl run preview --image="$1" --dry-run=server -o jsonpath='{.spec.containers[0].image}{" "}{.spec.containers[0].imagePullPolicy}{"\n"}'
+}
+preview_policy nginx
+preview_policy nginx:alpine
+preview_policy "nginx@$digest"
+preview_policy "nginx:latest@$digest"
+
 cat << EOF | kubectl apply -f -
 apiVersion: v1
 kind: Pod
@@ -726,7 +649,7 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: nginx:1.21.0
+    image: nginx:alpine
     imagePullPolicy: Always
 ---
 apiVersion: v1
@@ -736,13 +659,12 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: nginx:1.21.0
+    image: nginx:alpine
     imagePullPolicy: IfNotPresent
 EOF
 
-# Check policies
-kubectl get pod pull-always -o jsonpath='{.spec.containers[0].imagePullPolicy}'
-kubectl get pod pull-ifnotpresent -o jsonpath='{.spec.containers[0].imagePullPolicy}'
+kubectl wait --for=condition=Ready pod/pull-always pod/pull-ifnotpresent --timeout=180s
+kubectl get pod pull-always pull-ifnotpresent -o 'custom-columns=NAME:.metadata.name,POLICY:.spec.containers[0].imagePullPolicy,READY:.status.containerStatuses[0].ready'
 
 # Cleanup
 kubectl delete pod pull-always pull-ifnotpresent
@@ -760,20 +682,16 @@ kubectl create deploy webapp --image=nginx:alpine-wrong-tag
 
 # Step 1: Check deployment status
 kubectl get deploy webapp
+kubectl wait --for=create pod -l app=webapp --timeout=90s
+kubectl wait pod -l app=webapp --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
 kubectl get pods -l app=webapp
-
-# Step 2: Investigate the error
-kubectl describe pods -l app=webapp | grep -A10 Events
-
-# Step 3: Find correct image tag
-# (In real scenario, check registry or documentation)
-# The correct tag is nginx:alpine
+kubectl describe pods -l app=webapp
 
 # Step 4: Fix
 kubectl set image deploy/webapp nginx=nginx:alpine
 
 # Step 5: Verify
-kubectl rollout status deploy/webapp
+kubectl rollout status deploy/webapp --timeout=180s
 kubectl get pods -l app=webapp
 
 # Cleanup
@@ -782,30 +700,63 @@ kubectl delete deploy webapp
 
 **Task 9: Optimize a Dockerfile**
 
-This final task moves from cluster diagnosis back to image construction. The original Dockerfile works, but it combines a large base with poor cache ordering. Your rewrite should make the dependency layer stable and use a smaller runtime base when the application is compatible.
+First run the Python example as `appuser` with no external dependencies. Then compare two builds of a small Node.js application. Which one would reinstall dependencies after an edit to `index.js`? Keep the build context separate from your kubeconfig.
 
-```dockerfile
-FROM node:18
+```bash
+mkdir "$lab/app"
+echo 'import os; assert os.getuid() != 0; print("Python started")' > "$lab/app/app.py"
+touch "$lab/app/requirements.txt"
+docker build -t "$cluster:python" -f - "$lab/app" <<'EOF'
+FROM python:3.9-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+RUN useradd -m appuser
+USER appuser
+COPY --chown=appuser:appuser . /app
+EXPOSE 8080
+CMD ["python", "app.py"]
+EOF
+docker run --rm "$cluster:python"
+rm -- "$lab/app/app.py" "$lab/app/requirements.txt"
+echo '{"name":"demo","version":"1.0.0"}' > "$lab/app/package.json"
+echo 'console.log("app started")' > "$lab/app/index.js"
+docker build -t "$cluster:original" -f - "$lab/app" <<'EOF'
+FROM node:24
 WORKDIR /usr/src/app
 COPY . .
 RUN npm install
 CMD ["node", "index.js"]
+EOF
+docker run --rm "$cluster:original"
 ```
 
-Your tasks are to identify the layer caching issue causing slow rebuilds, identify the base image size issue, and rewrite the Dockerfile to optimize it.
+Compare the dependency layer with the first build. Here a source edit leaves the input to `npm install` unchanged. The Alpine variant works for this JavaScript example. Check native dependencies before changing bases in a real project.
 
-```dockerfile
-# 1. Switch to a smaller base image (alpine)
-FROM node:18-alpine
+```bash
+docker build -t "$cluster:optimized" -f - "$lab/app" <<'EOF'
+FROM node:24-alpine
 WORKDIR /usr/src/app
 
-# 2. Copy ONLY package files first for layer caching
+# Keep dependency installation independent of index.js
 COPY package*.json ./
 RUN npm install
 
-# 3. Copy the rest of the application code AFTER dependencies
+# Copy the application last
 COPY . .
+USER node
 CMD ["node", "index.js"]
+EOF
+docker tag "$cluster:optimized" "$cluster:release"
+docker run --rm "$cluster:release"
+docker image ls "$cluster"
+docker image rm "$cluster:python" "$cluster:original" "$cluster:optimized" "$cluster:release"
+```
+
+**Cleanup.** Expect `Python started` from the historical Python example and both Node.js runs to print `app started`. After the comparison, remove this cluster and close the dedicated shell. The exit trap also attempts cluster cleanup if you stop early. If cleanup refuses, check that Docker still points at the original daemon.
+
+```bash
+cleanup_images
 ```
 
 **Success Criteria:**
@@ -820,13 +771,15 @@ CMD ["node", "index.js"]
 <details>
   <summary>Solution notes</summary>
 
-  A successful run shows the broken Deployment or Pod entering `ImagePullBackOff`, Events explaining that the requested tag does not exist, and a corrected workload reaching `Running` after the image is changed. The private registry task may still fail to pull because the registry is illustrative, but the Pod spec should show the Secret reference. The args-only task should print `Args-only override replaces image CMD` with an empty `command` field in JSONPath output, while the command-and-args task should print the shell message and show both arrays populated.
+  The failed pull should name the bad tag. Look for a successful rollout and a `1/1` replacement, even if an old Pod is still terminating. The standalone replacement must become Ready. The first log should read `Args-only override replaces image CMD` with an empty `command` field. The second should read `command replaces ENTRYPOINT; args replace CMD` with both fields populated.
+
+  Expect `Always`, `IfNotPresent`, `IfNotPresent`, `Always` in the four dry runs. The live Pods show the requested policies and readiness. Neither field measures network traffic.
 
 </details>
 
 ## Learner check
 
-> Observe the state of the deployment to identify the exact cause of the image pull failure. The key skill is not merely seeing `ImagePullBackOff`; it is reading Events until you can explain which part of the image reference failed and what change would let the node pull successfully.
+> A new Pod uses `nginx:latest@sha256:…`. The publisher moves `latest`. Which content should the next start use, and why might it still contact a registry? Explain what changes if you omit just the tag.
 
 ## Sources
 
