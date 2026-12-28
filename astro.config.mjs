@@ -978,6 +978,9 @@ export default defineConfig({
     '/uk/kcsa/part6-compliance/module-6.1-compliance-frameworks/': '/uk/k8s/kcsa/part6-compliance/module-6.1-compliance-frameworks/',
     '/uk/kcsa/part6-compliance/module-6.2-cis-benchmarks/': '/uk/k8s/kcsa/part6-compliance/module-6.2-cis-benchmarks/',
     '/uk/kcsa/part6-compliance/module-6.3-security-assessments/': '/uk/k8s/kcsa/part6-compliance/module-6.3-security-assessments/',
+    // #4770: History of AI Chapter 1 old address (removed 2026-04-27) -> present Chapter 1.
+    '/ai-history/ch-01-dream-before-machine/': '/ai-history/ch-01-the-laws-of-thought/',
+    '/uk/ai-history/ch-01-dream-before-machine/': '/uk/ai-history/ch-01-the-laws-of-thought/',
     // #3952: every other route main's history published under src/content/docs/
     // (and its /uk/ fallback) that no page serves, pointed at the page that
     // replaced it. One literal pair per line; site health check 3 fails on a
