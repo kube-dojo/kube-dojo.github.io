@@ -1,7 +1,7 @@
 """Node version pin tests across GitHub Actions workflows (machinery#2500).
 
 Ensures all workflows that set up Node.js read one shared exact version from
-``.node-version`` at or above the Node 22.24.0 security release, with no
+``.node-version`` at or above Node 26.15.1, the version the fleet shares, with no
 inline ``node-version`` override or divergent version file.
 """
 
@@ -21,8 +21,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 NODE_VERSION_FILE = ".node-version"
-# Minimum Node version in the 22.x line carrying the Nov/Dec 2026 security fixes.
-MIN_NODE_VERSION: tuple[int, int, int] = (22, 24, 0)
+# Lowest allowed version: the one that Machinery and Learn Ukrainian use (machinery#2500).
+MIN_NODE_VERSION: tuple[int, int, int] = (26, 15, 1)
 _EXACT_SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 
@@ -77,7 +77,7 @@ def find_node_version_violations(repo_root: Path) -> list[str]:
             min_str = ".".join(str(part) for part in MIN_NODE_VERSION)
             violations.append(
                 f"{NODE_VERSION_FILE}: version {raw_version!r} is older than "
-                f"minimum security release {min_str}"
+                f"minimum release {min_str}"
             )
 
     workflows_dir = repo_root / ".github" / "workflows"
@@ -139,9 +139,9 @@ def _copy_workflows_tree(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_all_workflows_use_shared_node_version_at_or_above_security_floor() -> None:
-    """Defect class: a workflow pins an older Node 22 release (missing security
-    fixes) or diverges from the shared .node-version file."""
+def test_all_workflows_use_shared_node_version_at_or_above_minimum() -> None:
+    """Defect class: a workflow pins a Node release older than 26.15.1
+    or diverges from the shared .node-version file."""
     assert find_node_version_violations(REPO_ROOT) == []
     version = parse_exact_node_version(
         (REPO_ROOT / NODE_VERSION_FILE).read_text(encoding="utf-8")
@@ -155,13 +155,13 @@ def test_all_workflows_use_shared_node_version_at_or_above_security_floor() -> N
         (
             "vitest-check.yml",
             "node-version-file: .node-version",
-            "node-version: '22.23.4'",
-            "older than 22.24.0",
+            "node-version: '26.15.0'",
+            "older than 26.15.1",
         ),
         (
             "deploy.yml",
             "node-version-file: .node-version",
-            "node-version: '22.24.1'\n          node-version-file: .node-version",
+            "node-version: '26.15.2'\n          node-version-file: .node-version",
             "overrides shared .node-version",
         ),
         (
@@ -196,8 +196,8 @@ def test_rejects_workflow_pinning_different_or_older_node_version(
 @pytest.mark.parametrize(
     ("content", "expected_fragment"),
     [
-        ("22.23.4\n", "older than minimum security release 22.24.0"),
-        ("22\n", "expected exact MAJOR.MINOR.PATCH"),
+        ("26.15.0\n", "older than minimum release 26.15.1"),
+        ("26\n", "expected exact MAJOR.MINOR.PATCH"),
         (None, "file is missing"),
     ],
 )
@@ -206,7 +206,7 @@ def test_rejects_older_or_malformed_shared_node_version_file(
     content: str | None,
     expected_fragment: str,
 ) -> None:
-    """Defect class: .node-version is downgraded below 22.24.0, unpinned to a
+    """Defect class: .node-version is downgraded below 26.15.1, unpinned to a
     major range, or deleted without the guard failing."""
     root = _copy_workflows_tree(tmp_path)
     version_path = root / NODE_VERSION_FILE
@@ -252,13 +252,13 @@ def test_node_version_bump_triggers_exam_version_warm_proof(tmp_path: Path) -> N
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
-    (repo / ".node-version").write_text("22.24.0\n", encoding="utf-8")
+    (repo / ".node-version").write_text("26.15.1\n", encoding="utf-8")
     (repo / "notes.txt").write_text("base\n", encoding="utf-8")
     _git(repo, "add", ".node-version", "notes.txt")
     _git(repo, "commit", "-q", "-m", "base")
     base_sha = _git(repo, "rev-parse", "HEAD")
 
-    (repo / ".node-version").write_text("22.24.1\n", encoding="utf-8")
+    (repo / ".node-version").write_text("26.15.2\n", encoding="utf-8")
     _git(repo, "commit", "-q", "-am", "bump node")
     node_bump_sha = _git(repo, "rev-parse", "HEAD")
 
