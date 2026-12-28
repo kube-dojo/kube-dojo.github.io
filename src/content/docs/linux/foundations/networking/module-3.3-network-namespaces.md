@@ -425,7 +425,7 @@ If you see `link-netnsid 3` instead of a name, the namespace has no name. `sudo 
 
 This prediction-first habit is the difference between debugging and browsing output. Before running a command, say what result would confirm your model and what result would reject it. If the namespace route says traffic should leave `eth0`, counters on `eth0` should increase. If the host-side veth is attached to `kd-br0`, bridge FDB entries should appear after traffic. If the bridge is the namespace default gateway, ARP for the gateway should resolve to the bridge MAC. If the far network has no route back, NAT or route propagation must explain return traffic.
 
-Packet captures are powerful, but they are easy to misuse. Capturing on every interface at once creates noise and can hide the missing step. A better approach is to predict the next interface that should see the packet, then capture there. For a bridge lab, start inside the namespace with `tcpdump`, then compare the ingress and egress host-side veth ports before moving to the bridge device and (if routing is involved) the external interface. A quiet capture on the bridge device itself does not prove a port-to-port frame was dropped: in [`br_handle_frame_finish`](https://github.com/torvalds/linux/blob/v6.8/net/bridge/br_input.c#L140-L216), unicast frames forwarded between ports go through `br_forward()` and are passed up to the bridge device (`br_pass_frame_up()`) only when `local_rcv` is set (for example, when the bridge is in promiscuous mode or the frame is locally destined). Comparing captures on the ingress and egress ports directly locates where forwarding stopped.
+Packet captures are powerful, but they are easy to misuse. Capturing on every interface at once creates noise and can hide the missing step. A better approach is to predict the next interface that should see the packet, then capture there. For a bridge lab, start inside the namespace with `tcpdump`, then compare the ingress and egress host-side veth ports before moving to the bridge device and (if routing is involved) the external interface. A quiet capture on the bridge device itself does not prove a port-to-port frame was dropped: in [`br_handle_frame_finish`](https://github.com/torvalds/linux/blob/v6.8/net/bridge/br_input.c#L140-L216), unicast frames forwarded between ports go through `br_forward()` and are passed up to the bridge device (`br_pass_frame_up()`) only when `local_rcv` is set (for example, when the bridge is in promiscuous mode or the frame is locally destined—`tcpdump` enables promiscuous mode by default, so this applies to captures taken with [`-p` / `--no-promiscuous-mode`](https://man7.org/linux/man-pages/man1/tcpdump.1.html)). Comparing captures on the ingress and egress ports directly locates where forwarding stopped.
 
 Finally, separate persistent desired state from observed Linux state. Kubernetes objects describe what the control plane wants. The `ip` and `bridge` commands show what the node kernel currently has. During an incident, those states can diverge because a plugin failed, cleanup was incomplete, or a node reboot restored only part of the configuration. You need both views, but do not let a valid Deployment, Pod, or Service manifest convince you that the node datapath is correct.
 
@@ -525,7 +525,7 @@ ip route get 10.244.50.2 from 1.1.1.1 iif "$UPLINK"
 
 After Step 6 of the exercise, the last answer contains `dev kd-br0`. While forwarding is `0`, it is `No route to host`.
 
-If the uplink capture still shows source `10.244.50.2`, no source NAT occurred: upstream has no route back to `10.244.50.0/24`, so you need cluster routing or scoped `MASQUERADE` on the host egress interface—not a DNS change inside the pod. If the uplink capture shows the host's own IP, source NAT ran; investigate upstream filtering or return routing, and check host forwarding (`net.ipv4.ip_forward`) and the host's `FORWARD` chain (Docker and `ufw` set its policy to `DROP`, which `sudo iptables -S FORWARD` shows). Enable forwarding only after you understand cluster design.
+If the uplink capture still shows source `10.244.50.2`, no source NAT occurred: upstream has no route back to `10.244.50.0/24`, so you need cluster routing or scoped `MASQUERADE` on the host egress interface—not a DNS change inside the pod. If the uplink capture shows the host's own IP, forwarding and outbound NAT already ran; investigate upstream filtering or return routing, and check the host's `FORWARD` chain for the reply direction (Docker and `ufw` set its policy to `DROP`, which `sudo iptables -S FORWARD` shows). By contrast, if `net.ipv4.ip_forward` is `0` or an outbound `FORWARD` drop blocks the request, the uplink capture itself stays empty; enable forwarding only after you understand cluster design.
 
 ### IPv6 and dual-stack notes
 
@@ -619,7 +619,7 @@ On the host, run `ip link show vethc1a2b3`. The number after `@if` is the peer's
 <details>
 <summary>After a node drain, <code>ip netns list</code> still shows <code>cni-legacy-test</code>, but no pod uses that name. What is your next step before deleting it?</summary>
 
-Run `sudo ip netns pids cni-legacy-test`, inspect the attached veth and routes, and ask the runtime whether a sandbox uses the path. Only then remove the name with `sudo ip netns delete cni-legacy-test`. If a sandbox still uses it, its processes keep their network, but the plugin can no longer open the name for its `DEL`, and rules and addresses may stay behind.
+Run `sudo ip netns pids cni-legacy-test`, inspect the attached veth and routes, and ask the runtime whether a sandbox uses the path. Only then remove the name with `sudo ip netns delete cni-legacy-test`. If a sandbox still uses it, its processes keep their network, but the plugin can no longer open the name for its `DEL`, and host rules—such as the bridge plugin's masquerade rule—may stay behind.
 
 </details>
 
@@ -675,8 +675,8 @@ To connect multiple pods without moving one physical NIC exclusively, keep the N
 <details>
 <summary>Inside a pod, small pings succeed while large image pulls stall mid-download. Which two probes and which interface readings distinguish a path-size limit from a registry failure?</summary>
 
-1. **Two Don't-Fragment probes (`-M do`):** run a small probe (for example `ping -c 2 -M do -s 1200 <target>`) and a full-frame probe (for example `ping -c 2 -M do -s 1472 <target>`, a 1500-byte IPv4 packet: 1472 payload + 8 ICMP + 20 IPv4). If the small probe passes while the full-frame `-M do` probe times out silently or reports `message too long` (and stepping `-s` down finds a sharp threshold), the path has an MTU limit. If both `-M do` probes reach the gateway or registry cleanly while HTTP/TLS pulls still stall or fail, investigate the registry, proxy, or upstream service rather than MTU.
-2. **Interface readings along the path:** compare `mtu` across `ip -br link` inside the pod (`eth0`) and on the host (`veth*`, bridge such as `cni0`, any tunnel/overlay device, and the node uplink), and inspect `ip -s link` for drops. A pod `eth0` MTU (e.g., 1500) larger than a downstream veth, bridge, or overlay MTU (e.g., 1400 or 1450) explains why small packets pass while full-sized TCP segments silently drop; align MTU consistently across the path.
+1. **Two Don't-Fragment probes (`-M do`):** run a small probe (for example `ping -c 2 -M do -s 1200 <target>`) and a full-frame probe sized to the pod's own `eth0` MTU minus 28 bytes (for example `ping -c 2 -M do -s 1472 <target>` on a 1500-byte `eth0`: 1472 payload + 8 ICMP + 20 IPv4). A local `message too long` means the sender already knows its own interface MTU (so TCP sizes segments accordingly—re-run at `MTU - 28`); a **silent timeout** when the small probe passes while the pod-MTU `-M do` probe fails (with a sharp `-s` threshold) points to a smaller device further along the path. If both `-M do` probes reach the gateway or registry cleanly while HTTP/TLS pulls still stall or fail, investigate the registry, proxy, or upstream service rather than MTU.
+2. **Interface readings along the path:** compare `mtu` across `ip link show` (not `ip -br link`, which omits `mtu`) inside the pod (`eth0`) and on the host (`veth*`, bridge such as `cni0`, any tunnel/overlay device, and the node uplink), and inspect `ip -s link` for drops. A pod `eth0` MTU (e.g., 1500) larger than a downstream veth, bridge, or overlay MTU (e.g., 1400 or 1450) explains why small packets pass while full-sized TCP segments silently drop; align MTU consistently across the path.
 
 </details>
 
@@ -911,7 +911,7 @@ Compare the namespace interface with its host peer. If small packets work, compa
 <details>
 <summary>Hint 3: Exact inspection commands</summary>
 
-Run `ip -br link show master kd-br0`, then inspect `ip -br link` and `ip route` inside the affected namespace. Which result differs from Step 4?
+Run `ip -br link show master kd-br0` and `ip link show dev veth-<color>-host` on the host, then inspect `ip link show` (which includes `mtu`, unlike `ip -br link`) and `ip route` inside the affected namespace. Which result differs from Step 4?
 </details>
 
 <details>
@@ -992,3 +992,4 @@ Continue to [Module 3.4: iptables & netfilter](../module-3.4-iptables-netfilter/
 - [Linux IPv4 reverse-path validation `__fib_validate_source` (v6.8)](https://github.com/torvalds/linux/blob/v6.8/net/ipv4/fib_frontend.c#L344-L418)
 - [iptables(8), netfilter](https://man7.org/linux/man-pages/man8/iptables.8.html)
 - [Linux IPv4 conntrack confirmation hooks (v6.8)](https://github.com/torvalds/linux/blob/v6.8/net/netfilter/nf_conntrack_proto.c#L235-L260)
+- [tcpdump(1), Linux man-pages (`-p` / `--no-promiscuous-mode`)](https://man7.org/linux/man-pages/man1/tcpdump.1.html)
