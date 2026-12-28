@@ -389,7 +389,7 @@ k delete cronjob my-cronjob
 # (Automatic if ttlSecondsAfterFinished is set)
 ```
 
-When a Job will not complete, read it like a chain of contracts. The manifest must first pass admission (a Job with `restartPolicy: Always` or an omitted `restartPolicy` is rejected at creation), then the Pod must schedule and pull its image, then the command must run and exit with the intended code while retries and time remain. A Pod stuck in `Pending` because of an unschedulable node or image pull failure has not failed its container and does **not** consume `backoffLimit` retries; a non-zero container exit code or OOM kill does.
+When a Job will not complete, read it like a chain of contracts. The manifest must first pass API validation (a Job with `restartPolicy: Always` or an omitted `restartPolicy` is rejected at creation), then the Pod must schedule and pull its image, then the command must run and exit with the intended code while retries and time remain. A Pod stuck in `Pending` because of an unschedulable node or image pull failure has not failed its container and does **not** consume `backoffLimit` retries; a non-zero container exit code or OOM kill does.
 
 The exit code contract is why shell wrappers deserve care. A command like `sh -c "step1; step2; echo done"` may print a happy message even when an earlier step failed, depending on how the shell is written. In production scripts, teams often use `set -e` or explicit error checks so the container exits non-zero when the work did not actually succeed. By default, Kubernetes acts only on the exit status it receives (unless you configure `podFailurePolicy`), so sloppy scripting can turn real failures into false completions.
 
@@ -455,7 +455,7 @@ Idempotency does not mean the work has no side effects. It means repeated attemp
 | Single-completion Job | One migration, one backup test, one report export | The controller needs exactly one successful Pod and then stops | Keep `backoffLimit` low enough that a bad command fails visibly |
 | Fixed parallel completions | Many independent shards or files | `completions` defines total work, `completionMode: Indexed` assigns shards, and `parallelism` sets desired concurrent Pods | Match parallelism to cluster capacity and downstream rate limits |
 | Queue-driven workers | Work items live in Redis, a database table, or another queue | Kubernetes controls worker count while the queue controls item ownership | Workers must claim items atomically and exit cleanly when no work remains |
-| CronJob with forbidden overlap | Backups, cleanup, compaction, or reports that touch shared state | A new run is skipped instead of stacking onto unfinished work | Alert on missed runs so skipped schedules are visible |
+| CronJob with forbidden overlap | Backups, cleanup, compaction, or reports that touch shared state | Runs of this CronJob do not overlap. A missed run may start late unless its `startingDeadlineSeconds` window has expired | Alert on missed runs so skipped schedules are visible |
 
 Anti-patterns usually come from treating Jobs as small Deployments or treating CronJobs as ordinary crontab lines. Kubernetes adds controller behavior, status, events, and garbage collection, but it also expects your manifest to define the lifecycle clearly. The safest review question is, "What happens if this command fails halfway through and Kubernetes tries again?"
 
@@ -567,7 +567,7 @@ A CronJob fits because the work is finite and recurring on a schedule. A plain J
 
 ## Hands-On Exercise
 
-This exercise builds a backup and cleanup workflow in layers on a fresh Kubernetes {{exam-version ckad}} cluster. You will create a one-time Job, trigger a CronJob manually, run parallel indexed completions, observe retry limits, admission rejection, image-pull `Pending` state, `Forbid` overlap + catch-up, and `suspend` catch-up, then finish with a backup CronJob using history limits and TTL cleanup.
+On a fresh Kubernetes {{exam-version ckad}} cluster, you will create a one-time Job, trigger a CronJob manually, and run parallel indexed completions. Predict how API validation, retry limits, image pulls, `Forbid`, and `suspend` affect the Jobs you see. Finish by building a backup CronJob with history limits and TTL cleanup.
 
 ### Setup
 
@@ -575,33 +575,51 @@ Use a new Bash session with Docker, kind v0.33.0, and a compatible `kubectl`. Se
 
 ```bash
 start_jobs_lab() {
-  [[ -z ${JOBS_LAB_DIR:-} ]] || return 1
-  JOBS_LAB_DAEMON=$(docker info --format '{{.ID}}') && [[ -n $JOBS_LAB_DAEMON ]] || return 1
-  JOBS_LAB_DIR=$(mktemp -d /tmp/ckad-jobs.XXXXXXXX) || return 1
+  [[ -z ${JOBS_LAB_DIR:-} ]] || { echo "Setup already owns $JOBS_LAB_DIR. Run cleanup_jobs_lab or follow the recovery steps below." >&2; return 1; }
+  JOBS_LAB_DAEMON=$(docker info --format '{{.ID}}') && [[ -n $JOBS_LAB_DAEMON ]] ||
+    { echo "Cannot identify the Docker daemon. Check docker info and retry." >&2; return 1; }
+  JOBS_LAB_DIR=$(mktemp -d /tmp/ckad-jobs.XXXXXXXX) || { echo "Cannot create the lab directory. Check /tmp permissions and free space." >&2; return 1; }
+  unset JOBS_LAB_NODE_ID
   JOBS_LAB_CLUSTER=jobs-$(basename "$JOBS_LAB_DIR" | tr '[:upper:].' '[:lower:]-')
   export KUBECONFIG="$JOBS_LAB_DIR/kubeconfig" KIND_EXPERIMENTAL_PROVIDER=docker
   kind create cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$KUBECONFIG" --wait 180s \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
-  JOBS_LAB_NODE_ID=$(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") || return 1
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || {
+      echo "Could not create $JOBS_LAB_CLUSTER. Check kind get clusters and follow the recovery steps below for $JOBS_LAB_DIR." >&2
+      return 1
+    }
+  JOBS_LAB_NODE_ID=$(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") && [[ -n $JOBS_LAB_NODE_ID ]] ||
+    { echo "Cannot identify the node for $JOBS_LAB_CLUSTER. Follow the recovery steps below." >&2; return 1; }
   kubectl create namespace jobs-lab &&
     kubectl config set-context --current --namespace=jobs-lab &&
-    kubectl wait --for=create serviceaccount/default --timeout=60s
+    kubectl wait --for=create serviceaccount/default --timeout=60s ||
+    { echo "Namespace setup failed. Run cleanup_jobs_lab before retrying." >&2; return 1; }
 }
 cleanup_jobs_lab() {
   [[ -n ${JOBS_LAB_DIR:-} ]] || { echo "Nothing left to clean up."; return 0; }
-  [[ -n ${JOBS_LAB_DAEMON:-} && -n ${JOBS_LAB_NODE_ID:-} && $JOBS_LAB_DIR =~ ^/tmp/ckad-jobs\.[[:alnum:]]{8}$ ]] || return 1
-  if [[ $(docker info --format '{{.ID}}') != "$JOBS_LAB_DAEMON" ]]; then return 1; fi
-  if docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane" >/dev/null 2>&1; then
-    [[ $(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") == "$JOBS_LAB_NODE_ID" ]] || return 1
-    kubectl delete namespace jobs-lab --ignore-not-found --wait=false >/dev/null 2>&1 || true
-    kind delete cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$JOBS_LAB_DIR/kubeconfig" || return 1
+  [[ -n ${JOBS_LAB_NODE_ID:-} ]] || { echo "No node ID recorded. Nothing removed. Follow the recovery steps below." >&2; return 1; }
+  [[ $JOBS_LAB_DIR =~ ^/tmp/ckad-jobs\.[[:alnum:]]{8}$ &&
+     ${JOBS_LAB_CLUSTER:-} == "jobs-$(basename "$JOBS_LAB_DIR" | tr '[:upper:].' '[:lower:]-')" ]] ||
+    { echo "Lab directory and cluster name do not match. Check the original setup variables." >&2; return 1; }
+  if [[ -z ${JOBS_LAB_DAEMON:-} || $(docker info --format '{{.ID}}') != "$JOBS_LAB_DAEMON" ]]; then
+    echo "Cannot confirm the original Docker daemon. Reconnect to it and retry cleanup." >&2; return 1
   fi
-  rm -rf -- "$JOBS_LAB_DIR" && echo "Removed $JOBS_LAB_CLUSTER"
-  unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON KUBECONFIG
+  [[ $(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") == "$JOBS_LAB_NODE_ID" ]] ||
+    { echo "Cannot confirm the original node. Nothing removed. Follow the recovery steps below." >&2; return 1; }
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$JOBS_LAB_DIR/kubeconfig" ||
+    { echo "Could not delete $JOBS_LAB_CLUSTER. Fix the error and retry cleanup." >&2; return 1; }
+  rm -r -- "$JOBS_LAB_DIR" || { echo "Could not remove $JOBS_LAB_DIR. Follow the recovery steps below." >&2; return 1; }
+  echo "Removed $JOBS_LAB_CLUSTER"
+  unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON KUBECONFIG KIND_EXPERIMENTAL_PROVIDER
 }
 alias k=kubectl
 start_jobs_lab && k version
 ```
+
+**Recovery after a failed start.** Stop before Task 1. Keep the same shell and the variables from Setup.
+
+1. Check that `docker info --format '{{.ID}}'` prints the value of `$JOBS_LAB_DAEMON`. Run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for the exact name from `echo "$JOBS_LAB_CLUSTER"`. If either check fails, reconnect to the original daemon and retry.
+2. If kind reported that the name already existed, leave that cluster alone. Otherwise, only if the name is listed and you can confirm this run created it, run `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$JOBS_LAB_DIR/kubeconfig"`. Check the list again. Stop if ownership is uncertain or deletion failed.
+3. Once this run has no cluster left, remove only its temporary directory with `rm -r -- "$JOBS_LAB_DIR"`. After removal succeeds, run `unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON KUBECONFIG KIND_EXPERIMENTAL_PROVIDER` and repeat Setup for a fresh name.
 
 ### Task 1: Run and Inspect a One-Time Job
 
@@ -696,6 +714,7 @@ Before running each drill below, predict the controller behavior—how many fail
 
 ```bash
 # Drill 1: Create and verify a one-shot Job
+# Predict first: how many completions and what log output do you expect?
 k create job hello-job --image=busybox:1.36 -- echo "Hello from job"
 k wait --for=condition=complete job/hello-job --timeout=60s
 k get job hello-job
@@ -705,6 +724,7 @@ k delete job hello-job
 
 ```bash
 # Drill 2: Create an every-minute CronJob and wait in a bounded loop for its scheduled Job
+# Predict first: when should its first scheduled Job appear?
 k create cronjob every-minute --image=busybox:1.36 --schedule="* * * * *" -- date
 
 EVERY_MINUTE_JOB=""
@@ -746,7 +766,7 @@ k delete job retry-job
 ```
 
 ```bash
-# Drill 4: Admission rejection for restartPolicy: Always, vs Pending image pull failure
+# Drill 4: Two broken Job manifests
 # Predict first: does restartPolicy: Always fail at creation, and does ImagePullBackOff increment status.failed?
 cat << 'EOF' | k apply -f -
 apiVersion: batch/v1
@@ -786,7 +806,8 @@ k delete job bad-image-job
 ```
 
 ```bash
-# Drill 5: Parallel Job (5 completions, 2 at a time)
+# Drill 5: Parallel Job with completions: 5 and parallelism: 2
+# Predict first: how many Pods can run at once, and how many must succeed?
 cat << 'EOF' | k apply -f -
 apiVersion: batch/v1
 kind: Job
@@ -812,7 +833,7 @@ k delete job parallel
 ```
 
 ```bash
-# Drill 6: Forbid prevents overlap, then starts the missed schedule on finish when startingDeadlineSeconds is unset
+# Drill 6: Forbid with a 75-second run on a one-minute schedule
 # Predict first: what happens during the 75s run, and what happens right after it completes?
 cat << 'EOF' | k apply -f -
 apiVersion: batch/v1
@@ -867,7 +888,7 @@ k delete cronjob no-overlap
 ```
 
 ```bash
-# Drill 7: Resuming a suspended CronJob without startingDeadlineSeconds starts the most recent missed run immediately
+# Drill 7: Suspend, wait past a scheduled minute, then resume
 # Predict first: after waiting past one minute while suspended and patching suspend=false, how soon does a Job appear?
 cat << 'EOF' | k apply -f -
 apiVersion: batch/v1
@@ -913,7 +934,7 @@ k delete cronjob suspend-demo
 
 - **Drill 1 (`hello-job`)**: Completes once and prints `Hello from job`.
 - **Drill 2 (`every-minute`)**: Creates a scheduled Job on the next minute tick; deleting the CronJob deletes its owned Job too.
-- **Drill 3 (`retry-job`)**: With `backoffLimit: 3` and `restartPolicy: Never`, Kubernetes creates **4 failed Pods** (1 initial + 3 retries, with 10s, 20s, 40s back-off) and sets `Failed=True BackoffLimitExceeded` on `.status.conditions` (note that `k describe job` has no `Conditions` section, so inspect `.status.conditions` with `jsonpath`).
+- **Drill 3 (`retry-job`)**: With `backoffLimit: 3` and `restartPolicy: Never`, you see **4 failed Pods** (the initial attempt plus 3 retries after 10s, 20s, and 40s). In `.status.conditions`, `FailureTarget=True BackoffLimitExceeded` appears first. It signals that the controller has decided to fail the Job. Once all its Pods have terminated, the controller adds the final `Failed=True BackoffLimitExceeded` condition. Use the drill’s `jsonpath` query because `k describe job` omits the conditions.
 - **Drill 4 (`restartPolicy: Always` vs `bad-image-job`)**: The API server rejects `restartPolicy: Always` at creation (`valid values: "OnFailure", "Never"`). By contrast, `bad-image-job` stays `Pending` in `ImagePullBackOff` with `status.failed` empty and `active=1`—image pull failures do **not** consume `backoffLimit`.
 - **Drill 5 (`parallel`)**: Runs up to two Pods at a time until 5 completions succeed.
 - **Drill 6 (`no-overlap`)**: `Forbid` keeps `max_active_during_first=1` while the 75-second run crosses the next minute boundary, **then** starts a second Job immediately after the first finishes because `startingDeadlineSeconds` is unset and the missed schedule has no deadline.

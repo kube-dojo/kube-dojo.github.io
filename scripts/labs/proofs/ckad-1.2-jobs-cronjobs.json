@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
-  "page_sha256": "db43b14f9dc0f0e146b570ae957f038274cbe2f94e2bc1ab620294457af68e0e",
+  "page_sha256": "25ddd068bc2f87133512d4e4d1a128390bbf3cb06de9c4f69d73bc9dcb313dad",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 577,
       "lang": "bash",
-      "sha256": "2c8aa16e073c5cac70942d909b51a031912c956038baa46e936c07df34355330",
+      "sha256": "71d5b827e48082b739f3d7c1ce0d2c7699395025ddce323e2becfb68ffcae70c",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -25,7 +25,7 @@
     {
       "n": 2,
       "heading": "Task 1: Run and Inspect a One-Time Job",
-      "line": 611,
+      "line": 629,
       "lang": "bash",
       "sha256": "8972d81cc4dd94e033b1a8745e9cb81f8cd8e7902811ebc9975eb676dfaed6d4",
       "statements": 4,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 2: Create a CronJob and Trigger It Manually",
-      "line": 633,
+      "line": 651,
       "lang": "bash",
       "sha256": "3ec8a9ee72a2074cfe70ff2e410fae15e3e1217d7fe04b107319e5fa60730286",
       "statements": 6,
@@ -58,7 +58,7 @@
     {
       "n": 4,
       "heading": "Task 3: Run a Parallel Job",
-      "line": 660,
+      "line": 678,
       "lang": "bash",
       "sha256": "fe3c655e103096b03161586d5955b3f91350e3346a36d39805ca2695fdfe932e",
       "statements": 7,
@@ -72,9 +72,9 @@
     {
       "n": 5,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 698,
+      "line": 716,
       "lang": "bash",
-      "sha256": "4a2a3c87da39184d7e740e40275042df5fd0137c5e759663810fa35d2220a1b5",
+      "sha256": "2f22f38dcaeaf4d56c6c97545690119b186dfb14901edc7774649a6d65e0a6df",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -86,9 +86,9 @@
     {
       "n": 6,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 707,
+      "line": 726,
       "lang": "bash",
-      "sha256": "59d343f14513919a03f73e94dbc6a49e8e24652a45cd4e8243d87b2657c4fdf0",
+      "sha256": "ffbd4bb70b1662c30404f3ee6f8807e27555f21f6db0488038bfc72072cc8710",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -102,7 +102,7 @@
     {
       "n": 7,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 724,
+      "line": 744,
       "lang": "bash",
       "sha256": "8bba61aac69ef32ccff3812b756e8763de2a2c8f07d5314ccf404fd00bdfb2bf",
       "statements": 5,
@@ -117,9 +117,9 @@
     {
       "n": 8,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 749,
+      "line": 769,
       "lang": "bash",
-      "sha256": "1e71cf5822b15d0c590e0816e53e6801962408a0945c3efe858b6f84f18697e4",
+      "sha256": "b447a555049db6b8ed349d59ce0e846821ada396181491c7507a634ef2e8a909",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -140,9 +140,9 @@
     {
       "n": 9,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 789,
+      "line": 809,
       "lang": "bash",
-      "sha256": "c91dac3031028a49c471e58c00f8dbbbf78ad397e6c602a9c0ce3811c6d83e15",
+      "sha256": "6de406b7a39f6e8c14e7eff0154c5eec2304d8660adb817ec93182d6eff55f3a",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -154,9 +154,9 @@
     {
       "n": 10,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 815,
+      "line": 836,
       "lang": "bash",
-      "sha256": "80594e1fda94c87beaac10676697b4daa1120ceba9d8a65e0f2fb7265f440b1d",
+      "sha256": "4e3589318dabed4794eefd5f320c5b42fb93f9f15a71b316363e1c91c3330a73",
       "statements": 16,
       "run": "required",
       "expect_output": [
@@ -172,9 +172,9 @@
     {
       "n": 11,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 870,
+      "line": 891,
       "lang": "bash",
-      "sha256": "e8536c6e659f421af3f236e8a5d6d7520b1c9151c28cb3b18239a5d7d4e1ead1",
+      "sha256": "7ffca168d11e4051c95b230651b2c62628bd6b15ec9e80ab376d975a0c7370b6",
       "statements": 12,
       "run": "required",
       "expect_output": [
@@ -190,7 +190,7 @@
     {
       "n": 12,
       "heading": "Task 5: Build a Complete Backup CronJob",
-      "line": 931,
+      "line": 952,
       "lang": "bash",
       "sha256": "4df02ec1baca2c61ff520b32086d37f4257b70ee2398c8edecc3c3e69c7be128",
       "statements": 9,
@@ -206,7 +206,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 998,
+      "line": 1019,
       "lang": "bash",
       "sha256": "2e919947b3c7e4054c0b3f7f6db77ca973302b090445ea3181c5920f3e5c408f",
       "statements": 5,
