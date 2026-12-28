@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "84fc12f39550fc20360c2183fe8009fbf69807020115bfc3d6ca100d94260d9c",
+  "page_sha256": "4ea696f37bcb852183c750435ae0c441e1cd543d6b6eb75341f501b92b9e5c8e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
