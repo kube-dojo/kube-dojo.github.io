@@ -511,8 +511,8 @@ done
 
 ```bash
 kubectl create deploy audit-app --image=nginx --dry-run=client -o yaml > deployment.yaml
-kubectl create job audit-job --image=busybox -- echo done --dry-run=client -o yaml > job.yaml
-kubectl create cronjob audit-cron --image=busybox --schedule="0 * * * *" -- echo check --dry-run=client -o yaml > cronjob.yaml
+kubectl create job audit-job --image=busybox --dry-run=client -o yaml -- echo done > job.yaml
+kubectl create cronjob audit-cron --image=busybox --schedule="0 * * * *" --dry-run=client -o yaml -- echo check > cronjob.yaml
 ```
 
 Перевірте кожен згенерований маніфест через `grep apiVersion *.yaml`, потім запустіть серверний dry-run для будь-якого файлу, який ви плануєте застосувати. Порівняння між згенерованим YAML та виправленим застарілим YAML корисне: згенеровані файли починаються з поточних API, тоді як виправлені файли вчать вас, як мігрують старі форми.
@@ -546,10 +546,10 @@ kubectl api-resources --sort-by=name | grep -E "^NAME|deployment|ingress|job|cro
 kubectl create deploy drill3-deploy --image=nginx --dry-run=client -o yaml | grep apiVersion
 
 # Job
-kubectl create job drill3-job --image=busybox -- echo done --dry-run=client -o yaml | grep apiVersion
+kubectl create job drill3-job --image=busybox --dry-run=client -o yaml -- echo done | grep apiVersion
 
 # CronJob
-kubectl create cronjob drill3-cron --image=busybox --schedule="* * * * *" -- echo hi --dry-run=client -o yaml | grep apiVersion
+kubectl create cronjob drill3-cron --image=busybox --schedule="* * * * *" --dry-run=client -o yaml -- echo hi | grep apiVersion
 ```
 
 Вправа 4 пов'язує види з групами. Важливий навчальний момент у тому, що Сервіси — це основний `v1`, тоді як Deployment'и, Ingress'и та NetworkPolicy живуть в іменованих групах. Якщо ви можете назвати групу, перш ніж прочитати її, ви менш схильні вставити застарілий `apiVersion` під час іспиту.
