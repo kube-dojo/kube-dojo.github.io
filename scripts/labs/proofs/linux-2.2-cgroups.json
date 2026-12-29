@@ -89,7 +89,7 @@
       "statements": 1,
       "run": "required",
       "verify": [
-        "min=$(for d in /sys/fs/cgroup/cglab.slice/cglab-team.slice /sys/fs/cgroup/cglab.slice/cglab-team.slice/cglab-team-web.slice; do echo \"$(cat $d/memory.max) ${d#/sys/fs/cgroup}\"; done | sort -n | head -n 1 | cut -d' ' -f2); echo \"tightest: $min\"; unit=$(grep -ho 'run-[a-z0-9]*\\.service' \"$__lp_out/b5s1.stderr\" | tail -n 1); test -n \"$unit\" || exit 1; grep -E \"^oom_memcg=$min,task_memcg=/cglab.slice/cglab-team.slice/cglab-team-web.slice/run-[a-z0-9]+.service,task=python3,pid=[0-9]+$\" \"$__lp_out/b6s1.stdout\" && grep -F \"$unit\" \"$__lp_out/b6s1.stdout\""
+        "min=$(for d in /sys/fs/cgroup/cglab.slice/cglab-team.slice /sys/fs/cgroup/cglab.slice/cglab-team.slice/cglab-team-web.slice; do echo \"$(cat $d/memory.max) ${d#/sys/fs/cgroup}\"; done | sort -n | head -n 1 | cut -d' ' -f2); echo \"tightest: $min\"; unit=$(grep -hEo 'run-[a-z0-9]+(-[a-z0-9]+)?\\.service' \"$__lp_out/b5s1.stderr\" | tail -n 1); test -n \"$unit\" || exit 1; grep -E \"^oom_memcg=$min,task_memcg=/cglab.slice/cglab-team.slice/cglab-team-web.slice/run-[a-z0-9]+(-[a-z0-9]+)?\\.service,task=python3,pid=[0-9]+$\" \"$__lp_out/b6s1.stdout\" && grep -F \"$unit\" \"$__lp_out/b6s1.stdout\""
       ]
     },
     {

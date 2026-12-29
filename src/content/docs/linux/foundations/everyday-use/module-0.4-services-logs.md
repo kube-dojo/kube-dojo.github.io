@@ -257,7 +257,7 @@ systemctl cat nginx.service
 systemctl show -p Type -p Restart -p ExecStart nginx.service
 ```
 
-On Ubuntu 26.04, `verify` can also report that `CPUAccounting=` is ignored in units from `xfsprogs`. Read the unit name on each diagnostic to see whether it is about your unit.
+On Ubuntu 26.04, `verify` can also report that `CPUAccounting=` is ignored in packaged units such as `xfsprogs` or `walinuxagent.service`. Read the unit name on each diagnostic to see whether it is about your unit.
 
 Then remove it again:
 
@@ -679,7 +679,7 @@ systemctl is-enabled dojo-web.service
 curl -sS http://127.0.0.1:8088/
 ```
 
-`verify` should report no problem with `dojo-web.service`. It can still print the unrelated `xfsprogs` warning described above. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
+`verify` should report no problem with `dojo-web.service`. It can still print the unrelated `CPUAccounting=` warnings described above. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
 
 ```bash
 sudo journalctl -b -u dojo-web.service -o json | jq -c '{PRIORITY, _PID, _SYSTEMD_UNIT, MESSAGE}'

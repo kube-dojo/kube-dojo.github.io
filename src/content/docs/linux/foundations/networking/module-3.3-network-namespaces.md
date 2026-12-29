@@ -300,7 +300,7 @@ sudo ip netns exec kd-blue ping -c 1 -W 1 -M do -s 1423 10.244.50.3
 set_mtu 1500
 ```
 
-The bridge follows its ports by itself, as long as nobody has set its MTU by hand, and prints `mtu 1450`. The first ping fits: 1422 bytes of data, 8 bytes of ICMP header, and 20 bytes of IPv4 header are 1450. The second one fails with `ping: local error: message too long, mtu=1450`. That is the good failure: the sender knows the limit, and TCP then uses smaller segments.
+The bridge follows its ports by itself, as long as nobody has set its MTU by hand, and prints `mtu 1450`. The first ping fits: 1422 bytes of data, 8 bytes of ICMP header, and 20 bytes of IPv4 header are 1450. The second one fails with `ping: local error: message too long, mtu=1450` on Ubuntu 24.04 (or `ping: sendmsg: Message too long` on Ubuntu 26.04 with newer `iputils-ping`). That is the good failure: the sender knows the limit, and TCP then uses smaller segments.
 
 In Kubernetes 1.35+ clusters, CNI plugins and node configuration often coordinate pod interface MTU with the node uplink. During incidents, compare `ip link show` MTU values on the pod interface, host veth, bridge, and node egress interface before you blame DNS or application timeouts.
 
