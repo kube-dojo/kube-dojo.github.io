@@ -318,7 +318,7 @@ The controller requests two replacements. They stay Pending. Scaling down an ava
 
 Use `kubectl rollout status` to wait for completion. A client timeout ends the wait. Check the Deployment conditions to see whether the controller reported a missed progress deadline. The following inspection patterns assume the imperative `web-app` with completed updates.
 
-Deployment status counts exclude terminating Pods. `updatedReplicas` counts Pods for the desired template, even if unscheduled. `readyReplicas` and `availableReplicas` count Ready and available Pods across all sets. Available Pods have met the readiness duration. Compare the new ReplicaSet's desired, current, Ready and available counts. A low updated count can mean normal pacing or failed creation. Inspect individual Pods for scheduling or readiness problems.
+The next three counts exclude terminating Pods. Check `.status.terminatingReplicas` for terminating Pods when the feature is enabled. `updatedReplicas` counts Pods for the desired template, even if unscheduled. `readyReplicas` and `availableReplicas` count Ready and available Pods across all sets. Available Pods have met the readiness duration. Compare the new ReplicaSet's desired, current, Ready and available counts. A low updated count can mean normal pacing or failed creation. Inspect individual Pods for scheduling or readiness problems.
 
 ```bash
 kubectl rollout status deployment/web-app --timeout=60s
@@ -632,7 +632,7 @@ Use `strategy.type: Recreate` to avoid version overlap during an upgrade. Commun
 
 ## Hands-On Exercise
 
-Use a fresh Bash shell, Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Setup creates a private Kubernetes {{exam-version ckad}} cluster and the `ckad-deployments` namespace. The hosted lab has its own instructions. Run the solutions in order here, then finish with Cleanup.
+Use a fresh Bash shell (4.2 or later), Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Setup creates a private Kubernetes {{exam-version ckad}} cluster and the `ckad-deployments` namespace. The hosted lab has its own instructions. Run the solutions in order here, then finish with Cleanup.
 
 Draft each solution first. Predict what changes in the template, replica count and history. Compare your commands with the closed solution before running it. Stop on unexpected errors.
 
