@@ -297,7 +297,7 @@
       "statements": 1,
       "run": "required",
       "verify": [
-        "for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); [ \"$(cat $b/state)\" = healthy ] || exit 1; [ \"$(awk '/^Uid/ { print $3 }' /proc/$pid/status)\" = \"$(id -u)\" ] || exit 1; [ \"$(caps_of $pid)\" = cap_net_bind_service ] || exit 1; [ \"$(sudo cat /proc/$pid/attr/current)\" = \"$ID-$b (enforce)\" ] || exit 1; grep -P \"^Seccomp:\\t2$\" /proc/$pid/status || exit 1; done"
+        "fail=0; for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); st=$(cat \"$b/state\"); uid=$(awk '/^Uid/ { print $3 }' \"/proc/$pid/status\"); caps=$(caps_of \"$pid\" | paste -sd,); aa=$(sudo cat \"/proc/$pid/attr/current\"); sc=$(grep -P '^Seccomp:\\t' \"/proc/$pid/status\"); echo \"$b: pid=$pid state=$st uid=$uid caps=[$caps] aa=[$aa] $sc\"; [ \"$st\" = healthy ] && [ \"$uid\" = \"$(id -u)\" ] && [ \"$caps\" = cap_net_bind_service ] && [ \"$aa\" = \"$ID-$b (enforce)\" ] && printf '%s\\n' \"$sc\" | grep -Pq '^Seccomp:\\t2$' || { fail=1; sudo journalctl -k -g \"apparmor=\\\"DENIED\\\".*$ID-$b\" -n 3 --no-pager -q || true; cat \"$b.profile\"; sudo cat \"/run/systemd/system/$ID-$b.service\"; }; done; [ \"$fail\" -eq 0 ]"
       ]
     },
     {

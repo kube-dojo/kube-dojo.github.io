@@ -327,7 +327,7 @@ who         where  as whom  tag       which command with which arguments
 
 A rule is as narrow as its command. Read it with these questions:
 
-- **Are the arguments fixed?** With arguments in the rule, only exactly this call is allowed: `stop` or one more option is refused. A command without arguments in the rule allows **every** argument. A `*` in the arguments [also matches spaces](https://man7.org/linux/man-pages/man5/sudoers.5.html), so it can stand for several words.
+- **Are the arguments fixed?** With arguments in the rule, only exactly this call is allowed: `stop` or one more option is refused. A command without arguments in the rule allows **every** argument. A `*` in the arguments [also matches spaces](https://man7.org/linux/man-pages/man5/sudoers.5.html), so it can stand for several words. Classic `sudo` on Ubuntu 24.04 accepts wildcards in command arguments, while Ubuntu 26.04's default `sudo-rs` rejects them in `visudo`.
 - **Can the command start other programs?** An editor or a pager can open a shell, and that shell is root. `NOPASSWD: /usr/bin/vi /etc/app.conf` therefore means "may become root". For editing there is `sudoedit`: it works on a copy with the rights of the user.
 - **Is root needed at all?** Every user may run `systemctl status`, so it does not belong in the rule.
 - **Who types the password?** `sudo` asks for the password of the user who calls it. For people this is a useful stop, so leave out `NOPASSWD`. An automation account has no password to type. There, `NOPASSWD` on one exact command is right, and `NOPASSWD: ALL` is root without a question.
@@ -921,7 +921,7 @@ The function counts it as a success if the program still listens after two secon
 
 ### Task 5: Judge a sudo Rule
 
-`kdben` must restart the service `kd-report`, and nothing else. `kdben` has no password. A colleague sends this rule and writes: "It is limited to our service, and `visudo` says it is OK."
+`kdben` must restart the service `kd-report`, and nothing else. `kdben` has no password. A colleague sends this rule and writes: "It is limited to our service, and `visudo` says it is OK." (Classic `sudo` on Ubuntu 24.04 accepts its syntax; Ubuntu 26.04's default `sudo-rs` rejects wildcards in command arguments.)
 
 ```text
 kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service

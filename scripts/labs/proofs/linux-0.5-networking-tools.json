@@ -237,12 +237,12 @@
         {
           "statement": 2,
           "output": [
-            "Trying 198.51.100.20:8080",
-            "Timeout was reached"
+            "Trying 198.51.100.20:8080"
           ]
         }
       ],
       "verify": [
+        "grep -Eq 'Timeout was reached|Connection timed out after [0-9]+ milliseconds' \"$__lp_out/b16s2.stderr\"",
         "on_server iptables -L INPUT 1 -n -v -x | awk '{exit !($1 > 0)}'"
       ]
     },
@@ -372,7 +372,7 @@
         {
           "statement": 1,
           "output": [
-            "Timeout was reached"
+            "Trying 198.51.100.10:8081"
           ]
         },
         {
@@ -386,6 +386,7 @@
         "alpha: ok"
       ],
       "verify": [
+        "grep -Eq 'Timeout was reached|Connection timed out after [0-9]+ milliseconds' \"$__lp_out/b24s1.stderr\"",
         "test \"$(on_server iptables -S INPUT | wc -l)\" = 2"
       ]
     },

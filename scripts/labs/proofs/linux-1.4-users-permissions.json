@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "70aa5b33d02cb133a4559c8e9ea44db8550ff86afcf47b7704045f5320d9b665",
+  "page_sha256": "62a8ed6a2a10150c6faec7b273e8167554c6fada03363121336d6917363dce35",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -234,7 +234,7 @@
       "lang": "text",
       "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
       "run": "skip",
-      "reason": "The colleague's rule, shown for a judgement and never installed. The proof checks in block 18 that visudo accepts its syntax."
+      "reason": "The colleague's rule, shown for a judgement and never installed. The proof checks in block 18 that classic visudo accepts its syntax and sudo-rs rejects the wildcard."
     },
     {
       "n": 18,
@@ -249,7 +249,7 @@
         "NOPASSWD: /usr/bin/systemctl restart kd-report.service"
       ],
       "verify": [
-        "echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service' | sudo visudo -cf -",
+        "out=$(echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl * kd-report.service' | sudo visudo -cf - 2>&1); rc=$?; echo \"$out\"; if sudo visudo -V 2>&1 | grep -q 'visudo-rs'; then [ \"$rc\" -ne 0 ] && grep -q 'wildcards are not allowed in command arguments' <<< \"$out\"; else [ \"$rc\" -eq 0 ] && grep -q 'parsed OK' <<< \"$out\"; fi",
         "test \"$(sudo stat -c '%a %U:%G' /etc/sudoers.d/kd-lab)\" = '440 root:root'",
         "sudo -u kdben sudo -n /usr/bin/systemctl restart kd-report.service"
       ]

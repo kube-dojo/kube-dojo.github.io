@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "9abbacfbfb4ac6eac826007be878baa9eb558687d737d6b7879015f2f3aa40c0",
+  "page_sha256": "9ee49c9db88051ce75d51d0096921421b94eb099c326d2c34b111542bc335b85",
   "section": "## Hands-On Practice",
   "timeout_seconds": 420,
   "blocks": [
@@ -81,7 +81,7 @@
         "systemctl is-enabled --quiet dojo-web.service",
         "test \"$(systemctl show -p StartLimitBurst --value dojo-web.service)\" = 3",
         "test \"$(systemctl show -p StartLimitIntervalUSec --value dojo-web.service)\" = 1min",
-        "test -z \"$(systemd-analyze verify /etc/systemd/system/dojo-web.service 2>&1)\""
+        "out=$(systemd-analyze verify --recursive-errors=no /etc/systemd/system/dojo-web.service 2>&1); rc=$?; printf '%s\\n' \"$out\"; [ \"$rc\" -eq 0 ] && [ -z \"$out\" ]"
       ]
     },
     {
