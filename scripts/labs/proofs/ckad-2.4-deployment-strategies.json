@@ -1,0 +1,206 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md",
+  "page_sha256": "cb74de1096383dfb8f7a77d344585e1f3060bead6de08ad228ff4f29011e8ae2",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 704,
+      "lang": "bash",
+      "sha256": "e3daaeb51d6d99e32fd489b5328ed5bc1ef9a392d6c64911a32388ac5d42bdee",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${lab_dir:-}${KUBECONFIG:-} ]]"
+      ],
+      "expect_output": [
+        "namespace/strategies created",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$lab_dir/config\" && $(kubectl config view --minify -o jsonpath='{..namespace}') == strategies ]]",
+        "out=$(start_lab 2>&1); [[ $? == 1 && $out == 'Refused: this shell already has a lab'* ]]",
+        "out=$(lab_daemon=other; cleanup_lab 2>&1); [[ $? == 1 && $out == 'Refused: Docker does not answer, or it is not the daemon'* ]] && kubectl get namespace strategies"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 736,
+      "lang": "bash",
+      "sha256": "ecf64502d3b39df595f410c63cd633c5fc6077dfcd8c8b0c47a6d83592504073",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "configmap/tools created",
+        "pod/client created",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "kubectl exec client -- test -s /tools/tally -a -s /tools/load"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Rolling Update with Conservative Parameters",
+      "line": 789,
+      "lang": "bash",
+      "sha256": "ad46e82972888d0301858c9e6f00761a9f68590a3cdc7bdc0648fa854859dde0",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "nginx:1.25   4         4",
+        "nginx:1.26   1 ",
+        "deployment \"rolling-demo\" successfully rolled out"
+      ],
+      "verify": [
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Rolling Update with Conservative Parameters",
+      "line": 829,
+      "lang": "bash",
+      "sha256": "7d3ab4dfae2982f9e7c6e1e5618cb7bdc0a22bb3ee7475448c7500d3bf12a701",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "\"maxSurge\":1",
+        "\"maxUnavailable\":0",
+        "Not finished after 15 seconds",
+        "4/4     1            4",
+        "Insufficient cpu",
+        "rolled back"
+      ],
+      "verify": [
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Blue/Green Deployment and Rollback",
+      "line": 853,
+      "lang": "bash",
+      "sha256": "d4f18f408b1fcb8d7b9d51257b10a7c80ac3c08f943fff32e4108c9e6699d466",
+      "statements": 16,
+      "run": "required",
+      "expect_output": [
+        "{\"app\":\"demo\",\"version\":\"blue\"}",
+        "demo-svc: 20 nginx/1.25",
+        "demo-svc: 20 nginx/1.26",
+        "ready=true"
+      ],
+      "verify": [
+        "[[ $(kubectl exec client -- grep '^demo-svc:' /tmp/results | paste -sd,) == 'demo-svc: 20 nginx/1.25,demo-svc: 20 nginx/1.26,demo-svc: 20 nginx/1.25,demo-svc: 20 nginx/1.25' ]]",
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Native Canary by Replica Ratio",
+      "line": 899,
+      "lang": "bash",
+      "sha256": "f31bf7846b771ba6f4f25084e56377f500a7cdb2022cbe4425ef546fcb7cc8b1",
+      "statements": 19,
+      "run": "required",
+      "expect_output": [
+        "canary-svc: 20 nginx/1.26"
+      ],
+      "verify": [
+        "kubectl exec client -- grep '^canary-svc: .* nginx/1.25 .*nginx/1.26' /tmp/results | sed -n 1p | awk '{ exit !($4 >= 1 && $4 <= 30 && $2 + $4 == 100) }'",
+        "kubectl exec client -- grep '^canary-svc: .* nginx/1.25 .*nginx/1.26' /tmp/results | sed -n 2p | awk '{ exit !($4 >= 12 && $4 <= 50 && $2 + $4 == 100) }'",
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Recreate Strategy Drill",
+      "line": 948,
+      "lang": "bash",
+      "sha256": "8510e2534b9260ee1dfd30d77e3172ea8d7515312ce41360837512861c693f12",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "from 3 to 0",
+        "from 0 to 3",
+        "Before the update:"
+      ],
+      "verify": [
+        "kubectl exec client -- grep '^Recreate: [1-9][0-9]* failed' /tmp/results",
+        "events=$(kubectl get events --field-selector=reason=ScalingReplicaSet,involvedObject.name=drill2 --sort-by=.metadata.name -o jsonpath='{range .items[*]}{.message}{\"\\n\"}{end}') && [[ $(sed -E 's/ replica set [^ ]+//' <<<\"$events\" | paste -sd,) == 'Scaled up from 0 to 3,Scaled down from 3 to 0,Scaled up from 0 to 3' ]]",
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 5: Measure a Rollout With and Without a Readiness Probe",
+      "line": 987,
+      "lang": "bash",
+      "sha256": "34dfd1c720d8a426b539a7ab7c750c7cc7e046b3401bb1462baea6472bb9c098",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -s $lab_dir/drill5.yaml ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Measure a Rollout With and Without a Readiness Probe",
+      "line": 1021,
+      "lang": "bash",
+      "sha256": "fd70d1f67a324c7ce5f9cf745434721a8d98f08557bb9018e12367ed94726779",
+      "statements": 18,
+      "run": "required",
+      "expect_output": [
+        "No probe:",
+        "Probe:"
+      ],
+      "verify": [
+        "kubectl exec client -- grep '^No probe: [1-9][0-9]* failed' /tmp/results",
+        "kubectl exec client -- grep -E '^Probe: [0-9]+ ok *$' /tmp/results",
+        "! kubectl exec client -- grep '^Before the update:.*failed' /tmp/results",
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 6: Complete Deployment Strategy Scenario",
+      "line": 1055,
+      "lang": "bash",
+      "sha256": "3076f8f4adb36d9f21904e43e7fbced8e07ed0e8e9011144aee1cff46118d4c9",
+      "statements": 20,
+      "run": "required",
+      "expect_output": [
+        "curl/",
+        "production: 20 nginx/1.26"
+      ],
+      "verify": [
+        "kubectl exec client -- grep '^production: .* nginx/1.25 .*nginx/1.26' /tmp/results | sed -n 1p | awk '{ exit !($4 >= 3 && $4 <= 35 && $2 + $4 == 100) }'",
+        "kubectl exec client -- grep '^production: .* nginx/1.25 .*nginx/1.26' /tmp/results | sed -n 2p | awk '{ exit !($4 >= 28 && $4 <= 72 && $2 + $4 == 100) }'",
+        "left=$(kubectl get deploy,svc -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Cleanup",
+      "line": 1087,
+      "lang": "bash",
+      "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Cleaned up strategies-",
+        "Nothing to clean up."
+      ],
+      "verify": [
+        "[[ -z ${lab_dir:-}${KUBECONFIG:-} ]] && ! ls -d /tmp/ckad-strategies.* && ! kind get clusters | grep '^strategies-'",
+        "kind() { [[ $1 != create ]] || return 1; command kind \"$@\"; }; ! start_lab && d=$lab_dir && [[ -d $d ]] && cleanup_lab && [[ ! -e $d && -z ${KUBECONFIG:-} ]]",
+        "kubectl() { return 1; }; ! start_lab && d=$lab_dir name=$lab_name && kind get clusters | grep -Fx \"$name\" && cleanup_lab && [[ ! -e $d ]] && ! kind get clusters | grep -Fx \"$name\""
+      ]
+    }
+  ]
+}

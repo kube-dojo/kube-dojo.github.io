@@ -48,13 +48,13 @@ The four strategies in this module are not competitors in a single ranking; each
 
 Think of each strategy as a contract between release speed and blast radius. Rolling update says, "I will change the fleet gradually, and I need the application to tolerate mixed versions." Recreate says, "I will avoid mixed versions by accepting an outage." Blue/green says, "I will prepare the whole new environment before moving users." Canary says, "I will use real traffic as a measured signal before full promotion." Naming that contract first prevents you from treating every deployment as an image update command.
 
-That distinction also helps when a task gives incomplete information. If the prompt mentions strict schema incompatibility, mixed versions are the danger and Recreate becomes plausible even though it causes downtime. If the prompt emphasizes instant rollback, the Service selector becomes the useful control point and blue/green rises in priority. If the prompt talks about exposing a small share of users first, native canary is the expected Kubernetes-only answer, with the caveat that pod ratios are approximate.
+That distinction also helps when a task gives incomplete information. If the prompt mentions strict schema incompatibility, mixed versions are the danger and Recreate becomes plausible even though it causes downtime. If the prompt emphasizes a fast way back, the Service selector becomes the useful control point and blue/green rises in priority. If the prompt talks about exposing a small share of users first, native canary is the expected Kubernetes-only answer, with the caveat that pod ratios are approximate.
 
 | Strategy | Downtime | Rollback | Resource Cost | Risk |
 |----------|----------|----------|---------------|------|
-| **Rolling Update** | None when probes and capacity are correct | Gradual, through rollout undo or another image update | Low to medium depending on `maxSurge` | Medium |
-| **Recreate** | Yes, because old pods terminate before new pods start | Fast to redeploy old image, but users see interruption | Low | High |
-| **Blue/Green** | None during a clean selector switch | Instant Service selector switch back to blue | About 2x during overlap | Low |
+| **Rolling Update** | None expected when readiness, spare capacity, and shutdown are handled | Gradual, through rollout undo or another image update | Low to medium depending on `maxSurge` | Low, gradual exposure |
+| **Recreate** | Yes, because old pods terminate before new pods start | Another interruption, as long as the old version needs to start | Low | Low for version conflicts, at the price of an outage |
+| **Blue/Green** | None expected for new connections when green is ready | Service selector switch back to blue, effective once the nodes have the new endpoints | About 2x during overlap | Low |
 | **Canary** | None during normal operation | Fast by scaling canary to zero or removing it from Service selection | Low to medium | Very low for user blast radius |
 
 | Strategy | Best For |
@@ -64,13 +64,19 @@ That distinction also helps when a task gives incomplete information. If the pro
 | Blue/Green | Critical apps where a fast traffic switch and fast rollback matter more than temporary capacity |
 | Canary | Risk-averse deployments where real traffic feedback should start small |
 
-Pause and predict: your application has four replicas and you need to update it to a new version. Rank rolling update, recreate, blue/green, and canary by extra pod cost during the transition before looking at the examples below. The answer depends on exact parameters, but the useful mental model is that blue/green duplicates the whole serving set, canary adds a controlled second set, rolling update may temporarily surge above desired replicas, and recreate adds no overlap because it accepts downtime.
+Pause and predict: your application has four replicas and you need to update it to a new version. Rank rolling update, recreate, blue/green, and canary by extra pod cost during the transition.
 
-An implementation detail matters here: a Kubernetes Service does not know that one pod is "stable" and another is "canary" unless labels make that distinction selectable. If a Service selector matches both sets, both sets become endpoints, and traffic distribution is approximately influenced by the number of ready endpoints. That approximation is good enough for CKAD-style native canaries, but it is not the same as precise weighted routing from a service mesh or ingress controller.
+<details>
+<summary>Check your reasoning</summary>
+
+Blue/green costs most, because it duplicates the whole serving set. Canary adds a second set of the size you choose, and rolling update adds up to `maxSurge` Pods. Recreate adds none, because it accepts downtime. The order of the middle two depends on your parameters.
+</details>
+
+An implementation detail matters here: a Kubernetes Service does not know that one pod is "stable" and another is "canary" unless labels make that distinction selectable. If a Service selector matches both sets, the ready Pods of both sets receive new connections, roughly in proportion to their number. That approximation is good enough for CKAD-style native canaries, but it is not the same as precise weighted routing from a service mesh or ingress controller.
 
 ```
 +-----------------+       selector: app=myapp       +--------------------------+
-| Service: myapp  | --------------------------------> | Ready endpoints only     |
+| Service: myapp  | --------------------------------> | Ready Pods get traffic   |
 +-----------------+                                  +--------------------------+
           |                                                      |
           | matches labels                                      |
@@ -85,17 +91,17 @@ The diagram is deliberately simple because most exam errors happen at this bound
 
 The safest debugging sequence follows the request path. Start with the Service selector because it defines the candidate pod set. Then inspect pod labels because they decide whether a pod can ever become an endpoint for that Service. Then inspect readiness because a matching pod that is not Ready should still be withheld from traffic. That sequence is faster than repeatedly applying YAML because it asks where the traffic decision is blocked.
 
-Endpoint objects also help you separate "the Service exists" from "the Service can actually send traffic." A Service with the right name and port can still have an empty endpoint list if selectors do not match or pods are not Ready. In newer clusters you may see EndpointSlices behind the Service, but the reasoning is the same: the traffic plane needs concrete ready backend addresses. When diagnosing deployment strategies, endpoint inspection is the bridge between object configuration and user-visible behavior.
+Endpoint objects also help you separate "the Service exists" from "the Service can actually send traffic." Kubernetes lists the Pods that match a selector in EndpointSlices (the older Endpoints API is deprecated). A selector that matches nothing leaves them without addresses; a matching Pod that is not Ready is listed with `ready: false` and gets no normal traffic. When diagnosing deployment strategies, endpoint inspection is the bridge between object configuration and user-visible behavior.
 
 ---
 
 ## Rolling Updates and Recreate: Controller-Managed Replacement
 
-Rolling update is the built-in Deployment strategy that gradually replaces pods from the old ReplicaSet with pods from the new ReplicaSet. The Deployment controller observes the desired state, creates new pods within the `maxSurge` allowance, waits for them to become available, and removes old pods within the `maxUnavailable` allowance. This means the rollout is not just "start new pods"; it is a paced exchange controlled by readiness, availability, and capacity.
+Rolling update is the built-in Deployment strategy that gradually replaces pods from the old ReplicaSet with pods from the new ReplicaSet. The Deployment controller scales the new ReplicaSet up within the `maxSurge` allowance and the old one down within the `maxUnavailable` allowance; the ReplicaSets create and delete the pods. If `maxUnavailable` is above zero, old pods can go before any new pod is available. This means the rollout is not just "start new pods"; it is a paced exchange controlled by readiness, availability, and capacity.
 
 Use rolling update when old and new versions can safely coexist. That usually means the API contract is backward compatible, database migrations are expand-and-contract rather than destructive, and clients can tolerate a short window where different pods serve different versions. If those assumptions are false, a rolling update may be more dangerous than downtime because the system may corrupt shared state while appearing healthy to Kubernetes.
 
-A Deployment rollout also has history. Each image or template change creates a new ReplicaSet, and Kubernetes scales the old and new ReplicaSets according to the strategy. That history is why rollback commands can work for ordinary rolling updates: the controller can return to a previous pod template when the old ReplicaSet still exists. It is also why labels in the pod template matter so much, because the ReplicaSet creates pods from that template rather than from the Deployment metadata alone.
+A Deployment rollout also has history. A changed pod template starts a rollout, usually with a new ReplicaSet (changes made while paused count as one, and a template that matches a retained ReplicaSet reuses it), and Kubernetes scales the old and new ReplicaSets according to the strategy. That history is why rollback commands can work for ordinary rolling updates: the controller can return to a previous pod template when the old ReplicaSet still exists. It is also why labels in the pod template matter so much, because the ReplicaSet creates pods from that template rather than from the Deployment metadata alone.
 
 ```yaml
 apiVersion: apps/v1
@@ -122,7 +128,7 @@ spec:
         image: nginx:1.25
 ```
 
-The configuration above allows Kubernetes to run up to five pods during the rollout and to tolerate one unavailable pod. With four desired replicas, that gives the controller enough room to create one new pod before removing one old pod. If the new pod fails readiness, the controller does not keep blindly deleting old pods because the availability calculation has not improved.
+The configuration above allows up to five active pods during the rollout and tolerates one unavailable pod. Pods that are already terminating do not count, so you can see more than five. With four desired replicas, that gives the controller enough room to create one new pod before removing one old pod. If the new pod fails readiness, the controller does not keep blindly deleting old pods because the availability calculation has not improved.
 
 The availability calculation is the part to internalize. Kubernetes is not trying to keep an exact number of total pods during every second of the rollout; it is trying to respect the bounds you gave it while moving the desired template forward. A pod that exists but is not available does not satisfy the same condition as a ready old pod. That is why readiness probes, Pending pods, and rollout limits belong in the same mental model.
 
@@ -151,22 +157,17 @@ flowchart TB
     Start --> Step1 --> Step2 --> Step3 --> Step4
 ```
 
-The most exam-friendly way to observe the mechanism is to update the image and watch both the rollout status and the pods. Use the full `kubectl` command in scripts and study notes, because shell aliases do not expand reliably outside an interactive shell. The commands below preserve the original workflow while making it copy-paste safe for a terminal, a script, or a lab runner.
+To observe the mechanism, update the image, list ReplicaSets and pods at once, and only then wait for the rollout: `kubectl rollout status` returns when the exchange is over. The block below is a pattern. It assumes that `web-app` from above already runs; Task 1 has a complete version.
 
-When you watch the rollout, pay attention to names as well as counts. New pods usually belong to a newer ReplicaSet hash, while old pods retain the previous hash until they are terminated. If the rollout pauses, the pod list often tells you whether the controller is waiting on readiness, scheduling, image pulling, or crash recovery. The command output is not just confirmation; it is evidence for the next decision.
+When you watch the rollout, pay attention to names as well as counts. New pods usually belong to a newer ReplicaSet hash, while old pods retain the previous hash until they are terminated. If the rollout pauses, the pod list often tells you whether the controller is waiting on readiness, scheduling, image pulling, or crash recovery.
 
 ```bash
-# Update image
 kubectl set image deploy/web-app nginx=nginx:1.26
-
-# Watch rollout
+kubectl get rs,pods -l app=web   # a snapshot of the exchange
 kubectl rollout status deploy/web-app
-
-# Check pods transitioning
-kubectl get pods -l app=web
 ```
 
-Recreate is the opposite choice: it removes all old pods first and creates new pods after the old set is gone. That sounds primitive, but it can be the correct answer when the application cannot tolerate two versions running at the same time. A single-writer workload, an application with filesystem locks, or a service that performs a non-backward-compatible schema migration may be safer with a scheduled interruption than with mixed-version concurrency.
+Recreate is the opposite choice: it removes all old pods first and creates new pods after the old set is gone. That sounds primitive, but it can be the correct answer when the application cannot tolerate two versions running at the same time. A single-writer workload, an application with filesystem locks, or a service that performs a non-backward-compatible schema migration may be safer with a scheduled interruption than with mixed-version concurrency. The manifest shows the pattern; a real database also needs a volume and a Secret for the password.
 
 ```yaml
 apiVersion: apps/v1
@@ -188,6 +189,9 @@ spec:
       containers:
       - name: postgres
         image: postgres:16
+        env:
+        - name: POSTGRES_PASSWORD  # the image refuses to initialize without one
+          value: example-only
 ```
 
 ```mermaid
@@ -207,42 +211,34 @@ flowchart TB
     Start --> Step1 --> Step2
 ```
 
-Before running this, what output do you expect if a `Recreate` Deployment has three replicas and you watch pods during an image update? You should expect the old pods to enter termination before the replacement pods become available, which creates a visible service interruption if the pods are serving live traffic. That interruption is not a Kubernetes bug; it is the explicit tradeoff the strategy makes to prevent overlap.
+Pause and predict: a `Recreate` Deployment has three replicas and you watch its pods during an image update. What do you see, and what do clients see?
 
-The rolling update parameters are the real lever for most CKAD tasks. `maxSurge` controls how many extra pods the controller may create above the desired replica count, and `maxUnavailable` controls how many desired pods may be unavailable during the rollout. Both can be absolute numbers or percentages, and the defaults are commonly acceptable for resilient stateless services, but exam scenarios often ask for zero downtime or a faster rollout.
+<details>
+<summary>Check your reasoning</summary>
 
-```yaml
-rollingUpdate:
-  maxSurge: 25%      # 25% extra pods (default)
-  # or
-  maxSurge: 2        # 2 extra pods
-```
+All three old pods terminate, and only after they are gone does the controller create new ones. Clients of a live Service see an interruption. That is not a Kubernetes bug; it is the tradeoff the strategy makes to prevent overlap.
+</details>
 
-```yaml
-rollingUpdate:
-  maxUnavailable: 25%  # 25% can be down (default)
-  # or
-  maxUnavailable: 0    # Zero downtime
-```
+The rolling update parameters are the real lever for most CKAD tasks. `maxSurge` controls how many extra pods the controller may create above the desired replica count, and `maxUnavailable` controls how many desired pods may be unavailable during the rollout. Both can be absolute numbers or percentages, and the defaults are commonly acceptable for resilient stateless services, but exam scenarios often ask for no unavailable replicas or a faster rollout. Percentages round up for `maxSurge` and down for `maxUnavailable`. The next block shows three alternatives, not one manifest.
 
 ```yaml
-# Zero downtime (conservative)
+# Conservative: available replicas never drop below the desired count
 rollingUpdate:
   maxSurge: 1
   maxUnavailable: 0
-
+---
 # Fast update (aggressive)
 rollingUpdate:
   maxSurge: 100%
   maxUnavailable: 50%
-
+---
 # Balanced (default)
 rollingUpdate:
   maxSurge: 25%
   maxUnavailable: 25%
 ```
 
-The conservative zero-downtime pattern is attractive, but it can stall on a full cluster. Imagine six replicas with `maxSurge: 50%` and `maxUnavailable: 0`; Kubernetes may create three extra pods, but if those pods remain Pending because the cluster has no spare capacity, the controller cannot delete old pods because doing so would violate `maxUnavailable: 0`. The correct diagnosis is not "rollout command failed"; it is a resource and availability constraint deadlock that you solve by adding capacity, reducing surge, or allowing a small unavailability budget.
+The conservative pattern is attractive, but it can stall on a full cluster. Imagine six replicas with `maxSurge: 50%` and `maxUnavailable: 0`; Kubernetes may create three extra pods, but if those pods remain Pending because the cluster has no spare capacity, the controller cannot delete old pods because doing so would violate `maxUnavailable: 0`. The correct diagnosis is not "rollout command failed"; it is a resource and availability constraint deadlock that you solve by adding capacity or allowing a small unavailability budget. Reducing the surge does not free any room.
 
 The opposite configuration can fail in a different way. If `maxUnavailable` is high and `maxSurge` is low, the rollout may move quickly by taking old pods out of service before replacement capacity is proven. That can be acceptable for batch workers or internal tools with retrying clients, but it is risky for interactive services. A senior answer explains both sides: conservative settings protect users but require capacity, while aggressive settings save capacity but increase the chance of visible interruption.
 
@@ -252,18 +248,20 @@ Deployment progress is also bounded by time, not only by pod counts. Kubernetes 
 
 ## Blue/Green Deployment: Switching a Service Selector
 
-Blue/green deployment separates release preparation from traffic movement. The blue Deployment keeps serving production traffic while the green Deployment starts with the new image, the same replica count, and enough labels to identify it as a complete alternative environment. After green is healthy and tested, you patch the Service selector so traffic moves to green in one control-plane change.
+Blue/green deployment separates release preparation from traffic movement. The blue Deployment keeps serving production traffic while the green Deployment starts with the new image, the same replica count, and enough labels to identify it as a complete alternative environment. After green is healthy and tested, you patch the Service selector. That is one API change, which the EndpointSlice controller and then every node pick up shortly afterwards.
 
-The rollback model is the main reason to spend the extra capacity. If the Service selector points to `version: green` and users report errors, you can patch it back to `version: blue` without rebuilding the old ReplicaSet. That does not mean blue/green removes all risk; a bad database migration, shared cache mutation, or irreversible external side effect can still make rollback hard. The strategy gives you a fast traffic switch, not a time machine.
+The rollback model is the main reason to spend the extra capacity. If users report errors on green, you patch the selector back to `version: blue` without rebuilding the old ReplicaSet. A bad database migration or another irreversible side effect can still make rollback hard. The strategy gives you a fast traffic switch, not a time machine.
 
-Selector management is where most blue/green mistakes hide. You need one stable label that identifies the application and one release label that identifies the environment currently receiving traffic. The Service selector can include both labels, but the release label is the part you change during the switch. If you rely on names alone, you will eventually forget that Services do not select Deployments by name; they select pods by labels.
+You need one release label that tells blue from green, and that label is the part you change during the switch. A second, stable label such as `app` is optional, but without it a selector on `version` alone can catch Pods of another application. Services select Pods by labels, never Deployments by name.
 
-You should also decide how long to keep the old environment after a successful switch. Keeping blue alive gives you a fast rollback path while metrics settle, but it consumes capacity and may continue holding connections, caches, or background work. Deleting blue immediately saves resources but turns rollback into a redeploy. In a real system, that retention window is a release policy decision; in CKAD, it is enough to show that you know when and how to clean up.
+Decide also how long to keep the old environment after a successful switch. Keeping blue preserves the fast way back but consumes capacity. Deleting it saves resources and turns rollback into a redeploy.
+
+The steps below are one sequence. Run the exercise's [Setup](#setup) first. It creates a private cluster and a `client` Pod, in which `sh /tools/tally SERVICE N` counts the nginx versions that answer N new connections. With a version as third argument, it repeats until that version gives all the answers, because the nodes learn a change only after a moment.
 
 ### Step 1: Deploy Blue (Current)
 
-```yaml
-# blue-deployment.yaml
+```bash
+cat > "$lab_dir/app-blue.yaml" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -283,12 +281,15 @@ spec:
       containers:
       - name: app
         image: nginx:1.25
+EOF
+kubectl create -f "$lab_dir/app-blue.yaml"
+kubectl rollout status deploy/app-blue --timeout=180s
 ```
 
 ### Step 2: Create Service (Points to Blue)
 
-```yaml
-# service.yaml
+```bash
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -299,207 +300,172 @@ spec:
     version: blue  # Points to blue
   ports:
   - port: 80
+EOF
+kubectl exec client -- sh /tools/tally myapp 20 1.25
+kubectl get endpointslices -l kubernetes.io/service-name=myapp -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}'
 ```
 
 ### Step 3: Deploy Green (New Version)
 
-```yaml
-# green-deployment.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app-green
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: myapp
-      version: green
-  template:
-    metadata:
-      labels:
-        app: myapp
-        version: green
-    spec:
-      containers:
-      - name: app
-        image: nginx:1.26
+```bash
+# Green differs from blue only in its name, its label, and its image
+sed 's/blue/green/g; s/1\.25/1.26/' "$lab_dir/app-blue.yaml" > "$lab_dir/app-green.yaml"
+kubectl create -f "$lab_dir/app-green.yaml"
+kubectl rollout status deploy/app-green --timeout=180s
+# A second Service reaches green directly; myapp still selects blue
+kubectl expose deploy app-green --name=myapp-green --port=80
+kubectl exec client -- sh /tools/tally myapp-green 20 1.26
+kubectl exec client -- sh /tools/tally myapp 20 1.25
 ```
+
+Stop and think: suppose the direct test of green had failed here. What would you change, and which users would notice?
+
+<details>
+<summary>Check your reasoning</summary>
+
+Fix or delete green and leave the Service `myapp` alone. No user notices, because `myapp` still selects blue: the last `tally` above printed only `nginx/1.25`.
+</details>
 
 ### Step 4: Switch Traffic
 
 ```bash
-# Switch service to green
 kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
-
-# Instant rollback if needed
-kubectl patch svc myapp -p '{"spec":{"selector":{"version":"blue"}}}'
+kubectl exec client -- sh /tools/tally myapp 20 1.26
+kubectl get endpointslices -l kubernetes.io/service-name=myapp -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}'
 ```
 
-Notice that the patch above changes only `version`, not `app`. In a real cluster, you often keep a stable application label such as `app: myapp` and use an additional release label such as `version: blue` or `version: green` for traffic switching. If you accidentally patch the selector to a label that no pod has, the Service will have no endpoints, and the fastest diagnosis is `kubectl get endpoints` or `kubectl describe svc`.
+The patch changes only `version`, not `app`. The API server validates the Service object, but it does not check that any Pod carries the labels, so a typo in the selector is accepted and leaves the Service without backends. Look at both after a patch: the EndpointSlices name the Pods behind the Service, and a request shows that the application answers.
 
-Endpoint verification is the practical guardrail. A selector patch can succeed even when it selects zero pods because the Kubernetes API only validates that the Service object is syntactically valid. It does not know whether your release label is meaningful. Running `kubectl get endpoints myapp` or the EndpointSlice equivalent after the patch confirms that traffic has somewhere to go before you declare the switch complete.
+The selector decides where new connections go. Existing connections stay open, so long-lived ones can remain on the old version after the switch.
 
-Blue/green also has a connection behavior that surprises new operators. Changing a Service selector changes the set of endpoints available for new load-balancing decisions, but it does not necessarily erase every existing client connection at the exact same instant. Long-lived connections, client retries, and application-level sessions can make the observed transition less crisp than the control-plane patch. For exam tasks, selector rollback is the key action; for real systems, connection draining and session behavior deserve separate validation.
+### Step 5: Go Back, Then Finish
+
+Practise the way back while blue still runs. Then return to green, and delete blue only when the Service no longer uses it.
 
 ```bash
-# Deploy blue
-kubectl apply -f blue-deployment.yaml
-
-# Create service pointing to blue
-kubectl apply -f service.yaml
-
-# Test blue
-kubectl run test --image=busybox --rm -i --restart=Never -- wget -qO- http://myapp
-
-# Deploy green (without traffic)
-kubectl apply -f green-deployment.yaml
-
-# Test green directly (port-forward or separate service)
-kubectl port-forward deploy/app-green 8080:80 &
-sleep 2
-curl 127.0.0.1:8080
-kill %1
-
-# Switch traffic to green
-kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
-
-# If problems, instant rollback
 kubectl patch svc myapp -p '{"spec":{"selector":{"version":"blue"}}}'
-
-# Once confirmed, remove blue
+kubectl exec client -- sh /tools/tally myapp 20 1.25
+kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
+kubectl exec client -- sh /tools/tally myapp 20 1.26
+# Blue is idle now
+kubectl get svc myapp -o jsonpath='{.spec.selector}{"\n"}'
 kubectl delete deploy app-blue
+kubectl exec client -- sh /tools/tally myapp 20 1.26
+kubectl delete svc/myapp svc/myapp-green deploy/app-green
 ```
 
-Exercise scenario: you have blue serving `nginx:1.25` and green serving `nginx:1.26`, both with three replicas. Before switching, run a direct test against green by port-forwarding or by creating a temporary Service that selects `version: green`. If the direct test fails, do not patch production traffic; fix the green Deployment while blue continues serving.
-
-```bash
-# Create blue deployment
-kubectl create deploy app-blue --image=nginx:1.25 --replicas=3
-
-# NOTE: labeling the Deployment object does NOT change pod labels or Service endpoints.
-# Add the version label to the pod template instead.
-kubectl patch deploy app-blue -p '{"spec":{"template":{"metadata":{"labels":{"version":"blue"}}}}}'
-
-# Create service
-kubectl expose deploy app-blue --name=myapp --port=80 --selector=version=blue
-
-# Deploy green
-kubectl create deploy app-green --image=nginx:1.26 --replicas=3
-kubectl patch deploy app-green -p '{"spec":{"template":{"metadata":{"labels":{"version":"green"}}}}}'
-
-# Switch to green
-kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
-```
-
-The command sequence is intentionally compact because CKAD tasks often reward label fluency. A common trap is labeling the Deployment object but not the pod template; the Service selects pods, not the Deployment object itself. The example patches `spec.template.metadata.labels` so newly created pods receive the label the Service needs.
-
-There is one more subtlety in imperative blue/green drills: changing the pod template label triggers a new ReplicaSet because the pod template changed. That is usually fine in a lab, but in production you would prefer to define the labels correctly in the YAML before creating the Deployment. When time is short, remember the exam goal is observable correctness: the Service selector and the pod labels must match, and the matching pods must be Ready.
+A common trap in imperative versions of this task is `kubectl label deploy app-blue version=blue`. It labels the Deployment object, not its Pods. The label belongs in `spec.template.metadata.labels`, and adding it there to a running Deployment starts a rollout. Task 6 practises that.
 
 ---
 
 ## Canary Deployment: Approximate Native Traffic Splitting
 
-A Kubernetes-native canary usually uses two Deployments and one Service. The stable Deployment and canary Deployment share one label that the Service selects, while each Deployment also keeps its own track label for management. Because the Service sends traffic to ready endpoints, the ratio is approximately related to ready pod count: nine stable pods and one canary pod is roughly a 90/10 split, assuming similar readiness and no additional routing layer.
+A Kubernetes-native canary usually uses two Deployments and one Service. The stable Deployment and canary Deployment share one label that the Service selects, while each Deployment also keeps its own track label for management. The usual proxy modes pick a backend for each new connection, so the canary's share follows its share of the ready Pods: one of ten is about 10%, one of six about 17%.
 
-This approximation is useful, but you must teach yourself its limits. Kubernetes Services do not provide request-aware weighted routing by themselves, and client connection reuse can make short tests look uneven. Native canary is still valuable for the exam and for simple workloads because it uses only Deployments, Services, labels, scaling, and observation. When teams need exact percentages, header-based routing, or automated promotion analysis, they usually add an ingress controller, service mesh, or progressive delivery controller outside the CKAD scope.
+That share holds only on average and only roughly. It counts connections, not requests or users: a client that reuses one connection stays on one Pod, and session affinity pins clients as well. Exact percentages or header-based routing need something beyond a Deployment and a Service, such as a [Gateway API HTTPRoute with weights](https://v1-37.docs.kubernetes.io/docs/tutorials/stateless-application/canary-deployment/#splitting-traffic-using-httproute-optional) and a controller that implements it.
 
-A canary also needs a promotion rule. "Run it for a while" is not a rule; it is a hope. Even in a simple lab, decide what signal would make you continue, pause, or roll back. That signal might be pod readiness, absence of restarts, stable latency from a smoke test, or application metrics in a real environment. Kubernetes gives you the mechanical split, but you still own the decision about whether the new version is healthy enough to receive more traffic.
+A canary also needs a promotion rule. "Run it for a while" is not a rule; it is a hope. Decide beforehand what signal makes you continue, pause, or roll back: readiness, absence of restarts, latency, or application metrics. Kubernetes gives you the split; the decision stays with you.
 
-The split between stable and canary Deployments gives you separate controls. You can scale canary up without changing the stable image, scale canary down without touching stable, and inspect canary logs independently through its track label. That separation is often clearer than trying to use one Deployment for partial exposure, because one Deployment normally converges toward one pod template. Two Deployments make the two tracks visible.
+This walkthrough is again one sequence in the cluster from [Setup](#setup). It uses its own label, `app: shop`, so that no Pod of another walkthrough joins the Service.
 
-### Stable Deployment (90% traffic)
+### Stable Deployment (Nine Replicas)
 
-```yaml
+```bash
+cat > "$lab_dir/app-stable.yaml" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: app-stable
 spec:
-  replicas: 9  # 90% of traffic
+  replicas: 9
   selector:
     matchLabels:
-      app: myapp
+      app: shop
       track: stable
   template:
     metadata:
       labels:
-        app: myapp
+        app: shop
         track: stable
     spec:
       containers:
       - name: app
         image: nginx:1.25
+EOF
+kubectl create -f "$lab_dir/app-stable.yaml"
+kubectl rollout status deploy/app-stable --timeout=180s
 ```
 
-### Canary Deployment (10% traffic)
+### Canary Deployment (One Replica)
 
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: app-canary
-spec:
-  replicas: 1  # 10% of traffic
-  selector:
-    matchLabels:
-      app: myapp
-      track: canary
-  template:
-    metadata:
-      labels:
-        app: myapp
-        track: canary
-    spec:
-      containers:
-      - name: app
-        image: nginx:1.26
+```bash
+sed 's/stable/canary/g; s/replicas: 9/replicas: 1/; s/1\.25/1.26/' "$lab_dir/app-stable.yaml" > "$lab_dir/app-canary.yaml"
+kubectl create -f "$lab_dir/app-canary.yaml"
+kubectl rollout status deploy/app-canary --timeout=180s
 ```
 
-Stop and think: in the canary setup below, the Service selector uses `app: myapp`, which matches both the stable and canary pods. How does Kubernetes distribute traffic between them, and what would happen if the canary pod is not Ready? The useful answer is that only ready endpoints receive traffic, so a one-pod canary that fails readiness effectively receives no Service traffic even though its Deployment exists.
+Stop and think: the Service below selects only `app: shop`. How many of 100 new connections do you expect on the canary? What would change if the canary Pod were not Ready?
 
 ### Service (Routes to Both)
 
-```yaml
+```bash
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
-  name: myapp
+  name: shop
 spec:
   selector:
-    app: myapp  # Matches both stable and canary
+    app: shop  # Matches both stable and canary
   ports:
   - port: 80
+EOF
+kubectl get pods -l app=shop -L track
+kubectl exec client -- sh /tools/tally shop 100
 ```
 
-With nine stable pods and one canary pod, you should think in approximate proportions rather than exact request accounting. If the canary is healthy and all pods are ready, the endpoint set contains ten addresses, one of which belongs to the canary. If the canary has a slow startup and lacks a readiness probe, the Service may route traffic too early; if it has a correct readiness probe, the Service waits until Kubernetes marks the endpoint ready.
+<details>
+<summary>Check your prediction</summary>
+
+About ten, and rarely exactly ten. Repeat the last command and the number changes. A canary Pod that is not Ready gets no normal Service traffic, although its Deployment exists and still asks for one replica.
+</details>
+
+### Abort, Then Promote
+
+First stop the canary, as you would after a bad signal. Until you update stable, this returns all new connections to the old version. It does not undo what requests on the canary already changed.
 
 ```bash
-# Start: 9 stable, 1 canary (10%)
-kubectl scale deploy app-canary --replicas=1
-kubectl scale deploy app-stable --replicas=9
-
-# Increase canary to 25%
-kubectl scale deploy app-canary --replicas=3
-kubectl scale deploy app-stable --replicas=9
-
-# Increase canary to 50%
-kubectl scale deploy app-canary --replicas=5
-kubectl scale deploy app-stable --replicas=5
-
-# Full rollout (update stable to new version)
-kubectl set image deploy/app-stable app=nginx:1.26
-kubectl rollout status deploy/app-stable
-
-# Cleanup: remove canary
-kubectl delete deploy app-canary
+kubectl scale deploy app-canary --replicas=0
+kubectl exec client -- sh /tools/tally shop 20 1.25
 ```
 
-There is a subtle arithmetic issue in the progression above: three canary replicas and nine stable replicas is 25% canary because the total is 12 endpoints, not because the canary count alone is 25% of the original stable count. On the exam, write down the total endpoint count when asked to reason about a percentage. That habit prevents the common mistake of scaling canary up while forgetting that stable remained unchanged.
+Now assume the next attempt looks healthy. Each stage waits for Ready Pods before the other track shrinks. Work out the canary's share of each stage before you run it.
 
-Rollback in this native pattern is simple because the canary is isolated as its own Deployment. You can scale the canary to zero, delete it, or change the Service selector so it no longer includes canary pods. That does not undo side effects created by requests that already reached the canary, but it stops new Service traffic from reaching the new version. As with blue/green, traffic control is fast while data rollback remains a separate engineering concern.
+```bash
+# Stage 1
+kubectl scale deploy app-canary --replicas=3
+kubectl rollout status deploy/app-canary --timeout=180s
+kubectl exec client -- sh /tools/tally shop 100
+# Stage 2
+kubectl scale deploy app-canary --replicas=5
+kubectl rollout status deploy/app-canary --timeout=180s
+kubectl scale deploy app-stable --replicas=5
+kubectl wait deploy/app-stable --for=jsonpath='{.status.replicas}'=5 --timeout=60s
+kubectl get pods -l app=shop -L track
+kubectl exec client -- sh /tools/tally shop 100
+# Promote: bring stable back to nine replicas, then update it
+kubectl scale deploy app-stable --replicas=9
+kubectl rollout status deploy/app-stable --timeout=180s
+kubectl set image deploy/app-stable app=nginx:1.26
+kubectl rollout status deploy/app-stable --timeout=180s
+kubectl delete deploy app-canary
+kubectl exec client -- sh /tools/tally shop 20 1.26
+kubectl delete svc/shop deploy/app-stable
+```
 
-Canary ratios can drift when other controllers change replica counts. A HorizontalPodAutoscaler on stable, a manual scale on canary, or unavailable pods in either track changes the ready endpoint pool that the Service sees. That is why a canary rollout should include observation after each scaling step rather than only the intended math. In a basic lab, `kubectl get endpoints` and pod readiness are enough; in production, metrics confirm whether the canary actually received the expected shape of traffic.
+Stage 1 is 3 of 12 Pods, or 25%, because the nine stable Pods still count. Stage 2 is 5 of 10. Always divide by the total number of ready Pods. After stable runs the new image, deleting the canary is no longer a way back; you would need `kubectl rollout undo deploy/app-stable`.
+
+Canary ratios can drift when other controllers change replica counts. A HorizontalPodAutoscaler on stable or unavailable pods in either track changes the pool of ready endpoints. So observe after each scaling step instead of trusting the intended math. Replica counts show the possible split; only measured requests or metrics show the real one.
 
 ---
 
@@ -530,16 +496,22 @@ spec:
 
 `minReadySeconds` adds another safety buffer after readiness first succeeds. It tells the Deployment controller that a pod must remain ready for a minimum duration before being counted as available. This helps catch applications that briefly pass readiness and then crash because a late dependency fails or a startup background task exits.
 
-Do not confuse readiness with liveness. Readiness answers "should this pod receive traffic right now?" while liveness answers "should Kubernetes restart this container?" A failing readiness probe removes the pod from Service endpoints without necessarily restarting it, which is exactly what you want during warm-up or temporary dependency loss. A failing liveness probe restarts the container, so making it too aggressive can turn a slow startup into a crash loop.
+Do not confuse readiness with liveness. Readiness answers "should this pod receive traffic right now?" while liveness answers "should Kubernetes restart this container?" A failing readiness probe marks the pod's endpoint as not ready, so the Service stops sending it normal traffic, but does not restart it, which is exactly what you want during warm-up or temporary dependency loss. A failing liveness probe restarts the container, so making it too aggressive can turn a slow startup into a crash loop.
 
 ```yaml
 spec:
   minReadySeconds: 10  # Pod must be ready 10s before considered available
 ```
 
-Pause and predict: you deploy a new version using a rolling update, but you forgot to add a readiness probe. The new version takes 30 seconds to start accepting requests, while Kubernetes considers the pod ready immediately. During those 30 seconds, Service traffic can land on a pod that is alive from Kubernetes' perspective but not ready from the user's perspective, so the rollout may look green while requests fail.
+Pause and predict: you deploy a new version using a rolling update, but you forgot to add a readiness probe. The new version takes 30 seconds to start accepting requests. What does `kubectl rollout status` report, and what do users see?
 
-Here is a zero-downtime rolling update configuration that combines conservative rollout limits with a simple readiness probe. It preserves the original exam scenario and adds the operational reason behind the key line: `maxUnavailable: 0` keeps desired capacity available, while readiness prevents premature endpoint inclusion. In a resource-constrained cluster, you still need enough spare room for the surge pod.
+<details>
+<summary>Check your reasoning</summary>
+
+Kubernetes considers each pod ready as soon as its container runs, so the rollout can succeed within seconds. New connections then reach pods that do not listen yet, and requests fail. Task 5 measures this.
+</details>
+
+Here is a rolling update configuration that combines conservative rollout limits with a simple readiness probe. `maxUnavailable: 0` keeps the desired number of replicas available, and the probe keeps normal Service traffic away from a pod that is not ready. You still need room for the surge pod. The combination does not guarantee every request: an old pod can stop while some nodes still route to it. See [Termination of Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow).
 
 ```yaml
 apiVersion: apps/v1
@@ -552,7 +524,7 @@ spec:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
-      maxUnavailable: 0  # Key: never reduce below desired
+      maxUnavailable: 0  # Available replicas stay at the desired count
   selector:
     matchLabels:
       app: webapp
@@ -564,7 +536,7 @@ spec:
       containers:
       - name: nginx
         image: nginx:1.25
-        readinessProbe:  # Important for zero-downtime
+        readinessProbe:  # No normal Service traffic before this succeeds
           httpGet:
             path: /
             port: 80
@@ -572,9 +544,9 @@ spec:
           periodSeconds: 3
 ```
 
-When evaluating rollout health, use multiple views instead of trusting a single command. `kubectl rollout status` tells you whether the Deployment controller believes the rollout completed. `kubectl get pods` shows whether pods are Pending, Running, Ready, or restarting. `kubectl get endpoints` or `kubectl get endpointslice` confirms what the Service can actually send traffic to. Those three observations map to controller state, workload state, and traffic state.
+When evaluating rollout health, use multiple views instead of trusting a single command. `kubectl rollout status` tells you whether the Deployment controller believes the rollout completed. `kubectl get pods` shows whether pods are Pending, Running, Ready, or restarting. `kubectl get endpointslices -l kubernetes.io/service-name=NAME` shows which addresses the Service has; the table lists at most three and does not show readiness, so add `-o yaml` for the full state. None of the three proves that the application answers. For that, send a request.
 
-That three-view model is also useful under exam pressure. If rollout status is waiting but endpoints still point to old pods, the application may be healthy for users while the release is stalled. If rollout status succeeds but endpoints include pods that fail real requests, the probe is too weak. If pods are Ready but the Service has no endpoints, the selector is wrong. Each combination narrows the next command you should run.
+That three-view model is also useful under exam pressure. If rollout status is waiting but endpoints still point to old pods, the application may be healthy for users while the release is stalled. If rollout status succeeds but ready pods fail real requests, suspect the probe first, then the application. If pods are Ready but the Service has no endpoints, compare its selector with the pod labels first, then the namespace. Each combination narrows the next command you should run.
 
 Startup probes are another useful distinction when an application has a long initialization path. A startup probe can give the container more time to become alive before liveness checks start enforcing restarts, while readiness still controls traffic admission. You may not need a startup probe for the simple `nginx` examples here, but knowing the separation keeps you from solving slow startup by weakening readiness. Readiness should protect traffic; startup should protect slow boot from premature restarts.
 
@@ -584,7 +556,7 @@ Startup probes are another useful distinction when an application has a long ini
 
 The patterns below are deliberately practical rather than philosophical. Each one ties a deployment strategy to a concrete mechanism you can inspect in Kubernetes. If you can explain the mechanism, you can usually solve the exam variant even when object names and labels differ from the examples.
 
-Use the pattern table as a set of if-then rules rather than as a checklist. A workload with backward-compatible changes and solid probes naturally fits the rolling update row. A workload with a risky new recommendation model but compatible state naturally fits the canary row. A workload with a hard rollback-time requirement naturally fits the blue/green row. The value is in matching the condition to the mechanism, not memorizing the labels.
+Use the pattern table as a set of if-then rules rather than as a checklist. A workload with backward-compatible changes and solid probes naturally fits the rolling update row. A workload with a risky new recommendation model but compatible state naturally fits the canary row. A workload that needs a fast way back naturally fits the blue/green row. The value is in matching the condition to the mechanism, not memorizing the labels.
 
 | Pattern | When to Use | Why It Works | Scaling Consideration |
 |---------|-------------|--------------|-----------------------|
@@ -600,15 +572,13 @@ Use the pattern table as a set of if-then rules rather than as a checklist. A wo
 | Setting `maxUnavailable: 0` without spare capacity | Surge pods can remain Pending, preventing old pods from being removed | Confirm node capacity or allow a small unavailability budget |
 | Skipping readiness probes | Rollouts can complete while users hit pods that are still initializing | Add probes that represent real serving readiness, not only process existence |
 
-The anti-pattern table is also a troubleshooting map. If traffic does not switch, inspect selectors and endpoints. If a rollout stalls, inspect Pending pods and rollout limits. If users see errors while Kubernetes says the rollout succeeded, inspect readiness and application health. These are different failure modes, so they need different first commands.
-
 A useful senior habit is to state the failure domain before choosing the rollback. For a bad container image, rolling back the image or moving the selector may be enough. For a bad Service selector, changing the image will not help because the request path is broken before it reaches a container. For a bad schema migration, neither rollout undo nor a selector patch may restore the old data shape. Kubernetes strategies control traffic and pods; they do not automatically reverse every external side effect.
 
 ---
 
 ## Decision Framework
 
-Choose the strategy by naming the constraint first. Do not start with the tool you like; start with the thing that must not happen. If mixed versions must not coexist, use Recreate or a carefully staged external migration plan. If downtime must be avoided and versions are compatible, use rolling update. If rollback must be nearly instant and spare capacity exists, use blue/green. If the new behavior is risky under real traffic and you can accept gradual promotion, use canary.
+Choose the strategy by naming the constraint first. Do not start with the tool you like; start with the thing that must not happen. If mixed versions must not coexist, use Recreate or a carefully staged external migration plan. If downtime must be avoided and versions are compatible, use rolling update. If new connections must return to the old version quickly and spare capacity exists, use blue/green. If the new behavior is risky under real traffic and you can accept gradual promotion, use canary.
 
 The second decision is whether the strategy can be implemented with the primitives available in the task. CKAD-style prompts usually limit you to Deployments, Services, probes, labels, and `kubectl` commands. That means native canary is pod-ratio based, blue/green is selector based, and rolling update is Deployment-controller based. If you find yourself needing exact weights, traffic headers, or automated metric analysis, you have moved beyond the native primitives the exam is likely asking for.
 
@@ -616,7 +586,7 @@ The second decision is whether the strategy can be implemented with the primitiv
 flowchart TD
     A[New version ready] --> B{Can old and new versions run together?}
     B -- No --> C[Use Recreate or redesign migration]
-    B -- Yes --> D{Need instant traffic rollback?}
+    B -- Yes --> D{Need a fast way back for traffic?}
     D -- Yes --> E[Use Blue/Green with Service selector switch]
     D -- No --> F{Need real-user limited exposure first?}
     F -- Yes --> G[Use Canary with shared Service label]
@@ -630,10 +600,16 @@ flowchart TD
 |-------------|--------|----------------------|------------------|
 | Lowest operational complexity | Rolling update | Readiness probe, compatible schema, sufficient surge capacity | `kubectl rollout undo` or set the old image |
 | No mixed versions | Recreate | Maintenance window, backup, migration order | Reapply old image after interruption |
-| Instant traffic reversal | Blue/green | Green readiness, direct smoke test, selector labels | Patch Service selector back to blue |
-| Limit user exposure | Canary | Shared Service label, replica math, metrics to observe | Scale canary to zero or remove it from Service selection |
+| Fast traffic reversal | Blue/green | Green readiness, direct smoke test, selector labels | Patch Service selector back to blue |
+| Limit connections to the new version | Canary | Shared Service label, replica math, metrics to observe | Scale canary to zero or remove it from Service selection |
 
-Which approach would you choose here and why: a stateless frontend has six replicas, a good readiness endpoint, and a new CSS-only image; the team wants no downtime but has limited node headroom. Rolling update is usually enough, but you should choose rollout parameters that match capacity, perhaps `maxSurge: 1` and `maxUnavailable: 1` if the cluster cannot schedule an extra full batch. If the task says no downtime absolutely, the missing requirement is spare capacity; Kubernetes cannot create capacity by configuration alone.
+Which approach would you choose here and why: a stateless frontend has six replicas, a good readiness endpoint, and a new CSS-only image; the team wants no downtime but has limited node headroom?
+
+<details>
+<summary>Check your reasoning</summary>
+
+Rolling update, with limits that match the capacity. If one extra Pod fits, use `maxSurge: 1` and `maxUnavailable: 0`. If none fits, `maxUnavailable` must be at least 1, and five replicas must be able to carry the load. Kubernetes cannot create capacity by configuration, and no setting guarantees that every request succeeds.
+</details>
 
 ---
 
@@ -655,11 +631,11 @@ Which approach would you choose here and why: a stateless frontend has six repli
 |---------|----------------|---------------|
 | No readiness probe | The container process starts before the application can serve real requests, so Kubernetes may add the pod to endpoints too early | Add a readiness probe that checks the actual serving path or dependency gate |
 | `maxUnavailable: 100%` on a user-facing Deployment | It looks like a fast rollout setting, but it allows all desired pods to be unavailable during replacement | Keep `maxUnavailable` small, and use `maxSurge` for speed when capacity exists |
-| Wrong Service selector for blue/green | The selector is patched to a label that exists on the Deployment object but not on pods | Put release labels in `spec.template.metadata.labels` and verify with `kubectl get endpoints` |
+| Wrong Service selector for blue/green | The selector is patched to a label that exists on the Deployment object but not on pods | Put release labels in `spec.template.metadata.labels` and verify with `kubectl get endpointslices` |
 | Not testing green before the selector switch | Blue keeps production healthy, so the untested green environment can hide until every user is routed there | Test green directly with a temporary Service, port-forward, or in-cluster smoke test |
 | Forgetting to scale down or delete the old environment | Blue/green keeps both versions alive, so the old Deployment continues consuming resources after success | Keep blue until rollback risk is acceptable, then delete or scale it down intentionally |
-| Assuming canary is exact percentage routing | Native Services select endpoints and do not apply weighted request rules | Use pod ratios for approximate canaries, or add an ingress, mesh, or rollout controller for exact weights |
-| Ignoring Pending surge pods | A rollout with `maxUnavailable: 0` may wait forever when the cluster cannot schedule new pods | Inspect pod events, add capacity, reduce surge, or allow a small unavailable budget |
+| Assuming canary is exact percentage routing | Native Services select endpoints and do not apply weighted request rules | Use pod ratios for approximate canaries, or a routing layer that supports weights and has them configured |
+| Ignoring Pending surge pods | A rollout with `maxUnavailable: 0` may wait forever when the cluster cannot schedule new pods | Inspect pod events, add capacity, or allow a small unavailable budget |
 
 ---
 
@@ -682,26 +658,26 @@ Patch the Service selector back to `version: blue` if blue still represents the 
 <details>
 <summary>Your team wants roughly 10% of real traffic to reach <code>myapp:2.0</code> while 90% remains on <code>myapp:1.0</code>, using only Deployments and a Service. How would you implement it, and what limitation would you explain?</summary>
 
-Create a stable Deployment with nine replicas running `myapp:1.0` and a canary Deployment with one replica running `myapp:2.0`. Give both pod templates a shared label such as `app: myapp`, and configure the Service selector to match that shared label. Keep separate labels such as `track: stable` and `track: canary` so you can scale and inspect each Deployment independently. The limitation is that Kubernetes Services provide approximate endpoint balancing, not exact weighted routing by percentage.
+Create a stable Deployment with nine replicas running `myapp:1.0` and a canary Deployment with one replica running `myapp:2.0`. Give both pod templates a shared label such as `app: myapp`, and configure the Service selector to match that shared label. Give each Deployment its own label, such as `track: stable` or `track: canary`, in both its selector and its pod template, so the two never claim each other's pods. The Service selects only the shared label. The limitation is that Kubernetes Services provide approximate endpoint balancing, not exact weighted routing by percentage.
 
 </details>
 
 <details>
 <summary>A Deployment has <code>replicas: 6</code>, <code>maxSurge: 50%</code>, and <code>maxUnavailable: 0</code>. Three new pods are Pending because the cluster lacks resources, while six old pods still run. Why is the rollout stuck?</summary>
 
-The rollout is stuck because the controller has reached the surge allowance and cannot remove old pods without violating `maxUnavailable: 0`. With six desired replicas, `maxSurge: 50%` permits three extra pods, giving nine total pods during the attempted rollout. Because the three new pods are Pending, none of them become available, so the controller has no permission to reduce the old set. The fix is to add capacity, reduce the surge requirement, or allow a small unavailability budget if the service can tolerate it.
+The rollout is stuck because the controller has reached the surge allowance and cannot remove old pods without violating `maxUnavailable: 0`. With six desired replicas, `maxSurge: 50%` permits three extra pods, giving nine total pods during the attempted rollout. Because the three new pods are Pending, none of them become available, so the controller has no permission to reduce the old set. The fix is to add capacity, or to allow a small unavailability budget if the service can tolerate it. A smaller surge does not help while no new pod fits.
 
 </details>
 
 <details>
 <summary>You update a rolling Deployment and <code>kubectl rollout status</code> eventually succeeds, but users saw failures for the first 30 seconds of each new pod. Which missing mechanism best explains the failure?</summary>
 
-A missing or ineffective readiness probe best explains the symptom. Kubernetes may mark a running container as ready before the application is actually able to serve requests, especially when the process starts quickly but performs initialization afterward. A correct readiness probe keeps the pod out of Service endpoints until the application reports real serving readiness. `minReadySeconds` can add another buffer after the first successful readiness state, which helps catch early crashes.
+A missing or ineffective readiness probe best explains the symptom. Kubernetes may mark a running container as ready before the application is actually able to serve requests, especially when the process starts quickly but performs initialization afterward. A correct readiness probe keeps normal Service traffic away from the pod until the application reports real serving readiness. `minReadySeconds` can add another buffer after the first successful readiness state, which helps catch early crashes.
 
 </details>
 
 <details>
-<summary>In a blue/green setup, <code>kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'</code> succeeds, but <code>kubectl get endpoints myapp</code> shows no addresses. What should you inspect first?</summary>
+<summary>In a blue/green setup, <code>kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'</code> succeeds, but <code>kubectl get endpointslices -l kubernetes.io/service-name=myapp</code> shows no addresses. What should you inspect first?</summary>
 
 Inspect the labels on the green pods, not only the labels on the Deployment object. Services select pods through pod labels, and a label placed only on the Deployment metadata does not automatically become a pod template label. Check `spec.template.metadata.labels` on the green Deployment and compare it with the Service selector. Once the labels match and pods are Ready, the endpoint list should populate without recreating the Service.
 
@@ -710,7 +686,7 @@ Inspect the labels on the green pods, not only the labels on the Deployment obje
 <details>
 <summary>You need to choose between rolling update and blue/green for a stateless API with strict rollback requirements and enough spare cluster capacity. Which strategy fits better, and what tradeoff are you accepting?</summary>
 
-Blue/green fits better when strict rollback speed is the dominant requirement and spare capacity is available. Rolling update can be safe, but rollback usually proceeds through another rollout or undo operation, which is slower than patching a Service selector back to the old environment. The tradeoff is temporary resource cost because both blue and green environments run at the same time. You should still test green before switching, because blue/green moves all production traffic once the selector changes.
+Blue/green fits better when strict rollback speed is the dominant requirement and spare capacity is available. Rolling update can be safe, but rollback usually proceeds through another rollout or undo operation, which has to start pods again. A selector patch only has to reach the nodes, although existing connections can stay on green for longer. The tradeoff is temporary resource cost because both blue and green environments run at the same time. You should still test green before switching, because blue/green moves all production traffic once the selector changes.
 
 </details>
 
@@ -718,80 +694,163 @@ Blue/green fits better when strict rollback speed is the dominant requirement an
 
 ## Hands-On Exercise
 
-Exercise scenario: you will implement rolling update, blue/green, canary, recreate, and readiness-aware rollout checks using a Kubernetes 1.35+ cluster. The commands use `nginx` images so the focus stays on Deployment and Service mechanics instead of application code. Work in a disposable namespace if your lab environment supports it, and clean up each part before moving to the next if resources are tight.
+Exercise scenario: you practise all four strategies on a private Kubernetes {{exam-version ckad}} cluster and measure what clients see. The images are `nginx`, because the `Server` header of each answer names the version that served it. You need Bash, Docker, kind v0.33.0, a compatible kubectl, and access to Docker Hub. The hosted lab has its own instructions. For each task, write down your prediction and your commands before you open the solution. Run everything in order in one shell.
 
-Before starting, decide how you will observe each task. For rolling update, observe pod counts and rollout status. For blue/green, observe Service endpoints before and after selector patches. For canary, observe endpoint membership as replica counts change. For readiness, observe whether pods become endpoints only after they can serve. This turns the exercise from command repetition into a controlled inspection of Kubernetes behavior.
+### Setup
+
+The first block creates the cluster and a namespace. It exports a private `KUBECONFIG`, so `kubectl` in this shell reaches only this cluster.
+
+```bash
+start_lab() {
+  [[ -z ${lab_dir:-}${KUBECONFIG:-} ]] || { echo "Refused: this shell already has a lab or a KUBECONFIG. Run cleanup_lab or use a fresh shell." >&2; return 1; }
+  lab_daemon=$(docker info --format '{{.ID}}') && [[ -n $lab_daemon ]] || { echo "Refused: Docker does not answer. Nothing was created." >&2; return 1; }
+  lab_dir=$(mktemp -d /tmp/ckad-strategies.XXXXXXXX) || { lab_dir=; echo "Refused: cannot create a directory in /tmp." >&2; return 1; }
+  lab_name=strategies-$(printf %s "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')
+  if KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq "$lab_name"; then
+    rmdir "$lab_dir"; lab_dir=
+    echo "Refused: a cluster $lab_name exists already. Run start_lab again for a new name." >&2; return 1
+  fi
+  export KUBECONFIG=$lab_dir/config
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$lab_name" --wait 180s \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    kubectl create namespace strategies &&
+    kubectl config set-context --current --namespace=strategies &&
+    kubectl version || { echo "Setup failed. Run cleanup_lab, then start_lab again." >&2; return 1; }
+}
+cleanup_lab() {
+  [[ -n ${lab_dir:-} ]] || { echo "Nothing to clean up."; return 0; }
+  local cluster=strategies-$(printf %s "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')
+  [[ $lab_dir =~ ^/tmp/ckad-strategies\.[[:alnum:]]{8}$ && $lab_name == "$cluster" ]] || { echo "Refused: lab_dir or lab_name was changed. Nothing removed." >&2; return 1; }
+  [[ $(docker info --format '{{.ID}}') == "$lab_daemon" ]] || { echo "Refused: Docker does not answer, or it is not the daemon that Setup used. Nothing removed." >&2; return 1; }
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$lab_dir/config" || { echo "Cluster $lab_name was not deleted. Run cleanup_lab again." >&2; return 1; }
+  rm -r -- "$lab_dir" || { echo "Cannot remove $lab_dir. Check it, then run cleanup_lab again." >&2; return 1; }
+  echo "Cleaned up $lab_name"
+  unset lab_dir lab_name lab_daemon KUBECONFIG
+}
+start_lab
+```
+
+If Setup fails, read the message, run `cleanup_lab`, and start again. The second block creates the `client` Pod with two scripts: `tally` counts the nginx versions that answer, and `load` counts failed requests during an update. After a change, the nodes need a second or two to learn the new endpoints, so `tally` starts over while a connection fails. On the exam you would run plain `curl` in a Pod.
+
+```bash
+kubectl create -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tools
+data:
+  tally: |
+    # tally SERVICE N [VERSION]: repeat while a connection fails or another version answers, at most 60 times
+    for try in $(seq 60); do
+      seen=$(for i in $(seq "$2"); do curl -so /dev/null -m 2 -w '%header{server}\n' "http://$1"; sleep 0.1; done |
+        sed -E 's/^$/failed/; s/^(nginx.[0-9]+[.][0-9]+).*/\1/' | sort | uniq -c | awk '{ printf " %s %s", $1, $2 }')
+      case "$seen" in *failed*) continue ;; esac
+      if [ -z "$3" ] || [ "$seen" = " $2 nginx/$3" ]; then echo "$1:$seen" | tee -a /tmp/results; exit 0; fi
+    done
+    echo "$1: gave up, last answers:$seen"; exit 1
+  load: |
+    # load start SERVICE: keep sending requests; load stop NOTE: count the results
+    count() { sort | uniq -c | awk '{ printf " %s %s", $1, $2 }'; }
+    if [ "$1" = start ]; then
+      echo $$ > /tmp/run
+      while [ "$(cat /tmp/run)" = $$ ]; do
+        curl -sfo /dev/null -m 2 "http://$2" && echo ok || echo failed
+        sleep 0.1
+      done < /dev/null > /tmp/answers.$$ 2> /dev/null &
+      until [ "$(wc -l < /tmp/answers.$$)" -ge 10 ]; do sleep 1; done
+      echo "Before the update:$(count < /tmp/answers.$$)" | tee -a /tmp/results
+    else
+      run=$(cat /tmp/run) && rm /tmp/run || exit 1
+      echo "$2:$(count < /tmp/answers.$run)" | tee -a /tmp/results
+    fi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+spec:
+  containers:
+  - name: client
+    image: nginx:1.26
+    volumeMounts: [{name: tools, mountPath: /tools}]
+  volumes: [{name: tools, configMap: {name: tools}}]
+EOF
+kubectl wait pod/client --for=condition=Ready --timeout=180s
+```
 
 ### Task 1: Rolling Update with Conservative Parameters
 
-Create a Deployment that allows one surge pod and zero unavailable pods, then update the image and observe the rollout. The important observation is controller-budget language: with four desired replicas and `maxSurge: 1`, the Deployment budget allows at most five scheduled pods for the active rollout, but terminating pods from the old ReplicaSet may briefly inflate the `kubectl get pods` count. If the fifth active pod cannot schedule, the old four pods should remain because the controller is not allowed to make any desired pod unavailable.
+Create a Deployment `rolling-demo` with four `nginx:1.25` replicas, `maxSurge: 1`, `maxUnavailable: 0`, and `minReadySeconds: 5`, which slows the exchange enough to watch it. Update it to `nginx:1.26` and list its ReplicaSets while the update runs. Predict first: how many replicas do both ReplicaSets request together at most?
+
+<details>
+<summary>Solution for the update</summary>
 
 ```bash
-# Create deployment with custom rolling update
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: rolling-demo
 spec:
   replicas: 4
+  minReadySeconds: 5
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
   selector:
-    matchLabels:
-      app: rolling
+    matchLabels: {app: rolling}
   template:
     metadata:
-      labels:
-        app: rolling
+      labels: {app: rolling}
     spec:
       containers:
       - name: nginx
         image: nginx:1.25
 EOF
-
-# Update and watch (should see 5 pods max)
+kubectl rollout status deploy/rolling-demo --timeout=180s
 kubectl set image deploy/rolling-demo nginx=nginx:1.26
-kubectl rollout status deploy/rolling-demo
-
-# Cleanup
+kubectl wait deploy/rolling-demo --for=jsonpath='{.status.updatedReplicas}'=1 --timeout=60s
+kubectl get rs -l app=rolling -o custom-columns=IMAGE:.spec.template.spec.containers[0].image,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas
+kubectl rollout status deploy/rolling-demo --timeout=180s
 kubectl delete deploy rolling-demo
 ```
 
-<details>
-<summary>Solution notes for Task 1</summary>
-
-The Deployment should complete if the cluster can schedule the surge pod. If it stalls, run `kubectl get pods -l app=rolling` and inspect whether new pods are Pending or failing readiness. A Pending surge pod with `maxUnavailable: 0` means the controller cannot delete an old pod to free room.
-
+The list shows four replicas for the old image and one for the new one: five is the budget. Until the new Pod has been ready for five seconds, it is not available, so no old Pod may go.
 </details>
 
-If you prefer an imperative speed drill after the YAML version, create a Deployment and patch the strategy directly. This preserves the same rollout idea while practicing the kind of patch command that often appears in timed exercises. Verify the patched strategy before updating the image, because a syntactically valid patch can still express the wrong rollout budget.
+Now try the same budget without room for a new Pod. Create `drill1` imperatively with four `nginx:1.25` replicas, patch in the same surge and unavailability values, and check the stored strategy. Then request 1000 CPUs per Pod with `kubectl set resources`. Predict how many Pods keep running, and whether a smaller surge would help.
+
+<details>
+<summary>Solution for the full cluster</summary>
 
 ```bash
-# Create with specific rolling update settings
 kubectl create deploy drill1 --image=nginx:1.25 --replicas=4
-
-# Patch strategy
 kubectl patch deploy drill1 -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
-
-# Update and observe
-kubectl set image deploy/drill1 nginx=nginx:1.26
-kubectl rollout status deploy/drill1
-
-# Cleanup
+kubectl get deploy drill1 -o jsonpath='{.spec.strategy}{"\n"}'
+kubectl rollout status deploy/drill1 --timeout=180s
+kubectl set resources deploy/drill1 --requests=cpu=1000
+kubectl rollout status deploy/drill1 --timeout=15s || echo "Not finished after 15 seconds"
+kubectl get deploy drill1
+kubectl get events --field-selector=reason=FailedScheduling
+kubectl rollout undo deploy/drill1
+kubectl rollout status deploy/drill1 --timeout=180s
 kubectl delete deploy drill1
 ```
 
+`READY 4/4` and `UP-TO-DATE 1`: the four old Pods stay, and the new Pod is Pending with `Insufficient cpu`. A smaller surge does not help, since the update needs room for at least one more Pod while none may be unavailable. Here the request is the fault, so you undo it.
+</details>
+
 ### Task 2: Blue/Green Deployment and Rollback
 
-Build blue and green Deployments with different `version` labels, point a Service at blue, switch to green, and then switch back. This task is about selector control, so verify endpoints after each patch instead of assuming the Service moved. The Deployment names are human-friendly, but the Service does not care about those names; only the labels on Ready pods decide where traffic can flow.
+Create Deployments `blue` (`nginx:1.25`) and `green` (`nginx:1.26`) with three replicas each and the labels `app: demo` and `version: blue` or `version: green`. Point a Service `demo-svc` at blue. Move new connections to green, check the backends and the answers, then return to blue as if green had failed. At the end, remove the Deployment that no longer serves, and show that the Service still answers.
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-# Blue deployment
-cat << 'EOF' | kubectl apply -f -
+cat > "$lab_dir/blue.yaml" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -799,84 +858,45 @@ metadata:
 spec:
   replicas: 3
   selector:
-    matchLabels:
-      app: demo
-      version: blue
+    matchLabels: {app: demo, version: blue}
   template:
     metadata:
-      labels:
-        app: demo
-        version: blue
+      labels: {app: demo, version: blue}
     spec:
       containers:
       - name: nginx
         image: nginx:1.25
 EOF
-
-# Service pointing to blue
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: demo-svc
-spec:
-  selector:
-    app: demo
-    version: blue
-  ports:
-  - port: 80
-EOF
-
-# Green deployment
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: green
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: demo
-      version: green
-  template:
-    metadata:
-      labels:
-        app: demo
-        version: green
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.26
-EOF
-
-# Switch to green
+sed 's/blue/green/g; s/1\.25/1.26/' "$lab_dir/blue.yaml" > "$lab_dir/green.yaml"
+kubectl create -f "$lab_dir/blue.yaml" -f "$lab_dir/green.yaml"
+kubectl rollout status deploy/blue --timeout=180s
+kubectl rollout status deploy/green --timeout=180s
+kubectl expose deploy blue --name=demo-svc --port=80
+kubectl get svc demo-svc -o jsonpath='{.spec.selector}{"\n"}'
+kubectl exec client -- sh /tools/tally demo-svc 20 1.25
 kubectl patch svc demo-svc -p '{"spec":{"selector":{"version":"green"}}}'
-kubectl get endpoints demo-svc
-
-# Rollback to blue
+kubectl exec client -- sh /tools/tally demo-svc 20 1.26
+kubectl get endpointslices -l kubernetes.io/service-name=demo-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}'
 kubectl patch svc demo-svc -p '{"spec":{"selector":{"version":"blue"}}}'
-kubectl get endpoints demo-svc
-
-# Cleanup
-kubectl delete deploy blue green
-kubectl delete svc demo-svc
+kubectl exec client -- sh /tools/tally demo-svc 20 1.25
+# Green is idle now
+kubectl delete deploy green
+kubectl exec client -- sh /tools/tally demo-svc 20 1.25
+kubectl delete svc/demo-svc deploy/blue
 ```
 
-<details>
-<summary>Solution notes for Task 2</summary>
-
-After the first patch, the endpoint addresses should correspond to green pods once they are Ready. After the rollback patch, they should correspond to blue pods again. If the endpoint list is empty, compare the Service selector with pod labels and remember that Deployment metadata labels are not enough.
-
+The EndpointSlice listing names the green Pods behind the Service, and the last two counts confirm the return to blue. Right after a patch, a few answers can still come from the previous color, so `tally` repeats until they stop. If the EndpointSlices list no Pod, compare the Service selector with the labels of the Pods, not of the Deployment.
 </details>
 
 ### Task 3: Native Canary by Replica Ratio
 
-Create stable and canary Deployments that share a Service label, then scale the canary upward. The learning goal is not exact load balancing; it is understanding that the Service endpoint pool changes as ready pod counts change. Keep the `track` labels because they let you manage each Deployment independently even though the Service sees them as one application pool.
+Create Deployments `stable` (`nginx:1.25`, nine replicas) and `canary` (`nginx:1.26`, one replica). Both Pod templates share `app: canary-demo` and differ in a `track` label. Expose both through one Service `canary-svc` and count the answers to 100 connections. Move to three canary and seven stable replicas and count again. Then finish with ten canary replicas and no stable ones. Write down the share you expect before each count, and what must be true before you scale stable to zero.
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-# Stable deployment (9 replicas)
-cat << 'EOF' | kubectl apply -f -
+cat > "$lab_dir/stable.yaml" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -884,85 +904,48 @@ metadata:
 spec:
   replicas: 9
   selector:
-    matchLabels:
-      app: canary-demo
-      track: stable
+    matchLabels: {app: canary-demo, track: stable}
   template:
     metadata:
-      labels:
-        app: canary-demo
-        track: stable
+      labels: {app: canary-demo, track: stable}
     spec:
       containers:
       - name: nginx
         image: nginx:1.25
 EOF
-
-# Canary deployment (1 replica = ~10%)
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: canary
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: canary-demo
-      track: canary
-  template:
-    metadata:
-      labels:
-        app: canary-demo
-        track: canary
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.26
-EOF
-
-# Service routes to both
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: canary-svc
-spec:
-  selector:
-    app: canary-demo
-  ports:
-  - port: 80
-EOF
-
-# Gradually increase canary
+sed 's/stable/canary/g; s/replicas: 9/replicas: 1/; s/1\.25/1.26/' "$lab_dir/stable.yaml" > "$lab_dir/canary.yaml"
+kubectl create -f "$lab_dir/stable.yaml" -f "$lab_dir/canary.yaml"
+kubectl rollout status deploy/stable --timeout=180s
+kubectl rollout status deploy/canary --timeout=180s
+kubectl create service clusterip canary-svc --tcp=80
+kubectl set selector svc canary-svc app=canary-demo
+kubectl get pods -l app=canary-demo -L track
+kubectl exec client -- sh /tools/tally canary-svc 100
 kubectl scale deploy canary --replicas=3
+kubectl rollout status deploy/canary --timeout=180s
 kubectl scale deploy stable --replicas=7
-# approximately 30% after stable is scaled down
-kubectl get endpoints canary-svc
-
-# Full rollout
+kubectl wait deploy/stable --for=jsonpath='{.status.replicas}'=7 --timeout=60s
+kubectl exec client -- sh /tools/tally canary-svc 100
+# Ten canary replicas must be available before stable goes
 kubectl scale deploy canary --replicas=10
+kubectl rollout status deploy/canary --timeout=180s
 kubectl scale deploy stable --replicas=0
-
-# Cleanup
-kubectl delete deploy stable canary
-kubectl delete svc canary-svc
+kubectl exec client -- sh /tools/tally canary-svc 20 1.26
+kubectl delete svc/canary-svc deploy/stable deploy/canary
 ```
 
-<details>
-<summary>Solution notes for Task 3</summary>
-
-The Service should list endpoints from both Deployments while both have Ready pods. When you scale stable to zero and canary to ten, all ready endpoints should belong to the canary Deployment. If you need exact request percentages, this native pattern is not enough by itself.
-
+Expect roughly 10 and then roughly 30 answers from `nginx/1.26`, with visible spread between runs. The replica counts are exact; the traffic share is not.
 </details>
 
 ### Task 4: Recreate Strategy Drill
 
-Apply a Deployment with `strategy.type: Recreate`, update the image, and watch the old pods terminate before replacements become available. This is the safest simple strategy when mixed versions are forbidden, but it visibly trades away availability during the rollout. In a live environment, you would pair this with maintenance communication, backups, and a tested rollback image because Kubernetes will do exactly what you asked: remove the old serving set first.
+Create `drill2` with three `nginx:1.25` replicas and `strategy.type: Recreate`, and expose it as a Service on port 80. Predict in which order the two ReplicaSets are scaled, and what a client sees meanwhile. Start requests with `kubectl exec client -- sh /tools/load start drill2`, update to `nginx:1.26`, wait for the rollout, and count the answers with `kubectl exec client -- sh /tools/load stop Recreate`. Then find the order in the events of the Deployment.
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-# Create with recreate strategy
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -972,40 +955,36 @@ spec:
   strategy:
     type: Recreate
   selector:
-    matchLabels:
-      app: drill2
+    matchLabels: {app: drill2}
   template:
     metadata:
-      labels:
-        app: drill2
+      labels: {app: drill2}
     spec:
       containers:
       - name: nginx
         image: nginx:1.25
 EOF
-
-# Update (watch all pods terminate first)
+kubectl rollout status deploy/drill2 --timeout=180s
+kubectl expose deploy drill2 --port=80
+kubectl exec client -- sh /tools/tally drill2 20 1.25
+kubectl exec client -- sh /tools/load start drill2
 kubectl set image deploy/drill2 nginx=nginx:1.26
-kubectl rollout status deploy/drill2
-
-# Cleanup
-kubectl delete deploy drill2
+kubectl rollout status deploy/drill2 --timeout=180s
+kubectl exec client -- sh /tools/tally drill2 20 1.26
+kubectl exec client -- sh /tools/load stop "Recreate"
+kubectl describe deploy drill2 | grep Scaled
+kubectl delete svc/drill2 deploy/drill2
 ```
 
-<details>
-<summary>Solution notes for Task 4</summary>
-
-During the update, the old ReplicaSet should be scaled down before the new pods become ready. If this were a live Service with no other backends, users would see downtime. That is acceptable only when the workload requirement says overlap is more dangerous than interruption.
-
+The events show the old ReplicaSet scaled from 3 to 0 before the new one goes from 0 to 3. They record desired counts, not the outage itself. The failed requests show the interruption: it lasts from the moment the last old Pod stops serving until the first new one answers. That is acceptable only when overlap is more dangerous than an interruption.
 </details>
 
-### Task 5: Readiness-Aware Zero-Downtime Verification
+### Task 5: Measure a Rollout With and Without a Readiness Probe
 
-Create a Deployment with a readiness probe, expose it, and perform an image update. The probe is simple because `nginx` can answer `/`, but the design principle transfers to real applications: readiness should represent the ability to serve user traffic. A more realistic application might expose `/ready` only after configuration, database connectivity, and warm-up have completed, while keeping liveness focused on whether the process needs a restart.
+This Deployment imitates an application that needs ten seconds before it listens. Save it as `"$lab_dir/drill5.yaml"`. Its `preStop` pause keeps an old Pod serving for five seconds while the nodes stop sending it new connections, which removes one other cause of failed requests.
 
 ```bash
-# Create deployment with readiness probe
-cat << 'EOF' | kubectl apply -f -
+cat > "$lab_dir/drill5.yaml" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1014,117 +993,138 @@ spec:
   replicas: 3
   strategy:
     rollingUpdate:
+      maxSurge: 1
       maxUnavailable: 0
   selector:
-    matchLabels:
-      app: drill5
+    matchLabels: {app: drill5}
   template:
     metadata:
-      labels:
-        app: drill5
+      labels: {app: drill5}
     spec:
       containers:
       - name: nginx
         image: nginx:1.25
-        readinessProbe:
-          httpGet:
-            path: /
-            port: 80
+        command: ["sh", "-c", "sleep 10; exec nginx -g 'daemon off;'"]
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 5
 EOF
-
-# Service
-kubectl expose deploy drill5 --port=80
-
-# Update (zero downtime)
-kubectl set image deploy/drill5 nginx=nginx:1.26
-kubectl rollout status deploy/drill5
-
-# Cleanup
-kubectl delete deploy drill5
-kubectl delete svc drill5
 ```
 
+Create it with a Service `drill5` on port 80 and measure an update to `nginx:1.26` as in Task 4. Stop the requests only when the new version gives all the answers, not when the rollout ends. Then set the image back to `nginx:1.25`, add an HTTP readiness probe for `/` on port 80 with a period of one second, and measure the same update again. Predict both failure counts first: `maxUnavailable` is 0 in both runs.
+
 <details>
-<summary>Solution notes for Task 5</summary>
+<summary>Solution</summary>
 
-The rollout should preserve available capacity while new pods become ready. In a richer lab, you would run a request loop against the Service during the rollout and verify that requests continue succeeding. For CKAD reasoning, connect the behavior to readiness and `maxUnavailable: 0`.
+```bash
+kubectl create -f "$lab_dir/drill5.yaml"
+kubectl expose deploy drill5 --port=80
+kubectl exec client -- sh /tools/tally drill5 20 1.25
+kubectl exec client -- sh /tools/load start drill5
+kubectl set image deploy/drill5 nginx=nginx:1.26
+kubectl rollout status deploy/drill5 --timeout=180s
+kubectl exec client -- sh /tools/tally drill5 20 1.26
+kubectl exec client -- sh /tools/load stop "No probe"
+# The same update again, now with a probe
+kubectl patch deploy drill5 -p '{"spec":{"template":{"spec":{"containers":[{"name":"nginx","image":"nginx:1.25","readinessProbe":{"httpGet":{"path":"/","port":80},"periodSeconds":1}}]}}}}'
+kubectl rollout status deploy/drill5 --timeout=180s
+kubectl exec client -- sh /tools/tally drill5 20 1.25
+kubectl exec client -- sh /tools/load start drill5
+kubectl set image deploy/drill5 nginx=nginx:1.26
+kubectl rollout status deploy/drill5 --timeout=180s
+kubectl exec client -- sh /tools/tally drill5 20 1.26
+kubectl exec client -- sh /tools/load stop "Probe"
+kubectl exec client -- grep -i probe /tmp/results
+kubectl delete svc/drill5 deploy/drill5
+```
 
+In each of our seven runs on kind, 81 to 90 requests failed without the probe, and none of more than 300 failed with it. Your counts will differ; the gap should not. Without a probe, a started container counts as ready, so the rollout reports success within seconds, before the new Pods listen. Old Pods that are terminating can still answer for a moment, but the nodes stop sending them new connections. `maxUnavailable: 0` cannot help, because it counts availability, not answers.
+
+This proves that the probe kept new connections away from Pods that did not listen yet. It does not prove zero downtime: long requests, lost nodes, and an application that passes its probe but fails real requests were not tested. In three more runs with the probe but without the `preStop` pause, two to five requests failed.
 </details>
 
 ### Task 6: Complete Deployment Strategy Scenario
 
-Finish with a compact production-style canary scenario. You deploy stable, expose it, add a canary, patch both pod templates with a shared release label, and move the Service selector to that label. This exercise combines the label mechanics from blue/green with the replica-ratio mechanics from canary. The caveat is that patching pod template labels after pods exist may require new pods before endpoint membership reflects the new label, so verification is part of the task rather than an optional cleanup step.
-
-```bash
-# 1. Deploy stable version
-kubectl create deploy prod --image=nginx:1.25 --replicas=5
-
-# 2. Expose service
-kubectl expose deploy prod --name=production --port=80
-
-# 3. Create canary (10%)
-kubectl create deploy canary --image=nginx:1.26 --replicas=1
-
-# 4. Point service to both
-kubectl patch deploy prod -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}'
-kubectl patch deploy canary -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}'
-kubectl set selector svc production release=production
-
-# 5. Test canary
-kubectl logs -l app=canary
-
-# 6. Gradual rollout
-kubectl scale deploy canary --replicas=3
-kubectl scale deploy prod --replicas=3
-
-# 7. Full rollout
-kubectl scale deploy canary --replicas=5
-kubectl scale deploy prod --replicas=0
-
-# 8. Cleanup
-kubectl delete deploy prod canary
-kubectl delete svc production
-```
+Start from a Service that knows only one Deployment. Create `prod` (`nginx:1.25`, five replicas), expose it as `production`, and create `canary` (`nginx:1.26`, one replica). The Pods of both need a common label `release: production` before the Service can select them together. Put the steps in an order in which the Service never loses its backends, and state the canary's share. Then test the canary, move to three and three replicas, and finish with five canary replicas alone.
 
 <details>
-<summary>Solution notes for Task 6</summary>
+<summary>Solution</summary>
 
-After `kubectl set selector svc production release=production`, the Service should select any Ready pod whose template received the `release: production` label. Because existing pods may need to be recreated to receive a new template label, verify with `kubectl get pods --show-labels` and `kubectl get endpoints production`. If endpoints do not match expectations, restart the Deployments or define the shared label before creating pods in a real workflow.
+```bash
+kubectl create deploy prod --image=nginx:1.25 --replicas=5
+kubectl expose deploy prod --name=production --port=80
+kubectl create deploy canary --image=nginx:1.26 --replicas=1
+# Label the Pods first and wait; the Service still selects app=prod
+kubectl patch deploy prod -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}'
+kubectl patch deploy canary -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}'
+kubectl rollout status deploy/prod --timeout=180s
+kubectl rollout status deploy/canary --timeout=180s
+kubectl set selector svc production release=production
+# Send traffic, then read what the canary logged
+kubectl exec client -- sh /tools/tally production 100
+kubectl logs -l app=canary --tail=3
+kubectl scale deploy canary --replicas=3
+kubectl rollout status deploy/canary --timeout=180s
+kubectl scale deploy prod --replicas=3
+kubectl wait deploy/prod --for=jsonpath='{.status.replicas}'=3 --timeout=60s
+kubectl exec client -- sh /tools/tally production 100
+kubectl scale deploy canary --replicas=5
+kubectl rollout status deploy/canary --timeout=180s
+kubectl scale deploy prod --replicas=0
+kubectl exec client -- sh /tools/tally production 20 1.26
+kubectl delete svc/production deploy/prod deploy/canary
+```
 
+One of six Pods is about 17%; about 10% would need nine `prod` replicas. If you change the selector before the labeled Pods are ready, the Service can have no backend for a while. If a Pod is missing behind the Service, compare `kubectl get pods --show-labels` with the selector. Restarting does not repair a wrong label, because new Pods come from the same template.
 </details>
+
+### Cleanup
+
+Delete the cluster and the lab directory. A second call shows that nothing is left.
+
+```bash
+cleanup_lab
+cleanup_lab
+```
 
 ### Success Criteria
 
 - [ ] You implemented a rolling update with `maxSurge: 1` and `maxUnavailable: 0`, then explained why spare capacity matters.
-- [ ] You switched a Service from blue to green and back again by patching selectors, then verified endpoints.
-- [ ] You built a native canary where one Service selected stable and canary pods through a shared label.
-- [ ] You observed or reasoned through how `Recreate` avoids mixed versions by accepting downtime.
-- [ ] You added readiness-aware rollout reasoning and connected probe behavior to Service endpoint selection.
+- [ ] You switched a Service from blue to green and back again by patching selectors, then checked EndpointSlices and answers.
+- [ ] You built a native canary where one Service selected stable and canary pods through a shared label, and named its real share.
+- [ ] You observed that `Recreate` avoids mixed versions by accepting downtime.
+- [ ] You measured failed requests with and without a readiness probe, and can say what the result does not prove.
 - [ ] You cleaned up all Deployments and Services created during the exercise.
 
 ---
 
 ## Learner check
 
-> With four desired replicas and `maxSurge: 1`, the Deployment budget allows at most five scheduled pods for the active rollout, but terminating pods from the old ReplicaSet may briefly inflate the `kubectl get pods` count.
+Four desired replicas, `maxSurge: 1`, `maxUnavailable: 0`: during an update, `kubectl get pods` lists seven Pods. Did the controller exceed its budget? Say what you would check before you answer.
 
-Before you move on, explain why the quote uses controller-budget language rather than a raw pod-count ceiling. A solid answer mentions `maxSurge`, terminating pods, and the difference between the controller's active rollout budget and what a momentary `kubectl get pods` listing may show.
+<details>
+<summary>Check your reasoning</summary>
+
+Not necessarily. The budget allows five active Pods. Pods that are terminating no longer count, but the listing still shows them until they are gone. Check the `STATUS` column for `Terminating`, and add up the desired replicas of the ReplicaSets with `kubectl get rs`.
+</details>
 
 ---
 
 ## Sources
 
-- [Kubernetes Documentation: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
-- [Kubernetes Documentation: Performing a Rolling Update](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/)
-- [Kubernetes Documentation: Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/service/)
-- [Kubernetes Documentation: Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
-- [Kubernetes Documentation: Configure Liveness, Readiness and Startup Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
-- [Kubernetes Documentation: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
-- [Kubernetes Documentation: ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)
-- [Kubernetes Documentation: kubectl set image](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/)
-- [Kubernetes Documentation: kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
-- [Kubernetes Documentation: kubectl patch](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/)
-- [Kubernetes Documentation: kubectl scale](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/)
+- [Kubernetes Documentation: Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Kubernetes Documentation: Performing a Rolling Update](https://v1-37.docs.kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/)
+- [Kubernetes Documentation: Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/)
+- [Kubernetes Documentation: EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+- [Kubernetes Documentation: Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)
+- [Kubernetes Documentation: Deploy a Release Using a Canary Deployment](https://v1-37.docs.kubernetes.io/docs/tutorials/stateless-application/canary-deployment/)
+- [Kubernetes Documentation: Labels and Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
+- [Kubernetes Documentation: Configure Liveness, Readiness and Startup Probes](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+- [Kubernetes Documentation: Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Kubernetes Documentation: Termination of Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
+- [Kubernetes Documentation: ReplicaSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/)
+- [Kubernetes Documentation: kubectl reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/)
 
 ## Next Module
 
