@@ -120,6 +120,15 @@ function buildControlledFixture(): DocsEntryLike[] {
   return entries;
 }
 
+const VIRTUAL_ASTRO_CONTENT_MODULE =
+  'let fixture;\n' +
+  'export function setDocsFixture(entries) { fixture = entries; }\n' +
+  'export async function getCollection(name) {\n' +
+  "  if (name !== 'docs') throw new Error('Unexpected collection: ' + name);\n" +
+  "  if (fixture === undefined) throw new Error('Docs fixture not set');\n" +
+  '  return fixture;\n' +
+  '}\n';
+
 async function renderHomepagesWithFixture(fixtureEntries: readonly DocsEntryLike[]) {
   const server = await createServer({
     configFile: false,
@@ -139,7 +148,7 @@ async function renderHomepagesWithFixture(fixtureEntries: readonly DocsEntryLike
         },
         load(id) {
           if (id === '\0virtual:astro-content') {
-            return `export async function getCollection(name) { if (name !== 'docs') throw new Error('Unexpected collection: ' + name); return ${JSON.stringify(fixtureEntries)}; }`;
+            return VIRTUAL_ASTRO_CONTENT_MODULE;
           }
           if (id === '\0virtual:empty-css') return '';
           if (id === '\0virtual:noop-component') {
@@ -162,6 +171,8 @@ async function renderHomepagesWithFixture(fixtureEntries: readonly DocsEntryLike
   });
 
   try {
+    const contentModule = await server.ssrLoadModule('astro:content');
+    contentModule.setDocsFixture(fixtureEntries);
     const enPage = await server.ssrLoadModule(join(REPO_ROOT, 'src', 'pages', 'index.astro'));
     const ukPage = await server.ssrLoadModule(join(REPO_ROOT, 'src', 'pages', 'uk', 'index.astro'));
     const container = await AstroContainer.create();
