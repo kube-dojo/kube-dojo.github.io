@@ -153,11 +153,6 @@ files:
     - {literal: "1.35", context: "as in an ordinary Kubernetes 1.35 practice cluster with access", kind: claim}
     - {literal: "1.35", context: "Did You Know? In Kubernetes 1.35, a native sidecar is declared", kind: claim}
 
-  "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md":
-    - {literal: "1.35", context: "ent lifecycle with Kubernetes 1.35 style commands. The examples", kind: claim}
-    - {literal: "1.35", context: "ive subcommand. In Kubernetes 1.35 examples, use annotations for", kind: claim}
-    - {literal: "1.35", context: "Kubernetes 1.35 still uses the Deployment, Re", kind: claim}
-
   "src/content/docs/k8s/ckad/part2-deployment/module-2.2-helm.md":
     - {literal: "1.35", context: "custom values, and Kubernetes 1.35+ verification.", kind: claim}
     - {literal: "1.35", context: "l be valid for the Kubernetes 1.35+ API server.", kind: claim}

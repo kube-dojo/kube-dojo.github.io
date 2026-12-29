@@ -1,0 +1,302 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
+  "page_sha256": "81ce5299ebc6107b93d6833ddba0f95cad1d102962d0eca06a543770fdb2ef6a",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 644,
+      "lang": "bash",
+      "sha256": "fb96e3d4c0f37f353cf7bba21a190e6391d600a9702875e7157806930333f14d",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0",
+        "namespace/ckad-deployments created"
+      ],
+      "verify": [
+        "[[ -f $dep_dir/config && -n $dep_node && $(docker inspect --format \"{{.Id}}\" \"$dep_name-control-plane\") == \"$dep_node\" ]]",
+        "[[ $(lab get namespace ckad-deployments -o jsonpath=\"{.status.phase}\") == Active ]]"
+      ],
+      "preconditions": [
+        "[[ ! -v dep_dir ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create and Scale",
+      "line": 689,
+      "lang": "bash",
+      "sha256": "f68eb786fbd8342329e231c815849a8cb136a465c66aff7e054b1da8789da06f",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/webapp created",
+        "2/2",
+        "5/5",
+        "deployment \"webapp\" successfully rolled out",
+        "REVISION"
+      ],
+      "verify": [
+        "[[ $(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/1 ]]",
+        "history=$(lab rollout history deployment/webapp) && [[ $(awk '/^[0-9]+ / {print $1}' <<<\"$history\" | paste -sd,) == 1 ]]",
+        "[[ $before == \"$after\" ]]"
+      ],
+      "preconditions": [
+        "left=$(lab get deployment webapp --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Rolling Update",
+      "line": 714,
+      "lang": "bash",
+      "sha256": "e2721d39dd39a473fdedb193430009bc65378b13787d4bb2cf059b9f1d6052be",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "deployment \"webapp\" successfully rolled out",
+        "revision #1",
+        "revision #2",
+        "revision #3",
+        "nginx:1.30.9-alpine",
+        "nginx:1.31.11-alpine",
+        "nginx:1.31.11"
+      ],
+      "verify": [
+        "[[ $(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11/3 ]]",
+        "history=$(lab rollout history deployment/webapp) && [[ $(awk '/^[0-9]+ / {print $1}' <<<\"$history\" | paste -sd,) == 1,2,3 ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Rollback",
+      "line": 736,
+      "lang": "bash",
+      "sha256": "558edb5ea1634e25b5ab485db2a00b3bb6b3adcb08ea72597c8ce647f9a5a1f3",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "rolled back",
+        "deployment \"webapp\" successfully rolled out",
+        "nginx:1.30.9-alpine",
+        "nginx:1.31.11-alpine",
+        "revision #1"
+      ],
+      "verify": [
+        "[[ $(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.30.9-alpine/5 ]]",
+        "history=$(lab rollout history deployment/webapp) && [[ $(awk '/^[0-9]+ / {print $1}' <<<\"$history\" | paste -sd,) == 3,4,5 ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.31.11-alpine ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=5 -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.30.9-alpine ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Pause and Batch Changes",
+      "line": 758,
+      "lang": "bash",
+      "sha256": "6da75e563096e3b022241ecd407844a87e2badec7198caea84bbfa5ed7e7fc56",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "paused",
+        "resumed",
+        "deployment \"webapp\" successfully rolled out",
+        "revision #6",
+        "nginx:1.31.11-alpine",
+        "128Mi"
+      ],
+      "verify": [
+        "history=$(lab rollout history deployment/webapp) && [[ $(awk '/^[0-9]+ / {print $1}' <<<\"$history\" | paste -sd,) == 3,4,5,6 ]]",
+        "[[ $(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11-alpine/6 ]]",
+        "[[ $(lab rollout history deployment/webapp --revision=6 -o jsonpath=\"{.spec.template.spec.containers[0].resources.limits.memory}\") == 128Mi ]]",
+        "[[ $before == \"$paused\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Rolling Restart",
+      "line": 782,
+      "lang": "bash",
+      "sha256": "29eeacd30bad083ffc4b323ccba50c6a813b8967ed46d1480ab99939f3c4c9a7",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "restarted",
+        "deployment \"webapp\" successfully rolled out",
+        "revision #7",
+        "kubectl.kubernetes.io/restartedAt",
+        "nginx:1.31.11-alpine"
+      ],
+      "verify": [
+        "[[ $(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 5/5/5/nginx:1.31.11-alpine/7 ]]",
+        "history=$(lab rollout history deployment/webapp) && [[ $(awk '/^[0-9]+ / {print $1}' <<<\"$history\" | paste -sd,) == 3,4,5,6,7 ]]",
+        "[[ -n $(lab get deployment webapp -o jsonpath=\"{.spec.template.metadata.annotations.kubectl\\.kubernetes\\.io/restartedAt}\") ]]",
+        "[[ $(lab get rs -l app=webapp -o jsonpath=\"{.items[?(@.spec.replicas==5)].status.readyReplicas}\") == 5 ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 6: Cleanup",
+      "line": 801,
+      "lang": "bash",
+      "sha256": "6697a3eec21acbe0b1ec5f8105303017e99442a62f05b21b8cf8377d751ad8cd",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"webapp\" deleted"
+      ],
+      "verify": [
+        "left=$(lab get deployments,rs,pods -l app=webapp -o name) && [[ -z $left ]]",
+        "[[ $(lab get ns ckad-deployments -o jsonpath=\"{.status.phase}\") == Active ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Drill 1: Basic Deployment (Target: 2 minutes)",
+      "line": 820,
+      "lang": "bash",
+      "sha256": "d99583ac786576bf8bc408cbe4efa057eb17b8f0bd4cbbe3e4a5371041fb8f2d",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "3/3",
+        "5/5",
+        "deployment \"drill1\" successfully rolled out",
+        "deployment.apps \"drill1\" deleted"
+      ],
+      "verify": [
+        "left=$(lab get deployment drill1 --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Drill 2: Image Update (Target: 3 minutes)",
+      "line": 840,
+      "lang": "bash",
+      "sha256": "ff180d642c529fd6d8d09deb3ecb41d1064daf7407d56a6e01c8af4ba8c6ecc6",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deployment \"drill2\" successfully rolled out",
+        "nginx:1.31.11-alpine",
+        "deployment.apps \"drill2\" deleted"
+      ],
+      "verify": [
+        "left=$(lab get deployment drill2 --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Drill 3: Rollback (Target: 3 minutes)",
+      "line": 857,
+      "lang": "bash",
+      "sha256": "f4b5d19edacaf82747dd89963dfc8a6ef1dd05758ac692b94b0b3439c0c96136",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "revision #1",
+        "rolled back",
+        "deployment \"drill3\" successfully rolled out",
+        "nginx:1.30.9-alpine",
+        "deployment.apps \"drill3\" deleted"
+      ],
+      "verify": [
+        "left=$(lab get deployment drill3 --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Drill 4: Rolling Update Settings (Target: 4 minutes)",
+      "line": 882,
+      "lang": "bash",
+      "sha256": "fb1771a0e96bc969356e31b985c6c4b7b25310e6b9c864c4f98614e1133443b9",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/drill4 created",
+        "DESIRED",
+        "AVAILABLE",
+        "4/4",
+        "deployment \"drill4\" successfully rolled out",
+        "deployment.apps \"drill4\" deleted"
+      ],
+      "verify": [
+        "awk 'NR > 1 {desired += $2; available += $3} END {exit !(desired == 5 && available == 4)}' \"$dep_dir/budget\"",
+        "left=$(lab get deployment drill4 --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
+      "line": 929,
+      "lang": "bash",
+      "sha256": "59915d901c400f4a002bf8e0a0ba19c7f78f6c20bb612ad756326a12deed5941",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "paused",
+        "true",
+        "resumed",
+        "deployment \"drill5\" successfully rolled out",
+        "revision #2",
+        "nginx:1.31.11-alpine",
+        "100m",
+        "deployment.apps \"drill5\" deleted"
+      ],
+      "verify": [
+        "[[ $paused == \"$before\" ]] && grep -Eq \"^1 +<none>\" <<<\"$paused\" && ! grep -Eq \"^2 \" <<<\"$paused\"",
+        "left=$(lab get deployment drill5 --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Drill 6: Complete Deployment Scenario (Target: 6 minutes)",
+      "line": 957,
+      "lang": "bash",
+      "sha256": "32cec1e6bf2d15abd70f595be41f29763c57448f49e7b5a1183146672a1906c6",
+      "statements": 23,
+      "run": "required",
+      "expect_output": [
+        "service/production exposed",
+        "pod/client condition met",
+        "Welcome to nginx!",
+        "deployment \"production\" exceeded its progress deadline",
+        "Progressing False ProgressDeadlineExceeded",
+        "Failed to pull image \"registry.invalid/nginx:broken\"",
+        "rolled back",
+        "nginx:1.30.9-alpine",
+        "3/3",
+        "deployment \"production\" successfully rolled out",
+        "pod \"client\" deleted",
+        "service \"production\" deleted",
+        "deployment.apps \"production\" deleted"
+      ],
+      "verify": [
+        "left=$(lab get deployment/production service/production pod/client --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 998,
+      "lang": "bash",
+      "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Cleaned up dep-",
+        "Nothing left to clean up."
+      ],
+      "verify": [
+        "[[ ! -v dep_dir && ! -v dep_name && ! -v dep_node && ! -v dep_daemon ]]"
+      ]
+    }
+  ]
+}
