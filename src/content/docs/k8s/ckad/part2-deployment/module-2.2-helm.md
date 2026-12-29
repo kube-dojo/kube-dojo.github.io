@@ -16,6 +16,8 @@ lab:
 > **Time to Complete**: 45-55 minutes
 >
 > **Prerequisites**: Module 2.1 (Deployments), understanding of YAML templates
+>
+> **Tested versions (2026-12-29)**: Verified with Helm `v4.3.3` on Kubernetes 1.37 (Helm 4.3.x officially supports Kubernetes 1.34–1.37). The Linux Foundation CKAD exam pages name Kubernetes {{exam-version ckad}} and permit `helm.sh/docs`, but do not publish a Helm version—check `helm version` on the exam terminal. <!-- exam-version-literal: example 1.34 1.37 -->
 
 ---
 
@@ -23,7 +25,7 @@ lab:
 
 After completing this module, you will be able to:
 
-- **Deploy** Helm charts with repository configuration, namespace targeting, custom values, and Kubernetes 1.35+ verification.
+- **Deploy** Helm charts with repository configuration, namespace targeting, custom values, and Kubernetes {{exam-version ckad}} verification.
 - **Design** values override strategies that separate chart defaults, reusable environment files, and command-line overrides.
 - **Diagnose** failed Helm releases by combining `helm status`, `helm history`, rendered manifests, Kubernetes events, and rollback operations.
 - **Evaluate** when to install, upgrade, rollback, uninstall, or render a chart locally in CKAD-style deployment scenarios.
@@ -31,15 +33,15 @@ After completing this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: you are given a namespace named `web`, a chart repository, and a requirement to deploy nginx with two replicas and an internal service. If you hand-write a Deployment, Service, labels, probes, and resource settings from memory, you may finish with valid YAML but fail the task because the question asked for a Helm release. If you install the chart quickly but forget the namespace, the workload may run in `default`, the release will be invisible from the requested namespace, and every follow-up command will look misleading.
+Hypothetical scenario: you are given a namespace named `web`, a chart repository, and a requirement to deploy nginx with two replicas and an internal service. If you hand-write a Deployment, Service, labels, probes, and resource settings from memory, you may finish with valid YAML but fail the task because the question asked for a Helm release. If you install the chart quickly but forget the namespace, the workload may run in `default`, and namespace-scoped follow-up commands will miss it until global discovery (`helm list -A`) reveals the actual namespace.
 
 Helm solves a practical packaging problem that shows up as soon as Kubernetes manifests stop being tiny. A real application is rarely one object; it is usually a Deployment, Service, ConfigMap, Secret, ServiceAccount, role binding, ingress object, and several labels that must agree with one another. A chart packages those related resources so they can be installed, upgraded, inspected, and rolled back as a unit instead of being copied between directories by hand.
 
 For a CKAD learner, Helm is not about becoming a chart author on day one. Your immediate job is to recognize the release lifecycle, choose the right command under time pressure, and prove that the generated Kubernetes objects match the task. That means you need to know how repositories feed charts, how values change rendered manifests, how namespaces scope releases, and how history lets you recover when an upgrade creates the wrong state.
 
-The useful mental model is an app store, but with source-controlled settings instead of a graphical preferences window. Charts are packaged applications, repositories are catalogs, releases are installed instances, and values are the settings that adapt the same chart to different environments. The analogy stops where Kubernetes begins: Helm does not make a broken image healthy, bypass RBAC, or guarantee that a Service is reachable. It renders and submits Kubernetes resources, then the cluster still enforces every normal scheduling, validation, and readiness rule.
+The useful mental model is an app store, but with source-controlled settings instead of a graphical preferences window. Application charts are packaged applications (library charts share templates only and cannot be installed directly), repositories are catalogs, releases are installed instances, and values are the settings that adapt the same chart to different environments. The analogy stops where Kubernetes begins: Helm does not make a broken image healthy, bypass RBAC, or guarantee that a Service is reachable. It renders and submits Kubernetes resources, then the cluster still enforces every normal scheduling, validation, and readiness rule.
 
-Helm also gives you a vocabulary for repeatability. Without a package manager, the phrase "deploy nginx" could mean applying a random local YAML file, copying a manifest from a tutorial, or editing a previous Deployment until it looks close enough. With Helm, the phrase can become precise: install this chart, with this release name, in this namespace, using this values file and these overrides. That precision is what lets another operator reproduce your work.
+Helm also gives you a vocabulary for repeatability. Without a package manager, the phrase "deploy nginx" could mean applying a random local YAML file, copying a manifest from a tutorial, or editing a previous Deployment until it looks close enough. With Helm, the phrase can become precise: install this chart at a recorded version, with this release name, in this namespace, using this values file and these overrides—while accounting for any chart-generated values such as TLS certificates. That precision is what lets another operator reproduce your work.
 
 The tradeoff is that Helm adds an abstraction layer you must learn to peel back. When a Pod fails, you should not blame Helm automatically, but you also should not ignore Helm's role in producing the manifest. A reliable operator can move in both directions: from chart and values down to rendered YAML, and from live Kubernetes object back up to the value or template that created it.
 
@@ -59,7 +61,7 @@ The vocabulary is compact, but each word matters during troubleshooting. A chart
 | **Values** | Configuration for customizing a chart |
 | **Revision** | Version of a release after upgrade/rollback |
 
-At render time, Helm combines templates with values to produce ordinary Kubernetes YAML. The API server never sees a magic Helm object for your Deployment; it sees a Deployment manifest that Helm generated and submitted. Helm then stores release metadata so it can compare, upgrade, roll back, and show you what happened later.
+At render time, Helm combines templates with values to produce ordinary Kubernetes YAML. The API server never sees a magic Helm object for your Deployment; it sees a Deployment manifest that Helm generated and submitted. Helm records a pending release before creating ordinary chart resources, then updates its status once the install finishes so it can compare, upgrade, and roll back later.
 
 ```
 Chart (template) + Values (config) = Release (running app)
@@ -87,11 +89,16 @@ Chart (template) + Values (config) = Release (running app)
 
 The diagram hides one operational detail that becomes important during debugging: the Kubernetes objects are still first-class cluster resources. You can inspect Pods with `kubectl`, check labels with selectors, and read events when scheduling or image pull failures occur. Helm gives you the release context, while Kubernetes gives you the workload truth.
 
-Pause and predict: if the chart renders a Deployment whose Pod template references a missing image tag, which tool tells you that Helm installed successfully, and which tool shows that the Pods are failing afterward? The useful answer is both: Helm can report a deployed release because resources were accepted, while `kubectl get pods` and `kubectl describe pod` reveal the runtime failure after controllers start reconciling the workload.
+Pause and predict: if the chart renders a Deployment whose Pod template references a missing image tag, which tool tells you that Helm installed successfully, and which tool shows that the Pods are failing afterward?
+
+<details><summary>Check your prediction</summary>
+
+Both tools are needed: Helm can report a deployed release because the API server accepted the manifests, while `kubectl get pods` and `kubectl describe pod` reveal the image pull failure once the kubelet tries to start the containers.
+</details>
 
 This is the first senior habit to build: always connect Helm state to Kubernetes state. A release can exist while its Pods are pending, a Pod can crash while Helm history looks clean, and a rollback can create a new revision while the old broken revision remains visible in history. Treat Helm as the package manager and Kubernetes as the runtime, then move between them deliberately.
 
-Helm release metadata is useful because it gives you a stable audit trail for operations that otherwise look like separate Kubernetes updates. If an upgrade changes a Deployment and Service at the same time, Kubernetes can show each object, but Helm can show that both changes belonged to one release revision. That grouping is why `helm history` is often the fastest way to reconstruct what changed during a hurried lab or automated deployment.
+Helm release metadata gives you an audit trail while revisions are retained (subject to `--history-max` pruning and uninstall) for operations that otherwise look like separate Kubernetes updates. If an upgrade changes a Deployment and Service at the same time, Kubernetes can show each object, but Helm can show that both changes belonged to one release revision. That grouping is why `helm history` is often the fastest way to reconstruct what changed during a hurried lab or automated deployment.
 
 The release name is part of that audit trail, so naming discipline matters. Two releases can install the same chart with different values, and those releases may create objects whose names include the release name. If you accidentally install `web` and then later install `web-prod`, you have not renamed the first release; you have created a second release with separate history and potentially overlapping Kubernetes resources.
 
@@ -99,7 +106,7 @@ Labels are the bridge between the two worlds. Many charts apply common labels su
 
 Chart versions and application versions are another boundary worth keeping straight. A chart version describes the package and templates, while an app version often describes the software shipped by the chart. Upgrading the chart can change templates, defaults, labels, or helper behavior even when the container image remains the same. Upgrading only the image tag can change runtime behavior while the chart package stays stable.
 
-Helm is therefore best treated as a change coordinator rather than a health oracle. It can coordinate the desired change, store revisions, and render manifests, but controllers still decide whether Pods become ready and Services get endpoints. When troubleshooting, first locate the release and intended configuration, then read the Kubernetes status that proves whether the cluster accepted and achieved that intended state.
+Helm is therefore best treated as a change coordinator rather than a health oracle. It can coordinate the desired change, store revisions, and render manifests, but the kubelet computes Pod readiness from container readiness and readiness gates, and the EndpointSlice controller maintains Service endpoints. When troubleshooting, first locate the release and intended configuration, then read the Kubernetes status that proves whether the cluster accepted and achieved that intended state.
 
 ## Installing Charts Without Losing Context
 
@@ -126,39 +133,38 @@ helm search repo bitnami/nginx
 helm search repo nginx --versions
 ```
 
-The archived `stable` repository appears in many older examples, so you should recognize it, but prefer maintained vendor repositories when the task gives you a choice. The repository URL is not where the release lives; it is only where Helm downloads chart metadata and packages. The release lives in a Kubernetes namespace, and that namespace decision follows you through install, list, status, get, history, rollback, and uninstall commands.
+The archived `stable` repository appears in many older examples, so you should recognize it, but prefer maintained vendor repositories when the task gives you a choice. The repository URL is not where the release lives; it serves the repository index (`index.yaml`), which can reference chart archives hosted there or at another URL. The release lives in a Kubernetes namespace, and that namespace decision follows you through install, list, status, get, history, rollback, and uninstall commands.
 
-Repository cache behavior is easy to overlook because Helm commands feel immediate. `helm repo add` records where a repository lives, while `helm repo update` refreshes the local index that search and install commands consult. If you add a repository and skip the update, you may still be looking at whatever index already existed on disk. In a clean lab that may be nothing; in a long-running workstation it may be stale information.
+Repository cache behavior is easy to overlook because Helm commands feel immediate. A fresh `helm repo add` downloads and caches the repository index, while an identical repeated add skips the download. Run `helm repo update` when you need to refresh a previously cached index before searching or installing.
 
 Search results should also be read carefully. A short name like `nginx` can match multiple charts across multiple repositories, and the first result is not automatically the chart required by the task. Use the repository-qualified name, such as `bitnami/nginx`, when installing so the command is unambiguous. If the task provides a chart version, pin it explicitly instead of letting the repository's latest version decide the package.
 
 Installing a chart is a commitment to a release name, chart reference, namespace, and values set. The release name is the handle you will use later, so choose the exact name from the task rather than improvising. The namespace is equally important because Helm scopes releases by namespace; `helm list -n web` and `helm list -n production` can show different worlds even when the cluster has the same chart installed twice.
 
+The commands below are **syntax patterns (mutually exclusive alternatives, not a sequential script)**; reusing `my-release` fails once that release name exists, and `-f values.yaml` requires creating that file locally first:
+
 ```bash
-# Install with default values
+# Pattern: install with default values
 helm install my-release bitnami/nginx
 
-# Install in specific namespace
-helm install my-release bitnami/nginx -n production
-
-# Install and create namespace
+# Pattern: install in a namespace, creating it if absent
 helm install my-release bitnami/nginx -n production --create-namespace
 
-# Install with custom values file
+# Pattern: install with a custom values file (create values.yaml first)
 helm install my-release bitnami/nginx -f values.yaml
 
-# Install with inline values
+# Pattern: install with inline values
 helm install my-release bitnami/nginx --set replicaCount=3
 
-# Install with multiple value overrides
+# Pattern: install with multiple value overrides
 helm install my-release bitnami/nginx \
   --set replicaCount=3 \
   --set service.type=NodePort
 
-# Dry-run (see what would be created)
+# Pattern: dry-run (see what would be rendered locally)
 helm install my-release bitnami/nginx --dry-run=client
 
-# Generate name automatically
+# Pattern: generate a release name automatically
 helm install bitnami/nginx --generate-name
 ```
 
@@ -168,22 +174,19 @@ Install commands should be written as if someone will need to explain them later
 
 When a chart creates several objects, do not assume the resource names will all match the release name exactly. Many charts generate names through helpers that combine release name, chart name, fullname overrides, and truncation rules. Labels are often more stable for verification than generated names. That is why the lab checks Pods with `app.kubernetes.io/instance=web` rather than assuming a specific Pod prefix.
 
-Listing releases is your orientation step after installation. Use the namespace flag when the task names a namespace, and use all namespaces when you are unsure where a release was created. In practice, many apparent Helm failures are simply namespace mismatches: the chart installed correctly, but the operator is listing from the wrong scope.
+Listing releases is your orientation step after installation. Use the namespace flag when the task names a namespace, and use `-A` for all namespaces when you are unsure where a release was created. On Helm 4, plain `helm list` already includes every release status and `--all` was removed; on Helm 3, plain `helm list` shows deployed and failed releases only, so add `-a`/`--all` there when you need every status.
 
 ```bash
-# List releases in current namespace
+# Pattern: list releases in current namespace (every status on Helm 4; add -a on Helm 3)
 helm list
 
-# List in all namespaces
+# Pattern: list across all namespaces
 helm list -A
 
-# List in specific namespace
+# Pattern: list in specific namespace
 helm list -n production
 
-# List with status
-helm list --all
-
-# Filter by status
+# Pattern: filter by status (works on Helm 3 and Helm 4)
 helm list --failed
 helm list --pending
 ```
@@ -191,29 +194,24 @@ helm list --pending
 The next layer is inspection before and after install. `helm show` reads chart metadata and default values from the chart source, while `helm get` reads information from an installed release. That distinction prevents a common debugging error: looking at defaults and assuming they are the live values. Defaults are the recipe; release data is the meal that was actually cooked.
 
 ```bash
-# Show chart info
+# Pattern: inspect a chart before installing
 helm show chart bitnami/nginx
-
-# Show default values
 helm show values bitnami/nginx
-
-# Show all info
 helm show all bitnami/nginx
 
-# Get release values
+# Pattern: inspect an existing release (replace my-release with your release name)
 helm get values my-release
-
-# Get all release info
 helm get all my-release
-
-# Get release manifest (rendered YAML)
 helm get manifest my-release
-
-# Get release history
 helm history my-release
 ```
 
-Before running this, what output do you expect from `helm show values bitnami/nginx` compared with `helm get values my-release` after you install with `--set replicaCount=3`? The first command should show the chart's default configuration, while the second should show values stored for the release. If you need every computed value, including defaults, use `helm get values <release> -a` (or `--all`) rather than assuming user-supplied values are the whole picture.
+Before running this, what output do you expect from `helm show values bitnami/nginx` compared with `helm get values my-release` after you install with `--set replicaCount=3`?
+
+<details><summary>Check your prediction</summary>
+
+`helm show values bitnami/nginx` prints the chart's default values, whereas `helm get values my-release` prints only the user-supplied overrides stored for the release. Add `-a` (`--all`) to `helm get values` when you need every computed value including defaults.
+</details>
 
 Namespace targeting is also why Helm and `kubectl` verification commands should be paired. If you install `my-release` into `web`, verify the release with `helm list -n web` and verify the workload with `kubectl get pods -n web`. Keeping the namespace flag consistent makes your transcript easy to audit and prevents you from chasing objects in the wrong place.
 
@@ -225,7 +223,7 @@ The same principle applies to chart inspection. `helm show values` is useful bef
 
 Values are the contract between the generic chart and the specific cluster state you want. The chart author chooses which knobs exist, and you choose how to set those knobs for this environment. That contract is powerful because it reduces duplication, but it is also where many Helm mistakes begin: a misspelled key can be silently ignored by a template, a string can be parsed as a number, and an upgrade can unintentionally drop a previous override.
 
-Helm applies values in a precedence order, with later and more specific inputs winning. Think of the chart default as the factory setting, the values file as the environment profile, and `--set` as a command-line correction for this one run. The model is simple, but it becomes easy to misuse when you spread important settings across a long shell command that nobody can review.
+Helm applies values in a precedence order, with later and more specific inputs winning. Think of the chart default as the factory setting, the values file as the environment profile, and `--set` as a command-line override—though Helm stores `--set` values with the release, so they can persist into later upgrades that reuse values. The model is simple, but it becomes easy to misuse when you spread important settings across a long shell command that nobody can review.
 
 ### Values Hierarchy (Lowest to Highest Priority)
 
@@ -236,76 +234,63 @@ Helm applies values in a precedence order, with later and more specific inputs w
 
 The hierarchy explains why an inline value wins over a file. It also explains why multiple files are read from left to right, with later files overriding earlier ones when the same key appears. That design lets you keep a base `values.yaml`, layer a `production.yaml`, and still apply a one-off override for a short exercise without editing the file.
 
-### Values File Example
+### Values File Example (Pattern)
+
+Save this pattern locally (for example as `my-values.yaml`) before using `-f`. `nodeSelector` requires a node carrying that label if forwarded by the chart, and `image` overrides must match the chart's container layout.
 
 ```yaml
-# my-values.yaml
 replicaCount: 3
-
 image:
-  repository: nginx
-  tag: "1.21"
+  repository: bitnami/nginx
+  tag: "latest"
   pullPolicy: IfNotPresent
-
 service:
   type: NodePort
   ports:
     http: 80
-
 resources:
-  limits:
-    cpu: 100m
-    memory: 128Mi
-  requests:
-    cpu: 50m
-    memory: 64Mi
-
+  limits: { cpu: 100m, memory: 128Mi }
+  requests: { cpu: 50m, memory: 64Mi }
 nodeSelector:
-  disktype: ssd
+  disktype: ssd # Requires a node labeled disktype=ssd
 ```
 
-The example file intentionally quotes the image tag. YAML has type coercion rules that can surprise you, and version-looking strings are better treated as strings. Resource requests and limits remain Kubernetes quantities, so their units matter. A chart can make those values convenient to set, but the resulting Deployment must still be valid for the Kubernetes 1.35+ API server.
+The example quotes the tag so YAML treats version strings as strings. Resource quantities must still be valid for the Kubernetes {{exam-version ckad}} API server.
 
-Values are not automatically validated unless the chart provides a schema or the rendered manifests fail Kubernetes validation. That means a typo may simply produce no change if the template never reads the misspelled key. The safest habit is to inspect defaults to find the exact path, apply the override, render or dry-run the manifest, and then verify that the live object contains the expected field.
+Values are validated only when the chart includes `values.schema.json` or template functions such as `required` reject invalid inputs; Kubernetes then validates the rendered manifests. Because a typo can be ignored silently, inspect defaults, render or dry-run the manifest, and verify the live object.
 
-Secret values deserve special caution. Helm can render Secrets, but release history may still store rendered manifests and values in Kubernetes storage depending on the command and driver behavior. Do not put realistic credentials into examples, and do not treat a values file as a secure secret manager. For production systems, integrate chart values with the organization's approved secret workflow instead of embedding sensitive material in reusable files.
+Secret values deserve caution: Helm release storage keeps rendered manifests and values in Kubernetes storage. Avoid placing real credentials in values files; use your organization's secret workflow instead.
+
+These **install patterns** are mutually exclusive alternatives assuming `my-values.yaml`, `values.yaml`, and `production.yaml` exist locally:
 
 ```bash
-# Install with values file
 helm install my-release bitnami/nginx -f my-values.yaml
-
-# Multiple values files (later overrides earlier)
-helm install my-release bitnami/nginx -f values.yaml -f production.yaml
-
-# Combine file and inline
-helm install my-release bitnami/nginx -f values.yaml --set replicaCount=5
+helm install my-release bitnami/nginx -f values.yaml -f production.yaml       # later file wins
+helm install my-release bitnami/nginx -f values.yaml --set replicaCount=5     # --set wins
 ```
 
 Values files are usually the safer default for anything you would want to repeat. They are reviewable, diffable, and less error-prone than a long `--set` chain. Inline overrides still matter in CKAD-style tasks because they are fast, but use them for small changes such as replica count, service type, or one named key rather than for a whole environment profile.
 
 There is also a human factor. A values file can be read by someone who does not know the exact shell command that created the release, while a long command may only live in terminal history. When an upgrade fails, a file gives you a stable comparison point: expected values, previous values, and current release values. That comparison is often enough to reveal whether the mistake is an omitted key, a typo, or an intentional change.
 
-```bash
-# Simple value
---set replicaCount=3
+These are **`--set` flag fragments** to append to `helm install`, `helm upgrade`, or `helm template` (not standalone Bash commands). Shell quotes only protect characters from Bash, not Helm's `--set` delimiters (`,`, `.`, `{`, `}`): escape literal delimiters with a backslash (`\,`, `\.`) and use `--set-string` to force a scalar like a numeric tag to remain a string:
 
-# Nested value
---set image.tag=1.21
-
-# String value (use quotes for special chars)
---set image.repository="my-registry.com/nginx"
-
-# Array value
---set nodeSelector.disktype=ssd
-
-# Multiple values
---set replicaCount=3,service.type=NodePort
-
-# List items
---set ingress.hosts[0].host=example.com
+```text
+--set replicaCount=3                              # Simple scalar
+--set image.tag=latest                            # Nested key
+--set-string image.tag=1.21                       # Force string (no numeric coercion)
+--set 'nodeSelector.kubernetes\.io/os=linux'      # Escape Helm delimiters with backslash
+--set nodeSelector.disktype=ssd                   # Nested map value
+--set replicaCount=3,service.type=NodePort        # Multiple comma-separated values
+--set ingress.hosts[0].host=example.com           # List item (indexed array)
 ```
 
-Pause and predict: if you pass both a values file with `replicaCount: 2` and `--set replicaCount=5` on the same install command, which value wins? The inline `--set` value wins because it is the most specific layer. That behavior lets command-line overrides patch a reusable file, but it also means a rushed shell command can hide the value that reviewers expect to see in version control.
+Pause and predict: if you pass both a values file with `replicaCount: 2` and `--set replicaCount=5` on the same install command, which value wins?
+
+<details><summary>Check your prediction</summary>
+
+The inline `--set replicaCount=5` wins because `--set` has higher precedence than `-f` files. That lets command-line overrides patch a reusable file, though it can also hide settings that reviewers expect to see in version control.
+</details>
 
 The design rule is to keep durable intent in a file and temporary intent on the command line. If a setting explains how production should run, put it in a values file. If a setting exists only to complete a lab or test a small change, `--set` is acceptable. This distinction makes upgrades safer because you can reapply the full file instead of reconstructing previous choices from memory.
 
@@ -315,125 +300,102 @@ When multiple value sources are involved, write the command in the same order yo
 
 ## Release Lifecycle: Install, Upgrade, Roll Back, and Uninstall
 
-A Helm release has a history, and that history is the reason rollback is possible. The first install creates revision 1. Each upgrade creates a later revision. A rollback also creates a new revision that points the live resources back toward an earlier state, so history is not erased. This is different from thinking "rollback deletes the bad upgrade"; Helm records the recovery action as part of the timeline.
+A Helm release has a history, and that history is the reason rollback is possible. The first install creates revision 1. Each upgrade that passes preparation and template rendering creates a later revision (preparation or rendering errors fail before a revision is recorded). A rollback also creates a new revision that points live resources back toward an earlier state; earlier revisions remain until pruned by `--history-max` (default 10) or purged by uninstall.
 
-History is especially helpful when two changes happen close together. Imagine one upgrade changed `replicaCount`, and the next changed the image tag. If Pods start failing after the second change, rolling back to the immediately previous revision may preserve the replica change while undoing the image change. If you instead roll back too far, you may fix the image problem but also undo a valid scaling change. The history table is how you decide.
+History is especially helpful when two changes happen close together. Imagine one upgrade changed `replicaCount`, and the next changed the image tag. If Pods start failing after the second change, rolling back to the immediately previous revision may preserve the replica change while undoing the image change. If you instead roll back too far, you may fix the image problem but also undo a valid scaling change. Start with the history table, then compare revision-specific values (`helm get values <release> --revision <n>`) and manifests (`helm get manifest`) because history metadata alone does not show which values changed.
 
 Release descriptions can improve that decision when automation uses them, because they give future operators context beyond a revision number. Even without custom descriptions, the status and updated timestamp can guide your investigation. The key is to read history before action, not after. Once you have rolled back, the history changes again, and the original sequence becomes slightly harder for beginners to interpret.
 
-Upgrades are where values discipline matters most. If you run `helm upgrade` with only one inline value, Helm has to decide what to do with values from the previous release and values from the new chart defaults. The `--reuse-values` flag tells Helm to carry the previous release's values forward and then apply your new overrides, which is often the intended behavior for a small change.
+Upgrades are where values discipline matters most. If you run `helm upgrade` with only one inline value, Helm has to decide what to do with values from the previous release and values from the new chart defaults. The `--reuse-values` flag tells Helm to carry the previous release's values forward and then apply your new overrides, which is often the intended behavior for a small change (use `--reset-then-reuse-values` when also upgrading the chart version to pick up new chart defaults).
+
+These **upgrade patterns** assume `my-release` exists (except `--install`) and `new-values.yaml` was created locally first:
 
 ```bash
-# Upgrade with new values
 helm upgrade my-release bitnami/nginx --set replicaCount=5
-
-# Upgrade with values file
 helm upgrade my-release bitnami/nginx -f new-values.yaml
-
-# Upgrade or install if not exists
 helm upgrade --install my-release bitnami/nginx
-
-# Reuse existing values and add new ones
-helm upgrade my-release bitnami/nginx --reuse-values --set image.tag=1.21
+helm upgrade my-release bitnami/nginx --reuse-values --set replicaCount=5
 ```
 
-Stop and think: you run `helm upgrade my-release bitnami/nginx --set replicaCount=5` without `--reuse-values`. What should you check before assuming the release still has every customization from the previous install? Inspect the release values and compare them with the values file you intended to preserve. The bug is not that Helm upgraded; the bug is that the operator did not make the desired value set explicit.
+Stop and think: you run `helm upgrade my-release bitnami/nginx --set replicaCount=5` without `--reuse-values`. What should you check before assuming the release still has every customization from the previous install?
+
+<details><summary>Check your prediction</summary>
+
+Inspect `helm get values my-release` and compare it with the values file or flags you intended to preserve. Passing only `--set replicaCount=5` without `--reuse-values` discards earlier custom overrides and resets omitted keys to chart defaults.
+</details>
 
 In automated delivery, `helm upgrade --install` is popular because it turns two possible states into one command path. That convenience does not remove the need for explicit values, chart version selection, namespace targeting, and verification. The command answers "should this release exist after the job runs?" It does not answer "did we select the exact package and configuration intended for this environment?"
 
-Helm also has failure-management flags that can change the operational result of an upgrade, but you should understand the release model before relying on them. A rollback-on-failure behavior can help avoid leaving a failed release as the visible end state, yet the attempted change still deserves investigation. Automated rollback is not a substitute for reading history, status, and Kubernetes events when a deployment fails.
+Helm also has failure-management flags that can change the operational result of an upgrade, but you should understand the release model before relying on them. On Helm 4, `--rollback-on-failure` and `--force-replace` replace Helm 3's `--atomic` and `--force` (which remain deprecated aliases on Helm 4.3.3). Automated rollback is not a substitute for reading history, status, and Kubernetes events when a deployment fails.
 
 Rollback should be deliberate, not a reflex. First read history, identify the revision that corresponds to the last known good state, and then roll back to that revision. If you omit the revision, Helm rolls back to the previous revision, which is convenient when you know the last upgrade is the only problem and risky when several changes have happened quickly.
 
 ```bash
-# Rollback to previous revision
-helm rollback my-release
-
-# Rollback to specific revision
-helm rollback my-release 2
-
-# Check history first
-helm history my-release
+helm history my-release              # Inspect history first
+helm rollback my-release 2           # Option A: specific revision
+helm rollback my-release             # Option B: immediately previous revision
 ```
 
-Uninstalling removes the release's Kubernetes resources, while `--keep-history` preserves release history metadata. In an exam lab, cleanup matters because old resources can interfere with later tasks. In production, cleanup decisions need more care because PVCs, CRDs, and external resources may have lifecycle rules that outlive the Helm release itself.
+Uninstalling removes the release's Kubernetes resources, while `--keep-history` retains release metadata. Because plain uninstall purges history immediately, these are **mutually exclusive alternatives**:
 
 ```bash
-# Uninstall release
-helm uninstall my-release
-
-# Uninstall but keep history
-helm uninstall my-release --keep-history
-
-# Uninstall from namespace
-helm uninstall my-release -n production
+helm uninstall my-release                  # Option A: purge release and history
+helm uninstall my-release --keep-history   # Option B: remove resources, keep history
+helm uninstall my-release -n production    # Target a specific namespace
 ```
 
-The quickest complete workflow is install, verify, upgrade, verify, rollback only if needed, and cleanup when the task is done. Notice that verification appears after every state-changing command. Helm can tell you whether the release operation ran, but Kubernetes tells you whether the Pods, Services, labels, and events match the desired state.
+The quickest complete workflow is install, verify, upgrade, verify, rollback only if needed, verify again, and clean up and verify removal when the task is done. Notice that verification appears after every state-changing command. Helm can tell you whether the release operation ran, but Kubernetes tells you whether the Pods, Services, labels, and events match the desired state.
 
 One more lifecycle detail matters for cleanup: uninstalling a release is not the same as deleting every object that ever touched the application. Charts can use hooks, retain policies, persistent volumes, or CRDs that need separate handling depending on chart design. For this module's nginx exercises, normal uninstall is enough, but the habit of checking remaining resources is valuable when you later work with databases or operators.
 
 If a chart includes CRDs, understand that Helm has special behavior around installing and upgrading them. Many application charts avoid this complexity, but platform charts and operators often depend on it. The practical takeaway for CKAD-level work is to recognize when a chart creates ordinary namespaced workloads versus cluster-scoped supporting resources. That recognition affects cleanup, permissions, and what namespace flags can actually control.
 
-### Scenario 1: Install and Configure
+### Scenario 1: Install and Configure (Worked Pattern)
+
+These three scenarios are illustrative patterns; the verified cluster lab starts in **Hands-On Exercise** below.
 
 ```bash
-# Add repo
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
-
-# Install with custom values
-helm install my-nginx bitnami/nginx \
-  --set replicaCount=2 \
-  --set service.type=ClusterIP \
-  -n web --create-namespace
-
-# Verify
+helm install my-nginx bitnami/nginx --set replicaCount=2 --set service.type=ClusterIP -n web --create-namespace
 helm list -n web
-kubectl get pods -n web
+kubectl rollout status deployment/my-nginx-nginx -n web --timeout=180s
+kubectl get deployment my-nginx-nginx -n web
+kubectl get pods -n web -l app.kubernetes.io/instance=my-nginx
 ```
 
-This first scenario demonstrates why `--create-namespace` is useful and why it should not replace clear namespace thinking. The flag creates the target namespace if needed, but every later Helm and Kubernetes command still needs the same namespace. If the task asks for `web`, write `-n web` consistently so that your release and workload checks line up.
+This first scenario shows why `--create-namespace` does not replace explicit namespace discipline: every later Helm and `kubectl` command must repeat `-n web` so release and workload checks line up.
 
-### Scenario 2: Upgrade and Rollback
+### Scenario 2: Upgrade and Rollback (Worked Pattern)
 
 ```bash
-# Check current release
 helm list -n web
 helm get values my-nginx -n web
-
-# Upgrade
 helm upgrade my-nginx bitnami/nginx --reuse-values --set replicaCount=3 -n web
-
-# Verify upgrade
 helm history my-nginx -n web
-kubectl get pods -n web
-
-# Something goes wrong - rollback
+kubectl rollout status deployment/my-nginx-nginx -n web --timeout=180s
+kubectl get deployment my-nginx-nginx -n web
 helm rollback my-nginx 1 -n web
-
-# Verify
+kubectl rollout status deployment/my-nginx-nginx -n web --timeout=180s
 helm list -n web
+helm uninstall my-nginx -n web
 ```
 
-This second scenario is intentionally narrow: only replica count changes because `--reuse-values` carries forward the prior `service.type=ClusterIP` override. Omitting `--reuse-values` on an upgrade that passes only `--set replicaCount=3` re-applies chart defaults for every value not listed on that command line (for example, `service.type` can revert to `LoadBalancer`). In a real environment, you would usually prefer a values file or `--reuse-values` so the upgrade does not depend on remembering every previous override. In an exam, the important habit is to check values and history before taking recovery action, because rolling back to the wrong revision wastes time and may hide the actual mistake.
+This upgrade changes only `replicaCount` intentionally because `--reuse-values` carries forward `service.type=ClusterIP` (an unpinned chart version or chart-generated fields such as self-signed TLS certificates can still change). Omitting `--reuse-values` when passing only `--set replicaCount=3` re-applies chart defaults for omitted keys (for example, `service.type` reverts to `LoadBalancer`). Always check values and history before rolling back.
 
-### Scenario 3: Inspect Before Install
+### Scenario 3: Inspect Before Install (Worked Pattern)
 
 ```bash
-# See what you're installing
-helm show values bitnami/nginx | head -50
-
-# Dry run to see generated manifests
-helm install test bitnami/nginx --dry-run=client | head -n 50
-
-# Then install
+helm show values bitnami/nginx | grep -nE '^(replicaCount|service):|^  type:'
+helm install test-nginx bitnami/nginx --dry-run=client | grep -nE '^(kind:|  name:|  type:|  replicas:)'
 helm install test-nginx bitnami/nginx
+kubectl rollout status deployment/test-nginx-nginx --timeout=180s
+helm uninstall test-nginx
 ```
 
-Dry runs are a cheap way to catch obvious rendering and configuration surprises. Helm 4 also distinguishes client and server dry-run behavior, but the operational idea is the same: inspect generated manifests before you make the cluster change when the task is ambiguous. Remember that a dry run can show rendered Secrets, so do not paste sensitive output into tickets or chat systems.
+Use `grep` rather than `head` when searching chart defaults (`head` shows only a prefix and can omit target keys), and use the same release name in the dry run and install so generated names and labels match. Use `--dry-run=client` or `--dry-run=server` on both Helm 3 and Helm 4 (a bare `--dry-run` is deprecated on Helm 4), and avoid pasting dry-run output containing rendered Secrets.
 
-Pinning chart versions is another lifecycle control that matters more outside a timed lab. Repository defaults move as maintainers publish new packages, so "install the latest chart" is not reproducible unless latest is truly the requirement. A real delivery pipeline should usually pin chart versions, review release notes, and intentionally upgrade the chart package. In a CKAD exercise, follow the version the prompt gives you, if any.
+Pin chart versions whenever reproducibility matters: installing without a pinned version—even when "latest" is requested—allows different packages over time, and reproducibility also requires accounting for generated values such as certificates.
 
 ## Chart Structure and Debugging Workflow
 
@@ -452,45 +414,38 @@ my-chart/
 └── README.md
 ```
 
-The tree also explains why debugging should move from broad to specific. First ask whether the release exists in the expected namespace. Then ask what values Helm stored. Then render or retrieve the manifest and compare the generated resource fields with the task. Finally, use `kubectl` to inspect the live objects and events because runtime failures belong to Kubernetes controllers, not to the chart package alone.
+The tree also explains why debugging should move from broad to specific. First ask whether the release exists in the expected namespace. Then ask what values Helm stored. Then render or retrieve the manifest and compare the generated resource fields with the task. Finally, use `kubectl` to inspect the live objects and events because runtime failures can originate in application code, image pulls, kubelet checks, or controller reconciliation—not the chart package alone.
 
 Template helpers are worth recognizing even if you never edit them in this module. Files such as `_helpers.tpl` often define names, labels, and selector fragments reused across multiple templates. If a generated Deployment and Service share a selector, that consistency may come from a helper. If labels look different from what you expected, the helper is one reason the chart may produce names that do not exactly mirror the release name.
 
 `NOTES.txt` is another chart file with operational value. It does not create Kubernetes objects, but it can print useful post-install instructions, service URLs, test commands, or chart-specific caveats. When a release installs successfully and you do not know how to reach it, `helm get notes` can be faster than guessing which Service port or label the chart author intended you to use.
 
-What would happen if you run `helm install my-app bitnami/nginx` in the `default` namespace, then later run `helm list` in the `production` namespace? You would not see `my-app` from the production-scoped list because Helm release records are namespace-scoped. This matters during the exam because a correct release in the wrong namespace is still wrong for a namespaced requirement.
+Pause and predict: what happens if you run `helm install my-app bitnami/nginx` in the `default` namespace, then later run `helm list -n production`?
+
+<details><summary>Check your prediction</summary>
+
+`my-app` will not appear in `helm list -n production` because Helm release records are namespace-scoped. During the exam, a correct release in the wrong namespace fails a namespaced requirement; use `helm list -A` to locate it.
+</details>
+
+These **troubleshooting patterns** target an existing release (run `helm uninstall <stuck-release>` only after `helm list --pending` identifies one):
 
 ```bash
-# Release stuck in pending-install
 helm list --pending
-helm uninstall stuck-release
-
-# See what's wrong
-helm get manifest my-release | kubectl apply --dry-run=server -f -
-
-# Debug template rendering
-helm template my-release bitnami/nginx --debug
-
-# Check release status
-helm status my-release
+helm uninstall <stuck-release>
+helm get manifest <release> | kubectl apply --dry-run=server -f -
+helm template <release> bitnami/nginx --debug
+helm status <release>
 ```
 
-The `helm get manifest` pipeline is especially useful when the release already exists. It lets you retrieve the exact manifest Helm stored for that release and ask the Kubernetes API server to validate it. That does not prove the workload is healthy, but it can reveal schema and admission issues without guessing which template or value produced the problematic field.
-
-Rendered-manifest debugging should stay connected to ownership. If you hand-edit a Helm-managed Deployment with `kubectl edit`, Helm does not automatically learn that as a values change. A later upgrade can overwrite the manual edit because Helm renders from chart and values again. For managed resources, prefer fixing the value input or chart version so future Helm operations reproduce the desired state.
+Validating `helm get manifest` with `kubectl apply --dry-run=server` catches schema and admission issues on the stored manifest without mutating the cluster. Avoid hand-editing Helm-managed objects with `kubectl edit`: later Helm upgrades re-render from chart and values and can overwrite manual edits.
 
 ```bash
-# See rendered templates
-helm template my-release bitnami/nginx > rendered.yaml
-
-# Validate without installing
-helm install my-release bitnami/nginx --dry-run=client --debug
-
-# Get notes (post-install instructions)
-helm get notes my-release
+helm template <release> bitnami/nginx > rendered.yaml
+helm install <release> bitnami/nginx --dry-run=client --debug
+helm get notes <release>
 ```
 
-`helm template` renders locally and is excellent for understanding how values turn into YAML. `helm install --dry-run=client --debug` simulates the install path and prints diagnostic context. `helm get notes` is easy to ignore, but many charts include post-install instructions there, including service discovery hints or default credentials placeholders that explain how to test the application safely.
+`helm template` and `helm install --dry-run=client --debug` check local rendering only and do not exercise live API admission (use `--dry-run=server` for server-side checks). `helm get notes` requires an existing release (or one kept with `--keep-history`) and prints post-install hints.
 
 A practical debugging sequence for CKAD work is: list the release, get status, get values, get manifest, inspect Kubernetes objects by label, then read events from a failing Pod. Do not start by changing values blindly. The fastest fix is usually the one that proves whether the failure is chart selection, namespace scope, values precedence, rendered YAML, or runtime behavior.
 
@@ -527,32 +482,37 @@ Use this framework when a task gives you a Helm release and asks for a change or
 | You do not know where the release lives | `helm list -A` | `helm status <release> -n <namespace>` | Discover globally, then work in the exact namespace |
 | You need default chart options | `helm show values <chart>` | `helm show chart <chart>` | Read chart defaults before choosing override keys |
 | You need live release settings | `helm get values <release> -n <namespace>` | `helm get manifest <release> -n <namespace>` | Inspect stored release state, not just chart defaults |
-| You need a first deployment | `helm install <release> <chart> -n <namespace>` | `kubectl get pods -n <namespace>` | Install, then verify workload objects in Kubernetes |
-| You need repeatable deployment | `helm upgrade --install <release> <chart>` | `helm history <release> -n <namespace>` | Use idempotent upgrade/install when automation may run twice |
-| You need a small change | `helm upgrade <release> <chart> --reuse-values --set key=value` | `helm get values <release> -n <namespace>` | Carry forward prior settings unless you intentionally replace them |
+| You need a first deployment | `helm install <release> <chart> -n <namespace>` | `kubectl get pods -n <namespace>` | Install (add `--create-namespace` if the namespace does not exist yet), then verify workload objects in Kubernetes |
+| You need install-or-upgrade automation | `helm upgrade --install <release> <chart> -n <namespace>` | `helm history <release> -n <namespace>` | Installs if absent, or upgrades (creating a new revision) if present; pass the same namespace on both commands |
+| You need a small change | `helm upgrade <release> <chart> --reuse-values --set key=value -n <namespace>` | `helm get values <release> -n <namespace>` | Carry forward prior settings unless you intentionally replace them |
 | You need recovery | `helm history <release> -n <namespace>` | `helm rollback <release> <revision> -n <namespace>` | Pick the known-good revision, then verify Pods and Services |
 
 The framework also tells you when Helm is the wrong first tool. If Pods are already created and failing image pulls, start with Kubernetes events after confirming the release exists. If the Service is unreachable, inspect the generated Service and the selected Pods. If the release itself is pending or failed, stay in Helm long enough to read status and manifest, then cross-check the Kubernetes objects that Helm created.
 
-Which approach would you choose here and why: a one-time lab asks you to set `replicaCount=3`, while your production deployment needs replicas, resource requests, service type, node selector, and image tag? The lab can use `--set` because the override is small and disposable. The production deployment should use a values file because the settings define long-lived operational intent that deserves review and repeatability.
+Pause and decide: a one-time lab asks you to set `replicaCount=3`, while your production deployment needs replicas, resource requests, service type, node selector, and image tag. Which approach should you choose for each and why?
+
+<details><summary>Check your decision</summary>
+
+Use `--set` for the one-time lab because the override is small and disposable. Use a values file for the production deployment because those settings define durable operational intent that should be reviewed, diffed, and reapplied cleanly.
+</details>
 
 ## Did You Know?
 
 - **Helm 3 removed Tiller.** Helm 2 used a server-side component called Tiller that commonly required broad cluster permissions, while Helm 3 and later use the user's Kubernetes credentials directly from the client workflow.
-- **Helm 4 is the current major line in the official documentation.** The Helm docs now show Helm 4 features such as server-side apply for new releases, while Helm 3 releases can continue to use their existing client-side apply behavior after an upgrade.
-- **`helm upgrade --install` is idempotent.** It installs when the release does not exist and upgrades when it does, which makes it useful for CI/CD jobs and repeatable exam practice scripts.
+- **Helm 4 is the current major line in the official documentation.** Helm 4 defaults new releases to server-side apply while upgraded Helm 3 releases keep client-side apply unless changed; `helm list` now includes every status by default without `--all`, and `--wait` defaults to the `watcher` strategy when passed alone.
+- **`helm upgrade --install` is an install-or-upgrade operation, not guaranteed idempotent.** It installs when the release does not exist and runs an upgrade when it does—creating a new revision and potentially changing generated resources such as self-signed TLS Secrets.
 - **Helm stores release history in Kubernetes storage.** The default driver stores revisions as Secrets, which is why rollback can target older revisions and why namespace scope matters for release discovery.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Forgetting `helm repo update` | The local repository index is stale, so searches and installs may not reflect current chart metadata | Run `helm repo update` after adding a repository and before relying on search results |
+| Forgetting `helm repo update` | A previously cached repository index can go stale over time (even though a fresh `helm repo add` downloads the current index) | Run `helm repo update` when refreshing existing repositories before relying on search results |
 | Wrong namespace | Helm commands default to the current namespace, while the task may require `web`, `production`, or another target | Use `-n namespace` consistently and use `helm list -A` when discovering an unknown release |
 | `--set` typos | Chart values are key-based, so a misspelled path may not change the rendered field you intended | Check `helm show values`, run a dry run, and inspect `helm get values` after installation |
 | Forgetting `--reuse-values` | An upgrade meant to change one field can lose previous customizations when the full desired values are not supplied | Use a complete values file or add `--reuse-values` for small follow-up changes |
 | Not checking history before rollback | The previous revision might not be the last known good state after multiple changes | Run `helm history` and rollback to a specific revision when the target matters |
-| Confusing chart defaults with release values | `helm show values` reads the chart, not the installed release | Use `helm get values <release> -n <namespace>` for the live release configuration |
+| Confusing chart defaults with release values | `helm show values` reads the chart, not the installed release | Use `helm get values <release> -n <namespace>` for stored user inputs, add `-a` for computed values, and check `kubectl` for live cluster state |
 | Treating rendered YAML as runtime proof | A manifest can be valid while Pods fail image pulls, scheduling, or readiness | Pair `helm get manifest` with `kubectl get pods`, `kubectl describe`, and events |
 
 ## Quiz
@@ -560,7 +520,7 @@ Which approach would you choose here and why: a one-time lab asks you to set `re
 <details>
 <summary>Question 1: Your CI/CD pipeline needs to deploy a chart that may or may not already be installed in the cluster. It should install on first run and upgrade on later runs without failing on an existing release. What Helm pattern should you use?</summary>
 
-Use `helm upgrade --install my-release bitnami/nginx` with the correct namespace and values inputs. The `--install` flag makes the upgrade path idempotent because Helm installs when the release is absent and upgrades when it already exists. A plain `helm install` would fail after the first successful run, while a plain `helm upgrade` would fail before the release exists. For safer automation, add the chart version and the values file you intend to be authoritative rather than depending on changing repository defaults.
+Use `helm upgrade --install my-release bitnami/nginx` with the correct namespace and values inputs. The `--install` flag runs an install when the release is absent and an upgrade when it already exists—note that it is not guaranteed idempotent because repeated runs create new revisions and can regenerate dynamic resources such as self-signed TLS Secrets. A plain `helm install` would fail after the first run, while a plain `helm upgrade` would fail before the release exists. Pin the chart version and pass an explicit values file rather than depending on changing repository defaults.
 </details>
 
 <details>
@@ -572,7 +532,7 @@ Diagnose the release values first with `helm get values my-app -n <namespace>` a
 <details>
 <summary>Question 3: During an exam task, the release <code>web-prod</code> exists in the <code>frontend</code> namespace, but <code>helm get values web-prod</code> returns a release-not-found error. What should you check before changing the chart?</summary>
 
-Check namespace scope before changing anything. Helm releases are namespaced, so the command should be `helm get values web-prod -n frontend` unless your current context already points there. Use `helm list -A` when you are unsure where the release lives, then repeat the discovered namespace on status, values, history, rollback, and uninstall commands. Changing values before confirming namespace context wastes time and can create a second release in the wrong namespace.
+Check namespace scope before changing anything. Helm releases are namespaced, so the command should be `helm get values web-prod -n frontend` unless your current context already points there. Use `helm list -A` when you are unsure where the release lives, then repeat the discovered namespace on status, values, history, rollback, and uninstall commands. Running `helm install` or `helm upgrade --install` before confirming namespace context wastes time and can create a second release in the wrong namespace.
 </details>
 
 <details>
@@ -582,9 +542,9 @@ Start with `helm get manifest <release> -n <namespace>` to retrieve the rendered
 </details>
 
 <details>
-<summary>Question 5: You need to deploy nginx into a new <code>web</code> namespace with two replicas and an internal service. Which parts of the command protect you from the two most common mistakes?</summary>
+<summary>Question 5: You need to deploy nginx into a new <code>checkout</code> namespace as release <code>api-gw</code> with three replicas and an internal service. Which parts of the command protect you from the two most common namespace mistakes?</summary>
 
-Use the explicit namespace and creation flags, such as `helm install my-nginx bitnami/nginx --set replicaCount=2 --set service.type=ClusterIP -n web --create-namespace`. The namespace flag prevents the release from landing in `default`, and `--create-namespace` handles the case where `web` does not exist yet. The inline values set the required replica count and service type for this small task. Verification should still include `helm list -n web` and `kubectl get pods -n web`.
+Use both `-n checkout` and `--create-namespace`, for example `helm install api-gw bitnami/nginx --set replicaCount=3 --set service.type=ClusterIP -n checkout --create-namespace`. Without `-n checkout`, the release lands in the current namespace (`default`); without `--create-namespace`, installing into an absent namespace fails. Verify afterward with `helm list -n checkout` and `kubectl rollout status deployment/api-gw-nginx -n checkout`.
 </details>
 
 <details>
@@ -601,202 +561,268 @@ Choose a values file for that deployment because the configuration is durable, m
 
 ## Hands-On Exercise
 
-Exercise scenario: deploy and operate a Helm-managed nginx release, then prove that you can inspect values, upgrade safely, roll back deliberately, and clean up without leaving stray resources. The workflow uses the Bitnami nginx chart because it exposes enough values to practice real override behavior without requiring chart authoring. Run the commands in a disposable Kubernetes 1.35+ lab cluster or the linked Killercoda environment.
+Use a fresh Bash shell (4.2+), Docker, kind `v0.33.0`, and `kubectl` `1.36`–`1.38`. Setup creates a private Kubernetes {{exam-version ckad}} kind cluster, verifies Helm `v4.3.3` by SHA-256, and uses `bitnami/nginx` `25.2.22`. The hosted Killercoda lab has its own instructions. Draft each task and drill before opening its solution.
 
-**Setup:**
+### Setup
+
+Defines `lk` (cluster-scoped `kubectl`), `lh` (isolated `helm`), `ready` (rollout wait), `start_lab`, and `cleanup_lab`. A second `start_lab` refuses while a cluster is recorded; after a failed start, run `cleanup_lab` in this shell.
 
 ```bash
-# Add repository
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
+lk() {
+  [[ -n ${HELMLAB_DIR:-} && -n ${HELMLAB_NODE:-} && -f $HELMLAB_DIR/kubeconfig ]] || { echo "Run Setup first." >&2; return 1; }
+  command kubectl --kubeconfig "$HELMLAB_DIR/kubeconfig" --cache-dir "$HELMLAB_DIR/cache" --context "kind-$HELMLAB_CLUSTER" "$@"
+}
+lh() {
+  [[ -n ${HELMLAB_DIR:-} && -x $HELMLAB_DIR/bin/helm && -f $HELMLAB_DIR/kubeconfig ]] || { echo "Run Setup first." >&2; return 1; }
+  HELM_CONFIG_HOME="$HELMLAB_DIR/helm/config" HELM_CACHE_HOME="$HELMLAB_DIR/helm/cache" HELM_DATA_HOME="$HELMLAB_DIR/helm/data" \
+    KUBECACHEDIR="$HELMLAB_DIR/cache" command "$HELMLAB_DIR/bin/helm" --kubeconfig "$HELMLAB_DIR/kubeconfig" --kube-context "kind-$HELMLAB_CLUSTER" "$@"
+}
+ready() { local ns=${2:-default}; lk rollout status "deployment/$1-nginx" -n "$ns" --timeout=180s; }
+start_lab() {
+  [[ ! -v HELMLAB_DIR ]] || { echo "Lab already recorded in this shell ($HELMLAB_CLUSTER); run cleanup_lab first." >&2; return 1; }
+  local minor os arch sha archive
+  minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  [[ -n $minor && $minor -ge 36 && $minor -le 38 ]] || { echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38." >&2; return 1; }
+  [[ -z $(compgen -e HELM_) ]] || { echo "Unset exported HELM_ variables first: $(compgen -e HELM_ | paste -s -d ' ' -)." >&2; return 1; }
+  case "$(uname -s):$(uname -m)" in
+    Linux:x86_64)              os=linux  arch=amd64 sha=6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656 ;;
+    Linux:aarch64|Linux:arm64) os=linux  arch=arm64 sha=4df87b2eb63600185b960efb3eb16524e4cc50a0165555943639fae4ca462637 ;;
+    Darwin:x86_64)             os=darwin arch=amd64 sha=5507653dc84c6df03802241446486777b421737ea15cf16f5bc59db8b31244fe ;;
+    Darwin:arm64)              os=darwin arch=arm64 sha=f9159afca8952e25e7fd4f9b74b07cb402b11a6c38c5366f930cfd2ef27f5462 ;;
+    *) echo "Unsupported platform $(uname -s) $(uname -m)." >&2; return 1 ;;
+  esac
+  HELMLAB_DAEMON=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $HELMLAB_DAEMON ]] || { unset HELMLAB_DAEMON; echo "Cannot identify Docker daemon." >&2; return 1; }
+  HELMLAB_DIR=$(mktemp -d /tmp/ckad-helm.XXXXXXXX) || { unset HELMLAB_DIR HELMLAB_DAEMON; echo "Cannot create private directory." >&2; return 1; }
+  HELMLAB_CLUSTER=ckad-helm-$(printf %s "${HELMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  archive="helm-v4.3.3-${os}-${arch}.tar.gz"
+  unset HELMLAB_NODE
+  if ! curl -fsSL -o "$HELMLAB_DIR/$archive" "https://get.helm.sh/$archive" ||
+     ! { if command -v sha256sum >/dev/null 2>&1; then (cd "$HELMLAB_DIR" && printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -);
+         elif command -v shasum >/dev/null 2>&1; then (cd "$HELMLAB_DIR" && printf '%s  %s\n' "$sha" "$archive" | shasum -a 256 -c -);
+         else echo "Neither sha256sum nor shasum found." >&2; false; fi; } ||
+     ! { tar -xzf "$HELMLAB_DIR/$archive" -C "$HELMLAB_DIR" "${os}-${arch}/helm" && mkdir -p "$HELMLAB_DIR/bin" &&
+         mv "$HELMLAB_DIR/${os}-${arch}/helm" "$HELMLAB_DIR/bin/helm" && rm -rf -- "$HELMLAB_DIR/${os}-${arch}" "$HELMLAB_DIR/$archive"; } ||
+     [[ $("$HELMLAB_DIR/bin/helm" version --template '{{.Version}}') != v4.3.3 ]]; then
+    echo "Helm v4.3.3 install or checksum check failed; removing $HELMLAB_DIR." >&2
+    rm -rf -- "$HELMLAB_DIR/bin" "$HELMLAB_DIR/${os}-${arch}" "$HELMLAB_DIR/$archive" && rmdir -- "$HELMLAB_DIR" 2>/dev/null || true
+    unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_DAEMON HELMLAB_NODE; return 1
+  fi
+  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$HELMLAB_CLUSTER" --kubeconfig "$HELMLAB_DIR/kubeconfig" --wait 180s \
+       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
+    echo "Cluster start failed. Run cleanup_lab to remove partial files." >&2; return 1
+  fi
+  HELMLAB_NODE=$(docker inspect --format '{{.Id}}' "$HELMLAB_CLUSTER-control-plane" 2>/dev/null) && [[ -n $HELMLAB_NODE ]] || {
+    unset HELMLAB_NODE; echo "Cannot identify node container. Inspect before running cleanup_lab." >&2; return 1; }
+  lk version && lh version --template '{{.Version}}{{"\n"}}' &&
+    lh repo add bitnami https://charts.bitnami.com/bitnami && lh repo update || { echo "Cluster check or repo setup failed. Run cleanup_lab." >&2; return 1; }
+}
+cleanup_lab() {
+  [[ -v HELMLAB_DIR ]] || { echo "Nothing left to clean up."; return 0; }
+  local cluster names f
+  [[ $HELMLAB_DIR =~ ^/tmp/ckad-helm\.[[:alnum:]]{8}$ ]] || { echo "Unexpected lab directory ($HELMLAB_DIR); nothing removed." >&2; return 1; }
+  cluster=ckad-helm-$(printf %s "${HELMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  [[ ${HELMLAB_CLUSTER:-} == "$cluster" ]] || { echo "Cluster name mismatch; nothing removed." >&2; return 1; }
+  if [[ -z ${HELMLAB_DAEMON:-} || $(docker info --format '{{.ID}}' 2>/dev/null) != "$HELMLAB_DAEMON" ]]; then
+    echo "Docker daemon changed; reconnect to ${HELMLAB_DAEMON:-unknown} and retry cleanup_lab." >&2; return 1
+  fi
+  names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list kind clusters; retry cleanup_lab." >&2; return 1; }
+  if grep -Fxq "$cluster" <<<"$names"; then
+    [[ -n ${HELMLAB_NODE:-} && $(docker inspect --format '{{.Id}}' "$cluster-control-plane" 2>/dev/null) == "$HELMLAB_NODE" ]] || {
+      echo "No matching node ID for $cluster; verify ownership before manual deletion." >&2; return 1; }
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$HELMLAB_DIR/kubeconfig" || {
+      echo "Cluster deletion failed; retry cleanup_lab." >&2; return 1; }
+    names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq "$cluster" <<<"$names" || {
+      echo "Cannot confirm cluster deletion; retry cleanup_lab." >&2; return 1; }
+  fi
+  for f in kubeconfig kubeconfig.lock cache helm bin values.yaml prod-values.yaml; do
+    [[ ! -e $HELMLAB_DIR/$f ]] || rm -rf -- "$HELMLAB_DIR/$f" || { echo "Cannot remove $f." >&2; return 1; }
+  done
+  rmdir -- "$HELMLAB_DIR" || { echo "Check $HELMLAB_DIR for extra files, move them out, and retry cleanup_lab." >&2; return 1; }
+  echo "Cleaned up $cluster"
+  unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_DAEMON HELMLAB_NODE
+}
+start_lab
 ```
 
 ### Task 1: Inspect and Install
 
-Read the available values before installing, then deploy a release named `web` with two replicas and a ClusterIP service. This task trains the habit of inspecting the chart first, applying a small override second, and verifying both Helm state and Kubernetes Pods after the install. If the chart defaults already match part of the requirement, still set the requested values so your command transcript is explicit.
+Find `replicaCount` and `service.type` in `bitnami/nginx` `25.2.22`, deploy release `web` with two replicas and a `ClusterIP` service, wait for the rollout, and verify Helm release state, cluster version, Deployment readiness, and Pods.
+
+<details><summary>Task 1 solution</summary>
 
 ```bash
-# See available values
-helm show values bitnami/nginx | head -30
-
-# Install with custom values
-helm install web bitnami/nginx \
-  --set replicaCount=2 \
-  --set service.type=ClusterIP
-
-# Verify installation
-helm list
-kubectl version --short
-kubectl get pods -l app.kubernetes.io/instance=web
+lh show values bitnami/nginx --version 25.2.22 | grep -nE '^(replicaCount|service):|^  type:'
+lh install web bitnami/nginx --version 25.2.22 --set replicaCount=2 --set service.type=ClusterIP
+ready web
+lh list
+lk version
+lk get deployment web-nginx
+lk get pods -l app.kubernetes.io/instance=web
 ```
 
-<details>
-<summary>Solution notes for Task 1</summary>
-
-The release should appear in `helm list`, and the Pod selector should return Pods labeled with `app.kubernetes.io/instance=web`. If no Pods appear, check whether the release was installed into a namespace other than your current context. If Pods appear but are not ready, describe one Pod and read the events before changing Helm values.
+`grep` finds `replicaCount` and `service.type` reliably (`head` can omit them). `kubectl version` replaces the removed `--short` flag. Pod discovery depends on the chart's actual `app.kubernetes.io/instance=web` label and waiting for `rollout status` (`2/2` Ready).
 </details>
 
 ### Task 2: Upgrade
 
-Upgrade the same release to three replicas while carrying forward the existing custom service setting. The important part is not merely increasing replica count; it is preserving prior intent during a follow-up command. After the upgrade, use history to confirm a new revision exists and use Kubernetes to confirm the Deployment reconciled the requested number of Pods.
+Upgrade `web` to three replicas while keeping the `ClusterIP` service override, wait for the rollout, and check history, stored values, Deployment readiness, and Pods.
+
+<details><summary>Task 2 solution</summary>
 
 ```bash
-# Upgrade replicas
-helm upgrade web bitnami/nginx --reuse-values --set replicaCount=3
-
-# Check history
-helm history web
-
-# Verify pods
-kubectl get pods -l app.kubernetes.io/instance=web
+lh upgrade web bitnami/nginx --version 25.2.22 --reuse-values --set replicaCount=3
+ready web
+lh history web
+lh get values web
+lk get deployment web-nginx
+lk get pods -l app.kubernetes.io/instance=web
 ```
 
-<details>
-<summary>Solution notes for Task 2</summary>
-
-`helm history web` should show a later revision after the upgrade. The Pod count should move toward the requested replica count, though Kubernetes may take a short time to create or terminate Pods. If the service setting changed unexpectedly, inspect `helm get values web` and review whether your upgrade reused or replaced previous values.
+`lh history web` adds revision 2, `lh get values web` keeps both `replicaCount: 3` and `service.type: ClusterIP`, and `web-nginx` reaches `3/3` Ready.
 </details>
 
 ### Task 3: Rollback
 
-Roll the release back to revision 1, then inspect the values and Pods again. This task reinforces that rollback is a release operation with observable Kubernetes consequences. Do not treat rollback as invisible; it creates another history entry and asks the cluster to reconcile resources back toward the selected revision's rendered state.
+Inspect `web` history first, roll back to revision 1, wait for the rollout, and verify stored values, history, and ready replicas.
+
+<details><summary>Task 3 solution</summary>
 
 ```bash
-# Rollback to revision 1
-helm rollback web 1
-
-# Verify reverted
-helm get values web
-kubectl get pods -l app.kubernetes.io/instance=web
+lh history web
+lh rollback web 1
+ready web
+lh get values web
+lh history web
+lk get deployment web-nginx
+lk get pods -l app.kubernetes.io/instance=web
 ```
 
-<details>
-<summary>Solution notes for Task 3</summary>
-
-After rollback, `helm get values web` should reflect the values stored for the target revision. The Pod count may change again as the Deployment reconciles. If the values look right but Pods do not, move to Kubernetes events and Deployment status rather than repeating rollback commands blindly.
+Rollback creates revision 3 (`Rollback to 1`), restores `replicaCount: 2` and `service.type: ClusterIP`, and reconciles `web-nginx` back to `2/2` Ready.
 </details>
 
 ### Task 4: Cleanup
 
-Remove the release after you finish the workflow. Cleanup is part of the exercise because a stale release can make later drills confusing, especially when selectors return old Pods or `helm install` fails because the release name is already taken. If you installed into a non-default namespace, include the same namespace flag during uninstall.
+Uninstall release `web` and verify that neither the Helm release nor its Deployment remains.
+
+<details><summary>Task 4 solution</summary>
 
 ```bash
-helm uninstall web
+lh uninstall web
+lh list
+lk get deployment -l app.kubernetes.io/instance=web
 ```
-
-<details>
-<summary>Solution notes for Task 4</summary>
-
-`helm list` should no longer show the release in the namespace where it was installed. If workload objects remain, check whether they were created by hooks, retained by chart policy, or installed into a different namespace. For this basic nginx workflow, normal uninstall should remove the release-managed objects.
 </details>
 
 ### Practice Drills
 
-The drills below are intentionally small and repetitive. Run them after the main workflow until the command sequence feels automatic: repository, install, inspect, upgrade, history, rollback, namespace, cleanup. Speed matters in CKAD-style work, but only after the command sequence is correct.
+Run these drills in the same cluster to build command fluency. Solve each drill before opening its closed solution.
 
-#### Drill 1: Repository Management (Target: 2 minutes)
+### Drill 1: Repository Management (Target: 2 minutes)
+
+Re-add `bitnami` to observe how Helm handles an identical entry, refresh the repository index, search for `mysql` charts, and list configured repositories.
+
+<details><summary>Drill 1 solution</summary>
 
 ```bash
-# Add bitnami repo
-helm repo add bitnami https://charts.bitnami.com/bitnami
-
-# Update
-helm repo update
-
-# Search for mysql
-helm search repo mysql
-
-# List repos
-helm repo list
+lh repo add bitnami https://charts.bitnami.com/bitnami
+lh repo update
+lh search repo mysql
+lh repo list
 ```
 
-#### Drill 2: Basic Install (Target: 2 minutes)
+Because Setup already added `bitnami`, the identical `repo add` skips downloading; `repo update` refreshes the cache and `search repo mysql` lists matching charts.
+</details>
+
+### Drill 2: Basic Install (Target: 2 minutes)
+
+Install `bitnami/nginx` `25.2.22` as `drill2`, wait for its Deployment, inspect release listing and status, and uninstall it.
+
+<details><summary>Drill 2 solution</summary>
 
 ```bash
-# Install nginx
-helm install drill2 bitnami/nginx
-
-# List releases
-helm list
-
-# Check status
-helm status drill2
-
-# Cleanup
-helm uninstall drill2
+lh install drill2 bitnami/nginx --version 25.2.22
+ready drill2
+lh list
+lh status drill2
+lk get deployment drill2-nginx
+lh uninstall drill2
 ```
+</details>
 
-#### Drill 3: Install with Values (Target: 3 minutes)
+### Drill 3: Install with Values (Target: 3 minutes)
+
+Save `$HELMLAB_DIR/values.yaml` with `replicaCount: 2` and `service.type: ClusterIP`, install `drill3` from it, wait for readiness, verify both stored Helm values and the live Deployment and Service, and uninstall `drill3`.
+
+<details><summary>Drill 3 solution</summary>
 
 ```bash
-# Create values file
-cat << 'EOF' > /tmp/values.yaml
+cat << 'EOF' > "$HELMLAB_DIR/values.yaml"
 replicaCount: 2
 service:
   type: ClusterIP
 EOF
-
-# Install with values file
-helm install drill3 bitnami/nginx -f /tmp/values.yaml
-
-# Verify values applied
-helm get values drill3
-
-# Cleanup
-helm uninstall drill3
+lh install drill3 bitnami/nginx --version 25.2.22 -f "$HELMLAB_DIR/values.yaml"
+ready drill3
+lh get values drill3
+lk get deployment,svc drill3-nginx
+lh uninstall drill3
 ```
 
-#### Drill 4: Upgrade and Rollback (Target: 4 minutes)
+`lh get values` checks stored inputs only; `lk get deployment,svc` confirms the live Deployment (`2/2`) and Service (`ClusterIP`) applied them.
+</details>
+
+### Drill 4: Install-or-Upgrade and Rollback (Target: 4 minutes)
+
+Deploy `drill4` with `helm upgrade --install` (`replicaCount=1`, `service.type=ClusterIP`), run the exact same command a second time to observe its revision behavior, upgrade to three replicas, check history, roll back to revision 1, verify values and readiness, and uninstall `drill4`.
+
+<details><summary>Drill 4 solution</summary>
 
 ```bash
-# Install
-helm install drill4 bitnami/nginx --set replicaCount=1
-
-# Verify install
-helm status drill4
-
-# Upgrade
-helm upgrade drill4 bitnami/nginx --set replicaCount=3
-
-# Check history
-helm history drill4
-
-# Rollback
-helm rollback drill4 1
-
-# Verify
-helm get values drill4
-
-# Cleanup
-helm uninstall drill4
+lh upgrade --install drill4 bitnami/nginx --version 25.2.22 --set replicaCount=1 --set service.type=ClusterIP
+ready drill4
+lh upgrade --install drill4 bitnami/nginx --version 25.2.22 --set replicaCount=1 --set service.type=ClusterIP
+ready drill4
+lh status drill4
+lh upgrade drill4 bitnami/nginx --version 25.2.22 --reuse-values --set replicaCount=3
+ready drill4
+lh history drill4
+lh rollback drill4 1
+ready drill4
+lh get values drill4
+lk get deployment drill4-nginx
+lh uninstall drill4
 ```
 
-#### Drill 5: Namespace Operations (Target: 3 minutes)
+Repeating `upgrade --install` advances `drill4` to revision 2 (and regenerates its TLS Secret), showing why it is install-or-upgrade rather than guaranteed idempotent.
+</details>
+
+### Drill 5: Namespace Operations (Target: 3 minutes)
+
+Record whether `helm-test` already exists before installing `drill5` into it with `--create-namespace`. Wait for readiness, inspect release and Pods in `helm-test`, uninstall `drill5`, and delete `helm-test` only if this drill created it.
+
+<details><summary>Drill 5 solution</summary>
 
 ```bash
-# Install in new namespace
-helm install drill5 bitnami/nginx -n helm-test --create-namespace
-
-# List in namespace
-helm list -n helm-test
-
-# Get pods in namespace
-kubectl get pods -n helm-test
-
-# Cleanup
-helm uninstall drill5 -n helm-test
-kubectl delete ns helm-test
+if lk get namespace helm-test >/dev/null 2>&1; then drill5_ns_created=false; else drill5_ns_created=true; fi
+lh install drill5 bitnami/nginx --version 25.2.22 -n helm-test --create-namespace
+ready drill5 helm-test
+lh list -n helm-test
+lk get deployment,pods -n helm-test
+lh uninstall drill5 -n helm-test
+if [[ $drill5_ns_created == true ]]; then lk delete namespace helm-test; else echo "Kept pre-existing namespace helm-test."; fi
 ```
+</details>
 
-#### Drill 6: Complete Scenario (Target: 6 minutes)
+### Drill 6: Multi-Replica Values-File Scenario (Target: 6 minutes)
 
-**Scenario**: Deploy a production-ready nginx.
+Deploy `prod-web` with three replicas, `NodePort` `30080`, and per-container CPU/memory requests and limits. Replicas, `NodePort`, and container limits are a CKAD values-file pattern—not production readiness alone. `NodePort` binds a node port (`30000`–`32767` by default), but external access still requires reachable nodes, permitted firewall ports, and ready EndpointSlices; `--dry-run=client` renders locally only and cannot verify port `30080` is free. CPU limits throttle; memory limits enforce reactively via OOM kills; neither sets an aggregate cap across replicas.
 
-To make the deployment production-ready, we increase replicas for high availability, use a NodePort to ensure external connectivity, and apply strict resource limits to prevent the application from consuming excess cluster capacity. In a real production system you would usually review those values in a file and pin the chart version; this drill keeps the focus on the Helm release lifecycle.
+Write `$HELMLAB_DIR/prod-values.yaml`, run a client dry run, install and verify `prod-web`, upgrade to five replicas, check status and history, roll back to revision 1, verify `3/3`, and uninstall.
+
+<details><summary>Drill 6 solution</summary>
 
 ```bash
-# 1. Create values file
-cat << 'EOF' > /tmp/prod-values.yaml
+cat << 'EOF' > "$HELMLAB_DIR/prod-values.yaml"
 replicaCount: 3
 service:
   type: NodePort
@@ -810,65 +836,68 @@ resources:
     cpu: 50m
     memory: 64Mi
 EOF
-
-# 2. Dry-run first
-helm install prod-web bitnami/nginx -f /tmp/prod-values.yaml --dry-run=client
-
-# 3. Install
-helm install prod-web bitnami/nginx -f /tmp/prod-values.yaml
-
-# 4. Verify
-helm list
-helm get values prod-web
-kubectl get pods -l app.kubernetes.io/instance=prod-web
-
-# 5. Upgrade with more replicas
-helm upgrade prod-web bitnami/nginx -f /tmp/prod-values.yaml --set replicaCount=5
-
-# Verify upgrade
-helm status prod-web
-kubectl get pods -l app.kubernetes.io/instance=prod-web
-
-# 6. Something wrong - rollback
-helm rollback prod-web 1
-
-# 7. Cleanup
-helm uninstall prod-web
+lh install prod-web bitnami/nginx --version 25.2.22 -f "$HELMLAB_DIR/prod-values.yaml" --dry-run=client | grep -nE '^(kind:|  replicas:|  type:|      nodePort:)'
+lh install prod-web bitnami/nginx --version 25.2.22 -f "$HELMLAB_DIR/prod-values.yaml"
+ready prod-web
+lh list
+lh get values prod-web
+lk get deployment,svc prod-web-nginx
+lk get endpointslices -l kubernetes.io/service-name=prod-web-nginx
+lk get pods -l app.kubernetes.io/instance=prod-web
+lh upgrade prod-web bitnami/nginx --version 25.2.22 -f "$HELMLAB_DIR/prod-values.yaml" --set replicaCount=5
+ready prod-web
+lh status prod-web
+lk get deployment prod-web-nginx
+lh history prod-web
+lh rollback prod-web 1
+ready prod-web
+lk get deployment prod-web-nginx
+lh uninstall prod-web
 ```
+</details>
+
+### Cleanup
+
+Remove the private kind cluster and run directory, then call `cleanup_lab` a second time to verify it is safe to repeat.
+
+<details><summary>Cleanup solution</summary>
+
+```bash
+cleanup_lab
+cleanup_lab
+```
+
+The first call deletes the kind cluster and `$HELMLAB_DIR`; the second prints `Nothing left to clean up.` and exits 0.
+</details>
 
 ### Success Criteria
 
-- [ ] Your cluster reports Kubernetes 1.35+ (`kubectl version` shows a compatible server version).
+- [ ] Your cluster reports a supported Kubernetes {{exam-version ckad}} server version with `kubectl version` (no `--short`).
 - [ ] You can add and update the Bitnami repository without relying on a preconfigured environment.
-- [ ] You can deploy a named Helm release with custom values and verify it with both Helm and `kubectl`.
+- [ ] You can deploy a named Helm release with custom values and verify both Helm state and live Kubernetes readiness.
 - [ ] You can explain which value wins when defaults, values files, and `--set` all define the same key.
 - [ ] You can upgrade a release while preserving previous values intentionally.
 - [ ] You can inspect release history and roll back to a specific revision.
-- [ ] You can clean up releases and namespaces without leaving stale lab resources.
+- [ ] You can clean up releases, namespaces created by the run, and local lab files without leaving stale resources.
 
 ## Learner check
 
-> Omitting `--reuse-values` on an upgrade that passes only `--set replicaCount=3` re-applies chart defaults for every value not listed on that command line (for example, `service.type` can revert to `LoadBalancer`).
+You installed `my-nginx` with `--set replicaCount=2 --set service.type=ClusterIP`, then ran `helm upgrade my-nginx bitnami/nginx --set replicaCount=3` without `--reuse-values` or a values file. What happens to `service.type`, and how do you inspect and prevent that change?
+
+<details><summary>Check your reasoning</summary>
+
+Omitting `--reuse-values` on an upgrade that passes only `--set replicaCount=3` discards earlier user overrides and re-applies chart defaults for every omitted key, so `service.type` reverts to `LoadBalancer`. Inspect stored overrides with `helm get values my-nginx` and live state with `kubectl get svc my-nginx-nginx`; prevent it by passing a complete values file or `--reuse-values`.
+</details>
 
 ## Sources
 
-- https://docs.helm.sh/docs/
-- https://docs.helm.sh/docs/overview/
-- https://docs.helm.sh/docs/intro/using_helm/
-- https://docs.helm.sh/docs/topics/charts/
-- https://docs.helm.sh/docs/chart_best_practices/values/
-- https://docs.helm.sh/docs/helm/helm_install/
-- https://docs.helm.sh/docs/helm/helm_upgrade/
-- https://docs.helm.sh/docs/helm/helm_rollback/
-- https://docs.helm.sh/docs/helm/helm_history/
-- https://docs.helm.sh/docs/helm/helm_get_values/
-- https://docs.helm.sh/docs/helm/helm_get_manifest/
-- https://docs.helm.sh/docs/helm/helm_template/
-- https://docs.helm.sh/docs/helm/helm_uninstall/
-- https://artifacthub.io/packages/helm/bitnami/nginx
-- https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
-- https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/
-- https://www.cncf.io/training/certification/ckad/
+- [Helm Documentation](https://helm.sh/docs/), [Helm 4 Overview](https://helm.sh/docs/overview/), [Using Helm](https://helm.sh/docs/intro/using_helm/), [Charts](https://helm.sh/docs/topics/charts/), and [Values Best Practices](https://helm.sh/docs/chart_best_practices/values/)
+- [Helm Version Support Policy (Helm 4)](https://helm.sh/docs/topics/version_skew/) and [(Helm 3)](https://helm.sh/docs/v3/topics/version_skew/)
+- [Helm v4.3.3 Release](https://github.com/helm/helm/releases/tag/v4.3.3) and [Helm v4.3.3 source (`install.go`, `upgrade.go`, `repo_add.go`)](https://github.com/helm/helm/tree/v4.3.3/pkg)
+- [Helm CLI Reference: install](https://helm.sh/docs/helm/helm_install/), [upgrade](https://helm.sh/docs/helm/helm_upgrade/), [rollback](https://helm.sh/docs/helm/helm_rollback/), [history](https://helm.sh/docs/helm/helm_history/), [list (Helm 4)](https://helm.sh/docs/helm/helm_list/), [list (Helm 3)](https://helm.sh/docs/v3/helm/helm_list/), [repo add](https://helm.sh/docs/helm/helm_repo_add/), [get values](https://helm.sh/docs/helm/helm_get_values/), [get manifest](https://helm.sh/docs/helm/helm_get_manifest/), [template](https://helm.sh/docs/helm/helm_template/), [uninstall](https://helm.sh/docs/helm/helm_uninstall/)
+- [Artifact Hub: bitnami/nginx](https://artifacthub.io/packages/helm/bitnami/nginx)
+- [Kubernetes Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), [Recommended Labels](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/), [Pod Conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions), [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/), [Service Type NodePort](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#type-nodeport), and [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Linux Foundation CKAD Page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) and [CKA/CKAD/CKS Exam FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks)
 
 ## Next Module
 

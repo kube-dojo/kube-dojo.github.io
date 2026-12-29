@@ -1,0 +1,270 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.2-helm.md",
+  "page_sha256": "7686b9ecced7551e6857eba7b9d582007ddc7e9261ba68c19afef67d8df0c339",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 571,
+      "lang": "bash",
+      "sha256": "c864c4300d9478675b3d065e25eb137b17e34eca5c40bc9b3d28988b8886ac4d",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "helm-v4.3.3-linux-amd64.tar.gz: OK",
+        "Server Version: v1.37.0",
+        "v4.3.3",
+        "\"bitnami\" has been added to your repositories",
+        "Update Complete"
+      ],
+      "verify": [
+        "[[ -x $HELMLAB_DIR/bin/helm && -f $HELMLAB_DIR/kubeconfig && -n ${HELMLAB_NODE:-} ]]",
+        "[[ $(\"$HELMLAB_DIR/bin/helm\" version --template '{{.Version}}') == v4.3.3 ]]",
+        "[[ ! -e $HELMLAB_DIR/helm-v4.3.3-linux-amd64.tar.gz ]]",
+        "out=$(start_lab 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'Lab already recorded in this shell'* ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Inspect and Install",
+      "line": 654,
+      "lang": "bash",
+      "sha256": "1a537dab5f2bcf5d2d9388e76514cbdf76d99b47d405fb1cae2aa3276313266a",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "147:replicaCount: 1",
+        "698:  type: LoadBalancer",
+        "NAME: web",
+        "STATUS: deployed",
+        "REVISION: 1",
+        "successfully rolled out",
+        "nginx-25.2.22",
+        "Server Version: v1.37.0",
+        "web-nginx",
+        "2/2"
+      ],
+      "verify": [
+        "test \"$(lk get deployment web-nginx -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "test \"$(lk get svc web-nginx -o jsonpath='{.spec.type}')\" = ClusterIP",
+        "test \"$(lk get pods -l app.kubernetes.io/instance=web --no-headers | wc -l)\" = 2"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Upgrade",
+      "line": 673,
+      "lang": "bash",
+      "sha256": "93820124e4f9f3a1447d55a5e0877c3f5d8989b6666b750a237651f4da99f3da",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Release \"web\" has been upgraded.",
+        "REVISION: 2",
+        "successfully rolled out",
+        "Upgrade complete",
+        "replicaCount: 3",
+        "type: ClusterIP",
+        "3/3"
+      ],
+      "verify": [
+        "test \"$(lk get deployment web-nginx -o jsonpath='{.status.readyReplicas}')\" = 3",
+        "test \"$(lk get svc web-nginx -o jsonpath='{.spec.type}')\" = ClusterIP"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Rollback",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "1cc4f1ced8a4b837d9ae6ddc28f2851f90132988af3aa4fb6e9184423ee5b0f8",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Rollback was a success!",
+        "successfully rolled out",
+        "replicaCount: 2",
+        "type: ClusterIP",
+        "Rollback to 1",
+        "2/2"
+      ],
+      "verify": [
+        "test \"$(lk get deployment web-nginx -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "lh history web | grep -q 'Rollback to 1'"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Cleanup",
+      "line": 710,
+      "lang": "bash",
+      "sha256": "76973bbbeb439fc44b9c366327b593f8eaeec0aedc2af99ae22de7c1c202e969",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "release \"web\" uninstalled",
+        "No resources found in default namespace."
+      ],
+      "verify": [
+        "test -z \"$(lh list -q)\"",
+        "test -z \"$(lk get deployment -l app.kubernetes.io/instance=web --no-headers 2>/dev/null)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Drill 1: Repository Management (Target: 2 minutes)",
+      "line": 727,
+      "lang": "bash",
+      "sha256": "3f4263c350e3cfd549d6db0bac86751a8b9de84ab28c4de840b93d5a08828a3a",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "\"bitnami\" already exists with the same configuration, skipping",
+        "Update Complete",
+        "bitnami/mysql",
+        "https://charts.bitnami.com/bitnami"
+      ],
+      "verify": [
+        "lh repo list | grep -q 'https://charts.bitnami.com/bitnami'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Drill 2: Basic Install (Target: 2 minutes)",
+      "line": 743,
+      "lang": "bash",
+      "sha256": "8112afd166e20cf423d204832df1822ca0ba9eed535d9613f22fd7071d40c6d1",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "NAME: drill2",
+        "STATUS: deployed",
+        "successfully rolled out",
+        "drill2-nginx",
+        "1/1",
+        "release \"drill2\" uninstalled"
+      ],
+      "verify": [
+        "test -z \"$(lh list -q)\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Drill 3: Install with Values (Target: 3 minutes)",
+      "line": 759,
+      "lang": "bash",
+      "sha256": "17dd937fa23c1be98b66a432fde0672a19bea31e3a5aa170ed8444a5ea34f116",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "NAME: drill3",
+        "successfully rolled out",
+        "replicaCount: 2",
+        "type: ClusterIP",
+        "deployment.apps/drill3-nginx",
+        "2/2",
+        "service/drill3-nginx",
+        "ClusterIP",
+        "release \"drill3\" uninstalled"
+      ],
+      "verify": [
+        "test -f \"$HELMLAB_DIR/values.yaml\"",
+        "test -z \"$(lh list -q)\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Drill 4: Install-or-Upgrade and Rollback (Target: 4 minutes)",
+      "line": 781,
+      "lang": "bash",
+      "sha256": "2874e853f93805ad3ce2b13ed52300346e6deb2681de02412d1d1c2f6bc8da7a",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "Release \"drill4\" does not exist. Installing it now.",
+        "REVISION: 1",
+        "Release \"drill4\" has been upgraded.",
+        "REVISION: 2",
+        "REVISION: 3",
+        "Rollback was a success!",
+        "replicaCount: 1",
+        "1/1",
+        "release \"drill4\" uninstalled"
+      ],
+      "verify": [
+        "test -z \"$(lh list -q)\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Drill 5: Namespace Operations (Target: 3 minutes)",
+      "line": 806,
+      "lang": "bash",
+      "sha256": "3a1743fd6fe0bc52134c2f444e9bab69417300fd3ec9f24988d2111db42aded0",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "! lk get namespace helm-test >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "NAME: drill5",
+        "NAMESPACE: helm-test",
+        "successfully rolled out",
+        "drill5-nginx",
+        "release \"drill5\" uninstalled",
+        "namespace \"helm-test\" deleted"
+      ],
+      "verify": [
+        "! lk get namespace helm-test >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Drill 6: Multi-Replica Values-File Scenario (Target: 6 minutes)",
+      "line": 825,
+      "lang": "bash",
+      "sha256": "3fff70b83378d1d2fca18d131cac0c08c907d4eaa08285d99c330b954521324c",
+      "statements": 18,
+      "run": "required",
+      "expect_output": [
+        "kind: Service",
+        "type: NodePort",
+        "nodePort: 30080",
+        "kind: Deployment",
+        "replicas: 3",
+        "NAME: prod-web",
+        "3/3",
+        "80:30080/TCP",
+        "REVISION: 2",
+        "5/5",
+        "Rollback was a success!",
+        "release \"prod-web\" uninstalled"
+      ],
+      "verify": [
+        "test -f \"$HELMLAB_DIR/prod-values.yaml\"",
+        "test -z \"$(lh list -q)\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Cleanup",
+      "line": 866,
+      "lang": "bash",
+      "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"ckad-helm-",
+        "Cleaned up ckad-helm-",
+        "Nothing left to clean up."
+      ],
+      "verify": [
+        "[[ ! -v HELMLAB_DIR && ! -v HELMLAB_CLUSTER && ! -v HELMLAB_DAEMON && ! -v HELMLAB_NODE ]]",
+        "! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -q '^ckad-helm-'"
+      ]
+    }
+  ]
+}
