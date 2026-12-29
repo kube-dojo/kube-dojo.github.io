@@ -696,8 +696,22 @@ kubectl delete pod cni-test
 ```bash
 # On worker-01: Reset the node (inspect and back up /etc/cni/net.d first)
 sudo kubeadm reset -f
-sudo rm -i -- /etc/cni/net.d/<cni-config-file>
+```
 
+```bash
+# On worker-01: Replace the empty quotes with the lab file's name from the listing.
+sudo ls -l /etc/cni/net.d
+cni_file=''
+if [[ -z $cni_file || $cni_file == */* || $cni_file == . || $cni_file == .. ]]; then
+  echo 'Set cni_file to the lab file name only.' >&2
+elif sudo test -f "/etc/cni/net.d/$cni_file"; then
+  sudo rm -i -- "/etc/cni/net.d/$cni_file"
+else
+  echo 'No such lab file. Check the listing or confirm it was already removed.' >&2
+fi
+```
+
+```bash
 # On control plane: Remove the node
 kubectl delete node worker-01
 

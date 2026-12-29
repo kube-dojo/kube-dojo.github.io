@@ -663,15 +663,41 @@ You should see the three snapshot CRDs and at least one snapshot class in a prep
 Create a namespace, a PVC, and a pod that writes a file. The file gives you a simple signal that restore worked later. The `DEFAULT_SC` line chooses the current default StorageClass, which is convenient for a lab, but in production you would choose the class deliberately based on driver, topology, expansion, reclaim policy, and snapshot support.
 
 ```bash
-# Create namespace
-kubectl create ns snapshot-lab
+# Keep this directory for cleanup, even if you open a new shell.
+snapshot_lab() {
+  local uid
+  [[ -s .snapshot-lab.uid ]] &&
+    uid=$(kubectl get ns snapshot-lab -o jsonpath='{.metadata.uid}') &&
+    [[ -n $uid && $uid == "$(<.snapshot-lab.uid)" ]]
+}
 
-# Get default StorageClass and its CSI driver
-DEFAULT_SC=$(set -o pipefail; kubectl get sc | awk '/\(default\)/ {print $1}') && test -n "$DEFAULT_SC" || exit 1
-CSI_DRIVER=$(kubectl get sc "${DEFAULT_SC:?}" -o jsonpath='{.provisioner}')
+snapshot_setup() {
+  local uid pvc
+  if [[ ! -e .snapshot-lab.uid ]]; then
+    uid=$(kubectl create ns snapshot-lab -o jsonpath='{.metadata.uid}') || return
+    [[ -n $uid ]] && (set -C; echo "$uid" > .snapshot-lab.uid) || return
+  fi
+  snapshot_lab || { echo 'No matching lab namespace. Stop here.' >&2; return 1; }
+
+  # If no default exists, set DEFAULT_SC explicitly and repeat this block.
+  if [[ -z ${DEFAULT_SC:-} ]]; then
+    DEFAULT_SC=$(set -o pipefail; kubectl get sc | awk '/\(default\)/ {print $1}') || return
+  fi
+  if [[ -z $DEFAULT_SC ]]; then
+    echo 'No default StorageClass. Set DEFAULT_SC to a snapshot-capable class and repeat Task 2.' >&2
+    return 1
+  fi
+  CSI_DRIVER=$(kubectl get sc "$DEFAULT_SC" -o jsonpath='{.provisioner}') || return
+  [[ -n $CSI_DRIVER ]] || { echo 'No CSI driver found.' >&2; return 1; }
+
+  pvc=$(kubectl -n snapshot-lab get pvc source-data --ignore-not-found -o name) || return
+  if [[ -n $pvc ]]; then
+    echo 'Source PVC already exists. Skipping setup. If setup failed, run cleanup first.'
+    return
+  fi
 
 # Create a PVC
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f - || return
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -687,7 +713,7 @@ spec:
 EOF
 
 # Create pod to write data
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f - || return
 apiVersion: v1
 kind: Pod
 metadata:
@@ -708,8 +734,10 @@ spec:
 EOF
 
 # Wait for pod to be ready and data to be written
-kubectl wait --for=condition=Ready pod/data-writer -n snapshot-lab --timeout=60s
+kubectl wait --for=condition=Ready pod/data-writer -n snapshot-lab --timeout=60s || return
 kubectl exec -n snapshot-lab data-writer -- cat /data/important.txt
+}
+snapshot_setup
 ```
 
 <details>
@@ -724,18 +752,26 @@ The final command should print a line beginning with `Important data created at`
 Create this class only if your cluster does not already provide an appropriate default class. The driver name comes from the StorageClass provisioner so the snapshot class matches the storage that created the source PVC. If your storage vendor documents a different snapshot driver name or required parameters, use the vendor-supported value instead of blindly copying this lab class.
 
 ```bash
-# Create csi-snapclass only if it does not already exist; record ownership for Task 4 and Cleanup
-CREATED_SNAPCLASS=0
-if cat <<EOF | kubectl create -f -
+# The namespace UID identifies the class created by this run across shells.
+if ! snapshot_lab || [[ -z ${CSI_DRIVER:-} ]]; then
+  echo 'Complete Task 2 first.' >&2
+elif driver=$(kubectl get volumesnapshotclass csi-snapclass --ignore-not-found -o jsonpath='{.driver}'); then
+  if [[ $driver == "$CSI_DRIVER" ]]; then
+    echo 'Matching csi-snapclass already exists. Skipping creation.'
+  elif [[ -n $driver ]]; then
+    echo 'csi-snapclass uses another driver. Choose a matching class before continuing.' >&2
+  else
+    kubectl create -f - <<EOF
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: csi-snapclass
+  labels:
+    kubedojo-snapshot: $(<.snapshot-lab.uid)
 driver: ${CSI_DRIVER:?}
 deletionPolicy: Delete
 EOF
-then
-  CREATED_SNAPCLASS=1
+  fi
 fi
 ```
 
@@ -751,6 +787,28 @@ Run `kubectl get volumesnapshotclass csi-snapclass -o yaml` and confirm the `dri
 Create the snapshot while the file exists in the source PVC, then wait for `readyToUse`. The wait command is important because a created object is not the same as a usable recovery point. If the wait times out, describe the snapshot and check the controller logs before moving to corruption and restore.
 
 ```bash
+snapshot_take() {
+  local driver existing
+  snapshot_lab && [[ -n ${CSI_DRIVER:-} ]] || { echo 'Complete Task 2 first.' >&2; return 1; }
+  existing=$(kubectl -n snapshot-lab get volumesnapshot source-snapshot --ignore-not-found -o name) || return
+  if [[ -n $existing ]]; then
+    echo 'source-snapshot already exists. Skipping creation.'
+    return
+  fi
+  driver=$(kubectl get volumesnapshotclass csi-snapclass --ignore-not-found -o jsonpath='{.driver}') || return
+  if [[ -n $driver && $driver != "$CSI_DRIVER" ]]; then
+    echo 'csi-snapclass uses another driver. Stopping before snapshot creation.' >&2
+    return 1
+  fi
+  # With no csi-snapclass, check for a default before starting the wait.
+  if [[ -z $driver ]]; then
+    local classes
+    classes=$(kubectl get volumesnapshotclass -o jsonpath='{range .items[*]}{.driver}{" "}{.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class}{"\n"}{end}') || return
+    if ! grep -Fxq "$CSI_DRIVER true" <<<"$classes"; then
+      echo 'No matching snapshot class. Complete Task 3 before creating a snapshot.' >&2
+      return 1
+    fi
+  fi
 {
   cat <<'EOF'
 apiVersion: snapshot.storage.k8s.io/v1
@@ -760,17 +818,19 @@ metadata:
   namespace: snapshot-lab
 spec:
 EOF
-  if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then printf '  volumeSnapshotClassName: csi-snapclass\n'; fi
+  if [[ $driver == "$CSI_DRIVER" ]]; then printf '  volumeSnapshotClassName: csi-snapclass\n'; fi
   cat <<'EOF'
   source:
     persistentVolumeClaimName: source-data
 EOF
-} | kubectl apply -f -
+} | kubectl create -f - || return
 
 # Wait for snapshot to be ready
-kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot -n snapshot-lab --timeout=120s
+kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot -n snapshot-lab --timeout=120s || return
 # Verify snapshot status
 kubectl get volumesnapshot source-snapshot -n snapshot-lab
+}
+snapshot_take
 ```
 
 <details>
@@ -803,11 +863,13 @@ The output should now show `Corrupted!` from the original PVC. This is the point
 Delete the writer pod so the original claim is not actively mounted, then create a new PVC from the snapshot and a reader pod that mounts the restored claim. This restore path validates the essential contract: the snapshot becomes a new PVC with the original data. In a production recovery, you would add application validation before moving traffic.
 
 ```bash
-# Delete the pod (to release PVC)
-kubectl delete pod -n snapshot-lab data-writer
+if snapshot_lab && [[ -n ${DEFAULT_SC:-} ]] &&
+   kubectl -n snapshot-lab get volumesnapshot source-snapshot &&
+   writer=$(kubectl -n snapshot-lab get pod data-writer --ignore-not-found -o name) &&
+   [[ -n $writer ]] && kubectl -n snapshot-lab delete "$writer"; then
 
 # Create new PVC from snapshot
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f - &&
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -827,7 +889,7 @@ spec:
 EOF
 
 # Create pod to verify restored data
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f - &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -848,11 +910,14 @@ spec:
 EOF
 
 # Wait for reader pod to be ready
-kubectl wait --for=condition=Ready pod/data-reader -n snapshot-lab --timeout=60s
+kubectl wait --for=condition=Ready pod/data-reader -n snapshot-lab --timeout=60s &&
 
 # Verify original data is restored
 kubectl logs -n snapshot-lab data-reader
 # Should show: Important data created at <original timestamp>
+else
+  echo 'No active writer or missing prerequisites. Skipping restore.' >&2
+fi
 ```
 
 <details>
@@ -910,8 +975,28 @@ The reader pod should print the original `Important data created at` line, not `
 ### Cleanup
 
 ```bash
-kubectl delete ns snapshot-lab
-if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then kubectl delete volumesnapshotclass csi-snapclass; fi
+snapshot_cleanup() {
+  local uid current owner
+  if [[ ! -s .snapshot-lab.uid ]]; then
+    echo 'No lab record here. Nothing to remove. Use the directory from Task 2.'
+    return
+  fi
+  uid=$(<.snapshot-lab.uid)
+  current=$(kubectl get ns snapshot-lab --ignore-not-found -o jsonpath='{.metadata.uid}') || return
+  if [[ -n $current && $current != "$uid" ]]; then
+    echo 'Namespace UID changed. Leaving it alone.' >&2
+    return 1
+  fi
+  owner=$(kubectl get volumesnapshotclass csi-snapclass --ignore-not-found -o jsonpath='{.metadata.labels.kubedojo-snapshot}') || return
+  if [[ -n $current ]]; then
+    kubectl delete ns snapshot-lab || return
+  fi
+  if [[ $owner == "$uid" ]]; then
+    kubectl delete volumesnapshotclass csi-snapclass --ignore-not-found || return
+  fi
+  rm -- .snapshot-lab.uid && echo 'Nothing remains from this snapshot lab.'
+}
+snapshot_cleanup
 ```
 
 ### Practice Drills

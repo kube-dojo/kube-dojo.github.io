@@ -531,11 +531,31 @@ Using only kubernetes.io docs, find examples and create or dry-run validate thes
 # 3. Find a NetworkPolicy example and create one
 # kubernetes.io -> Tasks -> Administer Cluster -> Network Policies
 
-# Verify objects created in your disposable namespace (skip if you used --dry-run)
-kubectl -n "$lab" get cm,secret,netpol
+# Save one example per file, without metadata.namespace, in this directory.
+cm=configmap.yaml
+secret=secret.yaml
+policy=networkpolicy.yaml
 
-# Cleanup (only newly created files; skip if you used --dry-run)
-kubectl -n "$lab" delete -f "$cm" -f "$secret" -f "$policy"
+# For validation only, add --dry-run=server to the second create command.
+if [[ -n ${docs_lab:-} ]]; then
+  echo 'The drill already owns a namespace. Run cleanup before starting again.'
+elif kubectl create namespace docs-lab; then
+  docs_lab=docs-lab
+  kubectl -n "$docs_lab" create -f "$cm" -f "$secret" -f "$policy"
+  kubectl -n "$docs_lab" get cm,secret,netpol
+else
+  echo 'Namespace creation failed. No examples created.' >&2
+fi
+```
+
+```bash
+# Cleanup also covers partial creates and dry runs.
+if [[ -z ${docs_lab:-} ]]; then
+  echo 'No drill namespace recorded. Nothing to remove.'
+elif kubectl delete namespace "$docs_lab"; then
+  unset docs_lab
+  echo 'Nothing remains from the drill.'
+fi
 ```
 
 Find these on helm.sh/docs and write the command form next to each one. This separates Helm-owned syntax from Kubernetes object syntax, which keeps your source choices clean when an exam objective mixes both tools.

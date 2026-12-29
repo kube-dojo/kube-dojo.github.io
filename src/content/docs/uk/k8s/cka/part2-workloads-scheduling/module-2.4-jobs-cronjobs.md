@@ -207,10 +207,30 @@ spec:
 Значення `suspend: true` призупиняє майбутні заплановані запуски й не зачіпає наявні об'єкти Job. Моменти розкладу, які минають під час призупинення, зараховуються як пропущені. Після відновлення контролер може запустити найсвіжіший придатний пропущений запуск. Перевірте `.status.lastScheduleTime` і підпорядковані об'єкти Job, щоб побачити, що сталося.
 
 ```bash
-if kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
+if [[ -n ${backup_created:-} ]]; then
+  echo 'This example already created backup. Run cleanup first.'
+elif kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
   -- echo "Backup placeholder"; then
-kubectl describe cronjob backup
-kubectl create job backup-manual --from=cronjob/backup
+  backup_created=yes
+  kubectl describe cronjob backup
+  if kubectl create job backup-manual --from=cronjob/backup; then
+    backup_job=yes
+  fi
+else
+  echo 'CronJob creation failed. Skipping the manual Job.' >&2
+fi
+```
+
+```bash
+# Cleanup in the same shell.
+if [[ ${backup_job:-} == yes ]]; then
+  kubectl delete job backup-manual --ignore-not-found && unset backup_job
+fi
+if [[ ${backup_created:-} == yes && -z ${backup_job:-} ]]; then
+  kubectl delete cronjob backup --cascade=foreground --ignore-not-found && unset backup_created
+fi
+if [[ -z ${backup_created:-} && -z ${backup_job:-} ]]; then
+  echo 'No example CronJob or manual Job left to remove.'
 fi
 ```
 

@@ -783,9 +783,9 @@ DaemonSet має створити один Pod на кожній придатн�
 Тепер створіть headless-сервіс та StatefulSet. Селектор Сервісу та мітки StatefulSet мусять збігатися, а `serviceName` StatefulSet мусить посилатися на Сервіс. Поспостерігайте, як Pod'и з'являються в порядковому порядку, потім зробіть запит DNS-імен, специфічних для Pod'а, із тимчасового Pod'а BusyBox. Це доводить, що Kubernetes підтримує ідентичність, а не лише кількість реплік.
 
 ```bash
-unset web_set
-if web_set_file=$(mktemp); then
-cat > "$web_set_file" << 'EOF'
+if [[ -n ${web_svc:-} || -n ${web_set:-} ]]; then
+  echo 'This drill already created an object. Run cleanup first.'
+elif web_svc=$(kubectl create -f - -o name <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -796,7 +796,9 @@ spec:
     app: nginx
   ports:
   - port: 80
----
+EOF
+); then
+  if ! web_set=$(kubectl create -f - -o name <<'EOF'
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -818,8 +820,13 @@ spec:
         ports:
         - containerPort: 80
 EOF
-
-if kubectl create -f "$web_set_file"; then web_set=yes; fi
+  ); then
+    unset web_set
+    echo 'StatefulSet creation failed. Run cleanup for the Service.' >&2
+  fi
+else
+  unset web_svc
+  echo 'Service creation failed. Skipping the StatefulSet.' >&2
 fi
 ```
 
@@ -834,21 +841,40 @@ kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.
 ```
 
 ```bash
-kubectl scale sts web --replicas=1
-kubectl get pods -l app=nginx -w
+if [[ -z ${web_set:-} ]]; then
+  echo 'No StatefulSet created by this drill. Skipping scale.' >&2
+elif replicas=$(kubectl get "$web_set" -o jsonpath='{.spec.replicas}'); then
+  if [[ $replicas == 1 ]]; then
+    echo 'Already at 1 replica. Skipping scale.'
+  else
+    kubectl scale "$web_set" --replicas=1 && kubectl get pods -l app=nginx -w
+  fi
+fi
 # web-2 terminates, then web-1
 ```
 
 ```bash
-kubectl scale sts web --replicas=3
-kubectl get pods -l app=nginx -w
+if [[ -z ${web_set:-} ]]; then
+  echo 'No StatefulSet created by this drill. Skipping scale.' >&2
+elif replicas=$(kubectl get "$web_set" -o jsonpath='{.spec.replicas}'); then
+  if [[ $replicas == 3 ]]; then
+    echo 'Already at 3 replicas. Skipping scale.'
+  else
+    kubectl scale "$web_set" --replicas=3 && kubectl get pods -l app=nginx -w
+  fi
+fi
 # web-1 created, then web-2
 ```
 
 ```bash
-if [[ ${web_set:-} == yes ]] && kubectl delete -f "$web_set_file"; then
-  unset web_set
-  rm -- "$web_set_file" && unset web_set_file
+if [[ -n ${web_set:-} ]]; then
+  kubectl delete "$web_set" --ignore-not-found && unset web_set
+fi
+if [[ -z ${web_set:-} && -n ${web_svc:-} ]]; then
+  kubectl delete "$web_svc" --ignore-not-found && unset web_svc
+fi
+if [[ -z ${web_set:-} && -z ${web_svc:-} ]]; then
+  echo 'No drill StatefulSet or Service left to remove.'
 fi
 ```
 

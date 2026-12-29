@@ -870,7 +870,7 @@ The file is readable YAML, but Kubernetes schema expects `containerPort` to be a
 
 **Task**: Configure vim, repair broken Kubernetes YAML, and practice the edit-validate loop until you can make structural changes without retyping whole files.
 
-This exercise uses client-side dry-run so you can practice without creating live resources. If your environment has no cluster context, most client-side schema checks still work for built-in resources, but exact behavior can vary by kubectl version and local configuration. The main skill is the loop: edit a small section, save, validate, interpret feedback, and repeat.
+Use client-side dry-run for quick checks as you edit. In Step 5, use `--dry-run=server --validate=strict` to check the manifest against the schema without saving it. This check needs a reachable API server. Edit a small section, save, validate, read the feedback, and repeat.
 
 ### Step 1: Install the editing baseline
 
@@ -1026,7 +1026,7 @@ Success criteria for this step require both byte-level cleanup and schema-level 
 
 - [ ] `cat -A broken-exercise.yaml` no longer shows `^I` in indentation.
 - [ ] `containerPort` is an integer, not a quoted string.
-- [ ] Client-side dry-run succeeds after repair.
+- [ ] Server-side dry-run with strict validation succeeds after repair.
 - [ ] You can explain whether the original failure was parser-level, schema-level, or both.
 
 ### Step 6: Practice a narrow search and replace
@@ -1230,12 +1230,12 @@ Failure layer: relying on visual rendering instead of byte-level verification. N
 
 </details>
 
-**Card D: `containerPort: "80"` is valid YAML, so client dry-run must succeed.** A candidate wraps all port declarations in quotation marks to maintain uniform string styling throughout the configuration file. Because the syntax parses without error in a generic YAML parser, they assume Kubernetes client dry-run validation will accept the manifest without complaint.
+**Card D: `containerPort: "80"` passes client dry-run, so the API server will accept it.** A candidate quotes every port number. The YAML parses, and `--dry-run=client` succeeds. What happens when they run `--dry-run=server --validate=strict`?
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: equating generic YAML syntactic validity with Kubernetes API schema compliance. Next action: remove quotation marks around numeric port values because Kubernetes schema defines `containerPort` as an integer.
+The API server rejects the string. YAML accepts both `"80"` and `80`, but the Kubernetes schema requires an integer for `containerPort`. Remove the quotes and repeat the server-side check.
 
 </details>
 
@@ -1245,7 +1245,7 @@ Failure layer: equating generic YAML syntactic validity with Kubernetes API sche
 - [ ] You can diagnose whether a manifest failure is a YAML parser syntax error or a Kubernetes schema validation error.
 - [ ] You can inspect and eliminate hidden tab characters from a broken manifest using `cat -A` or `:set list`.
 - [ ] You can refactor Pod containers and labels using vim block-deletion, yanking, and indentation commands without retyping.
-- [ ] You can validate every manifest edit with `kubectl apply --dry-run=client` before applying changes to the cluster.
+- [ ] You can check each manifest edit with `kubectl apply -f file.yaml --dry-run=server --validate=strict` before applying it to the cluster.
 
 ---
 
