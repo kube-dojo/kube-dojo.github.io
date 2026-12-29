@@ -130,20 +130,15 @@ Review how the control loop handles transient metric dips before you configure m
 
 The fastest exam path is imperative: create a Deployment, set resource requests, and run `kubectl autoscale`. The safest production path is usually declarative: write the HPA object, review it, apply it, and keep the configuration in version control. Both paths create the same kind of Kubernetes object, so you should be comfortable reading the YAML even if you create it with a command under exam pressure.
 
-Start by checking the metrics pipeline. CPU and memory HPA targets depend on the resource metrics API, usually provided by metrics-server. If `kubectl top nodes` fails with a metrics API error, an HPA may exist but can't report current utilization. On local clusters such as kind or some minikube setups, metrics-server may also need kubelet TLS adjustments because the local certificate arrangement differs from managed clusters.
+Start by checking the metrics pipeline. CPU and memory HPA targets depend on the resource metrics API, usually provided by metrics-server. If `kubectl top nodes` fails with a metrics API error, an HPA may exist but can't report current utilization. On a shared cluster, ask the administrator to check metrics-server and kubelet certificates. Keep TLS verification enabled.
 
 ```bash
 # Check whether the resource metrics API is available.
 kubectl top nodes
+```
 
-# If metrics are not available, install metrics-server.
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-
-# For local clusters such as kind or some minikube setups, this may be needed.
-kubectl patch deployment metrics-server -n kube-system --type=json \
-  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-
-# Wait for metrics-server to become ready and collect its first samples.
+```bash
+# Only for an existing metrics-server deployment in kube-system after a rollout.
 kubectl rollout status deployment metrics-server -n kube-system
 sleep 15
 
@@ -295,7 +290,7 @@ Another common interpretation error is assuming that more replicas always mean l
 
 ## Part 5: Vertical Pod Autoscaler and In-Place Resize
 
-Vertical Pod Autoscaler addresses a different operational pain: choosing CPU and memory requests for pods. Too-small requests cause throttling risk, OOM kills, or low utilization targets that make HPA overreact. Too-large requests waste allocatable capacity and can prevent scheduling even when nodes have idle real usage. VPA observes historical usage and recommends or applies better request values.
+Vertical Pod Autoscaler addresses a different operational pain: choosing CPU and memory requests for pods. For the same usage, a smaller request raises the utilization percentage HPA observes while the target stays fixed. Exceeding a memory request increases eviction risk under node memory pressure. A low CPU limit can cause throttling, and exceeding a memory limit can trigger an OOM kill. Too-large requests waste allocatable capacity and can prevent scheduling even when nodes have idle real usage. VPA observes historical usage and recommends or applies better request values.
 
 VPA is especially useful when the workload can't be scaled horizontally in a meaningful way. A single-writer database, a cache that is not configured as a cluster, or a batch job with fixed parallelism may need a larger pod rather than more pods. For those workloads, HPA may create additional replicas that the application can't use safely, while VPA can improve the resource envelope of the existing pods.
 
@@ -473,7 +468,7 @@ Finally, review cleanup and ownership as part of the design. An HPA left behind 
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| No metrics-server | The HPA object exists, but the resource metrics API can't provide CPU or memory samples. | Install and verify metrics-server, then confirm `kubectl top nodes` and `kubectl top pods` return data. |
+| No metrics-server | The HPA object exists, but the resource metrics API can't provide CPU or memory samples. | Ask the cluster administrator to enable resource metrics, then confirm `kubectl top nodes` and `kubectl top pods` return data. |
 | No resource requests on pods | CPU utilization needs a request value as the denominator, so HPA can't calculate a percentage. | Set realistic CPU requests on the Deployment pod template before using CPU utilization targets. |
 | Min and max replicas are the same | The HPA is valid, but the allowed range leaves no room for scaling decisions. | Set a minimum for baseline availability and a tested maximum for peak capacity. |
 | CPU target is unrealistically low | The controller interprets ordinary traffic as overload and may scale too aggressively. | Start with a moderate target, then tune from latency, saturation, and cost data. |

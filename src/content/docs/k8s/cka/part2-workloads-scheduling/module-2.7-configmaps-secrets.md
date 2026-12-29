@@ -164,13 +164,15 @@ data:
 | `--from-literal` | A few known values | One key per flag | Typing the wrong key name |
 | `--from-file=file` | Application needs the whole file | Filename becomes one key | Expecting lines to split automatically |
 | `--from-file=key=file` | Application needs a specific filename | Custom key becomes filename | Forgetting the custom key later |
-| `--from-file=directory/` | Several files become one ConfigMap | One key per file | Hidden files and invalid names are skipped |
+| `--from-file=directory/` | Several files become one ConfigMap | One key per regular file | kubectl includes regular dotfiles such as `.env`, skips subdirectories and symlinks, and rejects invalid key names |
 | `--from-env-file=file` | Each line should become an env-style key | One key per parsed line | Using it for multi-line config files |
 
 A directory import is useful when an application expects several configuration files in the same mounted directory. Kubernetes creates one key for each regular file in the directory. This is convenient, but it also means the directory contents become part of the API object, so avoid using it casually from a directory that includes local editor files, backups, or secrets that should not be in a ConfigMap.
 
 ```bash
-mkdir -p config-dir
+if ! mkdir config-dir; then
+  printf '%s\n' 'Cannot create a fresh config-dir. Skipping writes and import to protect existing files.' >&2
+else
 
 cat > config-dir/app.yaml <<'EOF'
 server:
@@ -186,6 +188,7 @@ routes:
 EOF
 
 kubectl create configmap app-directory-config --from-file=config-dir/
+fi
 ```
 
 A ConfigMap can also be written as a manifest, which is often clearer for reviewed changes. In a manifest, the `data` field contains text values and the optional `binaryData` field contains base64-encoded binary values. For CKA tasks, imperative creation is usually faster, but knowing the manifest shape helps you debug generated YAML and work with real repositories.
@@ -741,7 +744,7 @@ Before you choose an approach, also decide how you will prove it worked. For env
 | Mistake | Why It Happens | How to Fix It |
 |---|---|---|
 | Using `--from-file` when each line should become a separate environment variable | The whole file becomes one key, so `envFrom` does not create the expected variables | Use `--from-env-file` for `KEY=value` files that should split into separate keys |
-| Writing plain text under Secret `data` | The `data` field expects base64-encoded values, so the application may receive invalid bytes | Use `stringData` for hand-written YAML or let `kubectl create secret` encode values |
+| Writing plain text under Secret `data` | Kubernetes rejects invalid base64. Text that happens to be valid base64 can decode to unintended bytes. | Use `stringData` for hand-written YAML or let `kubectl create secret` encode values |
 | Encoding Secrets with plain `echo` | The trailing newline becomes part of the credential and can break authentication | Use `echo -n`, `printf`, `stringData`, or `kubectl create secret generic demo --from-literal=key=value` |
 | Expecting env vars to update after a ConfigMap or Secret changes | Environment variables are copied into the process at container start | Restart the Pod or use a volume mount with an application reload strategy |
 | Using `subPath` for files that must rotate automatically | `subPath` mounts do not receive ConfigMap or Secret updates | Mount the full volume directory or restart Pods during rotation |
@@ -783,12 +786,12 @@ First, `subPath` mounts do not receive automatic ConfigMap updates, so the file 
 
 ### Question 4
 
-A developer writes a Secret manifest with `data.password: example-db-password` and applies it. The Pod starts, but database authentication fails. They argue that `kubectl get secret -o yaml` clearly shows the password field exists. What should you check, and how should the manifest be rewritten?
+A developer writes a Secret manifest with `data.password: example-db-password`. Why does `kubectl apply` fail with an illegal base64 data error, and how should the manifest be rewritten?
 
 <details>
 <summary>Show Answer</summary>
 
-The problem is likely that `data` contains plain text instead of base64-encoded data. The existence of the key only proves Kubernetes stored something; it does not prove the decoded bytes are the intended password. Check the decoded value with a controlled command such as `kubectl get secret <name> -o jsonpath='{.data.password}' | base64 -d | cat -e`. Rewrite the manifest using `stringData.password: example-db-password`, or encode the value correctly with `echo -n 'example-db-password' | base64` and place the result under `data.password`.
+Secret `data` values must use standard base64. The hyphens in `example-db-password` are outside that alphabet, so Kubernetes rejects the write. Use `stringData.password: example-db-password` for plain text, or put the output of `echo -n 'example-db-password' | base64` under `data.password`.
 </details>
 
 ### Question 5
