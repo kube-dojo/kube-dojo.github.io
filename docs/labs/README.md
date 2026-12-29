@@ -9,7 +9,7 @@ to **(shard 10 of 10)**, share the positive harness fixture and the proof
 files. `scripts/labs/shard_proofs.py` shares them out by measured time, so
 every proof runs in exactly one shard and the shards end at about the same
 time. A new proof needs no entry there. The log of each shard names the
-proofs it ran. Each shard uploads its
+proofs it ran. On the default Ubuntu 24.04 image, each successful lab shard uploads its
 own `lab-run-v1-<attempt>-<job id>-<manifest digest>` artifact holding the
 records of the proofs it ran; a page's lab record is in the artifact of the
 shard that ran its proof. A run started with a control runs one shard. A pull
@@ -32,6 +32,18 @@ of proof:
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed. Shard 1 runs it.
 
+## Run just the Linux proofs
+
+In **Actions → Lab proofs on kind → Run workflow**, choose `main`, set
+`runner` to `ubuntu-26.04` and `proofs` to `linux`, and leave `control` at
+`none`. The ten shards share only `scripts/labs/proofs/linux-*.json`. A
+control takes precedence over the proof selection.
+
+Each **Run record** shows the runner label, image build, kernel, Docker and
+coreutils versions. Ubuntu 26.04 artifacts start with `lab-run-ubuntu-26.04-v1-`
+so the source receipt builder rejects them as Ubuntu 24.04 evidence.
+Leave the defaults (`ubuntu-24.04`, `all`, `none`) for a full receipt run.
+
 ## What a pull request runs
 
 The first job, **Select the lab proofs**, runs `scripts/labs/select_proofs.py`.
@@ -44,7 +56,7 @@ It compares the pull request's head with its merge base on `main`:
 | The workflow, the harness, a fixture or any other file in `scripts/labs/` | Every proof and the pilot |
 | Something the job could not determine | Every proof and the pilot |
 
-A push to `main` and a manual run are never narrowed. In every run, each lab
+A push to `main` always runs the full set on Ubuntu 24.04. In every run, each lab
 job first checks that every proof still matches its page, including the proofs
 it does not run.
 
