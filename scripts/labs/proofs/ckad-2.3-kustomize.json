@@ -97,7 +97,7 @@
       ],
       "expect_output": [
         "namespace/development created",
-        "deployment.apps/dev-web-app successfully rolled out",
+        "deployment \"dev-web-app\" successfully rolled out",
         "cm_before=dev-app-config-",
         "development",
         "true",
@@ -124,7 +124,7 @@
       ],
       "expect_output": [
         "namespace/drill1-lab created",
-        "deployment.apps/nginx successfully rolled out",
+        "deployment \"nginx\" successfully rolled out",
         "environment: test",
         "deployment.apps/nginx",
         "namespace \"drill1-lab\" deleted"
