@@ -148,11 +148,6 @@ files:
     - {literal: "1.35", context: "configured for a Kubernetes 1.35+ cluster or compatible local", kind: claim}
 
 
-  "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md":
-    - {literal: "v1.35", context: "olumes in runnable Kubernetes v1.35+ manifests.", kind: claim}
-    - {literal: "v1.35", context: ".kubernetes.io: volumes — The v1.35 volumes concept page states t", kind: claim}
-    - {literal: "v1.35", context: "s.io: projected volumes — The v1.35 projected volumes page lists", kind: claim}
-
   "src/content/docs/k8s/ckad/part1-design-build/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "ve beside the app. Kubernetes 1.35 also supports a native sideca", kind: claim}
     - {literal: "1.35", context: "as in an ordinary Kubernetes 1.35 practice cluster with access", kind: claim}
