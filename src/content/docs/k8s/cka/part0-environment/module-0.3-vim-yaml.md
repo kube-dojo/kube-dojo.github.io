@@ -196,7 +196,7 @@ A default vim installation is usable, but it is not always friendly to YAML. YAM
 Run this command in your shell to create a focused vim configuration. The command is runnable as written and uses a quoted heredoc so the shell does not expand anything inside the file.
 
 ```bash
-cat << 'EOF' > ~/.vimrc
+cat << 'EOF' >> ~/.vimrc
 " Kubernetes YAML editing defaults
 set number
 set tabstop=2
@@ -357,7 +357,7 @@ spec:
     image: nginx:1.25
 EOF
 
-kubectl apply -f broken-pod-edit.yaml --dry-run=client
+kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict
 ```
 
 This file may parse as YAML, but it does not describe the intended Kubernetes object. The `labels` field is aligned at the top level instead of living under `metadata`. [Kubernetes expects labels under `metadata.labels`](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/), so the fix is structural: move `labels:` two spaces to the right and `app: web` so it remains a child of `labels`.
@@ -380,7 +380,7 @@ One efficient repair path is to use visual line selection so the two related lin
 Validate the repair immediately after saving so you know whether the indentation change moved the labels under the intended parent. If validation still fails, reopen the same small area instead of scanning the whole file from the top.
 
 ```bash
-kubectl apply -f broken-pod-edit.yaml --dry-run=client
+kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict
 rm -f pod-edit.yaml broken-pod-edit.yaml
 ```
 
@@ -664,7 +664,7 @@ spec:
     - containerPort: "80"
 EOF
 
-kubectl apply -f schema-error.yaml --dry-run=client
+kubectl apply -f schema-error.yaml --dry-run=server --validate=strict
 ```
 
 **Pause and predict:** when `kubectl` rejects this manifest, is the failure a YAML parser error or a Kubernetes schema validation error, and what exact change repairs it?
@@ -692,7 +692,7 @@ The corrected block should keep the `ports` list structure unchanged while chang
 Validate and clean up after the type correction so the exercise ends with a confirmed-good file rather than an assumed-good file. This habit matters during the CKA because a later task can build on a manifest you edited minutes earlier.
 
 ```bash
-kubectl apply -f schema-error.yaml --dry-run=client
+kubectl apply -f schema-error.yaml --dry-run=server --validate=strict
 rm -f schema-error.yaml
 ```
 
@@ -782,7 +782,7 @@ Nano is a valid editor for the CKA if it is available and you are faster with it
 Create a minimal nano configuration if nano is your chosen fallback, and hold it to the same YAML standards as vim. A simpler editor interface does not remove the need for spaces, line numbers, validation, and deliberate parent-child inspection.
 
 ```bash
-cat << 'EOF' > ~/.nanorc
+cat << 'EOF' >> ~/.nanorc
 set tabsize 2
 set tabstospaces
 set autoindent
@@ -801,7 +801,7 @@ The practical recommendation is to choose one primary editor before the exam and
 - **[Vim is often present on minimal Linux systems](https://github.com/vim/vim)** because it is small, terminal-native, and useful over SSH. That makes the skill portable beyond the CKA exam, especially during production troubleshooting sessions where graphical tools are unavailable.
 - **YAML indentation is semantic, not cosmetic**. Moving a line two spaces can change which parent owns that field, even when the file still parses successfully.
 - **`vimtutor` is an interactive practice tool** installed with many vim packages. Running `vimtutor` for half an hour teaches movement, editing, undo, search, and save habits in a guided environment.
-- **Client-side dry-run is an editing companion**. [`kubectl apply --dry-run=client -f file.yaml` can catch many syntax and schema errors](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) before you spend time applying a broken object to the cluster.
+- **Server-side dry-run is an editing companion**. [`kubectl apply --dry-run=server --validate=strict -f file.yaml` catches syntax and schema errors](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) before you spend time applying a broken object to the cluster.
 
 ---
 
@@ -815,7 +815,7 @@ The practical recommendation is to choose one primary editor before the exam and
 | Replacing a broad pattern globally | Labels, selectors, names, or unrelated versions change accidentally | Search first, use a narrow replacement pattern, then inspect changed lines |
 | Deleting partial YAML blocks | Orphaned fields remain under the wrong parent and create schema errors | Delete complete list items or field blocks with visual selection or counted deletes |
 | Adding fields to the wrong object level | The manifest validates but does not change the intended Pods or workload behavior | Identify the parent path, especially `metadata` versus `spec.template.metadata` |
-| Skipping validation after a small edit | A tiny indentation or type error is discovered only after more changes pile up | Save and run `kubectl apply -f file.yaml --dry-run=client` after each meaningful edit |
+| Skipping validation after a small edit | A tiny indentation or type error is discovered only after more changes pile up | Save and run `kubectl apply -f file.yaml --dry-run=server --validate=strict` after each meaningful edit |
 | Leaving paste mode enabled | Normal typing and indentation behavior feel wrong after a paste | Run `:set nopaste` immediately after the pasted block is in place |
 
 ---
@@ -825,7 +825,7 @@ The practical recommendation is to choose one primary editor before the exam and
 <details>
 <summary>Scenario: Your Deployment manifest fails after you add an environment variable. The error points near the <code>env:</code> block, and you notice the new variable has <code>value: true</code> without quotes. The task requires the application to receive the literal string <code>true</code>. What should you change, and how would you validate the fix?</summary>
 
-Change the value to `value: "true"` because environment variable values in Kubernetes are strings, and an unquoted YAML boolean can be interpreted as a boolean before schema validation. Save the file and run `kubectl apply -f deployment.yaml --dry-run=client`. If validation passes, inspect the relevant block to confirm you changed the environment variable value, not a different field with similar text. This answer works because it separates YAML parsing from Kubernetes schema rules and then confirms that the intended field changed.
+Change the value to `value: "true"` because environment variable values in Kubernetes are strings, and an unquoted YAML boolean can be interpreted as a boolean before schema validation. Save the file and run `kubectl apply -f deployment.yaml --dry-run=server --validate=strict`. If validation passes, inspect the relevant block to confirm you changed the environment variable value, not a different field with similar text. This answer works because it separates YAML parsing from Kubernetes schema rules and then confirms that the intended field changed.
 </details>
 
 <details>
@@ -859,9 +859,9 @@ The broad command changes every `1.25` occurrence, including the busybox sidecar
 </details>
 
 <details>
-<summary>Scenario: You generated a Pod manifest with <code>kubectl run --dry-run=client -o yaml</code>, opened it in vim, and added a <code>ports</code> block. Validation now says <code>containerPort</code> has the wrong type. The line reads <code>containerPort: "80"</code>. How do you reason about the fix?</summary>
+<summary>Scenario: You generated a Pod manifest with <code>kubectl run web --image=nginx --dry-run=client -o yaml</code>, opened it in vim, and added a <code>ports</code> block. Validation now says <code>containerPort</code> has the wrong type. The line reads <code>containerPort: "80"</code>. How do you reason about the fix?</summary>
 
-The file is readable YAML, but Kubernetes schema expects `containerPort` to be an integer, not a string. Remove the quotes so the line reads `containerPort: 80`, save, and run `kubectl apply -f file.yaml --dry-run=client`. The reasoning separates YAML syntax from Kubernetes API schema: quoted strings can be valid YAML while still being wrong for a specific Kubernetes field. The same logic explains why environment variable values often need quotes even though port numbers do not.
+The file is readable YAML, but Kubernetes schema expects `containerPort` to be an integer, not a string. Remove the quotes so the line reads `containerPort: 80`, save, and run `kubectl apply -f file.yaml --dry-run=server --validate=strict`. The reasoning separates YAML syntax from Kubernetes API schema: quoted strings can be valid YAML while still being wrong for a specific Kubernetes field. The same logic explains why environment variable values often need quotes even though port numbers do not.
 </details>
 
 ---
@@ -877,7 +877,7 @@ This exercise uses client-side dry-run so you can practice without creating live
 Create a vim configuration for Kubernetes YAML before you begin editing manifests. This step gives the editor the same assumptions the rest of the exercise depends on: two-space indentation, spaces instead of literal tabs, line numbers for navigation, and visible whitespace controls when a file behaves strangely.
 
 ```bash
-cat << 'EOF' > ~/.vimrc
+cat << 'EOF' >> ~/.vimrc
 set number
 set tabstop=2
 set softtabstop=2
@@ -992,7 +992,7 @@ Create a broken file that combines hidden tabs with a schema type problem. This 
 printf 'apiVersion: v1\nkind: Pod\nmetadata:\n\tname: broken-exercise\nspec:\n\tcontainers:\n\t- name: app\n\t  image: nginx:1.25\n\t  ports:\n\t  - containerPort: "80"\n' > broken-exercise.yaml
 
 cat -A broken-exercise.yaml
-kubectl apply -f broken-exercise.yaml --dry-run=client
+kubectl apply -f broken-exercise.yaml --dry-run=server --validate=strict
 ```
 
 Open it in vim and repair the file in two passes: first remove the hidden indentation problem, then fix the field type. Keeping those passes separate makes it easier to explain which layer each repair addressed.
@@ -1019,7 +1019,7 @@ spec:
 Validate the repair.
 
 ```bash
-kubectl apply -f broken-exercise.yaml --dry-run=client
+kubectl apply -f broken-exercise.yaml --dry-run=server --validate=strict
 ```
 
 Success criteria for this step require both byte-level cleanup and schema-level correctness. If `cat -A` still shows `^I`, the editor has not actually removed the tabs, even if the file looks aligned on screen.

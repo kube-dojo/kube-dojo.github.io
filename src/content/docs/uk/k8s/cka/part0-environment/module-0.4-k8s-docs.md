@@ -509,13 +509,11 @@ kubectl explain pod.spec.containers.resources
 # 3. Find a NetworkPolicy example and create one
 # kubernetes.io -> Tasks -> Administer Cluster -> Network Policies
 
-# Verify all three exist
-kubectl get cm,secret,netpol
+# Verify objects created in your disposable namespace (skip if you used --dry-run)
+kubectl -n "$lab" get cm,secret,netpol
 
-# Cleanup
-kubectl delete cm --all
-kubectl delete secret --all  # careful: deletes service account tokens too; run in a disposable namespace only
-kubectl delete netpol --all
+# Cleanup (only newly created files; skip if you used --dry-run)
+kubectl -n "$lab" delete -f "$cm" -f "$secret" -f "$policy"
 ```
 
 Знайдіть це на helm.sh/docs і запишіть форму команди поруч із кожним. Це відокремлює синтаксис, яким володіє Helm, від синтаксису об'єктів Kubernetes, що тримає ваш вибір джерел чистим, коли ціль іспиту змішує обидва інструменти.

@@ -164,7 +164,7 @@ The generated YAML still needs review. For example, a Deployment generated from 
 Before editing YAML, configure Vim for Kubernetes-friendly indentation. YAML uses spaces, not tabs, and Kubernetes manifests are deeply sensitive to indentation because parent-child relationships carry meaning. A single misplaced field can turn a valid-looking file into an object that is rejected or accepted with the wrong behavior.
 
 ```bash
-cat > ~/.vimrc <<'EOF'
+cat >> ~/.vimrc <<'EOF'
 set tabstop=2
 set shiftwidth=2
 set expandtab

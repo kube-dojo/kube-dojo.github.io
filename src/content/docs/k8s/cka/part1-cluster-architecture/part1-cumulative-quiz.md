@@ -49,9 +49,9 @@ Consensus and durability depend entirely upon the etcd key-value datastore, whic
 
 Maintaining an odd number of voting members within etcd clusters maximizes fault tolerance while avoiding split-brain scenarios during network partitions. A three-node etcd cluster tolerates the failure of a single node while preserving a quorum of two active members. Expanding the cluster to four nodes still only tolerates a single failure because quorum requires three members, increasing network consensus overhead without improving overall resilience. Consequently, production architectures deploy clusters consisting of three or five members to balance high availability against consensus latency.
 
-Disaster recovery procedures for etcd represent a mandatory competency for cluster administrators responsible for production reliability. Administrators must establish automated periodic snapshot schedules using etcdctl snapshot save, targeting dedicated backup storage volumes with restrictive permissions. Validating snapshot integrity via etcdctl snapshot status confirms total keys, revision numbers, and database file size before trusting backup archives. Unverified backup files introduce catastrophic risk if datastore corruption occurs during maintenance windows.
+Disaster recovery procedures for etcd represent a mandatory competency for cluster administrators responsible for production reliability. Administrators must establish automated periodic snapshot schedules using etcdctl snapshot save, targeting dedicated backup storage volumes with restrictive permissions. Validating snapshot integrity via `etcdutl snapshot status "$snapshot" -w table` confirms total keys, revision numbers, and database file size before trusting backup archives. Unverified backup files introduce catastrophic risk if datastore corruption occurs during maintenance windows.
 
-Restoring from an etcd snapshot requires stopping all API server instances, running etcdctl snapshot restore with a designated data directory, and updating the static pod manifest to reference the recovered storage path. Operators execute the restore command specifying custom initial cluster members and target data paths to construct a clean datastore directory. Once permissions on the recovered directory are aligned, updating static pod manifests signals kubelet to launch fresh etcd containers against the restored state. Practicing this sequence in disposable staging environments ensures that operators can recover from catastrophic datastore corruption without permanent data loss.
+Restoring from an etcd snapshot requires stopping all API server instances, running `etcdutl snapshot restore "$snapshot" --data-dir "$newdir"`, and updating the static pod manifest to reference the recovered storage path. Operators execute the restore command specifying custom initial cluster members and target data paths to construct a clean datastore directory. Once permissions on the recovered directory are aligned, updating static pod manifests signals kubelet to launch fresh etcd containers against the restored state. Practicing this sequence in disposable staging environments ensures that operators can recover from catastrophic datastore corruption without permanent data loss.
 
 The kube-scheduler continuously observes unscheduled pods through API server watch streams and assigns them to optimal worker nodes using a two-phase evaluation pipeline. In the filtering phase, the scheduler applies predicates to eliminate nodes lacking sufficient CPU, memory, or required volume attachments, as well as nodes with unscheduled taints. In the subsequent scoring phase, the scheduler evaluates remaining candidate nodes against weighted priority plugins, ranking hosts based on resource utilization balance, image locality, and topological spread rules.
 
@@ -128,7 +128,7 @@ The internal architecture of containerd orchestrates container management throug
 
 Low-level container execution adheres to Open Container Initiative specifications, leveraging Linux kernel namespaces and control groups to establish process boundaries. Namespaces isolate process identifiers, network interfaces, inter-process communication channels, filesystem mount points, and hostnames between co-located workloads. Control groups enforce strict resource consumption ceilings for CPU cycles, memory allocations, swap usage, and process counts, ensuring that rogue containers cannot starve neighboring workloads on shared worker nodes.
 
-Troubleshooting runtime issues requires direct interaction with the Container Runtime Interface through the crictl administrative command-line utility. Administrators use crictl pods to list active pod sandboxes, crictl ps to inspect executing application containers, and crictl logs to extract stdout and stderr streams directly from the runtime socket. When container sandboxes fail to initialize, crictl inspect provides granular error messages describing underlying storage driver failures, permission rejections, or corrupted rootfs images that standard kubectl commands cannot surface.
+Troubleshooting runtime issues requires direct interaction with the Container Runtime Interface through the crictl administrative command-line utility. Administrators use crictl pods to list active pod sandboxes, crictl ps to inspect executing application containers, and crictl logs to extract stdout and stderr streams directly from the runtime socket. When Pod sandboxes fail to initialize, `crictl inspectp "$sandbox_id"` provides granular error messages describing underlying storage driver failures, permission rejections, or corrupted rootfs images that standard kubectl commands cannot surface.
 
 The Container Network Interface coordinates IP address allocation and packet routing across the cluster fabric so that all pods communicate without network address translation. When the container runtime establishes a pod sandbox, it invokes CNI plugins based on configuration files located in /etc/cni/net.d on the host filesystem. The CNI plugin assigns an IP address from the designated pod CIDR range, constructs virtual ethernet pairs, and attaches the network interface to the host network namespace. Without a functional CNI plugin, the local kubelet cannot configure pod networking and marks the node condition NetworkReady as false.
 
@@ -213,7 +213,7 @@ Diagnosing operator failures requires distinguishing between API schema rejectio
 
 Operator deployment patterns vary from basic Deployment manifests to enterprise management frameworks such as the Operator Lifecycle Manager. Standard operators run as singleton Deployments containing the controller binary alongside necessary ServiceAccounts, Roles, and RoleBindings. The Operator Lifecycle Manager provides declarative lifecycle management for operators, handling automated dependency resolution, non-disruptive upgrades, and catalog discovery across enterprise Kubernetes clusters.
 
-Validating custom resources and debugging operator reconciliation flows requires a structured command-line verification methodology. Administrators run kubectl get crd to confirm that custom definitions are established and ready, and use kubectl explain to explore the registered schema structure directly from the API server. When custom resources fail to reconcile, inspecting the status block via kubectl describe reveals controller condition messages, while checking controller pod logs provides detailed stack traces and API error codes.
+Validating custom resources and debugging operator reconciliation flows requires a structured command-line verification methodology. Administrators run `kubectl get crd -o wide` to confirm that custom definitions are established and ready, and use kubectl explain to explore the registered schema structure directly from the API server. When custom resources fail to reconcile, inspecting the status block via kubectl describe reveals controller condition messages, while checking controller pod logs provides detailed stack traces and API error codes.
 
 Designing production-ready operators requires implementing robust idempotency and error-handling strategies within the core reconciliation loop. Because the Kubernetes API delivers watch events asynchronously, controllers must anticipate out-of-order notifications and transient network partitions without generating duplicate child resources or corrupting external infrastructure. Utilizing optimistic concurrency control via resourceVersion fields ensures that controllers never overwrite conflicting updates executed by other automated agents or administrators.
 
@@ -261,7 +261,7 @@ The initialization workflow executed by kubeadm init follows a series of discret
 
 Adding worker nodes to the cluster requires running kubeadm join on the target host with the bootstrap token and discovery token CA certificate hash. The join token provides temporary authentication allowing the joining kubelet to submit a Certificate Signing Request to the control plane. Once the control plane approves the CSR, the worker kubelet receives its dedicated client certificates and registers with the cluster API. Join tokens expire after twenty-four hours by default; administrators generate new join commands using kubeadm token create with the --print-join-command flag when expanding cluster capacity.
 
-Managing join tokens requires regular administrative auditing to revoke stale bootstrap credentials and maintain secure cluster enrollment pipelines. Running kubeadm token list displays all active bootstrap tokens, their creation timestamps, expiration limits, and associated authentication groups. Administrators explicitly delete compromised or unnecessary tokens using kubeadm token delete, ensuring that unauthorized hosts cannot exploit forgotten credentials to establish rogue node registrations with the cluster control plane.
+Managing join tokens requires regular administrative auditing to revoke stale bootstrap credentials and maintain secure cluster enrollment pipelines. Running kubeadm token list displays all active bootstrap tokens, their TTL, expiration timestamps, usages, descriptions, and extra authentication groups. Administrators explicitly delete compromised or unnecessary tokens using kubeadm token delete, ensuring that unauthorized hosts cannot exploit forgotten credentials to establish rogue node registrations with the cluster control plane.
 
 Node maintenance philosophy emphasizes graceful, planned workload migration over abrupt host termination to protect production service availability. When physical hardware requires maintenance, operating system patches, or kernel upgrades, administrators must evacuate running containers before executing intrusive machine-level operations. Simply powering off a worker node triggers sudden container termination, disrupting in-flight transactions and forcing controllers to wait for node eviction timeouts before rescheduling replacement pods onto healthy cluster nodes.
 
@@ -490,8 +490,9 @@ ls -la /etc/cni/net.d/
 Construct a modular application deployment using Kustomize overlays. Create a temporary directory structure representing a base and an overlay, then render the output to verify configuration transformations:
 
 ```bash
-mkdir -p /tmp/kustomize-drill/base /tmp/kustomize-drill/overlay
-cat <<'EOF' > /tmp/kustomize-drill/base/deployment.yaml
+d=$(mktemp -d) || exit 1
+mkdir -p "$d/base" "$d/overlay"
+cat <<'EOF' > "$d/base/deployment.yaml"
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -511,12 +512,12 @@ spec:
         image: nginx:1.30.9
 EOF
 
-cat <<'EOF' > /tmp/kustomize-drill/base/kustomization.yaml
+cat <<'EOF' > "$d/base/kustomization.yaml"
 resources:
 - deployment.yaml
 EOF
 
-cat <<'EOF' > /tmp/kustomize-drill/overlay/kustomization.yaml
+cat <<'EOF' > "$d/overlay/kustomization.yaml"
 bases:
 - ../base
 namePrefix: staging-
@@ -525,8 +526,8 @@ replicas:
   count: 3
 EOF
 
-kubectl kustomize /tmp/kustomize-drill/overlay
-rm -rf /tmp/kustomize-drill
+kubectl kustomize "$d/overlay"
+rm -rf -- "${d:?}"
 ```
 
 ### Step 4: Configure and Validate RBAC Scoping Boundaries

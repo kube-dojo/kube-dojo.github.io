@@ -178,9 +178,9 @@ spec:
 
 ```bash
 kubectl apply -f my-crontab.yaml
-kubectl get crontabs
-kubectl get ct    # Using shortName
-kubectl describe crontab my-cron-job
+kubectl -n default get crontabs
+kubectl -n default get ct    # Using shortName
+kubectl -n default describe crontab my-cron-job
 ```
 
 Standard operations work because the custom resource is now an API resource. You can list it across namespaces, edit it, delete it, watch it, and retrieve its stored YAML. Use the commands below as a reference for separate operations. Run the watch while the object exists and press Ctrl+C to stop it. Recreate the object before inspecting it again if you have deleted it. The exact verbs available still depend on RBAC, so a developer might be able to create a `Certificate` in one namespace while only platform administrators can manage a cluster-scoped issuer.
@@ -195,19 +195,19 @@ kubectl apply -f my-crontab.yaml
 kubectl get crontabs -A
 
 # Describe
-kubectl describe crontab my-cron-job
+kubectl -n default describe crontab my-cron-job
 
 # Edit
-kubectl edit crontab my-cron-job
+kubectl -n default edit crontab my-cron-job
 
 # Delete
-kubectl delete crontab my-cron-job
+kubectl -n default delete crontab my-cron-job
 
 # Watch
-kubectl get crontabs -w
+kubectl -n default get crontabs -w
 
 # Get as YAML
-kubectl get crontab my-cron-job -o yaml
+kubectl -n default get crontab my-cron-job -o yaml
 ```
 
 Before comparing the discovery and describe commands above, decide which layer each command checks. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, what have you proved, and what is still unchecked?
@@ -545,7 +545,7 @@ versions:
 ```
 
 ```bash
-kubectl get crontabs
+kubectl -n default get crontabs
 # NAME          SCHEDULE       REPLICAS   AGE
 # my-cron-job   * * * * */5    3          5m
 ```
@@ -590,10 +590,10 @@ versions:
 
 ```bash
 # Generic scaling through /scale
-kubectl scale crontab my-cron-job --replicas=5
+kubectl -n default scale crontab my-cron-job --replicas=5
 
 # Writing observed state the way a controller does
-kubectl patch crontab my-cron-job --subresource=status --type=merge -p '{"status":{"replicas":5}}'
+kubectl -n default patch crontab my-cron-job --subresource=status --type=merge -p '{"status":{"replicas":5}}'
 ```
 
 The CronTab schema earlier in the lesson declares no `status` property. With the subresources enabled, the API server prunes the undeclared `status.replicas` before storing the patched object. The exercise CRD declares `status` before any task writes it.

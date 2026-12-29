@@ -616,7 +616,7 @@ kubeadm запускає планувальник як статичний под
 
 ```bash
 # All nodes ready?
-kubectl get nodes | grep -c "Ready"  # Should output: 3
+kubectl get nodes --no-headers | awk '$2=="Ready"{n++} END{print n+0}'  # Should output: 3
 
 # Calico running?
 kubectl get pods -n kube-system | grep calico
@@ -637,7 +637,7 @@ kubectl get nodes
 # Expected: 3 nodes, all STATUS=Ready
 
 # All system pods running?
-kubectl get pods -n kube-system | grep -v Running
+( set -o pipefail; kubectl get pods -n kube-system --no-headers | awk '$3!="Running"' ) || echo "Pod query failed"
 # Expected: No output (all pods Running)
 
 # Can schedule workloads?
@@ -694,9 +694,9 @@ kubectl delete pod cni-test
 Скиньте одну робочу ноду й повторно приєднайте її, потім зламайте й відновіть маніфест планувальника на площині управління. Ці дві вправи задіюють протилежні сторони адміністрування kubeadm: життєвий цикл робочої ноди та відновлення статичного пода площини управління. Прочитайте кожну команду перед виконанням, бо скидання належить робочій ноді, а ремонт маніфесту планувальника належить площині управління.
 
 ```bash
-# On worker-01: Reset the node
+# On worker-01: Reset the node (inspect and back up /etc/cni/net.d first)
 sudo kubeadm reset -f
-sudo rm -rf /etc/cni/net.d
+sudo rm -i -- /etc/cni/net.d/<cni-config-file>
 
 # On control plane: Remove the node
 kubectl delete node worker-01
