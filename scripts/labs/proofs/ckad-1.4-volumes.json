@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "984fcf3b34ddb0e25e6a2c2225bcc1ca2811ac5c832221489bb1cfea6ec8fb63",
+  "page_sha256": "2763f0e363b4e68ae6859a83cfa1eb39284b8513dd99bb461d8cc7404b0899d5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

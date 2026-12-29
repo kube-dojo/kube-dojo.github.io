@@ -1057,7 +1057,7 @@ kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack.yaml"
 
 ### Cleanup
 
-Remove this run's kind cluster and temp directory, then repeat cleanup to confirm nothing remains. (On a shared cluster, delete `volumes-lab` and restore your prior namespace instead of assuming `default`.)
+Run this exercise only in the private kind cluster created during Setup. Remove this run's kind cluster and temp directory, then repeat cleanup to confirm nothing remains.
 
 ```bash
 lab_name=$vol_cluster lab_path=$vol_dir
