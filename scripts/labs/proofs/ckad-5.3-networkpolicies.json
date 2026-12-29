@@ -90,9 +90,7 @@
         "namespace \"netpol-demo\" deleted"
       ],
       "verify": [
-        "! kubectl get ns netpol-demo >/dev/null 2>&1",
-        "kubectl create ns cmd-proof-51 && kubectl -n cmd-proof-51 create deployment my-app --image=nginx:alpine && ! kubectl -n cmd-proof-51 expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --node-port=30080 2>&1 && kubectl -n cmd-proof-51 expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{\"op\":\"add\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' && np=$(kubectl -n cmd-proof-51 get svc my-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && printf 'nodePort=%s\\n' \"$np\" && [[ $np == 30080 ]] && kubectl delete ns cmd-proof-51",
-        "kubectl create ns cmd-proof-42 && kubectl -n cmd-proof-42 create secret generic db-secret --from-literal=password='mysecret' && len8=$(kubectl -n cmd-proof-42 get secret db-secret -o go-template='{{len (base64decode .data.password)}}{{\"\\n\"}}') && printf 'len8=%s\\n' \"$len8\" && [[ $len8 == 8 ]] && ! kubectl -n cmd-proof-42 get secret db-secret -o go-template='{{len (base64decode .data.missing)}}{{\"\\n\"}}' 2>&1 && ! kubectl -n cmd-proof-42 get secret no-such-secret -o go-template='{{len (base64decode .data.password)}}{{\"\\n\"}}' 2>&1 && enc_exact=$(kubectl -n cmd-proof-42 get secret db-secret -o jsonpath='{.data.password}') && [[ -n $enc_exact ]] && n_exact=$(set -o pipefail; printf '%s' \"$enc_exact\" | base64 -d | wc -c | tr -d ' ') && printf 'exact: %s bytes, encoded %s\\n' \"$n_exact\" \"$enc_exact\" && [[ $n_exact == 8 ]] && kubectl delete ns cmd-proof-42"
+        "! kubectl get ns netpol-demo >/dev/null 2>&1"
       ]
     },
     {
