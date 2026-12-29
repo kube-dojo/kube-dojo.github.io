@@ -564,8 +564,11 @@ kubectl apply -f reports-serviceaccounts.yaml
 kubectl apply -f reports-rbac.yaml
 kubectl apply -f reports-deployments.yaml
 
-kubectl -n reports delete rolebinding default-read-too-much --ignore-not-found
-kubectl -n reports delete role reports-read-too-much --ignore-not-found
+# Removes existing grants. Set remove_reports_grants=yes only for this lab's RoleBinding and Role.
+if [ "${remove_reports_grants:-}" = yes ]; then
+  kubectl -n reports delete rolebinding default-read-too-much --ignore-not-found &&
+  kubectl -n reports delete role reports-read-too-much --ignore-not-found
+fi
 ```
 
 Validate the final state from three angles. The UI should not mount a token. The watcher should be able to list ConfigMaps. The watcher should not be able to list Secrets, and the default ServiceAccount should no longer be useful for the original broad read. These checks align with the threat model instead of merely confirming that YAML applied successfully.
@@ -794,7 +797,7 @@ When you finish, keep the verification commands as your personal runbook. The ex
 
 ## Learner check
 
-> A Pod with `serviceAccountName: reports-broker-client` and `kubectl create token reports-broker-client` both require the ServiceAccount object to exist in the `reports` namespace first — create or apply the ServiceAccount before the Pod or token command, or admission fails with `serviceaccount ... not found`.
+> A Pod with `serviceAccountName: reports-broker-client` and `kubectl create token reports-broker-client -n reports` both require the ServiceAccount object to exist in the `reports` namespace first — create or apply the ServiceAccount before the Pod or token command, or admission fails with `serviceaccount ... not found`.
 
 Before you continue, explain why diagnosing a 403 with `kubectl auth can-i` is the wrong first step when the application reports 401 Unauthorized from a projected token with audience `reports-broker`. A solid answer names the authentication boundary, states that audience mismatch fails before RBAC, and describes what you would inspect on the mounted token path instead of editing RoleBindings.
 

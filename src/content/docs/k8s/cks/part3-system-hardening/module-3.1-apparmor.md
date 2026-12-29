@@ -129,13 +129,13 @@ sudo aa-status
 # 10 processes have profiles defined.
 
 # List loaded profiles
-sudo aa-status --profiles
+sudo aa-status --show=profiles
 
 # containerd / CRI nodes: confirm profiles are visible to the kernel
 # (no docker CLI required)
-sudo grep -E '^profile ' /sys/kernel/security/apparmor/profiles | head
+sudo head /sys/kernel/security/apparmor/profiles
 # Or list profile names from aa-status
-sudo aa-status --profiles
+sudo aa-status --show=profiles
 ```
 
 The container runtime's default profile is a baseline, not a workload policy. Docker historically called its default profile `docker-default`, and containerd installations often expose a runtime default profile through Kubernetes as `RuntimeDefault`. These profiles usually block dangerous operations such as mounting filesystems, writing to sensitive `/proc` paths, and using raw network features, while allowing enough behavior for normal containers to start.
@@ -240,7 +240,7 @@ The following profile preserves the original module's deny-write example. It all
 
 ```bash
 # Create profile on each node
-sudo tee /etc/apparmor.d/k8s-deny-write << 'EOF'
+sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-write' <<'EOF'
 #include <tunables/global>
 
 profile k8s-deny-write flags=(attach_disconnected,mediate_deleted) {
@@ -263,13 +263,13 @@ Loading the profile is a node operation. The parser validates the profile syntax
 
 ```bash
 # Parse and load the profile
-sudo apparmor_parser -r /etc/apparmor.d/k8s-deny-write
+sudo apparmor_parser -a /etc/apparmor.d/k8s-deny-write
 
 # Verify it's loaded
 sudo aa-status | grep k8s-deny-write
 
-# To remove a profile
-sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-write
+# Only unload this lab's profile after checking that no other workload uses it.
+# sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-write
 ```
 
 Before running this, what output do you expect from `sudo aa-status | grep k8s-deny-write` after a successful load, and what would you check if it prints nothing? The useful debugging split is syntax versus registration. A syntax error should appear when `apparmor_parser` runs, while a missing profile after a clean parser run usually points to the wrong node, the wrong file path, or AppArmor not being enabled on that host.
@@ -795,7 +795,7 @@ cat /sys/module/apparmor/parameters/enabled
 # Should output: Y
 
 # Step 2: Create the profile
-sudo tee /etc/apparmor.d/k8s-deny-network << 'EOF'
+if sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-network' <<'EOF'
 #include <tunables/global>
 
 profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
@@ -810,13 +810,14 @@ profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
 EOF
 
 # Step 3: Load the profile
-sudo apparmor_parser -r /etc/apparmor.d/k8s-deny-network
+then
+if sudo apparmor_parser -a /etc/apparmor.d/k8s-deny-network; then
 
 # Step 4: Verify it's loaded
 sudo aa-status | grep k8s-deny-network
 
 # Step 5: Create pod with the profile using Kubernetes 1.35+ appArmorProfile
-cat <<EOF | kubectl apply -f -
+if kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -832,6 +833,7 @@ spec:
         localhostProfile: k8s-deny-network
 EOF
 
+then
 # Step 6: Wait for pod
 kubectl wait --for=condition=Ready pod/no-network-pod --timeout=60s
 
@@ -848,8 +850,12 @@ kubectl run network-allowed --image=curlimages/curl --rm -i --restart=Never -- \
 # Should succeed (200)
 
 # Cleanup
-kubectl delete pod no-network-pod --grace-period=0
+kubectl delete pod no-network-pod
+fi
+# Unload only if no other workloads use this lab profile.
 sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-network
+fi
+fi
 ```
 
 <details>

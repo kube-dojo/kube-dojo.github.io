@@ -276,13 +276,23 @@ Effective permission checks are the fastest way to confirm what Kubernetes will 
 
 ```bash
 # What can a specific user do?
-kubectl auth can-i --list --as=system:serviceaccount:default:myapp
+kubectl auth can-i --list -n default --as=system:serviceaccount:default:myapp
 
-# Can user create privileged pods?
-kubectl auth can-i create pods --as=developer
+# Authorization first, then admission for a privileged Pod in the same namespace
+kubectl auth can-i create pods -n default --as=developer &&
+kubectl create --dry-run=server -n default --as=developer -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata: {generateName: privilege-check-}
+spec:
+  containers:
+  - name: probe
+    image: busybox
+    securityContext: {privileged: true}
+EOF
 
 # Can user read secrets?
-kubectl auth can-i get secrets --as=system:serviceaccount:app:backend
+kubectl auth can-i get secrets -n app --as=system:serviceaccount:app:backend
 
 # In specific namespace
 kubectl auth can-i delete deployments -n production --as=developer
@@ -356,8 +366,8 @@ kubectl get clusterrolebindings -o json | jq -r '
   select(.roleRef.name == "cluster-admin") |
   .metadata.name'
 
-# Remove inappropriate binding
-kubectl delete clusterrolebinding developer-admin
+# Existing cluster-wide grant: delete only after approval and testing its replacement.
+kubectl delete clusterrolebinding developer-admin --dry-run=server
 ```
 
 Deleting a dangerous binding is appropriate when you have confirmed it is inappropriate and there is a replacement path. If you delete first and analyze later, you may break controllers, monitoring, or emergency access in ways that create a different outage. A better operational sequence is identify the subject, define the required API operations, create the narrow replacement, test with `kubectl auth can-i`, and then remove the dangerous binding. The exam may compress that sequence, but the reasoning still matters.
@@ -396,7 +406,7 @@ roleRef:
 EOF
 ```
 
-Pause and predict: you run `kubectl auth can-i --list --as=system:serviceaccount:default:default` and see permissions to `get`, `list`, and `watch` Secrets cluster-wide, but you did not create any RoleBindings for the default ServiceAccount. The most likely explanation is that a ClusterRoleBinding, group binding, or previously installed add-on attached broad permissions to that identity or to a group it belongs to. The next move is to inspect bindings, not to assume the `default` ServiceAccount is magic.
+Pause and predict: you run `kubectl auth can-i list secrets -A --as=system:serviceaccount:default:default` and see permissions to `get`, `list`, and `watch` Secrets cluster-wide, but you did not create any RoleBindings for the default ServiceAccount. The most likely explanation is that a ClusterRoleBinding, group binding, or previously installed add-on attached broad permissions to that identity or to a group it belongs to. The next move is to inspect bindings, not to assume the `default` ServiceAccount is magic.
 
 Debugging RBAC denials uses the same logic in reverse. A `no` answer tells you the effective permission set lacks the requested verb, resource, API group, scope, or resource name. Do not fix it by granting a broad built-in role unless the requirement truly matches that role. Instead, identify the missing operation, add the narrow rule, and verify both the newly allowed action and at least one action that should still be denied.
 
@@ -405,7 +415,7 @@ Debugging RBAC denials uses the same logic in reverse. A `no` answer tells you t
 kubectl auth can-i create pods --as=jane
 
 # Test as ServiceAccount
-kubectl auth can-i get secrets --as=system:serviceaccount:default:myapp
+kubectl auth can-i get secrets -n default --as=system:serviceaccount:default:myapp
 
 # List all permissions
 kubectl auth can-i --list --as=jane
@@ -413,9 +423,9 @@ kubectl auth can-i --list --as=jane
 # Why can/can't user do something?
 kubectl auth can-i create pods --as=jane -v=5
 
-# Check who can do something
-kubectl auth who-can create pods
-kubectl auth who-can delete secrets -n production
+# With the kubectl-who-can plugin installed
+kubectl who-can create pods
+kubectl who-can delete secrets -n production
 ```
 
 Some clusters provide `who-can` through a plugin or distribution-specific extension, while portable Kubernetes practice should always include `kubectl auth can-i` because it is part of the standard kubectl authorization workflow. If `who-can` is unavailable during an exam or review, fall back to listing RoleBindings and ClusterRoleBindings, following each `roleRef`, and comparing rules manually. That slower method is valuable because it forces you to understand exactly which object grants the permission.
@@ -633,7 +643,7 @@ The `bind` verb allows a subject to create bindings to roles whose permissions i
 </details>
 
 <details>
-<summary>7. You trace a suspicious <code>yes</code> from <code>kubectl auth can-i get secrets --as=system:serviceaccount:default:default</code> but cannot find a RoleBinding in the <code>default</code> namespace. What should you check next?</summary>
+<summary>7. You trace a suspicious <code>yes</code> from <code>kubectl auth can-i get secrets -n default --as=system:serviceaccount:default:default</code> but cannot find a RoleBinding in the <code>default</code> namespace. What should you check next?</summary>
 
 Check ClusterRoleBindings because they can grant cluster-wide permissions to a ServiceAccount even when no namespaced RoleBinding exists. Also inspect group subjects if the identity provider or bootstrap process mapped the subject into a privileged group, although ServiceAccounts are usually easiest to trace by their full `system:serviceaccount` name. Once you find the binding, inspect the referenced ClusterRole for Secret rules and replace the grant with a namespace RoleBinding only if Secret access is truly required. The key is tracing the effective permission backward rather than assuming the namespace contains the source.
 </details>
@@ -646,10 +656,9 @@ In this exercise, you will audit and repair an intentionally over-permissioned S
 
 ```bash
 # Setup: Create overpermissive configuration
-kubectl create namespace rbac-test
-kubectl create serviceaccount admin-app -n rbac-test
-
-cat <<EOF | kubectl apply -f -
+if ns_uid=$(kubectl create namespace rbac-test -o jsonpath='{.metadata.uid}'); then
+if kubectl create serviceaccount admin-app -n rbac-test &&
+   role_uid=$(kubectl create -f - -o jsonpath='{.metadata.uid}' <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -658,29 +667,22 @@ rules:
 - apiGroups: ["*"]
   resources: ["*"]
   verbs: ["*"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: admin-app-binding
-subjects:
-- kind: ServiceAccount
-  name: admin-app
-  namespace: rbac-test
-roleRef:
-  kind: ClusterRole
-  name: overpermissive
-  apiGroup: rbac.authorization.k8s.io
 EOF
+); then
+if binding_uid=$(kubectl create clusterrolebinding admin-app-binding --clusterrole=overpermissive \
+   --serviceaccount=rbac-test:admin-app -o jsonpath='{.metadata.uid}'); then
 
 # Task 1: Audit the permissions
-kubectl auth can-i --list --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i --list -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+for verb in get list watch; do
+  kubectl auth can-i "$verb" secrets -A --as=system:serviceaccount:rbac-test:admin-app
+done
 
 # Task 2: Confirm it can read secrets (expected with the wildcard grant)
-kubectl auth can-i get secrets --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
 
 # Task 3: Create a restricted role (only pods in namespace)
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -693,9 +695,9 @@ rules:
 EOF
 
 # Task 4: Replace the ClusterRoleBinding with RoleBinding
-kubectl delete clusterrolebinding admin-app-binding
-
-cat <<EOF | kubectl apply -f -
+if [ -n "$binding_uid" ] && [ "$binding_uid" = "$(kubectl get clusterrolebinding admin-app-binding -o jsonpath='{.metadata.uid}')" ] &&
+   kubectl delete clusterrolebinding admin-app-binding; then
+cat <<EOF | kubectl create -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -712,7 +714,7 @@ roleRef:
 EOF
 
 # Task 5: Verify permissions are now restricted
-kubectl auth can-i get secrets --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
 # Should return "no"
 
 kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n rbac-test
@@ -722,8 +724,16 @@ kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n de
 # Should return "no" (namespace-scoped)
 
 # Cleanup
-kubectl delete namespace rbac-test
-kubectl delete clusterrole overpermissive
+fi
+fi
+if [ -n "$role_uid" ] && [ "$role_uid" = "$(kubectl get clusterrole overpermissive -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete clusterrole overpermissive
+fi
+fi
+if [ -n "$ns_uid" ] && [ "$ns_uid" = "$(kubectl get namespace rbac-test -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete namespace rbac-test
+fi
+fi
 ```
 
 Your first task is to capture the unsafe baseline before you fix anything. Save the `kubectl auth can-i --list` output somewhere you can compare mentally against the final state, and run targeted checks for Secrets, pod access in `rbac-test`, and pod access in another namespace. The point is to prove both the existence of the risky grant and the exact scope of the repaired grant.

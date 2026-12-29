@@ -156,13 +156,13 @@ kubectl version
 # https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/
 
 # 3. Backup critical components
-kubectl get all -A -o yaml > cluster-backup.yaml
+backup=$(mktemp) && kubectl get all -A -o yaml > "$backup" && echo "$backup"
 etcdctl snapshot save backup.db
 
 # 4. Check deprecated APIs in use (cluster-wide request traffic)
 kubectl get --raw /metrics | grep apiserver_requested_deprecated
 # Optional manifest spot-check for critical workloads:
-kubectl get pod -n <namespace> <name> -o yaml | grep apiVersion
+kubectl get pod -n "$namespace" "$name" -o yaml | grep apiVersion
 ```
 
 Цей чеклист навмисно консервативний. Експорт YAML по всіх просторах імен не є повною резервною копією для аварійного відновлення, але він фіксує достатньо наміру робочих навантажень, щоб порівняти стан до та після. Знімок etcd — це високоцінний артефакт площини управління в самокерованому кластері, бо kubeadm не може просто розкрутити назад кожну зміну стану площини управління, якщо API-сервер або сховище даних стають нездоровими. Метрика `apiserver_requested_deprecated` показує фактичний трафік до застарілих API, а не попередження клієнта kubectl, бо оновлення безпеки може зазнати невдачі з причин, які самі по собі не є вразливостями безпеки.
@@ -350,8 +350,9 @@ apt list --upgradable 2>/dev/null | grep -i security
 journalctl -u kubelet | grep "Kubelet version" | head -1
 
 # Downgrade kubelet (if needed)
-sudo apt install kubelet=<previous-version>
-sudo systemctl restart kubelet
+if [ -n "$previous_version" ]; then
+  sudo apt install "kubelet=$previous_version" && sudo systemctl restart kubelet
+fi
 
 # Note: kubeadm doesn't support direct downgrade
 # For control plane, restore from etcd backup
@@ -378,9 +379,9 @@ kubectl get --raw /metrics | grep apiserver_requested_deprecated
 kubectl get pods -n kube-system | grep apiserver
 
 # 2. Verify RBAC allow + deny with a lab ServiceAccount and RoleBinding
-kubectl create namespace upgrade-test --dry-run=client -o yaml | kubectl apply -f -
-kubectl create serviceaccount probe-sa -n upgrade-test --dry-run=client -o yaml | kubectl apply -f -
-cat <<EOF | kubectl apply -f -
+if probe_uid=$(kubectl create namespace upgrade-test -o jsonpath='{.metadata.uid}'); then
+kubectl create serviceaccount probe-sa -n upgrade-test &&
+kubectl create -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -414,8 +415,8 @@ kubectl auth can-i create pods -n upgrade-test --as=system:serviceaccount:upgrad
 kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration
 
 # 4. Negative Pod Security Admission test — expect Admission denied for privileged pod
-kubectl label namespace upgrade-test pod-security.kubernetes.io/enforce=restricted --overwrite
-cat <<EOF | kubectl apply -f -
+kubectl label namespace upgrade-test pod-security.kubernetes.io/enforce=restricted &&
+kubectl create --dry-run=server -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -430,10 +431,14 @@ spec:
       privileged: true
 EOF
 # Expect: error contains "violates PodSecurity"
-kubectl delete pod psa-probe -n upgrade-test --ignore-not-found
+if [ -n "$probe_uid" ] && [ "$probe_uid" = "$(kubectl get namespace upgrade-test -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete namespace upgrade-test
+fi
+fi
 
 # 5. Run kube-bench
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
+kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml &&
+kubectl wait --for=condition=Complete job/kube-bench --timeout=300s &&
 kubectl logs job/kube-bench
 ```
 
@@ -618,13 +623,16 @@ sudo kubeadm upgrade plan | grep -E "v1\.[0-9]+\.[0-9]+"
 Спершу створіть ізольований простір імен для репетиції. Простір імен дає кожній наступній команді невелику, оборотну ціль, що робить вправу безпечною для повторення.
 
 ```bash
-kubectl create namespace upgrade-test
+RUN_DIR=$(mktemp -d) && upgrade_uid=$(kubectl create namespace upgrade-test -o jsonpath='{.metadata.uid}') || upgrade_uid=
+upgrade_ready() {
+  [ -n "$upgrade_uid" ] && [ "$upgrade_uid" = "$(kubectl get namespace upgrade-test -o jsonpath='{.metadata.uid}')" ]
+}
 ```
 
 Далі розгорніть тестове робоче навантаження, налаштоване зі строгими контекстами безпеки. Цей Под дозволяє вам перевірити, що налаштування на кшталт `runAsNonRoot` та `readOnlyRootFilesystem` лишаються присутніми й видимими після оновлення чи змодельованого проходу валідації.
 
 ```bash
-cat <<EOF | kubectl apply -f -
+upgrade_ready && kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -650,8 +658,8 @@ EOF
 
 ```bash
 echo "=== Pre-Upgrade State Capture ==="
-kubectl get all -n upgrade-test -o yaml > /tmp/pre-upgrade-backup.yaml
-echo "Backup saved to /tmp/pre-upgrade-backup.yaml"
+upgrade_ready && kubectl get all -n upgrade-test -o yaml > "$RUN_DIR/pre-upgrade-backup.yaml" &&
+echo "Backup saved to $RUN_DIR/pre-upgrade-backup.yaml"
 ```
 
 Перевірте поточні версії компонентів вашого кластера. Вам потрібно точно знати, які версії працюють, щоб визначити, чи вразливі вони до відомих CVE та чи допустимий цільовий шлях оновлення.
@@ -678,8 +686,8 @@ kubectl get pod security-test -n upgrade-test -o yaml | grep "apiVersion"
 
 ```bash
 echo "=== RBAC Verification ==="
-kubectl create serviceaccount probe-sa -n upgrade-test --dry-run=client -o yaml | kubectl apply -f -
-cat <<EOF | kubectl apply -f -
+upgrade_ready && kubectl create serviceaccount probe-sa -n upgrade-test &&
+kubectl create -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -737,7 +745,7 @@ echo "On worker nodes, would run: ./kube-bench run --targets=node"
 
 ```bash
 echo "=== Testing NetworkPolicy Support ==="
-cat <<EOF | kubectl apply -f -
+upgrade_ready && kubectl create -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -760,8 +768,10 @@ kubectl get networkpolicy test-policy -n upgrade-test -o jsonpath='{.spec.podSel
 
 ```bash
 echo "=== Cleanup ==="
-kubectl delete namespace upgrade-test
-rm -f /tmp/pre-upgrade-backup.yaml
+if upgrade_ready && kubectl delete namespace upgrade-test; then
+  rm -- "$RUN_DIR/pre-upgrade-backup.yaml"
+  rmdir -- "$RUN_DIR"
+fi
 
 echo ""
 echo "=== Exercise Complete ==="
@@ -783,7 +793,7 @@ echo "6. Verified NetworkPolicy support"
 Критерії успіху:
 
 - [ ] Простір імен та Под репетиції створено успішно.
-- [ ] Резервну копію робочого навантаження до оновлення записано в `/tmp/pre-upgrade-backup.yaml`.
+- [ ] Резервну копію робочого навантаження до оновлення записано в `$RUN_DIR/pre-upgrade-backup.yaml`.
 - [ ] Версії кластера й нод зафіксовано та переглянуто проти змодельованої цілі.
 - [ ] Свідчення про застарілі API перевірено перед рішенням про оновлення.
 - [ ] Перевірки RBAC, контексту безпеки, статусу Пода, заповнювача бенчмарку та NetworkPolicy завершено.

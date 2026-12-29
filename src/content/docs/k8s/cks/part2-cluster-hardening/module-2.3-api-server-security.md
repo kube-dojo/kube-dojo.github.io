@@ -244,13 +244,8 @@ The policy controls what gets written and at which level. `Metadata` records who
 apiVersion: audit.k8s.io/v1
 kind: Policy
 rules:
-  # Log authentication failures
-  - level: Metadata
-    omitStages:
-    - RequestReceived
-
   # Log secret access
-  - level: RequestResponse
+  - level: Metadata
     resources:
     - group: ""
       resources: ["secrets"]
@@ -274,6 +269,10 @@ rules:
     resources:
     - group: ""
       resources: ["endpoints", "services"]
+
+  # Remaining requests, including authentication failures
+  - level: Metadata
+    omitStages: [RequestReceived]
 ```
 
 ```text
@@ -433,7 +432,7 @@ Verification must read from etcd rather than merely checking that the API server
 
 ```bash
 # Create a secret
-kubectl create secret generic test-secret --from-literal=key=value
+kubectl create secret generic test-secret --from-literal=key=value -n default &&
 
 # Check etcd directly (should be encrypted)
 sudo etcdctl \

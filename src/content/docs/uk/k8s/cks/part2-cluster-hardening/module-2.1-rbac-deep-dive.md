@@ -284,13 +284,23 @@ kubectl get clusterroles -o json | jq -r '
 
 ```bash
 # What can a specific user do?
-kubectl auth can-i --list --as=system:serviceaccount:default:myapp
+kubectl auth can-i --list -n default --as=system:serviceaccount:default:myapp
 
-# Can user create privileged pods?
-kubectl auth can-i create pods --as=developer
+# Authorization first, then admission for a privileged Pod in the same namespace
+kubectl auth can-i create pods -n default --as=developer &&
+kubectl create --dry-run=server -n default --as=developer -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata: {generateName: privilege-check-}
+spec:
+  containers:
+  - name: probe
+    image: busybox
+    securityContext: {privileged: true}
+EOF
 
 # Can user read secrets?
-kubectl auth can-i get secrets --as=system:serviceaccount:app:backend
+kubectl auth can-i get secrets -n app --as=system:serviceaccount:app:backend
 
 # In specific namespace
 kubectl auth can-i delete deployments -n production --as=developer
@@ -364,8 +374,8 @@ kubectl get clusterrolebindings -o json | jq -r '
   select(.roleRef.name == "cluster-admin") |
   .metadata.name'
 
-# Remove inappropriate binding
-kubectl delete clusterrolebinding developer-admin
+# Existing cluster-wide grant: delete only after approval and testing its replacement.
+kubectl delete clusterrolebinding developer-admin --dry-run=server
 ```
 
 Видалення небезпечної прив'язки доречне, коли ви підтвердили, що вона недоречна, і існує шлях заміни. Якщо ви видаляєте спочатку, а аналізуєте потім, ви можете зламати контролери, моніторинг чи аварійний доступ так, що це створить інший збій. Краща операційна послідовність — визначити суб'єкта, окреслити потрібні операції API, створити вузьку заміну, перевірити за допомогою `kubectl auth can-i` і лише потім прибрати небезпечну прив'язку. Іспит може стиснути цю послідовність, але міркування все одно мають значення.
@@ -404,7 +414,7 @@ roleRef:
 EOF
 ```
 
-Зробіть паузу та спрогнозуйте: ви виконуєте `kubectl auth can-i --list --as=system:serviceaccount:default:default` і бачите права на `get`, `list` та `watch` Secret у межах усього кластера, але ви не створювали жодних RoleBinding для default ServiceAccount. Найімовірніше пояснення — що ClusterRoleBinding, прив'язка до групи чи раніше встановлене доповнення приєднали широкі права до цієї ідентичності або до групи, до якої вона належить. Наступний крок — інспектувати прив'язки, а не припускати, що `default` ServiceAccount чарівний.
+Зробіть паузу та спрогнозуйте: ви виконуєте `kubectl auth can-i list secrets -A --as=system:serviceaccount:default:default` і бачите права на `get`, `list` та `watch` Secret у межах усього кластера, але ви не створювали жодних RoleBinding для default ServiceAccount. Найімовірніше пояснення — що ClusterRoleBinding, прив'язка до групи чи раніше встановлене доповнення приєднали широкі права до цієї ідентичності або до групи, до якої вона належить. Наступний крок — інспектувати прив'язки, а не припускати, що `default` ServiceAccount чарівний.
 
 Діагностика відмов RBAC використовує ту саму логіку у зворотному напрямку. Відповідь «ні» каже вам, що ефективному набору прав бракує запитаного дієслова, ресурсу, групи API, області дії чи імені ресурсу. Не виправляйте це наданням широкої вбудованої ролі, якщо вимога справді не відповідає цій ролі. Натомість визначте відсутню операцію, додайте вузьке правило та перевірте і щойно дозволену дію, і принаймні одну дію, яка все ще має бути заборонена.
 
@@ -413,7 +423,7 @@ EOF
 kubectl auth can-i create pods --as=jane
 
 # Test as ServiceAccount
-kubectl auth can-i get secrets --as=system:serviceaccount:default:myapp
+kubectl auth can-i get secrets -n default --as=system:serviceaccount:default:myapp
 
 # List all permissions
 kubectl auth can-i --list --as=jane
@@ -421,9 +431,9 @@ kubectl auth can-i --list --as=jane
 # Why can/can't user do something?
 kubectl auth can-i create pods --as=jane -v=5
 
-# Check who can do something
-kubectl auth who-can create pods
-kubectl auth who-can delete secrets -n production
+# With the kubectl-who-can plugin installed
+kubectl who-can create pods
+kubectl who-can delete secrets -n production
 ```
 
 Деякі кластери надають `who-can` через плагін чи специфічне для дистрибутива розширення, тоді як портативна практика Kubernetes завжди має включати `kubectl auth can-i`, бо це частина стандартного робочого процесу авторизації kubectl. Якщо `who-can` недоступний під час іспиту чи перегляду, поверніться до переліку RoleBinding та ClusterRoleBinding, простежте кожен `roleRef` та порівняйте правила вручну. Цей повільніший метод цінний, бо він змушує вас зрозуміти, який саме об'єкт надає це право.
@@ -641,7 +651,7 @@ Role коректна для читання відомого ConfigMap за ім
 </details>
 
 <details>
-<summary>7. Ви простежуєте підозріле «так» від <code>kubectl auth can-i get secrets --as=system:serviceaccount:default:default</code>, але не можете знайти RoleBinding у просторі імен <code>default</code>. Що слід перевірити далі?</summary>
+<summary>7. Ви простежуєте підозріле «так» від <code>kubectl auth can-i get secrets -n default --as=system:serviceaccount:default:default</code>, але не можете знайти RoleBinding у просторі імен <code>default</code>. Що слід перевірити далі?</summary>
 
 Перевірте ClusterRoleBinding, бо вони можуть надавати ServiceAccount права в межах усього кластера навіть тоді, коли не існує жодного RoleBinding у просторі імен. Також інспектуйте суб'єктів-груп, якщо постачальник ідентичності чи завантажувальний процес зіставив суб'єкта з привілейованою групою, хоча ServiceAccount зазвичай найлегше простежити за їхнім повним іменем `system:serviceaccount`. Щойно ви знайдете прив'язку, інспектуйте зазначений ClusterRole на правила щодо Secret та замініть надання на RoleBinding у просторі імен, лише якщо доступ до Secret справді потрібен. Ключове — простежувати ефективне право назад, а не припускати, що джерело міститься в просторі імен.
 </details>
@@ -654,10 +664,9 @@ Role коректна для читання відомого ConfigMap за ім
 
 ```bash
 # Setup: Create overpermissive configuration
-kubectl create namespace rbac-test
-kubectl create serviceaccount admin-app -n rbac-test
-
-cat <<EOF | kubectl apply -f -
+if ns_uid=$(kubectl create namespace rbac-test -o jsonpath='{.metadata.uid}'); then
+if kubectl create serviceaccount admin-app -n rbac-test &&
+   role_uid=$(kubectl create -f - -o jsonpath='{.metadata.uid}' <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -666,29 +675,22 @@ rules:
 - apiGroups: ["*"]
   resources: ["*"]
   verbs: ["*"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: admin-app-binding
-subjects:
-- kind: ServiceAccount
-  name: admin-app
-  namespace: rbac-test
-roleRef:
-  kind: ClusterRole
-  name: overpermissive
-  apiGroup: rbac.authorization.k8s.io
 EOF
+); then
+if binding_uid=$(kubectl create clusterrolebinding admin-app-binding --clusterrole=overpermissive \
+   --serviceaccount=rbac-test:admin-app -o jsonpath='{.metadata.uid}'); then
 
 # Task 1: Audit the permissions
-kubectl auth can-i --list --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i --list -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+for verb in get list watch; do
+  kubectl auth can-i "$verb" secrets -A --as=system:serviceaccount:rbac-test:admin-app
+done
 
 # Task 2: Confirm it can read secrets (expected with the wildcard grant)
-kubectl auth can-i get secrets --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
 
 # Task 3: Create a restricted role (only pods in namespace)
-cat <<EOF | kubectl apply -f -
+cat <<EOF | kubectl create -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -701,9 +703,9 @@ rules:
 EOF
 
 # Task 4: Replace the ClusterRoleBinding with RoleBinding
-kubectl delete clusterrolebinding admin-app-binding
-
-cat <<EOF | kubectl apply -f -
+if [ -n "$binding_uid" ] && [ "$binding_uid" = "$(kubectl get clusterrolebinding admin-app-binding -o jsonpath='{.metadata.uid}')" ] &&
+   kubectl delete clusterrolebinding admin-app-binding; then
+cat <<EOF | kubectl create -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -720,7 +722,7 @@ roleRef:
 EOF
 
 # Task 5: Verify permissions are now restricted
-kubectl auth can-i get secrets --as=system:serviceaccount:rbac-test:admin-app
+kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
 # Should return "no"
 
 kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n rbac-test
@@ -730,8 +732,16 @@ kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n de
 # Should return "no" (namespace-scoped)
 
 # Cleanup
-kubectl delete namespace rbac-test
-kubectl delete clusterrole overpermissive
+fi
+fi
+if [ -n "$role_uid" ] && [ "$role_uid" = "$(kubectl get clusterrole overpermissive -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete clusterrole overpermissive
+fi
+fi
+if [ -n "$ns_uid" ] && [ "$ns_uid" = "$(kubectl get namespace rbac-test -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete namespace rbac-test
+fi
+fi
 ```
 
 Ваше перше завдання — зафіксувати небезпечний базовий стан, перш ніж щось виправляти. Збережіть вивід `kubectl auth can-i --list` десь, де ви зможете подумки порівняти його з кінцевим станом, та виконайте точкові перевірки для Secret, доступу до подів у `rbac-test` та доступу до подів в іншому просторі імен. Суть — довести і наявність ризикованого надання, і точну область дії виправленого надання.

@@ -620,16 +620,17 @@ kubectl get pods -n kube-system -l component=kube-apiserver -o yaml | grep -E "b
 
 # Step 2: Test anonymous access from a trusted in-cluster route
 echo "=== Anonymous Access Test ==="
-kubectl run curlpod --image=curlimages/curl --restart=Never --command -- \
+if kubectl run curlpod --image=curlimages/curl --restart=Never --command -- \
   curl -sk -w "\nHTTP %{http_code}\n" \
-  "https://kubernetes.default.svc.cluster.local/api/v1/namespaces"
+  "https://kubernetes.default.svc.cluster.local/api/v1/namespaces"; then
 kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/curlpod --timeout=60s || true
 kubectl logs curlpod | head -20
 kubectl delete pod curlpod --ignore-not-found
+fi
 
 # Step 3: Check if API is accessible externally (Network Boundary Check)
 echo "=== External Access Check ==="
-API_IP=$(kubectl get svc kubernetes -o jsonpath='{.spec.clusterIP}')
+API_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
 echo "API Server internal IP: $API_IP"
 # In production, also resolve the external DNS/IP and attempt an external nmap or curl
 
