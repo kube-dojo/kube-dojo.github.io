@@ -568,6 +568,8 @@ kubectl apply -f reports-deployments.yaml
 if [ "${remove_reports_grants:-}" = yes ]; then
   kubectl -n reports delete rolebinding default-read-too-much --ignore-not-found &&
   kubectl -n reports delete role reports-read-too-much --ignore-not-found
+else
+  echo 'Unsafe grants kept. Confirm both belong to this lab, then set remove_reports_grants=yes and rerun this block to remove them.' >&2
 fi
 ```
 

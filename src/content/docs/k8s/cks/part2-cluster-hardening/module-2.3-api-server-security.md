@@ -655,7 +655,7 @@ The missing authorization mode is `Node`, and the related admission protection i
 
 <details><summary>5. Scenario: Two days after setting audit level <code>RequestResponse</code> for nearly every resource, the control plane hits disk pressure. How do you keep useful evidence without repeating the failure?</summary>
 
-Reduce high-volume resources to `Metadata` or `None`, and reserve `RequestResponse` for sensitive resources such as Secrets and RBAC objects where payloads are truly useful. Confirm that `--audit-log-maxsize`, `--audit-log-maxbackup`, and `--audit-log-maxage` are present so the log path cannot grow without bounds. This keeps investigation value focused on security decisions rather than filling disk with watch and status traffic.
+Reduce high-volume resources to `Metadata` or `None`, use `Metadata` for Secrets to keep request and response bodies out of the audit log, and reserve `RequestResponse` for RBAC changes where you need the full payload. Confirm that `--audit-log-maxsize`, `--audit-log-maxbackup`, and `--audit-log-maxage` are present so the log path cannot grow without bounds. This keeps investigation value focused on security decisions rather than filling disk with watch and status traffic.
 
 </details>
 

@@ -134,13 +134,15 @@ flowchart LR
 NS=production
 POD=web-7d96c8f4d9-r2x5b
 CONTAINER=app
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
 kubectl get pod "$POD" -n "$NS" \
-  -o jsonpath='node={.spec.nodeName} phase={.status.phase} podIP={.status.podIP}{"\n"}'
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-pod.yaml
-kubectl describe pod "$POD" -n "$NS" > evidence-describe.txt
+  -o jsonpath='node={.spec.nodeName} phase={.status.phase} podIP={.status.podIP}{"\n"}' &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-pod.yaml" &&
+kubectl describe pod "$POD" -n "$NS" > "$EVIDENCE_DIR/evidence-describe.txt" &&
 kubectl get events -n "$NS" \
   --field-selector involvedObject.name="$POD" \
-  --sort-by=.lastTimestamp > evidence-events.txt
+  --sort-by=.lastTimestamp > "$EVIDENCE_DIR/evidence-events.txt"
 ```
 
 On the node, use CRI metadata before raw runtime commands because Kubernetes standardizes the CRI surface across container runtimes. The Kubernetes crictl documentation shows `crictl pods`, `crictl ps`, `crictl inspect`, `crictl logs`, and runtime endpoint configuration for debugging nodes. The `cri-tools` repository is the source for the `crictl` client, so it is the primary implementation reference when a command flag or output shape matters. This matters on mixed fleets. One node may run containerd, another may run CRI-O, and the CKS prompt may not tell you which runtime backs the kubelet. CRI commands keep the first investigation step portable. Drop to runtime-specific tools only when the CRI output cannot answer the question. ([crictl for Kubernetes Nodes](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/), [kubernetes-sigs/cri-tools](https://github.com/kubernetes-sigs/cri-tools))
@@ -153,7 +155,9 @@ sudo crictl pods --namespace "$NS" --name "$POD"
 POD_ID=$(sudo crictl pods --namespace "$NS" --name "$POD" -q)
 sudo crictl ps --pod "$POD_ID"
 CID=$(sudo crictl ps --pod "$POD_ID" --name "$CONTAINER" -q)
-sudo crictl inspect "$CID" > evidence-crictl-inspect.json
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+sudo crictl inspect "$CID" > "$EVIDENCE_DIR/evidence-crictl-inspect.json"
 sudo crictl inspect "$CID" | jq -r '.status.id, .status.image.image, .status.imageRef, .info.pid'
 PID=$(sudo crictl inspect "$CID" | jq -r '.info.pid')
 sudo runc state "$CID" 2>/dev/null || true   # containerd: add --root /run/containerd/runc/k8s.io to query runc directly
@@ -272,7 +276,9 @@ EOF
 Use labels carefully because NetworkPolicy selects Pods by label, not by Pod name. If the existing labels would isolate every replica behind a Deployment, apply the policy with both labels in the selector; it matches zero Pods until the incident label exists, then add the label to atomically trigger isolation. This avoids a race window where the labeled Pod is still un-isolated. That label edit changes the Kubernetes object. Record the original manifest first and include the label change in the incident notes. Also verify the selected Pod count after applying the policy. A correct-looking deny-all policy that selects zero Pods is no containment at all, while a broad selector can create an outage across healthy replicas. Remember that NetworkPolicy does not itself select by node, image, or owner reference. If you need those fields, use `kubectl` to identify the Pod and then apply a label that turns your investigation decision into a policy selector. ([Network Policies](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/))
 
 ```bash
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-before-label.yaml
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-before-label.yaml" &&
 kubectl label pod "$POD" -n "$NS" incident=cks-63 --overwrite
 kubectl get networkpolicy isolate-suspicious-pod -n "$NS" -o yaml
 ```
@@ -293,13 +299,18 @@ Remediation starts after you have enough evidence to explain the compromise path
 
 Remediation also needs a verification signal. Watch the rollout, check the new image digest, confirm the service account authority, and keep the isolation policy until the replacement behavior is proven. Then remove temporary incident labels and policies deliberately, not as forgotten debris. A final record should connect finding to fix: suspicious process came from writable upload path, fix removes write path; API abuse used broad service account, fix narrows binding; exfiltration used unrestricted egress, fix adds default deny and explicit allows. ([NIST SP 800-61 Revision 2](https://csrc.nist.gov/pubs/sp/800/61/r2/final), [RBAC Authorization](https://v1-35.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/), [Network Policies](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/))
 
-The block below captures final evidence and deletes the target Pod (`$POD` in `$NS`) to trigger replacement; run it only after confirming the target.
+The block below captures final evidence and prints the command to delete the target Pod (`$POD` in `$NS`). Confirm the target before running the printed command to trigger replacement.
 
 ```bash
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-final-pod.yaml
-kubectl logs "$POD" -n "$NS" --all-containers --since=2h > evidence-final-logs.txt
-# Deletes the confirmed target Pod $POD in $NS after capturing final manifest and logs
-kubectl delete pod "$POD" -n "$NS"
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-final-pod.yaml" &&
+kubectl logs "$POD" -n "$NS" --all-containers --since=2h > "$EVIDENCE_DIR/evidence-final-logs.txt" &&
+# Confirm the target and run the printed command once before checking the rollout.
+printf 'kubectl delete pod %q -n %q\n' "$POD" "$NS"
+```
+
+```bash
 kubectl rollout status deployment/web -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=web -o wide
 ```
@@ -432,6 +443,9 @@ EOF
     --target=app \
     --container=investigator \
     -- /bin/bash
+else
+  echo 'Setup failed or is already recorded in this shell. Run cleanup before retrying.' >&2
+  false
 fi
 ```
 
@@ -451,8 +465,13 @@ find /proc/1/root/tmp -maxdepth 1 -type f -ls 2>/dev/null
 After practice, clean up only after you have confirmed which evidence files you captured and which questions they answer. The cleanup step should feel different from the containment step. Containment keeps the suspect object available while reducing harm. Cleanup removes the lab objects because the exercise is complete. In production, that same difference matters. You should know whether a command is preserving, isolating, collecting, or destroying evidence before you run it. If you cannot name that category, pause and choose a less destructive observation command first. That habit is what turns a fast response into a repeatable incident workflow.
 
 ```bash
-if [[ -n ${LAB_NS_UID:-} && "$(kubectl get namespace "${LAB_NS:-cks-63-lab}" -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$LAB_NS_UID" ]]; then
-  kubectl delete namespace "${LAB_NS:-cks-63-lab}" && unset LAB_NS_UID
+if [[ -n ${LAB_NS_UID:-} ]] &&
+  current_uid=$(kubectl get namespace cks-63-lab --ignore-not-found -o jsonpath='{.metadata.uid}'); then
+  if [[ $current_uid != "$LAB_NS_UID" ]]; then
+    unset LAB_NS_UID
+  else
+    kubectl delete namespace cks-63-lab && unset LAB_NS_UID
+  fi
 fi
 if [[ -n ${LAB_DIR:-} && -d $LAB_DIR ]]; then
   rm -f -- "$LAB_DIR/lab-pod-before.yaml" "$LAB_DIR/lab-pod-logs.txt" && rmdir -- "$LAB_DIR" && unset LAB_DIR
