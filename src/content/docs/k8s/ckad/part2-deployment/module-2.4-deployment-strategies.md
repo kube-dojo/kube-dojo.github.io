@@ -334,7 +334,7 @@ kubectl exec client -- sh /tools/tally myapp 20 1.26
 kubectl get endpointslices -l kubernetes.io/service-name=myapp -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}'
 ```
 
-The patch changes only `version`, not `app`. The API server validates the Service object, but it does not check that any Pod carries the labels, so a typo in the selector is accepted and leaves the Service without backends. Look at both after every patch: the EndpointSlices name the Pods behind the Service, and a request shows that the application answers.
+The patch changes only `version`, not `app`. The API server validates the Service object, but it does not check that any Pod carries the labels, so a typo in the selector is accepted and leaves the Service without backends. Look at both after a patch: the EndpointSlices name the Pods behind the Service, and a request shows that the application answers.
 
 The selector decides where new connections go. Existing connections stay open, so long-lived ones can remain on the old version after the switch.
 
@@ -885,7 +885,7 @@ kubectl exec client -- sh /tools/tally demo-svc 20 1.25
 kubectl delete svc/demo-svc deploy/blue
 ```
 
-The EndpointSlices name the Pods behind the Service after each patch, and the answers show that new connections followed. Right after a patch, a few answers can still come from the previous color, so `tally` repeats until they stop. If the EndpointSlices list no Pod, compare the Service selector with the labels of the Pods, not of the Deployment.
+The EndpointSlice listing names the green Pods behind the Service, and the last two counts confirm the return to blue. Right after a patch, a few answers can still come from the previous color, so `tally` repeats until they stop. If the EndpointSlices list no Pod, compare the Service selector with the labels of the Pods, not of the Deployment.
 </details>
 
 ### Task 3: Native Canary by Replica Ratio
@@ -939,7 +939,7 @@ Expect roughly 10 and then roughly 30 answers from `nginx/1.26`, with visible sp
 
 ### Task 4: Recreate Strategy Drill
 
-Create `drill2` with three `nginx:1.25` replicas and `strategy.type: Recreate`, and expose it as a Service on port 80. Predict in which order the two ReplicaSets are scaled, and what a client sees meanwhile. Start requests with `kubectl exec client -- sh /tools/load start drill2`, update to `nginx:1.26`, wait for the rollout, and count the answers with `sh /tools/load stop Recreate`. Then find the order in the events of the Deployment.
+Create `drill2` with three `nginx:1.25` replicas and `strategy.type: Recreate`, and expose it as a Service on port 80. Predict in which order the two ReplicaSets are scaled, and what a client sees meanwhile. Start requests with `kubectl exec client -- sh /tools/load start drill2`, update to `nginx:1.26`, wait for the rollout, and count the answers with `kubectl exec client -- sh /tools/load stop Recreate`. Then find the order in the events of the Deployment.
 
 <details>
 <summary>Solution</summary>
@@ -976,7 +976,7 @@ kubectl describe deploy drill2 | grep Scaled
 kubectl delete svc/drill2 deploy/drill2
 ```
 
-The events show the old ReplicaSet going from 3 to 0 before the new one goes from 0 to 3. Between the two, no Pod can answer, so some requests fail. That is acceptable only when overlap is more dangerous than an interruption.
+The events show the old ReplicaSet scaled from 3 to 0 before the new one goes from 0 to 3. They record desired counts, not the outage itself. The failed requests show the interruption: it lasts from the moment the last old Pod stops serving until the first new one answers. That is acceptable only when overlap is more dangerous than an interruption.
 </details>
 
 ### Task 5: Measure a Rollout With and Without a Readiness Probe
@@ -1039,7 +1039,7 @@ kubectl exec client -- grep -i probe /tmp/results
 kubectl delete svc/drill5 deploy/drill5
 ```
 
-In each of our seven runs on kind, 81 to 90 requests failed without the probe, and none of more than 300 failed with it. Your counts will differ; the gap should not. Without a probe, a started container counts as ready, so the controller replaces all old Pods within seconds and reports success while nothing listens. `maxUnavailable: 0` cannot help, because it counts availability, not answers.
+In each of our seven runs on kind, 81 to 90 requests failed without the probe, and none of more than 300 failed with it. Your counts will differ; the gap should not. Without a probe, a started container counts as ready, so the rollout reports success within seconds, before the new Pods listen. Old Pods that are terminating can still answer for a moment, but the nodes stop sending them new connections. `maxUnavailable: 0` cannot help, because it counts availability, not answers.
 
 This proves that the probe kept new connections away from Pods that did not listen yet. It does not prove zero downtime: long requests, lost nodes, and an application that passes its probe but fails real requests were not tested. In three more runs with the probe but without the `preStop` pause, two to five requests failed.
 </details>
