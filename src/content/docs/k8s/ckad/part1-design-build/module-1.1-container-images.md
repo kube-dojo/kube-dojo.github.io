@@ -477,8 +477,10 @@ start_images() {
 }
 images_daemon() {
   local current
-  current=$(docker info --format '{{.ID}}') && [[ -n $daemon && $current == "$daemon" ]] ||
-    { echo "Docker must answer from the original daemon." >&2; return 1; }
+  if ! current=$(docker info --format '{{.ID}}') || [[ -z $daemon || $current != "$daemon" ]]; then
+    echo "Docker must answer from the original daemon." >&2
+    return 1
+  fi
 }
 cleanup_images() {
   if [[ ${images_cleaned:-} == "$cluster" && -n $cluster ]]; then
