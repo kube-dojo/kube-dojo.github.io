@@ -1,0 +1,198 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/trial-cka54.md",
+  "page_sha256": "a141433f994fc9f5b8b817232b7bc90f86c5b3e4e0c93f5b8e2d2ff3d0623337",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup: Pre-existing AC-04 cluster (somebody else)",
+      "line": 10,
+      "lang": "bash",
+      "sha256": "d69c90004fb5db80c572f9cb0fd210f6717698a69807d7afd2ebbafaed0f9202",
+      "statements": 12,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Theory concrete commands (B01 L84/L90, B10 L402)",
+      "line": 122,
+      "lang": "bash",
+      "sha256": "ed49add7a0e6c49c42fa44bddf07acfd58b9b83a59f2825df025534eff41ad2e",
+      "statements": 9,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Hands-On B18 (L775): Setup",
+      "line": 142,
+      "lang": "bash",
+      "sha256": "fc05b9b2658c0a3eaa1dbc33aaa1be88902b669c5cf349943ad4a080234e155b",
+      "statements": 15,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Hands-On B19 (L831): Task 1: Record a Healthy Baseline",
+      "line": 212,
+      "lang": "bash",
+      "sha256": "d0f9753b03e5b9610f872f76a4a01ac4cede9257bc07f2747094ba4b03f1fb37",
+      "statements": 27,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Hands-On B20 (L852): Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 262,
+      "lang": "bash",
+      "sha256": "c7ddc84853c08f7d5e753677e1ce99f69f8a751b34201656adaa6afbd65fd311",
+      "statements": 38,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Hands-On B21 (L869): Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 329,
+      "lang": "bash",
+      "sha256": "ca5d51bfcd030f8a203f63931b42e2fa108a70b63270d4abf019209c2d5a2c6e",
+      "statements": 14,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Hands-On B22 (L887): Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 356,
+      "lang": "bash",
+      "sha256": "6c676a60265162d564aef90a52a252414e37e234993aff90dfd52ed87a31e138",
+      "statements": 23,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Hands-On B23 (L901): Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 398,
+      "lang": "bash",
+      "sha256": "e916c0f108237918ee1040e54a26f98424edc9c61626df297d0db8fb9447597f",
+      "statements": 12,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Hands-On B24 (L918): Task 4: Read the Effective kubelet Configuration and Resource Evidence",
+      "line": 423,
+      "lang": "bash",
+      "sha256": "8f5780b3a39164bb56ff42c2aaa7105a404eba4bf22af91c6c704269f0cf3614",
+      "statements": 16,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Hands-On B25 (L935): Task 5: Cordon, Drain, and Uncordon Safely",
+      "line": 452,
+      "lang": "bash",
+      "sha256": "5c7888b07ef130021e1d4eb19c0388ff92817e88c6e5df3c562d604f0bb5f448",
+      "statements": 38,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Hands-On B26 (L970): Drill 1: Node Status Check",
+      "line": 519,
+      "lang": "bash",
+      "sha256": "4612689a871902d14b8cdfbbe688c267e764f8b56e7d1063ebd081894dae0230",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Hands-On B27 (L977): Drill 2: Ready Status and Reason",
+      "line": 530,
+      "lang": "bash",
+      "sha256": "7a14924c5e128317276444168ac830b1ef7144185fba3dbf4ddacb720429cb22",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Hands-On B28 (L984): Drill 3: kubelet Status",
+      "line": 541,
+      "lang": "bash",
+      "sha256": "036780922d524926b63a79879ac6dad2359a61af6feed383fa1c75ee339d70f0",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Hands-On B29 (L991): Drill 4: kubelet Logs",
+      "line": 552,
+      "lang": "bash",
+      "sha256": "8e65a9836ad94e39c35f7ef93701bc57db42d2d25448f18f6150f5f454128e7c",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Hands-On B30 (L998): Drill 5: Container Runtime Status",
+      "line": 563,
+      "lang": "bash",
+      "sha256": "18a7ad34b416c3ac73ce7fa2ecccdaa1600c3d7b4ac35cd516f6cc5eb218130d",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Hands-On B31 (L1006): Drill 6: Node Taints and Allocated Resources",
+      "line": 579,
+      "lang": "bash",
+      "sha256": "3e338a78e5b8f5aec9cd648edb60e319fa5177cb28cdc11805d1a5c1de153257",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 17,
+      "heading": "Hands-On B32 (L1014): Drill 7: Drain Preview",
+      "line": 595,
+      "lang": "bash",
+      "sha256": "1b1b08d273f60ee7342f79a8d4f7ee402eca7e26f5ce227f4c24776719d178a9",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 18,
+      "heading": "Hands-On B33 (L1022): Drill 8: Disk Usage",
+      "line": 609,
+      "lang": "bash",
+      "sha256": "d60c95b65ce213af87937012ebf6bdc070be7fbe23bc49aea16c6f875c5f6b79",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "AC-03 Broken-Object Probes on cka54 lab cluster",
+      "line": 625,
+      "lang": "bash",
+      "sha256": "b86ed52ec3c37b374f9ff8af20cc9917729c09f943fb15057e9bf6b1771a2fa3",
+      "statements": 10,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Hands-On B34 (L1032): Cleanup",
+      "line": 641,
+      "lang": "bash",
+      "sha256": "93bc416d3afcac62ac034e7990434d7ee31cd24925883795eae8ec4d03b875f4",
+      "statements": 9,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "AC-04 Audit and Pre-existing Cluster Teardown",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "a7e571ac4b25e947ef4b0a05118fff0d16d4425fc8cf79999b19783112d3056e",
+      "statements": 10,
+      "run": "required"
+    }
+  ]
+}

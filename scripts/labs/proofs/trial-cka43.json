@@ -1,0 +1,126 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/trial-cka43.md",
+  "page_sha256": "bf7b58e2dc06b87a9bdc84d5ca26d54a72a291ea4b9a87684def34d223b89f3d",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup: Pinned kind 1.37 cluster and AC-04 objects",
+      "line": 10,
+      "lang": "bash",
+      "sha256": "af988895ba67c6a10278f593169e34aea12013c7078050736482acee07f597c3",
+      "statements": 10,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Theory blocks B01-B11",
+      "line": 120,
+      "lang": "bash",
+      "sha256": "4fcb297a8d256db3cde4f1141b26a4cd06513bf6580efd17facdbaad1bbe0ebc",
+      "statements": 58,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Hands-On B12 (L754): Task 1: Check Existing StorageClasses",
+      "line": 237,
+      "lang": "bash",
+      "sha256": "c4e2ce723e4cea897f622201592582c882d0250efad364eb955bd856acd2d3b9",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Hands-On B13 (L773): Task 2: Create a StorageClass",
+      "line": 255,
+      "lang": "bash",
+      "sha256": "5327060fea8e33554216894f042920081f1cc666177eb37082eeffa4922c1482",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Hands-On B14 (L799): Task 3: Create a PVC Using the StorageClass",
+      "line": 274,
+      "lang": "bash",
+      "sha256": "95a477fe5874ea1a2e315cea245778116c7a457b04b47f5242ea9df5adc6fc20",
+      "statements": 8,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Hands-On B15 (L829): Task 4: Create a Pod to Trigger Provisioning",
+      "line": 305,
+      "lang": "bash",
+      "sha256": "454efdb793c3a3c37973e53c11005d7fac04ea77912f3b4fe5827d6e92a21a80",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Hands-On B16 (L861): Task 5: Verify Dynamic Provisioning",
+      "line": 332,
+      "lang": "bash",
+      "sha256": "d2d2a3cb308d102a2dc4001e9c5f579bd060e8e9ec6c14ad17f1823cc3cb5194",
+      "statements": 18,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Hands-On B17 (L893): Task 6: Test Default StorageClass",
+      "line": 379,
+      "lang": "bash",
+      "sha256": "e263bbb68b64763805e0ce48080e7f123e8d892a7be2904cc62f51ce8575be4d",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Hands-On B18 (L974): Cleanup",
+      "line": 419,
+      "lang": "bash",
+      "sha256": "3753edf4be8faaa64105a7db7b8d210a9ebe400a4dd35f02661b1d835203e67a",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Practice Drills B19, B20, B26",
+      "line": 441,
+      "lang": "bash",
+      "sha256": "c7b8cdb9bd9dac82c159aa0d6f79df1a9d2dcad7208d7bb4dddb2ce99cc2699e",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "AC-04 Audit (pre vs post)",
+      "line": 473,
+      "lang": "bash",
+      "sha256": "2f88d12cba7c14028fba0024e0783b16106a6adf3e48666cc110a3ac4e837d0c",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "AC-03 Broken-Object and YAML Probes",
+      "line": 484,
+      "lang": "bash",
+      "sha256": "0537f7ce060801aeda5eedcbc2ed2f620f1507f9b9cac1de4f956f7af773687f",
+      "statements": 39,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Cleanup: Tear down trial cluster",
+      "line": 608,
+      "lang": "bash",
+      "sha256": "49babbebd72c58fe0b9da74b68a34a46596de9c2bf5a6a18f102de7e79a1cb67",
+      "statements": 3,
+      "run": "required"
+    }
+  ]
+}
