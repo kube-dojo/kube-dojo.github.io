@@ -233,7 +233,10 @@ parameters:
 ```
 
 ```bash
-kubectl patch storageclass standard -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
+# Never change cluster-wide defaults on a shared cluster.
+# In a disposable lab, clear the old default first (if any), then mark the new one.
+# kubectl patch storageclass '<old-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+# kubectl patch storageclass '<new-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 ```
 
 ```bash
@@ -875,11 +878,11 @@ PVC має бути у стані `Bound`, PV має називати StorageCla
 Цей крок опціональний, бо зміна дефолтів впливає на інші PVC у кластері. В одноразовій лабораторії позначте клас `fast` як дефолтний, створіть PVC без `storageClassName` і підтвердьте, що Kubernetes застосовує клас за замовчуванням. У спільному кластері пропустіть це завдання або відновіть вихідний дефолт одразу після тестування.
 
 ```bash
-# Make our StorageClass the default
-kubectl patch storageclass fast -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
+# Disposable lab only. Preview the annotation without changing the cluster.
+kubectl patch storageclass fast --dry-run=server -o yaml -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
-# Create PVC without storageClassName; inspect and delete only if created here
-if cat <<EOF | kubectl create -f -
+# This independent dry run shows the CURRENT default, which may differ from fast.
+kubectl create --dry-run=server -f - -o jsonpath='{.spec.storageClassName}{"\n"}' <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -892,12 +895,6 @@ spec:
       storage: 500Mi
   # No storageClassName - uses default
 EOF
-then
-  # Check it uses the default class
-  kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
-  # Should show: fast
-  kubectl delete persistentvolumeclaim default-pvc
-fi
 ```
 
 <details>
@@ -949,8 +946,8 @@ EOF
 ```
 
 ```bash
-# Drill 3: Make StorageClass "standard" the default
-# Use annotation: storageclass.kubernetes.io/is-default-class: "true"
+# Drill 3: Describe how to switch defaults in a disposable lab only.
+# Set storageclass.kubernetes.io/is-default-class to "false" on the old class, then "true" on the new one.
 ```
 
 ```bash

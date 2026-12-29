@@ -26,7 +26,7 @@ After this module, you will be able to make and verify the following storage dec
 - **Design** StorageClasses for dynamic provisioning across local, AWS, GCP, and Azure-style clusters.
 - **Configure** default behavior, explicit opt-out behavior, reclaim policies, binding modes, parameters, and expansion settings.
 - **Evaluate** `Immediate` versus `WaitForFirstConsumer` binding for zonal, local, and networked storage backends.
-- **Diagnose** pending PVCs, wrong-zone attachments, failed expansion, invalid parameters, and provisioner-controller failures.
+- **Diagnose** pending PVCs, zone scheduling conflicts, failed expansion, invalid parameters, and provisioner-controller failures.
 
 ---
 
@@ -238,7 +238,10 @@ parameters:
 ```
 
 ```bash
-kubectl patch storageclass standard -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
+# Never change cluster-wide defaults on a shared cluster.
+# In a disposable lab, clear the old default first (if any), then mark the new one.
+# kubectl patch storageclass '<old-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+# kubectl patch storageclass '<new-default>' -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 ```
 
 ```bash
@@ -278,7 +281,7 @@ spec:
   storageClassName: ""    # Empty string means no dynamic provisioning
 ```
 
-Binding mode controls when Kubernetes should bind or provision the PV. `Immediate` means the claim can bind or provision as soon as the PVC exists. `WaitForFirstConsumer` means Kubernetes delays binding or provisioning until a pod that uses the claim is scheduled. That delay is not just a performance detail; it gives the scheduler a chance to consider node topology, zone labels, pod constraints, and volume placement at the same time.
+Binding mode controls when Kubernetes should bind or provision the PV. `Immediate` means the claim can bind or provision as soon as the PVC exists. `WaitForFirstConsumer` means Kubernetes delays binding or provisioning until the scheduler selects a candidate node for a pod that uses the claim. That delay is not just a performance detail; it gives the scheduler a chance to consider node topology, zone labels, pod constraints, and volume placement at the same time.
 
 ```
 +----------------------------------------------------------------------+
@@ -293,36 +296,30 @@ Binding mode controls when Kubernetes should bind or provision the PV. `Immediat
 |   PV Provisioned                    PVC stays Pending                |
 |   immediately                           |                            |
 |       |                                 |                            |
-|       |                             Pod scheduled                    |
+|       |                             Candidate node selected          |
 |       |                                 |                            |
 |       |                                 v                            |
 |       |                             PV Provisioned                   |
 |       |                             (on same zone as pod)            |
 |       |                                 |                            |
 |       v                                 v                            |
-|   Pod scheduled                     Pod can use storage              |
-|   (may fail if wrong zone)                                             |
+|   Scheduler checks PV affinity      Pod can use storage              |
+|   (no matching node: Pending)                                        |
 |                                                                      |
 +----------------------------------------------------------------------+
 ```
 
-The wrong-zone problem is easiest to understand with zonal disks. Suppose an EBS volume is created before a pod is scheduled. The provisioner chooses `us-east-1a`, then the scheduler later places the pod on a node in `us-east-1b`. The pod cannot attach that EBS volume because the volume and node are in different zones, so the workload stalls even though both the PVC and the pod specs look reasonable.
+Suppose `Immediate` provisioning creates an EBS volume in `us-east-1a`, but the pod's `nodeSelector` requires `us-east-1b`. The PV's `spec.nodeAffinity` restricts it to `us-east-1a`. The scheduler rules out nodes in `us-east-1b` before attachment, so the PVC is `Bound` while the pod stays `Pending` with a `FailedScheduling` event.
 
 ```
-Node: us-east-1a          Node: us-east-1b
-+-------------+           +-------------+
-|             |           |    Pod      |  <- Scheduler puts pod here
-|             |           |   (needs    |
-|             |           |   storage)  |
-+-------------+           +-------------+
-      ^
-      |
-   EBS Volume             X Volume in wrong zone
-   (provisioned           X Pod cannot start
-    immediately in 1a)
+Node in us-east-1a        Node in us-east-1b
+PV affinity matches       Pod selector matches
+Pod selector fails        PV affinity fails
+
+Neither node qualifies -> Pod Pending
 ```
 
-`WaitForFirstConsumer` changes the order. The PVC can exist without a PV, the scheduler places the pod on a node that satisfies the pod constraints, and then provisioning happens in the correct topology. This mode is a strong default for zonal block storage and local storage. It is less important for truly networked storage, such as NFS-style backends, because the storage endpoint is reachable from many nodes without zone-specific attachment.
+`WaitForFirstConsumer` changes the order. The PVC can exist without a PV, the scheduler selects a feasible node, and provisioning happens in that topology before the pod is bound to the node. This mode is a strong default for zonal block storage and local storage. It is less important for truly networked storage, such as NFS-style backends, because the storage endpoint is reachable from many nodes without zone-specific attachment.
 
 ```
 Node: us-east-1a          Node: us-east-1b
@@ -335,8 +332,8 @@ Node: us-east-1a          Node: us-east-1b
                                 |
                           EBS Volume      OK Volume in correct zone
                           (provisioned    OK Pod starts successfully
-                           in 1b AFTER
-                           pod scheduled)
+                           in 1b after
+                           node selection)
 ```
 
 | Mode | Use Case |
@@ -468,9 +465,9 @@ parameters:
   fsType: ext4
 ```
 
-Stop and think: a PVC was created from a StorageClass that has `allowVolumeExpansion: false`, and the database is running out of space. Can you change the StorageClass to `allowVolumeExpansion: true` and then expand that PVC? Your operational answer should mention immutability, existing PV behavior, and the safer migration path if the direct expansion path is blocked.
+Stop and think: a PVC was created from a StorageClass that has `allowVolumeExpansion: false`, and the database is running out of space. Can you change the StorageClass to `allowVolumeExpansion: true` and then expand that PVC?
 
-The practical recovery depends on the exact class and driver, but the design lesson is clear. Set `allowVolumeExpansion: true` for classes where future growth is plausible, especially database and stateful-service classes. Use quotas, admission controls, and cost review to control abuse. Do not remove expansion capability just because you want people to plan better; incidents often arrive after the original estimate stops being useful.
+Yes. An administrator can enable expansion on the current StorageClass. Kubernetes checks that setting when you request more space for a bound PVC. The driver and volume type must also support expansion. Set `allowVolumeExpansion: true` for classes where future growth is plausible, especially database and stateful-service classes. Use quotas, admission controls, and cost review to control abuse. Do not remove expansion capability just because you want people to plan better; incidents often arrive after the original estimate stops being useful.
 
 ---
 
@@ -526,14 +523,14 @@ The fastest way to diagnose StorageClass issues is to separate control-plane int
 
 Consider a PVC that remains pending in a class using `WaitForFirstConsumer`. If no pod references the claim, the pending state is evidence that the class is doing what it was told to do. If a pod does reference the claim and the pod cannot schedule, the issue may be node selectors, taints, resource pressure, or topology constraints. If the pod schedules and provisioning still fails, then the evidence moves toward the provisioner and backend. That progression keeps you from "fixing" delayed binding when the actual problem is scheduling.
 
-The wrong-zone failure has a different signature. The PVC may already be bound, and the pod may be stuck during attach or mount instead of pure scheduling. In that case, read the PV node affinity and the pod's selected node, then compare zone labels. If the volume is already bound to a zone that cannot serve the pod, switching the StorageClass to `WaitForFirstConsumer` only protects future claims. The existing claim usually needs a new volume, a data migration, or a deliberate rescheduling strategy that places the pod where the volume can attach.
+A bound PVC and a `Pending` pod can signal a zone conflict. Check the pod's `FailedScheduling` events and compare the PV's node affinity with the pod's constraints and node labels. If the volume is already bound to a zone that cannot serve the pod, switching the StorageClass to `WaitForFirstConsumer` only protects future claims. The existing claim usually needs a new volume, a data migration, or a deliberate rescheduling strategy that places the pod where the volume can attach.
 
 ```
 +----------+     +-------------+     +-----------------+
-| PV zone  | --> | Node zone   | --> | Attach result   |
+| PV zone  | --> | Node zone   | --> | Affinity check  |
 +----------+     +-------------+     +-----------------+
-| 1a       |     | 1a          |     | attach succeeds |
-| 1a       |     | 1b          |     | attach fails    |
+| 1a       |     | 1a          |     | matches         |
+| 1a       |     | 1b          |     | node rejected   |
 +----------+     +-------------+     +-----------------+
 ```
 
@@ -551,7 +548,7 @@ Default-class surprises are especially common during migrations. A platform team
 +---------------------+     +-------------------------+
 ```
 
-Expansion failures require a calm read of conditions. A claim that still reports the old capacity is not automatically broken after a resize patch. The backend may be resizing, or the filesystem may be waiting for a mount operation. Read `kubectl describe persistentvolumeclaim` before restarting workloads or replacing the claim. If the class did not allow expansion when the claim was created, plan a controlled migration rather than trying to shrink, mutate, or force an unsupported path.
+Expansion failures require a calm read of conditions. A claim that still reports the old capacity is not automatically broken after a resize patch. The backend may be resizing, or the filesystem may be waiting for a mount operation. Read `kubectl describe persistentvolumeclaim` before restarting workloads or replacing the claim. If `allowVolumeExpansion` is false or unset, an administrator can set it to `true` on the existing StorageClass, then you can increase the bound PVC's request. Plan a controlled migration if the driver or volume type cannot expand the volume.
 
 Reclaim-policy mistakes demand a different kind of caution because they affect deletion. If a production class used `Delete`, the dangerous moment is not claim creation; it is claim deletion. A direct PV reclaim-policy patch can protect already created PVs, but it should be done after confirming which volumes contain data that must be retained. Conversely, a development class using `Retain` is not immediately dangerous to data, but it can quietly accumulate orphaned disks and cost.
 
@@ -618,7 +615,7 @@ Anti-patterns usually come from copying a StorageClass without understanding the
 | Multiple default classes | PVCs without a class may use a surprising backend | Keep exactly one default and audit annotations after changes |
 | `Retain` everywhere | Deleted test PVCs leave billable volumes behind | Use `Delete` for disposable classes and `Retain` for protected data |
 | Provider parameters copied across clouds | Provisioning fails because driver keys differ | Read the installed driver docs and verify with a small PVC |
-| Expansion disabled by habit | Incidents require migration instead of a simple PVC increase | Enable expansion where the driver supports it and control growth with quota |
+| Expansion disabled by habit | Resize requests are rejected until the class allows expansion | Enable expansion where the driver supports it and control growth with quota |
 
 The strongest pattern is to design StorageClasses from workload intent backward. Ask what the workload needs for availability, performance, deletion safety, expansion, topology, and cost. Then choose the driver and parameters that express that intent. This approach is slower than copying the first example from documentation, but it produces classes that survive real operational pressure.
 
@@ -698,16 +695,16 @@ When `storageClassName` is omitted, Kubernetes can apply the default StorageClas
 </details>
 
 <details>
-<summary>Q2: A multi-zone AWS workload uses a class with <code>volumeBindingMode: Immediate</code>, then the pod lands in a different zone from the new EBS volume. What caused the attach failure, and what class setting prevents it?</summary>
+<summary>Q2: A class with <code>volumeBindingMode: Immediate</code> provisions an EBS volume in <code>us-east-1a</code>. A pod restricted to <code>us-east-1b</code> stays Pending. Why can’t the scheduler place it, and which setting prevents this conflict for new claims?</summary>
 
-`Immediate` allowed the provisioner to create the volume before the scheduler chose a node for the pod. EBS volumes are zonal, so a volume in one zone cannot attach to a node in another zone. `WaitForFirstConsumer` prevents the mismatch by delaying provisioning until the pod has a scheduling decision. Network storage such as NFS is different because it is not attached to one zone-specific node in the same way.
+`Immediate` allowed provisioning before the scheduler knew the pod's constraints. The PV's node affinity excludes every node in `us-east-1b`, and the pod cannot run in `us-east-1a`. `WaitForFirstConsumer` delays provisioning so the driver can create the volume in the selected node's zone.
 
 </details>
 
 <details>
 <summary>Q3: A database PVC is patched from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe</code> shows <code>FileSystemResizePending</code>. Should the operator recreate the PVC?</summary>
 
-Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Recreate or migrate only if the driver cannot complete expansion or the class never allowed it.
+Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Recreate or migrate only if the driver cannot complete expansion.
 
 </details>
 
@@ -747,7 +744,7 @@ Exercise scenario: you will create a StorageClass, create a PVC that uses it, at
 
 ### Task 1: Check Existing StorageClasses
 
-Start by reading the cluster rather than guessing. The first command shows the names users can request, and the second command exposes the provisioner string and default annotation. If there is already a default class, note it before the optional default task so you can restore the cluster to its original policy afterward.
+Start by reading the cluster rather than guessing. The first command shows the names users can request, and the second command exposes the provisioner string and default annotation. Note which class, if any, is the default for comparison in Task 6.
 
 ```bash
 # See what's available
@@ -886,14 +883,14 @@ The PVC should be `Bound`, the PV should name the `fast` StorageClass, and the p
 
 ### Task 6: Test Default StorageClass
 
-This step is optional because changing defaults affects other PVCs in the cluster. In a disposable lab, mark the `fast` class as default, create a PVC without `storageClassName`, and confirm that Kubernetes applies the default class. In a shared cluster, skip this task or restore the original default immediately after testing.
+Skip this optional task on shared clusters. In a disposable lab, preview marking `fast` as default, then check which class a PVC without `storageClassName` would actually receive. Neither server-side dry run saves a change.
 
 ```bash
-# Make our StorageClass the default
-kubectl patch storageclass fast -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
+# Disposable lab only. Preview the annotation without changing the cluster.
+kubectl patch storageclass fast --dry-run=server -o yaml -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
-# Create PVC without storageClassName; inspect and delete only if created here
-if cat <<EOF | kubectl create -f -
+# This independent dry run shows the CURRENT default, which may differ from fast.
+kubectl create --dry-run=server -f - -o jsonpath='{.spec.storageClassName}{"\n"}' <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -906,18 +903,12 @@ spec:
       storage: 500Mi
   # No storageClassName - uses default
 EOF
-then
-  # Check it uses the default class
-  kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
-  # Should show: fast
-  kubectl delete persistentvolumeclaim default-pvc
-fi
 ```
 
 <details>
 <summary>Solution guidance</summary>
 
-The PVC should show `fast` as its storage class after defaulting. If it does not, check whether another default class exists and whether your annotation patch succeeded. Remember that multiple defaults can produce surprising results, so use `kubectl get storageclass` before and after the test.
+The first response should show the default annotation set to `"true"` on `fast`. The second request sees the live cluster policy from Task 1. Expect the current default's name, or a blank line if there is no default.
 
 </details>
 
@@ -964,12 +955,12 @@ The PVC should show `fast` as its storage class after defaulting. If it does not
 - [ ] PV is automatically created when the pod is scheduled.
 - [ ] Pod can write to and read from dynamically provisioned storage.
 - [ ] Default StorageClass behavior is verified or intentionally skipped in a shared cluster.
-- [ ] Diagnose pending PVCs, wrong-zone attachments, failed expansion, invalid parameters, and provisioner-controller failures using events and logs.
+- [ ] Diagnose pending PVCs, zone scheduling conflicts, failed expansion, invalid parameters, and provisioner-controller failures using events and logs.
 - [ ] You can explain the link between StorageClass, PVC, PV, provisioner, and pod scheduling.
 
 ### Cleanup
 
-Cleanup should remove the pod before the PVC so the volume is not mounted while the claim is deleted. With `reclaimPolicy: Delete`, deleting the PVC should also remove the dynamically provisioned PV and its backend storage. If you changed a shared cluster default, restore the original default annotation as part of your cleanup.
+Cleanup should remove the pod before the PVC so the volume is not mounted while the claim is deleted. With `reclaimPolicy: Delete`, deleting the PVC should also remove the dynamically provisioned PV and its backend storage.
 
 ```bash
 kubectl delete pod dynamic-pod
@@ -999,8 +990,8 @@ EOF
 ```
 
 ```bash
-# Drill 3: Make StorageClass "standard" the default
-# Use annotation: storageclass.kubernetes.io/is-default-class: "true"
+# Drill 3: Describe how to switch defaults in a disposable lab only.
+# Set storageclass.kubernetes.io/is-default-class to "false" on the old class, then "true" on the new one.
 ```
 
 ```bash

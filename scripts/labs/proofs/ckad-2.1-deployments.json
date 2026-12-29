@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "4cb740038e08b69f220c672c30d64b9d11fb6e982a18aa052de29dd69afdf9de",
+  "page_sha256": "f3c6cef9932f585c80bf6dbbc0bdc5bcdbb0def7cd8d9549dcbb21bf7559fce7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 644,
       "lang": "bash",
-      "sha256": "ce23159fe0904d041228fbc1587c56908eb0bb93dfa6b0912b4523afb4701fc1",
+      "sha256": "6a6f6306293b108f1397389bdfc4b8e07c85e6b648f0b8bc75a2d0cd26782c34",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -216,7 +216,7 @@
       "heading": "Drill 4: Rolling Update Settings (Target: 4 minutes)",
       "line": 892,
       "lang": "bash",
-      "sha256": "fb1771a0e96bc969356e31b985c6c4b7b25310e6b9c864c4f98614e1133443b9",
+      "sha256": "049beab16db479deb78f276e573e758979ca6e9f704f3d906dcfe8eea047ed33",
       "statements": 9,
       "run": "required",
       "expect_output": [
@@ -228,7 +228,7 @@
         "deployment.apps \"drill4\" deleted"
       ],
       "verify": [
-        "awk 'NR > 1 {desired += $2; available += $3} END {exit !(desired == 5 && available == 4)}' \"$dep_dir/budget\"",
+        "awk 'NR > 1 {desired += $2; available += $3} END {exit !(desired == 5 && available == 4)}' \"$__lp_out/b11s5.stdout\"",
         "left=$(lab get deployment drill4 --ignore-not-found -o name) && [[ -z $left ]]"
       ]
     },

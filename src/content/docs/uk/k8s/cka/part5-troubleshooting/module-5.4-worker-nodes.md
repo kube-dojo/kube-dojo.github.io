@@ -396,8 +396,7 @@ sudo crictl ps -a -q --state exited | xargs -r sudo crictl rm
 # Check current PID limit
 cat /proc/sys/kernel/pid_max
 
-# Increase limit temporarily
-echo 65536 | sudo tee /proc/sys/kernel/pid_max
+# A fixed value such as 65536 could lower the current limit. Leave it unchanged.
 
 # Find processes by count
 ps aux | awk '{print $1}' | sort | uniq -c | sort -rn | head
