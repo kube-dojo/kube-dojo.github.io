@@ -447,7 +447,7 @@ kubectl get sa default -o yaml
 
 ```bash
 # Create a ServiceAccount
-kubectl create serviceaccount myapp-sa
+kubectl -n default create serviceaccount myapp-sa
 
 # Or with YAML
 cat > myapp-sa.yaml << 'EOF'
@@ -478,20 +478,20 @@ A pod can use a ServiceAccount for image pull Secrets while setting `automountSe
 **Lesson advice.** If the pod makes no Kubernetes API calls, disable token mounting to keep the automatically projected credential out of the pod.
 
 ```bash
-# Create a Role
-kubectl create role pod-reader \
+# Create the Role if not already created above
+kubectl -n default create role pod-reader \
   --verb=get,list,watch \
   --resource=pods
 
 # Bind it to the ServiceAccount
-kubectl create rolebinding myapp-pod-reader \
+kubectl -n default create rolebinding myapp-pod-reader \
   --role=pod-reader \
   --serviceaccount=default:myapp-sa
 #                  ^^^^^^^^^^^^^^^^^
 #                  namespace:name format
 
 # Mint a short-lived token for a test outside a pod (printed to stdout)
-kubectl create token myapp-sa --duration=10m
+kubectl -n default create token myapp-sa --duration=10m
 ```
 
 ```yaml
@@ -499,6 +499,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: myapp
+  namespace: default
 spec:
   serviceAccountName: myapp-sa    # Use this ServiceAccount
   containers:

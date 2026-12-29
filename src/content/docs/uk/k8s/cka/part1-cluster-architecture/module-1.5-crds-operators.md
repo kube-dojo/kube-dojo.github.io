@@ -150,9 +150,9 @@ spec:
 
 ```bash
 kubectl apply -f my-crontab.yaml
-kubectl get crontabs
-kubectl get ct    # Using shortName
-kubectl describe crontab my-cron-job
+kubectl -n default get crontabs
+kubectl -n default get ct    # Using shortName
+kubectl -n default describe crontab my-cron-job
 ```
 
 Стандартні операції працюють, бо власний ресурс тепер є ресурсом API. Ви можете виводити його по всіх просторах імен, редагувати, видаляти, спостерігати за ним та отримувати збережений YAML. Конкретні доступні дієслова досі залежать від RBAC, тож розробник може мати змогу створити `Certificate` в одному просторі імен, тоді як керувати issuer на рівні кластера можуть лише адміністратори платформи.
@@ -167,19 +167,19 @@ kubectl apply -f crontab.yaml
 kubectl get crontabs -A
 
 # Describe
-kubectl describe crontab my-cron-job
+kubectl -n default describe crontab my-cron-job
 
 # Edit
-kubectl edit crontab my-cron-job
+kubectl -n default edit crontab my-cron-job
 
 # Delete
-kubectl delete crontab my-cron-job
+kubectl -n default delete crontab my-cron-job
 
 # Watch
-kubectl get crontabs -w
+kubectl -n default get crontabs -w
 
 # Get as YAML
-kubectl get crontab my-cron-job -o yaml
+kubectl -n default get crontab my-cron-job -o yaml
 ```
 
 Перш ніж запускати наступну послідовність команд у тренувальному кластері, вирішіть, який рівень, на вашу думку, відповість на кожне запитання. Чи доводить `kubectl api-resources`, що контролер працює, чи лише те, що API-сервер знає тип? Чи показує `kubectl describe` на власному ресурсі бажаний стан, спостережуваний статус, чи обидва? Такий ментальний поділ робить діагностику CRD набагато менш випадковою.
@@ -412,7 +412,7 @@ versions:
 ```
 
 ```bash
-kubectl get crontabs
+kubectl -n default get crontabs
 # NAME          SCHEDULE       REPLICAS   AGE
 # my-cron-job   * * * * */5    3          5m
 ```
@@ -433,7 +433,7 @@ versions:
 
 ```bash
 # Now this works
-kubectl scale crontab my-cron-job --replicas=5
+kubectl -n default scale crontab my-cron-job --replicas=5
 ```
 
 Область дії — це рішення дизайну щодо володіння. Власні ресурси з областю простору імен пасують наміру, що належить застосунку чи команді, як-от сертифікат для одного простору імен, база даних для одного сервісу чи політика розгортання застосунку. Ресурси з областю кластера пасують спільній інфраструктурі, як-от issuer на рівні кластера, профіль сховища, глобальна політика чи інтеграція на рівні вузла. Неправильна область створює або зайве дублювання, або надмірну централізацію.

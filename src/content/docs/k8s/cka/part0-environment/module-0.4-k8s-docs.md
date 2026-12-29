@@ -531,13 +531,11 @@ Using only kubernetes.io docs, find examples and create or dry-run validate thes
 # 3. Find a NetworkPolicy example and create one
 # kubernetes.io -> Tasks -> Administer Cluster -> Network Policies
 
-# Verify all three exist
-kubectl get cm,secret,netpol
+# Verify objects created in your disposable namespace (skip if you used --dry-run)
+kubectl -n "$lab" get cm,secret,netpol
 
-# Cleanup
-kubectl delete cm --all
-kubectl delete secret --all  # careful: deletes service account tokens too; run in a disposable namespace only
-kubectl delete netpol --all
+# Cleanup (only newly created files; skip if you used --dry-run)
+kubectl -n "$lab" delete -f "$cm" -f "$secret" -f "$policy"
 ```
 
 Find these on helm.sh/docs and write the command form next to each one. This separates Helm-owned syntax from Kubernetes object syntax, which keeps your source choices clean when an exam objective mixes both tools.

@@ -668,10 +668,13 @@ kubectl get nodes
 # Inspect the full list first. Expect the system components to be present.
 kubectl get pods -n kube-system
 # Show exceptions to Running with all containers ready.
-kubectl get pods -n kube-system --no-headers | awk '
-  { split($2, c, "/") }
-  $3 != "Running" || c[1] != c[2] || c[2] == 0
-'
+(
+  set -o pipefail
+  kubectl get pods -n kube-system --no-headers | awk '
+    { split($2, c, "/") }
+    $3 != "Running" || c[1] != c[2] || c[2] == 0
+  '
+) || echo "Pod query failed"
 # Expect no exceptions for this lab's long-running components.
 
 # Can schedule workloads?
@@ -727,12 +730,12 @@ kubectl delete pod cni-test
 
 ### Task 6: Reset, Rejoin, and Recover Scheduling
 
-Reset one worker and rejoin it, then break and restore the scheduler manifest on the control plane. These two drills exercise opposite sides of kubeadm administration: worker lifecycle and control plane static pod recovery. Read each command before running it because the reset belongs on the worker, while the scheduler manifest repair belongs on the control plane.
+Reset one worker and rejoin it, then break and restore the scheduler manifest on the control plane. These two drills exercise opposite sides of kubeadm administration: worker lifecycle and control plane static pod recovery. Read each command before running it because the reset belongs on the worker, while the scheduler manifest repair belongs on the control plane. Inspect and back up `/etc/cni/net.d` on `worker-01` before removing only the lab CNI config file.
 
 ```bash
-# On worker-01: Reset the node
+# On worker-01: Reset the node (inspect and back up /etc/cni/net.d first)
 sudo kubeadm reset -f
-sudo rm -rf /etc/cni/net.d
+sudo rm -i -- /etc/cni/net.d/<cni-config-file>
 
 # On control plane: Remove the node
 kubectl delete node worker-01

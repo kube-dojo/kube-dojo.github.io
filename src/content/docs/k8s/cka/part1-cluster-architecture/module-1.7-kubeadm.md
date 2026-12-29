@@ -650,9 +650,9 @@ sudo kubeadm reset
 # 3. Delete the Node object from the cluster
 kubectl delete node <node-name>
 
-# 4. Optional post-reset cleanup after preserving evidence
-sudo rm -rf /etc/cni/net.d/
-rm -rf $HOME/.kube
+# 4. Optional post-reset cleanup: inspect and back up first; delete only identified lab files
+sudo rm -i -- /etc/cni/net.d/<cni-config-file>
+rm -i -- "$HOME/.kube/config"
 # Clean kube-proxy rules with the documented kube-proxy --cleanup method.
 ```
 
@@ -677,9 +677,9 @@ sudo kubeadm reset
 # nftables or IPVS state from kube-proxy) or kubeconfig files elsewhere,
 # such as $HOME/.kube/config, and it prints a reminder saying so.
 
-# Additional cleanup kubeadm reset does NOT do automatically:
-sudo rm -rf /etc/cni/net.d/
-rm -rf $HOME/.kube
+# Additional cleanup kubeadm reset does NOT do automatically (inspect and back up first):
+sudo rm -i -- /etc/cni/net.d/<cni-config-file>
+rm -i -- "$HOME/.kube/config"
 
 # For kube-proxy network rules, follow the kubeadm reset reference:
 # run kube-proxy --cleanup from the same kube-proxy image version/runtime
