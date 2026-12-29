@@ -61,13 +61,13 @@ Job — це контролер для скінченної роботи. Він
 
 ```bash
 # Simple job
-k create job backup --image=busybox -- echo "Backup complete"
+k create job backup --image=busybox --dry-run=client -o yaml -- echo "Backup complete"
 
 # Job with a shell command
-k create job report --image=busybox -- /bin/sh -c "date; echo 'Report generated'"
+k create job report --image=busybox --dry-run=client -o yaml -- /bin/sh -c "date; echo 'Report generated'"
 
 # Generate YAML
-k create job backup --image=busybox --dry-run=client -o yaml -- echo "done" > job.yaml
+k create job backup --image=busybox --dry-run=client -o yaml -- echo "done"
 ```
 
 Коли ви перетворюєте цю команду на YAML, важлива не сама лише рядок `kind: Job`. Важливим є вкладений шаблон Pod'а та елементи керування на рівні Job'а навколо нього. Шаблон визначає, яка робота має виконуватися; `backoffLimit`, `activeDeadlineSeconds`, `completions`, `parallelism` та `ttlSecondsAfterFinished` визначають, як контролер має поводитися, коли робота вдається, зазнає невдачі, триває надто довго або завершується і потребує очищення.
@@ -222,7 +222,7 @@ k create cronjob hourly-task --image=busybox --schedule="30 * * * *" -- date
 k create cronjob daily-cleanup --image=busybox --schedule="0 0 * * *" -- echo "Daily cleanup"
 
 # Generate YAML
-k create cronjob backup --image=busybox --schedule="0 2 * * *" --dry-run=client -o yaml -- /backup.sh > cronjob.yaml
+k create cronjob backup --image=busybox --schedule="0 2 * * *" --dry-run=client -o yaml -- /backup.sh
 ```
 
 Згенерований YAML вартий уважного прочитання, бо шаблон Job'а вкладений глибше, ніж у звичайному Job'і. Поля на кшталт `schedule`, `concurrencyPolicy`, `successfulJobsHistoryLimit`, `failedJobsHistoryLimit`, `startingDeadlineSeconds` та `suspend` належать CronJob'у. Поля на кшталт `backoffLimit`, `ttlSecondsAfterFinished` та шаблон Pod'а належать під `jobTemplate.spec`, бо вони налаштовують кожен Job, який створює CronJob.
@@ -352,7 +352,7 @@ k logs -f job/my-job
 
 ```bash
 # Create job from cronjob immediately
-k create job manual-backup --from=cronjob/daily-backup
+k create job manual-backup --from=cronjob/daily-backup --dry-run=client -o yaml
 ```
 
 Очищення слід проєктувати, а не ставитися до нього як до запізнілого додатку. Завершені Job'и та Pod'и є корисними доказами, але вони також створюють візуальний шум і споживають об'єкти API. Обмеження історії CronJob'а контролюють, скільки створених Job'ів залишається прикріпленими до CronJob'а, тоді як `ttlSecondsAfterFinished` дозволяє контролеру TTL видаляти завершені Job'и після затримки. Використовуйте обидва, коли хочете недавні докази, не зберігаючи кожен успішний запуск назавжди.
