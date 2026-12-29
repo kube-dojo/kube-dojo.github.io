@@ -53,23 +53,20 @@ CronJobs add another layer of accountability because schedules often outlive the
 
 ## Jobs: Completion Controllers For One-Time Work
 
-A Job is a controller for finite work. It owns one or more Pods, watches their exit results, and decides whether enough Pods have succeeded to mark the work complete. That distinction matters because Kubernetes does not read your script and infer whether the backup, migration, or report was meaningful; by default it looks only at whether containers exit with status zero or non-zero (`podFailurePolicy` can also act on specific exit codes and Pod conditions). Your container command therefore becomes part of the contract between the application and the control plane.
+A Job is a controller for finite work. It owns one or more Pods, tracks their outcomes, and decides whether enough Pods have succeeded to mark the work complete. That distinction matters because Kubernetes does not read your script and infer whether the backup, migration, or report was meaningful; by default it counts Pod successes and failures, including some deletions, and checks container restarts with `OnFailure` (`podFailurePolicy` can also act on specific exit codes and Pod conditions). Your container command therefore becomes part of the contract between the application and the control plane.
 
 The simplest Job runs one Pod and needs one successful completion. This is the pattern you use for small migrations, smoke reports, and exam tasks where the command does a single piece of work and exits. The imperative command is fast for CKAD tasks, and the dry-run form is useful when you need to add fields that `k create job` does not expose directly.
 
 ```bash
-# Command patterns (replace names as needed; add --dry-run=client -o yaml to preview)
+# Preview on stdout. No Jobs or files are created.
 # Simple job
-k create job backup --image=busybox:1.36 -- echo "Backup complete"
+k create job backup --image=busybox:1.36 --dry-run=client -o yaml -- echo "Backup complete"
 
 # Job with a shell command
-k create job report --image=busybox:1.36 -- /bin/sh -c "date; echo 'Report generated'"
+k create job report --image=busybox:1.36 --dry-run=client -o yaml -- /bin/sh -c "date; echo 'Report generated'"
 
 # Generate YAML
-k create job backup --image=busybox:1.36 --dry-run=client -o yaml -- echo "done" > job.yaml
-
-# Clean up if you ran the live commands above
-k delete job backup report --ignore-not-found && rm -f job.yaml
+k create job backup --image=busybox:1.36 --dry-run=client -o yaml -- echo "done"
 ```
 
 When you turn that command into YAML, the important part is not the `kind: Job` line by itself. The important part is the nested Pod template and the Job-level controls around it. The template says what work should run; `backoffLimit`, `activeDeadlineSeconds`, `completions`, `parallelism`, and `ttlSecondsAfterFinished` say how the controller should behave when work succeeds, fails, takes too long, or finishes and needs cleanup.
@@ -184,7 +181,7 @@ spec:
       restartPolicy: Never
 ```
 
-A work-queue Job is slightly different because the queue, not Kubernetes, defines when there is no more work. In that model you set `parallelism` and omit `completions`, then let workers pull items until the queue is empty. In a work-queue Job, once **any** Pod exits with status 0, the controller creates no new Pods, and the Job is marked complete once all Pods have terminated. This shifts correctness into the queue protocol: workers must claim work safely, handle duplicate attempts, and coordinate so that no peer still has unprocessed work once one worker exits 0.
+A work-queue Job is slightly different because the queue, not Kubernetes, defines when there is no more work. In that model you set `parallelism` and omit `completions`, then let workers pull items until the queue is empty. In a work-queue Job, once **any** Pod succeeds, the controller starts no new workers. The Job completes when the others finish unless a failure rule intervenes. With `backoffLimit: 0`, a second worker can still fail the Job. This shifts correctness into the queue protocol: workers must claim work safely, handle duplicate attempts, and coordinate so that no peer still has unprocessed work once one worker exits 0.
 
 Queue-driven Jobs are common in production because they decouple cluster capacity from business demand. If a queue has many items, you can raise `parallelism` and run more workers; if the queue is empty, workers exit and the Job finishes. The danger is that a worker that polls forever will prevent completion, while a worker that exits 0 too early stops new Pod creation before the rest of the queue is drained. A reliable worker needs clear empty-queue semantics, timeout behavior, and logging that explains whether it completed work or found nothing to do.
 
@@ -197,7 +194,7 @@ metadata:
 spec:
   parallelism: 3        # 3 workers
   # Omit completions: after the first worker exits 0, no new Pods start;
-  # the Job completes once all Pods have terminated.
+  # the Job completes after the others finish unless a failure rule intervenes.
   template:
     spec:
       containers:
@@ -230,8 +227,8 @@ k create cronjob hourly-task --image=busybox:1.36 --schedule="30 * * * *" --dry-
 # Daily at midnight
 k create cronjob daily-cleanup --image=busybox:1.36 --schedule="0 0 * * *" --dry-run=client -o yaml -- echo "Daily cleanup"
 
-# Generate YAML to a file
-k create cronjob backup --image=busybox:1.36 --schedule="0 2 * * *" --dry-run=client -o yaml -- /backup.sh > cronjob.yaml
+# Print YAML to stdout
+k create cronjob backup --image=busybox:1.36 --schedule="0 2 * * *" --dry-run=client -o yaml -- /backup.sh
 ```
 
 The generated YAML deserves careful reading because the Job template is nested more deeply than a normal Job. Fields such as `schedule`, `concurrencyPolicy`, `successfulJobsHistoryLimit` (default `3`), `failedJobsHistoryLimit` (default `1`), `startingDeadlineSeconds`, and `suspend` belong to the CronJob. Fields such as `backoffLimit`, `ttlSecondsAfterFinished`, and the Pod template belong under `jobTemplate.spec`, because they configure each Job the CronJob creates.
@@ -243,7 +240,7 @@ metadata:
   name: daily-backup
 spec:
   schedule: "0 2 * * *"                    # 2 AM daily
-  concurrencyPolicy: Forbid                 # Don't overlap
+  concurrencyPolicy: Forbid                 # Skip if an active Job is recorded
   successfulJobsHistoryLimit: 3             # Default is 3
   failedJobsHistoryLimit: 1                 # Default is 1
   startingDeadlineSeconds: 200              # Max delay to start
@@ -283,7 +280,7 @@ Cron expressions also hide frequency cost. A schedule of `* * * * *` looks tiny,
 | `0 0 1 * *` | Monthly on the 1st at midnight |
 | `30 4 * * 1-5` | 4:30 AM on weekdays |
 
-Concurrency policy is the CronJob field that turns a valid schedule into a safe schedule. The default `Allow` means the controller may create a new Job even if the previous one is still running. `Forbid` never overlaps runs while the previous Job is active, **but** once the previous Job finishes, `.spec.startingDeadlineSeconds` is still evaluated and may start a new Job immediately for the missed schedule if the deadline has not passed (or is unset). `Replace` terminates the old run and starts the new one, which can be correct for freshness-oriented work but dangerous for destructive maintenance.
+The default `Allow` lets a CronJob start another Job while the previous one runs. `Forbid` skips a scheduled start when the controller sees an active Job. The controller can miss a running Job, so use a lock if overlap would be unsafe. `Replace` requests background deletion of the old Job and starts a new one. Old Pods may still be terminating and writing to the same target.
 
 Choosing among those policies is a business decision disguised as a YAML field. `Allow` says every scheduled time matters independently, even if work overlaps. `Forbid` says completion matters more than overlapping runs, and combines with `startingDeadlineSeconds` to decide whether a missed run should start late or be dropped. `Replace` says the latest run is more valuable than finishing the previous run. If you cannot explain that choice in one sentence, the CronJob probably needs a design review before it is trusted.
 
@@ -291,7 +288,7 @@ Choosing among those policies is a business decision disguised as a YAML field. 
 
 <details><summary>Check your answer</summary>
 
-Choose `concurrencyPolicy: Forbid` so the next hourly run does not overlap with the still-running backup. However, `Forbid` alone does not guarantee the missed schedule is skipped permanently: when the first backup finishes at minute 75, the missed schedule is only 15 minutes old, so without `startingDeadlineSeconds` (or with a deadline of 900 seconds or more), Kubernetes immediately starts a Job for that missed schedule. If you want the late run skipped rather than started back-to-back, pair `concurrencyPolicy: Forbid` with a shorter `startingDeadlineSeconds` (for example `300`).
+Choose `concurrencyPolicy: Forbid` to skip the hourly start while the backup is recorded as active. At minute 75 the missed start is already 900 seconds old. The controller looks strictly after the deadline cutoff, so `900` excludes that start. Catch-up is possible with no `startingDeadlineSeconds` or a value greater than the delay when the controller checks again. Use `300` to skip this late run.
 
 </details>
 
@@ -299,19 +296,19 @@ Choose `concurrencyPolicy: Forbid` so the next hourly run does not overlap with 
 # Choose one concurrencyPolicy under CronJob spec:
 spec:
   concurrencyPolicy: Allow    # Run concurrent Jobs (default)
-  # concurrencyPolicy: Forbid # Never overlap; missed run may start on finish unless startingDeadlineSeconds passed
-  # concurrencyPolicy: Replace # Stop previous Job, start new one
+  # concurrencyPolicy: Forbid # Skip while a Job is recorded as active
+  # concurrencyPolicy: Replace # Request deletion, then start without waiting
 ```
 
 | Policy | Behavior | Use Case |
 |--------|----------|----------|
 | `Allow` | Run concurrent Jobs | Independent tasks |
-| `Forbid` | Do not overlap; may start missed run after previous finishes unless `startingDeadlineSeconds` passed | Avoid resource contention |
-| `Replace` | Stop previous, start new | Latest data matters |
+| `Forbid` | Skip while a Job is recorded as active. An eligible missed run may start later | Reduce resource contention |
+| `Replace` | Request deletion and start a replacement. Pods may overlap | Latest data matters |
 
 `startingDeadlineSeconds` handles missed schedules, not ordinary runtime. If the controller is unavailable, the cluster is under pressure, or the CronJob is otherwise delayed, this field tells Kubernetes how long after the scheduled time a run is still worth starting. A short deadline is useful for work that loses value quickly, such as frequent cache refreshes; a longer deadline is better for work that must eventually happen, such as compliance exports.
 
-This field is especially important after outages. Without `startingDeadlineSeconds`, missed occurrences have no deadline: on recovery the controller starts at most one Job for the most recent missed schedule (earlier missed schedules are never started), and if more than 100 schedules were missed it emits a `TooManyMissedTimes` Warning event while still starting that most recent one. Avoid setting `startingDeadlineSeconds` below 10 seconds, because the controller checks every 10 seconds and a smaller deadline may prevent the CronJob from being scheduled.
+This field is especially important after outages. Without `startingDeadlineSeconds`, missed occurrences have no deadline: on recovery the controller starts at most one Job for the most recent missed schedule (earlier missed schedules are never started), and if more than 100 schedules were missed it emits a `TooManyMissedTimes` Warning event while still starting that most recent one. The controller reacts to events and queues the next check for the scheduled time. Very short deadlines can expire before reconciliation. Kubernetes documentation cautions against values below 10 seconds.
 
 ```yaml
 # Field snippet under CronJob spec:
@@ -321,7 +318,7 @@ spec:
 
 Suspension is a quieter but important operational control. Setting `spec.suspend: true` stops future schedules without deleting the CronJob, which is useful during incident response, maintenance windows, or risky releases. It does not normally delete already-created Jobs, so you still inspect and clean active Jobs separately. That separation is helpful because stopping future work should not erase the evidence from the current failed run.
 
-Manual triggering pairs well with suspension, with one critical caveat. During a risky change, you can suspend future scheduled runs, create a manual Job from the current template, watch the result, and then resume the schedule—but schedules that pass while `spec.suspend` is `true` count as missed Jobs. When `spec.suspend` changes from `true` to `false` on an existing CronJob without `startingDeadlineSeconds`, Kubernetes immediately starts a Job for the most recent missed schedule (earlier missed schedules are not started). Before resuming, check for missed runs and set a short `startingDeadlineSeconds` if an immediate catch-up run would be harmful.
+Suspending a CronJob leaves existing Jobs running. Check them before testing the template manually. Schedules that pass during suspension count as missed. On resume, the controller can start the most recent eligible missed run immediately, even without a deadline, unless the concurrency policy blocks it. If catch-up would be harmful, set a short `startingDeadlineSeconds` before resuming.
 
 ## Retry, Cleanup, and Debugging Behavior
 
@@ -363,14 +360,14 @@ k logs my-job-abc12
 k logs -f job/my-job
 ```
 
-Manual triggering is the safest way to test a CronJob template without waiting for the clock. The command below creates a one-off Job from the CronJob's current template, which lets you verify image pull behavior, command syntax, ConfigMap mounts, and RBAC before relying on the schedule. Note that `k create job --from=cronjob/...` sets an owner reference pointing to the CronJob, so CronJob history limits and deleting the CronJob also affect that manual Job. It does not prove the cron expression is correct, but it proves the Job template can run right now.
+A manual trigger bypasses CronJob concurrency checks in both directions. It can start alongside a scheduled Job, and `Forbid` does not count the manual Job as active. Check that concurrent execution is safe before triggering. The preview below reads the template. A live test in the lab checks image pulls, commands and mounts. `k create job --from=cronjob/...` sets an owner reference, so history limits and CronJob deletion also affect the manual Job.
 
 This distinction is useful in incident response because it narrows the search quickly. If a manual trigger fails the same way as the scheduled run, focus on the Job template and dependencies. If a manual trigger succeeds but the scheduled run did not appear, focus on the CronJob schedule, suspension state, deadline, time zone, and controller events. Separating those two failure classes keeps you from rewriting working container commands while the real problem is a scheduling rule.
 
 ```bash
 # Pattern command: replace daily-backup with an existing CronJob name
-# Create job from cronjob immediately
-k create job manual-backup --from=cronjob/daily-backup
+# Preview the Job without starting a backup
+k create job manual-backup --from=cronjob/daily-backup --dry-run=client -o yaml
 ```
 
 Cleanup should be designed, not treated as an afterthought. Finished Jobs and Pods are useful evidence, but they also create visual noise and consume API objects. Deleting a Job with `k delete job` also deletes the Pods it created, and deleting a CronJob removes the Jobs and Pods it created. CronJobs already default to `successfulJobsHistoryLimit: 3` and `failedJobsHistoryLimit: 1`; standalone Jobs have no automatic cleanup unless you set `ttlSecondsAfterFinished`, which removes finished Jobs (both `Complete` and `Failed`) and their Pods after the TTL expires. When both CronJob history limits and `ttlSecondsAfterFinished` are configured, whichever limit triggers first deletes the Job.
@@ -379,11 +376,9 @@ The right retention window depends on how quickly humans and monitoring systems 
 
 ```bash
 # Pattern commands: replace my-job and my-cronjob with your object names
-# Delete job (also deletes Pods it created)
-k delete job my-job
-
-# Delete cronjob (also deletes Jobs and Pods it created)
-k delete cronjob my-cronjob
+# Preview deletion without changing either object
+k delete job my-job --dry-run=client
+k delete cronjob my-cronjob --dry-run=client
 
 # Delete finished jobs (Complete or Failed) after TTL
 # (Automatic if ttlSecondsAfterFinished is set)
@@ -391,7 +386,7 @@ k delete cronjob my-cronjob
 
 When a Job will not complete, read it like a chain of contracts. The manifest must first pass API validation (a Job with `restartPolicy: Always` or an omitted `restartPolicy` is rejected at creation), then the Pod must schedule and pull its image, then the command must run and exit with the intended code while retries and time remain. A Pod stuck in `Pending` because of an unschedulable node or image pull failure has not failed its container and does **not** consume `backoffLimit` retries; a non-zero container exit code or OOM kill does.
 
-The exit code contract is why shell wrappers deserve care. A command like `sh -c "step1; step2; echo done"` may print a happy message even when an earlier step failed, depending on how the shell is written. In production scripts, teams often use `set -e` or explicit error checks so the container exits non-zero when the work did not actually succeed. By default, Kubernetes acts only on the exit status it receives (unless you configure `podFailurePolicy`), so sloppy scripting can turn real failures into false completions.
+The exit code contract is why shell wrappers deserve care. A command like `sh -c "step1; step2; echo done"` may print a happy message even when an earlier step failed, depending on how the shell is written. In production scripts, teams often use `set -e` or explicit error checks so the container exits non-zero when the work did not actually succeed. A zero exit status can turn a script failure into a successful Pod and a false completion.
 
 ```bash
 # Pattern commands: replace my-job with your Job name
@@ -402,8 +397,8 @@ k describe job my-job
 # - Container command exits non-zero or hits OOMKilled (counts toward backoffLimit)
 # - Image pull or scheduling fails (Pod stays Pending; does not consume backoffLimit)
 
-# Check pod logs
-k logs $(k get pods -l batch.kubernetes.io/job-name=my-job -o jsonpath='{.items[0].metadata.name}')
+# Inspect all available Pod logs. If none exist yet, check events.
+k logs job/my-job --all-pods=true
 ```
 
 > **What would happen if**: You create a Job with `backoffLimit: 6` (the default), `parallelism: 1`, and `restartPolicy: Never`. The container's script has a bug that always exits with code 1. Before running this, how many Pods do you expect from `k get pods -l batch.kubernetes.io/job-name=my-job`, and how does the timing behave?
@@ -438,11 +433,11 @@ k get cronjob my-cronjob -o jsonpath='{.status.lastScheduleTime}'
 # Check if suspended
 k get cronjob my-cronjob -o jsonpath='{.spec.suspend}'
 
-# Resume if suspended (without startingDeadlineSeconds, immediately starts a Job for the most recent missed schedule)
-k patch cronjob my-cronjob -p '{"spec":{"suspend":false}}'
+# Preview resume. A missed run may start if the policy permits it.
+k patch cronjob my-cronjob --dry-run=client -o yaml -p '{"spec":{"suspend":false}}'
 ```
 
-Hypothetical scenario: a platform team schedules a nightly report generator as a CronJob with the default `Allow` policy because the YAML looks smaller and the first few runs finish quickly. At month end, each run takes longer, the next schedule creates another Job, and several Pods compete for the same database read replica until dashboard latency spikes. The fix is not exotic: set `concurrencyPolicy: Forbid`, add a runtime deadline, tune resource requests, and create an alert when a run is skipped because the previous one is still active.
+Hypothetical scenario: a platform team schedules a nightly report generator as a CronJob with the default `Allow` policy because the YAML looks smaller and the first few runs finish quickly. At month end, each run takes longer, the next schedule creates another Job, and several Pods compete for the same database read replica until dashboard latency spikes. Set `concurrencyPolicy: Forbid`, add a runtime deadline, tune resource requests, and alert on skipped runs. Limit concurrent queries at the database if overlap would overload it.
 
 ## Patterns & Anti-Patterns
 
@@ -455,7 +450,7 @@ Idempotency does not mean the work has no side effects. It means repeated attemp
 | Single-completion Job | One migration, one backup test, one report export | The controller needs exactly one successful Pod and then stops | Keep `backoffLimit` low enough that a bad command fails visibly |
 | Fixed parallel completions | Many independent shards or files | `completions` defines total work, `completionMode: Indexed` assigns shards, and `parallelism` sets desired concurrent Pods | Match parallelism to cluster capacity and downstream rate limits |
 | Queue-driven workers | Work items live in Redis, a database table, or another queue | Kubernetes controls worker count while the queue controls item ownership | Workers must claim items atomically and exit cleanly when no work remains |
-| CronJob with forbidden overlap | Backups, cleanup, compaction, or reports that touch shared state | Runs of this CronJob do not overlap. A missed run may start late unless its `startingDeadlineSeconds` window has expired | Alert on missed runs so skipped schedules are visible |
+| CronJob with `Forbid` | Backups, cleanup, compaction, or reports that touch shared state | The controller skips starts while it sees an active Job. A missed run may start late | Lock shared state and alert on missed runs |
 
 Anti-patterns usually come from treating Jobs as small Deployments or treating CronJobs as ordinary crontab lines. Kubernetes adds controller behavior, status, events, and garbage collection, but it also expects your manifest to define the lifecycle clearly. The safest review question is, "What happens if this command fails halfway through and Kubernetes tries again?"
 
@@ -464,7 +459,7 @@ Another useful review question is, "Who owns the result after the Pod exits?" A 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
 | Using a Deployment for finite migration work | The Pod restarts after success and the migration may run repeatedly | Use a Job with a clear command, retry limit, and cleanup policy |
-| Leaving CronJob concurrency at `Allow` for shared-state work | Long runs overlap and compete for the same files, locks, or databases | Use `Forbid` or design the task to be safely concurrent |
+| Leaving CronJob concurrency at `Allow` for shared-state work | Long runs overlap and compete for the same files, locks, or databases | Use `Forbid` and protect shared writes with a lock or safe concurrent updates |
 | Setting high retries without observability | A broken command burns time and creates many failing Pods before anyone notices | Use a deliberate `backoffLimit`, inspect events, and alert on failed Jobs |
 | Raising history limits too high or leaving standalone Jobs without TTL | Namespaces become cluttered and humans stop noticing real failures | Keep CronJob history limits small (defaults are 3 successful, 1 failed) and set `ttlSecondsAfterFinished` on standalone Jobs |
 
@@ -493,7 +488,7 @@ Need the workload to keep running?
 | Decision | Prefer This | Avoid This |
 |----------|-------------|------------|
 | One migration must complete once | Job with `parallelism: 1`, deliberate retries, and an idempotent or locked migration | Deployment that restarts the migration container forever |
-| Hourly backup sometimes exceeds one hour | CronJob with `concurrencyPolicy: Forbid` | Default overlap that launches competing backup Pods |
+| Hourly backup sometimes exceeds one hour | CronJob with `concurrencyPolicy: Forbid` and a backup lock | Default overlap that launches competing backup Pods |
 | Cache refresh where newest run matters most | CronJob with `Replace` after checking termination safety | Killing non-idempotent work without cleanup guarantees |
 | Hundreds of independent files need processing | Job with fixed `completions`, `completionMode: Indexed`, and bounded `parallelism` | One enormous Pod that serializes everything and hides partial failures |
 | Queue workers consume until empty | Job with `parallelism` and queue-aware worker logic | Assuming Kubernetes knows how many external queue items remain |
@@ -517,7 +512,7 @@ For production speed, make the template readable enough that the next engineer c
 | Leaving `backoffLimit` implicit for risky commands | The default feels harmless during creation but can hide repeated application failures | Set an explicit retry limit that matches the cost and safety of the operation |
 | Using the wrong cron field for business time | Cron expressions are compact, and UTC or time zone assumptions are easy to miss | Validate the expression, set `spec.timeZone` when needed, and verify `status.lastScheduleTime` after the first scheduled run (a manual Job only tests the template) |
 | Leaving standalone Jobs without TTL or raising CronJob history limits too high | Standalone Jobs have no automatic cleanup, and high CronJob limits accumulate finished objects | Set `ttlSecondsAfterFinished` on standalone Jobs and keep `successfulJobsHistoryLimit` (default 3) and `failedJobsHistoryLimit` (default 1) bounded |
-| Allowing overlap for shared-state tasks | `Allow` is the default, and short test runs do not reveal month-end runtime | Use `Forbid` (paired with `startingDeadlineSeconds` if late runs should be dropped) unless concurrent runs are explicitly safe |
+| Allowing overlap for shared-state tasks | `Allow` is the default, and short test runs do not reveal month-end runtime | Use `Forbid` and a lock if overlap is unsafe. Add `startingDeadlineSeconds` to drop late runs |
 | Debugging only the newest Pod log | Retries create several Pods or restarts, and the newest attempt may not show the first error | Inspect Job status, events, all Pods with the `batch.kubernetes.io/job-name` label, and previous logs before `OnFailure` terminates the Pod |
 | Treating `startingDeadlineSeconds` as a runtime limit | The field name sounds like a general timeout, but it controls missed starts | Use `activeDeadlineSeconds` for runtime limits and `startingDeadlineSeconds` for late schedules |
 
@@ -531,7 +526,7 @@ The API server rejects the Job because the Pod template for a Job must use `Neve
 
 <details><summary>Your operations team needs a log cleanup script to run at 4:30 AM on weekdays only, and the cleanup sometimes takes more than a day. What schedule and concurrency policy would you choose?</summary>
 
-The schedule is `30 4 * * 1-5`, which means minute 30, hour 4, any day of month, any month, Monday through Friday. For the concurrency policy, choose `Forbid` unless the cleanup is proven safe to run concurrently. `Allow` could stack multiple cleanups against the same filesystem or database, and `Replace` could terminate a cleanup halfway through. Pair `Forbid` with `startingDeadlineSeconds` if you want the missed run skipped rather than started immediately after the long cleanup finishes.
+The schedule is `30 4 * * 1-5`, which means minute 30, hour 4, any day of month, any month, Monday through Friday. For the concurrency policy, choose `Forbid` and lock the target if concurrent cleanup would be unsafe. `Allow` could stack multiple cleanups against the same filesystem or database, and `Replace` could terminate a cleanup halfway through. Pair `Forbid` with `startingDeadlineSeconds` if you want the missed run skipped rather than started immediately after the long cleanup finishes.
 
 </details>
 
@@ -549,7 +544,7 @@ Lower `successfulJobsHistoryLimit` on the CronJob (the default is `3`, and `fail
 
 <details><summary>A scheduled backup did not run during a short control-plane outage, and now the CronJob shows no new Job for that schedule. What fields and status would you inspect before changing the image or command?</summary>
 
-First inspect the CronJob with `k describe cronjob` and check `status.lastScheduleTime`, `spec.suspend`, `spec.schedule`, `spec.timeZone`, and `spec.startingDeadlineSeconds`. If the missed schedule exceeded the starting deadline, Kubernetes skips it rather than starting late. If the CronJob is suspended, no future schedules are created until it is resumed—and resuming without `startingDeadlineSeconds` immediately starts a Job for the most recent missed schedule. Only after confirming that a Job was actually created should you move to image, command, Pod, and log debugging.
+First inspect the CronJob with `k describe cronjob` and check `status.lastScheduleTime`, `spec.suspend`, `spec.schedule`, `spec.timeZone`, and `spec.startingDeadlineSeconds`. If the missed schedule reached the starting deadline, Kubernetes skips it rather than starting late. If the CronJob is suspended, no future schedules are created until it is resumed—and on resume the latest eligible missed run can start immediately if the concurrency policy permits. Only after confirming that a Job was actually created should you move to image, command, Pod, and log debugging.
 
 </details>
 
@@ -561,7 +556,7 @@ Inspect `k describe job`, list Pods with `k get pods -l batch.kubernetes.io/job-
 
 <details><summary>Your team is deciding between a Deployment, a Job, and a CronJob for a nightly report generator that exits after publishing a file. Which controller fits, and when would the answer change?</summary>
 
-A CronJob fits because the work is finite and recurring on a schedule. A plain Job would fit for a one-time report, but it would not create future runs by itself. A Deployment would be the wrong default because the desired state is not a continuously running Pod; the report command should exit after success. The answer changes only if the report process is actually a long-running service that watches for requests or queue messages indefinitely.
+A CronJob fits because the work is finite and recurring on a schedule. A plain Job would fit for a one-time report, but it would not create future runs by itself. A Deployment would be the wrong default because the desired state is not a continuously running Pod; the report command should exit after success. Use a Deployment for a continuous service that watches for requests or queue messages.
 
 </details>
 
@@ -571,28 +566,33 @@ On a fresh Kubernetes {{exam-version ckad}} cluster, you will create a one-time 
 
 ### Setup
 
-Use a new Bash session with Docker, kind v0.33.0, and a compatible `kubectl`. Setup creates an isolated kind cluster using the pinned Kubernetes 1.37.0 node image, sets up a dedicated `jobs-lab` namespace and `alias k=kubectl`, and defines an idempotent `cleanup_jobs_lab` function that removes only this run's cluster and temporary directory and can be run twice safely. <!-- exam-version-literal: example 1.37 -->
+Use a new Bash session with Docker, kind v0.33.0 and compatible `kubectl`. Setup creates an isolated Kubernetes 1.37.0 cluster. In the lab, `k` runs kubectl with an explicit private kubeconfig and namespace. Stop on any error except the expected rejection in Drill 4. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
+unalias k 2>/dev/null || true
+k() {
+  [[ -n ${JOBS_LAB_NODE_ID:-} && -f ${JOBS_LAB_DIR:-}/kubeconfig ]] ||
+    { echo "No active lab. Run Setup first." >&2; return 1; }
+  command kubectl --kubeconfig="$JOBS_LAB_DIR/kubeconfig" -n jobs-lab "$@"
+}
 start_jobs_lab() {
-  [[ -z ${JOBS_LAB_DIR:-} ]] || { echo "Setup already owns $JOBS_LAB_DIR. Run cleanup_jobs_lab or follow the recovery steps below." >&2; return 1; }
+  [[ -z ${JOBS_LAB_DIR:-} ]] || { echo "Setup already started. Use the existing lab or follow Recovery below." >&2; return 1; }
   JOBS_LAB_DAEMON=$(docker info --format '{{.ID}}') && [[ -n $JOBS_LAB_DAEMON ]] ||
     { echo "Cannot identify the Docker daemon. Check docker info and retry." >&2; return 1; }
   JOBS_LAB_DIR=$(mktemp -d /tmp/ckad-jobs.XXXXXXXX) || { echo "Cannot create the lab directory. Check /tmp permissions and free space." >&2; return 1; }
   unset JOBS_LAB_NODE_ID
   JOBS_LAB_CLUSTER=jobs-$(basename "$JOBS_LAB_DIR" | tr '[:upper:].' '[:lower:]-')
-  export KUBECONFIG="$JOBS_LAB_DIR/kubeconfig" KIND_EXPERIMENTAL_PROVIDER=docker
-  kind create cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$KUBECONFIG" --wait 180s \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$JOBS_LAB_CLUSTER" \
+    --kubeconfig "$JOBS_LAB_DIR/kubeconfig" --wait 180s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || {
       echo "Could not create $JOBS_LAB_CLUSTER. Check kind get clusters and follow the recovery steps below for $JOBS_LAB_DIR." >&2
       return 1
     }
-  JOBS_LAB_NODE_ID=$(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") && [[ -n $JOBS_LAB_NODE_ID ]] ||
-    { echo "Cannot identify the node for $JOBS_LAB_CLUSTER. Follow the recovery steps below." >&2; return 1; }
-  kubectl create namespace jobs-lab &&
-    kubectl config set-context --current --namespace=jobs-lab &&
-    kubectl wait --for=create serviceaccount/default --timeout=60s ||
-    { echo "Namespace setup failed. Run cleanup_jobs_lab before retrying." >&2; return 1; }
+  kubectl --kubeconfig="$JOBS_LAB_DIR/kubeconfig" create namespace jobs-lab &&
+    kubectl --kubeconfig="$JOBS_LAB_DIR/kubeconfig" -n jobs-lab wait --for=create serviceaccount/default --timeout=60s &&
+    JOBS_LAB_NODE_ID=$(docker inspect --format '{{.Id}}' "$JOBS_LAB_CLUSTER-control-plane") &&
+    [[ -n $JOBS_LAB_NODE_ID ]] ||
+    { echo "Lab setup incomplete. Follow Recovery below." >&2; return 1; }
 }
 cleanup_jobs_lab() {
   [[ -n ${JOBS_LAB_DIR:-} ]] || { echo "Nothing left to clean up."; return 0; }
@@ -607,11 +607,12 @@ cleanup_jobs_lab() {
     { echo "Cannot confirm the original node. Nothing removed. Follow the recovery steps below." >&2; return 1; }
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$JOBS_LAB_DIR/kubeconfig" ||
     { echo "Could not delete $JOBS_LAB_CLUSTER. Fix the error and retry cleanup." >&2; return 1; }
-  rm -r -- "$JOBS_LAB_DIR" || { echo "Could not remove $JOBS_LAB_DIR. Follow the recovery steps below." >&2; return 1; }
+  { [[ ! -e $JOBS_LAB_DIR/kubeconfig ]] || rm -- "$JOBS_LAB_DIR/kubeconfig"; } &&
+    rmdir -- "$JOBS_LAB_DIR" ||
+    { echo "Check the lab directory for remaining files. Follow Recovery below." >&2; return 1; }
   echo "Removed $JOBS_LAB_CLUSTER"
-  unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON KUBECONFIG KIND_EXPERIMENTAL_PROVIDER
+  unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON
 }
-alias k=kubectl
 start_jobs_lab && k version
 ```
 
@@ -619,7 +620,7 @@ start_jobs_lab && k version
 
 1. Check that `docker info --format '{{.ID}}'` prints the value of `$JOBS_LAB_DAEMON`. Run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for the exact name from `echo "$JOBS_LAB_CLUSTER"`. If either check fails, reconnect to the original daemon and retry.
 2. If kind reported that the name already existed, leave that cluster alone. Otherwise, only if the name is listed and you can confirm this run created it, run `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$JOBS_LAB_CLUSTER" --kubeconfig "$JOBS_LAB_DIR/kubeconfig"`. Check the list again. Stop if ownership is uncertain or deletion failed.
-3. Once this run has no cluster left, remove only its temporary directory with `rm -r -- "$JOBS_LAB_DIR"`. After removal succeeds, run `unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON KUBECONFIG KIND_EXPERIMENTAL_PROVIDER` and repeat Setup for a fresh name.
+3. Once this run has no cluster left, remove its kubeconfig if present with `rm -- "$JOBS_LAB_DIR/kubeconfig"`, then run `rmdir -- "$JOBS_LAB_DIR"`. After removal succeeds, run `unset JOBS_LAB_DIR JOBS_LAB_CLUSTER JOBS_LAB_NODE_ID JOBS_LAB_DAEMON` and repeat Setup for a fresh name.
 
 ### Task 1: Run and Inspect a One-Time Job
 
@@ -672,11 +673,10 @@ k get job manual-cleanup -o jsonpath='owner={.metadata.ownerReferences[0].kind}/
 
 ### Task 3: Run a Parallel Job
 
-The next manifest runs an indexed parallel Job so you can observe completions, active Pods, and completed indexes. Write the manifest into `$JOBS_LAB_DIR` so cleanup removes it automatically.
+The next manifest runs an indexed parallel Job so you can observe completions, active Pods, and completed indexes. Send the manifest directly to kubectl on standard input.
 
 ```bash
-# Create parallel-job.yaml inside the lab directory
-cat << 'EOF' > "$JOBS_LAB_DIR/parallel-job.yaml"
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -694,7 +694,6 @@ spec:
       restartPolicy: Never
 EOF
 
-k apply -f "$JOBS_LAB_DIR/parallel-job.yaml"
 k wait --for=create pod -l batch.kubernetes.io/job-name=parallel-process --timeout=30s
 k get pods -l batch.kubernetes.io/job-name=parallel-process
 k wait --for=condition=complete job/parallel-process --timeout=60s
@@ -704,7 +703,7 @@ k get job parallel-process -o jsonpath='completedIndexes={.status.completedIndex
 
 <details><summary>Solution notes for Task 3</summary>
 
-The Job targets six completions with `parallelism: 2` and `completionMode: Indexed`, so it finishes with `6/6` and `completedIndexes=0-5`. Waiting for Pod creation before listing ensures you observe active Pods rather than an empty list immediately after `apply`.
+The Job targets six completions with `parallelism: 2` and `completionMode: Indexed`, so it finishes with `6/6` and `completedIndexes=0-5`. The wait confirms a matching Pod exists. Read the phases to see which Pods are still active.
 
 </details>
 
@@ -725,25 +724,36 @@ k delete job hello-job
 ```bash
 # Drill 2: Create an every-minute CronJob and wait in a bounded loop for its scheduled Job
 # Predict first: when should its first scheduled Job appear?
-k create cronjob every-minute --image=busybox:1.36 --schedule="* * * * *" -- date
+k create cronjob every-minute --image=busybox:1.36 --schedule="* * * * *" -- date -u +scheduled-run=%FT%TZ
 
-EVERY_MINUTE_JOB=""
-for _ in $(seq 1 30); do
-  EVERY_MINUTE_JOB=$(k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^every-minute-' | tail -n 1 || true)
-  [[ -n $EVERY_MINUTE_JOB ]] && break
-  sleep 3
-done
-test -n "$EVERY_MINUTE_JOB"
-
-k wait --for=condition=complete "job/${EVERY_MINUTE_JOB}" --timeout=60s
-k logs "job/${EVERY_MINUTE_JOB}"
-k delete cronjob every-minute
+jobs_for() {
+  k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath="{range .items[?(@.metadata.ownerReferences[0].name==\"$1\")]}{.metadata.name}{'\n'}{end}"
+}
+wait_for_job() {
+  local names name
+  for _ in {1..30}; do
+    names=$(jobs_for "$1") || return 1
+    for name in $names; do
+      if [[ $name != "${2:-}" ]]; then
+        echo "$name"
+        return 0
+      fi
+    done
+    sleep 3
+  done
+  echo "Timed out waiting for a Job from $1. Check CronJob events." >&2
+  return 1
+}
+EVERY_MINUTE_JOB=$(wait_for_job every-minute) &&
+  k wait --for=condition=complete "job/$EVERY_MINUTE_JOB" --timeout=60s &&
+  k logs "job/$EVERY_MINUTE_JOB" &&
+  k delete cronjob every-minute
 ```
 
 ```bash
 # Drill 3: Controlled failure with backoffLimit: 3 and restartPolicy: Never
 # Predict first: how many failed Pods will exist when the Job fails?
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -768,7 +778,7 @@ k delete job retry-job
 ```bash
 # Drill 4: Two broken Job manifests
 # Predict first: does restartPolicy: Always fail at creation, and does ImagePullBackOff increment status.failed?
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -783,7 +793,7 @@ spec:
       restartPolicy: Always
 EOF
 
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -799,7 +809,8 @@ spec:
 EOF
 
 k wait --for=create pod -l batch.kubernetes.io/job-name=bad-image-job --timeout=30s
-k wait pod -l batch.kubernetes.io/job-name=bad-image-job --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=ImagePullBackOff --timeout=120s
+k wait pod -l batch.kubernetes.io/job-name=bad-image-job --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=ImagePullBackOff --timeout=120s &&
+  echo "Observed ImagePullBackOff"
 k get pod -l batch.kubernetes.io/job-name=bad-image-job -o jsonpath='phase={.items[0].status.phase} reason={.items[0].status.containerStatuses[0].state.waiting.reason}{"\n"}'
 k get job bad-image-job -o jsonpath='failed={.status.failed} active={.status.active}{"\n"}'
 k delete job bad-image-job
@@ -808,7 +819,7 @@ k delete job bad-image-job
 ```bash
 # Drill 5: Parallel Job with completions: 5 and parallelism: 2
 # Predict first: how many Pods can run at once, and how many must succeed?
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -835,13 +846,14 @@ k delete job parallel
 ```bash
 # Drill 6: Forbid with a 75-second run on a one-minute schedule
 # Predict first: what happens during the 75s run, and what happens right after it completes?
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: no-overlap
 spec:
   schedule: "* * * * *"
+  timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
@@ -855,48 +867,55 @@ spec:
 EOF
 
 k get cronjob no-overlap -o jsonpath='policy={.spec.concurrencyPolicy}{"\n"}'
-FIRST_JOB=""
-for _ in $(seq 1 30); do
-  FIRST_JOB=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.metadata.name}{"\n"}{end}' | head -n 1 || true)
-  [[ -n $FIRST_JOB ]] && break
-  sleep 3
-done
-test -n "$FIRST_JOB"
-
-MAX_ACTIVE=0
-DONE=""
-for _ in $(seq 1 30); do
-  ACTIVE_COUNT=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.status.active}{"\n"}{end}' | awk '$1 >= 1 {count++} END {print count+0}')
-  if (( ACTIVE_COUNT > MAX_ACTIVE )); then MAX_ACTIVE=$ACTIVE_COUNT; fi
-  DONE=$(k get job "$FIRST_JOB" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null || true)
-  [[ $DONE == True ]] && break
-  sleep 5
-done
-echo "max_active_during_first=$MAX_ACTIVE"
-test "$DONE" = True
-test "$MAX_ACTIVE" -eq 1
-
-SECOND_JOB=""
-for _ in $(seq 1 15); do
-  SECOND_JOB=$(k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.metadata.name}{"\n"}{end}' | grep -Fxv "$FIRST_JOB" | head -n 1 || true)
-  [[ -n $SECOND_JOB ]] && break
-  sleep 2
-done
-test -n "$SECOND_JOB"
-k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.metadata.name}{" scheduled="}{.metadata.annotations.batch\.kubernetes\.io/cronjob-scheduled-timestamp}{" created="}{.metadata.creationTimestamp}{"\n"}{end}'
-k delete cronjob no-overlap
+sample_first_run() {
+  local samples count complete
+  MAX_ACTIVE=0
+  for _ in {1..30}; do
+    samples=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.status.active}{"\n"}{end}') || return 1
+    count=$(awk '$1 >= 1 {n++} END {print n+0}' <<<"$samples") || return 1
+    if (( count > MAX_ACTIVE )); then MAX_ACTIVE=$count; fi
+    complete=$(k get job "$FIRST_JOB" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}') || return 1
+    if [[ $complete == True ]]; then
+      echo "max_sampled_active=$MAX_ACTIVE"
+      [[ $MAX_ACTIVE == 1 ]] || { echo "Expected a peak of one active Job." >&2; return 1; }
+      return 0
+    fi
+    sleep 5
+  done
+  echo "Timed out waiting for $FIRST_JOB to complete." >&2
+  return 1
+}
+job_times() {
+  k get job "$1" -o jsonpath='{.metadata.annotations.batch\.kubernetes\.io/cronjob-scheduled-timestamp}{" "}{.metadata.creationTimestamp}'
+}
+check_catch_up() {
+  local times scheduled created
+  times=$(job_times "$1") && read -r scheduled created <<<"$times" || return 1
+  echo "$1 scheduled=$scheduled boundary=$2 created=$created"
+  [[ -n $scheduled && -n $2 && -n $created && $scheduled < $2 && ! $created < $2 ]] ||
+    { echo "Expected a missed start followed by creation at or after the boundary." >&2; return 1; }
+  echo "catch_up=$1"
+}
+FIRST_JOB=$(wait_for_job no-overlap) &&
+  sample_first_run &&
+  FINISHED=$(k get job "$FIRST_JOB" -o jsonpath='{.status.completionTime}') &&
+  echo "$FIRST_JOB completed=$FINISHED" &&
+  SECOND_JOB=$(wait_for_job no-overlap "$FIRST_JOB") &&
+  check_catch_up "$SECOND_JOB" "$FINISHED" &&
+  k delete cronjob no-overlap
 ```
 
 ```bash
 # Drill 7: Suspend, wait past a scheduled minute, then resume
 # Predict first: after waiting past one minute while suspended and patching suspend=false, how soon does a Job appear?
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: suspend-demo
 spec:
   schedule: "* * * * *"
+  timeZone: Etc/UTC
   suspend: true
   jobTemplate:
     spec:
@@ -909,25 +928,26 @@ spec:
           restartPolicy: Never
 EOF
 
-CREATE_MIN=$(date -u +%Y%m%d%H%M)
-for _ in $(seq 1 45); do
-  [[ $(date -u +%Y%m%d%H%M) -gt $CREATE_MIN && 10#$(date -u +%S) -ge 5 ]] && break
-  sleep 2
-done
-SUSPENDED_JOBS=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="suspend-demo")]}{.metadata.name}{"\n"}{end}' | wc -l)
-echo "jobs_while_suspended=$SUSPENDED_JOBS"
-test "$SUSPENDED_JOBS" -eq 0
-
-k patch cronjob suspend-demo -p '{"spec":{"suspend":false}}'
-RESUMED_JOB=""
-for _ in $(seq 1 10); do
-  RESUMED_JOB=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="suspend-demo")]}{.metadata.name}{"\n"}{end}' | head -n 1 || true)
-  [[ -n $RESUMED_JOB ]] && break
-  sleep 2
-done
-test -n "$RESUMED_JOB"
-k get job "$RESUMED_JOB" -o jsonpath='resumed_job={.metadata.name} scheduled={.metadata.annotations.batch\.kubernetes\.io/cronjob-scheduled-timestamp} created={.metadata.creationTimestamp}{"\n"}'
-k delete cronjob suspend-demo
+wait_past_minute() {
+  local minute now
+  minute=$(date -u +%Y%m%d%H%M) || return 1
+  for _ in {1..45}; do
+    now=$(date -u +%Y%m%d%H%M%S) || return 1
+    if [[ ${now:0:12} > $minute && ${now:12} > 04 ]]; then return 0; fi
+    sleep 2
+  done
+  echo "Timed out waiting for the next minute." >&2
+  return 1
+}
+wait_past_minute &&
+  SUSPENDED_JOBS=$(jobs_for suspend-demo) &&
+  { [[ -z $SUSPENDED_JOBS ]] || { echo "Unexpected Jobs while suspended: $SUSPENDED_JOBS" >&2; false; }; } &&
+  echo "jobs_while_suspended=0" &&
+  RESUME=$(date -u +%FT%TZ) &&
+  k patch cronjob suspend-demo -p '{"spec":{"suspend":false}}' &&
+  RESUMED_JOB=$(wait_for_job suspend-demo) &&
+  check_catch_up "$RESUMED_JOB" "$RESUME" &&
+  k delete cronjob suspend-demo
 ```
 
 <details><summary>Solution notes for Task 4</summary>
@@ -935,10 +955,10 @@ k delete cronjob suspend-demo
 - **Drill 1 (`hello-job`)**: Completes once and prints `Hello from job`.
 - **Drill 2 (`every-minute`)**: Creates a scheduled Job on the next minute tick; deleting the CronJob deletes its owned Job too.
 - **Drill 3 (`retry-job`)**: With `backoffLimit: 3` and `restartPolicy: Never`, you see **4 failed Pods** (the initial attempt plus 3 retries after 10s, 20s, and 40s). In `.status.conditions`, `FailureTarget=True BackoffLimitExceeded` appears first. It signals that the controller has decided to fail the Job. Once all its Pods have terminated, the controller adds the final `Failed=True BackoffLimitExceeded` condition. Use the drill’s `jsonpath` query because `k describe job` omits the conditions.
-- **Drill 4 (`restartPolicy: Always` vs `bad-image-job`)**: The API server rejects `restartPolicy: Always` at creation (`valid values: "OnFailure", "Never"`). By contrast, `bad-image-job` stays `Pending` in `ImagePullBackOff` with `status.failed` empty and `active=1`—image pull failures do **not** consume `backoffLimit`.
-- **Drill 5 (`parallel`)**: Runs up to two Pods at a time until 5 completions succeed.
-- **Drill 6 (`no-overlap`)**: `Forbid` keeps `max_active_during_first=1` while the 75-second run crosses the next minute boundary, **then** starts a second Job immediately after the first finishes because `startingDeadlineSeconds` is unset and the missed schedule has no deadline.
-- **Drill 7 (`suspend-demo`)**: Zero Jobs start while `suspend: true`, and patching `suspend: false` without `startingDeadlineSeconds` immediately creates a Job for the most recent missed minute (notice its `scheduled=` timestamp is in the past relative to `created=`).
+- **Drill 4 (`restartPolicy: Always` vs `bad-image-job`)**: The API server rejects `restartPolicy: Always` at creation (`valid values: "OnFailure", "Never"`). By contrast, `bad-image-job` stays `Pending` with pull errors and `ImagePullBackOff` between retries. Expect empty `status.failed` and `active=1`—image pull failures do **not** consume `backoffLimit`.
+- **Drill 5 (`parallel`)**: Targets up to two active Pods at a time until 5 completions succeed.
+- **Drill 6 (`no-overlap`)**: Expect `max_sampled_active=1`. Five-second samples of `status.active` miss brief overlap and exclude terminating Pods. Compare the second Job’s scheduled time with the first Job’s completion and the second Job’s creation. With no deadline, the missed minute can run after completion.
+- **Drill 7 (`suspend-demo`)**: Expect zero Jobs while suspended. With no active Job or deadline, resuming can start the missed minute. In both drills, `catch_up` requires a scheduled time before the boundary (completion or the timestamp just before the patch) and creation at or after it. The timestamps use UTC so Bash can compare them as strings.
 
 </details>
 
@@ -960,7 +980,7 @@ echo "Backup complete at $(date)"
 '
 
 # 2. Create CronJob using the script
-cat << 'EOF' | k apply -f -
+cat << 'EOF' | k create -f -
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -996,8 +1016,8 @@ k create job test-backup --from=cronjob/backup-system
 k wait --for=condition=complete job/test-backup --timeout=60s
 k logs job/test-backup
 
-# 5. Verify history limits and TTL
-k get cronjob backup-system -o jsonpath='successful={.spec.successfulJobsHistoryLimit} failed={.spec.failedJobsHistoryLimit} ttl={.spec.jobTemplate.spec.ttlSecondsAfterFinished}{"\n"}'
+# 5. Verify concurrency, history limits and TTL
+k get cronjob backup-system -o jsonpath='policy={.spec.concurrencyPolicy} successful={.spec.successfulJobsHistoryLimit} failed={.spec.failedJobsHistoryLimit} ttl={.spec.jobTemplate.spec.ttlSecondsAfterFinished}{"\n"}'
 
 # Cleanup Task 5 objects
 k delete job test-backup
@@ -1007,18 +1027,15 @@ k delete configmap backup-script
 
 <details><summary>Solution notes for Task 5</summary>
 
-The manual trigger should create `test-backup`, run the script from the ConfigMap, and print the backup steps. The CronJob should show `Forbid` concurrency, `successful=3`, `failed=1`, and `ttl=3600`. Whichever retention threshold is reached first—history limits or TTL—removes a finished Job (whether `Complete` or `Failed`) and its Pods, leaving the CronJob itself intact.
+The manual trigger should create `test-backup`, run the script from the ConfigMap, and print the backup steps. The CronJob should show `policy=Forbid`, `successful=3`, `failed=1`, and `ttl=3600`. Whichever retention threshold is reached first—history limits or TTL—removes a finished Job (whether `Complete` or `Failed`) and its Pods, leaving the CronJob itself intact.
 
 </details>
 
 ### Cleanup
 
-Remove the remaining Task 1–3 objects (`db-backup`, `hourly-cleanup`, `manual-cleanup`, `parallel-process`), the `jobs-lab` namespace, `$JOBS_LAB_DIR/parallel-job.yaml`, and the isolated kind cluster. Running `cleanup_jobs_lab` twice confirms that cleanup touches only this exercise's resources and is safe to repeat.
+Run `cleanup_jobs_lab` twice. The first call checks the Docker daemon and node ID before deleting the private cluster, including its namespace and all remaining objects. The second reports that cleanup is already complete.
 
 ```bash
-k delete job db-backup manual-cleanup parallel-process --ignore-not-found
-k delete cronjob hourly-cleanup --ignore-not-found
-k get jobs,cronjobs
 cleanup_jobs_lab
 cleanup_jobs_lab
 ```
@@ -1029,8 +1046,8 @@ cleanup_jobs_lab
 - [ ] You can create a CronJob and manually trigger a Job from its template for fast validation.
 - [ ] You can explain how `completions` and `parallelism` interact in a fixed-size batch.
 - [ ] You can diagnose a failing Job by checking Job status, labeled Pods, events, logs, and retry limits.
-- [ ] You can configure a CronJob with overlap protection, history limits, and finished-Job cleanup.
-- [ ] You can clean up every Job, CronJob, ConfigMap, manifest file, and temporary cluster created during the exercise.
+- [ ] You can configure a CronJob with a concurrency policy, history limits, and finished-Job cleanup.
+- [ ] You can clean up every Job, CronJob, ConfigMap, and temporary cluster created during the exercise.
 
 ## Learner check
 

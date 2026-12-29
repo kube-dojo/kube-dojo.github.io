@@ -1,31 +1,32 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
-  "page_sha256": "25ddd068bc2f87133512d4e4d1a128390bbf3cb06de9c4f69d73bc9dcb313dad",
+  "page_sha256": "f4a5a4bf3f9990a924c5ebd3eb4919c982612ba63302883aae8355486c23f91b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 577,
+      "line": 572,
       "lang": "bash",
-      "sha256": "71d5b827e48082b739f3d7c1ce0d2c7699395025ddce323e2becfb68ffcae70c",
-      "statements": 4,
+      "sha256": "be6e70ff64508058dc17ad5e150d64fdbd6021cd622e843161a30f5fb05a406c",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "namespace/jobs-lab created",
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "[[ -d $JOBS_LAB_DIR && -f $JOBS_LAB_DIR/kubeconfig ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -Fxq -- \"$JOBS_LAB_CLUSTER\" <<<\"$clusters\""
+        "[[ -d $JOBS_LAB_DIR && -f $JOBS_LAB_DIR/kubeconfig && -n $JOBS_LAB_NODE_ID ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -Fxq -- \"$JOBS_LAB_CLUSTER\" <<<\"$clusters\"",
+        "[[ $(k get namespace jobs-lab -o jsonpath='{.metadata.name}') == jobs-lab ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Run and Inspect a One-Time Job",
-      "line": 629,
+      "line": 630,
       "lang": "bash",
       "sha256": "8972d81cc4dd94e033b1a8745e9cb81f8cd8e7902811ebc9975eb676dfaed6d4",
       "statements": 4,
@@ -35,12 +36,15 @@
         "1/1",
         "Backing up database",
         "Backup complete"
+      ],
+      "verify": [
+        "[[ $(k get pods -l batch.kubernetes.io/job-name=db-backup -o jsonpath='{.items[*].status.phase}') == Succeeded ]]"
       ]
     },
     {
       "n": 3,
       "heading": "Task 2: Create a CronJob and Trigger It Manually",
-      "line": 651,
+      "line": 652,
       "lang": "bash",
       "sha256": "3ec8a9ee72a2074cfe70ff2e410fae15e3e1217d7fe04b107319e5fa60730286",
       "statements": 6,
@@ -52,18 +56,19 @@
         "owner=CronJob/hourly-cleanup"
       ],
       "verify": [
-        "! k logs job/manual-cleanup | grep -Fq '$(date)'"
+        "logs=$(k logs job/manual-cleanup) && [[ $logs == 'Cleanup at '* && $logs != *'$(date)'* ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Task 3: Run a Parallel Job",
-      "line": 678,
+      "line": 679,
       "lang": "bash",
-      "sha256": "fe3c655e103096b03161586d5955b3f91350e3346a36d39805ca2695fdfe932e",
-      "statements": 7,
+      "sha256": "1910d478a758def5bd773adcde6a3f17c383f7ac1ca9f2f3b705958684bc177d",
+      "statements": 6,
       "run": "required",
       "expect_output": [
+        "job.batch/parallel-process created",
         "job.batch/parallel-process condition met",
         "6/6",
         "completedIndexes=0-5"
@@ -72,7 +77,7 @@
     {
       "n": 5,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 716,
+      "line": 715,
       "lang": "bash",
       "sha256": "2f22f38dcaeaf4d56c6c97545690119b186dfb14901edc7774649a6d65e0a6df",
       "statements": 5,
@@ -86,30 +91,34 @@
     {
       "n": 6,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 726,
+      "line": 725,
       "lang": "bash",
-      "sha256": "ffbd4bb70b1662c30404f3ee6f8807e27555f21f6db0488038bfc72072cc8710",
-      "statements": 7,
+      "sha256": "83db95ef9de6e8047ca4a68adb6dc2ef05f8f138c10af6dfe3d4a8b39cab1ffd",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "cronjob.batch/every-minute created",
+        "job.batch/every-minute-",
+        "condition met",
+        "scheduled-run=",
         "cronjob.batch \"every-minute\" deleted"
       ],
       "verify": [
-        "k get cronjob every-minute 2>&1 | grep -q NotFound"
+        "names=$(k get cronjob every-minute --ignore-not-found -o name) && [[ -z $names ]]"
       ]
     },
     {
       "n": 7,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 744,
+      "line": 754,
       "lang": "bash",
-      "sha256": "8bba61aac69ef32ccff3812b756e8763de2a2c8f07d5314ccf404fd00bdfb2bf",
+      "sha256": "79743f36320666f02c53fc5badb11eaeb1a7de042fab22580c5afb24be839d1b",
       "statements": 5,
       "run": "required",
       "expect_output": [
         "job.batch/retry-job condition met",
         "failed=4",
+        "FailureTarget=True BackoffLimitExceeded",
         "Failed=True BackoffLimitExceeded",
         "job.batch \"retry-job\" deleted"
       ]
@@ -117,14 +126,15 @@
     {
       "n": 8,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 769,
+      "line": 779,
       "lang": "bash",
-      "sha256": "b447a555049db6b8ed349d59ce0e846821ada396181491c7507a634ef2e8a909",
+      "sha256": "de065dacc3312010f2006d4d59c7cf20f3635ea595484f61c5cef0005bb56003",
       "statements": 7,
       "run": "required",
       "expect_output": [
         "job.batch/bad-image-job created",
-        "phase=Pending reason=ImagePullBackOff",
+        "Observed ImagePullBackOff",
+        "phase=Pending reason=",
         "failed= active=1",
         "job.batch \"bad-image-job\" deleted"
       ],
@@ -140,12 +150,13 @@
     {
       "n": 9,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 809,
+      "line": 820,
       "lang": "bash",
-      "sha256": "6de406b7a39f6e8c14e7eff0154c5eec2304d8660adb817ec93182d6eff55f3a",
+      "sha256": "dff27734bfec0d56ce7b8d8a36565229f1c77473a87f3754ab835975d4c28bf7",
       "statements": 6,
       "run": "required",
       "expect_output": [
+        "job.batch/parallel created",
         "job.batch/parallel condition met",
         "5/5",
         "job.batch \"parallel\" deleted"
@@ -154,72 +165,80 @@
     {
       "n": 10,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 836,
+      "line": 847,
       "lang": "bash",
-      "sha256": "4e3589318dabed4794eefd5f320c5b42fb93f9f15a71b316363e1c91c3330a73",
-      "statements": 16,
+      "sha256": "8b7e26cfe9a96f2683790fc92754ea4d1342b43b1898b516057544a723455572",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "policy=Forbid",
-        "max_active_during_first=1",
+        "max_sampled_active=1",
+        "completed=",
         "scheduled=",
+        "boundary=",
+        "created=",
+        "catch_up=no-overlap-",
         "cronjob.batch \"no-overlap\" deleted"
       ],
       "verify": [
-        "[[ -n $FIRST_JOB && -n $SECOND_JOB && $FIRST_JOB != \"$SECOND_JOB\" ]]"
+        "[[ -n $FIRST_JOB && -n $SECOND_JOB && $FIRST_JOB != \"$SECOND_JOB\" && -n $FINISHED && $MAX_ACTIVE == 1 ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 891,
+      "line": 909,
       "lang": "bash",
-      "sha256": "7ffca168d11e4051c95b230651b2c62628bd6b15ec9e80ab376d975a0c7370b6",
-      "statements": 12,
+      "sha256": "caf036ea1675c172ad565e03280142949387400a704c592d9aafb78473035424",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "jobs_while_suspended=0",
         "cronjob.batch/suspend-demo patched",
-        "resumed_job=suspend-demo-",
+        "suspend-demo-",
+        "scheduled=",
+        "boundary=",
+        "created=",
+        "catch_up=suspend-demo-",
         "cronjob.batch \"suspend-demo\" deleted"
       ],
       "verify": [
-        "[[ -n $RESUMED_JOB ]]"
+        "[[ -n $RESUMED_JOB && -n $RESUME && -z $SUSPENDED_JOBS ]]"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Build a Complete Backup CronJob",
-      "line": 952,
+      "line": 972,
       "lang": "bash",
-      "sha256": "4df02ec1baca2c61ff520b32086d37f4257b70ee2398c8edecc3c3e69c7be128",
+      "sha256": "335aea9a312e002ead3e470457d5870c94d3107a83a7a4e21e1dfabb7fee82bb",
       "statements": 9,
       "run": "required",
       "expect_output": [
         "configmap/backup-script created",
         "Starting backup at ",
         "Backup complete at ",
-        "successful=3 failed=1 ttl=3600",
+        "policy=Forbid successful=3 failed=1 ttl=3600",
         "configmap \"backup-script\" deleted"
       ]
     },
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 1019,
+      "line": 1039,
       "lang": "bash",
-      "sha256": "2e919947b3c7e4054c0b3f7f6db77ca973302b090445ea3181c5920f3e5c408f",
-      "statements": 5,
+      "sha256": "58b66e0942b3dcfc12c6577d9d159ee936cf5eb37510b25d21b553a6e926f257",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "No resources found in jobs-lab namespace.",
         "Removed jobs-ckad-jobs-",
         "Nothing left to clean up."
       ],
       "verify": [
-        "[[ -z ${JOBS_LAB_DIR+x} && -z ${JOBS_LAB_CLUSTER+x} ]]",
+        "[[ -z ${JOBS_LAB_DIR+x} && -z ${JOBS_LAB_CLUSTER+x} && -z ${JOBS_LAB_NODE_ID+x} ]]",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^jobs-ckad-jobs-' <<<\"$clusters\"",
-        "! compgen -G '/tmp/ckad-jobs.*' >/dev/null"
+        "! compgen -G '/tmp/ckad-jobs.*' >/dev/null",
+        "if message=$(k get jobs 2>&1); then false; else [[ $message == 'No active lab. Run Setup first.' ]]; fi"
       ]
     }
   ]
