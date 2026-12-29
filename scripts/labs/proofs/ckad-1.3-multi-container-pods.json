@@ -1,0 +1,184 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
+  "page_sha256": "91b0dbf1570d910cf6fdad573a9f2f28318642112ac84e077b289a7a438ec736",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 596,
+      "lang": "bash",
+      "sha256": "885d78832adbf718268a672ddc932ac5136e4913139162c0feaaf24ad7ede42d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ -f $KUBECONFIG && -n $pods_node ]]",
+        "! start_pods && [[ $(docker inspect --format \"{{.Id}}\" \"$pods_cluster-control-plane\") == \"$pods_node\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "File handoff",
+      "line": 646,
+      "lang": "bash",
+      "sha256": "db57b5b70ae224d3bf3fbda4b6aabca9eca01f6bf0380707d55f76bc6b372376",
+      "statements": 17,
+      "run": "required",
+      "expect_output": [
+        "pod/full-pattern created",
+        "pod/full-pattern condition met",
+        "2/2",
+        "Running",
+        "Configuration written",
+        "Completed 0",
+        "Welcome to CKAD!",
+        "pod \"full-pattern\" deleted"
+      ],
+      "verify": [
+        "[[ $log_target == *'Defaulted container \"nginx\" out of: nginx, monitor, config-init (init)'* ]]",
+        "[[ $exec_target == *'Defaulted container \"nginx\" out of: nginx, monitor, config-init (init)'* && $exec_target == *\"nginx version:\"* ]]",
+        "[[ $(grep -Fxc \"Welcome to CKAD!\" <<<\"$monitor_log\") -ge 2 ]]",
+        "[[ $probe_log == \"Welcome to CKAD!\" && $http_body == \"$probe_log\" && $nginx_body == \"$probe_log\" ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Drill 1: Basic Init Container (Target: 3 minutes)",
+      "line": 725,
+      "lang": "bash",
+      "sha256": "f7b6111d5ffdc89a876e6359dd2965ffec5350d29d422f41b177a7f6d8f88ead",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pod/init-pod created",
+        "pod/init-pod condition met",
+        "Init complete",
+        "pod \"init-pod\" deleted"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Drill 2: Basic Sidecar (Target: 3 minutes)",
+      "line": 763,
+      "lang": "bash",
+      "sha256": "6638eb513d6b1afc191adc75d2acb7ed213be6a0c74a6c4c8c5070b9ed636c19",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "pod/sidecar-pod created",
+        "main sidecar",
+        "pod/sidecar-pod condition met",
+        "main=true",
+        "sidecar=true",
+        "Sidecar running",
+        "pod \"sidecar-pod\" deleted"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Drill 3: Shared Volume (Target: 4 minutes)",
+      "line": 800,
+      "lang": "bash",
+      "sha256": "bb8399ac641dea3e3c53316753b394fb0c20681b74a4eb7837f1dd838af95fb5",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "pod/shared-vol created",
+        "pod/shared-vol condition met",
+        "pod \"shared-vol\" deleted"
+      ],
+      "verify": [
+        "[[ -n $first_stamp ]] && grep -Fxq \"$first_stamp\" <<<\"$reader_log\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Drill 4: Init Waiting for Service (Target: 5 minutes)",
+      "line": 844,
+      "lang": "bash",
+      "sha256": "70088547f21353ecf7c68fb95b851193a8bd136894a226f7fbff9dfe793466ad",
+      "statements": 13,
+      "run": "required",
+      "preconditions": [
+        "absent=$(kubectl get svc wait-svc --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "pod/wait-pod created",
+        "NXDOMAIN",
+        "lookup exit=1",
+        "Address: matched",
+        "running",
+        "Initialized=False",
+        "waiting",
+        "service/wait-svc created",
+        "Name:",
+        "wait-svc.default.svc.cluster.local",
+        "Completed true",
+        "pod \"wait-pod\" deleted",
+        "service \"wait-svc\" deleted"
+      ],
+      "verify": [
+        "[[ -n $service_ip ]] && awk -v ip=\"$service_ip\" '$1 == \"Name:\" {seen=1} seen && $1 == \"Address:\" && $2 == ip {found=1} END {exit !found}' <<<\"$answer\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Drill 5: Ambassador Pattern (Target: 5 minutes)",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "33b34f030ece7d8c030d7206710143ed0ddcaccd5b8f46e43203bf114d974256",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "pod/ambassador-pod created",
+        "pod/ambassador-pod condition met",
+        "Welcome to nginx!",
+        "pod \"ambassador-pod\" deleted"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Drill 6: Complete Multi-Container Challenge (Target: 8 minutes)",
+      "line": 927,
+      "lang": "bash",
+      "sha256": "6d9bf3c8f8cd28770f17d7283d1c599dd7056b5ee3f5be9dcf23c540feb4bb70",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "pod/app-complete created",
+        "pod/app-complete condition met",
+        "2/2",
+        "Running",
+        "Configuration written",
+        "Config loaded",
+        "pod \"app-complete\" deleted"
+      ],
+      "verify": [
+        "[[ $(grep -Fxc \"Config loaded\" <<<\"$config_log\") -ge 2 ]]",
+        "[[ $config_body == \"Config loaded\" ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Cleanup",
+      "line": 973,
+      "lang": "bash",
+      "sha256": "a2aad753e3bc15bd81707d79a9edae627e5ba1e11d719a91a418282a6c206332",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Cleaned up pods-",
+        "Nothing left to clean up."
+      ],
+      "verify": [
+        "[[ ! -v KUBECONFIG && ! -v pods_dir && ! -v pods_node ]]",
+        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq \"$lab_name\" <<<\"$names\" && [[ ! -e $lab_path ]]"
+      ]
+    }
+  ]
+}
