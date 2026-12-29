@@ -263,7 +263,7 @@ kubectl patch deployment web-app -p '{"spec":{"template":{"spec":{"containers":[
 
 You can also batch several template changes into a single rollout. Pausing a Deployment tells the controller to keep accepting spec changes without starting a new ReplicaSet for each one. This is useful when an image, environment variable, and resource limit must change together. It is not a way to stop all traffic; existing Pods keep running while the Deployment is paused.
 
-Pausing has one operational edge: a paused Deployment will not roll out newer template changes until it is resumed, but scaling can still change active ReplicaSets. That means a paused Deployment is not frozen in every possible way. If you pause for a batch, make the intended changes, verify the final template, and resume deliberately. Leaving a Deployment paused creates confusion for the next operator who expects an image update to start immediately.
+Pausing has one operational edge: a paused Deployment will not roll out newer template changes until it is resumed, but scaling can still change active ReplicaSets. A matching retained template can still receive a new revision number. If you pause for a batch, make the intended changes, verify the final template, and resume deliberately. Leaving a Deployment paused creates confusion for the next operator who expects an image update to start immediately.
 
 ```bash
 # Pause rollout for batched changes
@@ -597,7 +597,7 @@ Start by confirming the Deployment conditions, then inspect the new Pods' events
 <details>
 <summary>You need to change both the image and memory limit of <code>deployment/web-app</code>, but you want one rollout revision rather than two. Which Deployment operation should you use?</summary>
 
-Pause the Deployment with `kubectl rollout pause deployment/web-app`, make both template changes, and then run `kubectl rollout resume deployment/web-app`. Pausing does not stop existing Pods, but it prevents each template edit from starting its own ReplicaSet. After resuming, verify with `kubectl rollout status` and compare history before and after resume. Check the image and limit in the new revision. This is better than issuing separate unpaused commands when the two changes must be tested together.
+Pause the Deployment with `kubectl rollout pause deployment/web-app`, make both template changes, and then run `kubectl rollout resume deployment/web-app`. Existing Pods keep running. Avoid intermediate templates that match retained sets, which can be renumbered even while paused. After resuming, verify with `kubectl rollout status` and compare history before and after resume. Check the image and limit in the new revision. This is better than issuing separate unpaused commands when the two changes must be tested together.
 </details>
 
 <details>
@@ -632,7 +632,7 @@ Use `strategy.type: Recreate` to avoid version overlap during an upgrade. Commun
 
 ## Hands-On Exercise
 
-Use a fresh Bash shell, Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Setup creates a private Kubernetes {{exam-version ckad}} cluster and the `ckad-deployments` namespace. The hosted lab uses separate instructions. Run the solutions in order here, then finish with Cleanup.
+Use a fresh Bash shell, Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Setup creates a private Kubernetes {{exam-version ckad}} cluster and the `ckad-deployments` namespace. The hosted lab has its own instructions. Run the solutions in order here, then finish with Cleanup.
 
 Draft each solution first. Predict what changes in the template, replica count and history. Compare your commands with the closed solution before running it. Stop on unexpected errors.
 
@@ -651,8 +651,7 @@ start_lab() {
   [[ ! -v dep_dir ]] || { echo "Lab recorded in this shell. Run cleanup_lab first." >&2; return 1; }
   dep_daemon=$(docker info --format '{{.ID}}') && [[ -n $dep_daemon ]] || { echo "Cannot identify Docker daemon." >&2; return 1; }
   dep_dir=$(mktemp -d /tmp/ckad-dep.XXXXXXXX) || { unset dep_dir; echo "Cannot create private directory." >&2; return 1; }
-  dep_name=dep-${dep_dir##*.}
-  dep_name=${dep_name,,}
+  dep_name=dep-$(printf %s "${dep_dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   unset dep_node
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$dep_name" --kubeconfig "$dep_dir/config" --wait 180s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || { echo "Start failed. Stop and run cleanup_lab." >&2; return 1; }
@@ -661,22 +660,33 @@ start_lab() {
 }
 cleanup_lab() {
   [[ -v dep_dir ]] || { echo "Nothing left to clean up."; return 0; }
-  local suffix=${dep_dir##*.} names
-  [[ $dep_dir =~ ^/tmp/ckad-dep\.[[:alnum:]]{8}$ && $dep_name == "dep-${suffix,,}" ]] || { echo "Lab path or name changed. Nothing removed." >&2; return 1; }
-  [[ -n $dep_daemon && $(docker info --format '{{.ID}}') == "$dep_daemon" ]] || { echo "Reconnect to the original Docker daemon." >&2; return 1; }
+  local names cluster
+  if [[ ! $dep_dir =~ ^/tmp/ckad-dep\.[[:alnum:]]{8}$ ]]; then
+    echo "Unexpected lab directory. Nothing removed." >&2; return 1
+  fi
+  cluster=dep-$(printf %s "${dep_dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  [[ $dep_name == "$cluster" ]] || { echo "Cluster name changed. Nothing removed." >&2; return 1; }
+  if [[ -z $dep_daemon || $(docker info --format '{{.ID}}') != "$dep_daemon" ]]; then
+    echo "Reconnect to the original Docker daemon." >&2; return 1
+  fi
   names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
   if grep -Fxq "$dep_name" <<<"$names"; then
     [[ -n ${dep_node:-} && $(docker inspect --format '{{.Id}}' "$dep_name-control-plane") == "$dep_node" ]] || { echo "No matching node ID. Nothing removed. See recovery below." >&2; return 1; }
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$dep_name" --kubeconfig "$dep_dir/config" || { echo "Deletion failed. Retry cleanup." >&2; return 1; }
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$dep_dir/config" || { echo "Deletion failed. Retry cleanup." >&2; return 1; }
+    names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq "$cluster" <<<"$names" || { echo "Cannot confirm deletion. Retry cleanup." >&2; return 1; }
   fi
-  [[ ! -e $dep_dir ]] || rm -r -- "$dep_dir" || { echo "Check permissions on the lab directory." >&2; return 1; }
+  local file
+  for file in config config.lock cache budget; do
+    [[ ! -e $dep_dir/$file ]] || rm -r -- "$dep_dir/$file" || { echo "Cannot remove lab file $file." >&2; return 1; }
+  done
+  rmdir -- "$dep_dir" || { echo "Check for other files, move them out and retry." >&2; return 1; }
   echo "Cleaned up $dep_name"
   unset dep_dir dep_name dep_daemon dep_node
 }
 start_lab
 ```
 
-If setup fails, run `cleanup_lab` in this shell. If no cluster remains, cleanup removes the private directory. A surviving cluster without a recorded node ID requires manual verification. Inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on the original daemon. Leave a name collision alone. Only if you confirm this run created the node, record it with `dep_node=$(docker inspect --format '{{.Id}}' "$dep_name-control-plane")` and retry cleanup.
+If setup fails, run `cleanup_lab` in this shell. If no cluster remains, cleanup removes the lab files and the empty directory. A surviving cluster without a recorded node ID requires manual verification. Inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on the original daemon. Leave a name collision alone. Only if you confirm this run created the node, record it with `dep_node=$(docker inspect --format '{{.Id}}' "$dep_name-control-plane")` and retry cleanup.
 
 ### Task 1: Create and Scale
 
@@ -757,18 +767,18 @@ Batch an image change to `nginx:1.31.11-alpine` and a memory limit of `128Mi`. S
 ```bash
 before=$(lab rollout history deployment/webapp)
 lab rollout pause deployment/webapp
-lab set image deployment/webapp nginx=nginx:1.31.11-alpine
 lab set resources deployment/webapp -c nginx --limits=memory=128Mi
+lab set image deployment/webapp nginx=nginx:1.31.11-alpine
 paused=$(lab rollout history deployment/webapp)
+printf '%s\n' "$before" "$paused"
 [[ $before == "$paused" ]]
-printf '%s\n' "$paused"
 lab rollout resume deployment/webapp
 ready webapp
 lab rollout history deployment/webapp
 lab rollout history deployment/webapp --revision=6
 ```
 
-The latest revision stays at 5 while paused. After resume, only revision 6 should be new. Check its image and memory limit. If changes never start, inspect `.spec.paused`.
+Set the limit first. Changing only the image would match an earlier template, so the controller could renumber that set even while paused. Here the latest revision stays at 5 until resume. Inspect revision 6 for both changes.
 </details>
 
 ### Task 5: Rolling Restart
@@ -934,8 +944,8 @@ lab set image deployment/drill5 nginx=nginx:1.31.11-alpine
 lab set resources deployment/drill5 -c nginx --requests=cpu=100m
 lab get deployment drill5 -o jsonpath='{.spec.paused}{"\n"}'
 paused=$(lab rollout history deployment/drill5)
+printf '%s\n' "$before" "$paused"
 [[ $before == "$paused" ]]
-printf '%s\n' "$paused"
 lab rollout resume deployment/drill5
 ready drill5
 lab rollout history deployment/drill5

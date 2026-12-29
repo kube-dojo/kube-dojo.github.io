@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "81ce5299ebc6107b93d6833ddba0f95cad1d102962d0eca06a543770fdb2ef6a",
+  "page_sha256": "050740832c09d6c98acf1469155241ee5b0f04ea7d88fcefd647e0c667f55ee8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 644,
       "lang": "bash",
-      "sha256": "fb96e3d4c0f37f353cf7bba21a190e6391d600a9702875e7157806930333f14d",
+      "sha256": "ce23159fe0904d041228fbc1587c56908eb0bb93dfa6b0912b4523afb4701fc1",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create and Scale",
-      "line": 689,
+      "line": 699,
       "lang": "bash",
       "sha256": "f68eb786fbd8342329e231c815849a8cb136a465c66aff7e054b1da8789da06f",
       "statements": 12,
@@ -52,7 +52,7 @@
     {
       "n": 3,
       "heading": "Task 2: Rolling Update",
-      "line": 714,
+      "line": 724,
       "lang": "bash",
       "sha256": "e2721d39dd39a473fdedb193430009bc65378b13787d4bb2cf059b9f1d6052be",
       "statements": 9,
@@ -77,7 +77,7 @@
     {
       "n": 4,
       "heading": "Task 3: Rollback",
-      "line": 736,
+      "line": 746,
       "lang": "bash",
       "sha256": "558edb5ea1634e25b5ab485db2a00b3bb6b3adcb08ea72597c8ce647f9a5a1f3",
       "statements": 9,
@@ -99,9 +99,9 @@
     {
       "n": 5,
       "heading": "Task 4: Pause and Batch Changes",
-      "line": 758,
+      "line": 768,
       "lang": "bash",
-      "sha256": "6da75e563096e3b022241ecd407844a87e2badec7198caea84bbfa5ed7e7fc56",
+      "sha256": "e5ecb210dbb063f2ca19098ef9491869b2c24506ef21c700173f3627e7b39b06",
       "statements": 11,
       "run": "required",
       "expect_output": [
@@ -122,7 +122,7 @@
     {
       "n": 6,
       "heading": "Task 5: Rolling Restart",
-      "line": 782,
+      "line": 792,
       "lang": "bash",
       "sha256": "29eeacd30bad083ffc4b323ccba50c6a813b8967ed46d1480ab99939f3c4c9a7",
       "statements": 6,
@@ -144,7 +144,7 @@
     {
       "n": 7,
       "heading": "Task 6: Cleanup",
-      "line": 801,
+      "line": 811,
       "lang": "bash",
       "sha256": "6697a3eec21acbe0b1ec5f8105303017e99442a62f05b21b8cf8377d751ad8cd",
       "statements": 2,
@@ -160,7 +160,7 @@
     {
       "n": 8,
       "heading": "Drill 1: Basic Deployment (Target: 2 minutes)",
-      "line": 820,
+      "line": 830,
       "lang": "bash",
       "sha256": "d99583ac786576bf8bc408cbe4efa057eb17b8f0bd4cbbe3e4a5371041fb8f2d",
       "statements": 7,
@@ -178,7 +178,7 @@
     {
       "n": 9,
       "heading": "Drill 2: Image Update (Target: 3 minutes)",
-      "line": 840,
+      "line": 850,
       "lang": "bash",
       "sha256": "ff180d642c529fd6d8d09deb3ecb41d1064daf7407d56a6e01c8af4ba8c6ecc6",
       "statements": 6,
@@ -195,7 +195,7 @@
     {
       "n": 10,
       "heading": "Drill 3: Rollback (Target: 3 minutes)",
-      "line": 857,
+      "line": 867,
       "lang": "bash",
       "sha256": "f4b5d19edacaf82747dd89963dfc8a6ef1dd05758ac692b94b0b3439c0c96136",
       "statements": 12,
@@ -214,7 +214,7 @@
     {
       "n": 11,
       "heading": "Drill 4: Rolling Update Settings (Target: 4 minutes)",
-      "line": 882,
+      "line": 892,
       "lang": "bash",
       "sha256": "fb1771a0e96bc969356e31b985c6c4b7b25310e6b9c864c4f98614e1133443b9",
       "statements": 9,
@@ -235,9 +235,9 @@
     {
       "n": 12,
       "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
-      "line": 929,
+      "line": 939,
       "lang": "bash",
-      "sha256": "59915d901c400f4a002bf8e0a0ba19c7f78f6c20bb612ad756326a12deed5941",
+      "sha256": "47df507acc969a410d024fbeeec85abb1b13b5c06bb9405313066b9a22903e59",
       "statements": 15,
       "run": "required",
       "expect_output": [
@@ -258,7 +258,7 @@
     {
       "n": 13,
       "heading": "Drill 6: Complete Deployment Scenario (Target: 6 minutes)",
-      "line": 957,
+      "line": 967,
       "lang": "bash",
       "sha256": "32cec1e6bf2d15abd70f595be41f29763c57448f49e7b5a1183146672a1906c6",
       "statements": 23,
@@ -285,7 +285,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 998,
+      "line": 1008,
       "lang": "bash",
       "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
       "statements": 2,
