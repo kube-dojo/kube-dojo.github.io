@@ -650,7 +650,7 @@ To use a kind cluster, run the optional block below first. It refuses to run whi
   AUTHLAB_CREATED=true &&
   export KUBECONFIG="$AUTHLAB_DIR/kubeconfig" KUBECACHEDIR="$AUTHLAB_DIR/cache" &&
   AUTHLAB_CONTEXT=kind-$AUTHLAB_CLUSTER &&
-  printf 'AUTHLAB_DIR=%s\nAUTHLAB_CONTEXT=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CONTEXT" "$AUTHLAB_DOCKER_ID"
+  printf 'AUTHLAB_DIR=%s\nAUTHLAB_CLUSTER=%s\nAUTHLAB_CONTEXT=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CLUSTER" "$AUTHLAB_CONTEXT" "$AUTHLAB_DOCKER_ID"
 ```
 
 ### Task 1: Check your identity and build least-privilege app RBAC

@@ -1,0 +1,180 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part5-networking/module-5.3-networkpolicies.md",
+  "page_sha256": "49e56ca3a8fa6ba141e44993a403ae267a61d62e181c24f581366c6a2c91c35b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Environment Setup",
+      "line": 607,
+      "lang": "bash",
+      "sha256": "761aa287ac44318556a974786c639d6b1c28efbc5ff1a364840965a78fcb00b9",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -Fxq ckad-netpol-proof && kind create cluster --name ckad-netpol-proof --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && [[ $(kubectl config current-context) == kind-ckad-netpol-proof ]] && kubectl -n kube-system rollout status daemonset/kindnet --timeout=120s && kubectl version | grep -Fx 'Server Version: v1.37.0'"
+      ],
+      "expect_output": [
+        "namespace/netpol-demo created",
+        "pod/frontend created",
+        "pod/backend created",
+        "pod/database created",
+        "pod/frontend condition met",
+        "pod/backend condition met",
+        "pod/database condition met",
+        "service/frontend exposed",
+        "service/backend exposed",
+        "service/database exposed"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 2: Validate the Default Flat Network",
+      "line": 637,
+      "lang": "bash",
+      "sha256": "71a1ffa6a7c84ba85f8d8eb33925413de7e8a677dadcd1ef43f13f077128a6ab",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "endpoints/frontend condition met",
+        "endpoints/backend condition met",
+        "endpoints/database condition met",
+        "Welcome to nginx!"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 3: Implement the Zero-Trust Boundary",
+      "line": 678,
+      "lang": "bash",
+      "sha256": "05cae1f4a5cf0ebe1036938311c954d76503199ede007869aa34a3697dd8e15c",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/default-deny created",
+        "endpoints/backend condition met",
+        "timeout observed"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 4: Carve the Allow Path",
+      "line": 734,
+      "lang": "bash",
+      "sha256": "820cc34bf4f0d46c12d6c58b0a1ac6b5977183c4031a9c1aaa1cc24ce7c17c79",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/backend-allow-frontend created",
+        "endpoints/backend condition met",
+        "Welcome to nginx!",
+        "timeout observed"
+      ],
+      "verify": [
+        "out=$(expect_blocked database backend:80 2>&1); rc=$?; printf 'blocked: rc=%s\\n%s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'timeout observed'* ]]",
+        "out=$(expect_blocked frontend backend:80 2>&1); rc=$?; printf 'allowed: rc=%s\\n%s\\n' \"$rc\" \"$out\"; [[ $rc -eq 1 && $out == *'still reached'* ]]",
+        "out=$(expect_blocked missing-pod backend:80 2>&1); rc=$?; printf 'missing: rc=%s\\n%s\\n' \"$rc\" \"$out\"; [[ $rc -eq 2 && $out == *'not found'* ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 5: Clean Up",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "1903df9d253cfb25a1f88c1829280e7d66c496ea78ab4cd10c3f488d7d69ab00",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "namespace \"netpol-demo\" deleted"
+      ],
+      "verify": [
+        "! kubectl get ns netpol-demo >/dev/null 2>&1",
+        "kubectl create ns cmd-proof-51 && kubectl -n cmd-proof-51 create deployment my-app --image=nginx:alpine && ! kubectl -n cmd-proof-51 expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --node-port=30080 2>&1 && kubectl -n cmd-proof-51 expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{\"op\":\"add\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' && np=$(kubectl -n cmd-proof-51 get svc my-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && printf 'nodePort=%s\\n' \"$np\" && [[ $np == 30080 ]] && kubectl delete ns cmd-proof-51",
+        "kubectl create ns cmd-proof-42 && kubectl -n cmd-proof-42 create secret generic db-secret --from-literal=password='mysecret' && len8=$(kubectl -n cmd-proof-42 get secret db-secret -o go-template='{{len (base64decode .data.password)}}{{\"\\n\"}}') && printf 'len8=%s\\n' \"$len8\" && [[ $len8 == 8 ]] && ! kubectl -n cmd-proof-42 get secret db-secret -o go-template='{{len (base64decode .data.missing)}}{{\"\\n\"}}' 2>&1 && ! kubectl -n cmd-proof-42 get secret no-such-secret -o go-template='{{len (base64decode .data.password)}}{{\"\\n\"}}' 2>&1 && enc_exact=$(kubectl -n cmd-proof-42 get secret db-secret -o jsonpath='{.data.password}') && [[ -n $enc_exact ]] && n_exact=$(set -o pipefail; printf '%s' \"$enc_exact\" | base64 -d | wc -c | tr -d ' ') && printf 'exact: %s bytes, encoded %s\\n' \"$n_exact\" \"$enc_exact\" && [[ $n_exact == 8 ]] && kubectl delete ns cmd-proof-42"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Timed Practice Drills",
+      "line": 835,
+      "lang": "bash",
+      "sha256": "27a01521e5da059c26031dfb75a979523ed7f8b32007784877c7d1e020cdbaee",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deny-ingress",
+        "namespace \"drill1\" deleted"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Timed Practice Drills",
+      "line": 857,
+      "lang": "bash",
+      "sha256": "3eb5c44601d964cd33aa15b137f07194fdf8325e28f5c0268e2298515329a73e",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "allow-client",
+        "namespace \"drill2\" deleted"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Timed Practice Drills",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "194cd7af446d99a2bd72da5271fe43c8100a427857a89298cc50f58e9c993484",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "app-egress",
+        "namespace \"drill3\" deleted"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Timed Practice Drills",
+      "line": 923,
+      "lang": "bash",
+      "sha256": "7d27edc65a92d5cb94d301d5927e2c2c28d8f911ed4d68d2ba78fa4b03febc04",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "from-trusted",
+        "namespace \"drill4-target\" deleted"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Timed Practice Drills",
+      "line": 956,
+      "lang": "bash",
+      "sha256": "9f5fb3878c83b00ce744a51934fa8f73acdafd2d6b6e7deae57e0904fb787cc8",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "combined-and",
+        "namespace \"drill5\" deleted"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Timed Practice Drills",
+      "line": 991,
+      "lang": "bash",
+      "sha256": "fc353697087a294bfa7c7eae2deda8531b9aabc76c4d5698aa99dadf628b19f0",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ip-block",
+        "namespace \"drill6\" deleted"
+      ],
+      "verify": [
+        "kind delete cluster --name ckad-netpol-proof && ! kind get clusters | grep -Fxq ckad-netpol-proof"
+      ]
+    }
+  ]
+}

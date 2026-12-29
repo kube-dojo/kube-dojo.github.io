@@ -97,8 +97,8 @@ NodePort is often misunderstood because it exposes every node, not only the node
 The default NodePort behavior also affects source IP visibility. When traffic can hop from the receiving node to an endpoint on another node, the backend may see a translated source address depending on the data plane and traffic policy. `externalTrafficPolicy: Local` is sometimes used when preserving the original client source IP is more important than accepting traffic on every node, but it changes failure behavior: a node forwards external traffic only to its own endpoints (ready ones, or serving-and-terminating ones when none is ready). In iptables and nftables modes, when the node has neither and the Service still has a usable endpoint on another node, kube-proxy drops the traffic and the client sees a timeout; only a Service with no usable endpoint anywhere is refused immediately ([Virtual IPs and Service Proxies: traffic policies](https://kubernetes.io/docs/reference/networking/virtual-ips/#traffic-policies)). That is an operations choice, not just a YAML decoration.
 
 ```bash
-# Create imperatively (--node-port pins the port shown in the YAML above)
-kubectl expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --node-port=30080
+# Create imperatively (--overrides pins the nodePort shown in the YAML above)
+kubectl expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{"op":"add","path":"/spec/ports/0/nodePort","value":30080}]'
 
 # Access from outside cluster
 curl http://<node-ip>:30080

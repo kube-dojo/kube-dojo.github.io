@@ -105,8 +105,8 @@ NodePort часто розуміють неправильно, бо він ві�
 Поведінка NodePort за замовчуванням також впливає на видимість IP-адреси джерела. Коли трафік може перестрибнути з приймальної Ноди до ендпоінта на іншій Ноді, бекенд може бачити транслювану адресу джерела залежно від площини даних і політики трафіку. `externalTrafficPolicy: Local` іноді використовують, коли збереження оригінальної IP-адреси джерела клієнта важливіше за прийом трафіку на кожній Ноді, але це змінює поведінку при відмовах, бо Ноди без локальних готових ендпоінтів не повинні успішно отримувати трафік. Це експлуатаційний вибір, а не просто декоративний елемент YAML.
 
 ```bash
-# Create imperatively (--node-port pins the port shown in the YAML above)
-kubectl expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --node-port=30080
+# Create imperatively (--overrides pins the nodePort shown in the YAML above)
+kubectl expose deployment my-app --name=my-nodeport --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{"op":"add","path":"/spec/ports/0/nodePort","value":30080}]'
 
 # Access from outside cluster
 curl http://<node-ip>:30080
